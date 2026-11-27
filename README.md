@@ -291,6 +291,19 @@ SkyBlock calendar maths (1 SkyBlock day = 20 minutes from 2019-06-11 17:55 UTC) 
   water or lava for a few seconds - throwing a rod to click something is not fishing.
 * The three-line "You have 156 materials stashed away!" message becomes one line: "◆ Stash: 156 materials [Pick up]" (click = /pickupstash).
 
+## 1.54.1 - Critter Safari: an ESP that works again, a clear capsule line
+
+- **Critter ESP works again.** Since July, critters show no HP any more, and SkyGlass found them by the "❤" in their name tag - so
+  most of them stopped glowing. Now every mob in the Critter Safari that is not a player, an NPC or an armour stand glows: in the
+  colour of its name tag (its rarity) where the tag has one, SPARKLING critters pink, hiding ones (shulkers) gold, birds blue, bats
+  red, the rest green - within the ESP range. In the Torrhus Canyon the hunting mobs glow as before.
+- **No flickering:** critters are looked for every quarter second, a critter keeps its glow for a second after one look missed it,
+  and a short gap in the scoreboard no longer switches everything off.
+- **Critter Capsule line** (*Foraging › Hunting*): thicker (*Line width*, 5 by default, 2-12) with a dark rim, cyan so it reads on
+  snow and in caves, green when the capsule will hit. It is drawn with this frame's camera, so it no longer lags behind or shakes
+  while you turn, and it starts a little in front of you instead of covering the crosshair. A critter at the edge of the arc no
+  longer makes the green blink, and for a moving critter the arc checks where it will be when the capsule arrives.
+
 ## 1.54.0 - Accessory Power and pet XP
 
 - **Accessory Power beside the Accessory Bag** (Hypixel's new name for Magical Power). Open each page of your bag once - SkyGlass

@@ -325,6 +325,8 @@ public final class GlassConfig {
 	/** The Critter Capsule's throw: speed in hundredths of a block per tick, gravity in thousandths (to fit it to the real flight). */
 	public int capsuleSpeed = 150;
 	public int capsuleGravity = 30;
+	/** 1.54.1: how thick the capsule's arc is drawn (screen pixels). */
+	public int capsuleLineWidth = 5;
 	public java.util.List<String> mobEsp = new java.util.ArrayList<>(java.util.List.of("Ghoul|FFFFFF|1", "Littlefoot|000000|1"));
 	public boolean foragingTitles = true;
 	public boolean foragingHideSweepChat = true;
@@ -749,6 +751,7 @@ public final class GlassConfig {
 		if (eventRemind == null) eventRemind = new java.util.HashMap<>();
 		if (aliases == null) aliases = new java.util.HashMap<>();
 		if (accessoryBag == null) accessoryBag = new java.util.HashMap<>();
+		capsuleLineWidth = capsuleLineWidth <= 0 ? 5 : Math.min(12, capsuleLineWidth);
 		accessoryBag.values().removeIf(java.util.Objects::isNull);
 		effects = Math.max(0, Math.min(2, effects));
 		espRange = Math.max(16, Math.min(160, espRange));

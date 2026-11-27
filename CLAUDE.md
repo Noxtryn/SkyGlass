@@ -42,6 +42,8 @@ in einem Mod, in einem eigenen, einheitlichen Stil:
 - Nach jedem fertigen Schritt: Version erhöhen, README-Abschnitt schreiben, bauen, kurz auf Deutsch sagen was neu ist und
   **ehrlich**, was nur im Dev-Client und nicht auf Hypixel getestet wurde.
 - Er testet auf dem echten Server und meldet Fehler meist mit Screenshot.
+- **Kein Minecraft starten** (seit 27.11.2026, sein Wunsch): kein `runClient`, kein Dev-Harness – nur bauen, installieren, pushen
+  und ehrlich sagen, dass nichts gestartet wurde. Er testet alles selbst.
 
 ## Harte Regeln (nicht verhandelbar)
 

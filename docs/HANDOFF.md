@@ -1,8 +1,8 @@
-# Übergabe: Stand des Projekts (27.11.2026, Version 1.54.0)
+# Übergabe: Stand des Projekts (27.11.2026, Version 1.54.1)
 
 ## Kurzfassung
 
-- ~42.000 Zeilen Java in `src/main/java/dev/skyglass`, 26 Mixins, Version **1.54.0**.
+- ~42.000 Zeilen Java in `src/main/java/dev/skyglass`, 26 Mixins, Version **1.54.1**.
 - **Git + GitHub** seit 27.11.2026: Repo `Noxtryn/skyglass`, **privat bis zum Launch** (26.12.), Branch `main`. GitHub Actions
   baut jeden Push; ein Tag `vX.Y.Z` legt das Release an (`docs/WORKFLOW.md`).
 - **Redesign läuft** („Außen einfach, innen viel wert“, Plan bis 2.0 in `docs/REDESIGN.md`): 1.47 Einstellungen-App, 1.48
@@ -25,6 +25,12 @@
   Fortschrittszeile; die Level-Zahl im Slot gab es schon: `gui/SlotText`). Daten: `accessories.tsv` + `pet_levels.json` aus dem NEU-REPO
   (`tools/neu_accessories.py`). Auf Hypixel ungeprüft: Bag-Titel mit Seitenzahl, Lore „… ACCESSORY“, `rarity_upgrades`,
   Pet-Fortschrittszeile.
+- 1.54.1 Critter Safari (`foraging/HuntingEsp`): Critter zeigen seit Juli 2026 keine HP mehr – die ESP erkennt sie jetzt an der Art
+  (jeder Mob ohne Spieler/NPC/Rüstungsständer im Safari; Safari = Insel, Ort oder Board-Zeile „Captured Mobs“), Farbe aus dem
+  Namensschild (Seltenheit), SPARKLING rosa; Marken leben 1 s weiter, 2 s Gnade bei Board-Lücken. Wurflinie mit Kamera des Frames
+  (`partialTick`), Breite `capsuleLineWidth`, Ziel 6 Frames gehalten. Ungeprüft auf Hypixel; Wurfphysik (Speed 1,5, Gravity 0,03)
+  nicht bestätigt – einstellbar. **Der Besitzer will keine Dev-Client-Starts mehr** (testet selbst). Ein Auto-Safari-Makro wurde
+  abgelehnt (Hypixel-Regeln + Projektregel „Nie: Makros“).
 - Alle Versionen und was sie enthalten: `README.md` (neueste oben). Feature-Abgleich mit Skyblocker/SkyHanni:
   `docs/FEATURES-MAP.md`. Grobe Roadmap: `docs/ROADMAP.md`.
 - Alles wurde nur im **Dev-Client** getestet (Testwelt + nachgebaute Hypixel-Menüs/Chatzeilen/Scoreboards), **nicht auf

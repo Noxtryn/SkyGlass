@@ -47,7 +47,8 @@
 2. Neuen Abschnitt oben in `README.md` (englisch, was neu ist, was man einstellen kann).
 3. `docs/FEATURES-MAP.md` / `docs/ROADMAP.md` aktualisieren, wenn ein Bereich weiter ist.
 4. Harness entfernen, `gradlew.bat clean build`, prüfen dass keine `DevHarness`-Klasse im Jar ist.
-5. Dem Nutzer kurz auf Deutsch: was neu ist, wo es eingestellt wird, was nur im Dev-Client getestet ist.
+5. Dem Nutzer kurz auf Deutsch: was neu ist, wo es eingestellt wird, was nur gebaut und nicht gestartet wurde. **Seit 27.11.2026
+   keinen Dev-Client mehr starten** (Wunsch des Besitzers, er testet selbst) – der Harness oben ist nur noch Nachschlagewerk.
 6. Git: Commit (Nachricht = Version + Kurzfassung), dann `git tag -a vX.Y.Z -m "SkyGlass X.Y.Z"` (annotiert – ein einfacher Tag
    geht mit `--follow-tags` nicht mit) und `git push --follow-tags`. GitHub Actions baut,
    prüft (kein Harness in `src` oder im Jar, Tag = `version=`) und legt das Release an: Notes = README-Abschnitt der Version

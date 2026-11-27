@@ -725,8 +725,11 @@ public final class Catalog {
 						feature("Shards card", c -> c.shardCard, (c, v) -> c.shardCard = v).note("What came, per hour, worth"))
 				.group("Hunting", "",
 						feature("Lasso progress under the crosshair", c -> c.lassoHud, (c, v) -> c.lassoHud = v).recommended(),
-						feature("Torrhus / Safari mob ESP", c -> c.huntingEsp, (c, v) -> c.huntingEsp = v).recommended(),
-						feature("Critter Capsule flight and target", c -> c.huntingTrajectory, (c, v) -> c.huntingTrajectory = v),
+						feature("Torrhus / Safari mob ESP", c -> c.huntingEsp, (c, v) -> c.huntingEsp = v).recommended()
+								.note("Every critter in the Safari, in its rarity colour").keywords("critter safari esp glow"),
+						feature("Critter Capsule flight and target", c -> c.huntingTrajectory, (c, v) -> c.huntingTrajectory = v)
+								.note("Green when the capsule will hit").keywords("critter capsule throw arc line trajectory"),
+						stepper("Line width", 2, 12, 1, c -> c.capsuleLineWidth, (c, v) -> c.capsuleLineWidth = (int) v, NUM).when(c -> c.huntingTrajectory),
 						stepper("Capsule speed", 50, 400, 5, c -> c.capsuleSpeed, (c, v) -> c.capsuleSpeed = (int) v, v -> String.format(Locale.ROOT, "%.2f", v / 100.0)).when(c -> c.huntingTrajectory),
 						stepper("Capsule gravity", 0, 120, 2, c -> c.capsuleGravity, (c, v) -> c.capsuleGravity = (int) v, v -> String.format(Locale.ROOT, "%.3f", v / 1000.0)).when(c -> c.huntingTrajectory)),
 				"Foraging", "Everything for the Park, Galatea and the hunt. It only shows there.");
