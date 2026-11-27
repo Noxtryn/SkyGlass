@@ -291,6 +291,19 @@ SkyBlock calendar maths (1 SkyBlock day = 20 minutes from 2019-06-11 17:55 UTC) 
   water or lava for a few seconds - throwing a rod to click something is not fishing.
 * The three-line "You have 156 materials stashed away!" message becomes one line: "◆ Stash: 156 materials [Pick up]" (click = /pickupstash).
 
+## 1.54.7 - Foraging in order: tree gifts in one line, lottery, beacon, ready hives
+
+- **Settings in order:** *Foraging & Hunting* now has its groups *Trees*, *Galatea*, *Hunting*, *Shards* and *Critter Safari* - every
+  switch where you look for it.
+- **Tree gift in one chat line:** "Tree gift · 33.2% of the Fig Tree · +12 rewards · Bonus: …" instead of Hypixel's block of lines;
+  hover it and the whole message shows.
+- **Foraging card:** the tree gifts of this session (how many, the rewards, per hour) and the Heart of the Forest's lottery buff of
+  the SkyBlock day ("+50 Fig Fortune").
+- **Honeyhives:** a title when one you looted is full again, and `/sg hives` shows the way to the nearest ready one.
+- **Beacons:** a title when the Moonglade (or Torrhus) beacon has no stacks left - time to tune it again.
+- The "wrong order halves the logs" of Helix trees is Hypixel's own rule (the Sweep Details show it as a penalty): SkyGlass only shows
+  which blocks come first - nothing is doubled.
+
 ## 1.54.6 - Galatea: every critter glows, weather, honeyhives, Helix order, huntraps
 
 All of it only shows - you play.

@@ -98,6 +98,16 @@ public final class ChatPipeline {
 		GlassConfig cfg = GlassConfig.get();
 		// Hypixel often writes colours as old § codes inside the text itself: they are no part of what a line says
 		String plain = c.getString().replaceAll("\u00a7.", "").strip();
+		// a tree gift (one message of many lines) as one line; hovering it shows the whole message. The foraging card and the moments
+		// still read every line of it
+		if (!splitting && cfg.compactGift && plain.contains("TREE GIFT") && plain.contains("You helped cut")) {
+			Component gift = dev.skyglass.foraging.Foraging.compactGift(plain, c);
+			if (gift != null) {
+				dev.skyglass.foraging.Foraging.onChat(plain);
+				add(access, new Pending(gift, sig, src, tag));
+				return true;
+			}
+		}
 		// Hypixel sends some blocks (the stash reminder, level-ups) as one message with line breaks: each line is handled like a message
 		// of its own, so they can be hidden, compacted and folded like the others
 		if (!splitting && c.getString().indexOf('\n') >= 0) {

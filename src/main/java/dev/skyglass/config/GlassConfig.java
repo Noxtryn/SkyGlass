@@ -358,6 +358,10 @@ public final class GlassConfig {
 	public boolean veilshroomTimer = true;
 	/** 1.54.6: a title when a huntrap is full, and which ones on the Foraging card. */
 	public boolean huntrapAlert = true;
+	/** 1.54.7: Hypixel's tree gift message as one chat line (hover: the whole message). */
+	public boolean compactGift = true;
+	/** 1.54.7: a title when the Moonglade / Torrhus beacon has no stacks left. */
+	public boolean beaconAlert = true;
 	public java.util.List<String> mobEsp = new java.util.ArrayList<>(java.util.List.of("Ghoul|FFFFFF|1", "Littlefoot|000000|1"));
 	public boolean foragingTitles = true;
 	public boolean foragingHideSweepChat = true;

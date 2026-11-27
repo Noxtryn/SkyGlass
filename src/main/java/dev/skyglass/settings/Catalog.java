@@ -719,43 +719,51 @@ public final class Catalog {
 
 		// ---------------------------------------------------------------- Foraging & Hunting
 		Page foraging = area(page("Foraging & Hunting", "Trees, shards and the hunt.", Symbols.TREE, Ui.GREEN)
-				.group("Foraging", "",
-						feature("Foraging card", c -> c.foragingHud, (c, v) -> c.foragingHud = v).recommended().note("Tree progress, sweep, toughness, whispers / h"),
+				.group("Trees", "Cutting trees on Galatea and in the Park.",
+						feature("Foraging card", c -> c.foragingHud, (c, v) -> c.foragingHud = v).recommended()
+								.note("Tree, sweep, toughness, gifts, whispers / h, lottery, weather, hives, traps"),
 						feature("TIMBER and your share of the tree", c -> c.foragingTitles, (c, v) -> c.foragingTitles = v).recommended(),
-						feature("Highlight full honeyhives, lushlilac …", c -> c.foragingHighlight, (c, v) -> c.foragingHighlight = v),
-						feature("Tree gift, bonus gifts, Queen Bee moments", c -> c.foragingMoments, (c, v) -> c.foragingMoments = v).recommended(),
+						feature("Tree gift, bonus gifts, Queen Bee moments", c -> c.foragingMoments, (c, v) -> c.foragingMoments = v).recommended()
+								.note("And the bracket of a Starlyn contest"),
+						feature("Tree gift in one chat line", c -> c.compactGift, (c, v) -> c.compactGift = v).recommended()
+								.note("Hover it for the whole message").keywords("tree gift compact chat"),
 						feature("Hide the Sweep Details chat lines", c -> c.foragingHideSweepChat, (c, v) -> c.foragingHideSweepChat = v).recommended(),
 						feature("Plain tree breaking: no turning logs", c -> c.plainTrees, (c, v) -> c.plainTrees = v).recommended()
 								.note("Hypixel's log animation is left out").keywords("fig log turn rotate spin animation tree break"),
 						feature("Trees being cut: progress through walls", c -> c.foragingTrees, (c, v) -> c.foragingTrees = v).recommended()
 								.note("Fresh ones green - a big share of the gift").keywords("tree progress percent esp share gift"),
-						feature("A mob that fell from a tree glows", c -> c.fallenGlow, (c, v) -> c.fallenGlow = v).recommended()
-								.keywords("phantom fell tree mob glow esp"),
 						feature("Helix trees: the blocks to cut now", c -> c.helixOrder, (c, v) -> c.helixOrder = v).recommended()
 								.note("Beige first, then red - the wrong order halves the logs").keywords("helix order stripped birch mangrove"),
+						feature("A mob that fell from a tree glows", c -> c.fallenGlow, (c, v) -> c.fallenGlow = v).recommended()
+								.keywords("phantom fell tree mob glow esp"),
+						sw("Mute the phantoms", c -> c.mutePhantoms, (c, v) -> c.mutePhantoms = v))
+				.group("Galatea", "Moonglade's weather, honeyhives, beacons and what grows there.",
 						feature("Moonfall and Thunderstorm times", c -> c.weatherTimer, (c, v) -> c.weatherTimer = v).recommended()
 								.note("On the card before it starts, a title when it does").keywords("weather moonfall thunderstorm fortune moonglade"),
 						feature("Honeyhives: an hour after looting, through walls", c -> c.hiveTimers, (c, v) -> c.hiveTimers = v).recommended()
-								.keywords("honeyhive timer refill cooldown"),
+								.note("A title when one is ready, /sg hives shows the way").keywords("honeyhive timer refill cooldown route"),
+						feature("Highlight full honeyhives, lushlilacs, sea lumies, veilshrooms", c -> c.foragingHighlight, (c, v) -> c.foragingHighlight = v)
+								.keywords("lushlilac sea lumies veilshroom honeyhive esp"),
 						feature("Ruby Veilshroom: when it grows back", c -> c.veilshroomTimer, (c, v) -> c.veilshroomTimer = v).recommended()
 								.keywords("veilshroom respawn timer"),
+						feature("Beacon out of stacks: a title", c -> c.beaconAlert, (c, v) -> c.beaconAlert = v).recommended()
+								.keywords("moonglade beacon stacks tune"))
+				.group("Hunting", "Torrhus Canyon, Moonglade and the Safari.",
+						feature("Lasso progress under the crosshair", c -> c.lassoHud, (c, v) -> c.lassoHud = v).recommended().note("REEL big at the top too"),
+						feature("Mob ESP: every critter", c -> c.huntingEsp, (c, v) -> c.huntingEsp = v).recommended()
+								.note("Torrhus, Moonglade, the Safari - colour by kind or rarity").keywords("critter safari esp glow hideonleaf blue jay birries"),
+						sw("Thick box around every critter", c -> c.critterBoxes, (c, v) -> c.critterBoxes = v).when(c -> c.huntingEsp),
 						feature("Huntrap full: a title", c -> c.huntrapAlert, (c, v) -> c.huntrapAlert = v).recommended()
 								.keywords("huntrap trap hunting full"),
-						sw("Mute the phantoms", c -> c.mutePhantoms, (c, v) -> c.mutePhantoms = v))
+						stepper("ESP line width", 2, 12, 1, c -> c.espLineWidth, (c, v) -> c.espLineWidth = (int) v, NUM).keywords("esp thick thicker line"))
 				.group("Shards", "",
 						feature("Each shard pops up with its value", c -> c.shardMoments, (c, v) -> c.shardMoments = v).recommended(),
 						feature("Shards card", c -> c.shardCard, (c, v) -> c.shardCard = v).note("What came, per hour, worth"))
-				.group("Hunting", "",
-						feature("Lasso progress under the crosshair", c -> c.lassoHud, (c, v) -> c.lassoHud = v).recommended(),
-						feature("Torrhus / Safari mob ESP", c -> c.huntingEsp, (c, v) -> c.huntingEsp = v).recommended()
-								.note("Every critter in the Safari, in its rarity colour").keywords("critter safari esp glow"),
-						sw("Thick box around every critter", c -> c.critterBoxes, (c, v) -> c.critterBoxes = v).when(c -> c.huntingEsp),
-						feature("Safari places through walls", c -> c.safariMarkers, (c, v) -> c.safariMarkers = v).recommended()
-								.note("Full beehives, floor drops, bells, campfires, Birdfeeder").keywords("safari beehive bee nest honeybug floor drop gem incense bell campfire birdfeeder esp"),
-						stepper("ESP line width", 2, 12, 1, c -> c.espLineWidth, (c, v) -> c.espLineWidth = (int) v, NUM).keywords("esp thick thicker line"))
 				.group("Critter Safari", "You play, SkyGlass keeps count and shows the way. Keys for the guide and /warp torrhus: Keys.",
 						feature("Safari card", c -> c.safariHud, (c, v) -> c.safariHud = v).recommended()
 								.note("Capsules, time, caught per biome, what the big ones need").keywords("safari card hud capsules time biome wumpa doomspiral gemzie"),
+						feature("Safari places through walls", c -> c.safariMarkers, (c, v) -> c.safariMarkers = v).recommended()
+								.note("Full beehives, floor drops, bells, campfires, Birdfeeder").keywords("safari beehive bee nest honeybug floor drop gem incense bell campfire birdfeeder esp"),
 						feature("Safari guide: path to the next critter", c -> c.safariGuide, (c, v) -> c.safariGuide = v).recommended()
 								.note("One you have not caught yet, your biome first").keywords("safari guide route path next critter"),
 						feature("Critter Capsule flight and target", c -> c.huntingTrajectory, (c, v) -> c.huntingTrajectory = v)

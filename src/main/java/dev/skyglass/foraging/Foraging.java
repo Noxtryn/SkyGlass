@@ -63,6 +63,38 @@ public final class Foraging {
 		});
 	}
 
+	// ------------------------------------------------------------------------------------------------ the tree gift in one line
+
+	/**
+	 * Hypixel's tree gift (a block of many lines) as one line: "Tree gift · 33.2% of the Fig Tree · +12 rewards · Bonus: …"; hovering it
+	 * shows the whole message. Null when the message has no share line.
+	 */
+	public static net.minecraft.network.chat.Component compactGift(String plain, net.minecraft.network.chat.Component full) {
+		String share = null, rewards = null;
+		List<String> bonus = new ArrayList<>();
+		boolean inBonus = false;
+		for (String raw : plain.split("\n")) {
+			String l = raw.strip();
+			if (l.equals("BONUS GIFT")) inBonus = true;
+			Matcher sh = SHARE.matcher(l);
+			if (sh.matches()) share = sh.group(1) + "% of the " + sh.group(2) + " Tree";
+			Matcher rw = REWARDS.matcher(l);
+			if (rw.find()) rewards = "+" + rw.group(1) + " rewards";
+			Matcher bi = BONUS_ITEM.matcher(l);
+			if (inBonus && bi.matches()) bonus.add(bi.group(1).strip() + " (" + bi.group(2) + "%)");
+			Matcher ph = PHANTOM.matcher(l);
+			if (ph.matches()) bonus.add(ph.group(1).strip());
+			Matcher bk = BOOK.matcher(l);
+			if (bk.matches()) bonus.add(bk.group(1) + " " + bk.group(2));
+		}
+		if (share == null) return null;
+		net.minecraft.network.chat.MutableComponent line = net.minecraft.network.chat.Component.literal("Tree gift ").withStyle(net.minecraft.ChatFormatting.GREEN, net.minecraft.ChatFormatting.BOLD)
+				.append(net.minecraft.network.chat.Component.literal("· " + share).withStyle(s -> s.withBold(false).withColor(net.minecraft.ChatFormatting.WHITE)));
+		if (rewards != null) line.append(net.minecraft.network.chat.Component.literal(" · " + rewards).withStyle(s -> s.withBold(false).withColor(net.minecraft.ChatFormatting.GOLD)));
+		if (!bonus.isEmpty()) line.append(net.minecraft.network.chat.Component.literal(" · Bonus: " + String.join(", ", bonus)).withStyle(s -> s.withBold(false).withColor(net.minecraft.ChatFormatting.LIGHT_PURPLE)));
+		return line.withStyle(s -> s.withHoverEvent(new net.minecraft.network.chat.HoverEvent.ShowText(full)));
+	}
+
 	// ------------------------------------------------------------------------------------------------ plain tree breaking
 
 	/** Where you hit a log last, and when: Hypixel's breaking animation plays there. */
@@ -147,6 +179,19 @@ public final class Foraging {
 				return cfg.foragingHideSweepChat;
 			}
 		}
+		// the gifts of this session for the card: how many, and the rewards they gave
+		Matcher gs = SHARE.matcher(s);
+		if (gs.matches()) {
+			if (giftsFrom == 0 || now - lastGiftAt > 20 * 60_000) { // a new session after twenty quiet minutes
+				gifts = 0;
+				giftRewards = 0;
+				giftsFrom = now;
+			}
+			gifts++;
+			lastGiftAt = now;
+		}
+		Matcher gr = REWARDS.matcher(s);
+		if (gr.find() && now - lastGiftAt < 5000) giftRewards += Long.parseLong(gr.group(1).replace(",", ""));
 		if (cfg.foragingTitles) {
 			Matcher tb = TIMBER.matcher(s);
 			if (tb.matches()) {
@@ -174,8 +219,8 @@ public final class Foraging {
 		return false;
 	}
 
-	private static long giftAt, giftStampAt, bonusAt, felledFrom, felledAt;
-	private static int felled;
+	private static long giftAt, giftStampAt, bonusAt, felledFrom, felledAt, giftsFrom, lastGiftAt, giftRewards;
+	private static int felled, gifts;
 	private static String lastTree = "";
 	private static final dev.skyglass.gui.Fx.Smooth TREE_BAR = new dev.skyglass.gui.Fx.Smooth();
 	private static String treeShare = "";
@@ -397,9 +442,10 @@ public final class Foraging {
 		long gained = whispersNow - whispersStart;
 		boolean whisperOn = whispersStart >= 0 && gained > 0;
 		boolean felledOn = felled > 0 && now - felledAt < 10 * 60_000;
-		String weather = GalateaInfo.weatherRow(), traps = GalateaInfo.trapsRow();
+		String weather = GalateaInfo.weatherRow(), traps = GalateaInfo.trapsRow(), lottery = GalateaInfo.lottery();
 		int hives = GalateaInfo.readyHives();
-		if (!treeOn && !sweepOn && !whisperOn && !felledOn && weather.isEmpty() && traps.isEmpty() && hives == 0) return;
+		boolean giftsOn = gifts > 0 && now - lastGiftAt < 20 * 60_000;
+		if (!treeOn && !sweepOn && !whisperOn && !felledOn && !giftsOn && weather.isEmpty() && traps.isEmpty() && hives == 0 && lottery.isEmpty()) return;
 		// built every frame: the tree's bar eases as it breaks
 		dev.skyglass.ui.Widget w = dev.skyglass.ui.Widget.of("foraging", dev.skyglass.ui.Symbols.TREE, dev.skyglass.ui.Ui.GREEN, "Foraging", 150);
 		if (treeOn) w.bar(logOf(tree), tree + " Tree", dev.skyglass.ui.Ui.LABEL, treePct + "%", "", TREE_BAR.to(treePct / 100f, 10f), 0x6BE68A);
@@ -407,6 +453,11 @@ public final class Foraging {
 			double fh = (now - felledFrom) / 3_600_000.0;
 			w.row("Trees felled", String.valueOf(felled), fh > 0.02 ? Math.round(felled / fh) + "/h" : "");
 		}
+		if (giftsOn) {
+			double gh = (now - giftsFrom) / 3_600_000.0;
+			w.row("Tree gifts", gifts + (giftRewards > 0 ? " · +" + String.format(Locale.ROOT, "%,d", giftRewards) : ""), gh > 0.02 ? Math.round(gifts / gh) + "/h" : "");
+		}
+		if (!lottery.isEmpty()) w.row("Lottery", lottery);
 		if (sweepOn) {
 			w.row("Sweep", sweep);
 			if (!tough.isEmpty()) w.row(toughType + " toughness", tough);
