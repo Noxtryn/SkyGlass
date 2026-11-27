@@ -205,7 +205,7 @@ public final class Glass {
 	/** Big frosted-glass panel (in the theme's look). */
 	public static void panel(GuiGraphicsExtractor g, int x, int y, int w, int h, int r) {
 		GlassConfig c = GlassConfig.get();
-		if (Theme.shaped()) { // SkySupra: its own shapes
+		if (Theme.shaped()) { // SkySupra and Cupertino: their own shapes
 			Theme.surface(g, x, y, w, h, r, 1f, true);
 			return;
 		}
@@ -237,6 +237,16 @@ public final class Glass {
 		}
 		int top = lerp(0x2AFFFFFF, argb(0x40, accent), selected ? 0.35f : hover * 0.25f);
 		int bot = lerp(0x0DFFFFFF, argb(0x1C, accent), selected ? 0.35f : hover * 0.25f);
+		if (Theme.cur() == Theme.CUPERTINO) { // neutral like a list cell: a little lighter under the mouse, the chosen one with an accent rim
+			begin();
+			try {
+				round(g, x, y, w, h, r, lerp(0x16FFFFFF, 0x26FFFFFF, selected ? 1f : hover));
+				outline(g, x, y, w, h, r, selected ? argb(0xE0, accent) : Theme.HAIRLINE);
+			} finally {
+				end(g);
+			}
+			return;
+		}
 		if (Theme.cur() == Theme.SUPRA) { // night blue, its gold brighter under the mouse and when chosen
 			begin();
 			try {

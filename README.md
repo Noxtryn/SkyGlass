@@ -291,6 +291,16 @@ SkyBlock calendar maths (1 SkyBlock day = 20 minutes from 2019-06-11 17:55 UTC) 
   water or lava for a few seconds - throwing a rod to click something is not fishing.
 * The three-line "You have 156 materials stashed away!" message becomes one line: "◆ Stash: 156 materials [Pick up]" (click = /pickupstash).
 
+## 1.51.0 - Cupertino, a calm theme like a system app
+
+- **New theme: Cupertino** (*Appearance › Theme*). It looks like a system app in dark mode:
+  - neutral dark material with a fine hairline edge and a wide, quiet shadow
+  - a little rounder corners
+  - colour only in titles and symbols, never on a whole card; the scoreboard modules lose their coloured backgrounds and title pills
+  - tooltips plain dark with a hairline in the rarity colour; cards in menus neutral, the chosen one with an accent edge
+- It is used everywhere the themes reach: HUD cards, scoreboard, tab list, menus and overlays, the sacks panel, tooltips and the
+  settings window. Glassy stays the default; SkySupra stays too.
+
 ## 1.50.0 - your sacks at a glance
 
 - **A new sacks panel beside every sack menu**, exactly as big as the menu and level with it:

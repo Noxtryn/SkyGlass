@@ -10,7 +10,7 @@ public final class GlassKit {
 
 	/** A rounded frosted-glass card: soft shadow, light-to-tint body, sheen on top, an accent-tinted rim and a bright top edge (in the theme's look). */
 	public static void pane(GuiGraphicsExtractor g, int x, int y, int w, int h, int r) {
-		if (Theme.shaped()) { // SkySupra: its own shapes
+		if (Theme.shaped()) { // SkySupra and Cupertino: their own shapes
 			Theme.surface(g, x, y, w, h, Math.max(2, Math.min(r, Math.min(w, h) / 2)), 1f, false);
 			return;
 		}
@@ -122,6 +122,11 @@ public final class GlassKit {
 					Theme.supraBody(g, x, y, w, h, r, 1f);
 					Theme.ornateFrame(g, x, y, w, h, r, 1f, true);
 					if (rarityRgb >= 0) Glass.outline(g, x + 3, y + 3, w - 6, h - 6, Math.max(1, r - 3), Glass.argb(0x90, rarityRgb));
+				}
+				case CUPERTINO -> { // a plain dark tooltip; its hairline takes the rarity colour
+					Glass.shadow(g, x, y, w, h, r, 4, 60);
+					Glass.round(g, x, y, w, h, r, Glass.argb(0xF4, Glass.lighten(Theme.MATERIAL, 0.04f)), Glass.argb(0xF6, Theme.MATERIAL));
+					Glass.outline(g, x, y, w, h, r, rarityRgb >= 0 ? Glass.argb(0xA0, rarityRgb) : Theme.HAIRLINE);
 				}
 				default -> { // Glassy: frosted glass in the tint, the lore still reads on anything
 					Glass.shadow(g, x, y, w, h, r, 4, 56);

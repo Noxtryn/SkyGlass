@@ -11,12 +11,14 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
  * <li><b>Glassy</b> - frosted, see-through, rounded, soft shadows and a sheen (the SkyGlass look).</li>
  * <li><b>SkySupra</b> - royal and starry: night-blue surfaces, a gold double frame with diamonds in the corners and a four-pointed star
  * on top, an icy blue gleam; a card's colour is a small gem by its title instead of a tint.</li>
+ * <li><b>Cupertino</b> - calm like a system app in dark mode: neutral dark material, a hairline edge, softer and rounder corners, a
+ * wide quiet shadow; a card's colour is only in its title and symbol, never on the whole card.</li>
  * </ul>
  * Asked thousands of times a frame, so it only reads one field (and notices a changed setting by its text object). Every ornament is a
  * few rectangles or quads in the same batch as its card. Themes that are gone (Solid, Classic, Minimal, Bare, Block) load as Glassy.
  */
 public enum Theme {
-	GLASSY("glassy", "Glassy"), SUPRA("supra", "SkySupra");
+	GLASSY("glassy", "Glassy"), SUPRA("supra", "SkySupra"), CUPERTINO("cupertino", "Cupertino");
 
 	public final String id;
 	public final String label;
@@ -28,6 +30,8 @@ public enum Theme {
 
 	// SkySupra's colours: night blue, gold, ice
 	public static final int NAVY_TOP = 0x1B2756, NAVY_BOTTOM = 0x090E26, GOLD = 0xE6C66E, GOLD_DARK = 0x8C6B2E, ICE = 0xA9DCFF;
+	// Cupertino's materials: the dark system background and the raised one above it, and the hairline around them
+	public static final int MATERIAL = 0x1C1C1E, MATERIAL_RAISED = 0x2C2C2E, HAIRLINE = 0x24FFFFFF;
 
 	private static Theme cur = GLASSY;
 	private static String seen;
@@ -47,24 +51,36 @@ public enum Theme {
 		return GLASSY;
 	}
 
-	/** A corner radius as this theme rounds it (every theme keeps the radius it is asked for). */
+	/** A corner radius as this theme rounds it: Cupertino a little rounder, the others as asked. */
 	public static int r(int r) {
-		return r;
+		return cur() == CUPERTINO && r > 2 ? r + 2 : r;
 	}
 
 	/** How dense the surfaces are (0..1, the "glass density" of the Glassy theme). */
 	public static float opacity() {
-		return cur() == SUPRA ? 0.88f : GlassConfig.get().glassOpacity;
+		return switch (cur()) {
+			case SUPRA -> 0.88f;
+			case CUPERTINO -> 0.92f;
+			default -> GlassConfig.get().glassOpacity;
+		};
 	}
 
-	/** The colour of the surfaces: the chosen glass tint, night blue for SkySupra. */
+	/** The colour of the surfaces: the chosen glass tint, night blue for SkySupra, the dark material for Cupertino. */
 	public static int tint() {
-		return cur() == SUPRA ? 0x111A40 : GlassConfig.get().tint;
+		return switch (cur()) {
+			case SUPRA -> 0x111A40;
+			case CUPERTINO -> MATERIAL;
+			default -> GlassConfig.get().tint;
+		};
 	}
 
 	/** How strong the soft shadows are (0: none, which also saves drawing them). */
 	public static float shadow() {
-		return cur() == SUPRA ? 0.8f : 1f;
+		return switch (cur()) {
+			case SUPRA -> 0.8f;
+			case CUPERTINO -> 0.7f;
+			default -> 1f;
+		};
 	}
 
 	/** Whether surfaces get the frosted sheen and the bright top edge. */
@@ -72,9 +88,9 @@ public enum Theme {
 		return cur() == GLASSY;
 	}
 
-	/** Whether this theme draws its own shapes for surfaces and cards (SkySupra). */
+	/** Whether this theme draws its own shapes for surfaces and cards (SkySupra, Cupertino). */
 	public static boolean shaped() {
-		return cur() == SUPRA;
+		return cur() != GLASSY;
 	}
 
 	// ------------------------------------------------------------------------------------------------ shapes --
@@ -131,10 +147,17 @@ public enum Theme {
 		}
 	}
 
-	/** A neutral surface of SkySupra (a HUD card, a panel, a capsule): night blue with its ornate frame, the star on top of big ones. */
+	/**
+	 * A neutral surface of a theme with its own shapes (a HUD card, a panel, a capsule): SkySupra night blue with its ornate frame (the
+	 * star on top of big ones), Cupertino the dark material with a hairline (a window a step raised).
+	 */
 	public static void surface(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, float alpha, boolean big) {
 		Glass.begin();
 		try {
+			if (cur() == CUPERTINO) {
+				material(g, x, y, w, h, r, alpha, big);
+				return;
+			}
 			Glass.shadow(g, x, y, w, h, r, big ? 5 : 3, Math.round((big ? 50 : 36) * alpha));
 			supraBody(g, x, y, w, h, r, alpha);
 			ornateFrame(g, x, y, w, h, r, alpha, big);
@@ -143,13 +166,27 @@ public enum Theme {
 		}
 	}
 
+	/** Cupertino's material: a wide quiet shadow, the dark fill a shade lighter at the top, a hairline all round. */
+	private static void material(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, float alpha, boolean big) {
+		Glass.shadow(g, x, y, w, h, r, big ? 8 : 4, Math.round((big ? 70 : 44) * alpha));
+		int base = big ? MATERIAL_RAISED : MATERIAL;
+		int a = Math.round(0xEE * alpha);
+		Glass.round(g, x, y, w, h, r, Glass.argb(a, Glass.lighten(base, 0.03f)), Glass.argb(a, base));
+		Glass.outline(g, x, y, w, h, r, Glass.mulAlpha(HAIRLINE, alpha));
+	}
+
 	/**
 	 * A card in a colour (a scoreboard module, a tab list column, the commissions): Glassy tints the whole card with it; SkySupra keeps
-	 * its night blue and gold and shows the colour as a gem in the corner. {@code glassAlpha} is the body's alpha for Glassy (0..255).
+	 * its night blue and gold and shows the colour as a gem in the corner; Cupertino stays neutral (the colour is in the title only).
+	 * {@code glassAlpha} is the body's alpha for Glassy (0..255).
 	 */
 	public static void colorCard(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, int rgb, float open, int glassAlpha) {
 		Glass.begin();
 		try {
+			if (cur() == CUPERTINO) {
+				material(g, x, y, w, h, r, open, false);
+				return;
+			}
 			if (cur() == SUPRA) {
 				Glass.shadow(g, x, y, w, h, r, 3, Math.round(36 * open));
 				supraBody(g, x, y, w, h, r, open);
@@ -172,8 +209,9 @@ public enum Theme {
 		}
 	}
 
-	/** The small pill behind a card's title: tinted glass, SkySupra a gold-framed badge with a diamond on each end. */
+	/** The small pill behind a card's title: tinted glass, SkySupra a gold-framed badge with a diamond on each end, Cupertino none. */
 	public static void titlePill(GuiGraphicsExtractor g, int x, int y, int w, int h, int rgb, float open) {
+		if (cur() == CUPERTINO) return; // the coloured title is enough
 		Glass.begin();
 		try {
 			if (cur() == SUPRA) {
@@ -190,8 +228,12 @@ public enum Theme {
 		}
 	}
 
-	/** The colour of a card's title text: SkySupra gold, Glassy the card's colour, lightened. */
+	/** The colour of a card's title text: SkySupra gold, Cupertino the card's colour as it is, Glassy the card's colour lightened. */
 	public static int titleColor(int rgb) {
-		return cur() == SUPRA ? GOLD : Glass.lighten(rgb, 0.45f);
+		return switch (cur()) {
+			case SUPRA -> GOLD;
+			case CUPERTINO -> Glass.lighten(rgb, 0.15f);
+			default -> Glass.lighten(rgb, 0.45f);
+		};
 	}
 }

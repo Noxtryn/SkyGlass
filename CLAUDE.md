@@ -15,8 +15,8 @@ in einem Mod, in einem eigenen, einheitlichen Stil:
   Einblendung. **Aber:** der Besitzer reagiert empfindlich auf zu viele Effekte und auf FPS-Verluste. Es gibt deshalb
   `Look > Effects`: Aus / **Minimal (Standard)** / Voll. Minimal = leichte, billige Bewegung (Pop-in, Gleiten, Farbe), keine
   Partikel, Strahlen, Ringe, Glows, Konfetti. Neue Effekte immer so bauen, dass Minimal billig bleibt (`Fx.full()` / `Fx.light()`).
-- **Themes:** `Appearance > Theme`: Glassy (Standard) und SkySupra (eigene Formen); die anderen sind seit 1.48 raus, ein
-  Apple-Theme folgt. Neue Oberflächen immer über `Glass`/`GlassKit` zeichnen und Dichte/Farbe aus `gui/Theme` (`opacity()`,
+- **Themes:** `Appearance > Theme`: Glassy (Standard), SkySupra (eigene Formen) und Cupertino (das „Apple-Theme“, 1.51); die
+  anderen sind seit 1.48 raus. Neue Oberflächen immer über `Glass`/`GlassKit` zeichnen und Dichte/Farbe aus `gui/Theme` (`opacity()`,
   `tint()`) holen, nie direkt `cfg.tint`/`cfg.glassOpacity` – dann greifen alle Themes. Farbige Karten über `Theme.colorCard`,
   Titel-Abzeichen über `Theme.titlePill`.
 - **Nur das Nötige an, alles am richtigen Ort (ab 1.48):** Jede Funktion ist im Katalog ein `feature(...)`; `.essential()` nur, wenn
@@ -77,5 +77,6 @@ in einem Mod, in einem eigenen, einheitlichen Stil:
    `docs/brand/CHATGPT-PROMPTS.md` → `brand-incoming/`.
 2. **Redesign** nach `docs/REDESIGN.md` (Reihenfolge seit 27.11. nach Wunsch des Besitzers): 1.47 Einstellungen-App, 1.48
    Aufräumen (Themes, Haupt-Schalter, nur Nötiges an, „What do you play?“), 1.49 einheitliches Karten-Layout (`ui/Widget`), 1.50
-   Sacks-Panel (so groß wie das Menü) – fertig. Als Nächstes 1.51 **Apple-Theme**, dann 1.52 Insel, 1.53 Scoreboard/Tab + Kern.
+   Sacks-Panel (so groß wie das Menü), 1.51 Cupertino-Theme – fertig. Als Nächstes kleine Apple-Extras (Besitzer wählt), dann 1.52
+   Insel, 1.53 Scoreboard/Tab + Kern.
 3. Danach (Phase 7): Garden (Crop-Milestone-ETA, Rancher's-Boots-Speed-Presets), Carnival, Kuudra.

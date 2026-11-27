@@ -25,7 +25,7 @@ Each step is tested in the dev client and shipped on its own.
 | R2 | 1.48.0 | Clean-up: only Glassy + SkySupra; features vs options, only essentials on (research), one main switch per island/skill, "What do you play?" sheet, Ironman switch, cards only where they belong, backup + "bring back my old features" | done |
 | R3 | 1.49.0 | New layout for the HUD info cards: one widget template (`ui/Widget`) for ghosts, sacks, profit, today, end, slayer session, farming, foraging, diana, shards, hoppity; commissions header, power orb capsule, pickup log colours | done |
 | R4 | 1.50.0 | Sacks panel beside every sack menu, as big as the menu: total, this sack / all, search, scroll list | done |
-| R5 | 1.51.0 | An Apple-like theme (own name) | next |
+| R5 | 1.51.0 | Cupertino theme: dark material, hairlines, rounder corners, colour only in titles | done |
 | R6 | 1.52.0 | The "island": one place at the top for titles, moments and drops; live activities; short reminders | next |
 | R7 | 1.53.0 | Scoreboard and tab list in the new style; core (context, features sleep outside their island), performance page, ESP main switch | next |
 | R8 | 2.0.0 | Gaps: Garden (crop milestone ETA, Rancher's Boots speed presets), Carnival, Kuudra, dungeon map, item list / recipes, sign maths + polish | next |

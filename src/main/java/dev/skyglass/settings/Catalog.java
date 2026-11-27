@@ -271,7 +271,7 @@ public final class Catalog {
 		Opt preview = new Opt(Opt.Kind.PREVIEW, "Preview");
 		appearance
 				.group("", "", preview)
-				.group("Style", "Glassy is frosted glass in your tint. SkySupra brings night blue, gold frames and stars.",
+				.group("Style", "Glassy is frosted glass in your tint. SkySupra brings night blue, gold frames and stars. Cupertino is calm and dark, like a system app: colour only in titles.",
 						menu("Theme", themeLabels(), c -> Theme.cur().ordinal(), (c, i) -> c.theme = Theme.values()[i].id).keywords("look style skin"),
 						swatches("Accent colour", ACCENTS, c -> c.accent, (c, v) -> c.accent = v).keywords("color"),
 						swatches("Glass tint", TINTS, c -> c.tint, (c, v) -> c.tint = v).keywords("color"))
