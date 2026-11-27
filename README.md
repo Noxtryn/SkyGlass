@@ -291,6 +291,20 @@ SkyBlock calendar maths (1 SkyBlock day = 20 minutes from 2019-06-11 17:55 UTC) 
   water or lava for a few seconds - throwing a rod to click something is not fishing.
 * The three-line "You have 156 materials stashed away!" message becomes one line: "◆ Stash: 156 materials [Pick up]" (click = /pickupstash).
 
+## 1.55.5 - Fossil Excavator solver
+
+- **Fossil solver** (*Mining › Fossil Excavator*, on): in the Fossil Excavator's 9 x 6 grid, the dirt tile most likely to hide a piece
+  of the fossil gets a green frame, and the next best ones a lighter tint with their chance in %. You click yourself, one tile per
+  click as always. Beside the menu a card shows the best chance and which fossils are still possible.
+- How it works: the six fossils the excavator still gives have fixed shapes (Tusk 8 tiles, Webbed 10, Clubbed 11, Spine 12,
+  Footprint 13, Ugly 16; Claw and Helix only come from the Crystal Nucleus since May 2026). They can lie turned anywhere, and the Tusk
+  mirrored as well. Every placement that fits what you dug up so far counts. Once a piece is found, "Fossil Excavation Progress: N%"
+  tells the fossil's size and so its kind. In a test over all 232 possible placements the solver needed 13.8 clicks on average and 19
+  at most (Ugly), so a chisel with 19-20 charges always finds the fossil. If nothing can fit any more, the card says the rest is only
+  treasure.
+- **Wiki key (F4):** Hypixel closed its official wiki in July 2026; the key now opens the community wiki
+  (hypixelskyblock.minecraft.wiki).
+
 ## 1.55.4 - Commission guide: stay in the area, then a new one; much faster paths
 
 - **Areas instead of veins:** where the path led you, the guide now lets you mine in peace, however few blocks the vein has left. The

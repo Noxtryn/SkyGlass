@@ -629,6 +629,9 @@ public final class Catalog {
 						feature("Metal detector solver", c -> c.metalDetector, (c, v) -> c.metalDetector = v).recommended(),
 						feature("Wishing compass solver", c -> c.wishingCompass, (c, v) -> c.wishingCompass = v).recommended(),
 						feature("Area border walls", c -> c.hollowsWalls, (c, v) -> c.hollowsWalls = v))
+				.group("Fossil Excavator", "In the Fossil Research Center: you click, SkyGlass marks where the fossil most likely is.",
+						feature("Fossil solver", c -> c.fossilSolver, (c, v) -> c.fossilSolver = v).recommended()
+								.note("Best tile green, the chance on each, which fossil it can be").keywords("fossil excavator solver chisel suspicious scrap tusk webbed clubbed spine footprint ugly"))
 				.group("Glacite Mineshaft", "",
 						feature("Entrance outline in the tunnels", c -> c.shaftPortal, (c, v) -> c.shaftPortal = v).recommended(),
 						feature("Mobs (pink glow)", c -> c.mineEspMobs, (c, v) -> c.mineEspMobs = v).recommended(),

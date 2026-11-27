@@ -94,6 +94,7 @@ public abstract class AbstractContainerScreenMixin implements GlassContainers.Ac
 	private void skyglass$lockMark(GuiGraphicsExtractor graphics, Slot slot, int mouseX, int mouseY, CallbackInfo ci) {
 		if (slot.hasItem() && dev.skyglass.data.ItemLock.locked(slot.getItem())) dev.skyglass.data.ItemLock.mark(graphics, slot.x, slot.y);
 		dev.skyglass.inventory.Experiments.paint(graphics, slot);
+		dev.skyglass.mining.FossilSolver.paint(graphics, slot);
 		if (slot.hasItem()) dev.skyglass.combat.Cooldowns.paint(graphics, slot.getItem(), slot.x, slot.y);
 		dev.skyglass.inventory.SlotMarks.paint(graphics, (Screen) (Object) this, slot); // menu search, anvil pairs, fuel bar
 	}

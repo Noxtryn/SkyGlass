@@ -18,7 +18,8 @@ public final class WikiLookup {
 	private WikiLookup() {
 	}
 
-	private static final String SEARCH = "https://wiki.hypixel.net/index.php?title=Special%3ASearch&go=Go&search=";
+	/** The community wiki (Hypixel closed its official wiki in July 2026). */
+	private static final String SEARCH = "https://hypixelskyblock.minecraft.wiki/index.php?title=Special%3ASearch&go=Go&search=";
 	private static long openedAt;
 
 	/** A key in a menu: true when it was the wiki key over an item (the page opens; nothing else should use the key). */

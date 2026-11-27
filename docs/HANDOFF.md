@@ -1,8 +1,8 @@
-# Übergabe: Stand des Projekts (27.11.2026, Version 1.55.4)
+# Übergabe: Stand des Projekts (27.11.2026, Version 1.55.5)
 
 ## Kurzfassung
 
-- ~42.000 Zeilen Java in `src/main/java/dev/skyglass`, 26 Mixins, Version **1.55.4**.
+- ~42.000 Zeilen Java in `src/main/java/dev/skyglass`, 26 Mixins, Version **1.55.5**.
 - **Git + GitHub** seit 27.11.2026: Repo `Noxtryn/skyglass`, **privat bis zum Launch** (26.12.), Branch `main`. GitHub Actions
   baut jeden Push; ein Tag `vX.Y.Z` legt das Release an (`docs/WORKFLOW.md`).
 - **Redesign läuft** („Außen einfach, innen viel wert“, Plan bis 2.0 in `docs/REDESIGN.md`): 1.47 Einstellungen-App, 1.48
@@ -88,6 +88,13 @@
   (sonst der reichste mit ≥ 5), `goalArea` bis zur Ankunft fest. Pfadfinder: Block-Cache je Suche (`kinds`), `MAX_NODES` 60k,
   `WEIGHT` 1.4, Reichweite für Blockziele 4,5; Navigator 4 ms/Tick in den ersten 2 s ohne Pfad. Scan: 3 Chunks/Tick.
   Auf Hypixel ungeprüft: ob 15/48 sich gut anfühlt, wie schnell der Pfad jetzt kommt.
+- 1.55.5 `mining/FossilSolver`: Formen der 6 Excavator-Fossilien (Spielfakten, aus dem Formen-Bild im Hypixel-Forum
+  „Fossils and the pets“ pixelgenau ausgelesen, Kachelzahlen = Wiki „Minimum Charges“), Drehungen (Tusk auch gespiegelt;
+  Rückfall: alle gespiegelt), Gewicht je Lage 1/(6·Lagen der Art). Menü „Fossil Excavator“, 6 Reihen, Erde = brauner
+  Pane mit Namen oder „Dirt“, Fossil = Name „Fossil…“ oder Lore „Fossil Excavation Progress“; Größe = Fundzahl·100/Prozent.
+  Markierung über `AbstractContainerScreenMixin.extractSlot`, Karte über `UnderTooltip`. Simulation über alle 232 Lagen:
+  Ø 13,8 / max. 19 Klicks. Auf Hypixel ungeprüft: Item-Namen der Kacheln, wo die Prozent-Zeile steht. WikiLookup →
+  Community-Wiki (offizielles Wiki seit Juli 2026 zu).
 - Alle Versionen und was sie enthalten: `README.md` (neueste oben). Feature-Abgleich mit Skyblocker/SkyHanni:
   `docs/FEATURES-MAP.md`. Grobe Roadmap: `docs/ROADMAP.md`.
 - Alles wurde nur im **Dev-Client** getestet (Testwelt + nachgebaute Hypixel-Menüs/Chatzeilen/Scoreboards), **nicht auf

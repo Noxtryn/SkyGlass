@@ -21,7 +21,7 @@ One list for both mods, so a feature that both have is built once. Areas are the
 | Mining: commissions | dwarven (CommissionLabels, Highlight) | mining (commission blocks / mobs) | commission HUD + guide | done |
 | Mining: Crystal Hollows | CrystalsLocationsManager, chest highlighter, metal detector, compass solver | crystalhollows (walls, names, nucleus tracker) | map, structures (NPC + block scan), powder chests | part (metal detector, wishing compass, nucleus loot: next) |
 | Mining: forge / planning | (none known) | (none known) | dashboard: forge planner (tree, materials, forge time with slots, steps), Ironman planner (goals, stock from sacks / storage / inventory, forge slots, HotM, commissions of the day), todos + "Today" card | done |
-| Mining: Glacite | CorpseFinder, cold overlay, fossil solver | glacitemineshaft, fossil excavator, tunnel maps | mineshaft ESP (glow) | part (fossil solver, pity: later) |
+| Mining: Glacite | CorpseFinder, cold overlay, fossil solver | glacitemineshaft, fossil excavator, tunnel maps | mineshaft ESP (glow), fossil excavator solver (1.55.5) | part (pity: later) |
 | Mining: ghosts (the Mist) | (none known) | combat (ghost tracker) | drops fly into the inventory, ghost card (kills, drops per hour, since Sorrow + average, bag of cash, MF, combo, fastest Sorrow), ghost outlines, 1,000-kill moments, recap | done |
 | Garden | garden (visitors, farming HUD) | garden (very large) | pests ESP, plot boxes, farming card, visitors, board widgets | part (crop milestone ETA, speed presets: next, 1.47) |
 | Slayer | slayers (boss highlight, timers) | slayer (profit, minibosses, warnings) | boss card, line to the boss, glow, BOSS SOON, hide others' bosses, costs in profit | done |

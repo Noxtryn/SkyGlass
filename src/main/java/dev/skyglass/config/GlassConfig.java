@@ -376,6 +376,8 @@ public final class GlassConfig {
 	public boolean chatCopy = true;
 	/** 1.55.3: in tooltips, what a locked gemstone slot costs to unlock and what a Kuudra armor piece's next prestige costs. */
 	public boolean itemGemSlots = true;
+	/** 1.55.5: in the Fossil Excavator, the tile most likely to hide the fossil is marked (you click yourself). */
+	public boolean fossilSolver = true;
 	public java.util.List<String> mobEsp = new java.util.ArrayList<>(java.util.List.of("Ghoul|FFFFFF|1", "Littlefoot|000000|1"));
 	public boolean foragingTitles = true;
 	public boolean foragingHideSweepChat = true;
