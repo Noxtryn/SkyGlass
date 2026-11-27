@@ -42,6 +42,15 @@ public abstract class EntityRenderDispatcherMixin {
 				return;
 			}
 		}
+		// other players (Hypixel's NPCs are players too, but their ids are version 2 - real players have version 4): not drawn when chosen
+		if (GlassConfig.get().hidePlayers && entity instanceof net.minecraft.world.entity.player.Player p && p != Minecraft.getInstance().player && p.getUUID().version() == 4) {
+			cir.setReturnValue(false);
+			return;
+		}
+		if (GlassConfig.get().hideXpOrbs && entity instanceof net.minecraft.world.entity.ExperienceOrb) {
+			cir.setReturnValue(false);
+			return;
+		}
 		// a mob that is dying (it lies on its side for a second): gone at once when chosen, players stay
 		if (GlassConfig.get().hideDeadMobs && entity instanceof net.minecraft.world.entity.LivingEntity le && !(entity instanceof net.minecraft.world.entity.player.Player) && le.isDeadOrDying()) {
 			cir.setReturnValue(false);

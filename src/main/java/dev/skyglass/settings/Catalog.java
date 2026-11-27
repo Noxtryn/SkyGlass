@@ -259,7 +259,9 @@ public final class Catalog {
 				.group("Cleaner screen", "Less to draw: a calmer picture and more frames.",
 						feature("Hide the fire in front of you", c -> c.hideFire, (c, v) -> c.hideFire = v).essential().keywords("burning flames overlay fps"),
 						feature("Hide dying mobs at once", c -> c.hideDeadMobs, (c, v) -> c.hideDeadMobs = v).keywords("dead entities fps"),
-						feature("Hide block break particles", c -> c.hideBreakParticles, (c, v) -> c.hideBreakParticles = v).keywords("crumbs mining fps"))
+						feature("Hide block break particles", c -> c.hideBreakParticles, (c, v) -> c.hideBreakParticles = v).keywords("crumbs mining fps"),
+						feature("Hide other players", c -> c.hidePlayers, (c, v) -> c.hidePlayers = v).note("NPCs stay").keywords("crowded hub fps"),
+						feature("Hide experience orbs", c -> c.hideXpOrbs, (c, v) -> c.hideXpOrbs = v).keywords("xp fps"))
 				.group("Advanced", "",
 						sw("Keep the item list and prices between starts", c -> c.persistCache, (c, v) -> c.persistCache = v),
 						stepper("Path search budget", 500, 10000, 500, c -> c.navBudget, (c, v) -> c.navBudget = (int) v, NUM),
@@ -307,8 +309,9 @@ public final class Catalog {
 						feature("Title when the server closes", c -> c.serverCloseTitle, (c, v) -> c.serverCloseTitle = v).essential(),
 						feature("Note when you were on a server lately", c -> c.lastServers, (c, v) -> c.lastServers = v),
 						feature("Title when you may rejoin after a kick", c -> c.kickTimer, (c, v) -> c.kickTimer = v).essential())
-				.group("Reminders", "",
+				.group("Reminders", "/sg remind 20m Compost sets your own reminder.",
 						feature("Booster Cookie running out", c -> c.cookieReminder, (c, v) -> c.cookieReminder = v).essential(),
+						feature("Bazaar order filled, auction sold", c -> c.tradeTitles, (c, v) -> c.tradeTitles = v).essential(),
 						feature("Broodmother has spawned", c -> c.broodmotherAlert, (c, v) -> c.broodmotherAlert = v));
 
 		// ---------------------------------------------------------------- HUD & Widgets
@@ -468,6 +471,14 @@ public final class Catalog {
 						sw("Inventory, menus, cursor", c -> c.rarityMenus, (c, v) -> c.rarityMenus = v),
 						sw("Tooltip border", c -> c.rarityTooltips, (c, v) -> c.rarityTooltips = v),
 						sw("Dropped items, item frames", c -> c.rarityDropped, (c, v) -> c.rarityDropped = v))
+				.group("Items", "Every SkyBlock item with its recipe and its uses. /sg items finds one by name.",
+						screen("Item List", p -> new dev.skyglass.inventory.ItemBrowserScreen(p, ""), () -> "Open").keywords("recipes search all items"))
+				.group("In every menu", "",
+						feature("Search a menu with Ctrl+F", c -> c.menuSearch, (c, v) -> c.menuSearch = v).essential().note("The other items dim"),
+						feature("Mouse wheel turns the pages", c -> c.pageFlip, (c, v) -> c.pageFlip = v).essential().note("Presses Next Page / Previous Page"),
+						feature("Drill fuel as a bar on the item", c -> c.fuelBar, (c, v) -> c.fuelBar = v).essential(),
+						feature("Anvil: books that combine get a frame", c -> c.anvilHelper, (c, v) -> c.anvilHelper = v).essential(),
+						feature("Minion: next tier and what you have", c -> c.minionCard, (c, v) -> c.minionCard = v).essential())
 				.group("Helpers", "Menu helpers only show in their menu. The wiki key is F4 unless you change it under Keys.",
 						feature("Shortcuts above the inventory", c -> c.quickNav, (c, v) -> c.quickNav = v).essential().note("Storage, wardrobe, pets, crafting … one click"),
 						feature("Ability cooldowns on items", c -> c.abilityCooldowns, (c, v) -> c.abilityCooldowns = v).essential(),
@@ -547,8 +558,9 @@ public final class Catalog {
 
 		// ---------------------------------------------------------------- Keys
 		Page keys = page("Keys", "Keys for SkyGlass and for commands.", Symbols.KEYBOARD, Ui.GRAY)
-				.group("Commands", "Click a key, then press the new one. Esc removes it.",
+				.group("Commands", "Click a key, then press the new one. Esc removes it. Your own: /sg bind j warp hub (a key) and /sg alias d warp dungeon_hub (a short command); /sg binds lists them.",
 						key("Dashboard", "@dashboard"),
+						key("Item list", "@items"),
 						key("Wiki page of an item (in menus)", "@wiki"),
 						key("Recipe of an item (in menus)", "@recipe"),
 						key("What an item is used in (in menus)", "@uses"),

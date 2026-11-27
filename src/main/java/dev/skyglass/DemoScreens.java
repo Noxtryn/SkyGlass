@@ -66,6 +66,7 @@ public final class DemoScreens {
 			case "eqsets" -> show("(1/3) Equipment Sets", equipmentSetsPage(1));
 			case "equipment" -> show("Your Equipment and Stats", equipmentPage());
 			case "sack" -> show("Mining Sack", sackPage());
+			case "minion" -> show("Cobblestone Minion V", minionPage());
 			case "settings" -> mc.gui.setScreen(new dev.skyglass.settings.SettingsScreen(null));
 			case "chat" -> {
 				chatBacklog();
@@ -203,6 +204,18 @@ public final class DemoScreens {
 		for (int i = 0; i < items.length; i++)
 			a[10 + (i / 7) * 9 + i % 7] = item((Item) items[i][0], (String) items[i][1], ChatFormatting.GREEN, 1, "Stored: " + items[i][2] + "/40,320", "", "Click to pick up!");
 		navRow(a, false, false);
+		return a;
+	}
+
+	/** A minion's menu as Hypixel shows it (the minion in the middle, glass around it). */
+	private static ItemStack[] minionPage() {
+		ItemStack[] a = blank();
+		for (int i = 0; i < 54; i++) a[i] = filler();
+		a[4] = item(Items.COBBLESTONE, "Cobblestone Minion V", ChatFormatting.BLUE, 1, "Time Between Actions: 12s", "Max Storage: 192");
+		for (int r = 2; r <= 4; r++) for (int c = 3; c <= 7; c++) a[r * 9 + c] = ItemStack.EMPTY;
+		a[21] = item(Items.COBBLESTONE, "Cobblestone", ChatFormatting.WHITE, 64);
+		a[48] = item(Items.CHEST, "Collect All", ChatFormatting.GREEN, 1);
+		a[53] = item(Items.BEDROCK, "Pickup Minion", ChatFormatting.RED, 1);
 		return a;
 	}
 

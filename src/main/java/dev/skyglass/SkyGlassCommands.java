@@ -216,6 +216,47 @@ public final class SkyGlassCommands {
 							mc.execute(() -> mc.gui.setScreen(new dev.skyglass.planner.DashboardScreen(null)));
 							return 1;
 						}))
+						// /sg items [name]: the item list with recipes
+						.then(ClientCommands.literal("items")
+								.executes(c -> openItems(c.getSource().getClient(), ""))
+								.then(ClientCommands.argument("name", StringArgumentType.greedyString())
+										.executes(c -> openItems(c.getSource().getClient(), StringArgumentType.getString(c, "name")))))
+						// /sg alias d warp dungeon_hub · /sg unalias d · /sg bind j warp hub · /sg unbind warp hub · /sg binds
+						.then(ClientCommands.literal("alias")
+								.executes(c -> {
+									List<String> a = dev.skyglass.chat.Aliases.list();
+									c.getSource().sendFeedback(Component.literal(a.isEmpty() ? "[SkyGlass] No short commands yet. Try /sg alias d warp dungeon_hub" : "[SkyGlass] " + String.join("  |  ", a)));
+									return 1;
+								})
+								.then(ClientCommands.argument("short", StringArgumentType.word())
+										.then(ClientCommands.argument("command", StringArgumentType.greedyString()).executes(c -> {
+											String s = StringArgumentType.getString(c, "short"), cmd = StringArgumentType.getString(c, "command");
+											String why = dev.skyglass.chat.Aliases.set(s, cmd);
+											c.getSource().sendFeedback(Component.literal(why != null ? "[SkyGlass] " + why : "[SkyGlass] /" + s + " now sends /" + cmd.replaceFirst("^/", "")));
+											return why == null ? 1 : 0;
+										}))))
+						.then(ClientCommands.literal("unalias").then(ClientCommands.argument("short", StringArgumentType.word()).executes(c -> {
+							String s = StringArgumentType.getString(c, "short");
+							c.getSource().sendFeedback(Component.literal(dev.skyglass.chat.Aliases.remove(s) ? "[SkyGlass] /" + s + " is gone." : "[SkyGlass] There is no /" + s + "."));
+							return 1;
+						})))
+						.then(ClientCommands.literal("bind").then(ClientCommands.argument("key", StringArgumentType.word())
+								.then(ClientCommands.argument("command", StringArgumentType.greedyString()).executes(c -> {
+									String k = StringArgumentType.getString(c, "key"), cmd = StringArgumentType.getString(c, "command");
+									int code = dev.skyglass.chat.Aliases.bind(k, cmd);
+									c.getSource().sendFeedback(Component.literal(code < 0 ? "[SkyGlass] No key called " + k + " (try j, f6, keypad.1)." : "[SkyGlass] " + k.toUpperCase(java.util.Locale.ROOT) + " now sends /" + cmd.replaceFirst("^/", "") + " (when no menu is open)."));
+									return code < 0 ? 0 : 1;
+								}))))
+						.then(ClientCommands.literal("unbind").then(ClientCommands.argument("command", StringArgumentType.greedyString()).executes(c -> {
+							String cmd = StringArgumentType.getString(c, "command");
+							c.getSource().sendFeedback(Component.literal(dev.skyglass.chat.Aliases.unbind(cmd) ? "[SkyGlass] No key sends /" + cmd.replaceFirst("^/", "") + " now." : "[SkyGlass] No key was set for that command."));
+							return 1;
+						})))
+						.then(ClientCommands.literal("binds").executes(c -> {
+							List<String> b = dev.skyglass.chat.Aliases.binds();
+							c.getSource().sendFeedback(Component.literal(b.isEmpty() ? "[SkyGlass] No command keys." : "[SkyGlass] " + String.join("  |  ", b)));
+							return 1;
+						}))
 						// /sg remind 20m Compost: a title after the time (the answer is the command's own, the reminder itself is no chat line)
 						.then(ClientCommands.literal("remind")
 								.executes(c -> {
@@ -242,6 +283,11 @@ public final class SkyGlassCommands {
 				return 1;
 			}).redirect(root));
 		});
+	}
+
+	private static int openItems(Minecraft mc, String name) {
+		mc.execute(() -> mc.gui.setScreen(new dev.skyglass.inventory.ItemBrowserScreen(null, name)));
+		return 1;
 	}
 
 	private static int setHotm(com.mojang.brigadier.context.CommandContext<net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource> c, double percent) {

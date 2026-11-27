@@ -291,6 +291,27 @@ SkyBlock calendar maths (1 SkyBlock day = 20 minutes from 2019-06-11 17:55 UTC) 
   water or lava for a few seconds - throwing a rod to click something is not fishing.
 * The three-line "You have 156 materials stashed away!" message becomes one line: "◆ Stash: 156 materials [Pick up]" (click = /pickupstash).
 
+## 1.53.0 - every extra: item list, menu search, aliases, minions and more
+
+- **Item list** (`/sg items`, *Inventory & Items › Item List*, or a key under *Keys*): every SkyBlock item (about 9,000), searchable -
+  type a few letters, up / down or a click choose one, and its recipe shows on the right with how many you have and what it is used
+  in. `/sg items aspect` opens it searching.
+- **Search in every menu:** **Ctrl+F** opens a small search field under the menu; items that do not match dim, the ones you look for
+  stand out. Esc clears it, a second Esc closes it.
+- **Mouse wheel turns pages** in menus with *Next Page* / *Previous Page* (bestiary, collections, auction house …) - one notch, one
+  page, never faster than every 0.3 s.
+- **Drill fuel** as a thin bar on the item (hotbar and menus), green → yellow → red.
+- **Anvil:** in SkyBlock's anvil, enchanted books in your inventory that combine (same enchantment, same level) get a green frame.
+- **Minions:** beside a minion's menu, its next tier and what the upgrade needs - with how many you have (green when enough) and
+  "You can upgrade it now".
+- **Bazaar and auctions:** a short title when a buy order or sell offer fills, or an auction of yours sells.
+- **Your own short commands:** `/sg alias d warp dungeon_hub` - then `/d` sends `/warp dungeon_hub` (words after it are kept).
+  `/sg alias` lists them, `/sg unalias d` removes one.
+- **Your own command keys:** `/sg bind j warp hub` - the J key sends `/warp hub` when no menu is open. `/sg binds` lists every
+  command key, `/sg unbind warp hub` removes one.
+- **Cleaner screen** (*General*): two more - hide other players (NPCs stay) and hide experience orbs.
+- The recipe view beside menus and in the item list is one piece now (`inventory/RecipeView`).
+
 ## 1.52.0 - the base features: recipes, shortcuts, reminders, a cleaner screen
 
 Built after a fresh look at the base features players use most in the other SkyBlock mods (their feature lists only; own code):

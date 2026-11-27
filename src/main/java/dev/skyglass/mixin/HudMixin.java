@@ -51,6 +51,7 @@ public abstract class HudMixin {
 	@Inject(method = "extractSlot", at = @At("TAIL"))
 	private void skyglass$cooldown(GuiGraphicsExtractor graphics, int x, int y, DeltaTracker deltaTracker, Player player, ItemStack stack, int seed, CallbackInfo ci) {
 		dev.skyglass.combat.Cooldowns.paint(graphics, stack, x, y);
+		dev.skyglass.inventory.SlotMarks.fuel(graphics, stack, x, y); // a drill's fuel as a thin bar
 	}
 
 	/** The hotbar bar, its selection mark and the off-hand card as glass. */

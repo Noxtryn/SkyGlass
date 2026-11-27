@@ -13,6 +13,11 @@
   `combat/Cooldowns`, `events/EventReminders`, `events/Reminders` = `/sg remind`, FPS-Schalter in `ClientLevelMixin`,
   `ScreenEffectRendererMixin`, `EntityRenderDispatcherMixin`). Nächste Kandidaten (Recherche 27.11.): Minion-Helfer, Accessoires/
   Magical Power, eigene Befehls-Tasten + Aliase, Trank-Timer, Pet-XP, Chatzeile kopieren; dann die Insel.
+- 1.53 Extras: `inventory/ItemBrowserScreen` (+ `RecipeView`, geteilt mit `RecipePanel`), `inventory/MenuSearch` (Strg+F),
+  `inventory/PageFlip`, `inventory/SlotMarks` (Fuel-Leiste, Amboss-Paare, Such-Abdunkeln; aus `AbstractContainerScreenMixin` und
+  `HudMixin`), `inventory/MinionCard`, `inventory/TradeAlerts` (aus `Alerts.onChat`), `chat/Aliases` (`ClientSendMessageEvents.
+  MODIFY_COMMAND`; `/sg alias|unalias|bind|unbind|binds`), andere Spieler (UUID-Version 4) / XP-Kugeln ausblenden. Auf Hypixel
+  ungeprüft: Seitentitel „Next Page“/„Previous Page“, Bazaar-/AH-Zeilen, Minion-Menütitel „<Name> Minion <römisch>“, Fuel-Zeile.
 - Alle Versionen und was sie enthalten: `README.md` (neueste oben). Feature-Abgleich mit Skyblocker/SkyHanni:
   `docs/FEATURES-MAP.md`. Grobe Roadmap: `docs/ROADMAP.md`.
 - Alles wurde nur im **Dev-Client** getestet (Testwelt + nachgebaute Hypixel-Menüs/Chatzeilen/Scoreboards), **nicht auf

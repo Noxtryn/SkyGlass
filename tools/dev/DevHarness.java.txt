@@ -754,6 +754,15 @@ final class DevHarness {
 					dev.skyglass.events.EventPanel.localTimes(lines);
 					for (var l : lines) SkyGlass.LOGGER.info("[harness] tip: {}", l.getString());
 				}
+				if (p[2].equals("JC")) { // a key with Ctrl held (Ctrl+F)
+					try {
+						var m = net.minecraft.client.KeyboardHandler.class.getDeclaredMethod("keyPress", long.class, int.class, net.minecraft.client.input.KeyEvent.class);
+						m.setAccessible(true);
+						m.invoke(mc.keyboardHandler, mc.getWindow().handle(), 1, new net.minecraft.client.input.KeyEvent(Integer.parseInt(p[3]), 0, org.lwjgl.glfw.GLFW.GLFW_MOD_CONTROL));
+					} catch (Exception ex) {
+						SkyGlass.LOGGER.error("[harness] ctrl key failed", ex);
+					}
+				}
 				if (p[2].equals("H") || p[2].equals("J")) {
 					try {
 						if (p[2].equals("H")) {

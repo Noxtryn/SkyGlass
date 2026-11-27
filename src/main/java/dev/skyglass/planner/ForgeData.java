@@ -122,6 +122,19 @@ public final class ForgeData {
 		return targets;
 	}
 
+	private static List<String> everything;
+
+	/** Every item SkyBlock has (about 9,000), by name - for the item list. */
+	public static List<String> all() {
+		load();
+		if (everything == null) {
+			List<String> t = new ArrayList<>(names.keySet());
+			t.sort((a, b) -> nameOf(names, a).compareToIgnoreCase(nameOf(names, b)));
+			everything = Collections.unmodifiableList(t);
+		}
+		return everything;
+	}
+
 	/** Whether an item belongs to the mining world: made in the forge, or something a forge recipe is made of (for the profit tracker). */
 	public static boolean mining(String id) {
 		load();

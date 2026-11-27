@@ -136,6 +136,7 @@ public final class Alerts {
 		GlassConfig cfg = GlassConfig.get();
 		String t = plain.trim();
 		Cooldowns.onChat(t);
+		dev.skyglass.inventory.TradeAlerts.onChat(t);
 		if (dev.skyglass.foraging.Shards.onChat(t)) return; // a shard line: its own moment, nothing else
 		dev.skyglass.fishing.FishingExtras.onChat(t);
 		dev.skyglass.mining.MetalDetector.onChat(t);

@@ -362,6 +362,24 @@ public final class GlassConfig {
 	public boolean hideDeadMobs = false;
 	/** 1.52: no crumbs when blocks break (mining with many players costs fewer frames). */
 	public boolean hideBreakParticles = false;
+	/** 1.53: Ctrl+F in a menu searches it (the other items dim). */
+	public boolean menuSearch = true;
+	/** 1.53: the mouse wheel over a menu presses its Next Page / Previous Page. */
+	public boolean pageFlip = true;
+	/** 1.53: a drill's fuel as a thin bar on its slot. */
+	public boolean fuelBar = true;
+	/** 1.53: in SkyBlock's anvil, books that combine get a green frame. */
+	public boolean anvilHelper = true;
+	/** 1.53: beside a minion's menu, its next tier and what it needs. */
+	public boolean minionCard = true;
+	/** 1.53: a title when a Bazaar order fills or an auction of yours sells. */
+	public boolean tradeTitles = true;
+	/** 1.53: other players (not NPCs) are not drawn. */
+	public boolean hidePlayers = false;
+	/** 1.53: experience orbs are not drawn. */
+	public boolean hideXpOrbs = false;
+	/** 1.53: own short commands, "d" -> "warp dungeon_hub" (see chat/Aliases). */
+	public java.util.Map<String, String> aliases = new java.util.HashMap<>();
 	public boolean commGlaciteTitle = false;
 	public boolean skyblockLevelShow = true;
 	public boolean petMaxShow = true;
@@ -722,6 +740,7 @@ public final class GlassConfig {
 			rev = 5;
 		}
 		if (eventRemind == null) eventRemind = new java.util.HashMap<>();
+		if (aliases == null) aliases = new java.util.HashMap<>();
 		effects = Math.max(0, Math.min(2, effects));
 		espRange = Math.max(16, Math.min(160, espRange));
 		if (reforgeTargets == null) reforgeTargets = new java.util.LinkedHashMap<>();
