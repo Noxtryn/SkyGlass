@@ -3,8 +3,8 @@
 ## Kurzfassung
 
 - ~39.000 Zeilen Java in `src/main/java/dev/skyglass`, 25 Mixins, Version **1.47.0**.
-- **Git** seit 27.11.2026 (Branch `main`, lokal). GitHub-Repo `Noxtryn/skyglass` ist vorbereitet (CI + Release-Workflow), aber
-  noch nicht angelegt – wartet auf das Ok des Besitzers (privat jetzt / öffentlich zum Launch).
+- **Git + GitHub** seit 27.11.2026: Repo `Noxtryn/skyglass`, **privat bis zum Launch** (26.12.), Branch `main`. GitHub Actions
+  baut jeden Push; ein Tag `vX.Y.Z` legt das Release an (`docs/WORKFLOW.md`).
 - **Redesign läuft** („Außen einfach, innen viel wert“, Plan bis 2.0 in `docs/REDESIGN.md`): Phase 1 (Design-System `ui` +
   Einstellungen-App `settings`) ist fertig; als Nächstes Phase 2 (die „Insel“ für Titel, Momente, Live-Aktivitäten).
 - Alle Versionen und was sie enthalten: `README.md` (neueste oben). Feature-Abgleich mit Skyblocker/SkyHanni:
@@ -42,8 +42,8 @@ NEU-REPO-Zip, siehe `docs/WORKFLOW.md`).
 
 ### 2. Masterplan (docs/MASTERPLAN.md)
 SkyGlass 2.0 erscheint am 26.12.2026 auf GitHub. Entschieden (27.11.): Name bleibt SkyGlass, ESP bleibt drin (eine Version,
-offen als Cheat gekennzeichnet), nur GitHub, nur Minecraft 26.2, MIT. Offen: Rollen (Empfehlung: ohne Bezahlschranke, Abzeichen
-über `roles.json`) und ob das Repo sofort oder erst zum Launch öffentlich wird. Preise bleiben bei hysky.de (Skyblocker-Dienst,
+offen als Cheat gekennzeichnet), nur GitHub, nur Minecraft 26.2, MIT, Repo privat bis zum Launch. Rollen: geplant ohne
+Bezahlung (Abzeichen über `roles.json`), noch nicht bestätigt. Preise bleiben bei hysky.de (Skyblocker-Dienst,
 Entscheidung 27.11.; Rückfälle sind drin). Vor dem Launch: ESP-Hauptschalter, persönliche Notizen aus CLAUDE.md vor dem
 Öffentlich-Schalten in eine lokale Datei.
 

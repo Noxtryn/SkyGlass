@@ -16,8 +16,8 @@ Stand 27.11.2026. Ziel: **SkyGlass 2.0 am Samstag, 26.12.2026 (Tag 30) auf GitHu
 | Lizenz | MIT, Quellcode offen (bleibt so) |
 | Launch | 26.12.2026 (bleibt so) |
 | Preise | bleiben bei **hysky.de** (Preis-Dienst von Skyblocker) – keine Umstellung auf die Hypixel-API |
-| Rollen | **offen** – Empfehlung in Abschnitt 4 |
-| Repo | **offen** – privat jetzt, öffentlich zum Launch (Empfehlung) oder sofort öffentlich |
+| Rollen | geplant **ohne Bezahlung** wie in Abschnitt 4 (noch unbestätigt; gebaut wird in Woche 3) |
+| Repo | **privat** (`Noxtryn/skyglass`) bis zum Launch, am 26.12. öffentlich |
 
 Damit fallen weg: Umbenennung, Config-Umzug, Editions-Schalter (public/personal), Hypixel-Audit, Modrinth-Seite,
 eigener Server für Login/Zahlungen.
@@ -116,7 +116,7 @@ Gegenleistung außer dem Abzeichen.
   Vertrauen. Keine Telemetrie.
 
 ### 6.2 GitHub
-- Repo `Noxtryn/skyglass`; Git lokal seit 27.11.2026.
+- Repo `Noxtryn/skyglass`, angelegt am 27.11.2026, **privat bis zum Launch**; Branch `main`.
 - **GitHub Actions** (`.github/workflows/build.yml`): bei jedem Push bauen (JDK 25), prüfen, dass kein Test-Harness im Code
   oder Jar ist, Jar als Artefakt ablegen.
 - **Release:** Version in `gradle.properties` + README-Abschnitt, Commit, Tag `vX.Y.Z` pushen → Actions baut, nimmt die
@@ -148,9 +148,8 @@ Tag 1 = Freitag 27.11.2026, Launch = Samstag 26.12.2026. **C** = Claude baut, **
 
 | Tag | C | D |
 |---|---|---|
-| 1 · Fr 27.11. | Plan umstellen; Git, CI, Release-Ablauf, README-Warnung | Rollen + Repo entscheiden; ChatGPT-Prompts laufen lassen |
-| 2 · Sa 28.11. | Repo anlegen und pushen (nach deinem Ok), CI prüfen | Repo ansehen |
-| 3–5 · So–Di | Phase 2: Insel + Live-Aktivitäten | Insel auf Hypixel testen |
+| 1 · Fr 27.11. | Plan umstellen; Git, CI, Release-Ablauf, README-Warnung; privates Repo anlegen | entscheiden; ChatGPT-Prompts laufen lassen |
+| 2–5 · Sa–Di | Phase 2: Insel + Live-Aktivitäten | Insel auf Hypixel testen |
 | 6 · Mi 02.12. | Logo und Icon einbauen, Onboarding-Blatt | Bilder auswählen |
 | 7 · Do 03.12. | Fehler beheben, Release 1.48.0 | Rückmeldung |
 
@@ -210,8 +209,7 @@ Tag 1 = Freitag 27.11.2026, Launch = Samstag 26.12.2026. **C** = Claude baut, **
 
 ## 12. Noch offen
 
-1. **Rollen:** ohne Bezahlschranke wie in Abschnitt 4 (Empfehlung) / gar keine Rollen.
-2. **Repo:** privat jetzt, öffentlich am 26.12. (Empfehlung) / sofort öffentlich mit 1.47.0 als erstem Release.
+- **Rollen:** geplant ohne Bezahlung (Abschnitt 4), noch nicht bestätigt – vor Woche 3 kurz fragen.
 
 ## Quellen (Stand 26.11.2026)
 

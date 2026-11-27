@@ -70,7 +70,7 @@ in einem Mod, in einem eigenen, einheitlichen Stil:
 1. ~~Forge-Planer~~, ~~Ironman-Planer + Todos~~ – fertig in 1.43.0 / 1.44.0 (`planner/`, `/sg dashboard`); ~~Themes mit eigenen
    Formen + Ghost-Grinding~~ – fertig in 1.46.0.
 0. **Masterplan** `docs/MASTERPLAN.md` (SkyGlass 2.0 auf GitHub am 26.12.2026, 30-Tage-Plan). Entschieden am 27.11.:
-   Name bleibt, ESP bleibt, nur GitHub, nur 26.2. Offen (Abschnitt 12): Rollen, Repo privat/öffentlich. Bilder kommen über
+   Name bleibt, ESP bleibt, nur GitHub, nur 26.2, Repo privat bis zum Launch. Rollen: ohne Bezahlung geplant, unbestätigt. Bilder kommen über
    `docs/brand/CHATGPT-PROMPTS.md` → `brand-incoming/`.
 2. **Redesign** nach `docs/REDESIGN.md`: Phase 1 (Design-System + Einstellungen-App) fertig in 1.47.0. Als Nächstes Phase 2:
    die „Insel“ (Benachrichtigungen + Live-Aktivitäten), dann Widgets, Scoreboard/Tab-Liste, Overlays, Kern, 2.0.
