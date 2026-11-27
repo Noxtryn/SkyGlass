@@ -727,6 +727,10 @@ public final class Catalog {
 						feature("Hide the Sweep Details chat lines", c -> c.foragingHideSweepChat, (c, v) -> c.foragingHideSweepChat = v).recommended(),
 						feature("Plain tree breaking: no turning logs", c -> c.plainTrees, (c, v) -> c.plainTrees = v).recommended()
 								.note("Hypixel's log animation is left out").keywords("fig log turn rotate spin animation tree break"),
+						feature("Trees being cut: progress through walls", c -> c.foragingTrees, (c, v) -> c.foragingTrees = v).recommended()
+								.note("Fresh ones green - a big share of the gift").keywords("tree progress percent esp share gift"),
+						feature("A mob that fell from a tree glows", c -> c.fallenGlow, (c, v) -> c.fallenGlow = v).recommended()
+								.keywords("phantom fell tree mob glow esp"),
 						sw("Mute the phantoms", c -> c.mutePhantoms, (c, v) -> c.mutePhantoms = v))
 				.group("Shards", "",
 						feature("Each shard pops up with its value", c -> c.shardMoments, (c, v) -> c.shardMoments = v).recommended(),

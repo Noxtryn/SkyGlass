@@ -291,6 +291,16 @@ SkyBlock calendar maths (1 SkyBlock day = 20 minutes from 2019-06-11 17:55 UTC) 
   water or lava for a few seconds - throwing a rod to click something is not fishing.
 * The three-line "You have 156 materials stashed away!" message becomes one line: "◆ Stash: 156 materials [Pick up]" (click = /pickupstash).
 
+## 1.54.5 - Foraging: trees being cut through walls, fallen mobs glow
+
+- **Trees being cut** (*Foraging*, on): the progress tag of every tree being cut within 96 blocks ("Fig 45%") shows through walls and
+  from afar - green while it is fresh (a big share of the tree gift is still there), yellow halfway, orange when it is nearly felled.
+  The tree right next to you keeps its own tag.
+- **A mob that fell from a tree glows** purple for a minute (or until it is gone) - found by the name in Hypixel's line, so it is the
+  right one even when several look like a phantom.
+- The highlighted honeyhives, lushlilacs, sea lumies and veilshrooms are looked for twice as far (48 blocks) and drawn as thick as
+  the other ESP (*ESP line width*).
+
 ## 1.54.4 - Foraging: plain trees, REEL at the top, real mob names, fullbright
 
 - **Plain tree breaking** (*Foraging*, on): Hypixel's animation of a log you break is left out - a log that turns (only its axis

@@ -116,9 +116,15 @@ public final class Foraging {
 			for (String line : t.split("\n")) onChat(line);
 			return false;
 		}
-		if (!cfg.foragingHud && !cfg.foragingTitles && !cfg.foragingMoments) return false;
+		if (!cfg.foragingHud && !cfg.foragingTitles && !cfg.foragingMoments && !cfg.fallenGlow) return false;
 		long now = System.currentTimeMillis();
 		String s = t.strip();
+		Matcher fm = PHANTOM.matcher(s);
+		if (fm.matches() && cfg.fallenGlow) { // the mob that fell glows (its name, not its look: several look like a phantom)
+			FELL.addLast(fm.group(1).strip());
+			if (FELL.size() > 4) FELL.removeFirst();
+			fellAt = now;
+		}
 		Matcher m = SWEEP.matcher(s);
 		if (m.find()) {
 			sweep = m.group(1);
@@ -238,6 +244,8 @@ public final class Foraging {
 	private static void tick(Minecraft mc) {
 		if (mc.player == null || mc.level == null || !here()) {
 			marks = List.of();
+			treeTags = List.of();
+			FALLEN.clear(); // mob ids belong to other mobs in another world
 			return;
 		}
 		GlassConfig cfg = GlassConfig.get();
@@ -275,6 +283,10 @@ public final class Foraging {
 				}
 			}
 		}
+		if (ticks % 10 == 0) {
+			trees(mc, cfg);
+			fallen(mc, cfg, now);
+		}
 		if (ticks % 20 == 0) {
 			if (!cfg.foragingHighlight) {
 				marks = List.of();
@@ -282,13 +294,64 @@ public final class Foraging {
 			}
 			List<Mark> next = new ArrayList<>();
 			// only the chunk sections that hold one of these blocks at all are looked through
-			dev.skyglass.world.BlockScan.around(mc.level, mc.player.blockPosition(), 24, 10, 14, st -> st.is(Blocks.BEE_NEST) || st.is(Blocks.FLOWERING_AZALEA)
+			dev.skyglass.world.BlockScan.around(mc.level, mc.player.blockPosition(), 48, 16, 24, st -> st.is(Blocks.BEE_NEST) || st.is(Blocks.FLOWERING_AZALEA)
 					|| st.is(Blocks.SEA_PICKLE) || st.is(Blocks.CRIMSON_FUNGUS), (pos, st) -> {
 						int c = markColor(st);
 						if (c >= 0) next.add(new Mark(pos, c));
-					}, 200);
+					}, 400);
 			marks = next;
 		}
+	}
+
+	// ------------------------------------------------------------------------------------------------ trees and fallen mobs
+
+	/** The trees being cut around you: their progress tags ("FIG TREE 45%"), shown through walls. */
+	private static List<Integer> treeTags = List.of();
+	/** Mobs that fell from a tree (id -> until when they glow), and the names Hypixel gave the last ones. */
+	private static final it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap FALLEN = new it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap();
+	private static final java.util.ArrayDeque<String> FELL = new java.util.ArrayDeque<>();
+	private static long fellAt;
+
+	private static void trees(Minecraft mc, GlassConfig cfg) {
+		if (!cfg.foragingTrees) {
+			treeTags = List.of();
+			return;
+		}
+		List<Integer> out = new ArrayList<>();
+		for (Entity e : mc.level.entitiesForRendering()) {
+			if (!(e instanceof ArmorStand) || !e.hasCustomName() || e.distanceToSqr(mc.player) > 96 * 96) continue;
+			if (TREE.matcher(dev.skyglass.world.NameCache.plain(e).strip()).matches()) out.add(e.getId());
+		}
+		treeTags = out;
+	}
+
+	/** After "A … fell from the Tree!": the mob with that name near you glows for a minute (or until it is gone). */
+	private static void fallen(Minecraft mc, GlassConfig cfg, long now) {
+		if (!cfg.fallenGlow) {
+			FALLEN.clear();
+			return;
+		}
+		FALLEN.int2LongEntrySet().removeIf(en -> {
+			Entity e = mc.level.getEntity(en.getIntKey());
+			return en.getLongValue() < now || e == null || !e.isAlive();
+		});
+		if (FELL.isEmpty() || now - fellAt > 4000) {
+			FELL.clear();
+			return;
+		}
+		for (Entity e : mc.level.getEntities(mc.player, mc.player.getBoundingBox().inflate(32), x -> x instanceof ArmorStand && x.hasCustomName())) {
+			String tag = dev.skyglass.world.NameCache.plain(e);
+			for (String name : FELL) {
+				if (!tag.contains(name)) continue;
+				Entity body = dev.skyglass.combat.MobEsp.under(mc, e);
+				if (body != null && !(body instanceof net.minecraft.world.entity.player.Player) && !FALLEN.containsKey(body.getId())) FALLEN.put(body.getId(), now + 60_000);
+			}
+		}
+	}
+
+	/** The glow of a mob that fell from a tree (purple), or -1. */
+	public static int glowColor(Entity e) {
+		return FALLEN.isEmpty() || !FALLEN.containsKey(e.getId()) ? -1 : 0xB45CFF;
 	}
 
 	/** The colour of a block worth a box (a full honeyhive, lushlilac, sea lumies, ruby veilshroom), or -1. */
@@ -301,11 +364,25 @@ public final class Foraging {
 	}
 
 	public static void emit() {
-		net.minecraft.client.multiplayer.ClientLevel level = Minecraft.getInstance().level;
-		if (level == null) return;
+		Minecraft mc = Minecraft.getInstance();
+		net.minecraft.client.multiplayer.ClientLevel level = mc.level;
+		if (level == null || mc.player == null) return;
+		float w = Math.max(1, Math.min(12, GlassConfig.get().espLineWidth));
 		for (Mark m : marks) {
 			if (markColor(level.getBlockState(m.pos)) != m.color) continue; // picked or harvested: gone this frame
-			Gizmos.cuboid(new AABB(m.pos).deflate(0.1), GizmoStyle.strokeAndFill(0xFF000000 | m.color, 2f, 0x30000000 | m.color)).setAlwaysOnTop();
+			Gizmos.cuboid(new AABB(m.pos).deflate(0.05), GizmoStyle.strokeAndFill(0xFF000000 | m.color, w, 0x30000000 | m.color)).setAlwaysOnTop();
+		}
+		// the trees being cut, through walls: fresh ones green (a big share of the tree gift is still there), nearly felled ones orange
+		for (int id : treeTags) {
+			Entity e = level.getEntity(id);
+			if (e == null || !e.isAlive() || e.distanceToSqr(mc.player) < 10 * 10) continue; // a near one shows its own tag
+			Matcher m = TREE.matcher(dev.skyglass.world.NameCache.plain(e).strip());
+			if (!m.matches()) continue;
+			int pct = Integer.parseInt(m.group(2));
+			int c = pct < 34 ? 0x6BE68A : pct < 67 ? 0xFFD60A : 0xFF9F0A;
+			String kind = m.group(1).charAt(0) + m.group(1).substring(1).toLowerCase(Locale.ROOT);
+			Gizmos.billboardText(kind + " " + pct + "%", e.position().add(0, e.getBbHeight() + 0.6, 0),
+					net.minecraft.gizmos.TextGizmo.Style.forColorAndCentered(0xFF000000 | c).withScale(0.9f)).setAlwaysOnTop();
 		}
 	}
 

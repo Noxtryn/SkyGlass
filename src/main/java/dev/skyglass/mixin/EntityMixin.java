@@ -18,6 +18,7 @@ public abstract class EntityMixin {
 		if (c < 0) c = dev.skyglass.mining.MineshaftEsp.glowColor((Entity) (Object) this);
 		if (c < 0) c = dev.skyglass.combat.Alerts.glowColor((Entity) (Object) this);
 		if (c < 0) c = dev.skyglass.dungeon.DungeonEsp.glowColor((Entity) (Object) this);
+		if (c < 0) c = dev.skyglass.foraging.Foraging.glowColor((Entity) (Object) this);
 		if (c < 0) c = dev.skyglass.foraging.HuntingEsp.glowColor((Entity) (Object) this);
 		if (c < 0) c = dev.skyglass.nav.GardenPests.glowColor((Entity) (Object) this);
 		if (c < 0) c = dev.skyglass.mining.MiningFx.glowColor((Entity) (Object) this);

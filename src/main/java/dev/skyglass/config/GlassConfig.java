@@ -343,6 +343,10 @@ public final class GlassConfig {
 	public boolean plainTrees = true;
 	/** 1.54.4: everything bright (night, caves): the lightmap as with Night Vision - only on your screen. A key switches it. */
 	public boolean fullbright = false;
+	/** 1.54.5: the trees being cut around you show their progress through walls (fresh ones green). */
+	public boolean foragingTrees = true;
+	/** 1.54.5: a mob that fell from a tree ("A … fell from the Tree!") glows purple for a minute. */
+	public boolean fallenGlow = true;
 	public java.util.List<String> mobEsp = new java.util.ArrayList<>(java.util.List.of("Ghoul|FFFFFF|1", "Littlefoot|000000|1"));
 	public boolean foragingTitles = true;
 	public boolean foragingHideSweepChat = true;
