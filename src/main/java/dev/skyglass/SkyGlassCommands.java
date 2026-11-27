@@ -27,7 +27,7 @@ public final class SkyGlassCommands {
 						.then(ClientCommands.literal("demo")
 								.then(ClientCommands.argument("kind", StringArgumentType.word())
 										.suggests((c, b) -> {
-											for (String s : new String[]{"storage", "wardrobe", "loadouts", "eqsets", "equipment", "sack", "chat"}) b.suggest(s);
+											for (String s : new String[]{"storage", "wardrobe", "loadouts", "eqsets", "equipment", "sack", "minion", "bag", "pets", "chat"}) b.suggest(s);
 											return b.buildFuture();
 										})
 										.executes(c -> {

@@ -53,7 +53,15 @@ public final class PriceTooltip {
 	static void add(ItemStack stack, List<Component> lines) {
 		GlassConfig cfg = GlassConfig.get();
 		SbKey key = SbKey.of(stack);
-		if (key == null) return;
+		if (key == null) { // pets in menus can come without SkyBlock data: only their XP
+			List<Component> pet = new ArrayList<>();
+			PetXp.lines(stack, pet);
+			if (!pet.isEmpty()) {
+				lines.add(Component.empty());
+				lines.addAll(pet);
+			}
+			return;
+		}
 		int n = Math.max(1, stack.getCount());
 		List<Component> out = new ArrayList<>();
 		if (cfg.prices && cfg.priceNpc) {
@@ -103,6 +111,7 @@ public final class PriceTooltip {
 			if (date != null) out.add(label("Obtained: ").append(Component.literal(date).withStyle(ChatFormatting.WHITE)));
 		}
 		if (cfg.itemStacking && data != null) stacking(data, out);
+		PetXp.lines(stack, out);
 		if (cfg.prices && cfg.itemEstValue) {
 			ItemValue.Result r = ItemValue.of(stack);
 			if (r != null && !r.parts().isEmpty() && r.total() > 0) {

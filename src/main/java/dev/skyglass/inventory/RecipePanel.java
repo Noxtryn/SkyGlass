@@ -51,6 +51,13 @@ public final class RecipePanel {
 		});
 	}
 
+	/** Shows an item's recipe beside a menu from somewhere else (a click in the accessory panel). */
+	public static void open(Screen screen, String item) {
+		if (screen == null || item == null || !ForgeData.known(item)) return;
+		owner = screen;
+		VIEW.show(item, false);
+	}
+
 	/** A key in a menu over a slot: R (recipe) or U (uses) opens the panel for that item. True when it was one of them. */
 	public static boolean key(Screen screen, int key, Slot hovered) {
 		GlassConfig cfg = GlassConfig.get();

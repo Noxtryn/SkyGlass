@@ -1,0 +1,345 @@
+package dev.skyglass.inventory;
+
+import dev.skyglass.SkyGlass;
+import dev.skyglass.config.GlassConfig;
+import dev.skyglass.data.ItemUtil;
+import dev.skyglass.data.Prices;
+import dev.skyglass.data.Rarity;
+import dev.skyglass.data.SbKey;
+import dev.skyglass.planner.ForgeData;
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.ContainerScreen;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+
+/**
+ * Accessory Power (called Magical Power until 2026) for the Accessory Bag (1.54). Every page of the bag you open is remembered; beside the
+ * bag {@link AccessoryPanel} shows the total, the accessories you do not have yet (one per family, the most power first), the next tier of
+ * the ones you have, and what a Recombobulator would add to each. Only the best accessory of a family counts, the Hegemony Artifact counts
+ * twice. Ironman-friendly: nothing is priced or bought - a click shows the recipe with what you have. The table of accessories (rarity,
+ * family, tier) is the NotEnoughUpdates-REPO's (MIT, built by tools/neu_accessories.py); Hypixel's item list, when it is loaded, adds new
+ * accessories and leaves out removed ones.
+ */
+public final class Accessories {
+	private Accessories() {
+	}
+
+	/** One accessory of the table: its rarity without a Recombobulator, its family (the id of its lowest tier), its tier (0 = lowest). */
+	record Acc(String id, Rarity rarity, String family, int tier, boolean hidden) {
+	}
+
+	/** One accessory in your bag: its rarity now and whether a Recombobulator was used on it. */
+	record Owned(String id, Rarity rarity, boolean recomb) {
+	}
+
+	/** A line of the panel: the item, a second line, how much Accessory Power it adds, the colour of its name. */
+	record Row(String id, String name, String sub, int gain, int rgb) {
+	}
+
+	/** What the panel shows. {@code pagesLeft}: bag pages that were not opened yet. */
+	record Summary(int total, int owned, int counted, List<Row> missing, List<Row> upgrades, List<Row> recomb, int recombAll, List<Integer> pagesLeft,
+			boolean abicase) {
+	}
+
+	private static final Pattern TITLE = Pattern.compile("^Accessory Bag(?: \\((\\d+)/(\\d+)\\))?$");
+	private static final String HEGEMONY = "HEGEMONY_ARTIFACT";
+
+	private static Map<String, Acc> table;
+	private static Map<String, List<Acc>> families;
+	/** Accessories from Hypixel's item list (id -> rarity), set on the download thread. */
+	private static volatile Map<String, String> live = Map.of();
+	/** Counts up whenever a bag page changes, so the summary is worked out again. */
+	private static int version;
+	private static Summary cached;
+	private static int cachedVersion = -1;
+	private static Map<String, String> cachedLive;
+	private static Map<String, String> cachedNames;
+
+	public static void init() {
+		ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
+			if (!(screen instanceof ContainerScreen cs)) return;
+			Matcher m = TITLE.matcher(screen.getTitle().getString().replaceAll("§.", "").strip());
+			if (!m.matches()) return;
+			int page = m.group(1) == null ? 1 : Integer.parseInt(m.group(1)), pages = m.group(2) == null ? 1 : Integer.parseInt(m.group(2));
+			AccessoryPanel panel = new AccessoryPanel();
+			int[] state = {Integer.MIN_VALUE};
+			long[] readAt = {0};
+			ScreenEvents.afterExtract(screen).register((s, g, mx, my, pt) -> {
+				if (!GlassConfig.get().accessoryHelper || mc.player == null) return;
+				long now = System.currentTimeMillis();
+				int st = cs.getMenu().getStateId();
+				if (st != state[0] || now - readAt[0] > 1000) { // the page, again when it changed (and once a second)
+					state[0] = st;
+					readAt[0] = now;
+					read(mc, cs, page, pages);
+				}
+				panel.draw(g, mc.font, s, mx, my);
+			});
+			ScreenMouseEvents.allowMouseClick(screen).register((s, e) -> !GlassConfig.get().accessoryHelper || !panel.clicked(s, e.x(), e.y()));
+			ScreenMouseEvents.allowMouseScroll(screen).register((s, mx, my, sx, sy) -> !GlassConfig.get().accessoryHelper || !panel.scrolled(mx, my, sy));
+		});
+	}
+
+	// ------------------------------------------------------------------------------------------------ the table
+
+	private static synchronized void load() {
+		if (table != null) return;
+		Map<String, Acc> t = new HashMap<>();
+		try (InputStream raw = Accessories.class.getResourceAsStream("/assets/skyglass/data/accessories.tsv")) {
+			if (raw != null) {
+				BufferedReader r = new BufferedReader(new InputStreamReader(raw, StandardCharsets.UTF_8));
+				String line;
+				while ((line = r.readLine()) != null) {
+					String[] p = line.split("\t", -1);
+					if (p.length < 5) continue;
+					Rarity rar = rarity(p[1]);
+					if (rar == null) continue;
+					t.put(p[0], new Acc(p[0], rar, p[2], Integer.parseInt(p[3]), p[4].equals("x")));
+				}
+			}
+		} catch (Exception e) {
+			SkyGlass.LOGGER.warn("Accessories could not be read: {}", e.toString());
+		}
+		Map<String, List<Acc>> f = new HashMap<>();
+		for (Acc a : t.values()) f.computeIfAbsent(a.family(), k -> new ArrayList<>()).add(a);
+		for (List<Acc> l : f.values()) l.sort(Comparator.comparingInt(Acc::tier));
+		families = f;
+		table = t;
+	}
+
+	private static Rarity rarity(String s) {
+		try {
+			return Rarity.valueOf(s.strip().toUpperCase(Locale.ROOT).replace(' ', '_'));
+		} catch (IllegalArgumentException e) {
+			return null;
+		}
+	}
+
+	/** Hypixel's item list was loaded: its accessories (id -> rarity, e.g. "LEGENDARY"). Called on the download thread. */
+	public static void learn(Map<String, String> accessories) {
+		if (accessories != null && !accessories.isEmpty()) live = Map.copyOf(accessories);
+	}
+
+	/** Accessory Power for a rarity (the wiki's table: Common 3 ... Mythic 22, Divine 28); the Hegemony Artifact counts twice. */
+	static int power(Rarity r, String id) {
+		int p = switch (r) {
+			case COMMON, SPECIAL -> 3;
+			case UNCOMMON, VERY_SPECIAL -> 5;
+			case RARE -> 8;
+			case EPIC -> 12;
+			case LEGENDARY -> 16;
+			case MYTHIC, ADMIN -> 22;
+			case DIVINE, SUPREME -> 28;
+			case ULTIMATE -> 1;
+		};
+		return HEGEMONY.equals(id) ? p * 2 : p;
+	}
+
+	private static int power(Owned o) {
+		return power(o.rarity(), o.id());
+	}
+
+	/** The rarity a Recombobulator makes of this one, or null. */
+	static Rarity up(Rarity r) {
+		return switch (r) {
+			case COMMON -> Rarity.UNCOMMON;
+			case UNCOMMON -> Rarity.RARE;
+			case RARE -> Rarity.EPIC;
+			case EPIC -> Rarity.LEGENDARY;
+			case LEGENDARY -> Rarity.MYTHIC;
+			case MYTHIC -> Rarity.DIVINE;
+			case SPECIAL -> Rarity.VERY_SPECIAL;
+			default -> null;
+		};
+	}
+
+	// ------------------------------------------------------------------------------------------------ reading the bag
+
+	/** The accessories on this page of the bag, kept by page; pages beyond the last one are dropped (the bag got smaller). */
+	private static void read(Minecraft mc, ContainerScreen cs, int page, int pages) {
+		Map<String, String> found = new LinkedHashMap<>();
+		boolean any = false;
+		for (Slot sl : cs.getMenu().slots) {
+			if (sl.container == mc.player.getInventory() || !sl.hasItem()) continue;
+			any = true;
+			ItemStack st = sl.getItem();
+			String id = SbKey.idOf(st);
+			if (id.isEmpty() || !accessory(st)) continue;
+			Rarity r = Rarity.of(st);
+			if (r == null) continue;
+			CompoundTag data = SbKey.data(st);
+			boolean recomb = data != null && data.getIntOr("rarity_upgrades", 0) > 0;
+			found.put(id, r.name() + (recomb ? "+" : ""));
+		}
+		if (!any) return; // the menu's items have not arrived yet
+		GlassConfig c = GlassConfig.get();
+		String key = Integer.toString(page);
+		boolean changed = !found.equals(c.accessoryBag.get(key)) || c.accessoryPages != pages;
+		if (c.accessoryBag.keySet().removeIf(k -> {
+			try {
+				return Integer.parseInt(k) > pages;
+			} catch (NumberFormatException e) {
+				return true;
+			}
+		})) changed = true;
+		if (!changed) return;
+		c.accessoryBag.put(key, found);
+		c.accessoryPages = pages;
+		version++;
+		GlassConfig.save();
+	}
+
+	/** An item whose rarity line says ACCESSORY (or HATCESSORY). */
+	private static boolean accessory(ItemStack st) {
+		List<String> lore = ItemUtil.lore(st);
+		for (int i = lore.size() - 1; i >= 0; i--) {
+			String l = lore.get(i).strip();
+			if (l.isEmpty()) continue;
+			return l.contains("ACCESSORY");
+		}
+		return false;
+	}
+
+	// ------------------------------------------------------------------------------------------------ the summary
+
+	/** Everything the panel shows; worked out again only when the bag, Hypixel's item list or its names changed. */
+	static Summary summary() {
+		Map<String, String> lv = live, names = Prices.names();
+		if (cached != null && cachedVersion == version && cachedLive == lv && cachedNames == names) return cached;
+		load();
+		GlassConfig c = GlassConfig.get();
+		// every family: the table's, and accessories that only Hypixel's list knows (new ones) on their own
+		Map<String, List<Acc>> fams = new HashMap<>(families);
+		Map<String, Acc> all = new HashMap<>(table);
+		for (Map.Entry<String, String> e : lv.entrySet()) {
+			if (all.containsKey(e.getKey())) continue;
+			Rarity r = rarity(e.getValue());
+			if (r == null) continue;
+			Acc a = new Acc(e.getKey(), r, e.getKey(), 0, false);
+			all.put(a.id(), a);
+			fams.put(a.id(), List.of(a));
+		}
+		// what you have: every page's accessories, the best of each family
+		Map<String, Owned> owned = new HashMap<>();
+		for (Map<String, String> p : c.accessoryBag.values()) {
+			for (Map.Entry<String, String> e : p.entrySet()) {
+				String v = e.getValue();
+				boolean recomb = v.endsWith("+");
+				Rarity r = rarity(recomb ? v.substring(0, v.length() - 1) : v);
+				if (r != null) owned.put(e.getKey(), new Owned(e.getKey(), r, recomb));
+			}
+		}
+		Map<String, Owned> best = new HashMap<>();
+		for (Owned o : owned.values()) {
+			Acc a = all.get(o.id());
+			String fam = a == null ? o.id() : a.family();
+			Owned b = best.get(fam);
+			if (b == null || power(o) > power(b) || (power(o) == power(b) && tier(all, o.id()) > tier(all, b.id()))) best.put(fam, o);
+		}
+		int total = 0;
+		for (Owned b : best.values()) total += power(b);
+		// missing: one row per family you have nothing of - its first tier you can get, and how far the family goes
+		List<Row> missing = new ArrayList<>();
+		for (Map.Entry<String, List<Acc>> f : fams.entrySet()) {
+			if (best.containsKey(f.getKey())) continue;
+			Acc first = null;
+			int top = 0;
+			for (Acc a : f.getValue()) {
+				if (a.hidden() || (!names.isEmpty() && !names.containsKey(a.id()))) continue; // never suggested, or no longer in the game
+				if (first == null) first = a;
+				top = Math.max(top, power(a.rarity(), a.id()));
+			}
+			if (first == null) continue;
+			int gain = power(first.rarity(), first.id());
+			String how = how(first.id());
+			missing.add(new Row(first.id(), name(first.id()), top > gain ? join(how, "up to +" + top) : how, gain, first.rarity().rgb));
+		}
+		// upgrades: the next tier of a family you have that adds something
+		List<Row> upgrades = new ArrayList<>();
+		for (Owned b : best.values()) {
+			Acc a = all.get(b.id());
+			if (a == null) continue;
+			for (Acc n : fams.getOrDefault(a.family(), List.of())) {
+				if (n.tier() <= a.tier() || n.hidden()) continue;
+				int gain = power(n.rarity(), n.id()) - power(b);
+				if (gain <= 0) continue;
+				upgrades.add(new Row(n.id(), name(n.id()), join("from " + name(b.id()), how(n.id())), gain, n.rarity().rgb));
+				break;
+			}
+		}
+		// a Recombobulator on each that has none
+		List<Row> recomb = new ArrayList<>();
+		int recombAll = 0;
+		for (Owned b : best.values()) {
+			Rarity to = b.recomb() ? null : up(b.rarity());
+			if (to == null) continue;
+			int gain = power(to, b.id()) - power(b);
+			if (gain <= 0) continue;
+			recomb.add(new Row(b.id(), name(b.id()), word(b.rarity()) + " → " + word(to), gain, b.rarity().rgb));
+			recombAll += gain;
+		}
+		Comparator<Row> order = Comparator.comparingInt(Row::gain).reversed().thenComparing(Row::name, String.CASE_INSENSITIVE_ORDER);
+		missing.sort(order);
+		upgrades.sort(order);
+		recomb.sort(order);
+		List<Integer> left = new ArrayList<>();
+		TreeSet<String> seen = new TreeSet<>(c.accessoryBag.keySet());
+		for (int p = 1; p <= c.accessoryPages; p++) if (!seen.contains(Integer.toString(p))) left.add(p);
+		boolean abicase = owned.keySet().stream().anyMatch(id -> id.startsWith("ABICASE"));
+		cached = new Summary(total, owned.size(), best.size(), List.copyOf(missing), List.copyOf(upgrades), List.copyOf(recomb), recombAll, List.copyOf(left), abicase);
+		cachedVersion = version;
+		cachedLive = lv;
+		cachedNames = names;
+		return cached;
+	}
+
+	private static int tier(Map<String, Acc> all, String id) {
+		Acc a = all.get(id);
+		return a == null ? 0 : a.tier();
+	}
+
+	/** How you get it, in two words: "Forge · 2h", "Crafting table", "NPC shop" - or nothing when the data has no recipe. */
+	private static String how(String id) {
+		ForgeData.Recipe r = ForgeData.recipe(id);
+		if (r == null) return "";
+		return r.forge() ? "Forge · " + RecipeView.time(r.seconds()) : r.npc() ? "NPC shop" : "Crafting table";
+	}
+
+	static String name(String id) {
+		String n = ForgeData.name(id);
+		if (n != null && !n.isBlank() && !n.equals(id)) return n;
+		String p = Prices.names().get(id);
+		return p != null ? p : n;
+	}
+
+	private static String join(String a, String b) {
+		return a.isEmpty() ? b : b.isEmpty() ? a : a + " · " + b;
+	}
+
+	/** "VERY_SPECIAL" -> "Very Special". */
+	static String word(Rarity r) {
+		StringBuilder b = new StringBuilder();
+		for (String w : r.name().toLowerCase(Locale.ROOT).split("_")) {
+			if (!b.isEmpty()) b.append(' ');
+			b.append(Character.toUpperCase(w.charAt(0))).append(w.substring(1));
+		}
+		return b.toString();
+	}
+}

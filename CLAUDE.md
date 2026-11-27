@@ -79,8 +79,9 @@ in einem Mod, in einem eigenen, einheitlichen Stil:
    Aufräumen (Themes, Haupt-Schalter, nur Nötiges an, „What do you play?“), 1.49 einheitliches Karten-Layout (`ui/Widget`), 1.50
    Sacks-Panel (so groß wie das Menü), 1.51 Cupertino-Theme, 1.52 Basis-Features (Rezept-Panel R/U, Schnellleiste, Wiki F4,
    Erinnerungen, sauberer Bildschirm), 1.53 Extras (Item-Liste, Strg+F, Mausrad-Blättern, Fuel, Amboss, Minion-Karte, Handel-
-   Titel, Aliase/Tasten) – fertig. Offen: Accessoires/MP + Pet-XP (brauchen NEU-REPO-Konstanten, Download nur mit Ok), Trank-
-   Timer, Chatzeile kopieren; dann 1.54 Insel, 1.55 Scoreboard/Tab + Kern.
+   Titel, Aliase/Tasten), 1.54 Accessory Power (früher Magical Power) neben der Accessory Bag + Pet-XP im Tooltip (NEU-REPO-
+   Daten, `tools/neu_accessories.py`) – fertig. Offen: Trank-Timer, Chatzeile kopieren; dann 1.55 Insel,
+   1.56 Scoreboard/Tab + Kern.
 4. **Regel beim Bauen:** Kein `new ItemStack(...)` in statischen Feldern/Initialisierern – beim Mod-Start sind die Item-Daten noch
    nicht da („Components not bound yet“ = Absturz beim Start). Icons erst beim ersten Zeichnen erzeugen.
 3. Danach (Phase 7): Garden (Crop-Milestone-ETA, Rancher's-Boots-Speed-Presets), Carnival, Kuudra.

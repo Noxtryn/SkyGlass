@@ -291,6 +291,27 @@ SkyBlock calendar maths (1 SkyBlock day = 20 minutes from 2019-06-11 17:55 UTC) 
   water or lava for a few seconds - throwing a rod to click something is not fishing.
 * The three-line "You have 156 materials stashed away!" message becomes one line: "◆ Stash: 156 materials [Pick up]" (click = /pickupstash).
 
+## 1.54.0 - Accessory Power and pet XP
+
+- **Accessory Power beside the Accessory Bag** (Hypixel's new name for Magical Power). Open each page of your bag once - SkyGlass
+  remembers them - and a panel as big as the menu stands left of it:
+  - your **Accessory Power** big, how many accessories you have and how many do not count (only the best of a family counts, the
+    Hegemony Artifact counts twice),
+  - **Missing:** every accessory family you have nothing of, the most power first - its first tier, how you get it (crafting table,
+    forge, NPC shop) and how far the family goes ("up to +16"),
+  - **Upgrades:** the next tier of an accessory you have that adds power ("from Speed Talisman · Crafting table"),
+  - **Recomb:** what a Recombobulator would add to each one, and to all of them.
+
+  A row with a "›" has a recipe: a click shows it right of the menu, with how many of each ingredient you have. Pages of the bag you
+  have not opened yet are named in orange. Ironman-friendly: nothing is priced or bought.
+- **Pet XP in tooltips:** a pet's total XP against what its last level needs (100; 200 for the Golden, Jade and Rose Dragon) -
+  "Pet XP: 8,177,730 / 25,353,230" and "32.3% of Lvl 100 · 17,175,500 to go"; at its last level, the XP past it. Also for pets in
+  menus that come without their data (from the level and the progress line).
+- Both under *Inventory & Items › Accessories and pets*.
+- Data: the accessory table (rarity, families, tiers) and the pet levelling are the NotEnoughUpdates-REPO's (MIT, licence included,
+  built by `tools/neu_accessories.py`). Hypixel's item list, when SkyGlass loads it for prices, adds newer accessories and leaves out
+  removed ones.
+
 ## 1.53.0 - every extra: item list, menu search, aliases, minions and more
 
 - **Item list** (`/sg items`, *Inventory & Items › Item List*, or a key under *Keys*): every SkyBlock item (about 9,000), searchable -

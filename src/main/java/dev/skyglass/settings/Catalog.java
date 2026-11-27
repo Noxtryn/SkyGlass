@@ -479,7 +479,12 @@ public final class Catalog {
 						feature("Drill fuel as a bar on the item", c -> c.fuelBar, (c, v) -> c.fuelBar = v).essential(),
 						feature("Anvil: books that combine get a frame", c -> c.anvilHelper, (c, v) -> c.anvilHelper = v).essential(),
 						feature("Minion: next tier and what you have", c -> c.minionCard, (c, v) -> c.minionCard = v).essential())
-				.group("Helpers", "Menu helpers only show in their menu. The wiki key is F4 unless you change it under Keys.",
+				.group("Accessories and pets", "Open each page of your Accessory Bag once - SkyGlass remembers them. Accessory Power was called Magical Power.",
+						feature("Accessory Power beside the bag", c -> c.accessoryHelper, (c, v) -> c.accessoryHelper = v).essential()
+								.note("Missing, upgrades, recombobulator").keywords("magical power mp accessory bag talisman ring artifact"),
+						feature("Pet XP in tooltips", c -> c.petXpTooltip, (c, v) -> c.petXpTooltip = v).essential().note("Total XP and how far to the last level")
+								.keywords("pet xp experience level"))
+				.group("Helpers","Menu helpers only show in their menu. The wiki key is F4 unless you change it under Keys.",
 						feature("Shortcuts above the inventory", c -> c.quickNav, (c, v) -> c.quickNav = v).essential().note("Storage, wardrobe, pets, crafting … one click"),
 						feature("Ability cooldowns on items", c -> c.abilityCooldowns, (c, v) -> c.abilityCooldowns = v).essential(),
 						feature("Ability ready: a pop when it is back", c -> c.abilityReady, (c, v) -> c.abilityReady = v).essential().note("Cooldowns of 10 seconds and more"),

@@ -380,6 +380,13 @@ public final class GlassConfig {
 	public boolean hideXpOrbs = false;
 	/** 1.53: own short commands, "d" -> "warp dungeon_hub" (see chat/Aliases). */
 	public java.util.Map<String, String> aliases = new java.util.HashMap<>();
+	/** 1.54: beside the Accessory Bag, its Accessory Power, what is missing, upgrades and recombobulator gains. */
+	public boolean accessoryHelper = true;
+	/** 1.54: the accessories of each bag page you opened (page -> id -> rarity, "+" when recombobulated) and how many pages it has. */
+	public java.util.Map<String, java.util.Map<String, String>> accessoryBag = new java.util.HashMap<>();
+	public int accessoryPages = 0;
+	/** 1.54: a pet's total XP and how far it is to its last level, in its tooltip. */
+	public boolean petXpTooltip = true;
 	public boolean commGlaciteTitle = false;
 	public boolean skyblockLevelShow = true;
 	public boolean petMaxShow = true;
@@ -741,6 +748,8 @@ public final class GlassConfig {
 		}
 		if (eventRemind == null) eventRemind = new java.util.HashMap<>();
 		if (aliases == null) aliases = new java.util.HashMap<>();
+		if (accessoryBag == null) accessoryBag = new java.util.HashMap<>();
+		accessoryBag.values().removeIf(java.util.Objects::isNull);
 		effects = Math.max(0, Math.min(2, effects));
 		espRange = Math.max(16, Math.min(160, espRange));
 		if (reforgeTargets == null) reforgeTargets = new java.util.LinkedHashMap<>();

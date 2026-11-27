@@ -206,11 +206,14 @@ public final class Prices {
 		Map<String, Double> np = new HashMap<>();
 		Map<String, String> nm = new HashMap<>();
 		Map<String, MuseumItem> mu = new HashMap<>();
+		Map<String, String> acc = new HashMap<>();
 		for (JsonElement el : json.getAsJsonObject().getAsJsonArray("items")) {
 			JsonObject o = el.getAsJsonObject();
 			if (!o.has("id")) continue;
 			String id = o.get("id").getAsString();
 			if (o.has("npc_sell_price")) np.put(id, o.get("npc_sell_price").getAsDouble());
+			// accessories and their rarity: new ones join the accessory helper's table
+			if (o.has("category") && "ACCESSORY".equals(o.get("category").getAsString()) && o.has("tier")) acc.put(id, o.get("tier").getAsString());
 			// what the item looks like: its vanilla material (and damage value), for heads the skin, glint and leather colour
 			String mat = o.has("material") ? o.get("material").getAsString() : "";
 			String skin = "";
@@ -239,6 +242,7 @@ public final class Prices {
 		if (!mu.isEmpty()) museum = mu;
 		if (!np.isEmpty()) npc = merge(npc, np);
 		if (!nm.isEmpty()) names = nm;
+		dev.skyglass.inventory.Accessories.learn(acc);
 	}
 
 	private record Cache(Map<String, double[]> bazaar, Map<String, Double> bin, Map<String, Double> npc, Map<String, String> names, Map<String, MuseumItem> museum,

@@ -67,6 +67,8 @@ public final class DemoScreens {
 			case "equipment" -> show("Your Equipment and Stats", equipmentPage());
 			case "sack" -> show("Mining Sack", sackPage());
 			case "minion" -> show("Cobblestone Minion V", minionPage());
+			case "bag" -> show("Accessory Bag (1/2)", bagPage(1));
+			case "pets" -> show("Pets", petsPage());
 			case "settings" -> mc.gui.setScreen(new dev.skyglass.settings.SettingsScreen(null));
 			case "chat" -> {
 				chatBacklog();
@@ -132,6 +134,11 @@ public final class DemoScreens {
 		int page = 1;
 		java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\((\\d+)/(\\d+)\\)").matcher(title);
 		if (m.find()) page = Integer.parseInt(m.group(1));
+		if (title.startsWith("Accessory Bag") && (name.contains("next page") || name.contains("previous page"))) {
+			int to = page + (name.contains("next page") ? 1 : -1);
+			show("Accessory Bag (" + to + "/2)", bagPage(to));
+			return;
+		}
 		if ((wardrobe || eqsets || loadouts) && (name.contains("next page") || name.contains("previous page"))) {
 			int to = page + (name.contains("next page") ? 1 : -1);
 			if (wardrobe) show("Wardrobe (" + to + "/3)", wardrobePage(to));
@@ -216,6 +223,79 @@ public final class DemoScreens {
 		a[21] = item(Items.COBBLESTONE, "Cobblestone", ChatFormatting.WHITE, 64);
 		a[48] = item(Items.CHEST, "Collect All", ChatFormatting.GREEN, 1);
 		a[53] = item(Items.BEDROCK, "Pickup Minion", ChatFormatting.RED, 1);
+		return a;
+	}
+
+	/** Name and lore onto a stack (like {@link #item}, for stacks that already have their look). */
+	private static ItemStack dress(ItemStack s, String name, ChatFormatting color, String... lore) {
+		s.set(DataComponents.CUSTOM_NAME, Component.literal(name).withStyle(color).withStyle(st -> st.withItalic(false)));
+		List<Component> l = new ArrayList<>();
+		for (String t : lore) l.add(Component.literal(t).withStyle(ChatFormatting.GRAY).withStyle(st -> st.withItalic(false)));
+		s.set(DataComponents.LORE, new ItemLore(l));
+		return s;
+	}
+
+	/** The SkyBlock id (and more) in the item's custom data, as Hypixel sends it. */
+	private static ItemStack sb(ItemStack s, String id, java.util.function.Consumer<net.minecraft.nbt.CompoundTag> more) {
+		net.minecraft.nbt.CompoundTag t = new net.minecraft.nbt.CompoundTag();
+		t.putString("id", id);
+		if (more != null) more.accept(t);
+		s.set(DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(t));
+		return s;
+	}
+
+	/** An accessory as it lies in the bag: its picture, name, the rarity line ("a MYTHIC ACCESSORY a" when recombobulated). */
+	private static ItemStack accessory(String id, String name, int rarity, boolean recomb) {
+		ItemStack look = dev.skyglass.data.Icons.of(id);
+		ItemStack s = look != null ? look.copyWithCount(1) : new ItemStack(Items.PLAYER_HEAD);
+		int shown = Math.min(RARITY.length - 1, rarity + (recomb ? 1 : 0));
+		String line = recomb ? "a " + RARITY_NAME[shown] + " ACCESSORY a" : RARITY_NAME[shown] + " ACCESSORY";
+		return sb(dress(s, name, RARITY[shown], "Demo accessory", "", line), id, t -> {
+			if (recomb) t.putInt("rarity_upgrades", 1);
+		});
+	}
+
+	/** The Accessory Bag: page 1 with a duplicate family (Speed), the Hegemony Artifact and a recombobulated relic; page 2 a few more. */
+	private static ItemStack[] bagPage(int page) {
+		ItemStack[] a = blank();
+		Object[][] p1 = {{"WOLF_TALISMAN", "Wolf Talisman", 1, false}, {"SPEED_RING", "Speed Ring", 1, false}, {"SPEED_TALISMAN", "Speed Talisman", 0, false},
+				{"HEGEMONY_ARTIFACT", "Hegemony Artifact", 4, false}, {"CANDY_RELIC", "Candy Relic", 4, true}, {"POTATO_TALISMAN", "Potato Talisman", 0, false},
+				{"BAT_RING", "Bat Ring", 3, false}, {"TITANIUM_TALISMAN", "Titanium Talisman", 1, false}, {"CAMPFIRE_TALISMAN_13", "Campfire Cultist Badge XIII", 3, false},
+				{"PESTHUNTER_RING", "Pesthunter Ring", 2, false}, {"ODGERS_GOLD_TOOTH", "Odger's Gold Tooth", 2, false},
+				{"PERSONAL_COMPACTOR_5000", "Personal Compactor 5000", 2, false}};
+		Object[][] p2 = {{"BINGO_TALISMAN", "Bingo Talisman", 0, false}, {"JERRY_TALISMAN_BLUE", "Blue Jerry Talisman", 2, false},
+				{"KUUDRA_FOLLOWER_ARTIFACT", "Kuudra Follower Artifact", 3, false}};
+		Object[][] items = page == 1 ? p1 : p2;
+		for (int i = 0; i < items.length; i++) a[i] = accessory((String) items[i][0], (String) items[i][1], (Integer) items[i][2], (Boolean) items[i][3]);
+		navRow(a, page > 1, page < 2);
+		return a;
+	}
+
+	/** A pet as Hypixel sends it: "[Lvl 85] Ender Dragon", its petInfo (unless {@code exp} < 0) and the progress lines. */
+	private static ItemStack pet(String type, String name, int level, int rarity, double exp, String... progress) {
+		ItemStack look = dev.skyglass.data.Icons.pet(name, RARITY_NAME[rarity]);
+		ItemStack s = look != null ? look.copyWithCount(1) : new ItemStack(Items.PLAYER_HEAD);
+		String[] lore = new String[progress.length + 3];
+		lore[0] = "Demo pet";
+		System.arraycopy(progress, 0, lore, 1, progress.length);
+		lore[progress.length + 1] = "";
+		lore[progress.length + 2] = RARITY_NAME[rarity];
+		dress(s, "[Lvl " + level + "] " + name, RARITY[rarity], lore);
+		if (exp < 0) return s; // like a pet in a menu that comes without its data
+		String info = String.format(java.util.Locale.ROOT, "{\"type\":\"%s\",\"active\":false,\"exp\":%.1f,\"tier\":\"%s\",\"hideInfo\":false}", type, exp, RARITY_NAME[rarity]);
+		return sb(s, "PET", t -> t.putString("petInfo", info));
+	}
+
+	/** The Pets menu: a pet on its way, a Golden Dragon past 100, one at its last level, one without data. */
+	private static ItemStack[] petsPage() {
+		ItemStack[] a = blank();
+		for (int i = 0; i < 54; i++) a[i] = filler();
+		a[10] = pet("ENDER_DRAGON", "Ender Dragon", 85, 4, 8_177_730, "Progress to Level 86: 24.5%", "--------- 150,000/611.7k");
+		a[11] = pet("GOLDEN_DRAGON", "Golden Dragon", 100, 4, 26_353_230, "Progress to Level 101: 53.0%", "--------- 1,000,000/1.9M");
+		a[12] = pet("BLUE_WHALE", "Blue Whale", 100, 4, 25_853_230, "MAX LEVEL");
+		a[13] = pet("RABBIT", "Rabbit", 42, 3, -1, "Progress to Level 43: 50.0%", "--------- 9,750/19.5k");
+		a[14] = pet("BEE", "Bee", 1, 0, 40, "Progress to Level 2: 40.0%", "--------- 40/100");
+		navRow(a, false, false);
 		return a;
 	}
 

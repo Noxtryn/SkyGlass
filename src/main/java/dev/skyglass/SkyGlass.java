@@ -72,6 +72,7 @@ public class SkyGlass implements ClientModInitializer {
 		dev.skyglass.inventory.MenuSearch.init();
 		dev.skyglass.inventory.PageFlip.init();
 		dev.skyglass.inventory.MinionCard.init();
+		dev.skyglass.inventory.Accessories.init();
 		dev.skyglass.chat.Aliases.init();
 		dev.skyglass.events.EventReminders.init();
 		dev.skyglass.events.Reminders.init();
