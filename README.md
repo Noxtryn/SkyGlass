@@ -291,6 +291,26 @@ SkyBlock calendar maths (1 SkyBlock day = 20 minutes from 2019-06-11 17:55 UTC) 
   water or lava for a few seconds - throwing a rod to click something is not fishing.
 * The three-line "You have 156 materials stashed away!" message becomes one line: "◆ Stash: 156 materials [Pick up]" (click = /pickupstash).
 
+## 1.55.2 - Protected trees, Hideonleaf route, every honeyhive, composter, exact Fame Ranks
+
+The places come from the SkyHanni-REPO's island maps (MIT, `foraging_spots.json`, `fame_ranks.json`, `composter.json`; the licence
+ships next to them, `tools/shrepo_spots.py` builds them).
+
+- **Protected trees** (*Foraging › Galatea*, on): the 10 trees of the Tree Protection Order on Galatea and in Torrhus Canyon get a red
+  label. Cutting one costs a 1,000-coin fine (coat it with a Pot of Honeycomb instead - a critter comes an hour later). Hit a log next to
+  one and a title says so. The hit itself still goes through - nothing is blocked.
+- **Hideonleaf / Hideonsun route:** `/sg hideonleaf` (also `/sg hideonsun`, a key under *Keys* or the button under *Foraging ›
+  Hunting*) walks you from one hiding spot to the nearest next one - 51 on Galatea, 28 in Torrhus Canyon. A spot you came within 5
+  blocks of counts as checked, and the ones still to check show as dots. When all are done, a title tells you and the round starts
+  over. The critter itself is shown by the Mob ESP. The route ends when you run it again, stop the path or leave the island.
+- **Every honeyhive:** in Torrhus Canyon all 8 hives are known now. The ones you have not looted show a label through walls, and
+  `/sg hives` leads you to the nearest you can loot - before, it only knew hives you had looted once.
+- **Composter** (*Farming › Composter*, on): beside the Garden's Composter, what to feed it. With market prices it shows the cheapest
+  organic matter and fuel per 1,000 (Bazaar instant buy, enchanted forms included). On Ironman it shows what your sacks, storage and
+  inventory hold, with how much organic matter and fuel that gives, the most first.
+- **Fame Ranks:** the Booster-Cookie line in the Bits shop now knows every Fame Rank, up to Paragon (×2.4). Before, the table stopped
+  at Councilor.
+
 ## 1.55.1 - Tuning points, star costs, salvage, Hunting Box value, cookies of bits
 
 - **Tuning:** the board's *Tuning* rows now say how many points sit on each stat ("Strength +34 · 34 pts" - from the Stats Tuning

@@ -44,6 +44,14 @@ public final class SkyGlassCommands {
 							c.getSource().getClient().execute(() -> c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.foraging.GalateaInfo.routeToHive())));
 							return 1;
 						}))
+						.then(ClientCommands.literal("hideonleaf").executes(c -> { // Galatea / Torrhus: from one hideout spot to the next
+							c.getSource().getClient().execute(() -> c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.foraging.ForagingSpots.toggleRoute())));
+							return 1;
+						}))
+						.then(ClientCommands.literal("hideonsun").executes(c -> {
+							c.getSource().getClient().execute(() -> c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.foraging.ForagingSpots.toggleRoute())));
+							return 1;
+						}))
 						.then(ClientCommands.literal("dump")
 								.then(ClientCommands.literal("nearby").executes(c -> { // what Hypixel builds a place of: entities and rare blocks around you
 									c.getSource().getClient().execute(() -> {

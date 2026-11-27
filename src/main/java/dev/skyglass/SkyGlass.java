@@ -28,6 +28,7 @@ public class SkyGlass implements ClientModInitializer {
 		dev.skyglass.planner.Ironman.init();
 		dev.skyglass.combat.Ghosts.init();
 		dev.skyglass.garden.Visitors.init();
+		dev.skyglass.garden.ComposterCard.init();
 		dev.skyglass.teleport.SmoothTeleport.init();
 		dev.skyglass.world.LavaTint.init();
 		dev.skyglass.combat.Cooldowns.init();
@@ -46,6 +47,7 @@ public class SkyGlass implements ClientModInitializer {
 		dev.skyglass.foraging.SafariGuide.init();
 		dev.skyglass.foraging.GalateaInfo.init();
 		dev.skyglass.foraging.HuntingBox.init();
+		dev.skyglass.foraging.ForagingSpots.init();
 		dev.skyglass.combat.MobEsp.init();
 		dev.skyglass.events.CrimsonAlerts.init();
 		dev.skyglass.data.Sacks.init();

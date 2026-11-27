@@ -173,6 +173,7 @@ public final class GalateaInfo {
 			traps(cfg);
 			beacons(cfg);
 			readyHives(cfg, now);
+			unlooted(cfg, now);
 		}
 		if (cfg.helixOrder && ticks % 10 == 0) helix(mc);
 		if (cfg.veilshroomTimer && ticks % 20 == 0) veils(mc, now);
@@ -264,23 +265,68 @@ public final class GalateaInfo {
 		if (fresh > 0) Titles.show("HONEYHIVE READY", (fresh == 1 ? "a hive" : fresh + " hives") + " full again - /sg hives shows the way", 0xFFC94A);
 	}
 
-	/** {@code /sg hives}: the navigator's path to the nearest ready honeyhive; what to say back. */
+	/** The looted hive (its timer's key) at a hive spot of the island data, or null. */
+	private static String lootedAt(GlassConfig cfg, BlockPos spot) {
+		for (String k : cfg.honeyhives.keySet()) {
+			BlockPos p = pos(k);
+			if (p != null && p.distSqr(spot) <= 8 * 8) return k;
+		}
+		return null;
+	}
+
+	/** The hives of Torrhus you have not looted in the last hour (worked out once a second, drawn every frame). */
+	private static List<BlockPos> unlooted = List.of();
+
+	private static void unlooted(GlassConfig cfg, long now) {
+		if (!cfg.hiveTimers || BoardReader.island() != Island.TORRHUS) {
+			unlooted = List.of();
+			return;
+		}
+		List<BlockPos> out = new ArrayList<>();
+		for (BlockPos spot : ForagingSpots.hives()) {
+			String k = lootedAt(cfg, spot);
+			if (k == null) out.add(spot); // a looted one draws its own countdown
+		}
+		unlooted = out;
+	}
+
+	/**
+	 * {@code /sg hives}: the navigator's path to the nearest honeyhive you can loot - in Torrhus Canyon every hive is known (the
+	 * SkyHanni-REPO's island data), so also the ones you never looted; elsewhere the looted ones that are full again. What to say back.
+	 */
 	public static String routeToHive() {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player == null) return "Not in a world.";
 		GlassConfig cfg = GlassConfig.get();
 		long now = System.currentTimeMillis();
-		BlockPos best = null;
-		double bd = Double.MAX_VALUE;
+		List<BlockPos> ready = new ArrayList<>();
+		Set<String> covered = new java.util.HashSet<>();
 		long soonest = Long.MAX_VALUE;
-		for (Map.Entry<String, Long> e : cfg.honeyhives.entrySet()) {
+		if (BoardReader.island() == Island.TORRHUS) {
+			for (BlockPos spot : ForagingSpots.hives()) {
+				String k = lootedAt(cfg, spot);
+				if (k != null) {
+					covered.add(k);
+					long left = cfg.honeyhives.get(k) + HIVE_MS - now;
+					if (left > 0) {
+						soonest = Math.min(soonest, left);
+						continue;
+					}
+				}
+				ready.add(spot);
+			}
+		}
+		for (Map.Entry<String, Long> e : cfg.honeyhives.entrySet()) { // looted hives the data does not know
+			if (covered.contains(e.getKey())) continue;
 			BlockPos p = pos(e.getKey());
 			if (p == null) continue;
 			long left = e.getValue() + HIVE_MS - now;
-			if (left > 0) {
-				soonest = Math.min(soonest, left);
-				continue;
-			}
+			if (left > 0) soonest = Math.min(soonest, left);
+			else ready.add(p);
+		}
+		BlockPos best = null;
+		double bd = Double.MAX_VALUE;
+		for (BlockPos p : ready) {
 			double d = mc.player.blockPosition().distSqr(p);
 			if (d < bd) {
 				bd = d;
@@ -288,11 +334,11 @@ public final class GalateaInfo {
 			}
 		}
 		if (best == null) {
-			if (soonest == Long.MAX_VALUE) return "No looted honeyhive known yet - loot one, SkyGlass counts its hour.";
-			return "No honeyhive is ready yet - the next one in " + Math.max(1, (soonest + 59_999) / 60_000) + " min.";
+			if (soonest != Long.MAX_VALUE) return "No honeyhive is ready yet - the next one in " + Math.max(1, (soonest + 59_999) / 60_000) + " min.";
+			return BoardReader.island() == Island.TORRHUS ? "No honeyhive known." : "The honeyhives are in Torrhus Canyon - /sg hives there shows every one.";
 		}
 		dev.skyglass.nav.Navigator.go(new dev.skyglass.nav.Navigator.Target("Honeyhive", Vec3.atCenterOf(best), 0xFFC94A, 2.5, false));
-		return "Showing the way to the nearest ready honeyhive.";
+		return "Showing the way to the nearest honeyhive you can loot (" + ready.size() + " ready).";
 	}
 
 	// ------------------------------------------------------------------------------------------------ helix and veilshrooms
@@ -350,7 +396,13 @@ public final class GalateaInfo {
 				String text = ready ? "Honeyhive ready" : "Honeyhive " + Math.max(1, (left + 59_999) / 60_000) + " min";
 				Gizmos.billboardText(text, Vec3.atCenterOf(p).add(0, 1, 0), TextGizmo.Style.forColorAndCentered(0xFF000000 | c).withScale(0.5f)).setAlwaysOnTop();
 			}
+			for (BlockPos p : unlooted) { // Torrhus' hives you have not looted: where they are
+				Vec3 at = Vec3.atBottomCenterOf(p).add(0, 2.2, 0);
+				if (at.distanceToSqr(me) > 96 * 96) continue;
+				Gizmos.billboardText("Honeyhive", at, TextGizmo.Style.forColorAndCentered(0xFFFFC94A).withScale(0.5f)).setAlwaysOnTop();
+			}
 		}
+		ForagingSpots.emit(mc, me); // protected trees, the hideout route
 		// Helix: the blocks to cut now
 		if (cfg.helixOrder) {
 			int c = helixFirst ? 0x6BE68A : 0xFF9F0A;

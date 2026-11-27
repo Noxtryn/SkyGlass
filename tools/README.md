@@ -7,4 +7,7 @@
 - `neu_accessories.py` – baut aus dem NotEnoughUpdates-REPO (MIT) die Accessoire-Tabelle (`accessories.tsv`: Seltenheit, Familie,
   Stufe, nie vorschlagen) und die Pet-Level (`pet_levels.json`). `python -I tools/neu_accessories.py <master.zip> <parents.json>
   <pets.json> <ausgabe-ordner>`, danach beide Dateien nach `src/main/resources/assets/skyglass/data/` (Lizenz liegt daneben).
+- `shrepo_spots.py` – baut aus dem SkyHanni-REPO (MIT) `foraging_spots.json` (Schutzbäume, Hideonleaf/Hideonsun, Honeyhives),
+  `fame_ranks.json` und `composter.json`. `python -I tools/shrepo_spots.py <GALATEA.json> <TORRHUS_CANYON.json> <FameRank.json>
+  <Garden.json> src/main/resources/assets/skyglass/data` (die Lizenz als `<name>.LICENSE.txt` daneben legen).
 - `data/forge_recipes.json` – Ergebnis (203 Items). Format in `docs/FORGE-PLANNER-SPEC.md`. Lizenz: `data/neu.LICENSE.txt`.

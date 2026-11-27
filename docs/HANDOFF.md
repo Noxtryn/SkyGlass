@@ -1,8 +1,8 @@
-# Übergabe: Stand des Projekts (27.11.2026, Version 1.55.1)
+# Übergabe: Stand des Projekts (27.11.2026, Version 1.55.2)
 
 ## Kurzfassung
 
-- ~42.000 Zeilen Java in `src/main/java/dev/skyglass`, 26 Mixins, Version **1.55.1**.
+- ~42.000 Zeilen Java in `src/main/java/dev/skyglass`, 26 Mixins, Version **1.55.2**.
 - **Git + GitHub** seit 27.11.2026: Repo `Noxtryn/skyglass`, **privat bis zum Launch** (26.12.), Branch `main`. GitHub Actions
   baut jeden Push; ein Tag `vX.Y.Z` legt das Release an (`docs/WORKFLOW.md`).
 - **Redesign läuft** („Außen einfach, innen viel wert“, Plan bis 2.0 in `docs/REDESIGN.md`): 1.47 Einstellungen-App, 1.48
@@ -64,7 +64,15 @@
   `Prices` merkt `upgrade_costs`/`salvages` aus der Itemliste → Tooltip „Next star / To 5 stars / Salvage“, `foraging/HuntingBox`
   („Owned: N Shards“, „Syphon N shards to level up!“). Recherche-Liste weiterer Daten-Features (Kat-Planer, HotM/HotF-Planer,
   Essence-Shop „to max“, Composter, Feuer-Sales, Bingo, Jacob-Kalender): siehe Bericht in der Sitzung vom 27.11.; NEU-Daten dafür
-  liegen im Zip (essenceshops/hotmlayout/hotflayout), SkyHanni-REPO-Dateien (FameRank, Garden) bräuchten einen Download mit Ok.
+  liegen im Zip (essenceshops/hotmlayout/hotflayout).
+- 1.55.2: SkyHanni-REPO-Daten (MIT, `tools/shrepo_spots.py` aus `island_graphs/GALATEA.json`, `TORRHUS_CANYON.json`,
+  `FameRank.json`, `Garden.json`): `foraging_spots.json` (Schutzbäume, Hideonleaf-/Hideonsun-Spots, Honeyhives = begehbarer
+  Graph-Knoten neben dem Ort), `fame_ranks.json`, `composter.json`. `foraging/ForagingSpots` (Schutzbaum-Label + Titel beim Schlag
+  auf ein Log im Umkreis von 7 Blöcken, nichts blockiert; `/sg hideonleaf|hideonsun`, Taste `@hideouts`: Route, Spot gilt nach
+  5 Blöcken als geprüft), `GalateaInfo.routeToHive` kennt alle 8 Torrhus-Hives (geplündert = Timer im Umkreis von 8 Blöcken),
+  `garden/ComposterCard` (Menü „Composter“, rechts daneben; Matter der verzauberten Formen über Ein-Zutat-Rezepte aus
+  `ForgeData`), `ShopValue.bitsPerCookie` liest `fame_ranks.json`. Auf Hypixel ungeprüft: wie nah die Graph-Knoten an Baum/Hive
+  liegen, Menütitel „Composter“, ob der Composter alle so berechneten Formen annimmt.
 - Alle Versionen und was sie enthalten: `README.md` (neueste oben). Feature-Abgleich mit Skyblocker/SkyHanni:
   `docs/FEATURES-MAP.md`. Grobe Roadmap: `docs/ROADMAP.md`.
 - Alles wurde nur im **Dev-Client** getestet (Testwelt + nachgebaute Hypixel-Menüs/Chatzeilen/Scoreboards), **nicht auf

@@ -368,6 +368,10 @@ public final class GlassConfig {
 	public boolean itemStars = true;
 	/** 1.55.1: beside the Hunting Box, what your shards are worth and what the next levels cost. */
 	public boolean huntingBox = true;
+	/** 1.55.2: protected trees (Tree Protection Order) on Galatea and Torrhus: a label over them, a title when you hit one. */
+	public boolean protectedTrees = true;
+	/** 1.55.2: beside the Composter, the organic matter and fuel that give the most (per coin, or from your sacks on Ironman). */
+	public boolean composterCard = true;
 	public java.util.List<String> mobEsp = new java.util.ArrayList<>(java.util.List.of("Ghoul|FFFFFF|1", "Littlefoot|000000|1"));
 	public boolean foragingTitles = true;
 	public boolean foragingHideSweepChat = true;

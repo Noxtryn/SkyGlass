@@ -39,6 +39,7 @@ public final class Keybinds {
 		if (name.equals("@dashboard")) mc.gui.setScreen(new dev.skyglass.planner.DashboardScreen(null));
 		if (name.equals("@items")) mc.gui.setScreen(new dev.skyglass.inventory.ItemBrowserScreen(null, ""));
 		if (name.equals("@safariGuide")) dev.skyglass.foraging.SafariGuide.toggle();
+		if (name.equals("@hideouts")) dev.skyglass.foraging.ForagingSpots.togglePop(); // the Hideonleaf / Hideonsun route (a pop, no chat line)
 		if (name.equals("@fullbright")) {
 			GlassConfig c = GlassConfig.get();
 			c.fullbright = !c.fullbright;

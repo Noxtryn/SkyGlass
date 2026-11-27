@@ -52,25 +52,35 @@ public final class ShopValue {
 	/** Your Fame Rank as the Community Shop says it (it sets the bits a Booster Cookie gives). */
 	private static String fameRank = "";
 
-	/** Bits a Booster Cookie gives: 4,800 times the Fame Rank's multiplier (the Hypixel wiki's table; New Player when unknown). */
-	static double bitsPerCookie() {
-		double m = switch (fameRank.toLowerCase(Locale.ROOT)) {
-			case "settler" -> 1.1;
-			case "citizen" -> 1.2;
-			case "contributor" -> 1.3;
-			case "philanthropist" -> 1.4;
-			case "patron" -> 1.6;
-			case "famous player" -> 1.8;
-			case "attaché", "attache" -> 1.9;
-			case "ambassador" -> 2.0;
-			case "stateperson" -> 2.04;
-			case "senator" -> 2.08;
-			case "dignitary" -> 2.12;
-			case "councilor" -> 2.16;
-			default -> 1.0;
-		};
-		return 4800 * m;
+	/** Fame Rank (lower case, without accents) -> bits multiplier: the SkyHanni-REPO's FameRank.json (MIT, {@code fame_ranks.json}). */
+	private static Map<String, Double> multipliers;
+
+	private static String plainRank(String name) {
+		return java.text.Normalizer.normalize(name, java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "").strip().toLowerCase(Locale.ROOT);
 	}
+
+	/** Bits a Booster Cookie gives: 4,800 times the Fame Rank's multiplier (New Player when unknown). */
+	static double bitsPerCookie() {
+		if (multipliers == null) {
+			Map<String, Double> m = new HashMap<>();
+			try (java.io.InputStream in = ShopValue.class.getResourceAsStream("/assets/skyglass/data/fame_ranks.json")) {
+				if (in != null) for (Map.Entry<String, com.google.gson.JsonElement> e
+						: com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject().entrySet())
+					m.put(plainRank(e.getKey()), e.getValue().getAsDouble());
+			} catch (Exception e) {
+				dev.skyglass.SkyGlass.LOGGER.warn("Fame ranks could not be read: {}", e.toString());
+			}
+			multipliers = m;
+		}
+		if (!fameRank.equals(cookieRank)) { // worked out once per rank, not in every tooltip frame
+			cookieRank = fameRank;
+			cookieBits = 4800 * multipliers.getOrDefault(plainRank(fameRank), 1.0);
+		}
+		return cookieBits;
+	}
+
+	private static String cookieRank;
+	private static double cookieBits;
 
 	public static void init() {
 		ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {

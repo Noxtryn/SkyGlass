@@ -49,4 +49,5 @@ Einstieg: `dev/skyglass/SkyGlass.java` (`onInitializeClient` ruft die `init()` a
 `sbrepo_items.tsv.gz`, `sbrepo_pets.tsv`, `sbrepo_contacts.txt` (SkyblockRepo, MIT), `enchants.json`, `metal_detector.json`,
 `sea_creatures.json`, `slayer.json` (SkyHanni-REPO, MIT), `reforges.json`, `items.json.gz` (NEU, MIT; `tools/neu_items.py`),
 `accessories.tsv` (Seltenheit, Familie, Stufe je Accessoire) und `pet_levels.json` (NEU, MIT; `tools/neu_accessories.py`, gelesen von
-`inventory/Accessories` und `data/PetXp`) – jeweils mit `*.LICENSE.txt`.
+`inventory/Accessories` und `data/PetXp`), `foraging_spots.json`, `fame_ranks.json`, `composter.json` (SkyHanni-REPO, MIT;
+`tools/shrepo_spots.py`, gelesen von `foraging/ForagingSpots`, `inventory/ShopValue`, `garden/ComposterCard`) – jeweils mit `*.LICENSE.txt`.

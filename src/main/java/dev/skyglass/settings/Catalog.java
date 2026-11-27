@@ -577,6 +577,7 @@ public final class Catalog {
 						key("Recipe of an item (in menus)", "@recipe"),
 						key("What an item is used in (in menus)", "@uses"),
 						key("Safari guide off / on", "@safariGuide"),
+						key("Hideonleaf / Hideonsun route off / on", "@hideouts"),
 						key("Fullbright off / on", "@fullbright"),
 						key("/warp torrhus (after the Safari)", "warp torrhus"),
 						key("/loadout", "loadout"),
@@ -718,7 +719,10 @@ public final class Catalog {
 						stepper("Build limit", 59, 200, 1, c -> c.gardenBuildTop <= 0 ? 59 : c.gardenBuildTop, (c, v) -> c.gardenBuildTop = v <= 59 ? 0 : (int) v,
 								v -> v <= 59 ? "Auto" : "y " + Math.round(v)).when(c -> c.gardenPlotBorders))
 				.group("Visitors", "",
-						feature("Arrival title, offer cost card", c -> c.visitorHelper, (c, v) -> c.visitorHelper = v).recommended()),
+						feature("Arrival title, offer cost card", c -> c.visitorHelper, (c, v) -> c.visitorHelper = v).recommended())
+				.group("Composter", "",
+						feature("What to feed it: organic matter and fuel", c -> c.composterCard, (c, v) -> c.composterCard = v).recommended()
+								.note("The cheapest per 1,000 - on Ironman what you hold").keywords("composter organic matter fuel compost cheapest")),
 				"Farming", "Everything for the Garden. It only shows there.");
 
 		// ---------------------------------------------------------------- Foraging & Hunting
@@ -745,7 +749,9 @@ public final class Catalog {
 						feature("Moonfall and Thunderstorm times", c -> c.weatherTimer, (c, v) -> c.weatherTimer = v).recommended()
 								.note("On the card before it starts, a title when it does").keywords("weather moonfall thunderstorm fortune moonglade"),
 						feature("Honeyhives: an hour after looting, through walls", c -> c.hiveTimers, (c, v) -> c.hiveTimers = v).recommended()
-								.note("A title when one is ready, /sg hives shows the way").keywords("honeyhive timer refill cooldown route"),
+								.note("Every hive of Torrhus, a title when one is ready, /sg hives shows the way").keywords("honeyhive timer refill cooldown route"),
+						feature("Protected trees: label and a title when you hit one", c -> c.protectedTrees, (c, v) -> c.protectedTrees = v).recommended()
+								.note("Cutting one costs 1,000 coins - coat it with honeycomb instead").keywords("tree protection order protected fine honeycomb"),
 						feature("Highlight full honeyhives, lushlilacs, sea lumies, veilshrooms", c -> c.foragingHighlight, (c, v) -> c.foragingHighlight = v)
 								.keywords("lushlilac sea lumies veilshroom honeyhive esp"),
 						feature("Ruby Veilshroom: when it grows back", c -> c.veilshroomTimer, (c, v) -> c.veilshroomTimer = v).recommended()
@@ -759,6 +765,8 @@ public final class Catalog {
 						sw("Thick box around every critter", c -> c.critterBoxes, (c, v) -> c.critterBoxes = v).when(c -> c.huntingEsp),
 						feature("Huntrap full: a title", c -> c.huntrapAlert, (c, v) -> c.huntrapAlert = v).recommended()
 								.keywords("huntrap trap hunting full"),
+						button("Hideonleaf / Hideonsun route off / on", dev.skyglass.foraging.ForagingSpots::togglePop)
+								.note("From spot to spot, the nearest next - also /sg hideonleaf or a key (Keys)").keywords("hideonleaf hideonsun route spots shulker"),
 						stepper("ESP line width", 2, 12, 1, c -> c.espLineWidth, (c, v) -> c.espLineWidth = (int) v, NUM).keywords("esp thick thicker line"))
 				.group("Shards", "",
 						feature("Each shard pops up with its value", c -> c.shardMoments, (c, v) -> c.shardMoments = v).recommended(),

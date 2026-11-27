@@ -1,0 +1,33 @@
+{
+ "organic": {
+  "CROPIE": 2500.0,
+  "SQUASH": 10000.0,
+  "FERMENTO": 20000.0,
+  "HELIANTHUS": 30000.0,
+  "FLOWERING_BOUQUET": 6000.0,
+  "WHEAT": 1.0,
+  "CARROT_ITEM": 0.29,
+  "POTATO_ITEM": 0.33,
+  "PUMPKIN": 1.0,
+  "MELON": 0.2,
+  "RED_MUSHROOM": 1.0,
+  "INK_SACK-3": 0.4,
+  "CACTUS_GREEN": 0.5,
+  "SUGAR_CANE": 0.5,
+  "NETHER_STALK": 0.33,
+  "SEEDS": 1.0,
+  "BROWN_MUSHROOM": 1.0,
+  "CACTUS": 0.5,
+  "POISONOUS_POTATO": 0.33,
+  "INK_SACK-2": 0.5,
+  "MELON_BLOCK": 1.8,
+  "DOUBLE_PLANT": 0.5,
+  "WILD_ROSE": 0.5
+ },
+ "fuel": {
+  "BIOFUEL": 3000,
+  "VOLTA": 10000,
+  "OIL_BARREL": 10000,
+  "SUNFLOWER_OIL": 20000
+ }
+}
