@@ -1,8 +1,8 @@
-# Übergabe: Stand des Projekts (27.11.2026, Version 1.54.5)
+# Übergabe: Stand des Projekts (27.11.2026, Version 1.54.6)
 
 ## Kurzfassung
 
-- ~42.000 Zeilen Java in `src/main/java/dev/skyglass`, 26 Mixins, Version **1.54.5**.
+- ~42.000 Zeilen Java in `src/main/java/dev/skyglass`, 26 Mixins, Version **1.54.6**.
 - **Git + GitHub** seit 27.11.2026: Repo `Noxtryn/skyglass`, **privat bis zum Launch** (26.12.), Branch `main`. GitHub Actions
   baut jeden Push; ein Tag `vX.Y.Z` legt das Release an (`docs/WORKFLOW.md`).
 - **Redesign läuft** („Außen einfach, innen viel wert“, Plan bis 2.0 in `docs/REDESIGN.md`): 1.47 Einstellungen-App, 1.48
@@ -49,6 +49,13 @@
   `LassoHud.reelBanner` (REEL oben), Stamp mit echtem Mob-Namen statt „PHANTOM“, Fullbright (`LightmapRenderStateExtractorMixin`,
   `require = 0`), Wallet „last seen“ nur Purse/Bits. Mods des Besitzers: **Sodium** (eigene Chunk-Meshes – Eingriffe in
   `SectionCompiler` wirken dort nicht) und **Zoomify** (keine eigene Zoom-Taste nötig).
+- 1.54.5/1.54.6 Galatea: Baum-Tags durch Wände (`Foraging.trees`), gefallene Mobs glühen (`Foraging.glowColor`, im Glow-Kreis von
+  `EntityMixin`/`MinecraftMixin`), `HuntingEsp` markiert in Torrhus + Moonglade jeden Mob (kein HP-Tag nötig), `foraging/GalateaInfo`:
+  Wetter aus UTC (Moonfall :35–:55, Gewitter wenn Stunde % 3 == 2), Honeyhive-Timer (Klick + „You stick your hand into the honeyhive
+  and feel around...“, `honeyhives` in der Config), Helix-Reihenfolge (STRIPPED_BIRCH_WOOD vor STRIPPED_MANGROVE_WOOD), Veilshroom
+  (55 s), Huntraps aus `tab.kv["full traps"]` (ohne `touched`), Contest-Bracket. Recherche-Quelle der Texte: SkyHanni-REPO
+  `regexesModern.json` (MIT). Noch offen aus der Recherche: Beacon-Löser (GUI „Current color/pitch/speed“), geschützte Bäume und
+  Hideonleaf-Route (bräuchten SkyHanni-REPO `island_graphs`, Download nur mit Ok), Tempel-Rätsel.
 - Alle Versionen und was sie enthalten: `README.md` (neueste oben). Feature-Abgleich mit Skyblocker/SkyHanni:
   `docs/FEATURES-MAP.md`. Grobe Roadmap: `docs/ROADMAP.md`.
 - Alles wurde nur im **Dev-Client** getestet (Testwelt + nachgebaute Hypixel-Menüs/Chatzeilen/Scoreboards), **nicht auf

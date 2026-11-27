@@ -171,6 +171,7 @@ public final class SafariRun {
 	private static void chat(String t) {
 		Minecraft mc = Minecraft.getInstance();
 		boolean mine = t.startsWith("CAPTURE!") || t.contains("You caught") || t.contains("You captured")
+				|| t.startsWith("You sent ") && t.contains("to your Hunting Box") // a caught critter's shard goes to the box
 				|| mc.player != null && t.startsWith("SPARKLING! " + mc.player.getGameProfile().name() + " ");
 		if (!mine) return;
 		SafariData.Critter c = SafariData.in(t);

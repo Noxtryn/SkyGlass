@@ -291,6 +291,26 @@ SkyBlock calendar maths (1 SkyBlock day = 20 minutes from 2019-06-11 17:55 UTC) 
   water or lava for a few seconds - throwing a rod to click something is not fishing.
 * The three-line "You have 156 materials stashed away!" message becomes one line: "◆ Stash: 156 materials [Pick up]" (click = /pickupstash).
 
+## 1.54.6 - Galatea: every critter glows, weather, honeyhives, Helix order, huntraps
+
+All of it only shows - you play.
+
+- **Critter ESP on Galatea and in the Torrhus Canyon:** like in the Safari, every mob that is no player or NPC glows (critters show no
+  HP any more, so the ones without a level tag were missed): Hideonleaf / Hideonsun gold, Blue Jays blue, Birries cyan, the phantoms
+  from tree gifts purple, bats red, the rest green - or their name tag's colour.
+- **Moonfall and Thunderstorm:** Moonglade's weather comes every hour from :35 to :55 UTC (+10 Foraging Fortune), every third one is
+  a Thunderstorm (+25 Foraging Fortune, +10% Whispers). The Foraging card says it 15 minutes before and while it lasts, and a title
+  comes when it starts.
+- **Honeyhives:** a hive you looted shows over it, through walls, how long it still takes (an hour) - green "Honeyhive ready" when it
+  is full again (a Queen Bee refills it at once). Remembered between starts; the card counts the ready ones.
+- **Helix trees:** cut the beige blocks first (Stripped Birch Wood), then the red ones (Stripped Mangrove Wood) - the wrong order gives
+  half the logs. Near a Helix tree the blocks to cut now get a box: green while beige ones are left, then orange.
+- **Ruby Veilshroom:** one you picked counts down where it stood until it grows back (about 55 seconds).
+- **Huntraps:** a title when one of your traps caught something (the tab list's "Full Traps"); the card lists the full ones.
+- **Starlyn contests:** the bracket you reached in Agatha's or Miria's contest as a moment, your points as a pop.
+- **Safari:** a caught critter also counts when Hypixel only says "You sent a … Shard to your Hunting Box."
+- Each one has a switch under *Foraging*. The times and orders are the wiki's, the game's lines from the SkyHanni-REPO (MIT).
+
 ## 1.54.5 - Foraging: trees being cut through walls, fallen mobs glow
 
 - **Trees being cut** (*Foraging*, on): the progress tag of every tree being cut within 96 blocks ("Fig 45%") shows through walls and

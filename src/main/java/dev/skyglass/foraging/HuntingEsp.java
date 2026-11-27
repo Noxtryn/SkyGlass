@@ -49,8 +49,9 @@ import net.minecraft.world.phys.Vec3;
  * not a player, an NPC or an armour stand (and every block that is an entity - a critter posing as a block) glows, in the colour of its
  * name tag (the rarity) when the tag has one, SPARKLING ones pink, hiding ones gold, birds blue, bats red, the rest green; with a thick
  * box around it as well (Hunting > ESP line width). The tag also says which critter it is (for the guide, the aim info and the bosses).
- * In the Torrhus Canyon the hunting mobs (a level tag), hiding shulkers, birds and bats glow. Within the ESP range, looked for every 5
- * ticks; a new world starts clean (mob ids are not carried over), and a mob keeps its glow for a
+ * In the Torrhus Canyon and on Galatea's Moonglade every mob that is no player or NPC glows the same way (1.54.6: critters there show no
+ * HP either): Hideonleaf / Hideonsun gold, Blue Jays blue, Birries (tadpoles) cyan, the phantoms from tree gifts purple. Within the ESP
+ * range, looked for every 5 ticks; a new world starts clean (mob ids are not carried over), and a mob keeps its glow for a
  * second after a look missed it and a gap in the scoreboard of two seconds changes nothing - nothing flickers.</li>
  * <li><b>Capsule flight</b> - while you hold a Critter Capsule its arc, drawn with this frame's camera: a thick line in cyan with a dark
  * rim, green when it ends in a critter - a sure hit, where the critter will be when the capsule gets there. The target is kept a few
@@ -83,7 +84,8 @@ public final class HuntingEsp {
 	private static int candTick = -1;
 	/** How far inside a mob's hitbox the arc has to pass to count as a sure hit, in blocks. */
 	private static final double MARGIN = 0.2, DRAG = 0.99;
-	private static final int HIDING = 0xFFAA00, BIRD = 0x55AAFF, BAT = 0xFF5555, CRITTER = 0x55FF55, SPARKLING = 0xFF6EC7;
+	private static final int HIDING = 0xFFAA00, BIRD = 0x55AAFF, BAT = 0xFF5555, CRITTER = 0x55FF55, SPARKLING = 0xFF6EC7, TADPOLE = 0x55FFFF,
+			PHANTOM = 0xB45CFF;
 	/** The capsule's target (kept a few frames at the edge) and how many frames the arc has missed it. */
 	private static Entity target;
 	private static int lost;
@@ -129,6 +131,13 @@ public final class HuntingEsp {
 		return BoardReader.island() == Island.TORRHUS || location().contains("torrhus");
 	}
 
+	/** Galatea's Moonglade (Hideonleaf, Birries, the phantoms from tree gifts, the monsters only axes hurt). */
+	private static boolean galatea() {
+		if (BoardReader.island() == Island.GALATEA) return true;
+		String loc = location();
+		return loc.contains("moonglade") || loc.contains("galatea");
+	}
+
 	// ------------------------------------------------------------------------------------------------ the ESP
 
 	private static void clear() {
@@ -156,7 +165,8 @@ public final class HuntingEsp {
 			clear();
 			return;
 		}
-		if (safari || torrhus()) away = 0;
+		boolean hunt = !safari && cfg.huntingEsp && (torrhus() || galatea()); // the other hunting grounds (only for the glow)
+		if (safari || hunt) away = 0;
 		else if (++away > 40) { // really left (not a short gap in the scoreboard)
 			clear();
 			return;
@@ -172,12 +182,10 @@ public final class HuntingEsp {
 			if (!(e instanceof ArmorStand) || !e.hasCustomName() || e.distanceToSqr(mc.player) > r2) continue;
 			String plain = dev.skyglass.world.NameCache.plain(e);
 			if (plain.isBlank()) continue;
-			boolean hunting = plain.contains("❤") || plain.startsWith("[Lv");
-			if (!safari && !hunting) continue; // in the Torrhus Canyon only the hunting mobs
 			Entity body = dev.skyglass.combat.MobEsp.under(mc, e);
 			if (body == null || body instanceof Player) continue;
 			boolean sparkling = plain.contains("SPARKLING");
-			tagged.put(body.getId(), sparkling ? SPARKLING : safari ? nameColor(e.getCustomName()) : 0); // the canyon's mobs stay green
+			tagged.put(body.getId(), sparkling ? SPARKLING : nameColor(e.getCustomName()));
 			if (!safari) continue;
 			SafariData.Critter kind = SafariData.in(plain);
 			if (kind != null) SPECIES.put(body.getId(), kind);
@@ -196,14 +204,15 @@ public final class HuntingEsp {
 			if (e == mc.player || !(e instanceof LivingEntity le) || !le.isAlive() || e instanceof ArmorStand || e instanceof Player || e instanceof AbstractVillager) continue;
 			if (e.distanceToSqr(mc.player) > r2) continue;
 			int tag = tagged.get(e.getId());
-			int c;
+			int c; // every mob of the hunting grounds (critters show no HP any more, so not only the ones with a level tag)
 			if (tag == SPARKLING) c = SPARKLING;
-			else if (e instanceof Shulker) c = HIDING;
+			else if (e instanceof Shulker) c = HIDING; // Hideonleaf, Hideonsun, Hideonfloor, Hideonwall
 			else if (tag > 0) c = tag;
-			else if (e instanceof Parrot) c = BIRD;
+			else if (e instanceof Parrot) c = BIRD; // Blue Jay, the Safari's birds
 			else if (e instanceof Bat) c = BAT;
-			else if (safari || tag == 0) c = CRITTER; // every mob in the Safari; in the canyon the ones with a level tag
-			else continue;
+			else if (e instanceof net.minecraft.world.entity.animal.frog.Tadpole) c = TADPOLE; // Birries
+			else if (e instanceof net.minecraft.world.entity.monster.Phantom) c = PHANTOM; // what falls from a tree: Phanpyre, Phanflare, Dreadwing
+			else c = CRITTER;
 			MARKS.put(e.getId(), new Mark(c, ticks));
 		}
 		// a mark lives a second after it was last seen - unless its mob is gone

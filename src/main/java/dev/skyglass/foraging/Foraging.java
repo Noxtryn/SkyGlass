@@ -116,6 +116,7 @@ public final class Foraging {
 			for (String line : t.split("\n")) onChat(line);
 			return false;
 		}
+		GalateaInfo.onChat(t.strip()); // honeyhives, contest brackets
 		if (!cfg.foragingHud && !cfg.foragingTitles && !cfg.foragingMoments && !cfg.fallenGlow) return false;
 		long now = System.currentTimeMillis();
 		String s = t.strip();
@@ -396,7 +397,9 @@ public final class Foraging {
 		long gained = whispersNow - whispersStart;
 		boolean whisperOn = whispersStart >= 0 && gained > 0;
 		boolean felledOn = felled > 0 && now - felledAt < 10 * 60_000;
-		if (!treeOn && !sweepOn && !whisperOn && !felledOn) return;
+		String weather = GalateaInfo.weatherRow(), traps = GalateaInfo.trapsRow();
+		int hives = GalateaInfo.readyHives();
+		if (!treeOn && !sweepOn && !whisperOn && !felledOn && weather.isEmpty() && traps.isEmpty() && hives == 0) return;
 		// built every frame: the tree's bar eases as it breaks
 		dev.skyglass.ui.Widget w = dev.skyglass.ui.Widget.of("foraging", dev.skyglass.ui.Symbols.TREE, dev.skyglass.ui.Ui.GREEN, "Foraging", 150);
 		if (treeOn) w.bar(logOf(tree), tree + " Tree", dev.skyglass.ui.Ui.LABEL, treePct + "%", "", TREE_BAR.to(treePct / 100f, 10f), 0x6BE68A);
@@ -414,6 +417,9 @@ public final class Foraging {
 			double h = (now - whispersFrom) / 3_600_000.0;
 			w.row("Whispers / h", h > 0.01 ? String.format(Locale.ROOT, "%,d", Math.round(gained / h)) : "-");
 		}
+		if (!weather.isEmpty()) w.row(null, weather, 0xFFC9B6FF, "", "");
+		if (hives > 0) w.row("Honeyhives ready", String.valueOf(hives));
+		if (!traps.isEmpty()) w.row("Huntraps full", traps);
 		w.layout(mc.font).show(g, mc.font, 6, Math.round(g.guiHeight() * 0.36f));
 	}
 }

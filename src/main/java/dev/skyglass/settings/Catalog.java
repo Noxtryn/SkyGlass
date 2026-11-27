@@ -731,6 +731,16 @@ public final class Catalog {
 								.note("Fresh ones green - a big share of the gift").keywords("tree progress percent esp share gift"),
 						feature("A mob that fell from a tree glows", c -> c.fallenGlow, (c, v) -> c.fallenGlow = v).recommended()
 								.keywords("phantom fell tree mob glow esp"),
+						feature("Helix trees: the blocks to cut now", c -> c.helixOrder, (c, v) -> c.helixOrder = v).recommended()
+								.note("Beige first, then red - the wrong order halves the logs").keywords("helix order stripped birch mangrove"),
+						feature("Moonfall and Thunderstorm times", c -> c.weatherTimer, (c, v) -> c.weatherTimer = v).recommended()
+								.note("On the card before it starts, a title when it does").keywords("weather moonfall thunderstorm fortune moonglade"),
+						feature("Honeyhives: an hour after looting, through walls", c -> c.hiveTimers, (c, v) -> c.hiveTimers = v).recommended()
+								.keywords("honeyhive timer refill cooldown"),
+						feature("Ruby Veilshroom: when it grows back", c -> c.veilshroomTimer, (c, v) -> c.veilshroomTimer = v).recommended()
+								.keywords("veilshroom respawn timer"),
+						feature("Huntrap full: a title", c -> c.huntrapAlert, (c, v) -> c.huntrapAlert = v).recommended()
+								.keywords("huntrap trap hunting full"),
 						sw("Mute the phantoms", c -> c.mutePhantoms, (c, v) -> c.mutePhantoms = v))
 				.group("Shards", "",
 						feature("Each shard pops up with its value", c -> c.shardMoments, (c, v) -> c.shardMoments = v).recommended(),

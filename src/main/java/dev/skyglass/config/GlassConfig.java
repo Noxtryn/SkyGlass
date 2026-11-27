@@ -347,6 +347,17 @@ public final class GlassConfig {
 	public boolean foragingTrees = true;
 	/** 1.54.5: a mob that fell from a tree ("A … fell from the Tree!") glows purple for a minute. */
 	public boolean fallenGlow = true;
+	/** 1.54.6: Moonfall / Thunderstorm on the Foraging card and as a title (Moonglade, from UTC time). */
+	public boolean weatherTimer = true;
+	/** 1.54.6: looted honeyhives count down their hour, through walls ("x,y,z" -> when looted). */
+	public boolean hiveTimers = true;
+	public java.util.Map<String, Long> honeyhives = new java.util.HashMap<>();
+	/** 1.54.6: near a Helix tree, the blocks to cut now (beige first, then red). */
+	public boolean helixOrder = true;
+	/** 1.54.6: a picked Ruby Veilshroom counts down until it grows back. */
+	public boolean veilshroomTimer = true;
+	/** 1.54.6: a title when a huntrap is full, and which ones on the Foraging card. */
+	public boolean huntrapAlert = true;
 	public java.util.List<String> mobEsp = new java.util.ArrayList<>(java.util.List.of("Ghoul|FFFFFF|1", "Littlefoot|000000|1"));
 	public boolean foragingTitles = true;
 	public boolean foragingHideSweepChat = true;
@@ -775,6 +786,8 @@ public final class GlassConfig {
 		if (eventRemind == null) eventRemind = new java.util.HashMap<>();
 		if (aliases == null) aliases = new java.util.HashMap<>();
 		if (accessoryBag == null) accessoryBag = new java.util.HashMap<>();
+		if (honeyhives == null) honeyhives = new java.util.HashMap<>();
+		honeyhives.values().removeIf(java.util.Objects::isNull);
 		capsuleLineWidth = capsuleLineWidth <= 0 ? 7 : Math.min(12, capsuleLineWidth);
 		espLineWidth = espLineWidth <= 0 ? 6 : Math.min(12, espLineWidth);
 		accessoryBag.values().removeIf(java.util.Objects::isNull);
