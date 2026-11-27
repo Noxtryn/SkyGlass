@@ -136,8 +136,9 @@ public final class GlassConfig {
 	public java.util.Map<String, String> petItems = new java.util.HashMap<>();
 	/** After a frozen corpse is looted: its loot value minus the key, in chat. */
 	public boolean corpseProfit = true;
-	/** Command (without the slash) → key code: pressing the key in the game sends the command at once. */
-	public java.util.Map<String, Integer> keybinds = new java.util.HashMap<>(java.util.Map.of("loadout", 44, "stats", 82, "eq", 86, "wardrobe", 71));
+	/** Command (without the slash) → key code: pressing the key in the game sends the command at once ("@…" = SkyGlass's own: dashboard, wiki). */
+	public java.util.Map<String, Integer> keybinds = new java.util.HashMap<>(java.util.Map.of("loadout", 44, "stats", 82, "eq", 86, "wardrobe", 71, "@wiki", 293,
+			"@recipe", 82, "@uses", 85));
 	/** Minecraft's own menus in the glass look: buttons, sliders, checkboxes, text fields, tabs, scroll bars, pop-ups. */
 	public boolean uiGlass = true;
 	/** The backdrop of the menus: the glass tint instead of the dark texture. */
@@ -336,13 +337,31 @@ public final class GlassConfig {
 	public boolean rewardChestProfit = true;
 	public boolean noMenuBlurInGame = true;
 	/** Settings changes for configs saved by older versions (see sanitize). */
-	public int rev = 4;
+	public int rev = 5;
 	/** Per area page (Mining, Fishing …): which of its features were on when its main switch was turned off, to bring them back. */
 	public java.util.Map<String, java.util.List<String>> areaMemory = new java.util.HashMap<>();
 	/** The "What do you play?" sheet was shown (0 = not yet: it opens with the settings). */
 	public int welcomed = 0;
 	/** A one-time hint on the first SkyBlock join that /sg sets SkyGlass up (0 = not shown yet). */
 	public int hinted = 0;
+	/** 1.52: a pop with the item when an ability cooldown of ten seconds or more has run out. */
+	public boolean abilityReady = true;
+	/** 1.52: a row of shortcuts above the inventory and SkyBlock's menus (storage, wardrobe, pets ...). */
+	public boolean quickNav = true;
+	/** 1.52: a title a minute before an event starts (which events: {@link #eventRemind}). */
+	public boolean eventReminders = false;
+	/** Per event name (see events/SbEvents): remind or not; missing = the event's default. */
+	public java.util.Map<String, Boolean> eventRemind = new java.util.HashMap<>();
+	/** 1.52: the wiki key over an item opens its page on the official wiki (key "@wiki" in keybinds, F4 unless changed). */
+	public boolean wikiLookup = true;
+	/** 1.52: R over an item shows its recipe beside the menu, U what it is used in ("@recipe" / "@uses" in keybinds). */
+	public boolean recipeView = true;
+	/** 1.52, a cleaner screen: no flames in front of you while you burn. */
+	public boolean hideFire = true;
+	/** 1.52: dying mobs disappear at once (no second lying on their side). */
+	public boolean hideDeadMobs = false;
+	/** 1.52: no crumbs when blocks break (mining with many players costs fewer frames). */
+	public boolean hideBreakParticles = false;
 	public boolean commGlaciteTitle = false;
 	public boolean skyblockLevelShow = true;
 	public boolean petMaxShow = true;
@@ -695,6 +714,14 @@ public final class GlassConfig {
 			rev = 4;
 		}
 		if (areaMemory == null) areaMemory = new java.util.HashMap<>();
+		if (keybinds == null) keybinds = new java.util.HashMap<>();
+		if (rev < 5) { // 1.52: the item keys in menus: wiki F4 (a key the game does not use), recipe R, uses U
+			keybinds.putIfAbsent("@wiki", 293);
+			keybinds.putIfAbsent("@recipe", 82);
+			keybinds.putIfAbsent("@uses", 85);
+			rev = 5;
+		}
+		if (eventRemind == null) eventRemind = new java.util.HashMap<>();
 		effects = Math.max(0, Math.min(2, effects));
 		espRange = Math.max(16, Math.min(160, espRange));
 		if (reforgeTargets == null) reforgeTargets = new java.util.LinkedHashMap<>();

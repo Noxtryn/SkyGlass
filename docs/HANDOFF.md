@@ -8,8 +8,11 @@
 - **Redesign läuft** („Außen einfach, innen viel wert“, Plan bis 2.0 in `docs/REDESIGN.md`): 1.47 Einstellungen-App, 1.48
   Aufräumen (nur Glassy + SkySupra; Funktionen als `feature` mit `essential`/`recommended`; Haupt-Schalter je Insel/Skill; „What
   do you play?“; Karten nur an ihrem Ort), 1.49 eine Vorlage für die HUD-Karten (`ui/Widget`), 1.50 Sacks-Panel neben dem Sack-Menü
-  (gleich groß wie das Menü, Suche, „This sack / All“, Mausrad), 1.51 Cupertino-Theme (das „Apple-Theme“). Als Nächstes: kleine
-  Apple-Extras (Auswahl beim Besitzer), dann die Insel.
+  (gleich groß wie das Menü, Suche, „This sack / All“, Mausrad), 1.51 Cupertino-Theme (das „Apple-Theme“), 1.52 Basis-Features
+  (`inventory/RecipePanel` R/U mit Bestand aus `planner/Stock`, `inventory/QuickNav`, `inventory/WikiLookup` F4, Fähigkeit bereit in
+  `combat/Cooldowns`, `events/EventReminders`, `events/Reminders` = `/sg remind`, FPS-Schalter in `ClientLevelMixin`,
+  `ScreenEffectRendererMixin`, `EntityRenderDispatcherMixin`). Nächste Kandidaten (Recherche 27.11.): Minion-Helfer, Accessoires/
+  Magical Power, eigene Befehls-Tasten + Aliase, Trank-Timer, Pet-XP, Chatzeile kopieren; dann die Insel.
 - Alle Versionen und was sie enthalten: `README.md` (neueste oben). Feature-Abgleich mit Skyblocker/SkyHanni:
   `docs/FEATURES-MAP.md`. Grobe Roadmap: `docs/ROADMAP.md`.
 - Alles wurde nur im **Dev-Client** getestet (Testwelt + nachgebaute Hypixel-Menüs/Chatzeilen/Scoreboards), **nicht auf

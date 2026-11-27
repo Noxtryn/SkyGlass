@@ -1,6 +1,7 @@
 package dev.skyglass;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
+import java.util.List;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.settings.SettingsScreen;
 import dev.skyglass.data.PageStore;
@@ -214,7 +215,26 @@ public final class SkyGlassCommands {
 							Minecraft mc = c.getSource().getClient();
 							mc.execute(() -> mc.gui.setScreen(new dev.skyglass.planner.DashboardScreen(null)));
 							return 1;
-						})));
+						}))
+						// /sg remind 20m Compost: a title after the time (the answer is the command's own, the reminder itself is no chat line)
+						.then(ClientCommands.literal("remind")
+								.executes(c -> {
+									List<String> w = dev.skyglass.events.Reminders.list();
+									c.getSource().sendFeedback(Component.literal(w.isEmpty() ? "[SkyGlass] No reminders. Try /sg remind 20m Compost" : "[SkyGlass] Waiting: " + String.join("  |  ", w)));
+									return 1;
+								})
+								.then(ClientCommands.argument("time", StringArgumentType.word())
+										.then(ClientCommands.argument("text", StringArgumentType.greedyString()).executes(c -> {
+											long ms = dev.skyglass.events.Reminders.parse(StringArgumentType.getString(c, "time"));
+											if (ms < 0) {
+												c.getSource().sendFeedback(Component.literal("[SkyGlass] Times look like 90s, 20m, 1h or 1h30m (up to a day)."));
+												return 0;
+											}
+											String text = StringArgumentType.getString(c, "text");
+											dev.skyglass.events.Reminders.add(ms, text);
+											c.getSource().sendFeedback(Component.literal("[SkyGlass] I will remind you in " + dev.skyglass.events.Reminders.left(ms) + ": " + text));
+											return 1;
+										})))));
 			// /sg: the short form of every /skyglass command
 			dispatcher.register(ClientCommands.literal("sg").executes(c -> {
 				Minecraft mc = c.getSource().getClient();

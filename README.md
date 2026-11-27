@@ -291,6 +291,29 @@ SkyBlock calendar maths (1 SkyBlock day = 20 minutes from 2019-06-11 17:55 UTC) 
   water or lava for a few seconds - throwing a rod to click something is not fishing.
 * The three-line "You have 156 materials stashed away!" message becomes one line: "◆ Stash: 156 materials [Pick up]" (click = /pickupstash).
 
+## 1.52.0 - the base features: recipes, shortcuts, reminders, a cleaner screen
+
+Built after a fresh look at the base features players use most in the other SkyBlock mods (their feature lists only; own code):
+
+- **Recipes beside any menu.** Hover an item and press **R**: a panel as big as the menu shows how it is made (forge with its time,
+  crafting table, or bought from an NPC), what it needs and **how many of each you already have** (sacks, inventory, storage - green
+  when it is enough, and "You can make N now"). **U** shows everything the item is used in. Click an ingredient or a use to go there,
+  "‹" goes back, Esc closes the panel (a second Esc the menu). About 3,000 recipes from the NotEnoughUpdates-REPO (MIT).
+- **Shortcuts above the inventory.** A small dock over your inventory and SkyBlock's menus: Storage, Wardrobe, Equipment, Pets,
+  Skills, Crafting, Calendar, Heart of the Mountain. One click sends the command (with the usual pause between commands); the menu
+  that is open is marked. Not over SkyGlass's own overlays.
+- **Wiki key.** **F4** over an item opens its page on the official Hypixel SkyBlock wiki - by the item's own name, without reforge
+  and stars.
+- **Ability ready.** When an ability cooldown of ten seconds or more runs out, the item pops up with "ready" and a soft chime.
+- **Event reminders** (Events, comes with the Events switch). A title a minute before an event starts; which events is chosen under
+  *Events › Which Events* - Jacob's contest and the Dark Auction start off (they come every hour), the yearly events on.
+- **`/sg remind 20m Compost`.** After the time, a title with your words and a chime (90s, 20m, 1h, 1h30m; up to a day).
+  `/sg remind` alone lists what is waiting.
+- **Cleaner screen** (*General*): hide the fire in front of you (on), hide dying mobs at once, hide block break particles - less to
+  draw, more frames.
+- *Keys*: the wiki, recipe and uses keys can be changed there (F4, R, U). R in a menu shows a recipe; in the world it still opens
+  /stats.
+
 ## 1.51.0 - Cupertino, a calm theme like a system app
 
 - **New theme: Cupertino** (*Appearance › Theme*). It looks like a system app in dark mode:

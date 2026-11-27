@@ -53,6 +53,13 @@ public abstract class AbstractContainerScreenMixin implements GlassContainers.Ac
 		cir.setReturnValue(true);
 	}
 
+	/** Keys over an item: the wiki key opens its wiki page, R its recipe, U what it is used in (beside the menu). */
+	@Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
+	private void skyglass$itemKeys(net.minecraft.client.input.KeyEvent event, org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Boolean> cir) {
+		if (((Screen) (Object) this).getFocused() instanceof net.minecraft.client.gui.components.EditBox) return;
+		if (dev.skyglass.inventory.WikiLookup.key(event.key(), hoveredSlot) || dev.skyglass.inventory.RecipePanel.key((Screen) (Object) this, event.key(), hoveredSlot)) cir.setReturnValue(true);
+	}
+
 	/** A locked item is not thrown: not with the drop key over its slot, not by clicking it out of the window. */
 	@Inject(method = "slotClicked", at = @At("HEAD"), cancellable = true)
 	private void skyglass$noThrow(Slot slot, int slotId, int button, net.minecraft.world.inventory.ContainerInput type, CallbackInfo ci) {

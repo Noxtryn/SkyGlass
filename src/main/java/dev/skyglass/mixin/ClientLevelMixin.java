@@ -24,6 +24,12 @@ public abstract class ClientLevelMixin {
 		changed(pos, state);
 	}
 
+	/** The crumbs a broken block throws (yours and everyone else's): left out when chosen - fewer particles, more frames. */
+	@Inject(method = "addDestroyBlockEffect", at = @At("HEAD"), cancellable = true)
+	private void skyglass$noBreakParticles(BlockPos pos, BlockState state, CallbackInfo ci) {
+		if (dev.skyglass.config.GlassConfig.get().hideBreakParticles) ci.cancel();
+	}
+
 	private static void changed(BlockPos pos, BlockState state) {
 		try {
 			dev.skyglass.mining.BlockEsp.changed(pos, state);

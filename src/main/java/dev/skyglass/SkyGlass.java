@@ -67,6 +67,10 @@ public class SkyGlass implements ClientModInitializer {
 		dev.skyglass.data.ChestValue.init();
 		dev.skyglass.mining.HollowsSolvers.init();
 		dev.skyglass.mining.ShaftPortal.init();
+		dev.skyglass.inventory.QuickNav.init();
+		dev.skyglass.inventory.RecipePanel.init();
+		dev.skyglass.events.EventReminders.init();
+		dev.skyglass.events.Reminders.init();
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> dev.skyglass.chat.ChatPipeline.tick());
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(DemoScreens::tick);
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(SkyGlass::welcomeHint);

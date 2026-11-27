@@ -26,8 +26,9 @@ Each step is tested in the dev client and shipped on its own.
 | R3 | 1.49.0 | New layout for the HUD info cards: one widget template (`ui/Widget`) for ghosts, sacks, profit, today, end, slayer session, farming, foraging, diana, shards, hoppity; commissions header, power orb capsule, pickup log colours | done |
 | R4 | 1.50.0 | Sacks panel beside every sack menu, as big as the menu: total, this sack / all, search, scroll list | done |
 | R5 | 1.51.0 | Cupertino theme: dark material, hairlines, rounder corners, colour only in titles | done |
-| R6 | 1.52.0 | The "island": one place at the top for titles, moments and drops; live activities; short reminders | next |
-| R7 | 1.53.0 | Scoreboard and tab list in the new style; core (context, features sleep outside their island), performance page, ESP main switch | next |
+| R5b | 1.52.0 | Base features: recipe panel (R/U, have/need), quick-nav dock, wiki key, ability ready, event reminders, /sg remind, cleaner screen | done |
+| R6 | 1.53.0 | The "island": one place at the top for titles, moments and drops; live activities; short reminders | next |
+| R7 | 1.54.0 | Scoreboard and tab list in the new style; core (context, features sleep outside their island), performance page, ESP main switch | next |
 | R8 | 2.0.0 | Gaps: Garden (crop milestone ETA, Rancher's Boots speed presets), Carnival, Kuudra, dungeon map, item list / recipes, sign maths + polish | next |
 
 Sources of the feature lists: Skyblocker's README feature list and SkyHanni's `docs/FEATURES.md` (read for what exists, not how it is coded).

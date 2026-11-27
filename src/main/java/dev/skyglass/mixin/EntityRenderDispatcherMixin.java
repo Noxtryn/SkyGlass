@@ -42,6 +42,11 @@ public abstract class EntityRenderDispatcherMixin {
 				return;
 			}
 		}
+		// a mob that is dying (it lies on its side for a second): gone at once when chosen, players stay
+		if (GlassConfig.get().hideDeadMobs && entity instanceof net.minecraft.world.entity.LivingEntity le && !(entity instanceof net.minecraft.world.entity.player.Player) && le.isDeadOrDying()) {
+			cir.setReturnValue(false);
+			return;
+		}
 		if (dev.skyglass.mining.BlockGlow.owns(entity) && dev.skyglass.mining.BlockGlow.stale(entity)) { // its block was just mined: gone this frame
 			cir.setReturnValue(false);
 			return;

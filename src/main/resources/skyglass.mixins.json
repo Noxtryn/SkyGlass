@@ -27,7 +27,8 @@
 		"LocalPlayerMixin",
 		"SoundEngineMixin",
 		"EntityRenderDispatcherMixin",
-		"CommandSuggestionsMixin"
+		"CommandSuggestionsMixin",
+		"ScreenEffectRendererMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

@@ -77,6 +77,9 @@ in einem Mod, in einem eigenen, einheitlichen Stil:
    `docs/brand/CHATGPT-PROMPTS.md` → `brand-incoming/`.
 2. **Redesign** nach `docs/REDESIGN.md` (Reihenfolge seit 27.11. nach Wunsch des Besitzers): 1.47 Einstellungen-App, 1.48
    Aufräumen (Themes, Haupt-Schalter, nur Nötiges an, „What do you play?“), 1.49 einheitliches Karten-Layout (`ui/Widget`), 1.50
-   Sacks-Panel (so groß wie das Menü), 1.51 Cupertino-Theme – fertig. Als Nächstes kleine Apple-Extras (Besitzer wählt), dann 1.52
-   Insel, 1.53 Scoreboard/Tab + Kern.
+   Sacks-Panel (so groß wie das Menü), 1.51 Cupertino-Theme, 1.52 Basis-Features (Rezept-Panel R/U, Schnellleiste, Wiki F4,
+   Erinnerungen, sauberer Bildschirm) – fertig. Als Nächstes: weitere Basis-Features aus der Liste in `docs/REDESIGN.md` (Minion-
+   Helfer, Accessoires/MP, eigene Befehls-Tasten), dann 1.53 Insel, 1.54 Scoreboard/Tab + Kern.
+4. **Regel beim Bauen:** Kein `new ItemStack(...)` in statischen Feldern/Initialisierern – beim Mod-Start sind die Item-Daten noch
+   nicht da („Components not bound yet“ = Absturz beim Start). Icons erst beim ersten Zeichnen erzeugen.
 3. Danach (Phase 7): Garden (Crop-Milestone-ETA, Rancher's-Boots-Speed-Presets), Carnival, Kuudra.

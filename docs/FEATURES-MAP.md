@@ -33,4 +33,6 @@ One list for both mods, so a feature that both have is built once. Areas are the
 | End | end (zealot counter, dragon) | combat/end | zealot glow + counters, special zealot, dragon titles, Ender Nodes, Final Destination card | done |
 | Hunting / Galatea / foraging | hunting, foraging | hunting, foraging | foraging card, TIMBER, highlighters, lasso, Torrhus / Safari ESP, capsule flight | done |
 | Pets | PetCache | pets | pet level on items | later |
-| Misc QoL | quicknav, shortcuts, radial menu, speed presets, reforge helper | misc, commands, ReforgeHelper | reforge helper (Blacksmith: target reforge, stone protection, roll cost), effects level (off / minimal / full) | part |
+| Misc QoL | quicknav, shortcuts, radial menu, speed presets, reforge helper | misc, commands, ReforgeHelper | quick-nav dock above inventories, wiki key (F4), ability-ready pop, event reminders, /sg remind, cleaner screen (fire, dying mobs, break particles), reforge helper, effects level | part (own command keys + aliases, chat copy line: next) |
+| Recipes / item list | recipe book (REI/EMI) | (crafting helpers) | R over an item: recipe beside the menu with have/need from sacks + storage + inventory and "you can make N"; U: used in; drill down and back (NEU-REPO data) | part (item browser with search: next) |
+| Minions / accessories / pets | (accessory helper) | minion helper, MP, pet XP | - | next (minion helper, accessory/MP helper, pet XP tooltip) |

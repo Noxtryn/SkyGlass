@@ -256,6 +256,10 @@ public final class Catalog {
 						slider("ESP range", 16, 160, 16, c -> c.espRange, (c, v) -> c.espRange = (int) v, unit(" blocks")).keywords("esp outline glow"))
 				.group("Screen", "",
 						sw("Hide overlays while Tab is held", c -> c.hudHideOnTab, (c, v) -> c.hudHideOnTab = v))
+				.group("Cleaner screen", "Less to draw: a calmer picture and more frames.",
+						feature("Hide the fire in front of you", c -> c.hideFire, (c, v) -> c.hideFire = v).essential().keywords("burning flames overlay fps"),
+						feature("Hide dying mobs at once", c -> c.hideDeadMobs, (c, v) -> c.hideDeadMobs = v).keywords("dead entities fps"),
+						feature("Hide block break particles", c -> c.hideBreakParticles, (c, v) -> c.hideBreakParticles = v).keywords("crumbs mining fps"))
 				.group("Advanced", "",
 						sw("Keep the item list and prices between starts", c -> c.persistCache, (c, v) -> c.persistCache = v),
 						stepper("Path search budget", 500, 10000, 500, c -> c.navBudget, (c, v) -> c.navBudget = (int) v, NUM),
@@ -464,8 +468,12 @@ public final class Catalog {
 						sw("Inventory, menus, cursor", c -> c.rarityMenus, (c, v) -> c.rarityMenus = v),
 						sw("Tooltip border", c -> c.rarityTooltips, (c, v) -> c.rarityTooltips = v),
 						sw("Dropped items, item frames", c -> c.rarityDropped, (c, v) -> c.rarityDropped = v))
-				.group("Helpers", "Menu helpers only show in their menu.",
+				.group("Helpers", "Menu helpers only show in their menu. The wiki key is F4 unless you change it under Keys.",
+						feature("Shortcuts above the inventory", c -> c.quickNav, (c, v) -> c.quickNav = v).essential().note("Storage, wardrobe, pets, crafting … one click"),
 						feature("Ability cooldowns on items", c -> c.abilityCooldowns, (c, v) -> c.abilityCooldowns = v).essential(),
+						feature("Ability ready: a pop when it is back", c -> c.abilityReady, (c, v) -> c.abilityReady = v).essential().note("Cooldowns of 10 seconds and more"),
+						feature("Wiki key over an item", c -> c.wikiLookup, (c, v) -> c.wikiLookup = v).essential().note("Opens the item on the official wiki").keywords("wiki f4"),
+						feature("Recipes: R over an item, U for its uses", c -> c.recipeView, (c, v) -> c.recipeView = v).essential().note("Beside the menu; click an ingredient to go on").keywords("recipe craft forge usage"),
 						feature("Calendar times in your clock time", c -> c.eventPanel, (c, v) -> c.eventPanel = v).essential(),
 						feature("Search overlay (AH, Bazaar, Museum)", c -> c.signHelper, (c, v) -> c.signHelper = v).essential(),
 						feature("Museum: missing items", c -> c.museumHelper, (c, v) -> c.museumHelper = v).essential(),
@@ -541,6 +549,9 @@ public final class Catalog {
 		Page keys = page("Keys", "Keys for SkyGlass and for commands.", Symbols.KEYBOARD, Ui.GRAY)
 				.group("Commands", "Click a key, then press the new one. Esc removes it.",
 						key("Dashboard", "@dashboard"),
+						key("Wiki page of an item (in menus)", "@wiki"),
+						key("Recipe of an item (in menus)", "@recipe"),
+						key("What an item is used in (in menus)", "@uses"),
 						key("/loadout", "loadout"),
 						key("/stats", "stats"),
 						key("/eq", "eq"),
@@ -722,7 +733,17 @@ public final class Catalog {
 				.group("Dragon", "",
 						feature("Title when a dragon spawns", c -> c.dragonAlert, (c, v) -> c.dragonAlert = v).recommended()),
 				"The End", "Everything for the End. It only shows there.");
+		Page reminders = page("Reminders", "A title a minute before an event starts.", Symbols.BELL, Ui.ORANGE);
+		List<Opt> each = new ArrayList<>();
+		for (dev.skyglass.events.SbEvents.Event e : dev.skyglass.events.SbEvents.ALL) {
+			String name = e.name();
+			each.add(sw(name, c -> dev.skyglass.events.EventReminders.on(c, name), (c, v) -> c.eventRemind.put(name, v)));
+		}
+		reminders.group("Events", "Jacob's contest and the Dark Auction come every hour, so they start off.", each.toArray(new Opt[0]));
 		Page events = area(page("Events", "Diana, Hoppity, the Chocolate Factory and more.", Symbols.STAR, Ui.ORANGE)
+				.group("Reminders", "",
+						feature("Remind me a minute before events", c -> c.eventReminders, (c, v) -> c.eventReminders = v).recommended(),
+						link("Which Events", reminders).when(c -> c.eventReminders))
 				.group("Diana", "",
 						feature("Diana card, rare mob titles, [Share]", c -> c.diana, (c, v) -> c.diana = v).recommended().note("In the Hub, while you dig"),
 						feature("Waypoint for Inquisitors your party shares", c -> c.dianaShared, (c, v) -> c.dianaShared = v).recommended())
