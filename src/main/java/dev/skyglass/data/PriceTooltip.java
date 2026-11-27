@@ -31,11 +31,21 @@ public final class PriceTooltip {
 	public static void init() {
 		ItemTooltipCallback.EVENT.register((stack, ctx, flag, lines) -> {
 			try {
+				if (untouched()) return; // the Loadouts menu: its tooltips stay as Hypixel writes them
 				add(stack, lines);
 			} catch (RuntimeException ignored) {
 				// a strange item must never break its tooltip
 			}
 		});
+	}
+
+	/**
+	 * Menus whose tooltips stay exactly as Hypixel writes them (1.56.1, asked for): the Loadouts menu - no value, no prices, nothing added
+	 * and nothing changed by SkyGlass.
+	 */
+	public static boolean untouched() {
+		net.minecraft.client.gui.screens.Screen s = net.minecraft.client.Minecraft.getInstance().gui.screen();
+		return s != null && s.getTitle().getString().toLowerCase(Locale.ROOT).contains("loadout");
 	}
 
 	private static MutableComponent label(String s) {

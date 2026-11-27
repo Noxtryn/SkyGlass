@@ -1,8 +1,8 @@
-# Übergabe: Stand des Projekts (27.11.2026, Version 1.55.5)
+# Übergabe: Stand des Projekts (27.11.2026, Version 1.56.1)
 
 ## Kurzfassung
 
-- ~42.000 Zeilen Java in `src/main/java/dev/skyglass`, 26 Mixins, Version **1.55.5**.
+- ~42.000 Zeilen Java in `src/main/java/dev/skyglass`, 26 Mixins, Version **1.56.1**.
 - **Git + GitHub** seit 27.11.2026: Repo `Noxtryn/skyglass`, **privat bis zum Launch** (26.12.), Branch `main`. GitHub Actions
   baut jeden Push; ein Tag `vX.Y.Z` legt das Release an (`docs/WORKFLOW.md`).
 - **Redesign läuft** („Außen einfach, innen viel wert“, Plan bis 2.0 in `docs/REDESIGN.md`): 1.47 Einstellungen-App, 1.48
@@ -107,6 +107,8 @@
   (Fetchur 12 Rätsel aus dem Community-Wiki; Puzzler ab Glowstone 181/195/135, Annahme ▲ = +z, ◀ = +x – ungeprüft; Lift Operator
   x 45.5/z 15.5, Y 150/121/101/66/38/13; `/sg lift`). Fakten-Stand 27.11.: Worm heißt „Stoneworm“, Seecreature-Cap 10/Spieler,
   Gem-Stärken seit 3.11. neu (Ruby 2500, Topaz 3500, Jasper/Tunnel-Gems 4000), Hypixel zeigt bei -90 Kälte selbst „FROSTBITE!“.
+- 1.56.1: Fossil-Solver rahmt nur noch `best`; Superpairs `Experiments.rngItem` (RNG-Meter-Liste des Community-Wikis,
+  Config `pairsRngOnly`); `PriceTooltip.untouched()` = Loadouts-Menü → PriceTooltip, EnchantColors und ShopValue fügen dort nichts hinzu.
 - Alle Versionen und was sie enthalten: `README.md` (neueste oben). Feature-Abgleich mit Skyblocker/SkyHanni:
   `docs/FEATURES-MAP.md`. Grobe Roadmap: `docs/ROADMAP.md`.
 - Alles wurde nur im **Dev-Client** getestet (Testwelt + nachgebaute Hypixel-Menüs/Chatzeilen/Scoreboards), **nicht auf

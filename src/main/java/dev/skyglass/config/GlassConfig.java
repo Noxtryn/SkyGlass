@@ -404,6 +404,8 @@ public final class GlassConfig {
 	public boolean fetchurHelper = true;
 	public boolean puzzlerSolver = true;
 	public boolean deepLift = true;
+	/** 1.56.1: Superpairs shows only the remembered cards the RNG meter can give (books, Titanic bottle, upgrades …). */
+	public boolean pairsRngOnly = true;
 	public java.util.List<String> mobEsp = new java.util.ArrayList<>(java.util.List.of("Ghoul|FFFFFF|1", "Littlefoot|000000|1"));
 	public boolean foragingTitles = true;
 	public boolean foragingHideSweepChat = true;

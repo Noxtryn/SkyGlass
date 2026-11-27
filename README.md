@@ -291,6 +291,17 @@ SkyBlock calendar maths (1 SkyBlock day = 20 minutes from 2019-06-11 17:55 UTC) 
   water or lava for a few seconds - throwing a rod to click something is not fishing.
 * The three-line "You have 156 materials stashed away!" message becomes one line: "◆ Stash: 156 materials [Pick up]" (click = /pickupstash).
 
+## 1.56.1 - One fossil tile, Superpairs RNG items, plain loadout tooltips
+
+- **Fossil solver:** only the one best tile is framed - one click at a time, no other tiles tinted or numbered.
+- **Superpairs** (*Experimentation Table solver*): of the cards you turned, only the ones the RNG meter can give stay uncovered - enchanted
+  books, the Titanic Experience Bottle, Experiment the Fish, the Metaphysical Serum, the Guardian pet, the Nadeshiko Dye and the endcap
+  upgrades (Golden Bounty, Severed Hand, Vibrant Coral …). A pair of them you already know is framed green. The cards are only ever
+  known once turned (the game sends nothing before), so it remembers for you; you still click yourself. Switch: *Superpairs: only the
+  RNG items stay uncovered*.
+- **Loadouts menu:** tooltips stay exactly as Hypixel writes them - no estimated value, no prices, nothing added or changed by
+  SkyGlass.
+
 ## 1.56.0 - Mining II: ESP, break timer, cold, corpses, Crystal Hollows helpers
 
 Everything only shows and marks - you mine, walk and click yourself (no macros).

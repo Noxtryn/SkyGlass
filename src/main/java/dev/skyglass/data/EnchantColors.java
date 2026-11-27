@@ -33,7 +33,7 @@ public final class EnchantColors {
 	public static void init() {
 		ItemTooltipCallback.EVENT.register((stack, ctx, flag, lines) -> {
 			GlassConfig cfg = GlassConfig.get();
-			if (!(cfg.enchantColors || cfg.enchantHideDesc) || !Enchants.loaded()) return;
+			if (!(cfg.enchantColors || cfg.enchantHideDesc) || !Enchants.loaded() || PriceTooltip.untouched()) return;
 			try {
 				apply(lines, cfg.enchantColors, cfg.enchantHideDesc);
 			} catch (RuntimeException ignored) {

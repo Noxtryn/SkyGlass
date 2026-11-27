@@ -21,8 +21,8 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * The Fossil Excavator, solved (1.55.5): in the excavator's 9 x 6 grid of dirt, the tile most likely to hide a piece of the fossil is
- * marked green (the next best ones lighter, with their chance) - you click yourself, one tile per click as always.
+ * The Fossil Excavator, solved (1.55.5): in the excavator's 9 x 6 grid of dirt, the one tile most likely to hide a piece of the fossil
+ * is framed green - only that one, one click at a time (1.56.1) - and you click yourself, one tile per click as always.
  * <p>
  * The six fossils the excavator gives (Claw and Helix only come from the Crystal Nucleus since May 2026) have fixed shapes - facts of the
  * game, read off the community's shape chart: Tusk 8 tiles, Webbed 10, Clubbed 11, Spine 12, Footprint 13, Ugly 16. A fossil can lie
@@ -311,28 +311,17 @@ public final class FossilSolver {
 
 	// ------------------------------------------------------------------------------------------------ marks on the tiles
 
-	/** Over a slot of the excavator: the best tile green, the next best ones lighter with their chance. */
+	/** Over a slot of the excavator: only the one best tile, framed green (1.56.1: one click at a time, nothing else marked). */
 	public static void paint(GuiGraphicsExtractor g, Slot slot) {
 		if (grid == null || !GlassConfig.get().fossilSolver || slot.container instanceof net.minecraft.world.entity.player.Inventory) return;
 		int i = slot.index;
-		if (i < 0 || i >= grid.length || grid[i] != Tile.DIRT) return;
-		double p = CHANCE[i];
-		if (p <= 0.0001) return;
-		boolean top = i == best || p >= bestChance - 1e-9;
-		int c = top ? 0x6BE68A : 0x9FE7FF;
-		int a = top ? 0x70 : (int) (0x18 + 0x48 * Math.min(1, p / Math.max(1e-9, bestChance)));
-		g.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, (a << 24) | c);
-		if (top) { // a frame around the best tile
-			int fc = 0xFF000000 | c;
-			g.fill(slot.x - 1, slot.y - 1, slot.x + 17, slot.y, fc);
-			g.fill(slot.x - 1, slot.y + 16, slot.x + 17, slot.y + 17, fc);
-			g.fill(slot.x - 1, slot.y, slot.x, slot.y + 16, fc);
-			g.fill(slot.x + 16, slot.y, slot.x + 17, slot.y + 16, fc);
-		}
-		if (p >= 0.05) {
-			String s = p >= 0.995 ? "100" : String.valueOf(Math.round(p * 100));
-			Minecraft mc = Minecraft.getInstance();
-			g.text(mc.font, s, slot.x + 17 - mc.font.width(s), slot.y + 9, 0xFFFFFFFF, true);
-		}
+		if (i != best || i < 0 || i >= grid.length || grid[i] != Tile.DIRT || CHANCE[i] <= 0.0001) return;
+		int c = 0x6BE68A;
+		g.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, 0x70000000 | c);
+		int fc = 0xFF000000 | c;
+		g.fill(slot.x - 1, slot.y - 1, slot.x + 17, slot.y, fc);
+		g.fill(slot.x - 1, slot.y + 16, slot.x + 17, slot.y + 17, fc);
+		g.fill(slot.x - 1, slot.y, slot.x, slot.y + 16, fc);
+		g.fill(slot.x + 16, slot.y, slot.x + 17, slot.y + 16, fc);
 	}
 }

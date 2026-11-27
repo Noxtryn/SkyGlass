@@ -138,6 +138,7 @@ public final class Experiments {
 			case PAIRS -> {
 				ItemStack seen = SEEN.get(i);
 				if (seen == null) return;
+				if (GlassConfig.get().pairsRngOnly && !rngItem(seen)) return; // 1.56.1: only what the RNG meter can give stays uncovered
 				boolean shown = !slot.getItem().isEmpty() && !isPane(slot.getItem());
 				// a known pair: another slot holds the same picture
 				boolean pair = false;
@@ -152,6 +153,20 @@ public final class Experiments {
 			default -> {
 			}
 		}
+	}
+
+	/** The rewards of Superpairs that the RNG meter can give - the Experiments page of the community wiki (1.56.1). */
+	private static final String[] RNG = {"Titanic Experience Bottle", "Experiment the Fish", "Metaphysical Serum", "Guardian", "Nadeshiko Dye",
+			"Beginner's Guide to Pesthunting", "Chain of the End Times", "End Stone Idol", "Ensnared Snail", "Fateful Stinger", "Gold Bottle Cap",
+			"Golden Bounty", "Octopus Tendril", "Severed Hand", "Severed Pincer", "Troubled Bubble", "Vibrant Coral"};
+
+	/** An enchanted book, a Titanic bottle, Experiment the Fish, the Serum, the Guardian pet, the dye or an endcap upgrade. */
+	static boolean rngItem(ItemStack s) {
+		if (s.getItem() == Items.ENCHANTED_BOOK) return true;
+		String name = s.getHoverName().getString().replaceAll("§.", "");
+		if (name.contains("Enchanted Book")) return true;
+		for (String r : RNG) if (name.contains(r)) return true;
+		return false;
 	}
 
 	private static boolean same(ItemStack a, ItemStack b) {

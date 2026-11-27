@@ -105,7 +105,7 @@ public final class ShopValue {
 			});
 		});
 		ItemTooltipCallback.EVENT.register((stack, ctx, flag, lines) -> {
-			if (!GlassConfig.get().shopValue) return;
+			if (!GlassConfig.get().shopValue || dev.skyglass.data.PriceTooltip.untouched()) return;
 			Offer o = BY_STACK.get(stack);
 			if (o == null) return;
 			if (o.value() <= 0 && !o.unit().equals("Bit")) return;
