@@ -43,9 +43,9 @@ NEU-REPO-Zip, siehe `docs/WORKFLOW.md`).
 ### 2. Masterplan (docs/MASTERPLAN.md)
 SkyGlass 2.0 erscheint am 26.12.2026 auf GitHub. Entschieden (27.11.): Name bleibt SkyGlass, ESP bleibt drin (eine Version,
 offen als Cheat gekennzeichnet), nur GitHub, nur Minecraft 26.2, MIT. Offen: Rollen (Empfehlung: ohne Bezahlschranke, Abzeichen
-über `roles.json`) und ob das Repo sofort oder erst zum Launch öffentlich wird. Vor dem Launch: Preisquelle von hysky.de
-(Skyblocker) auf die Hypixel-API umstellen, ESP-Hauptschalter, persönliche Notizen aus CLAUDE.md vor dem Öffentlich-Schalten
-in eine lokale Datei.
+über `roles.json`) und ob das Repo sofort oder erst zum Launch öffentlich wird. Preise bleiben bei hysky.de (Skyblocker-Dienst,
+Entscheidung 27.11.; Rückfälle sind drin). Vor dem Launch: ESP-Hauptschalter, persönliche Notizen aus CLAUDE.md vor dem
+Öffentlich-Schalten in eine lokale Datei.
 
 ### 3. Als Nächstes: Redesign (docs/REDESIGN.md)
 - Phase 2 (1.48.0): **Insel** – `Titles`/`LuckShow`/`DropFly` zeichnen über eine Pille oben in der Mitte (kompakt ↔ groß,

@@ -15,6 +15,7 @@ Stand 27.11.2026. Ziel: **SkyGlass 2.0 am Samstag, 26.12.2026 (Tag 30) auf GitHu
 | Minecraft | **nur 26.2** (Fabric). Kein Backport auf 26.1.2 – `fabric.mod.json` verlangt schon `~26.2` |
 | Lizenz | MIT, Quellcode offen (bleibt so) |
 | Launch | 26.12.2026 (bleibt so) |
+| Preise | bleiben bei **hysky.de** (Preis-Dienst von Skyblocker) – keine Umstellung auf die Hypixel-API |
 | Rollen | **offen** – Empfehlung in Abschnitt 4 |
 | Repo | **offen** – privat jetzt, öffentlich zum Launch (Empfehlung) oder sofort öffentlich |
 
@@ -52,7 +53,7 @@ eigener Server für Login/Zahlungen.
 | Oberfläche | Design-System, neue Einstellungen | Insel, Widgets, Scoreboard, Tab-Liste, Overlays, Tooltips im Design-System (REDESIGN.md Phasen 2–6) |
 | Onboarding | – | Willkommens-Blatt beim ersten Start: Look, Effekte, was spielst du → passende Standards |
 | Suche | Einstellungen | „Spotlight“: eine Taste – Einstellungen, Befehle, Warps, Items/Rezepte |
-| Items und Preise | Preise, Wert, Museum, Rarity, Item-Lock | Preisverlauf; Preisquellen ohne fremden Mod-Dienst (siehe 5) |
+| Items und Preise | Preise, Wert, Museum, Rarity, Item-Lock | Preisverlauf |
 | Tracker und Planer | Profit, Pickup, Forge-/Ironman-Planer, Todos | Session-Archiv mit Diagrammen |
 | Mining | Commissions + Guide, Hollows, Mineshaft, Ghosts | Fossil-Solver, Mineshaft-Pity |
 | Fishing, Slayer, Foraging | Dashboards, Mechaniken, Karten | – |
@@ -98,10 +99,9 @@ Gegenleistung außer dem Abzeichen.
 - **GitHub:** Repos werden vor allem nach Urheberrechts-Meldungen (DMCA) entfernt. → Nur eigener Code, keine fremden Assets,
   keine dekompilierten Teile, Daten nur aus MIT-Quellen mit Lizenztext. Lokale Kopie behalten.
 - **Mojang:** gratis + nichts verkauft = ok. „Minecraft“ und „Hypixel“ nicht im Namen oder Logo; „SkyBlock“ nur beschreibend.
-- **Preisquellen:** Die Mod holt Preise zuerst von **hysky.de – dem Preis-Dienst von Skyblocker**, Rückfall auf die Hypixel-API
-  (Bazaar) und moulberry.codes (Lowest BIN). Für ein öffentliches Release mit vielen Nutzern ist das unhöflich und riskant
-  (Skyblocker kann fremde Mods sperren). → Vor dem Launch die Hypixel-API zur ersten Quelle machen oder beim Skyblocker-Team
-  fragen.
+- **Preisquellen** bleiben, wie sie sind (Entscheidung 27.11.): zuerst hysky.de (Preis-Dienst von Skyblocker), bei einem
+  Fehler automatisch Hypixel-API (Bazaar), moulberry.codes (Lowest BIN) und Hypixels Item-Liste (NPC-Preise). Sperrt hysky.de
+  SkyGlass einmal, fehlen nur die Durchschnitts-BINs (1 und 3 Tage) und die Motes-Preise – erst dann umstellen.
 - **Privates:** Commits laufen über die GitHub-noreply-Adresse (für dieses Repo eingestellt). Vor dem Öffentlich-Schalten
   persönliche Notizen (CLAUDE.md „Wer der Nutzer ist“) in eine lokale, nicht eingecheckte Datei verschieben und alle Dateien
   auf Pfade mit Benutzernamen prüfen.
@@ -111,7 +111,7 @@ Gegenleistung außer dem Abzeichen.
 
 ### 6.1 Mod
 - Umbau nach REDESIGN.md Phasen 2–6 (Insel, Widgets, Scoreboard/Tab, Overlays + Spotlight, Kern + Leistungs-Seite).
-- Neu bis 2.0: ESP-Hauptschalter, Onboarding-Blatt, Rollen-Abzeichen (`roles.json`), Preisquelle umstellen.
+- Neu bis 2.0: ESP-Hauptschalter, Onboarding-Blatt, Rollen-Abzeichen (`roles.json`).
 - Im README eine Liste aller Netzwerk-Abrufe (Preise, Item-Liste, Mayor, SkyHanni-Daten, später `roles.json`) – schafft
   Vertrauen. Keine Telemetrie.
 
@@ -166,7 +166,7 @@ Tag 1 = Freitag 27.11.2026, Launch = Samstag 26.12.2026. **C** = Claude baut, **
 | Tag | C | D |
 |---|---|---|
 | 15–17 | Phase 5: Overlays + Spotlight-Suche, Release 1.51.0 | Clips aufnehmen |
-| 18–19 | Phase 6: Kern + Leistungs-Seite; Preisquelle umstellen, Release 1.52.0 | testen |
+| 18–19 | Phase 6: Kern + Leistungs-Seite, Release 1.52.0 | testen |
 | 20–21 | ESP-Hauptschalter, Rollen-Abzeichen (`roles.json`); **Feature-Freeze** | Tester-/Supporter-Liste |
 
 **Woche 4 – Lücken, Beta, Launch (18.12.–26.12.)**
@@ -202,7 +202,7 @@ Tag 1 = Freitag 27.11.2026, Launch = Samstag 26.12.2026. **C** = Claude baut, **
 |---|---|
 | Nutzer werden auf Hypixel gebannt | klare Warnung, ESP einzeln + Hauptschalter, Reichweite begrenzt, keine Makros/Automatisierung |
 | Repo wird gemeldet oder gesperrt | nur eigener Code, keine fremden Assets, Lizenzen mitliefern; lokale Kopie + Git-Verlauf |
-| Skyblocker sperrt den Preis-Dienst für SkyGlass | Rückfälle gibt es schon; vor dem Launch auf die Hypixel-API umstellen |
+| Skyblocker sperrt den Preis-Dienst für SkyGlass | Rückfälle gibt es schon (Bazaar, Lowest BIN, NPC); erst umstellen, wenn es passiert |
 | Misstrauen (Angst vor Token-Stealern) | Open Source, Jars baut GitHub Actions nachvollziehbar, kein Login, Netzwerk-Liste im README |
 | Private Daten im öffentlichen Repo | noreply-Adresse, Prüfung vor dem Öffentlich-Schalten (Tag 29) |
 | 30 Tage sind knapp | Phasen-Releases, Feature-Freeze an Tag 21, Kürzungsliste |
