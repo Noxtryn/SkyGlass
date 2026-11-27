@@ -856,7 +856,9 @@ public final class Catalog {
 						feature("Terminals (Floor 7 / M7)", c -> c.terminalSolver, (c, v) -> c.terminalSolver = v).recommended()
 								.note("Panes, click in order, starts with, select colour: what to click framed, the rest dimmed").keywords("terminal f7 m7 goldor solver"),
 						feature("Three Weirdos: the right chest", c -> c.weirdosSolver, (c, v) -> c.weirdosSolver = v).recommended()
-								.keywords("three weirdos puzzle chest solver"))
+								.keywords("three weirdos puzzle chest solver"),
+						feature("Spirit Leap: classes on the heads", c -> c.leapOverlay, (c, v) -> c.leapOverlay = v).recommended()
+								.note("Colour band and letter per class, dead players darkened").keywords("spirit leap infinileap class teammates"))
 				.group("Secrets", "",
 						feature("Secret ESP: chests, levers, essence, key", c -> c.dungeonSecretEsp, (c, v) -> c.dungeonSecretEsp = v).recommended(),
 						feature("Bat ESP", c -> c.dungeonBatEsp, (c, v) -> c.dungeonBatEsp = v),

@@ -411,6 +411,8 @@ public final class GlassConfig {
 	/** 1.56.5: dungeon solvers - the F7/M7 terminals (what to click framed) and the Three Weirdos (the right chest). */
 	public boolean terminalSolver = true;
 	public boolean weirdosSolver = true;
+	/** 1.56.6: in the Spirit Leap menu each head shows its player's class; dead players darkened. */
+	public boolean leapOverlay = true;
 	public java.util.List<String> mobEsp = new java.util.ArrayList<>(java.util.List.of("Ghoul|FFFFFF|1", "Littlefoot|000000|1"));
 	public boolean foragingTitles = true;
 	public boolean foragingHideSweepChat = true;

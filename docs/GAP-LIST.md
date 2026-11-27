@@ -1,5 +1,6 @@
 # Gap-Liste: was SkyHanni und Skyblocker haben, SkyGlass noch nicht
 
+> **Erledigt (1.56.6):** Spirit-Leap-Overlay (#20).
 > **Erledigt (1.56.5):** Terminal-Solver (4 von 6, Teil von #26), Three Weirdos (Teil von #25).
 > **Erledigt (1.56.4):** Fairy Souls aus dem NEU-REPO (#17), `/gfs`-Vervollständigung (Teil von #14), Item-Lock gegen NPC-Verkauf/Salvage/Trade (#3).
 

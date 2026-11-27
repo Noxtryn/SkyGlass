@@ -103,6 +103,7 @@ public abstract class AbstractContainerScreenMixin implements GlassContainers.Ac
 		dev.skyglass.inventory.Experiments.paint(graphics, slot);
 		dev.skyglass.mining.FossilSolver.paint(graphics, slot);
 		dev.skyglass.dungeon.Terminals.paint(graphics, (Screen) (Object) this, slot);
+		dev.skyglass.dungeon.LeapOverlay.paint(graphics, (Screen) (Object) this, slot);
 		if (slot.hasItem()) dev.skyglass.combat.Cooldowns.paint(graphics, slot.getItem(), slot.x, slot.y);
 		dev.skyglass.inventory.SlotMarks.paint(graphics, (Screen) (Object) this, slot); // menu search, anvil pairs, fuel bar
 	}

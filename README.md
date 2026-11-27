@@ -291,6 +291,12 @@ SkyBlock calendar maths (1 SkyBlock day = 20 minutes from 2019-06-11 17:55 UTC) 
   water or lava for a few seconds - throwing a rod to click something is not fishing.
 * The three-line "You have 156 materials stashed away!" message becomes one line: "◆ Stash: 156 materials [Pick up]" (click = /pickupstash).
 
+## 1.56.6 - Spirit Leap overlay
+
+- **Spirit Leap** (*Dungeons › Solvers*, on): in the leap menu (Spirit Leap, Infinileap) every player's head shows their class - a band
+  in the class colour (Mage aqua, Archer gold, Berserk red, Healer pink, Tank green) and its letter in the corner - and a dead player's
+  head is darkened with a red cross. The classes come from the tab list's party lines.
+
 ## 1.56.5 - Dungeon solvers I: terminals, Three Weirdos
 
 You click; SkyGlass only marks what is right (*Dungeons › Solvers*, both on).

@@ -1,8 +1,8 @@
-# Übergabe: Stand des Projekts (27.11.2026, Version 1.56.5)
+# Übergabe: Stand des Projekts (27.11.2026, Version 1.56.6)
 
 ## Kurzfassung
 
-- ~42.000 Zeilen Java in `src/main/java/dev/skyglass`, 26 Mixins, Version **1.56.5**.
+- ~42.000 Zeilen Java in `src/main/java/dev/skyglass`, 26 Mixins, Version **1.56.6**.
 - **Git + GitHub** seit 27.11.2026: Repo `Noxtryn/skyglass`, **privat bis zum Launch** (26.12.), Branch `main`. GitHub Actions
   baut jeden Push; ein Tag `vX.Y.Z` legt das Release an (`docs/WORKFLOW.md`).
 - **Redesign läuft** („Außen einfach, innen viel wert“, Plan bis 2.0 in `docs/REDESIGN.md`): 1.47 Einstellungen-App, 1.48
@@ -120,6 +120,7 @@
 - 1.56.5 Dungeon-Solver (vom Besitzer am 27.11. ausdrücklich gewünscht, „mit Solvern“): `dungeon/Terminals` (Menütitel; Panes,
   Order, Letter, Color; geklickt = Glint), `dungeon/Weirdos` (6 Wahrheitssätze, Truhe im Umkreis 2 des NPC-Namens). Ungeprüft auf
   Hypixel: Menütitel und Item-Zustände der Terminals; „Same color“ und „Click on time“ fehlen noch.
+- 1.56.6 `dungeon/LeapOverlay` (Titel „Spirit Leap“/„Infinileap“; Klassen aus allen Tab-Zeilen „Name (Klasse …)“, „(DEAD)“).
 - Alle Versionen und was sie enthalten: `README.md` (neueste oben). Feature-Abgleich mit Skyblocker/SkyHanni:
   `docs/FEATURES-MAP.md`. Grobe Roadmap: `docs/ROADMAP.md`.
 - Alles wurde nur im **Dev-Client** getestet (Testwelt + nachgebaute Hypixel-Menüs/Chatzeilen/Scoreboards), **nicht auf
