@@ -2,7 +2,6 @@ package dev.skyglass.mining;
 
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.BoardState;
-import dev.skyglass.board.BoardTheme;
 import dev.skyglass.board.TabInfo;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.gui.Anim;
@@ -123,7 +122,7 @@ public final class CommissionHud {
 		String title = "Commissions";
 		String count = done + "/" + list.size();
 		nameW = Math.min(nameW, 118);
-		int w = Math.max(textX + nameW + 8 + valW + PAD, PAD * 2 + font.width(title) + 12 + font.width(count) + 14);
+		int w = Math.max(textX + nameW + 8 + valW + PAD, PAD * 2 + 13 + font.width(title) + 10 + font.width(count));
 		int h = PAD + 13 + 3 + list.size() * ROW_H + PAD - 2;
 
 		float s = cfg.mineCommScale;
@@ -143,11 +142,15 @@ public final class CommissionHud {
 		g.pose().scale(s, s);
 		try {
 			card(g, w, h, rgb, open);
-			// title: a small pill in the colour, the count flush right
-			int pw = font.width(title) + 12;
-			Glass.round(g, PAD - 1, PAD - 2, pw, 12, 6, Glass.argb(Math.round(0x60 * open), rgb), Glass.argb(Math.round(0x38 * open), rgb));
-			Glass.outline(g, PAD - 1, PAD - 2, pw, 12, 6, Glass.argb(Math.round(0xC8 * open), Glass.lerp(0xFFFFFF, rgb, 0.45f)));
-			Glass.text(g, font, title, PAD + 5, PAD, Glass.mulAlpha(0xFFFFFFFF, open));
+			// the header like every widget: the pickaxe and the title in mint, the count flush right
+			int head = Glass.mulAlpha(0xFF000000 | dev.skyglass.gui.Theme.titleColor(dev.skyglass.ui.Ui.MINT), open);
+			Glass.begin();
+			try {
+				dev.skyglass.ui.Symbols.draw(g, dev.skyglass.ui.Symbols.PICKAXE, PAD, PAD - 1, head);
+			} finally {
+				Glass.end(g);
+			}
+			Glass.text(g, font, title, PAD + 13, PAD, head);
 			Glass.text(g, font, count, w - PAD - font.width(count), PAD, Glass.mulAlpha(Glass.argb(0xFF, done == list.size() ? 0x6BE68A : 0xE4EAF4), open));
 			int ry = PAD + 13 + 3;
 			for (Entry e : list) {

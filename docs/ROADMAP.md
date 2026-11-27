@@ -23,7 +23,7 @@ Each step is tested in the dev client and shipped on its own.
 | 10c | 1.46.0 | Themes with their own shapes (SkySupra: navy + gold frame and gems; Bare: no backgrounds; Block: flat with a stripe); ghost grinding in the Mist (drops fly into the inventory, ghost card with per hour, since-Sorrow, bag of cash, MF, combo; ghost outlines; moments + recap) | done |
 | R1 | 1.47.0 | **Redesign phase 1** (docs/REDESIGN.md): design system `ui` + new Settings app (sidebar, search, large titles, groups, real controls, sub pages, live preview) | done |
 | R2 | 1.48.0 | Clean-up: only Glassy + SkySupra; features vs options, only essentials on (research), one main switch per island/skill, "What do you play?" sheet, Ironman switch, cards only where they belong, backup + "bring back my old features" | done |
-| R3 | 1.49.0 | New layout for all HUD cards: one widget template, sizes, edit mode with on/off and "where it shows" per card | next |
+| R3 | 1.49.0 | New layout for the HUD info cards: one widget template (`ui/Widget`) for ghosts, sacks, profit, today, end, slayer session, farming, foraging, diana, shards, hoppity; commissions header, power orb capsule, pickup log colours | done |
 | R4 | 1.50.0 | Sacks window big and scrollable with search; storage / wardrobe / equipment / loadout overlays as calm sheets | next |
 | R5 | 1.51.0 | An Apple-like theme (own name) | next |
 | R6 | 1.52.0 | The "island": one place at the top for titles, moments and drops; live activities; short reminders | next |

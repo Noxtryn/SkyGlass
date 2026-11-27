@@ -106,7 +106,7 @@ HUDs nur auf ihrer Insel; Sacks größer mit Scrollen; danach ein Apple-Theme“
 |---|---|---|---|
 | 1 | 1.47.0 | Design-System `ui` + Katalog + neue Einstellungen-App (ersetzt `GlassSettingsScreen`) | ✓ |
 | 2 | 1.48.0 | **Aufräumen**: Themes nur Glassy + SkySupra; Funktionen = `feature(...)` mit `essential()`/`recommended()`; Haupt-Schalter je Insel/Skill; frische Einstellungen nur mit dem Nötigen (Migration `rev` 4 mit Sicherung + „Bring Back My Old Features“); „What do you play?“; Karten nur an ihrem Ort | ✓ |
-| 3 | 1.49.0 | **Widgets**: eine Vorlage für alle HUD-Karten (Kopf mit Symbol, große Zahl, Zeilen, Fortschritt), Größen, Bearbeiten-Modus mit Raster, Ein/Aus und „wo sichtbar“ je Karte | jede Karte ist ein Widget, ein Batch je Widget, Daten max. 1×/s |
+| 3 | 1.49.0 | **Widgets**: eine Vorlage (`ui/Widget`) für die Info-Karten (Kopf mit Symbol, große Zahl, Zeilen, Balken, Fuß) – Ghosts, Sacks, Profit, Today, End, Slayer-Session, Farming, Foraging, Diana, Shards, Hoppity; Commissions-Kopf, Power-Orb-Kapsel, Pickup-Log angeglichen | ✓ (offen: Hollows-Karte, Leisten, Boss-Leisten, Fishing-Dashboard, Trophy-Raster; Bearbeiten-Modus mit Ein/Aus + Größen → 1.53) |
 | 4 | 1.50.0 | **Sacks + Overlays**: Sacks-Fenster groß, scrollbar, mit Suche; Storage/Wardrobe/Equipment/Loadout als ruhige Blätter | Overlays nutzen nur `ui` |
 | 5 | 1.51.0 | **Apple-Theme** (Name ohne „Apple“, siehe Leitbild): helle/dunkle Materialien, Haarlinien, Systemfarben, große Titel | Theme in allen Karten, Menüs, Tooltips |
 | 6 | 1.52.0 | **Insel**: Pille oben für Titel, Momente, Drops; Live-Aktivitäten; Erinnerungen (Kontest, Kompost, Minion voll) als kurze Hinweise | alle `Titles`/`LuckShow`-Aufrufe laufen über die Insel |

@@ -4,9 +4,6 @@ import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 import dev.skyglass.SkyGlass;
 import dev.skyglass.config.GlassConfig;
-import dev.skyglass.gui.Glass;
-import dev.skyglass.gui.GlassKit;
-import dev.skyglass.hud.HudLayout;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -225,52 +222,33 @@ public final class Sacks {
 		draw(g, mc.font, 6, Math.round(g.guiHeight() * 0.10f), 150, true);
 	}
 
+	private static dev.skyglass.ui.Widget card;
+	private static List<Row> cardFor;
+	private static boolean cardBazaar;
+	private static int cardRows;
+
+	/** The sacks as a widget: the total value big, then the most valuable items (count in grey, value on the right). */
 	private static void draw(GuiGraphicsExtractor g, Font font, int x, int y, int w, boolean hud) {
 		GlassConfig cfg = GlassConfig.get();
 		List<Row> rows = rows();
-		double total = 0;
-		for (Row r : rows) total += r.value();
-		int shown = Math.min(cfg.sackRows, rows.size());
-		int h = 20 + Math.max(1, shown) * 11 + (rows.size() > shown ? 9 : 0) + 4;
-		if (hud) HudLayout.begin(g, "sacks", x, y, w, h);
-		try {
-			GlassKit.pane(g, x, y, w, h, Math.max(4, cfg.cornerRadius));
-			Glass.text(g, font, "Sacks", x + 7, y + 5, 0xFFE4EAF4);
-			String mode = cfg.sackBazaar ? "BZ" : "NPC";
-			int mw = font.width(mode) + 8;
-			Glass.round(g, x + 7 + font.width("Sacks") + 5, y + 4, mw, 10, 5, cfg.sackBazaar ? 0x504FC3F7 : 0x50FFC94A);
-			Glass.text(g, font, mode, x + 11 + font.width("Sacks") + 5, y + 5, cfg.sackBazaar ? 0xFF9BE3FF : 0xFFFFE08A);
-			String t = Prices.fmt(total);
-			g.text(font, t, x + w - 7 - font.width(t), y + 5, 0xFFFFC94A, true);
-			g.fill(x + 6, y + 16, x + w - 6, y + 17, 0x30FFFFFF);
-			if (rows.isEmpty()) {
-				Glass.textScaled(g, font, "Open your sacks once", x + 8, y + 21, 0.8f, 0xFF8A94A6);
-				return;
-			}
+		if (card == null || rows != cardFor || cardBazaar != cfg.sackBazaar || cardRows != cfg.sackRows) { // once a second at most (rows() is cached)
+			cardFor = rows;
+			cardBazaar = cfg.sackBazaar;
+			cardRows = cfg.sackRows;
+			double total = 0;
+			for (Row r : rows) total += r.value();
+			dev.skyglass.ui.Widget wd = dev.skyglass.ui.Widget.of("sacks", dev.skyglass.ui.Symbols.BAG, 0xFFC94A, "Sacks", w).trailing(cfg.sackBazaar ? "Bazaar" : "NPC");
+			if (rows.isEmpty()) wd.foot("Open your sacks once - SkyGlass remembers them.");
+			else wd.hero(Prices.fmt(total), "coins");
+			int shown = Math.min(cfg.sackRows, rows.size());
 			for (int i = 0; i < shown; i++) {
 				Row r = rows.get(i);
-				int ry = y + 20 + i * 11;
-				// how much of the total this item is, behind its line
-				if (total > 0) Glass.round(g, x + 6, ry - 1, Math.max(3, (int) Math.round((w - 12) * r.value() / total)), 10, 3, 0x22FFC94A);
-				ItemStack icon = Icons.of(r.id());
-				if (icon != null) {
-					g.pose().pushMatrix();
-					g.pose().translate(x + 8, ry);
-					g.pose().scale(0.5f, 0.5f);
-					g.item(icon, 0, 0);
-					g.pose().popMatrix();
-				}
-				String val = Prices.fmt(r.value());
-				String cnt = String.format(Locale.ROOT, "%,d", r.count());
-				int nameMax = w - 22 - font.width(val) - 8;
-				String nm = Glass.ellipsize(font, r.name(), Math.max(20, nameMax - (int) (font.width(cnt) * 0.7f) - 4));
-				g.text(font, nm, x + 18, ry + 1, 0xFFE4EAF4, true);
-				Glass.textScaled(g, font, cnt, x + 18 + font.width(nm) + 3, ry + 2, 0.7f, 0xFF8A94A6);
-				g.text(font, val, x + w - 7 - font.width(val), ry + 1, 0xFFFFC94A, true);
+				wd.row(Icons.of(r.id()), r.name(), dev.skyglass.ui.Ui.LABEL, Prices.fmt(r.value()), String.format(Locale.ROOT, "%,d", r.count()));
 			}
-			if (rows.size() > shown) Glass.textScaled(g, font, "+ " + (rows.size() - shown) + " more", x + 18, y + 20 + shown * 11, 0.7f, 0xFF8A94A6);
-		} finally {
-			if (hud) HudLayout.end(g);
+			if (rows.size() > shown) wd.foot("+ " + (rows.size() - shown) + " more items");
+			card = wd.layout(font);
 		}
+		if (hud) card.show(g, font, x, y);
+		else card.draw(g, font, x, y);
 	}
 }

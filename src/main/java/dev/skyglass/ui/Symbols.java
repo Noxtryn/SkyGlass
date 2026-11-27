@@ -301,6 +301,67 @@ public final class Symbols {
 			"..#..",
 			"..#..");
 	public static final Glyph MINUS = new Glyph("#####");
+	// ---- for the HUD widgets
+	public static final Glyph GHOST = new Glyph(
+			"...###...",
+			".#######.",
+			".##.#.##.",
+			"#########",
+			"#########",
+			"#########",
+			"#########",
+			"##.###.##",
+			"#...#...#");
+	public static final Glyph GEM = new Glyph(
+			".........",
+			"..#####..",
+			".##.#.##.",
+			"#########",
+			".#######.",
+			"..#####..",
+			"...###...",
+			"....#....",
+			".........");
+	public static final Glyph EGG = new Glyph(
+			"...###...",
+			"..#####..",
+			".#######.",
+			".#######.",
+			"#########",
+			"#########",
+			"#########",
+			".#######.",
+			"..#####..");
+	public static final Glyph CLOCK = new Glyph(
+			"..#####..",
+			".#.....#.",
+			"#...#...#",
+			"#...#...#",
+			"#...###.#",
+			"#.......#",
+			"#.......#",
+			".#.....#.",
+			"..#####..");
+	public static final Glyph ORB = new Glyph(
+			"...###...",
+			".#######.",
+			"##..#####",
+			"#.#######",
+			"#########",
+			"#########",
+			"#########",
+			".#######.",
+			"...###...");
+	public static final Glyph TROPHY = new Glyph(
+			"#.#####.#",
+			"#.#####.#",
+			".#######.",
+			"..#####..",
+			"...###...",
+			"....#....",
+			"...###...",
+			"..#####..",
+			".........");
 
 	/** The glyph at (x, y) in one colour, scaled by a whole number (into the open batch). */
 	public static void draw(GuiGraphicsExtractor g, Glyph s, int x, int y, int argb, int scale) {

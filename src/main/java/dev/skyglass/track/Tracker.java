@@ -492,6 +492,7 @@ public final class Tracker {
 		if (RECENT.isEmpty()) return;
 		List<Recent> list = new ArrayList<>(RECENT.values());
 		if (list.size() > 8) list = list.subList(list.size() - 8, list.size());
+		// a quiet list in the system look: the item, +N in green (or -N in red), the name, its value in grey; each line fades as it goes
 		int w = 0;
 		List<String[]> rows = new ArrayList<>();
 		for (Recent r : list) {
@@ -499,43 +500,43 @@ public final class Tracker {
 			String a = (r.delta > 0 ? "+" : "-") + String.format(Locale.ROOT, "%,d", Math.abs(r.delta));
 			String val = Math.abs(v) >= 1 ? Prices.fmt(Math.abs(v)) : "";
 			rows.add(new String[] {a, Glass.ellipsize(font, r.name, 120), val});
-			w = Math.max(w, font.width(a) + 5 + font.width(rows.get(rows.size() - 1)[1]) + (val.isEmpty() ? 0 : 8 + font.width(val)));
+			w = Math.max(w, font.width(a) + 4 + font.width(rows.get(rows.size() - 1)[1]) + (val.isEmpty() ? 0 : 10 + font.width(val)));
 		}
-		w += 12 + 11;
-		int h = rows.size() * 10 + 7;
+		w += 16 + 13;
+		int h = rows.size() * 11 + 9;
 		int x = g.guiWidth() / 2 + 100, y = g.guiHeight() - 28 - h;
 		HudLayout.begin(g, "pickup", x, y, w, h);
 		try {
-			GlassKit.pane(g, x, y, w, h, Math.max(4, Math.min(8, cfg.cornerRadius)));
+			GlassKit.pane(g, x, y, w, h, Math.max(6, Math.min(12, cfg.cornerRadius + 4)));
 			for (int i = 0; i < rows.size(); i++) {
 				String[] r = rows.get(i);
 				Recent rec = list.get(i);
 				float fade = Math.min(1f, (life - (now - rec.at)) / 600f);
-				int ry = y + 4 + i * 10;
+				int ry = y + 5 + i * 11;
 				boolean plus = r[0].startsWith("+");
 				net.minecraft.world.item.ItemStack pic = dev.skyglass.data.Icons.of(rec.key);
 				if (pic != null) {
 					g.pose().pushMatrix();
-					g.pose().translate(x + 5, ry - 1);
-					g.pose().scale(0.56f, 0.56f);
+					g.pose().translate(x + 7, ry - 1);
+					g.pose().scale(0.5f, 0.5f);
 					g.item(pic, 0, 0);
 					g.pose().popMatrix();
 				}
-				g.text(font, r[0], x + 17, ry, Glass.mulAlpha(plus ? 0xFF6BE68A : 0xFFFF6A5C, fade), true);
-				g.text(font, r[1], x + 17 + font.width(r[0]) + 5, ry, Glass.mulAlpha(0xFFE4EAF4, fade), true);
-				if (!r[2].isEmpty()) g.text(font, r[2], x + w - 6 - font.width(r[2]), ry, Glass.mulAlpha(0xFFFFC94A, fade), true);
+				g.text(font, r[0], x + 19, ry, Glass.mulAlpha(0xFF000000 | (plus ? dev.skyglass.ui.Ui.GREEN : dev.skyglass.ui.Ui.RED), fade), false);
+				g.text(font, r[1], x + 19 + font.width(r[0]) + 4, ry, Glass.mulAlpha(dev.skyglass.ui.Ui.LABEL, fade), false);
+				if (!r[2].isEmpty()) g.text(font, r[2], x + w - 8 - font.width(r[2]), ry, Glass.mulAlpha(dev.skyglass.ui.Ui.SECONDARY, fade), false);
 			}
 		} finally {
 			HudLayout.end(g);
 		}
 	}
 
-	private static List<Entry> profitList;
-	private static double profitTotal;
+	private static dev.skyglass.ui.Widget profitCard;
 	private static long profitAt;
 	private static Session profitSes;
 	private static String profitScen = "";
 
+	/** The profit card: what this session brought (big), per hour and time under it, then the most valuable items. */
 	private static void profit(GuiGraphicsExtractor g, Minecraft mc, GlassConfig cfg) {
 		long now = System.currentTimeMillis();
 		boolean inv = mc.gui.screen() instanceof InventoryScreen;
@@ -544,114 +545,70 @@ public final class Tracker {
 		boolean all = cfg.trackerAllTime;
 		Session live = cur();
 		Session ses = all ? total() : live;
-		long lastGainAt = live.lastGainAt, activeMs = ses.activeMs;
+		long lastGainAt = live.lastGainAt;
 		if (ses.items.isEmpty() || (!inv && (lastGainAt == 0 || now - lastGainAt > 180_000))) return;
-		Font font = mc.font;
-		List<Entry> list;
-		double total;
-		if (profitList != null && now - profitAt < 500 && profitSes == ses && scen.equals(profitScen)) {
-			list = profitList;
-			total = profitTotal;
-		} else { // valued and sorted twice a second: each price looked up once, not in every comparison of every frame
-			List<Object[]> valued = new ArrayList<>();
-			total = 0;
-			for (Entry e : ses.items.values()) {
-				if (e.count == 0 || !fits(scen, e.id, e.name)) continue;
-				double v = price(e.id) * e.count;
-				total += v;
-				valued.add(new Object[] {e, Math.abs(v)});
-			}
-			valued.sort((a, b) -> Double.compare((Double) b[1], (Double) a[1]));
-			list = new ArrayList<>(valued.size());
-			for (Object[] o : valued) list.add((Entry) o[0]);
-			profitList = list;
-			profitTotal = total;
+		if (profitCard == null || now - profitAt >= 500 || profitSes != ses || !scen.equals(profitScen)) { // twice a second, not every frame
 			profitAt = now;
 			profitSes = ses;
 			profitScen = scen;
+			profitCard = buildProfit(mc.font, cfg, ses, scen, all, now, lastGainAt);
 		}
-		if (list.isEmpty()) return;
-		int shown = Math.min(cfg.profitItems, list.size());
+		if (profitCard == null) return;
+		int y = Math.round(g.guiHeight() * 0.62f);
+		if (y + profitCard.height() > g.guiHeight() - 4) y = g.guiHeight() - 4 - profitCard.height();
+		profitCard.show(g, mc.font, 6, y);
+	}
+
+	private static dev.skyglass.ui.Widget buildProfit(Font font, GlassConfig cfg, Session ses, String scen, boolean all, long now, long lastGainAt) {
+		List<Object[]> valued = new ArrayList<>(); // each price looked up once, not in every comparison
+		double total = 0;
+		for (Entry e : ses.items.values()) {
+			if (e.count == 0 || !fits(scen, e.id, e.name)) continue;
+			double v = price(e.id) * e.count;
+			total += v;
+			valued.add(new Object[] {e, v});
+		}
+		if (valued.isEmpty()) return null;
+		valued.sort((a, b) -> Double.compare(Math.abs((Double) b[1]), Math.abs((Double) a[1])));
+		long activeMs = ses.activeMs;
+		dev.skyglass.ui.Widget w = dev.skyglass.ui.Widget.of("profit", dev.skyglass.ui.Symbols.CHART, dev.skyglass.ui.Ui.GREEN, "Profit", 170)
+				.trailing(scen + (all ? " \u00b7 all time" : ""));
+		int shown = Math.min(cfg.profitItems, valued.size());
+		for (int i = 0; i < shown; i++) {
+			Entry e = (Entry) valued.get(i)[0];
+			double v = (Double) valued.get(i)[1];
+			int color = 0xFF000000 | Integer.parseInt(now - e.changedAt < 4000 ? "6BE68A" : nameColor(e.id), 16);
+			w.row(dev.skyglass.data.Icons.of(e.id), e.name, color, Math.abs(v) >= 1 ? Prices.fmt(v) : "-", String.format(Locale.ROOT, "%,d\u00d7", e.count));
+		}
+		if (valued.size() > shown) w.row(null, "+ " + (valued.size() - shown) + " more", dev.skyglass.ui.Ui.SECONDARY, "", "");
 		SlayerCalc.Info si = BoardTracker.slayer.info();
 		long slayerCost = all || si == null || !scen.equals("Slayer") ? 0 : si.coinsSpent(); // session numbers only
-		total -= slayerCost;
-		List<String[]> rows = new ArrayList<>(); // left, right, colours as hex
-		for (int i = 0; i < shown; i++) {
-			Entry e = list.get(i);
-			double v = price(e.id) * e.count;
-			rows.add(new String[] {String.format(Locale.ROOT, "%,d", e.count) + "x " + Glass.ellipsize(font, e.name, 96), Math.abs(v) >= 1 ? Prices.fmt(v) : "-", now - e.changedAt < 4000 ? "6BE68A" : nameColor(e.id), "FFC94A", e.id});
+		if (slayerCost > 0) {
+			total -= slayerCost;
+			w.row("Slayer quests (" + si.bosses() + ")", "-" + Prices.fmt(slayerCost));
 		}
-		if (list.size() > shown) rows.add(new String[] {"+ " + (list.size() - shown) + " more", "", "8A94A6", "8A94A6"});
-		if (slayerCost > 0) rows.add(new String[] {"Slayer quests (" + si.bosses() + ")", "-" + Prices.fmt(slayerCost), "E4EAF4", "FF6A5C"});
-		if (scen.equals("Garden") && BoardTracker.counter("pests") > 0) rows.add(new String[] {"Pests killed", String.valueOf(BoardTracker.counter("pests")), "E4EAF4", "6BE68A"});
+		if (scen.equals("Garden") && BoardTracker.counter("pests") > 0) w.row("Pests killed", String.valueOf(BoardTracker.counter("pests")));
 		if ((scen.contains("Mines") || scen.contains("Hollows") || scen.contains("Tunnels") || scen.equals("Powder mining")) && BoardTracker.counter("commissions") > 0)
-			rows.add(new String[] {"Commissions", String.valueOf(BoardTracker.counter("commissions")), "E4EAF4", "76D8FF"});
+			w.row("Commissions", String.valueOf(BoardTracker.counter("commissions")));
 		// corpse keys used this session: the loot is in the list above already, the keys are what it cost
 		if (!all && (scen.equals("Glacite Tunnels") || scen.toLowerCase(Locale.ROOT).contains("mineshaft")) && dev.skyglass.mining.CorpseProfit.keysUsed > 0) {
-			rows.add(new String[] {"Corpse keys (" + dev.skyglass.mining.CorpseProfit.keysUsed + ")", "-" + Prices.fmt(dev.skyglass.mining.CorpseProfit.keysSpent), "E4EAF4", "FF6A5C"});
+			w.row("Corpse keys (" + dev.skyglass.mining.CorpseProfit.keysUsed + ")", "-" + Prices.fmt(dev.skyglass.mining.CorpseProfit.keysSpent));
 			total -= dev.skyglass.mining.CorpseProfit.keysSpent;
 		}
 		if (!all && scen.equals("Powder mining") && PowderChests.opened > 0) {
-			rows.add(new String[] {"Powder chests", String.valueOf(PowderChests.opened), "E4EAF4", "FF7AD9"});
-			if (PowderChests.gemstone > 0) rows.add(new String[] {"Gemstone powder", "+" + Prices.fmt(PowderChests.gemstone), "E4EAF4", "FF7AD9"});
-			if (PowderChests.mithril > 0) rows.add(new String[] {"Mithril powder", "+" + Prices.fmt(PowderChests.mithril), "E4EAF4", "3FD08A"});
-		}
-		if (scen.equals("The End")) { // summoning eyes: how many, and how many an hour at this pace
-			Entry eye = ses.items.get("SUMMONING_EYE");
-			if (eye != null && eye.count > 0) {
-				double hrs = activeMs / 3_600_000.0;
-				rows.add(new String[] {"Summoning Eyes", eye.count + (hrs > 0.008 ? String.format(Locale.ROOT, "  (%.1f/h)", eye.count / hrs) : ""), "E4EAF4", "C792EA"});
-			}
+			w.row("Powder chests", String.valueOf(PowderChests.opened));
+			if (PowderChests.gemstone > 0) w.row("Gemstone powder", "+" + Prices.fmt(PowderChests.gemstone));
+			if (PowderChests.mithril > 0) w.row("Mithril powder", "+" + Prices.fmt(PowderChests.mithril));
 		}
 		double hours = activeMs / 3_600_000.0;
-		rows.add(new String[] {"Total", Prices.fmt(total), "FFFFFF", total >= 0 ? "6BE68A" : "FF6A5C"});
-		if (hours > 0.008) rows.add(new String[] {"Per hour", Prices.fmt(total / hours), "C9D3E3", "FFC94A"});
-		long sec = activeMs / 1000;
-		rows.add(new String[] {"Time", (sec >= 3600 ? sec / 3600 + "h " : "") + (sec / 60 % 60) + "m " + (sec % 60) + "s" + (now - lastGainAt > AFK_MS ? " (paused)" : ""), "8A94A6", "8A94A6"});
-		int w = Math.max(160, font.width("Profit \u00b7 " + scen) + font.width("all time") + 30);
-		for (String[] r : rows) w = Math.max(w, font.width(r[0]) + font.width(r[1]) + 38);
-		int rowH = 12;
-		int h = 20 + rows.size() * rowH + 4;
-		int x = 6, y = Math.round(g.guiHeight() * 0.62f);
-		if (y + h > g.guiHeight() - 4) y = g.guiHeight() - 4 - h;
-		HudLayout.begin(g, "profit", x, y, w, h);
-		try {
-			int accent = cfg.accent & 0xFFFFFF;
-			GlassKit.pane(g, x, y, w, h, Math.max(4, cfg.cornerRadius));
-			// the head: a tinted band in the accent colour, the scenario in gold, the mode as a small pill
-			Glass.round(g, x + 2, y + 2, w - 4, 14, Math.max(3, cfg.cornerRadius - 2), Glass.argb(0x50, accent), Glass.argb(0x18, accent));
-			Glass.text(g, font, "Profit", x + 7, y + 5, 0xFF000000 | Glass.lighten(accent, 0.45f));
-			Glass.text(g, font, "\u00b7 " + scen, x + 7 + font.width("Profit "), y + 5, 0xFFFFC94A);
-			String mode = all ? "all time" : "session";
-			int mw = font.width(mode) + 8;
-			Glass.round(g, x + w - 5 - mw, y + 4, mw, 10, 5, all ? 0x50FF7AD9 : 0x506BE68A);
-			Glass.text(g, font, mode, x + w - 1 - mw, y + 5, all ? 0xFFFFB0E8 : 0xFFB6F5C4);
-			for (int i = 0; i < rows.size(); i++) {
-				String[] r = rows.get(i);
-				int ry = y + 20 + i * rowH;
-				boolean sum = r[0].equals("Total");
-				if (sum) Glass.round(g, x + 3, ry - 2, w - 6, rowH, 4, total >= 0 ? 0x386BE68A : 0x38FF6A5C);
-				else if (i % 2 == 1) g.fill(x + 4, ry - 2, x + w - 4, ry - 2 + rowH, 0x0CFFFFFF);
-				int tx = x + 6;
-				net.minecraft.world.item.ItemStack icon = r.length > 4 ? dev.skyglass.data.Icons.of(r[4]) : null;
-				if (r.length > 4) {
-					if (icon != null) {
-						g.pose().pushMatrix();
-						g.pose().translate(x + 5, ry - 2);
-						g.pose().scale(0.62f, 0.62f);
-						g.item(icon, 0, 0);
-						g.pose().popMatrix();
-					} else {
-						Glass.round(g, x + 7, ry + 1, 6, 6, 3, 0xFF000000 | Integer.parseInt(r[2], 16)); // no picture known (a sack item): a dot in its colour
-					}
-					tx = x + 18;
-				}
-				g.text(font, r[0], tx, ry, 0xFF000000 | Integer.parseInt(r[2], 16), true);
-				g.text(font, r[1], x + w - 6 - font.width(r[1]), ry, 0xFF000000 | Integer.parseInt(r[3], 16), true);
-			}
-		} finally {
-			HudLayout.end(g);
+		if (scen.equals("The End")) { // summoning eyes: how many, and how many an hour at this pace
+			Entry eye = ses.items.get("SUMMONING_EYE");
+			if (eye != null && eye.count > 0) w.row("Summoning Eyes", String.valueOf(eye.count), hours > 0.008 ? String.format(Locale.ROOT, "%.1f/h", eye.count / hours) : "");
 		}
+		long sec = activeMs / 1000;
+		String time = (sec >= 3600 ? sec / 3600 + "h " : "") + (sec / 60 % 60) + "m" + (now - lastGainAt > AFK_MS ? " \u00b7 paused" : "");
+		w.hero(Prices.fmt(total), "coins").caption((hours > 0.008 ? Prices.fmt(total / hours) + "/h \u00b7 " : "") + time);
+		return w.layout(font);
 	}
 
 	/** The colour an item's name is written in: its rarity colour when the item was seen, else by what it is. */

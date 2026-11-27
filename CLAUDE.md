@@ -76,6 +76,6 @@ in einem Mod, in einem eigenen, einheitlichen Stil:
    Name bleibt, ESP bleibt, nur GitHub, nur 26.2, Repo privat bis zum Launch. Rollen: ohne Bezahlung geplant, unbestätigt. Bilder kommen über
    `docs/brand/CHATGPT-PROMPTS.md` → `brand-incoming/`.
 2. **Redesign** nach `docs/REDESIGN.md` (Reihenfolge seit 27.11. nach Wunsch des Besitzers): 1.47 Einstellungen-App, 1.48
-   Aufräumen (Themes, Haupt-Schalter, nur Nötiges an, „What do you play?“) – fertig. Als Nächstes 1.49 **neues Layout aller HUDs**
-   (Widget-Vorlage), dann 1.50 Sacks groß mit Scrollen + Overlays, 1.51 Apple-Theme, 1.52 Insel, 1.53 Scoreboard/Tab + Kern.
+   Aufräumen (Themes, Haupt-Schalter, nur Nötiges an, „What do you play?“), 1.49 einheitliches Karten-Layout (`ui/Widget`) – fertig.
+   Als Nächstes 1.50 **Sacks groß mit Scrollen** + Overlays, dann 1.51 Apple-Theme, 1.52 Insel, 1.53 Scoreboard/Tab + Kern.
 3. Danach (Phase 7): Garden (Crop-Milestone-ETA, Rancher's-Boots-Speed-Presets), Carnival, Kuudra.

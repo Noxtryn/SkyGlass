@@ -291,6 +291,28 @@ SkyBlock calendar maths (1 SkyBlock day = 20 minutes from 2019-06-11 17:55 UTC) 
   water or lava for a few seconds - throwing a rod to click something is not fishing.
 * The three-line "You have 156 materials stashed away!" message becomes one line: "◆ Stash: 156 materials [Pick up]" (click = /pickupstash).
 
+## 1.49.0 - one look for every HUD card
+
+- **Every info card on the HUD now has the same design**, built like a widget: its symbol and name in its colour at the top, the
+  number that matters most large underneath, then calm rows - a small item picture, the name, the value on the right and a grey
+  extra beside it - thin bars where something fills up, and grey notes at the foot. No more mixed text sizes, shadows and pills.
+- In the new look:
+  - **Ghosts** (kills per hour big, Sorrow and Plasma, a bar from the last Sorrow towards your usual distance)
+  - **Sacks** (total value big)
+  - **Profit** (the session's profit big, per hour and time under it)
+  - **Today**
+  - **The End** (zealots big, a bar towards the 1-in-420 special)
+  - **Slayer session** (the quest as a bar)
+  - **Farming** (crops per hour big, blocks per second as a bar in green, yellow or red)
+  - **Foraging** (the tree as a bar)
+  - **Diana** (burrows big), **Shards**, **Hoppity's Hunt**
+- The **Commissions** card has the same header now (pickaxe, title in mint, count); the **power orb** is a small capsule like a live
+  activity; the **pickup log** uses the system colours.
+- Grey notes at the foot of a card break only between their parts, never in the middle of one.
+- The **ghost card** leaves a minute after you leave the Mist (it was ten).
+- Still in their own look for now: the Crystal Hollows map, the health / mana bars, the boss bars, the slayer boss bar, the sea
+  creature dashboard and the trophy collection.
+
 ## 1.48.0 - simple from the start: only what you need, where you need it
 
 - **What do you play?** The first time you open `/sg`, a sheet asks which islands and skills you play - Mining, Combat & Slayer,

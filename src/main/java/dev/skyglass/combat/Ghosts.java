@@ -10,10 +10,7 @@ import dev.skyglass.config.GlassConfig;
 import dev.skyglass.data.Icons;
 import dev.skyglass.data.Rarity;
 import dev.skyglass.gui.DropFly;
-import dev.skyglass.gui.Glass;
-import dev.skyglass.gui.GlassKit;
 import dev.skyglass.gui.LuckShow;
-import dev.skyglass.hud.HudLayout;
 import dev.skyglass.planner.ForgeData;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -332,16 +329,8 @@ public final class Ghosts {
 
 	// ------------------------------------------------------------------------------------------------ the card --
 
-	/** One row of the card; the label is already cut to the room the numbers leave, the widths measured (once a second, not per frame). */
-	private record Line(String id, String label, String count, String rate, int color, int countW, int rateW) {
-	}
-
-	private static final int CARD_W = 158;
-	private static List<Line> card = List.of();
-	private static String cardTitle = "";
-	private static int cardTitleW;
-	/** The small grey lines under the rows (MF, combo, fastest Sorrow): one, or two when they do not fit in one. */
-	private static List<String> cardFoot = List.of();
+	private static final int TINT = 0x9FE7FF;
+	private static dev.skyglass.ui.Widget card;
 	private static long cardAt;
 
 	public static void render(GuiGraphicsExtractor g) {
@@ -349,83 +338,39 @@ public final class Ghosts {
 		GlassConfig cfg = GlassConfig.get();
 		if (!cfg.ghostCard || mc.player == null || mc.gui.screen() != null) return;
 		long now = System.currentTimeMillis();
-		if (!inMist && (session.kills == 0 || now - lastKillAt > 600_000)) return; // in the Mist, or right after a session
-		Font font = mc.font;
-		if (now - cardAt > 1000) build(now, font);
-		int w = CARD_W, rows = card.size(), h = 20 + rows * 11 + cardFoot.size() * 10 + 3;
-		int x = Math.round(g.guiWidth() * 0.215f), y = Math.round(g.guiHeight() * 0.084f); // beside the commissions card (the HUD editor moves it)
-		HudLayout.begin(g, "ghosts", x, y, w, h);
-		try {
-			GlassKit.pane(g, x, y, w, h, 7);
-			g.text(font, "Ghosts", x + 8, y + 6, 0xFF9FE7FF, true);
-			g.text(font, cardTitle, x + w - 8 - cardTitleW, y + 6, 0x90B8C4D6, false);
-			int ly = y + 19;
-			for (Line l : card) {
-				ItemStack pic = l.id() == null ? null : Icons.of(l.id());
-				if (pic != null) {
-					g.pose().pushMatrix();
-					g.pose().translate(x + 7, ly - 1);
-					g.pose().scale(0.625f, 0.625f);
-					g.item(pic, 0, 0);
-					g.pose().popMatrix();
-				}
-				g.text(font, l.label(), x + 20, ly, 0xFF000000 | l.color(), false);
-				g.text(font, l.rate(), x + w - 8 - l.rateW(), ly, 0x90B8C4D6, false);
-				g.text(font, l.count(), x + w - 14 - l.rateW() - l.countW(), ly, 0xFFE4EAF4, false);
-				ly += 11;
-			}
-			for (String f : cardFoot) {
-				g.text(font, f, x + 8, ly + 1, 0x90B8C4D6, false);
-				ly += 10;
-			}
-		} finally {
-			HudLayout.end(g);
-		}
+		if (!inMist && (session.kills == 0 || now - lastKillAt > 60_000)) return; // in the Mist, or for a minute after you left it
+		if (card == null || now - cardAt > 1000) build(now, mc.font);
+		card.show(g, mc.font, Math.round(g.guiWidth() * 0.215f), Math.round(g.guiHeight() * 0.084f)); // beside the commissions card
 	}
 
-	/** The card's lines, worked out once a second. */
+	/**
+	 * The card, worked out once a second: kills per hour as the big number, a line per drop (count, per hour), the Bag of Cash, a bar
+	 * from the last Sorrow towards the usual distance, and MF, combo and the fastest Sorrow at the foot.
+	 */
 	private static void build(long now, Font font) {
 		cardAt = now;
 		double h = Math.max(1 / 60.0, session.activeMs / 3_600_000.0);
-		List<Line> out = new ArrayList<>();
-		out.add(line(font, null, "Kills", fmt(session.kills), rate(session.kills, h), 0xE4EAF4));
+		long secs = session.activeMs / 1000;
+		String time = (secs >= 3600 ? secs / 3600 + "h " : "") + (secs / 60 % 60) + "m" + (inMist ? "" : " · paused");
+		dev.skyglass.ui.Widget w = dev.skyglass.ui.Widget.of("ghosts", dev.skyglass.ui.Symbols.GHOST, TINT, "Ghosts", 158).trailing(time);
+		if (session.activeMs >= 60_000) w.hero(fmt(Math.round(session.kills / h)), "kills/h").caption(fmt(session.kills) + " kills this session");
+		else w.hero(fmt(session.kills), "kills");
 		for (String d : DROPS) {
 			long n = session.drop(d);
-			int c = d.equals("Sorrow") ? 0xFFD25A : 0xC9D3E3;
-			if (n > 0 || d.equals("Sorrow") || d.equals("Plasma")) out.add(line(font, id(d), d, fmt(n), rate(n, h), c));
+			int c = d.equals("Sorrow") ? 0xFFFFD25A : 0xFFC9D3E3;
+			if (n > 0 || d.equals("Sorrow") || d.equals("Plasma")) w.row(Icons.of(id(d)), d, c, fmt(n), rate(n, h));
 		}
-		if (session.bags > 0) out.add(line(font, null, "Bag of Cash", String.valueOf(session.bags), fmt(session.coins), 0xFFC93A));
+		if (session.bags > 0) w.row(null, "Bag of Cash", 0xFFFFC93A, String.valueOf(session.bags), fmt(session.coins));
 		long sorrows = total.drop("Sorrow");
-		String avg = sorrows > 0 ? "⌀ " + fmt(Math.max(1, (total.kills - total.sinceSorrow) / sorrows)) : "";
-		out.add(line(font, null, "Since Sorrow", fmt(total.sinceSorrow), avg, 0xFFD25A));
-		card = List.copyOf(out);
-		long secs = session.activeMs / 1000;
-		cardTitle = (secs >= 3600 ? secs / 3600 + "h " : "") + (secs / 60 % 60) + "m" + (inMist ? "" : " · paused");
-		cardTitleW = font.width(cardTitle);
+		long usual = sorrows > 0 ? Math.max(1, (total.kills - total.sinceSorrow) / sorrows) : 0;
+		if (usual > 0) w.bar(null, "Since Sorrow", 0xFFFFD25A, fmt(total.sinceSorrow), "⌀ " + fmt(usual), total.sinceSorrow / (float) usual, 0xFFD25A);
+		else w.row(null, "Since Sorrow", 0xFFFFD25A, fmt(total.sinceSorrow), "");
 		List<String> parts = new ArrayList<>();
 		if (session.mfCount > 0) parts.add("MF ⌀ " + session.mfSum / session.mfCount + "%");
 		if (session.bestCombo > 0) parts.add("combo " + fmt(session.bestCombo));
 		if (total.fastestSorrow > 0) parts.add("fastest Sorrow " + fmt(total.fastestSorrow));
-		List<String> foot = new ArrayList<>();
-		String cur = "";
-		for (String p : parts) { // as many parts as fit on a line, then the next line
-			String next = cur.isEmpty() ? p : cur + " · " + p;
-			if (!cur.isEmpty() && font.width(next) > CARD_W - 14) {
-				foot.add(cur);
-				cur = p;
-			} else cur = next;
-		}
-		if (!cur.isEmpty()) foot.add(cur);
-		while (foot.size() > 2) foot.remove(foot.size() - 1);
-		foot.replaceAll(s -> Glass.ellipsize(font, s, CARD_W - 14));
-		cardFoot = List.copyOf(foot);
-	}
-
-	/** A row: the label (from x + 20) is cut where the count begins, so big numbers never run into it. */
-	private static Line line(Font font, String id, String label, String count, String rate, int color) {
-		int cw = font.width(count), rw = font.width(rate);
-		int room = CARD_W - 14 - rw - cw - 20 - 4;
-		return new Line(id, Glass.ellipsize(font, label, room), count, rate, color, cw, rw);
+		if (!parts.isEmpty()) w.foot(String.join(" · ", parts));
+		card = w.layout(font);
 	}
 
 	private static String rate(long n, double hours) {

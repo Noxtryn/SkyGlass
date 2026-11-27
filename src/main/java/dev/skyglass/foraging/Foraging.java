@@ -4,10 +4,6 @@ import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.BoardState;
 import dev.skyglass.board.Island;
 import dev.skyglass.config.GlassConfig;
-import dev.skyglass.gui.Glass;
-import dev.skyglass.gui.GlassKit;
-import dev.skyglass.gui.Titles;
-import dev.skyglass.hud.HudLayout;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -275,56 +271,23 @@ public final class Foraging {
 		boolean whisperOn = whispersStart >= 0 && gained > 0;
 		boolean felledOn = felled > 0 && now - felledAt < 10 * 60_000;
 		if (!treeOn && !sweepOn && !whisperOn && !felledOn) return;
-		List<String[]> rows = new ArrayList<>();
+		// built every frame: the tree's bar eases as it breaks
+		dev.skyglass.ui.Widget w = dev.skyglass.ui.Widget.of("foraging", dev.skyglass.ui.Symbols.TREE, dev.skyglass.ui.Ui.GREEN, "Foraging", 150);
+		if (treeOn) w.bar(logOf(tree), tree + " Tree", dev.skyglass.ui.Ui.LABEL, treePct + "%", "", TREE_BAR.to(treePct / 100f, 10f), 0x6BE68A);
 		if (felledOn) {
 			double fh = (now - felledFrom) / 3_600_000.0;
-			rows.add(new String[] {"Trees felled", felled + (fh > 0.02 ? "  ·  " + Math.round(felled / fh) + "/h" : ""), "6BE68A"});
+			w.row("Trees felled", String.valueOf(felled), fh > 0.02 ? Math.round(felled / fh) + "/h" : "");
 		}
 		if (sweepOn) {
-			rows.add(new String[] {"Sweep", sweep, "6BE68A"});
-			if (!tough.isEmpty()) rows.add(new String[] {toughType + " toughness", tough, "FFC94A"});
-			if (!logs.isEmpty()) rows.add(new String[] {"Logs per hit", logs, "FFFFFF"});
-			if (!penalty.isEmpty()) rows.add(new String[] {penalty, "", "FF6A5C"});
+			w.row("Sweep", sweep);
+			if (!tough.isEmpty()) w.row(toughType + " toughness", tough);
+			if (!logs.isEmpty()) w.row("Logs per hit", logs);
+			if (!penalty.isEmpty()) w.row(null, penalty, 0xFFFF6A5C, "", "");
 		}
 		if (whisperOn) {
 			double h = (now - whispersFrom) / 3_600_000.0;
-			rows.add(new String[] {"Whispers / h", h > 0.01 ? String.format(Locale.ROOT, "%,d", Math.round(gained / h)) : "-", "7FD7FF"});
+			w.row("Whispers / h", h > 0.01 ? String.format(Locale.ROOT, "%,d", Math.round(gained / h)) : "-");
 		}
-		Font font = mc.font;
-		int w = 150, h = 18 + (treeOn ? 13 : 0) + rows.size() * 10 + 3;
-		int x = 6, y = Math.round(g.guiHeight() * 0.36f);
-		HudLayout.begin(g, "foraging", x, y, w, h);
-		try {
-			GlassKit.pane(g, x, y, w, h, Math.max(4, cfg.cornerRadius));
-			g.pose().pushMatrix();
-			g.pose().translate(x + 5, y + 2.5f);
-			g.pose().scale(0.7f, 0.7f);
-			g.item(logOf(!tree.isEmpty() ? tree : lastTree.isEmpty() ? "Oak" : lastTree), 0, 0);
-			g.pose().popMatrix();
-			Glass.text(g, font, "Foraging", x + 19, y + 5, 0xFF6BE68A);
-			g.fill(x + 6, y + 15, x + w - 6, y + 16, 0x30FFFFFF);
-			int ry = y + 19;
-			if (treeOn) {
-				// the tree being cut: a bar that fills as it breaks
-				String label = tree + " Tree";
-				g.text(font, label, x + 6, ry, 0xFFC9D3E3, true);
-				String pct = treePct + "%";
-				g.text(font, pct, x + w - 6 - font.width(pct), ry, 0xFF6BE68A, true);
-				int bx = x + 6, bw = w - 12;
-				GlassKit.tile(g, bx, ry + 9, bw, 3, 1);
-				float shown = TREE_BAR.to(treePct / 100f, 10f); // the bar eases; nearly through, it glows
-				int fw = Math.round(bw * shown);
-				if (shown >= 0.9f) dev.skyglass.gui.Fx.sprite(g, dev.skyglass.gui.Fx.GLOW, bx + fw, ry + 10.5f, 26, 0x6BE68A, 0.5f + 0.3f * (float) Math.sin(now / 120.0));
-				g.fillGradient(bx, ry + 9, bx + fw, ry + 12, 0xFF8BF0A0, 0xFF4CC46A);
-				ry += 13;
-			}
-			for (String[] r : rows) {
-				g.text(font, r[0], x + 6, ry, r[1].isEmpty() ? 0xFF000000 | Integer.parseInt(r[2], 16) : 0xFFC9D3E3, true);
-				if (!r[1].isEmpty()) g.text(font, r[1], x + w - 6 - font.width(r[1]), ry, 0xFF000000 | Integer.parseInt(r[2], 16), true);
-				ry += 10;
-			}
-		} finally {
-			HudLayout.end(g);
-		}
+		w.layout(mc.font).show(g, mc.font, 6, Math.round(g.guiHeight() * 0.36f));
 	}
 }

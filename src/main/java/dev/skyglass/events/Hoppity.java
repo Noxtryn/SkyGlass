@@ -3,10 +3,7 @@ package dev.skyglass.events;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.data.Prices;
 import dev.skyglass.data.Rarity;
-import dev.skyglass.gui.Glass;
-import dev.skyglass.gui.GlassKit;
 import dev.skyglass.gui.LuckShow;
-import dev.skyglass.hud.HudLayout;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -180,40 +177,24 @@ public final class Hoppity {
 		if (!cfg.hoppity || !cfg.hoppityCard || mc.gui.screen() != null || mc.player == null) return;
 		if (lastEggAt == 0 || now - lastEggAt > 10 * 60_000) return; // not on every island all season long: only while you look for eggs
 		newDay(now);
-		Font font = mc.font;
-		// the three meals always; the other three once one of them was seen
-		String[] meals = EGGS.keySet().stream().anyMatch(k -> k.equals("Brunch") || k.equals("Déjeuner") || k.equals("Supper")) ? MEALS
-				: new String[] {"Breakfast", "Lunch", "Dinner"};
-		int rows = meals.length;
-		int w = 140, h = 24 + rows * 11 + (newRabbits + duplicates > 0 ? 12 : 0);
-		int x = 6, y = Math.round(g.guiHeight() * 0.52f);
-		HudLayout.begin(g, "hoppity", x, y, w, h);
-		try {
-			GlassKit.pane(g, x, y, w, h, Math.max(4, Math.min(10, cfg.cornerRadius)));
-			g.item(new ItemStack(Items.EGG), x + 4, y + 3);
-			g.text(font, "Hoppity's Hunt", x + 22, y + 7, 0xFFFF7AD9, true);
+		if (card == null || now - cardAt > 1000) {
+			cardAt = now;
+			// the three meals always; the other three once one of them was seen
+			String[] meals = EGGS.keySet().stream().anyMatch(k -> k.equals("Brunch") || k.equals("Déjeuner") || k.equals("Supper")) ? MEALS
+					: new String[] {"Breakfast", "Lunch", "Dinner"};
 			int found = 0;
 			for (String meal : meals) if (EGGS.getOrDefault(meal, 0) == 2) found++;
-			String right = found + "/" + rows;
-			g.text(font, right, x + w - 6 - font.width(right), y + 7, 0xFFC9D3E3, true);
-			int ly = y + 22;
-			for (String meal : meals) {
+			dev.skyglass.ui.Widget w = dev.skyglass.ui.Widget.of("hoppity", dev.skyglass.ui.Symbols.EGG, 0xFF7AD9, "Hoppity's Hunt", 140).trailing(found + "/" + meals.length);
+			for (String meal : meals) { // found in green, one to find in pink, the rest grey
 				int st = EGGS.getOrDefault(meal, 0);
-				String mark = st == 2 ? "✔" : st == 1 ? "●" : "○";
-				int mc2 = st == 2 ? 0xFF6BE68A : st == 1 ? 0xFFFF7AD9 : 0xFF6A7487;
-				g.text(font, mark, x + 7, ly, mc2, true);
-				g.text(font, meal, x + 19, ly, st == 0 ? 0xFF9CA8BC : 0xFFE4EAF4, true);
-				String state = st == 2 ? "found" : st == 1 ? "find it" : "";
-				if (!state.isEmpty()) g.text(font, state, x + w - 6 - font.width(state), ly, mc2, true);
-				ly += 11;
+				w.row(null, meal, st == 0 ? dev.skyglass.ui.Ui.SECONDARY : dev.skyglass.ui.Ui.LABEL, st == 2 ? "found" : st == 1 ? "find it" : "", "");
 			}
-			if (newRabbits + duplicates > 0) {
-				Glass.rect(g, x + 6, ly + 1, x + w - 6, ly + 2, 0x20FFFFFF);
-				String s = newRabbits + " new  ·  " + duplicates + " dupes" + (dupChocolate > 0 ? "  +" + Prices.fmt(dupChocolate) : "");
-				g.text(font, Glass.ellipsize(font, s, w - 12), x + 6, ly + 4, 0xFFC9D3E3, true);
-			}
-		} finally {
-			HudLayout.end(g);
+			if (newRabbits + duplicates > 0) w.foot(newRabbits + " new · " + duplicates + " dupes" + (dupChocolate > 0 ? " · +" + Prices.fmt(dupChocolate) : ""));
+			card = w.layout(mc.font);
 		}
+		card.show(g, mc.font, 6, Math.round(g.guiHeight() * 0.52f));
 	}
+
+	private static dev.skyglass.ui.Widget card;
+	private static long cardAt;
 }

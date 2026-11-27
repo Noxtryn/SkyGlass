@@ -1,0 +1,263 @@
+package dev.skyglass.ui;
+
+import dev.skyglass.config.GlassConfig;
+import dev.skyglass.gui.Glass;
+import dev.skyglass.gui.GlassKit;
+import dev.skyglass.gui.Theme;
+import dev.skyglass.hud.HudLayout;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.world.item.ItemStack;
+
+/**
+ * A HUD card in the system look (docs/REDESIGN.md, phase 3): every card has the same frame, a header with its symbol and title in
+ * its colour, an optional big number, rows (item picture, label, value, a grey extra, a thin bar) and grey lines at the foot - so all
+ * cards read alike and only the content differs.
+ * <p>
+ * A feature builds its widget when its data changes, at most once a second, and calls {@link #layout} then: that measures and cuts
+ * every text. {@link #show} draws it each frame without working anything out: the glass, the bars and the symbol as one batch, then
+ * the item pictures, then the text.
+ */
+public final class Widget {
+	private static final int PAD = 8, ROW = 11, BAR_ROW = 15;
+
+	/** One line of a widget. {@code frac} below 0: no bar. */
+	private static final class Row {
+		final ItemStack icon;
+		final String label, value, extra;
+		final int labelColor, barColor;
+		final float frac;
+		String labelFit = "";
+		int valueW, extraW;
+
+		Row(ItemStack icon, String label, int labelColor, String value, String extra, float frac, int barColor) {
+			this.icon = icon;
+			this.label = label == null ? "" : label;
+			this.labelColor = labelColor;
+			this.value = value == null ? "" : value;
+			this.extra = extra == null ? "" : extra;
+			this.frac = frac;
+			this.barColor = barColor;
+		}
+
+		int h() {
+			return frac >= 0 ? BAR_ROW : ROW;
+		}
+	}
+
+	public final String id;
+	public final Symbols.Glyph symbol;
+	public final int tint;
+	public final String title;
+	public final int width;
+	private String trailing = "", hero = "", unit = "", caption = "";
+	private int trailingColor = Ui.SECONDARY;
+	private final List<Row> rows = new ArrayList<>();
+	private final List<String> foot = new ArrayList<>();
+	private List<String> footFit = List.of();
+	private String titleFit = "", heroFit = "", captionFit = "";
+	private int trailingW, heroW, height;
+
+	private Widget(String id, Symbols.Glyph symbol, int tint, String title, int width) {
+		this.id = id;
+		this.symbol = symbol;
+		this.tint = tint & 0xFFFFFF;
+		this.title = title;
+		this.width = width;
+	}
+
+	/** A new widget for the HUD element {@code id} (see HudLayout), in the colour {@code tint} (0xRRGGBB). */
+	public static Widget of(String id, Symbols.Glyph symbol, int tint, String title, int width) {
+		return new Widget(id, symbol, tint, title, width);
+	}
+
+	// ------------------------------------------------------------------------------------------------ building
+
+	/** Grey text right of the title: a total, a timer, "Session". */
+	public Widget trailing(String t) {
+		trailing = t == null ? "" : t;
+		return this;
+	}
+
+	public Widget trailing(String t, int argb) {
+		trailingColor = argb;
+		return trailing(t);
+	}
+
+	/** The big number under the header ("2,376") and a grey unit after it ("kills/h"). */
+	public Widget hero(String value, String unit) {
+		hero = value == null ? "" : value;
+		this.unit = unit == null ? "" : unit;
+		return this;
+	}
+
+	/** A grey line under the big number. */
+	public Widget caption(String s) {
+		caption = s == null ? "" : s;
+		return this;
+	}
+
+	public Widget row(String label, String value) {
+		return row(null, label, Ui.LABEL, value, "");
+	}
+
+	public Widget row(String label, String value, String extra) {
+		return row(null, label, Ui.LABEL, value, extra);
+	}
+
+	/** A line: an item picture (or null), the label in its colour, the value on the right and a grey extra left of the value. */
+	public Widget row(ItemStack icon, String label, int labelColor, String value, String extra) {
+		rows.add(new Row(icon, label, labelColor, value, extra, -1, 0));
+		return this;
+	}
+
+	/** A line with a thin bar under it, filled to {@code frac} in {@code barRgb} (0 = the widget's colour). */
+	public Widget bar(ItemStack icon, String label, int labelColor, String value, String extra, float frac, int barRgb) {
+		rows.add(new Row(icon, label, labelColor, value, extra, Ui.clamp01(frac), barRgb == 0 ? tint : barRgb & 0xFFFFFF));
+		return this;
+	}
+
+	public Widget bar(String label, String value, float frac) {
+		return bar(null, label, Ui.LABEL, value, "", frac, 0);
+	}
+
+	/** A grey line at the foot (long ones wrap). */
+	public Widget foot(String line) {
+		if (line != null && !line.isEmpty()) foot.add(line);
+		return this;
+	}
+
+	public boolean isEmpty() {
+		return rows.isEmpty() && hero.isEmpty() && foot.isEmpty();
+	}
+
+	/** Measures and cuts every text to the room it has (call once after building, not every frame). */
+	public Widget layout(Font font) {
+		int inner = width - 2 * PAD;
+		trailingW = trailing.isEmpty() ? 0 : font.width(trailing);
+		titleFit = Texts.fit(font, title, inner - 13 - (trailingW > 0 ? trailingW + 6 : 0));
+		int h = 21;
+		if (!hero.isEmpty()) {
+			int unitW = unit.isEmpty() ? 0 : font.width(unit) + 3;
+			heroFit = hero;
+			while (font.width(heroFit) * 2 > inner - unitW && heroFit.length() > 1) heroFit = heroFit.substring(0, heroFit.length() - 1);
+			heroW = font.width(heroFit) * 2;
+			h += 19;
+			if (!caption.isEmpty()) {
+				captionFit = Texts.fit(font, caption, inner);
+				h += 10;
+			}
+			h += 3;
+		}
+		for (Row r : rows) {
+			r.valueW = r.value.isEmpty() ? 0 : font.width(r.value);
+			r.extraW = r.extra.isEmpty() ? 0 : font.width(r.extra);
+			int room = inner - (r.icon != null ? 11 : 0) - (r.valueW > 0 ? r.valueW + 6 : 0) - (r.extraW > 0 ? r.extraW + 6 : 0);
+			r.labelFit = Texts.fit(font, r.label, Math.max(12, room));
+			h += r.h();
+		}
+		List<String> lines = new ArrayList<>();
+		for (String f : foot) {
+			if (!f.contains(" · ")) {
+				lines.addAll(Texts.wrap(font, f, inner));
+				continue;
+			}
+			String cur = ""; // "a · b · c": as many parts as fit on a line, then the next line (never in the middle of a part)
+			for (String p : f.split(" · ")) {
+				String next = cur.isEmpty() ? p : cur + " · " + p;
+				if (!cur.isEmpty() && font.width(next) > inner) {
+					lines.add(Texts.fit(font, cur, inner));
+					cur = p;
+				} else cur = next;
+			}
+			if (!cur.isEmpty()) lines.add(Texts.fit(font, cur, inner));
+		}
+		footFit = lines.size() > 3 ? List.copyOf(lines.subList(0, 3)) : lines;
+		if (!footFit.isEmpty()) h += 5 + footFit.size() * 10;
+		height = h + 3;
+		return this;
+	}
+
+	public int height() {
+		return height;
+	}
+
+	// ------------------------------------------------------------------------------------------------ drawing
+
+	private static int radius() {
+		return Math.max(6, Math.min(12, GlassConfig.get().cornerRadius + 4));
+	}
+
+	/** Draws the widget with its HUD element (moved and scaled where the player put it in the HUD editor). */
+	public void show(GuiGraphicsExtractor g, Font font, int x, int y) {
+		HudLayout.begin(g, id, x, y, width, height);
+		try {
+			draw(g, font, x, y);
+		} finally {
+			HudLayout.end(g);
+		}
+	}
+
+	/** Draws the widget at x, y (no HUD element around it). */
+	public void draw(GuiGraphicsExtractor g, Font font, int x, int y) {
+		int w = width;
+		int head = 0xFF000000 | Theme.titleColor(tint);
+		int heroY = y + 20, rowsY = heroY + (hero.isEmpty() ? 0 : 19 + (captionFit.isEmpty() ? 0 : 10) + 3);
+		Glass.begin();
+		try {
+			GlassKit.pane(g, x, y, w, height, radius());
+			Symbols.draw(g, symbol, x + PAD, y + 6, head);
+			int ry = rowsY;
+			for (Row r : rows) {
+				if (r.frac >= 0) { // a thin track and its fill under the line
+					int bx = x + PAD + (r.icon != null ? 11 : 0), bw = x + w - PAD - bx;
+					Glass.round(g, bx, ry + 10, bw, 2, 1, 0x26FFFFFF);
+					int fw = Math.round(bw * r.frac);
+					if (fw > 0) Glass.round(g, bx, ry + 10, Math.max(2, fw), 2, 1, Ui.argb(0xE6, r.barColor));
+				}
+				ry += r.h();
+			}
+			if (!footFit.isEmpty()) {
+				float hair = Ui.hair();
+				int line = 0x1CFFFFFF;
+				Glass.quad(g, x + PAD, ry + 1, line, x + PAD, ry + 1 + hair, line, x + w - PAD, ry + 1 + hair, line, x + w - PAD, ry + 1, line);
+			}
+		} finally {
+			Glass.end(g);
+		}
+		int ry = rowsY;
+		for (Row r : rows) { // the item pictures after the glass, before the text
+			if (r.icon != null) {
+				g.pose().pushMatrix();
+				g.pose().translate(x + PAD - 1, ry - 1);
+				g.pose().scale(0.5f, 0.5f);
+				g.item(r.icon, 0, 0);
+				g.pose().popMatrix();
+			}
+			ry += r.h();
+		}
+		g.text(font, titleFit, x + PAD + 13, y + 7, head, false);
+		if (trailingW > 0) g.text(font, trailing, x + w - PAD - trailingW, y + 7, trailingColor, false);
+		if (!heroFit.isEmpty()) {
+			g.pose().pushMatrix();
+			g.pose().translate(x + PAD, heroY);
+			g.pose().scale(2f, 2f);
+			g.text(font, heroFit, 0, 0, Ui.LABEL, false);
+			g.pose().popMatrix();
+			if (!unit.isEmpty()) g.text(font, unit, x + PAD + heroW + 3, heroY + 8, Ui.SECONDARY, false);
+			if (!captionFit.isEmpty()) g.text(font, captionFit, x + PAD, heroY + 19, Ui.SECONDARY, false);
+		}
+		ry = rowsY;
+		for (Row r : rows) {
+			int lx = x + PAD + (r.icon != null ? 11 : 0);
+			g.text(font, r.labelFit, lx, ry, r.labelColor, false);
+			int vx = x + w - PAD - r.valueW;
+			if (r.valueW > 0) g.text(font, r.value, vx, ry, Ui.LABEL, false);
+			if (r.extraW > 0) g.text(font, r.extra, vx - (r.valueW > 0 ? 6 : 0) - r.extraW, ry, Ui.SECONDARY, false);
+			ry += r.h();
+		}
+		for (int i = 0; i < footFit.size(); i++) g.text(font, footFit.get(i), x + PAD, ry + 5 + i * 10, Ui.SECONDARY, false);
+	}
+}

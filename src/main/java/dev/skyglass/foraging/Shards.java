@@ -3,11 +3,7 @@ package dev.skyglass.foraging;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.data.Icons;
 import dev.skyglass.data.Prices;
-import dev.skyglass.gui.Fx;
-import dev.skyglass.gui.Glass;
-import dev.skyglass.gui.GlassKit;
 import dev.skyglass.gui.LuckShow;
-import dev.skyglass.hud.HudLayout;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -129,38 +125,24 @@ public final class Shards {
 		Minecraft mc = Minecraft.getInstance();
 		long now = System.currentTimeMillis();
 		if (!cfg.shardCard || GOT.isEmpty() || now - lastAt > 10 * 60_000 || mc.gui.screen() != null) return;
-		Font font = mc.font;
-		List<Map.Entry<String, int[]>> list = new ArrayList<>(GOT.entrySet());
-		list.sort((a, b) -> Integer.compare(b.getValue()[0], a.getValue()[0]));
-		int rows = Math.min(5, list.size());
-		int w = 150, h = 26 + rows * 12 + (value >= 1 ? 10 : 0);
-		int x = 6, y = Math.round(g.guiHeight() * 0.62f) - h - 6;
-		HudLayout.begin(g, "shards", x, y, w, h);
-		try {
-			GlassKit.pane(g, x, y, w, h, Math.max(4, Math.min(10, cfg.cornerRadius)));
-			g.item(new ItemStack(net.minecraft.world.item.Items.PRISMARINE_SHARD), x + 4, y + 3);
-			g.text(font, "Shards", x + 22, y + 7, 0xFF55FFFF, true);
+		if (card == null || now - cardAt > 500) {
+			cardAt = now;
+			List<Map.Entry<String, int[]>> list = new ArrayList<>(GOT.entrySet());
+			list.sort((a, b) -> Integer.compare(b.getValue()[0], a.getValue()[0]));
 			double hours = Math.max(1, now - firstAt) / 3_600_000.0;
-			String right = total + (hours > 0.02 ? "  " + Math.round(total / hours) + "/h" : "");
-			g.text(font, right, x + w - 6 - font.width(right), y + 7, 0xFFC9D3E3, true);
-			int ly = y + 22;
-			for (int i = 0; i < rows; i++) {
+			dev.skyglass.ui.Widget w = dev.skyglass.ui.Widget.of("shards", dev.skyglass.ui.Symbols.GEM, 0x55FFFF, "Shards", 150)
+					.hero(String.valueOf(total), "shards").caption(hours > 0.02 ? Math.round(total / hours) + " an hour" : "");
+			for (int i = 0; i < Math.min(5, list.size()); i++) {
 				Map.Entry<String, int[]> e = list.get(i);
-				boolean fresh = e.getKey().equals(lastName) && now - lastAt < 1500;
-				if (fresh) Fx.sprite(g, Fx.GLOW, x + 12, ly + 3, 24, 0x55FFFF, 0.6f * (1 - (now - lastAt) / 1500f));
-				g.pose().pushMatrix();
-				g.pose().translate(x + 6, ly - 2);
-				g.pose().scale(0.62f, 0.62f);
-				g.item(icon(e.getKey()), 0, 0);
-				g.pose().popMatrix();
-				g.text(font, Glass.ellipsize(font, e.getKey(), w - 60), x + 20, ly, fresh ? 0xFFFFFFFF : 0xFFE4EAF4, true);
-				String c = "×" + e.getValue()[0];
-				g.text(font, c, x + w - 6 - font.width(c), ly, 0xFF55FFFF, true);
-				ly += 12;
+				boolean fresh = e.getKey().equals(lastName) && now - lastAt < 1500; // the one that just came, a moment brighter
+				w.row(icon(e.getKey()), e.getKey(), fresh ? 0xFF9FFFFF : dev.skyglass.ui.Ui.LABEL, "×" + e.getValue()[0], "");
 			}
-			if (value >= 1) Fx.textCentered(g, font, "worth " + Prices.fmt(value), x + w / 2f, y + h - 5, 0.7f, 0xFFFFC93A);
-		} finally {
-			HudLayout.end(g);
+			if (value >= 1) w.foot("Worth " + Prices.fmt(value));
+			card = w.layout(mc.font);
 		}
+		card.show(g, mc.font, 6, Math.round(g.guiHeight() * 0.62f) - card.height() - 6);
 	}
+
+	private static dev.skyglass.ui.Widget card;
+	private static long cardAt;
 }

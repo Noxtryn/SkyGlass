@@ -4,9 +4,6 @@ import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.Island;
 import dev.skyglass.board.TabInfo;
 import dev.skyglass.config.GlassConfig;
-import dev.skyglass.gui.Glass;
-import dev.skyglass.gui.GlassKit;
-import dev.skyglass.hud.HudLayout;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -209,11 +206,7 @@ public final class Ironman {
 
 	// ------------------------------------------------------------------------------------------------ the HUD card --
 
-	private record Line(String text, int color) {
-	}
-
-	private static List<Line> card = List.of();
-	private static int open;
+	private static dev.skyglass.ui.Widget card;
 	private static long cardAt;
 
 	/** The "Today" card: your next three open todos, then what the mining asks for. At home, in the Hub and on the mining islands. */
@@ -225,41 +218,23 @@ public final class Ironman {
 		long now = System.currentTimeMillis();
 		if (now - cardAt > 1000) {
 			cardAt = now;
-			List<Line> out = new ArrayList<>();
-			int n = 0;
+			dev.skyglass.ui.Widget w = dev.skyglass.ui.Widget.of("today", dev.skyglass.ui.Symbols.LIST, dev.skyglass.ui.Ui.BLUE, "Today", 150);
+			int n = 0, shown = 0;
 			for (PlannerStore.Todo t : ownSorted()) {
 				if (t.done) continue;
 				n++;
-				if (out.size() < 3) out.add(new Line(t.text, t.prio > 0 ? 0xFF6B6B : t.prio < 0 ? 0x8A96A8 : 0xE4EAF4));
+				if (shown++ < 3) w.row(null, t.text, 0xFF000000 | (t.prio > 0 ? 0xFF6B6B : t.prio < 0 ? 0x8A96A8 : 0xE4EAF4), "", "");
 			}
-			Island is = BoardReader.island();
-			if (is == Island.DWARVEN || is == Island.HOLLOWS || is == Island.MINESHAFT) {
+			if (here == Island.DWARVEN || here == Island.HOLLOWS || here == Island.MINESHAFT) {
 				for (Auto a : autoTodos()) {
 					if (a.done()) continue;
 					n++;
-					if (out.size() < 3) out.add(new Line(a.text(), a.color()));
+					if (shown++ < 3) w.row(null, a.text(), 0xFF000000 | a.color(), "", "");
 				}
 			}
-			card = List.copyOf(out);
-			open = n;
+			card = n == 0 ? null : w.trailing(n + " open").layout(mc.font);
 		}
-		if (card.isEmpty()) return;
-		Font font = mc.font;
-		int w = 150, h = 18 + card.size() * 12;
-		int x = 6, y = Math.round(g.guiHeight() * 0.60f);
-		HudLayout.begin(g, "today", x, y, w, h);
-		try {
-			GlassKit.pane(g, x, y, w, h, 7);
-			Glass.begin();
-			for (int i = 0; i < card.size(); i++) Glass.round(g, x + 8, y + 19 + i * 12, 4, 4, 2, 0xFF000000 | card.get(i).color());
-			Glass.end(g);
-			g.text(font, "Today", x + 8, y + 5, 0xFFFFFFFF, true);
-			String c = open + " open";
-			g.text(font, c, x + w - 8 - font.width(c), y + 5, 0x90B8C4D6, false);
-			for (int i = 0; i < card.size(); i++) g.text(font, Glass.ellipsize(font, card.get(i).text(), w - 26), x + 17, y + 17 + i * 12, 0xFFE4EAF4, false);
-		} finally {
-			HudLayout.end(g);
-		}
+		if (card != null) card.show(g, mc.font, 6, Math.round(g.guiHeight() * 0.60f));
 	}
 
 	/** Something changed that the card shows: draw it anew in the next frame. */

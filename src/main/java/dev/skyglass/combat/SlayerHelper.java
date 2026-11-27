@@ -5,7 +5,6 @@ import dev.skyglass.board.BoardState;
 import dev.skyglass.board.BoardTracker;
 import dev.skyglass.board.SlayerCalc;
 import dev.skyglass.config.GlassConfig;
-import dev.skyglass.data.Icons;
 import dev.skyglass.data.Prices;
 import dev.skyglass.gui.Fx;
 import dev.skyglass.gui.Glass;
@@ -660,82 +659,51 @@ public final class SlayerHelper {
 	 * The session card while slaying (and two minutes after), kept plain: the boss and your level on top, the quest as a bar with what is
 	 * left, then one fact per line - the name on the left, the value on the right - and the last good drop at the bottom.
 	 */
+	private static dev.skyglass.ui.Widget session;
+	private static long sessionAt;
+
 	private static void sessionCard(GuiGraphicsExtractor g, Minecraft mc, GlassConfig cfg) {
 		long now = System.currentTimeMillis();
 		if (now - lastSlayAt > 120_000) return;
 		SlayerCalc.Info in = BoardTracker.slayer.info();
 		if (in == null || in.type() == null) return;
-		Font font = mc.font;
-		Kind k = kindOf(in.type().boss);
-		// the facts, only those that are known
-		List<String[]> rows = new ArrayList<>(); // label, value, colour
-		rows.add(new String[] {"Bosses", in.bosses() + (Double.isNaN(in.bossesPerHour()) ? "" : "   " + Math.round(in.bossesPerHour()) + "/h"), "FFFFFF"});
-		if (in.avgQuestMs() > 0) rows.add(new String[] {"Avg. quest", clock(in.avgQuestMs()), "FFFFFF"});
-		Long best = cfg.slayerBest.get(k.name() + (in.tier() > 0 ? "_" + in.tier() : ""));
-		if (best != null) rows.add(new String[] {"Best kill", String.format(Locale.ROOT, "%.1fs", best / 1000.0), "FFC93A"});
-		if (in.sessionXp() > 0) rows.add(new String[] {"Slayer XP", "+" + Prices.fmt(in.sessionXp()) + (Double.isNaN(in.xpPerHour()) ? "" : "   " + Prices.fmt(in.xpPerHour()) + "/h"), "6BE68A"});
-		if (!in.maxed() && in.level() >= 0 && !Double.isNaN(in.xpToNext())) rows.add(new String[] {"To LVL " + (in.level() + 1), Prices.fmt(in.xpToNext()) + " XP", "FFFFFF"});
-		if (!rngXp.isEmpty()) rows.add(new String[] {"RNG meter", rngXp + " XP", "E08CFF"});
-		if (dropsValue > 0) rows.add(new String[] {"Drops", Prices.fmt(dropsValue), "FFC93A"});
-		long spent = in.coinsSpent() + Math.round(autoSpent);
-		if (spent > 0) rows.add(new String[] {"Spent", Prices.fmt(spent), "FF8A7A"});
-		boolean drop = !lastDrop.isEmpty() && now - lastDropAt < 10 * 60_000;
-		int w = 170, rowH = 11;
-		int h = 46 + rows.size() * rowH + (drop ? 14 : 0) + 4;
-		int x = 6, y = Math.round(g.guiHeight() * 0.33f);
-		HudLayout.begin(g, "slayersession", x, y, w, h);
-		try {
-			GlassKit.pane(g, x, y, w, h, Math.max(4, Math.min(10, cfg.cornerRadius)));
-			// the boss and your level
-			g.pose().pushMatrix();
-			g.pose().translate(x + 5, y + 4);
-			g.pose().scale(0.75f, 0.75f);
-			g.item(icon(k), 0, 0);
-			g.pose().popMatrix();
-			String head = in.type().boss + (in.tier() > 0 ? " " + roman(in.tier()) : "");
-			g.text(font, Glass.ellipsize(font, head, w - 62), x + 20, y + 6, 0xFF000000 | Glass.lighten(k.color, 0.2f), true);
-			if (in.level() >= 0) {
-				String lvl = in.maxed() ? "MAX" : "LVL " + in.level();
-				int lw = font.width(lvl) + 8;
-				Glass.round(g, x + w - 6 - lw, y + 4, lw, 11, 5, Glass.argb(0x50, in.maxed() ? 0xFFC93A : k.color));
-				g.text(font, lvl, x + w - 6 - lw + 4, y + 6, in.maxed() ? 0xFFFFC93A : 0xFFFFFFFF, true);
-			}
-			// the quest: a bar, what is left on the left, how long on the right
-			float qf = in.max() > 0 && in.cur() >= 0 ? (float) Math.min(1, in.cur() / in.max()) : 0f;
-			boolean grind = in.phase() == SlayerCalc.Phase.GRIND;
-			GlassKit.bar(g, x + 6, y + 19, w - 12, 3, grind ? qf : 1f, in.phase() == SlayerCalc.Phase.BOSS ? 0xFF5555 : k.color);
-			String left = switch (in.phase()) {
-				case BOSS -> "Boss is up";
-				case SLAIN -> "Slain - next quest";
-				default -> in.killsLeft() >= 0 ? in.killsLeft() + " kills left" : "Grinding";
-			};
-			String right = in.phase() == SlayerCalc.Phase.BOSS && in.fightMs() >= 0 ? in.fightMs() / 1000 + "s" : grind && in.etaMs() > 0 ? "~" + clock(in.etaMs()) : "";
-			g.text(font, left, x + 6, y + 26, 0xFFE4EAF4, true);
-			if (!right.isEmpty()) g.text(font, right, x + w - 6 - font.width(right), y + 26, 0xFFC9D3E3, true);
-			g.fill(x + 6, y + 38, x + w - 6, y + 39, 0x24FFFFFF);
-			// one fact per line
-			int ry = y + 43;
-			for (String[] r : rows) {
-				g.text(font, r[0], x + 6, ry, 0xFF9CA8BC, true);
-				g.text(font, r[1], x + w - 6 - font.width(r[1]), ry, 0xFF000000 | Integer.parseInt(r[2], 16), true);
-				ry += rowH;
-			}
-			// the last good drop
-			if (drop) {
-				float pop = Math.max(0f, 1f - (now - lastDropAt) / 600f);
-				g.fill(x + 6, ry + 1, x + w - 6, ry + 2, 0x18FFFFFF);
-				if (lastDropIcon != null) {
-					g.pose().pushMatrix();
-					g.pose().translate(x + 6, ry + 3);
-					g.pose().scale(0.62f, 0.62f);
-					g.item(lastDropIcon, 0, 0);
-					g.pose().popMatrix();
-				}
-				g.text(font, Glass.ellipsize(font, lastDrop, w - 30), x + 18, ry + 5, 0xFF000000 | Glass.lerp(0xFF7AD9, 0xFFFFFF, pop), true);
-			}
-		} finally {
-			HudLayout.end(g);
+		if (session == null || now - sessionAt > 500) {
+			sessionAt = now;
+			session = buildSession(mc.font, cfg, in, now);
 		}
+		session.show(g, mc.font, 6, Math.round(g.guiHeight() * 0.33f));
+	}
+
+	/** The boss and your level on top, the quest as a bar (what is left, how long), then one fact per line and the last good drop. */
+	private static dev.skyglass.ui.Widget buildSession(Font font, GlassConfig cfg, SlayerCalc.Info in, long now) {
+		Kind k = kindOf(in.type().boss);
+		String head = in.type().boss + (in.tier() > 0 ? " " + roman(in.tier()) : "");
+		dev.skyglass.ui.Widget w = dev.skyglass.ui.Widget.of("slayersession", dev.skyglass.ui.Symbols.SWORD, k.color, head, 170)
+				.trailing(in.level() < 0 ? "" : in.maxed() ? "MAX" : "LVL " + in.level(), in.maxed() ? 0xFFFFC93A : dev.skyglass.ui.Ui.SECONDARY);
+		float qf = in.max() > 0 && in.cur() >= 0 ? (float) Math.min(1, in.cur() / in.max()) : 0f;
+		boolean grind = in.phase() == SlayerCalc.Phase.GRIND;
+		String left = switch (in.phase()) {
+			case BOSS -> "Boss is up";
+			case SLAIN -> "Slain - next quest";
+			default -> in.killsLeft() >= 0 ? in.killsLeft() + " kills left" : "Grinding";
+		};
+		String right = in.phase() == SlayerCalc.Phase.BOSS && in.fightMs() >= 0 ? in.fightMs() / 1000 + "s" : grind && in.etaMs() > 0 ? "~" + clock(in.etaMs()) : "";
+		w.bar(null, left, dev.skyglass.ui.Ui.LABEL, right, "", grind ? qf : 1f, in.phase() == SlayerCalc.Phase.BOSS ? 0xFF5555 : 0);
+		w.row("Bosses", String.valueOf(in.bosses()), Double.isNaN(in.bossesPerHour()) ? "" : Math.round(in.bossesPerHour()) + "/h");
+		if (in.avgQuestMs() > 0) w.row("Avg. quest", clock(in.avgQuestMs()));
+		Long best = cfg.slayerBest.get(k.name() + (in.tier() > 0 ? "_" + in.tier() : ""));
+		if (best != null) w.row("Best kill", String.format(Locale.ROOT, "%.1fs", best / 1000.0));
+		if (in.sessionXp() > 0) w.row("Slayer XP", "+" + Prices.fmt(in.sessionXp()), Double.isNaN(in.xpPerHour()) ? "" : Prices.fmt(in.xpPerHour()) + "/h");
+		if (!in.maxed() && in.level() >= 0 && !Double.isNaN(in.xpToNext())) w.row("To LVL " + (in.level() + 1), Prices.fmt(in.xpToNext()) + " XP");
+		if (!rngXp.isEmpty()) w.row("RNG meter", rngXp + " XP");
+		if (dropsValue > 0) w.row("Drops", Prices.fmt(dropsValue));
+		long spent = in.coinsSpent() + Math.round(autoSpent);
+		if (spent > 0) w.row("Spent", Prices.fmt(spent));
+		if (!lastDrop.isEmpty() && now - lastDropAt < 10 * 60_000) {
+			float pop = Math.max(0f, 1f - (now - lastDropAt) / 600f);
+			w.row(lastDropIcon, lastDrop, 0xFF000000 | Glass.lerp(0xFF7AD9, 0xFFFFFF, pop), "", "");
+		}
+		return w.layout(font);
 	}
 
 	private static String clock(long ms) {

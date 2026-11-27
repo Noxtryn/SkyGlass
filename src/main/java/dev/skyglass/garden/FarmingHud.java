@@ -4,9 +4,6 @@ import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.Island;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.data.ItemUtil;
-import dev.skyglass.gui.Glass;
-import dev.skyglass.gui.GlassKit;
-import dev.skyglass.hud.HudLayout;
 import java.util.ArrayDeque;
 import java.util.Locale;
 import java.util.regex.Matcher;
@@ -78,28 +75,14 @@ public final class FarmingHud {
 			long[] a = COUNTS.peekFirst(), b = COUNTS.peekLast();
 			if (b[0] > a[0]) perHour = Math.round((b[1] - a[1]) * 3_600_000.0 / (b[0] - a[0]));
 		}
+		// built every frame: yaw and pitch must follow the mouse at once while you line up
 		float yaw = Mth.wrapDegrees(mc.player.getYRot()), pitch = mc.player.getXRot();
-		String[][] rows = {
-				{"Blocks / s", String.format(Locale.ROOT, "%.1f", bps), bps >= 19 ? "6BE68A" : bps >= 15 ? "FFC94A" : "FF6A5C"},
-				{"Per hour", perHour > 0 ? String.format(Locale.ROOT, "%,d", perHour) : "-", "FFC94A"},
-				{"Counter", counter >= 0 ? String.format(Locale.ROOT, "%,d", counter) : "-", "FFFFFF"},
-				{"Yaw / pitch", String.format(Locale.ROOT, "%.1f° / %.1f°", yaw, pitch), "C9D3E3"}};
-		Font font = mc.font;
-		int w = 140, h = 18 + rows.length * 10 + 3;
-		int x = 6, y = Math.round(g.guiHeight() * 0.36f);
-		HudLayout.begin(g, "farming", x, y, w, h);
-		try {
-			GlassKit.pane(g, x, y, w, h, Math.max(4, cfg.cornerRadius));
-			Glass.text(g, font, "Farming", x + 6, y + 5, 0xFF6BE68A);
-			if (!crop.isEmpty()) g.text(font, crop, x + w - 6 - font.width(crop), y + 5, 0xFF8A94A6, true);
-			g.fill(x + 6, y + 15, x + w - 6, y + 16, 0x30FFFFFF);
-			for (int i = 0; i < rows.length; i++) {
-				int ry = y + 19 + i * 10;
-				g.text(font, rows[i][0], x + 6, ry, 0xFFC9D3E3, true);
-				g.text(font, rows[i][1], x + w - 6 - font.width(rows[i][1]), ry, 0xFF000000 | Integer.parseInt(rows[i][2], 16), true);
-			}
-		} finally {
-			HudLayout.end(g);
-		}
+		int speed = bps >= 19 ? 0x6BE68A : bps >= 15 ? 0xFFC94A : 0xFF6A5C;
+		dev.skyglass.ui.Widget.of("farming", dev.skyglass.ui.Symbols.LEAF, dev.skyglass.ui.Ui.YELLOW, "Farming", 140).trailing(crop)
+				.hero(perHour > 0 ? String.format(Locale.ROOT, "%,d", perHour) : "-", "crops/h")
+				.bar(null, "Blocks / s", 0xFF000000 | speed, String.format(Locale.ROOT, "%.1f", bps), "", (float) (bps / 20.0), speed)
+				.row("Counter", counter >= 0 ? String.format(Locale.ROOT, "%,d", counter) : "-")
+				.row("Yaw / pitch", String.format(Locale.ROOT, "%.1f° / %.1f°", yaw, pitch))
+				.layout(mc.font).show(g, mc.font, 6, Math.round(g.guiHeight() * 0.36f));
 	}
 }

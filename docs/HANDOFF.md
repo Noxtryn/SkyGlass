@@ -7,7 +7,8 @@
   baut jeden Push; ein Tag `vX.Y.Z` legt das Release an (`docs/WORKFLOW.md`).
 - **Redesign läuft** („Außen einfach, innen viel wert“, Plan bis 2.0 in `docs/REDESIGN.md`): 1.47 Einstellungen-App, 1.48
   Aufräumen (nur Glassy + SkySupra; Funktionen als `feature` mit `essential`/`recommended`; Haupt-Schalter je Insel/Skill; „What
-  do you play?“; Karten nur an ihrem Ort). Als Nächstes 1.49: neues Layout aller HUD-Karten (Widget-Vorlage).
+  do you play?“; Karten nur an ihrem Ort), 1.49 eine Vorlage für die HUD-Karten (`ui/Widget`). Als Nächstes 1.50: Sacks-Fenster
+  groß mit Scrollen + Suche, Overlays ruhig.
 - Alle Versionen und was sie enthalten: `README.md` (neueste oben). Feature-Abgleich mit Skyblocker/SkyHanni:
   `docs/FEATURES-MAP.md`. Grobe Roadmap: `docs/ROADMAP.md`.
 - Alles wurde nur im **Dev-Client** getestet (Testwelt + nachgebaute Hypixel-Menüs/Chatzeilen/Scoreboards), **nicht auf

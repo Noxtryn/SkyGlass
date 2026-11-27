@@ -1,12 +1,7 @@
 package dev.skyglass.events;
 
 import dev.skyglass.config.GlassConfig;
-import dev.skyglass.gui.Glass;
-import dev.skyglass.gui.GlassKit;
 import dev.skyglass.gui.Titles;
-import dev.skyglass.hud.HudLayout;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -125,29 +120,21 @@ public final class Diana {
 		long now = System.currentTimeMillis();
 		if (!cfg.diana || mc.player == null || mc.gui.screen() != null || lastAt == 0 || now - lastAt > 600_000) return;
 		if (dev.skyglass.board.BoardReader.island() != dev.skyglass.board.Island.HUB) return; // Diana's burrows are in the Hub: the card stays there
-		double h = Math.max(1e-6, (now - startedAt) / 3_600_000.0);
-		List<String[]> rows = new ArrayList<>();
-		rows.add(new String[] {"Burrows", burrows + (h > 0.02 ? String.format(Locale.ROOT, "  (%,d/h)", Math.round(burrows / h)) : ""), "FFFFFF"});
-		rows.add(new String[] {"Mobs", String.valueOf(mobs), "FFFFFF"});
-		rows.add(new String[] {"Inquisitors", String.valueOf(inquisitors), "FFAA00"});
-		rows.add(new String[] {"Since Inquisitor", String.valueOf(sinceInq), sinceInq >= 100 ? "FF6A5C" : "FFC94A"});
-		if (coins > 0) rows.add(new String[] {"Coins", String.format(Locale.ROOT, "%,d", coins), "FFC94A"});
-		if (feathers > 0) rows.add(new String[] {"Feathers", String.valueOf(feathers), "C792EA"});
-		Font font = mc.font;
-		int w = 140, hh = 18 + rows.size() * 10 + 3;
-		int x = 6, y = Math.round(g.guiHeight() * 0.36f);
-		HudLayout.begin(g, "diana", x, y, w, hh);
-		try {
-			GlassKit.pane(g, x, y, w, hh, Math.max(4, cfg.cornerRadius));
-			Glass.text(g, font, "Diana", x + 6, y + 5, 0xFFFFAA00);
-			g.fill(x + 6, y + 15, x + w - 6, y + 16, 0x30FFFFFF);
-			for (int i = 0; i < rows.size(); i++) {
-				int ry = y + 19 + i * 10;
-				g.text(font, rows.get(i)[0], x + 6, ry, 0xFFC9D3E3, true);
-				g.text(font, rows.get(i)[1], x + w - 6 - font.width(rows.get(i)[1]), ry, 0xFF000000 | Integer.parseInt(rows.get(i)[2], 16), true);
-			}
-		} finally {
-			HudLayout.end(g);
+		if (card == null || now - cardAt > 1000) {
+			cardAt = now;
+			double h = Math.max(1e-6, (now - startedAt) / 3_600_000.0);
+			dev.skyglass.ui.Widget w = dev.skyglass.ui.Widget.of("diana", dev.skyglass.ui.Symbols.STAR, 0xFFAA00, "Diana", 140)
+					.hero(String.format(Locale.ROOT, "%,d", burrows), "burrows").caption(h > 0.02 ? String.format(Locale.ROOT, "%,d an hour", Math.round(burrows / h)) : "");
+			w.row("Mobs", String.valueOf(mobs));
+			w.row(null, "Inquisitors", 0xFFFFAA00, String.valueOf(inquisitors), "");
+			w.row(null, "Since Inquisitor", 0xFF000000 | (sinceInq >= 100 ? 0xFF6A5C : 0xFFC94A), String.valueOf(sinceInq), "");
+			if (coins > 0) w.row("Coins", String.format(Locale.ROOT, "%,d", coins));
+			if (feathers > 0) w.row("Feathers", String.valueOf(feathers));
+			card = w.layout(mc.font);
 		}
+		card.show(g, mc.font, 6, Math.round(g.guiHeight() * 0.36f));
 	}
+
+	private static dev.skyglass.ui.Widget card;
+	private static long cardAt;
 }

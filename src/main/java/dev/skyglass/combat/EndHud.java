@@ -4,9 +4,6 @@ import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.Island;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.data.SbKey;
-import dev.skyglass.gui.Glass;
-import dev.skyglass.gui.GlassKit;
-import dev.skyglass.hud.HudLayout;
 import java.util.Locale;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -62,39 +59,33 @@ public final class EndHud {
 			read(mc);
 		}
 		if (kills < 0 && Alerts.zealotKills == 0 && Alerts.specials == 0 && nodes == 0) return;
-		Font font = mc.font;
+		if (card == null || now - cardAt > 500) {
+			cardAt = now;
+			card = build(mc.font, now);
+		}
+		card.show(g, mc.font, 6, Math.round(g.guiHeight() * 0.36f));
+	}
+
+	private static dev.skyglass.ui.Widget card;
+	private static long cardAt;
+
+	/** Zealots big, a bar from the last special towards the usual 1 in 420, then the armour kills and nodes. */
+	private static dev.skyglass.ui.Widget build(Font font, long now) {
 		long gained = Math.max(0, kills - startKills);
 		double hours = (now - startedAt) / 3_600_000.0;
-		java.util.List<String[]> list = new java.util.ArrayList<>();
-		list.add(new String[] {"Zealots", String.format(Locale.ROOT, "%,d", Alerts.zealotKills), "FFFFFF"});
-		list.add(new String[] {"Since special", String.valueOf(Alerts.sinceSpecial), Alerts.sinceSpecial >= 420 ? "FF6A5C" : "FFC94A"});
-		list.add(new String[] {"Specials", Alerts.specials + (Alerts.specials > 0 ? "  (1 in " + Math.max(1, (Alerts.zealotKills - Alerts.sinceSpecial) / Alerts.specials) + ")" : ""), "C792EA"});
+		dev.skyglass.ui.Widget w = dev.skyglass.ui.Widget.of("end", dev.skyglass.ui.Symbols.EYE, dev.skyglass.ui.Ui.PURPLE, "The End", 140)
+				.trailing(kills >= 0 ? "FD " + pieces + "/4" : "")
+				.hero(String.format(Locale.ROOT, "%,d", Alerts.zealotKills), "zealots");
+		w.bar(null, "Since special", 0xFF000000 | (Alerts.sinceSpecial >= 420 ? 0xFF6A5C : 0xFFC94A), String.valueOf(Alerts.sinceSpecial), "", Alerts.sinceSpecial / 420f, 0);
+		w.row("Specials", String.valueOf(Alerts.specials), Alerts.specials > 0 ? "1 in " + Math.max(1, (Alerts.zealotKills - Alerts.sinceSpecial) / Alerts.specials) : "");
 		if (kills >= 0) {
-			list.add(new String[] {"Armour kills", String.format(Locale.ROOT, "%,d", kills), "FFFFFF"});
-			list.add(new String[] {"This session", "+" + String.format(Locale.ROOT, "%,d", gained), "6BE68A"});
-			list.add(new String[] {"Per hour", hours > 0.01 && gained > 0 ? String.format(Locale.ROOT, "%,d", Math.round(gained / hours)) : "-", "FFC94A"});
+			w.row("Armour kills", String.format(Locale.ROOT, "%,d", kills), "+" + String.format(Locale.ROOT, "%,d", gained));
+			if (hours > 0.01 && gained > 0) w.row("Per hour", String.format(Locale.ROOT, "%,d", Math.round(gained / hours)));
 		}
 		if (nodes > 0) {
 			double nh = (now - nodesSince) / 3_600_000.0;
-			list.add(new String[] {"Ender Nodes", nodes + (nh > 0.01 ? String.format(Locale.ROOT, "  (%,d/h)", Math.round(nodes / nh)) : ""), "E08CFF"});
+			w.row("Ender Nodes", String.valueOf(nodes), nh > 0.01 ? String.format(Locale.ROOT, "%,d/h", Math.round(nodes / nh)) : "");
 		}
-		String[][] rows = list.toArray(new String[0][]);
-		int w = 132, h = 18 + rows.length * 10 + 3;
-		int x = 6, y = Math.round(g.guiHeight() * 0.36f);
-		HudLayout.begin(g, "end", x, y, w, h);
-		try {
-			GlassKit.pane(g, x, y, w, h, Math.max(4, cfg.cornerRadius));
-			Glass.text(g, font, "The End", x + 6, y + 5, 0xFFC792EA);
-			String p = kills >= 0 ? "FD " + pieces + "/4" : "";
-			Glass.text(g, font, p, x + w - 6 - font.width(p), y + 5, 0xFF8A94A6);
-			g.fill(x + 6, y + 15, x + w - 6, y + 16, 0x30FFFFFF);
-			for (int i = 0; i < rows.length; i++) {
-				int ry = y + 19 + i * 10;
-				g.text(font, rows[i][0], x + 6, ry, 0xFFC9D3E3, true);
-				g.text(font, rows[i][1], x + w - 6 - font.width(rows[i][1]), ry, 0xFF000000 | Integer.parseInt(rows[i][2], 16), true);
-			}
-		} finally {
-			HudLayout.end(g);
-		}
+		return w.layout(font);
 	}
 }

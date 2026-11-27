@@ -42,7 +42,8 @@
 3. `docs/FEATURES-MAP.md` / `docs/ROADMAP.md` aktualisieren, wenn ein Bereich weiter ist.
 4. Harness entfernen, `gradlew.bat clean build`, prüfen dass keine `DevHarness`-Klasse im Jar ist.
 5. Dem Nutzer kurz auf Deutsch: was neu ist, wo es eingestellt wird, was nur im Dev-Client getestet ist.
-6. Git: Commit (Nachricht = Version + Kurzfassung), dann `git tag vX.Y.Z` und `git push --follow-tags`. GitHub Actions baut,
+6. Git: Commit (Nachricht = Version + Kurzfassung), dann `git tag -a vX.Y.Z -m "SkyGlass X.Y.Z"` (annotiert – ein einfacher Tag
+   geht mit `--follow-tags` nicht mit) und `git push --follow-tags`. GitHub Actions baut,
    prüft (kein Harness in `src` oder im Jar, Tag = `version=`) und legt das Release an: Notes = README-Abschnitt der Version
    mit ESP-Warnung davor, Jar angehängt. Tags mit `-` (z. B. `v2.0.0-rc.1`) werden Pre-Releases.
 
