@@ -852,6 +852,11 @@ public final class Catalog {
 
 		// ---------------------------------------------------------------- Dungeons, The End, Events
 		Page dungeons = area(page("Dungeons", "Secrets, keys and what the chests are worth.", Symbols.SKULL, 0x6E6E73)
+				.group("Solvers", "You click; SkyGlass marks what is right.",
+						feature("Terminals (Floor 7 / M7)", c -> c.terminalSolver, (c, v) -> c.terminalSolver = v).recommended()
+								.note("Panes, click in order, starts with, select colour: what to click framed, the rest dimmed").keywords("terminal f7 m7 goldor solver"),
+						feature("Three Weirdos: the right chest", c -> c.weirdosSolver, (c, v) -> c.weirdosSolver = v).recommended()
+								.keywords("three weirdos puzzle chest solver"))
 				.group("Secrets", "",
 						feature("Secret ESP: chests, levers, essence, key", c -> c.dungeonSecretEsp, (c, v) -> c.dungeonSecretEsp = v).recommended(),
 						feature("Bat ESP", c -> c.dungeonBatEsp, (c, v) -> c.dungeonBatEsp = v),

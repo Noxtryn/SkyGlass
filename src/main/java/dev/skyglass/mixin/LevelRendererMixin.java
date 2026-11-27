@@ -21,6 +21,7 @@ public abstract class LevelRendererMixin {
 			MineshaftEsp.emit();
 			dev.skyglass.mining.OreEsp.emit();
 			dev.skyglass.mining.DwarvenHelpers.emit();
+			dev.skyglass.dungeon.Weirdos.emit();
 			dev.skyglass.teleport.TeleportPreview.emit();
 			dev.skyglass.mining.PowderChests.emit();
 			dev.skyglass.nav.Navigator.emit();

@@ -1,8 +1,8 @@
-# Übergabe: Stand des Projekts (27.11.2026, Version 1.56.4)
+# Übergabe: Stand des Projekts (27.11.2026, Version 1.56.5)
 
 ## Kurzfassung
 
-- ~42.000 Zeilen Java in `src/main/java/dev/skyglass`, 26 Mixins, Version **1.56.4**.
+- ~42.000 Zeilen Java in `src/main/java/dev/skyglass`, 26 Mixins, Version **1.56.5**.
 - **Git + GitHub** seit 27.11.2026: Repo `Noxtryn/skyglass`, **privat bis zum Launch** (26.12.), Branch `main`. GitHub Actions
   baut jeden Push; ein Tag `vX.Y.Z` legt das Release an (`docs/WORKFLOW.md`).
 - **Redesign läuft** („Außen einfach, innen viel wert“, Plan bis 2.0 in `docs/REDESIGN.md`): 1.47 Einstellungen-App, 1.48
@@ -117,6 +117,9 @@
   Karte über `UnderTooltip` (Tokens per Lore „Token(s) of the Mountain: N“, Powder aus Lore oder Tab „Powders“). Ungeprüft: Lore-Texte.
 - 1.56.4 Grundlagen I aus `docs/GAP-LIST.md` (Lücken gegen SkyHanni/Skyblocker, Top 40 oben): `FairySouls` + NEU `fairy_souls.json`
   (Inselnamen = `Island.display`), `ChatSuggest` `/gfs`, `ItemLock.sellingMenu` (NPC-Shop-Lore, „Salvage“, Trade „You …“).
+- 1.56.5 Dungeon-Solver (vom Besitzer am 27.11. ausdrücklich gewünscht, „mit Solvern“): `dungeon/Terminals` (Menütitel; Panes,
+  Order, Letter, Color; geklickt = Glint), `dungeon/Weirdos` (6 Wahrheitssätze, Truhe im Umkreis 2 des NPC-Namens). Ungeprüft auf
+  Hypixel: Menütitel und Item-Zustände der Terminals; „Same color“ und „Click on time“ fehlen noch.
 - Alle Versionen und was sie enthalten: `README.md` (neueste oben). Feature-Abgleich mit Skyblocker/SkyHanni:
   `docs/FEATURES-MAP.md`. Grobe Roadmap: `docs/ROADMAP.md`.
 - Alles wurde nur im **Dev-Client** getestet (Testwelt + nachgebaute Hypixel-Menüs/Chatzeilen/Scoreboards), **nicht auf

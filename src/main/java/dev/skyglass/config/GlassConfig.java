@@ -408,6 +408,9 @@ public final class GlassConfig {
 	public boolean pairsRngOnly = true;
 	/** 1.56.3: HotM / HotF calculator - next 10, to max and spent in each perk's tooltip; tokens, powder and totals beside the menu. */
 	public boolean hotmCalc = true;
+	/** 1.56.5: dungeon solvers - the F7/M7 terminals (what to click framed) and the Three Weirdos (the right chest). */
+	public boolean terminalSolver = true;
+	public boolean weirdosSolver = true;
 	public java.util.List<String> mobEsp = new java.util.ArrayList<>(java.util.List.of("Ghoul|FFFFFF|1", "Littlefoot|000000|1"));
 	public boolean foragingTitles = true;
 	public boolean foragingHideSweepChat = true;

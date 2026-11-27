@@ -291,6 +291,18 @@ SkyBlock calendar maths (1 SkyBlock day = 20 minutes from 2019-06-11 17:55 UTC) 
   water or lava for a few seconds - throwing a rod to click something is not fishing.
 * The three-line "You have 156 materials stashed away!" message becomes one line: "◆ Stash: 156 materials [Pick up]" (click = /pickupstash).
 
+## 1.56.5 - Dungeon solvers I: terminals, Three Weirdos
+
+You click; SkyGlass only marks what is right (*Dungeons › Solvers*, both on).
+
+- **Terminals (Floor 7 / Master Mode 7):** in the terminal's menu, what is still to click is framed green and the rest is dimmed.
+  - "Correct all the panes!": every pane that is not green yet.
+  - "Click in order!": the next number is bright, the one after it lighter.
+  - "What starts with: 'A'?": every item whose name starts with the letter and that you have not clicked yet.
+  - "Select all the RED items!": every item of the colour (glass, wool, dye, terracotta, concrete …) not clicked yet.
+- **Three Weirdos:** one of the three says one of the six sentences only the one with the reward says. A pop names him, and his chest
+  gets a green frame with his name over it.
+
 ## 1.56.4 - Base features I: every fairy soul, /gfs completion, locked items stay yours
 
 The first package from the gap list against SkyHanni and Skyblocker (`docs/GAP-LIST.md`).
