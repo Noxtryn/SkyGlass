@@ -40,7 +40,7 @@ import net.minecraft.world.phys.Vec3;
  * <ul>
  * <li><b>Critter ESP</b> - since July 2026 critters show no HP any more, so they are no longer found by a "❤" in their name tag: in the
  * Critter Safari every mob that is not a player, an NPC or an armour stand is a critter and glows - in the colour of its name tag (the
- * rarity) when the tag has one, SPARKLING ones pink, hiding ones (shulkers) gold, birds blue, bats red, the rest green. In the Torrhus
+ * rarity) when the tag has one, SPARKLING ones pink, hiding ones (shulkers, and blocks that are entities) gold, birds blue, bats red, the rest green. In the Torrhus
  * Canyon the hunting mobs (a level tag) glow. Within the ESP range. Looked for every 5 ticks; a mob keeps its glow for a second after a
  * look missed it, and a short gap in the scoreboard (2 s) changes nothing - so nothing flickers.</li>
  * <li><b>Capsule flight</b> - while you hold a Critter Capsule its arc is drawn with this frame's camera (no lag, no jitter): a thick
@@ -67,8 +67,20 @@ public final class HuntingEsp {
 	private static Entity target;
 	private static int lost;
 
+	/** SPARKLING critters already announced (one moment per critter). */
+	private static final it.unimi.dsi.fastutil.ints.IntOpenHashSet SPARKLED = new it.unimi.dsi.fastutil.ints.IntOpenHashSet();
+	private static final java.util.regex.Pattern SPARKLING_CATCH = java.util.regex.Pattern.compile("^SPARKLING! (\\w+) caught a SPARKLING (.+?)!$");
+
 	public static void init() {
 		ClientTickEvents.END_CLIENT_TICK.register(HuntingEsp::tick);
+		// your own sparkling catch (1 in 4,096): the big moment
+		net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((msg, overlay) -> {
+			if (overlay || !GlassConfig.get().huntingEsp) return;
+			java.util.regex.Matcher m = SPARKLING_CATCH.matcher(msg.getString().strip());
+			Minecraft mc = Minecraft.getInstance();
+			if (m.matches() && mc.player != null && m.group(1).equals(mc.player.getGameProfile().name()))
+				dev.skyglass.gui.LuckShow.big("SPARKLING!", "You caught a sparkling " + m.group(2), SPARKLING, null, 0, true);
+		});
 	}
 
 	// ------------------------------------------------------------------------------------------------ where
@@ -88,6 +100,11 @@ public final class HuntingEsp {
 		return false;
 	}
 
+	/** In the Critter Safari right now (for the Safari's other helpers). */
+	static boolean inSafari() {
+		return safari();
+	}
+
 	private static boolean torrhus() {
 		return BoardReader.island() == Island.TORRHUS || location().contains("torrhus");
 	}
@@ -95,6 +112,7 @@ public final class HuntingEsp {
 	// ------------------------------------------------------------------------------------------------ the ESP
 
 	private static void clear() {
+		SPARKLED.clear();
 		if (MARKS.isEmpty() && glow.isEmpty()) return;
 		MARKS.clear();
 		glow = new Int2IntOpenHashMap();
@@ -126,9 +144,16 @@ public final class HuntingEsp {
 			if (!safari && !hunting) continue; // in the Torrhus Canyon only the hunting mobs
 			Entity body = dev.skyglass.combat.MobEsp.under(mc, e);
 			if (body == null || body instanceof Player) continue;
-			tagged.put(body.getId(), plain.contains("SPARKLING") ? SPARKLING : safari ? nameColor(e.getCustomName()) : 0); // the canyon's mobs stay green
+			boolean sparkling = plain.contains("SPARKLING");
+			tagged.put(body.getId(), sparkling ? SPARKLING : safari ? nameColor(e.getCustomName()) : 0); // the canyon's mobs stay green
+			if (sparkling && SPARKLED.add(body.getId())) // one in 4,096: worth a moment the first time it comes into view
+				dev.skyglass.gui.LuckShow.quick("SPARKLING critter!", plain.replace("SPARKLING", "").replaceAll("\\s+", " ").strip() + " - it glows pink", SPARKLING);
 		}
 		for (Entity e : mc.level.entitiesForRendering()) {
+			if (safari && e instanceof net.minecraft.world.entity.item.FallingBlockEntity && e.distanceToSqr(mc.player) <= r2) {
+				MARKS.put(e.getId(), new Mark(HIDING, ticks)); // a block that is an entity: a critter posing as a block (Duplico)
+				continue;
+			}
 			if (e == mc.player || !(e instanceof LivingEntity le) || !le.isAlive() || e instanceof ArmorStand || e instanceof Player || e instanceof AbstractVillager) continue;
 			if (e.distanceToSqr(mc.player) > r2) continue;
 			int tag = tagged.get(e.getId());

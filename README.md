@@ -291,6 +291,25 @@ SkyBlock calendar maths (1 SkyBlock day = 20 minutes from 2019-06-11 17:55 UTC) 
   water or lava for a few seconds - throwing a rod to click something is not fishing.
 * The three-line "You have 156 materials stashed away!" message becomes one line: "◆ Stash: 156 materials [Pick up]" (click = /pickupstash).
 
+## 1.54.2 - Critter Safari: every place through walls
+
+- **Safari places through walls** (*Foraging › Hunting › Safari places through walls*):
+  - **Full beehives** in gold with "Full beehive" - punching or clicking one spawns a Honeybug (3-6 per Safari); the other hives get a
+    faint frame.
+  - **Floor drops** in pink - the quest items lie on String: the Orange, Purple and Lime Gem for the Gemzie pedestals, Soothing
+    Incense for the Doomspiral, Shining Coins.
+  - **Bells** in blue - seven are hidden.
+  - **Campfires** in orange - only while the board shows Cold (the Icy biome).
+  - **The Birdfeeder** - a beam at -1, 90, 44.
+
+  A box goes away the moment its block does (picked up, broken, emptied); names only show within 40 blocks.
+- **Critter ESP:** blocks that are entities (a critter posing as a block, like the Duplico) glow gold too.
+- **SPARKLING:** a sparkling critter (1 in 4,096) coming into view gets a short moment, catching one the big one - as your Effects
+  level allows.
+- **`/sg dump nearby`** writes every entity within 24 blocks (kind, name with its colours, equipment, displays, riders) and the rare
+  blocks within 12 to `config/skyglass/dumps` - run it next to a Rockmite mound, a breakable wall or a gem pedestal to see what the
+  place is built of, so they can get their ESP too.
+
 ## 1.54.1 - Critter Safari: an ESP that works again, a clear capsule line
 
 - **Critter ESP works again.** Since July, critters show no HP any more, and SkyGlass found them by the "❤" in their name tag - so

@@ -1,8 +1,8 @@
-# Übergabe: Stand des Projekts (27.11.2026, Version 1.54.1)
+# Übergabe: Stand des Projekts (27.11.2026, Version 1.54.2)
 
 ## Kurzfassung
 
-- ~42.000 Zeilen Java in `src/main/java/dev/skyglass`, 26 Mixins, Version **1.54.1**.
+- ~42.000 Zeilen Java in `src/main/java/dev/skyglass`, 26 Mixins, Version **1.54.2**.
 - **Git + GitHub** seit 27.11.2026: Repo `Noxtryn/skyglass`, **privat bis zum Launch** (26.12.), Branch `main`. GitHub Actions
   baut jeden Push; ein Tag `vX.Y.Z` legt das Release an (`docs/WORKFLOW.md`).
 - **Redesign läuft** („Außen einfach, innen viel wert“, Plan bis 2.0 in `docs/REDESIGN.md`): 1.47 Einstellungen-App, 1.48
@@ -31,6 +31,11 @@
   (`partialTick`), Breite `capsuleLineWidth`, Ziel 6 Frames gehalten. Ungeprüft auf Hypixel; Wurfphysik (Speed 1,5, Gravity 0,03)
   nicht bestätigt – einstellbar. **Der Besitzer will keine Dev-Client-Starts mehr** (testet selbst). Ein Auto-Safari-Makro wurde
   abgelehnt (Hypixel-Regeln + Projektregel „Nie: Makros“).
+- 1.54.2 `foraging/SafariEsp`: Blöcke im Safari durch Wände (volle Bienenstöcke = Honeybug, `BEE_NEST`/`BEEHIVE` Honig 5; Bodenfunde
+  = `TRIPWIRE`; Glocken = `BELL`; Lagerfeuer nur bei „Cold“ auf dem Board; Vogelhäuschen fest bei -1, 90, 44 laut Wiki). In
+  `HuntingEsp` zusätzlich `FallingBlockEntity` (Duplico?) und SPARKLING-Momente. Offen, weil Blocktyp unbekannt: Rockmite-Hügel (20),
+  Snoozle-Wände (5), Gemzie-Sockel, Doomspiral-Ritualort – dafür `/sg dump nearby` (`Dump.nearby()`: Entities 24 Blöcke mit Namen,
+  Farben, Ausrüstung, Displays; seltene Blöcke 12 Blöcke). Fakten zum Safari: Wiki-Seiten „Critter Safari“, „Critters“, „Honeybug“.
 - Alle Versionen und was sie enthalten: `README.md` (neueste oben). Feature-Abgleich mit Skyblocker/SkyHanni:
   `docs/FEATURES-MAP.md`. Grobe Roadmap: `docs/ROADMAP.md`.
 - Alles wurde nur im **Dev-Client** getestet (Testwelt + nachgebaute Hypixel-Menüs/Chatzeilen/Scoreboards), **nicht auf

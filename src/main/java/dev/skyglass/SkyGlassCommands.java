@@ -40,6 +40,17 @@ public final class SkyGlassCommands {
 											});
 											return 1;
 										})))
+						.then(ClientCommands.literal("dump")
+								.then(ClientCommands.literal("nearby").executes(c -> { // what Hypixel builds a place of: entities and rare blocks around you
+									c.getSource().getClient().execute(() -> {
+										try {
+											c.getSource().sendFeedback(Component.literal("[SkyGlass] Entities and blocks around you written to " + Dump.nearby()));
+										} catch (Exception e) {
+											c.getSource().sendFeedback(Component.literal("[SkyGlass] Could not write the dump: " + e.getMessage()));
+										}
+									});
+									return 1;
+								})))
 						.then(ClientCommands.literal("board")
 								.then(ClientCommands.literal("dump").executes(c -> {
 									c.getSource().getClient().execute(() -> {

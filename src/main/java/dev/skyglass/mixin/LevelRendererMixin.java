@@ -33,6 +33,7 @@ public abstract class LevelRendererMixin {
 			dev.skyglass.combat.Ghosts.emit();
 			dev.skyglass.foraging.Foraging.emit();
 			dev.skyglass.foraging.HuntingEsp.emit();
+			dev.skyglass.foraging.SafariEsp.emit();
 			dev.skyglass.mining.MetalDetector.emit();
 			dev.skyglass.fishing.SeaCreatures.emit();
 			dev.skyglass.fishing.FishingExtras.emit();

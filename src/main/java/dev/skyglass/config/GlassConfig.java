@@ -327,6 +327,8 @@ public final class GlassConfig {
 	public int capsuleGravity = 30;
 	/** 1.54.1: how thick the capsule's arc is drawn (screen pixels). */
 	public int capsuleLineWidth = 5;
+	/** 1.54.2: in the Critter Safari: full beehives, floor drops, bells, campfires (while cold) and the Birdfeeder through walls. */
+	public boolean safariMarkers = true;
 	public java.util.List<String> mobEsp = new java.util.ArrayList<>(java.util.List.of("Ghoul|FFFFFF|1", "Littlefoot|000000|1"));
 	public boolean foragingTitles = true;
 	public boolean foragingHideSweepChat = true;

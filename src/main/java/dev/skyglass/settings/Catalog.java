@@ -727,6 +727,8 @@ public final class Catalog {
 						feature("Lasso progress under the crosshair", c -> c.lassoHud, (c, v) -> c.lassoHud = v).recommended(),
 						feature("Torrhus / Safari mob ESP", c -> c.huntingEsp, (c, v) -> c.huntingEsp = v).recommended()
 								.note("Every critter in the Safari, in its rarity colour").keywords("critter safari esp glow"),
+						feature("Safari places through walls", c -> c.safariMarkers, (c, v) -> c.safariMarkers = v).recommended()
+								.note("Full beehives, floor drops, bells, campfires, Birdfeeder").keywords("safari beehive bee nest honeybug floor drop gem incense bell campfire birdfeeder esp"),
 						feature("Critter Capsule flight and target", c -> c.huntingTrajectory, (c, v) -> c.huntingTrajectory = v)
 								.note("Green when the capsule will hit").keywords("critter capsule throw arc line trajectory"),
 						stepper("Line width", 2, 12, 1, c -> c.capsuleLineWidth, (c, v) -> c.capsuleLineWidth = (int) v, NUM).when(c -> c.huntingTrajectory),
