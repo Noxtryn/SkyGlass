@@ -56,6 +56,10 @@ public abstract class EntityRenderDispatcherMixin {
 			cir.setReturnValue(false);
 			return;
 		}
+		if (dev.skyglass.foraging.LassoHud.hides(entity)) { // Hypixel's lasso bar over the mob: the HUD shows it under the crosshair
+			cir.setReturnValue(false);
+			return;
+		}
 		if (dev.skyglass.foraging.Foraging.hideTreeAnimation(entity)) { // Hypixel's turning / falling log while you break a tree
 			cir.setReturnValue(false);
 			return;

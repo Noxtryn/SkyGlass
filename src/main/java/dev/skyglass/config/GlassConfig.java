@@ -427,6 +427,8 @@ public final class GlassConfig {
 	 * again under Notifications. Alerts and the answers to your own keys are not moments.
 	 */
 	public boolean moments = false;
+	/** 1.56.9: while the lasso HUD shows the bar under the crosshair, Hypixel's own tag over the mob is not drawn (it was there twice). */
+	public boolean lassoHideTag = true;
 	/**
 	 * 1.56.8 (asked for: no new HUDs): the cards that came with the data features start off - the Nucleus card, the worm card, the card
 	 * of possible fossils and the shop's best offers. What they belong to (labels, alerts, tooltips, the framed tile) works without them.

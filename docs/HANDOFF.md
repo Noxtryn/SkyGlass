@@ -1,8 +1,8 @@
-# Übergabe: Stand des Projekts (27.11.2026, Version 1.56.8)
+# Übergabe: Stand des Projekts (27.11.2026, Version 1.56.9)
 
 ## Kurzfassung
 
-- ~42.000 Zeilen Java in `src/main/java/dev/skyglass`, 26 Mixins, Version **1.56.8**.
+- ~42.000 Zeilen Java in `src/main/java/dev/skyglass`, 26 Mixins, Version **1.56.9**.
 - **Git + GitHub** seit 27.11.2026: Repo `Noxtryn/skyglass`, **privat bis zum Launch** (26.12.), Branch `main`. GitHub Actions
   baut jeden Push; ein Tag `vX.Y.Z` legt das Release an (`docs/WORKFLOW.md`).
 - **Redesign läuft** („Außen einfach, innen viel wert“, Plan bis 2.0 in `docs/REDESIGN.md`): 1.47 Einstellungen-App, 1.48
@@ -137,6 +137,8 @@
   `DwarvenHelpers` Label-Cache, `Experiments.RNG_SEEN`, `IslandGraph` Namen klein vorab, `BlockEsp.Shape` mit fertigen `Vec3`,
   `OreEsp` nächste Spalten zuerst, `MAX_CELLS` 3000. Noch offen: Dungeon-Klassen `Terminals`/`LeapOverlay` rechnen je Slot und Frame
   (standardmäßig aus), `GalateaInfo.emit` parst Hive-Schlüssel je Frame; genaue Daten-Feature-Liste (`docs/DATA-FEATURES.md`).
+- 1.56.9: `LassoHud.hides` (über `EntityRenderDispatcherMixin.shouldRender`): Hypixels Lasso-Tag über dem Mob wird nicht gezeichnet,
+  solange das HUD ihn zeigt (`lassoHideTag`). Ungeprüft: ob der Balken und „REEL“ derselbe Rüstungsständer sind.
 - Alle Versionen und was sie enthalten: `README.md` (neueste oben). Feature-Abgleich mit Skyblocker/SkyHanni:
   `docs/FEATURES-MAP.md`. Grobe Roadmap: `docs/ROADMAP.md`.
 - Alles wurde nur im **Dev-Client** getestet (Testwelt + nachgebaute Hypixel-Menüs/Chatzeilen/Scoreboards), **nicht auf

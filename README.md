@@ -291,6 +291,12 @@ SkyBlock calendar maths (1 SkyBlock day = 20 minutes from 2019-06-11 17:55 UTC) 
   water or lava for a few seconds - throwing a rod to click something is not fishing.
 * The three-line "You have 156 materials stashed away!" message becomes one line: "◆ Stash: 156 materials [Pick up]" (click = /pickupstash).
 
+## 1.56.9 - Lasso: the bar only once
+
+- **Lasso:** while SkyGlass shows the lasso bar (and "REEL") under the crosshair, Hypixel's own bar over the mob is no longer drawn -
+  it was there twice. Only that one tag is left out, and only while the HUD is really showing it. Switch: *Foraging & Hunting ›
+  Hunting › Hide Hypixel's own lasso bar over the mob* (on).
+
 ## 1.56.8 - Clean-up II: settings sorted, cards start off, less work per frame
 
 No new features. The settings are sorted, the cards that came with the data features start off, and seven places that did

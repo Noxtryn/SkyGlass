@@ -916,6 +916,8 @@ public final class Catalog {
 								.keywords("moonglade beacon stacks tune"))
 				.group("Hunting", "Torrhus Canyon, Moonglade and the Safari.",
 						feature("Lasso progress under the crosshair", c -> c.lassoHud, (c, v) -> c.lassoHud = v).recommended().note("REEL big at the top too"),
+						sw("Hide Hypixel's own lasso bar over the mob", c -> c.lassoHideTag, (c, v) -> c.lassoHideTag = v).when(c -> c.lassoHud)
+								.note("So it is not there twice").keywords("lasso bar tag double hide reel"),
 						feature("Mob ESP: every critter", c -> c.huntingEsp, (c, v) -> c.huntingEsp = v).recommended()
 								.note("Torrhus, Moonglade, the Safari - colour by kind or rarity").keywords("critter safari esp glow hideonleaf blue jay birries"),
 						sw("Thick box around every critter", c -> c.critterBoxes, (c, v) -> c.critterBoxes = v).when(c -> c.huntingEsp),

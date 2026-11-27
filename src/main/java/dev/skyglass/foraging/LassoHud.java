@@ -13,7 +13,7 @@ import net.minecraft.world.entity.decoration.ArmorStand;
 /**
  * The lasso: Hypixel shows how far the lasso has pulled as a struck-through bar over the mob, and "REEL" when it is time to reel in. That
  * tag is shown big under the crosshair, without a background, so you can watch it while you aim; "REEL" comes with a sound and, while it
- * lasts, big in a glass capsule at the top of the screen too.
+ * lasts, big in a glass capsule at the top of the screen too. Hypixel's own tag over the mob is left out meanwhile - once is enough.
  */
 public final class LassoHud {
 	private LassoHud() {
@@ -22,6 +22,18 @@ public final class LassoHud {
 	private static Component shown;
 	private static boolean reel, wasReel;
 	private static long scanAt, heldAt;
+	/** Hypixel's tag that the HUD is showing right now (-1: none). */
+	private static int tagId = -1;
+
+	/**
+	 * Hypixel's own bar (or "REEL") over the mob is not drawn while the HUD shows it under the crosshair (1.56.9, asked for: it was
+	 * there twice). Only that one tag, and only while the HUD is really being drawn.
+	 */
+	public static boolean hides(Entity e) {
+		if (tagId < 0 || e.getId() != tagId || shown == null) return false;
+		GlassConfig cfg = GlassConfig.get();
+		return cfg.lassoHud && cfg.lassoHideTag && System.currentTimeMillis() - scanAt < 250;
+	}
 
 	private static boolean struck(Component c) {
 		boolean[] any = {false};
@@ -36,10 +48,11 @@ public final class LassoHud {
 	private static void scan(Minecraft mc) {
 		shown = null;
 		reel = false;
+		tagId = -1;
 		double best = 16 * 16;
 		for (Entity e : mc.level.getEntities(mc.player, mc.player.getBoundingBox().inflate(16), x -> x instanceof ArmorStand && x.hasCustomName())) {
 			Component name = e.getCustomName();
-			String plain = name.getString().replaceAll("§.", "").strip();
+			String plain = dev.skyglass.world.NameCache.plain(e).strip(); // cached per tag, no text work in the scan
 			boolean isReel = plain.equals("REEL");
 			if (!isReel && !struck(name) && !name.getString().contains("§m")) continue;
 			double d = e.distanceToSqr(mc.player);
@@ -47,6 +60,7 @@ public final class LassoHud {
 				best = d;
 				shown = isReel ? Component.literal("REEL").withStyle(net.minecraft.ChatFormatting.YELLOW, net.minecraft.ChatFormatting.BOLD) : name;
 				reel = isReel;
+				tagId = e.getId();
 			}
 		}
 	}
@@ -78,6 +92,7 @@ public final class LassoHud {
 		if (SbKey.idOf(mc.player.getMainHandItem()).contains("LASSO")) heldAt = now;
 		if (now - heldAt > 3000) {
 			shown = null;
+			tagId = -1;
 			return;
 		}
 		if (now - scanAt > 50) {
