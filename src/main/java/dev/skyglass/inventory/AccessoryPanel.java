@@ -95,6 +95,8 @@ final class AccessoryPanel {
 		}
 		texts.flush(g, font);
 		g.text(font, "Accessories", px + PAD + 13, py + 7, head, false);
+		String tuning = (sum.total() / 10) + " tuning pts"; // one Tuning Point per 10 Accessory Power
+		g.text(font, tuning, px + pw - PAD - font.width(tuning), py + 7, Ui.SECONDARY, false);
 		String t = String.format(Locale.ROOT, "%,d", sum.total());
 		g.pose().pushMatrix();
 		g.pose().translate(px + PAD, heroY);
@@ -119,6 +121,7 @@ final class AccessoryPanel {
 		String c = String.format(Locale.ROOT, "%,d accessories", s.owned());
 		int dupes = s.owned() - s.counted();
 		if (dupes > 0) c += " · " + dupes + " don't count";
+		else if (s.total() > 0) c += " · " + (10 - s.total() % 10) + " AP to the next point"; // every 10 AP a tuning point
 		if (s.abicase()) c += " · Abicase + contacts";
 		return c;
 	}

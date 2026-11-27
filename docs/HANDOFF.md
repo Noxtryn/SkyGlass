@@ -1,8 +1,8 @@
-# Übergabe: Stand des Projekts (27.11.2026, Version 1.55.0)
+# Übergabe: Stand des Projekts (27.11.2026, Version 1.55.1)
 
 ## Kurzfassung
 
-- ~42.000 Zeilen Java in `src/main/java/dev/skyglass`, 26 Mixins, Version **1.55.0**.
+- ~42.000 Zeilen Java in `src/main/java/dev/skyglass`, 26 Mixins, Version **1.55.1**.
 - **Git + GitHub** seit 27.11.2026: Repo `Noxtryn/skyglass`, **privat bis zum Launch** (26.12.), Branch `main`. GitHub Actions
   baut jeden Push; ein Tag `vX.Y.Z` legt das Release an (`docs/WORKFLOW.md`).
 - **Redesign läuft** („Außen einfach, innen viel wert“, Plan bis 2.0 in `docs/REDESIGN.md`): 1.47 Einstellungen-App, 1.48
@@ -56,6 +56,15 @@
   (55 s), Huntraps aus `tab.kv["full traps"]` (ohne `touched`), Contest-Bracket. Recherche-Quelle der Texte: SkyHanni-REPO
   `regexesModern.json` (MIT). Noch offen aus der Recherche: Beacon-Löser (GUI „Current color/pitch/speed“), geschützte Bäume und
   Hideonleaf-Route (bräuchten SkyHanni-REPO `island_graphs`, Download nur mit Ok), Tempel-Rätsel.
+- 1.54.7: Foraging-Seite in Gruppen (Trees, Galatea, Hunting, Shards, Critter Safari), Tree Gift als eine Chatzeile
+  (`Foraging.compactGift`, vor dem Zeilen-Split in `ChatPipeline.onAdd`), Lottery/Gifts auf der Karte, `/sg hives`, Beacon leer.
+- 1.55.x Daten-Features: `inventory/ShopValue` (jede Währung „N Bits/Copper/Motes …“ in der Lore → Coins pro Einheit; Ironman = NPC;
+  Bits → Booster Cookies mit Fame-Rang aus „Fame Rank:“), `EnchantColors` blendet unter Enchants alles bis zur Leerzeile aus,
+  Tuning-Punkte (`MenuData.statsTuning` „Stat has: N points“, `perPoint`-Tabelle, freie Punkte; Board zeigt „pts“ und „AP“),
+  `Prices` merkt `upgrade_costs`/`salvages` aus der Itemliste → Tooltip „Next star / To 5 stars / Salvage“, `foraging/HuntingBox`
+  („Owned: N Shards“, „Syphon N shards to level up!“). Recherche-Liste weiterer Daten-Features (Kat-Planer, HotM/HotF-Planer,
+  Essence-Shop „to max“, Composter, Feuer-Sales, Bingo, Jacob-Kalender): siehe Bericht in der Sitzung vom 27.11.; NEU-Daten dafür
+  liegen im Zip (essenceshops/hotmlayout/hotflayout), SkyHanni-REPO-Dateien (FameRank, Garden) bräuchten einen Download mit Ok.
 - Alle Versionen und was sie enthalten: `README.md` (neueste oben). Feature-Abgleich mit Skyblocker/SkyHanni:
   `docs/FEATURES-MAP.md`. Grobe Roadmap: `docs/ROADMAP.md`.
 - Alles wurde nur im **Dev-Client** getestet (Testwelt + nachgebaute Hypixel-Menüs/Chatzeilen/Scoreboards), **nicht auf

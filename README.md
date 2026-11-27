@@ -291,6 +291,19 @@ SkyBlock calendar maths (1 SkyBlock day = 20 minutes from 2019-06-11 17:55 UTC) 
   water or lava for a few seconds - throwing a rod to click something is not fishing.
 * The three-line "You have 156 materials stashed away!" message becomes one line: "◆ Stash: 156 materials [Pick up]" (click = /pickupstash).
 
+## 1.55.1 - Tuning points, star costs, salvage, Hunting Box value, cookies of bits
+
+- **Tuning:** the board's *Tuning* rows now say how many points sit on each stat ("Strength +34 · 34 pts" - from the Stats Tuning
+  page when you opened it, else worked out from the bonus), and how many points are still free. The Accessory panel shows the tuning
+  points your Accessory Power gives (one per 10 AP) and the AP to the next one. The board says "AP" now (Hypixel renamed Magical Power
+  to Accessory Power in July).
+- **Stars and salvage** (*Item Info & Prices*, on): from Hypixel's own item list, a dungeon item's tooltip says what the next star costs,
+  what all stars still cost ("To 5 stars: 1,200 Wither Essence") and what salvaging it gives.
+- **Hunting Box** (*Foraging › Shards*, on): beside it, what your shards on the page are worth at the Bazaar (the most valuable first)
+  and how many each needs to level its attribute up, with their cost. On Ironman the counts only.
+- **Bits shop:** an item's tooltip also says how many Booster Cookies of bits it costs - a cookie gives 4,800 bits times your Fame Rank's
+  multiplier (read from the Community Shop) - even when no price is known.
+
 ## 1.55.0 - Shop value: coins per Bit, Copper, Mote; clean enchantment lists
 
 - **Shops** (*Inventory & Items › In every menu*, on): in every menu that sells for Bits, Copper, Motes, North Stars, Pelts, Gems or an

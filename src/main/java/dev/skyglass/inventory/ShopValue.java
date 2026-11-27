@@ -48,6 +48,29 @@ public final class ShopValue {
 
 	/** The offer an item in an open shop stands for (for its tooltip). */
 	private static final Map<ItemStack, Offer> BY_STACK = new WeakHashMap<>();
+	private static final Pattern FAME = Pattern.compile("^Fame Rank: (.+)$");
+	/** Your Fame Rank as the Community Shop says it (it sets the bits a Booster Cookie gives). */
+	private static String fameRank = "";
+
+	/** Bits a Booster Cookie gives: 4,800 times the Fame Rank's multiplier (the Hypixel wiki's table; New Player when unknown). */
+	static double bitsPerCookie() {
+		double m = switch (fameRank.toLowerCase(Locale.ROOT)) {
+			case "settler" -> 1.1;
+			case "citizen" -> 1.2;
+			case "contributor" -> 1.3;
+			case "philanthropist" -> 1.4;
+			case "patron" -> 1.6;
+			case "famous player" -> 1.8;
+			case "attaché", "attache" -> 1.9;
+			case "ambassador" -> 2.0;
+			case "stateperson" -> 2.04;
+			case "senator" -> 2.08;
+			case "dignitary" -> 2.12;
+			case "councilor" -> 2.16;
+			default -> 1.0;
+		};
+		return 4800 * m;
+	}
 
 	public static void init() {
 		ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
@@ -75,9 +98,15 @@ public final class ShopValue {
 			if (!GlassConfig.get().shopValue) return;
 			Offer o = BY_STACK.get(stack);
 			if (o == null) return;
+			if (o.value() <= 0 && !o.unit().equals("Bit")) return;
 			lines.add(Component.empty());
-			lines.add(Component.literal("≈ " + Prices.fmt(o.per()) + " coins per " + o.unit()).withStyle(ChatFormatting.GOLD)
+			if (o.value() > 0) lines.add(Component.literal("≈ " + Prices.fmt(o.per()) + " coins per " + o.unit()).withStyle(ChatFormatting.GOLD)
 					.append(Component.literal(ironman() ? "  (NPC)" : "").withStyle(ChatFormatting.DARK_GRAY)));
+			if (o.unit().equals("Bit")) { // what it costs in Booster Cookies (the bits they give at your Fame Rank)
+				double cookies = o.cost() / bitsPerCookie();
+				lines.add(Component.literal(String.format(Locale.ROOT, "= %s Booster Cookie%s of bits", cookies < 10 ? String.format(Locale.ROOT, "%.1f", cookies) : String.valueOf(Math.round(cookies)),
+						cookies == 1 ? "" : "s")).withStyle(ChatFormatting.AQUA).append(Component.literal(fameRank.isEmpty() ? "" : "  (" + fameRank + ")").withStyle(ChatFormatting.DARK_GRAY)));
+			}
 		});
 	}
 
@@ -93,10 +122,14 @@ public final class ShopValue {
 		for (Slot slot : cs.getMenu().slots) {
 			if (slot.container == mc.player.getInventory() || !slot.hasItem()) continue;
 			ItemStack st = slot.getItem();
+			for (String l : ItemUtil.lore(st)) { // the Community Shop's info item says your Fame Rank
+				Matcher f = FAME.matcher(l.strip());
+				if (f.find()) fameRank = f.group(1).strip();
+			}
 			Offer o = offer(st);
 			if (o == null) continue;
 			BY_STACK.put(st, o);
-			byUnit.computeIfAbsent(o.unit(), k -> new ArrayList<>()).add(o);
+			if (o.value() > 0) byUnit.computeIfAbsent(o.unit(), k -> new ArrayList<>()).add(o); // the card: only what has a price
 		}
 		List<Offer> best = null;
 		for (List<Offer> l : byUnit.values()) if (l.size() >= 2 && (best == null || l.size() > best.size())) best = l;
@@ -133,8 +166,7 @@ public final class ShopValue {
 			break;
 		}
 		if (unit == null || cost <= 0) return null;
-		double value = value(st);
-		if (value <= 0) return null;
+		double value = Math.max(0, value(st)); // 0: no price known (the tooltip still says what it costs in cookies)
 		String name = ItemUtil.name(st).replaceAll("§.", "").strip();
 		return new Offer(st.copyWithCount(1), name, unit, cost, value);
 	}

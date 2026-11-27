@@ -17,6 +17,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -52,6 +53,32 @@ public final class Prices {
 	}
 
 	private static volatile Map<String, MuseumItem> museum = Map.of();
+
+	/** One cost of a star or what salvaging gives: an essence ("WITHER") or an item id, and how many. */
+	public record Cost(String essence, String item, int amount) {
+	}
+
+	/** From Hypixel's item list: the cost of each star (id -> star 1, 2, …) and what salvaging the item gives. */
+	private static volatile Map<String, List<List<Cost>>> stars = Map.of();
+	private static volatile Map<String, List<Cost>> salvages = Map.of();
+
+	public static List<List<Cost>> stars(String id) {
+		return id == null ? null : stars.get(id);
+	}
+
+	public static List<Cost> salvage(String id) {
+		return id == null ? null : salvages.get(id);
+	}
+
+	private static void cost(JsonElement ce, List<Cost> out) {
+		if (ce == null || !ce.isJsonObject()) return;
+		JsonObject c = ce.getAsJsonObject();
+		String type = c.has("type") ? c.get("type").getAsString() : "";
+		int amount = c.has("amount") ? c.get("amount").getAsInt() : 0;
+		if (amount <= 0) return;
+		if ("ESSENCE".equals(type) && c.has("essence_type")) out.add(new Cost(c.get("essence_type").getAsString(), null, amount));
+		else if ("ITEM".equals(type) && c.has("item_id")) out.add(new Cost(null, c.get("item_id").getAsString(), amount));
+	}
 
 	/** One thing to load: its addresses (the first, then the next one after a failure), how to read it and how often. */
 	private static final class Feed {
@@ -207,10 +234,28 @@ public final class Prices {
 		Map<String, String> nm = new HashMap<>();
 		Map<String, MuseumItem> mu = new HashMap<>();
 		Map<String, String> acc = new HashMap<>();
+		Map<String, List<List<Cost>>> st = new HashMap<>();
+		Map<String, List<Cost>> sv = new HashMap<>();
 		for (JsonElement el : json.getAsJsonObject().getAsJsonArray("items")) {
 			JsonObject o = el.getAsJsonObject();
 			if (!o.has("id")) continue;
 			String id = o.get("id").getAsString();
+			// stars and salvage (dungeon items, …): what each star costs, what salvaging gives
+			if (o.has("upgrade_costs") && o.get("upgrade_costs").isJsonArray()) {
+				List<List<Cost>> tiers = new java.util.ArrayList<>();
+				for (JsonElement tier : o.getAsJsonArray("upgrade_costs")) {
+					if (!tier.isJsonArray()) continue;
+					List<Cost> cs = new java.util.ArrayList<>();
+					for (JsonElement ce : tier.getAsJsonArray()) cost(ce, cs);
+					tiers.add(List.copyOf(cs));
+				}
+				if (!tiers.isEmpty()) st.put(id, List.copyOf(tiers));
+			}
+			if (o.has("salvages") && o.get("salvages").isJsonArray()) {
+				List<Cost> cs = new java.util.ArrayList<>();
+				for (JsonElement ce : o.getAsJsonArray("salvages")) cost(ce, cs);
+				if (!cs.isEmpty()) sv.put(id, List.copyOf(cs));
+			}
 			if (o.has("npc_sell_price")) np.put(id, o.get("npc_sell_price").getAsDouble());
 			// accessories and their rarity: new ones join the accessory helper's table
 			if (o.has("category") && "ACCESSORY".equals(o.get("category").getAsString()) && o.has("tier")) acc.put(id, o.get("tier").getAsString());
@@ -242,6 +287,8 @@ public final class Prices {
 		if (!mu.isEmpty()) museum = mu;
 		if (!np.isEmpty()) npc = merge(npc, np);
 		if (!nm.isEmpty()) names = nm;
+		if (!st.isEmpty()) stars = st;
+		if (!sv.isEmpty()) salvages = sv;
 		dev.skyglass.inventory.Accessories.learn(acc);
 	}
 

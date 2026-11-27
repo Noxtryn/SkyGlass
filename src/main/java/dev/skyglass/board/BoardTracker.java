@@ -366,6 +366,41 @@ public final class BoardTracker {
 		return tunings;
 	}
 
+	/** Points on each stat as the Stats Tuning page says them (name -> points); empty until it was opened. */
+	private static final Map<String, Integer> tuningPts = new java.util.HashMap<>();
+	/** The tuning points in all and the free ones (-1: not seen). */
+	private static int tuningAll = -1, tuningFree = -1;
+
+	/** The points on a stat: as the Stats Tuning page said, else worked out from its bonus ("+34" Strength = 34); -1 when unknown. */
+	static int tuningPoints(MenuData.Tuning t) {
+		Integer p = tuningPts.get(t.name());
+		if (p != null) return p;
+		double per = MenuData.perPoint(t.name());
+		double v = BoardParser.number(t.value());
+		return per <= 0 || Double.isNaN(v) ? -1 : (int) Math.round(v / per);
+	}
+
+	static int tuningAll() {
+		return tuningAll;
+	}
+
+	static int tuningFree() {
+		return tuningFree;
+	}
+
+	/** The Stats Tuning page: the points on each stat, the points in all and the free ones. */
+	static void onStatsTuning(Map<Integer, MenuData.Item> items) {
+		Map<String, Integer> pts = new java.util.HashMap<>();
+		int[] totals = {-1, -1};
+		MenuData.statsTuning(items, pts, totals);
+		if (!pts.isEmpty()) {
+			tuningPts.clear();
+			tuningPts.putAll(pts);
+		}
+		if (totals[0] >= 0) tuningAll = totals[0];
+		if (totals[1] >= 0) tuningFree = totals[1];
+	}
+
 	public static String arrowType() {
 		return arrow;
 	}
@@ -393,6 +428,9 @@ public final class BoardTracker {
 		MenuData.thaumaturgy(items, p, mp, t);
 		if (p[0] != null) power = p[0];
 		if (mp[0] >= 0) magicalPower = mp[0];
+		int[] tp = MenuData.thaumaturgyPoints(items);
+		if (tp[0] >= 0) tuningAll = tp[0];
+		if (tp[1] >= 0) tuningFree = tp[1];
 		if (!t.isEmpty()) {
 			tunings.clear();
 			tunings.addAll(t);

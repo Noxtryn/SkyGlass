@@ -28,6 +28,9 @@ final class MenuData {
 	private static final Pattern MP_LINE = Pattern.compile("^Accessory Power: ([\\d,]+)");
 	private static final Pattern TUNING = Pattern.compile("^\\+([^ ]+)(.) (.+)$");
 	private static final Pattern STATS_TUNING = Pattern.compile("^You have: .+ \\+ ([^ ]+) (.)$");
+	private static final Pattern STAT_HAS = Pattern.compile("^Stat has: ([\\d,]+) points?");
+	private static final Pattern TUNING_POINTS = Pattern.compile("^Tuning Points: ([\\d,]+)");
+	private static final Pattern FREE_POINTS = Pattern.compile("^(?:Unassigned Points|Points left): ([\\d,]+)");
 	private static final Pattern ACTIVE_ARROW = Pattern.compile("Active Arrow: (.+) \\(([\\d,]+)\\)");
 	private static final Pattern ARROW_SELECT = Pattern.compile("You set your selected arrow type to (.+?)!");
 	private static final Pattern ARROW_FILL = Pattern.compile("You filled your quiver with ([\\d,]+) extra arrows!");
@@ -90,6 +93,12 @@ final class MenuData {
 		return m.matches() ? m.group(1) : null;
 	}
 
+	/** The tuning points in all and the free ones on the Thaumaturgy page's Stats Tuning item (slot 51): {all, free}, -1 where absent. */
+	static int[] thaumaturgyPoints(Map<Integer, Item> items) {
+		Item tu = items.get(51);
+		return tu == null ? new int[] {-1, -1} : tuningPoints(tu.lore());
+	}
+
 	/** The Thaumaturgy menu: power = the item that says "Power is selected!", slot 48 the accessory power, slot 51 the tunings. */
 	static void thaumaturgy(Map<Integer, Item> items, String[] power, int[] magical, List<Tuning> tuningOut) {
 		for (Item it : items.values()) {
@@ -108,6 +117,51 @@ final class MenuData {
 				tuningOut.addAll(t);
 			}
 		}
+	}
+
+	/** "Tuning Points: 14" and "Unassigned Points: 3" / "Points left: 3" in a lore: {all, free}, -1 where absent. */
+	static int[] tuningPoints(List<String> lore) {
+		int[] out = {-1, -1};
+		for (String raw : lore) {
+			String l = raw.trim();
+			Matcher t = TUNING_POINTS.matcher(l);
+			if (t.find()) out[0] = (int) BoardParser.number(t.group(1));
+			Matcher f = FREE_POINTS.matcher(l);
+			if (f.find()) out[1] = (int) BoardParser.number(f.group(1));
+		}
+		return out;
+	}
+
+	/**
+	 * A Stats Tuning page: for each stat (its item's name without the icon: "❁ Strength" -> Strength) the points on it ("Stat has: 34
+	 * points"); {@code totals} gets the points in all and the free ones where an item says them.
+	 */
+	static void statsTuning(Map<Integer, Item> items, Map<String, Integer> pointsOut, int[] totals) {
+		for (Item it : items.values()) {
+			String name = it.name().replaceAll("^[^A-Za-z]+", "").trim();
+			Integer has = null;
+			for (String raw : it.lore()) {
+				Matcher m = STAT_HAS.matcher(raw.trim());
+				if (m.find()) has = (int) BoardParser.number(m.group(1));
+			}
+			int[] tp = tuningPoints(it.lore());
+			if (tp[0] >= 0) totals[0] = tp[0];
+			if (tp[1] >= 0) totals[1] = tp[1];
+			if (has != null && !name.isEmpty()) pointsOut.put(name, has);
+		}
+	}
+
+	/** What one tuning point gives a stat (Hypixel's Stats Tuning page), 0 when unknown - for points from "+34❁ Strength". */
+	static double perPoint(String stat) {
+		return switch (lower(stat)) {
+			case "health" -> 5;
+			case "defense", "strength", "crit damage" -> 1;
+			case "speed", "walk speed" -> 1.5;
+			case "crit chance" -> 0.2;
+			case "attack speed", "bonus attack speed" -> 0.3;
+			case "intelligence" -> 2;
+			default -> 0;
+		};
 	}
 
 	private static String stripPowerName(String n) {

@@ -88,7 +88,8 @@ public final class Shards {
 		return st != null ? st : new ItemStack(net.minecraft.world.item.Items.PRISMARINE_SHARD);
 	}
 
-	private static double worth(String name) {
+	/** What one shard sells for at the Bazaar (0: unknown). */
+	static double worth(String name) {
 		double[] bz = Prices.bazaar(idOf(name));
 		return bz != null && bz[1] > 0 ? bz[1] : 0;
 	}

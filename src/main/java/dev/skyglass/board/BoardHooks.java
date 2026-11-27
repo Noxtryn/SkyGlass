@@ -45,6 +45,7 @@ public final class BoardHooks {
 			all.addAll(lore);
 		}
 		if (title.contains("thaumaturgy")) BoardTracker.onThaumaturgy(items);
+		else if (title.equals("stats tuning")) BoardTracker.onStatsTuning(items);
 		else if (title.equals("quiver")) BoardTracker.onQuiver(all);
 		else {
 			for (MenuData.Item it : items.values()) {
@@ -61,7 +62,7 @@ public final class BoardHooks {
 		long now = System.currentTimeMillis();
 		if (now - lastHotm < 400) return;
 		String title = screen.getTitle().getString().toLowerCase(Locale.ROOT);
-		if (title.contains("accessory bag thaumaturgy") || title.equals("your bags") || title.equals("quiver")) {
+		if (title.contains("accessory bag thaumaturgy") || title.equals("stats tuning") || title.equals("your bags") || title.equals("quiver")) {
 			lastHotm = now;
 			menus(screen, title);
 			return;

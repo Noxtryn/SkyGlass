@@ -364,6 +364,10 @@ public final class GlassConfig {
 	public boolean beaconAlert = true;
 	/** 1.55.0: in shops that sell for Bits, Copper, Motes …: coins per unit in tooltips and the best ones beside the menu. */
 	public boolean shopValue = true;
+	/** 1.55.1: in tooltips, what the next star and all stars still cost, and what salvaging gives (Hypixel's item list). */
+	public boolean itemStars = true;
+	/** 1.55.1: beside the Hunting Box, what your shards are worth and what the next levels cost. */
+	public boolean huntingBox = true;
 	public java.util.List<String> mobEsp = new java.util.ArrayList<>(java.util.List.of("Ghoul|FFFFFF|1", "Littlefoot|000000|1"));
 	public boolean foragingTitles = true;
 	public boolean foragingHideSweepChat = true;

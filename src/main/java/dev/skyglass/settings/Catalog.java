@@ -449,6 +449,8 @@ public final class Catalog {
 						sw("Average BIN (1 / 3 days)", c -> c.priceAvg, (c, v) -> c.priceAvg = v).when(c -> c.prices),
 						sw("Motes price (Rift)", c -> c.priceMotes, (c, v) -> c.priceMotes = v).when(c -> c.prices),
 						feature("Estimated value (upgrades)", c -> c.itemEstValue, (c, v) -> c.itemEstValue = v),
+						feature("Stars: next one and all, salvage", c -> c.itemStars, (c, v) -> c.itemStars = v).essential()
+								.note("From Hypixel's item list").keywords("star essence upgrade salvage dungeon"),
 						feature("Chest value", c -> c.chestValue, (c, v) -> c.chestValue = v))
 				.group("Details", "",
 						sw("Museum category", c -> c.itemMuseum, (c, v) -> c.itemMuseum = v),
@@ -760,7 +762,9 @@ public final class Catalog {
 						stepper("ESP line width", 2, 12, 1, c -> c.espLineWidth, (c, v) -> c.espLineWidth = (int) v, NUM).keywords("esp thick thicker line"))
 				.group("Shards", "",
 						feature("Each shard pops up with its value", c -> c.shardMoments, (c, v) -> c.shardMoments = v).recommended(),
-						feature("Shards card", c -> c.shardCard, (c, v) -> c.shardCard = v).note("What came, per hour, worth"))
+						feature("Shards card", c -> c.shardCard, (c, v) -> c.shardCard = v).note("What came, per hour, worth"),
+						feature("Hunting Box: what your shards are worth", c -> c.huntingBox, (c, v) -> c.huntingBox = v).recommended()
+								.note("And what the next level costs").keywords("hunting box shards value attribute level syphon"))
 				.group("Critter Safari", "You play, SkyGlass keeps count and shows the way. Keys for the guide and /warp torrhus: Keys.",
 						feature("Safari card", c -> c.safariHud, (c, v) -> c.safariHud = v).recommended()
 								.note("Capsules, time, caught per biome, what the big ones need").keywords("safari card hud capsules time biome wumpa doomspiral gemzie"),

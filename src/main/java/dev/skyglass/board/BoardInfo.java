@@ -107,14 +107,17 @@ final class BoardInfo {
 			String power = BoardTracker.power();
 			if (power != null && !power.isEmpty()) {
 				int mp = BoardTracker.magicalPower();
-				out.add(BoardLayout.kv("power", "Power", power, 0xFFD76B, mp > 0 ? String.format(Locale.ROOT, "%,d MP", mp) : ""));
+				out.add(BoardLayout.kv("power", "Power", power, 0xFFD76B, mp > 0 ? String.format(Locale.ROOT, "%,d AP", mp) : "")); // Accessory Power (Magical Power until July 2026)
 			}
 			int n = 0;
 			if (!BoardTracker.tunings().isEmpty()) out.add(BoardLayout.sep("Tuning"));
 			for (MenuData.Tuning t : BoardTracker.tunings()) {
 				if (n++ >= 8) break;
-				out.add(BoardLayout.kv("tune:" + t.name(), t.name(), "+" + t.value(), tuningColor(t.name()), ""));
+				int pts = BoardTracker.tuningPoints(t); // how many points sit on the stat
+				out.add(BoardLayout.kv("tune:" + t.name(), t.name(), "+" + t.value(), tuningColor(t.name()), pts >= 0 ? pts + (pts == 1 ? " pt" : " pts") : ""));
 			}
+			if (BoardTracker.tuningFree() > 0) // points not given to a stat yet
+				out.add(BoardLayout.kv("tune:free", "Free points", String.valueOf(BoardTracker.tuningFree()), 0xFF9F0A, BoardTracker.tuningAll() > 0 ? "of " + BoardTracker.tuningAll() : ""));
 		}
 		if (cfg.boardParty && tab != null) {
 			TabInfo.Widget w = tab.wPrefix("party");

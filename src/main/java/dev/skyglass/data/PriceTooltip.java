@@ -111,6 +111,7 @@ public final class PriceTooltip {
 			if (date != null) out.add(label("Obtained: ").append(Component.literal(date).withStyle(ChatFormatting.WHITE)));
 		}
 		if (cfg.itemStacking && data != null) stacking(data, out);
+		if (cfg.itemStars) stars(key.id(), data, out);
 		PetXp.lines(stack, out);
 		if (cfg.prices && cfg.itemEstValue) {
 			ItemValue.Result r = ItemValue.of(stack);
@@ -127,6 +128,45 @@ public final class PriceTooltip {
 		if (out.isEmpty()) return;
 		lines.add(Component.empty());
 		lines.addAll(out);
+	}
+
+	/**
+	 * From Hypixel's item list: what the next star costs and what all stars still cost ("Next star: 300 Wither Essence", "To 5 stars:
+	 * 1,200 Wither Essence"), and what salvaging the item gives.
+	 */
+	static void stars(String id, CompoundTag data, List<Component> out) {
+		List<List<Prices.Cost>> tiers = Prices.stars(id);
+		if (tiers != null && !tiers.isEmpty()) {
+			int have = data == null ? 0 : Math.max(data.getIntOr("upgrade_level", 0), data.getIntOr("dungeon_item_level", 0));
+			if (have < tiers.size()) {
+				out.add(label("Next star: ").append(Component.literal(costs(tiers.get(have))).withStyle(ChatFormatting.LIGHT_PURPLE)));
+				if (tiers.size() - have > 1) {
+					java.util.Map<String, int[]> sum = new java.util.LinkedHashMap<>();
+					for (int i = have; i < tiers.size(); i++)
+						for (Prices.Cost c : tiers.get(i)) sum.computeIfAbsent(c.essence() != null ? "E:" + c.essence() : "I:" + c.item(), k -> new int[1])[0] += c.amount();
+					List<Prices.Cost> all = new ArrayList<>();
+					for (java.util.Map.Entry<String, int[]> e : sum.entrySet()) {
+						String k = e.getKey().substring(2);
+						all.add(e.getKey().startsWith("E:") ? new Prices.Cost(k, null, e.getValue()[0]) : new Prices.Cost(null, k, e.getValue()[0]));
+					}
+					out.add(label("To " + tiers.size() + " stars: ").append(Component.literal(costs(all)).withStyle(ChatFormatting.DARK_PURPLE)));
+				}
+			}
+		}
+		List<Prices.Cost> sv = Prices.salvage(id);
+		if (sv != null && !sv.isEmpty()) out.add(label("Salvage: ").append(Component.literal(costs(sv)).withStyle(ChatFormatting.AQUA)));
+	}
+
+	/** "300 Wither Essence + 1 First Master Star". */
+	private static String costs(List<Prices.Cost> list) {
+		StringBuilder b = new StringBuilder();
+		for (Prices.Cost c : list) {
+			if (!b.isEmpty()) b.append(" + ");
+			b.append(String.format(Locale.ROOT, "%,d ", c.amount()));
+			if (c.essence() != null) b.append(title(c.essence())).append(" Essence");
+			else b.append(dev.skyglass.planner.ForgeData.name(c.item()));
+		}
+		return b.toString();
 	}
 
 	/** "Compact VII: 123,456 / 150,000 blocks" - the counter towards the next level of each stacking enchantment on the item. */
