@@ -34,8 +34,9 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The commission guide ({@code /skyglass comm}, on until switched off): picks one of your commissions and draws the path straight to what it
- * needs - the nearest exposed block of its ore, metal or gemstone (the next one as soon as you mined it), the nearest of its mobs, a
- * treasure chest, a frozen corpse, or its area while none of that is in sight.
+ * needs - the nearest exposed block of its ore, metal or gemstone, the nearest of its mobs, a treasure chest, a frozen corpse, or its
+ * area while none of that is in sight. Once there, the area is yours: no path until fewer than {@link #AREA_MIN} blocks of the material
+ * are left within {@link #AREA_R} of you - then on to a new area, not to another vein of this one (1.55.4).
  * <p>
  * Which commission: the one it already follows stays until it is done. Then the new commission in the same slot is taken (the slot gets it when
  * you claim), else the next one that can be done where you are. A commission that can only be done somewhere else is skipped - "Corpse
@@ -111,61 +112,12 @@ public final class CommissionGuide {
 		return new Task(name, Pattern.compile(name.toLowerCase(Locale.ROOT) + " gemstone"), place, s -> s.is(glass) || s.is(pane), NO_MOBS, null, pack >= 0 ? pack : color);
 	}
 
-	/** Whether the task is a gemstone one (its blocks are stained glass and panes). */
-	private static boolean gemTask(Task t) {
-		return t != null && t.blocks() != null && t.name().pattern().endsWith(" gemstone");
-	}
-
-	/** A gemstone vein of this many blocks or fewer is not worth the way: the guide leads to a bigger one. */
-	private static final int SMALL_VEIN = 10;
-	/** Vein sizes (capped at SMALL_VEIN + 1) by block, found again every two seconds (blocks are mined). */
-	private static final Map<BlockPos, Integer> VEIN_SIZE = new HashMap<>();
-	private static long veinSizeAt;
-
-	/** How big the vein of a block is (counted up to one more than {@link #SMALL_VEIN}): every block of it, inside ones too. */
-	private static int veinSize(ClientLevel level, BlockPos start) {
-		long now = System.currentTimeMillis();
-		if (now - veinSizeAt > 2000) {
-			VEIN_SIZE.clear();
-			veinSizeAt = now;
-		}
-		Integer known = VEIN_SIZE.get(start);
-		if (known != null) return known;
-		Predicate<BlockState> want = task.blocks();
-		List<BlockPos> got = new ArrayList<>();
-		Set<BlockPos> seen = new HashSet<>();
-		ArrayDeque<BlockPos> open = new ArrayDeque<>();
-		open.add(start);
-		seen.add(start);
-		while (!open.isEmpty() && got.size() <= SMALL_VEIN) {
-			BlockPos p = open.poll();
-			got.add(p);
-			for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) {
-				if (dx == 0 && dy == 0 && dz == 0) continue;
-				BlockPos n = p.offset(dx, dy, dz);
-				if (seen.add(n) && mineable(n) && want.test(level.getBlockState(n))) open.add(n);
-			}
-		}
-		int size = got.size();
-		for (BlockPos p : got) VEIN_SIZE.put(p, size); // all of them belong to a vein of this size (or a bigger one)
-		return size;
-	}
-
-	/** The nearest block of the material that belongs to a vein worth going to (for gemstones: more than ten blocks), else the nearest. */
-	private static BlockPos bestTarget(Minecraft mc) {
-		ClientLevel level = mc.level;
-		Vec3 me = mc.player.position();
-		BlockPos nearest = SCAN.nearest(me, level);
-		if (!gemTask(task) || nearest == null) return nearest;
-		if (veinSize(level, nearest) > SMALL_VEIN) return nearest;
-		int looked = 0;
-		for (BlockPos p : SCAN.closest(me, 400)) {
-			if (!task.blocks().test(level.getBlockState(p))) continue;
-			if (veinSize(level, p) > SMALL_VEIN) return p;
-			if (++looked > 160) break;
-		}
-		return nearest; // only small veins around: the nearest one is better than nothing
-	}
+	/**
+	 * The area rule (1.55.4): where the path led you, you stay - however few blocks the vein you mine has left - while at least AREA_MIN
+	 * blocks of the material (panes count, inside ones too) are within AREA_R of you. Below that the area is done and the path leads to a
+	 * new one, farther than AREA_R away - never to another vein of the same area.
+	 */
+	static final int AREA_MIN = 15, AREA_R = 48;
 
 	static boolean mithril(BlockState s) {
 		return s.is(Blocks.WOOL.gray()) || s.is(Blocks.WOOL.lightBlue()) || s.is(Blocks.DYED_TERRACOTTA.cyan()) || s.is(Blocks.PRISMARINE)
@@ -234,15 +186,27 @@ public final class CommissionGuide {
 	 * the next one" - not the nearest block somewhere else (that sent the path to a vein right beside you and back, every tick: flicker).
 	 */
 	private static BlockPos anchor;
-	/** When you arrived (ticks): a vein is only left for being small after a moment, never in the same breath. */
-	private static int arrivedTick;
+	/** The scan pass that ran when you arrived: the area is only judged by a pass that started after it. */
+	private static int arrivedPass;
+	/** On the way to a new area: a block in its middle (null: on the way to the nearest block, or there). */
+	private static BlockPos goalArea;
+	/** The scan pass of the last look for a new area: looked again only after the next pass. */
+	private static int searchedPass = -1;
 
-	/** You are at the vein of {@code b}: no path, the vein stays outlined. */
+	/** You are at the vein of {@code b}: no path, the vein stays outlined, and the area around you is yours until it is mined out. */
 	private static void arriveAt(BlockPos b) {
 		arrived = true;
 		anchor = b == null ? null : b.immutable();
-		arrivedTick = ticks;
+		arrivedPass = SCAN.started;
+		goalArea = null;
 		release();
+	}
+
+	private static void resetArea() {
+		arrived = false;
+		anchor = null;
+		goalArea = null;
+		searchedPass = -1;
 	}
 
 	/**
@@ -303,8 +267,7 @@ public final class CommissionGuide {
 
 	/** The commissions may have changed (claimed, new ones): choose again right away instead of waiting. */
 	public static void refresh() {
-		arrived = false; // opening the menu starts the path again, done or not
-		anchor = null;
+		resetArea(); // opening the menu starts the path again, done or not
 		block = null;
 		refreshUntil = System.currentTimeMillis() + 3000; // the tab list follows the menu a moment later
 		lastNote = "";
@@ -332,8 +295,7 @@ public final class CommissionGuide {
 		GlassConfig.save();
 		if (!on) {
 			release();
-			arrived = false;
-			anchor = null;
+			resetArea();
 			slot = -1;
 			name = null;
 			task = null;
@@ -457,10 +419,10 @@ public final class CommissionGuide {
 					List<BlockPos> near = new ArrayList<>();
 					Vec3 me = mc.player.position();
 					for (BlockPos q : SCAN.current()) {
-						if (Vec3.atCenterOf(q).distanceToSqr(me) <= 32 * 32) near.add(q);
+						if (Vec3.atCenterOf(q).distanceToSqr(me) <= AREA_R * AREA_R) near.add(q);
 					}
 					near.sort((a, b) -> Double.compare(a.distToCenterSqr(me), b.distToCenterSqr(me)));
-					othersCache = near.size() > 32 ? new ArrayList<>(near.subList(0, 32)) : near;
+					othersCache = near.size() > 48 ? new ArrayList<>(near.subList(0, 48)) : near; // the rest of the area, darker
 				}
 				List<BlockPos> others = new ArrayList<>();
 				for (BlockPos q : othersCache) if (!inVein.contains(q) && task.blocks().test(mc.level.getBlockState(q))) others.add(q);
@@ -541,8 +503,7 @@ public final class CommissionGuide {
 		name = n;
 		task = t;
 		if (changed) {
-			arrived = false;
-			anchor = null;
+			resetArea();
 			clearHull();
 			release();
 			if (t != null) note = "Commission guide: " + n + " -> " + t.what() + ".";
@@ -623,45 +584,46 @@ public final class CommissionGuide {
 	private static void aimBlock(Minecraft mc, String label) {
 		ClientLevel level = mc.level;
 		Vec3 me = mc.player.position();
+		BlockPos feet = mc.player.blockPosition();
 		if (arrived) {
-			// you are at a vein: no path while some of it is left. Only this vein counts - not the nearest block of some other one.
-			BlockPos at = anchorBlock(mc);
-			if (at == null) { // gone around the spot: maybe the vein goes on right next to you (blocks behind the mined ones)
-				BlockPos near = liveNearest(mc, mc.player.blockPosition(), 5);
-				if (near != null) at = anchor = near;
-			}
-			boolean small = gemTask(task) && at != null && ticks - arrivedTick > 40 && veinSize(level, at) <= SMALL_VEIN;
-			if (small) { // ten or fewer left of this vein: not worth staying - on to a bigger one, if there is one
-				BlockPos next = bestTarget(mc);
-				if (next != null && veinSize(level, next) > SMALL_VEIN) {
-					if (me.distanceTo(Vec3.atCenterOf(next)) <= 6.5) { // the bigger vein is right here: you are at it already, no path
-						arriveAt(next);
-						return;
-					}
-					arrived = false;
-					anchor = null;
-					block = next;
-					note("Commission guide: only a few " + task.what() + " left here - on to the next vein.");
-					go(label, new Vec3(block.getX() + 0.5, block.getY(), block.getZ() + 0.5), task.color(), 3.2);
-					Navigator.plain(mine);
-					return;
-				}
-				// no bigger vein in reach: stay and mine this one
-			}
-			if (at != null) {
+			// you are in the area the path led you to: no path while it has enough left - you mine it as you like, vein by vein
+			if (!SCAN.areaFresh(arrivedPass, null) || SCAN.area() >= AREA_MIN) {
 				release();
 				return;
 			}
+			// fewer than AREA_MIN within AREA_R: this area is done - on to a new one in the tunnels, not to another vein here
+			BlockPos next = searchedPass == SCAN.passes ? null : newArea(mc, feet);
+			if (next == null) {
+				if (searchedPass != SCAN.passes) note("Commission guide: " + task.what() + " is mined out here and no other area with it is loaded - walk on.");
+				searchedPass = SCAN.passes;
+				release();
+				return;
+			}
+			searchedPass = SCAN.passes;
 			arrived = false;
 			anchor = null;
-			note("Commission guide: this vein is mined out - on to the next " + task.what() + ".");
+			block = next;
+			note("Commission guide: fewer than " + AREA_MIN + " " + task.what() + " left within " + AREA_R + " blocks - on to a new area.");
 		}
-		if (block != null && !task.blocks().test(level.getBlockState(block))) block = null; // mined: the next one
-		if (block != null && gemTask(task) && veinSize(level, block) <= SMALL_VEIN) block = null; // a small vein: straight on to a bigger one
-		BlockPos best = bestTarget(mc);
-		if (block == null || (best != null && !best.equals(block) && cost(mc.player.position(), best) < cost(mc.player.position(), block) * 0.45
-				&& mc.player.position().distanceTo(Vec3.atCenterOf(block)) > 8)) {
-			block = best;
+		if (block != null && !task.blocks().test(level.getBlockState(block))) { // mined (by you or someone else)
+			block = goalArea != null ? nearestIn(mc, goalArea) : null; // on the way to a new area: another block of it
+			if (block == null) goalArea = null;
+		}
+		if (goalArea == null) {
+			// the nearest block - unless the area around you is known to be too poor: then a new area right away
+			boolean poor = SCAN.areaFresh(-1, feet) && SCAN.area() < AREA_MIN;
+			if (poor && searchedPass != SCAN.passes) {
+				searchedPass = SCAN.passes;
+				BlockPos next = newArea(mc, feet);
+				if (next != null) block = next;
+			}
+			if (goalArea == null) {
+				BlockPos best = SCAN.nearest(me, level);
+				if (block == null || (best != null && !best.equals(block) && cost(me, best) < cost(me, block) * 0.45
+						&& me.distanceTo(Vec3.atCenterOf(block)) > 8)) {
+					block = best;
+				}
+			}
 		}
 		if (block == null) {
 			release();
@@ -672,14 +634,87 @@ public final class CommissionGuide {
 			arriveAt(block);
 			return;
 		}
-		go(label, new Vec3(block.getX() + 0.5, block.getY(), block.getZ() + 0.5), task.color(), 3.2);
+		go(label, new Vec3(block.getX() + 0.5, block.getY(), block.getZ() + 0.5), task.color(), 4.5); // mining reach: a block over your head counts too
 		Navigator.plain(mine); // the vein has its own outline: no box around the block the path ends at
+	}
+
+	/**
+	 * A new area for the material (1.55.4): of the places the scan found it, the nearest one that is farther than AREA_R from {@code away}
+	 * and has at least AREA_MIN of it within AREA_R; when there is none, the richest one with at least 5. Sets {@link #goalArea}; the block
+	 * to walk to, or null.
+	 */
+	private static BlockPos newArea(Minecraft mc, BlockPos away) {
+		List<BlockPos> all = SCAN.current();
+		if (all.isEmpty()) return null;
+		ClientLevel level = mc.level;
+		Predicate<BlockState> want = task.blocks();
+		Map<Long, List<BlockPos>> cells = new HashMap<>(); // 16-block cells, so counting around a spot only looks at its neighbours
+		for (BlockPos p : all) cells.computeIfAbsent(cell(p), k -> new ArrayList<>()).add(p);
+		Vec3 me = mc.player.position();
+		long r2 = (long) AREA_R * AREA_R;
+		BlockPos best = null;
+		double bestCost = Double.MAX_VALUE;
+		int bestCount = 0;
+		boolean bestRich = false;
+		for (List<BlockPos> list : cells.values()) {
+			BlockPos at = null; // where you would come out: the block of this cell nearest to you that is still there
+			double ac = Double.MAX_VALUE;
+			for (BlockPos p : list) {
+				double c = cost(me, p);
+				if (c < ac && want.test(level.getBlockState(p))) {
+					ac = c;
+					at = p;
+				}
+			}
+			if (at == null || away != null && at.distSqr(away) <= r2) continue; // the area you are leaving
+			int count = 0;
+			int ax = at.getX() >> 4, ay = at.getY() >> 4, az = at.getZ() >> 4;
+			for (int dx = -3; dx <= 3; dx++) for (int dy = -2; dy <= 2; dy++) for (int dz = -3; dz <= 3; dz++) {
+				List<BlockPos> l = cells.get(BlockPos.asLong(ax + dx, ay + dy, az + dz));
+				if (l != null) for (BlockPos q : l) if (q.distSqr(at) <= r2) count++;
+			}
+			boolean rich = count >= AREA_MIN;
+			if (!rich && count < 5) continue;
+			boolean better = rich != bestRich ? rich : rich ? ac < bestCost : count > bestCount;
+			if (better) {
+				best = at;
+				bestCost = ac;
+				bestCount = count;
+				bestRich = rich;
+			}
+		}
+		goalArea = best;
+		return best;
+	}
+
+	private static long cell(BlockPos p) {
+		return BlockPos.asLong(p.getX() >> 4, p.getY() >> 4, p.getZ() >> 4);
+	}
+
+	/** The block of the new area nearest to you that is still there (within half an area of its middle), or null. */
+	private static BlockPos nearestIn(Minecraft mc, BlockPos mid) {
+		Vec3 me = mc.player.position();
+		int r = AREA_R / 2;
+		BlockPos best = null;
+		double bc = Double.MAX_VALUE;
+		for (BlockPos p : SCAN.current()) {
+			if (p.distSqr(mid) > r * r) continue;
+			double c = cost(me, p);
+			if (c < bc && task.blocks().test(mc.level.getBlockState(p))) {
+				bc = c;
+				best = p;
+			}
+		}
+		return best;
 	}
 
 	private static void go(String label, Vec3 pos, int color, double reach) {
 		if (mine != null && Navigator.target() == mine && mine.name().equals(label) && mine.pos().distanceTo(pos) < 0.3) return;
+		// a few blocks on (the block was mined): keep drawing the old path until the new one is there; far away: search afresh right now
+		boolean same = mine != null && Navigator.target() == mine && mine.name().equals(label) && mine.pos().distanceTo(pos) < 8;
 		mine = new Navigator.Target(label, pos, color, reach, true);
-		Navigator.go(mine);
+		if (same) Navigator.follow(mine); // the old path stays until the new one is found: nothing blinks
+		else Navigator.go(mine);
 	}
 
 	/** What the guide would say - kept for the status command, never written into the chat (asked for). */
@@ -817,6 +852,13 @@ public final class CommissionGuide {
 		private boolean scanning;
 		private int wait;
 		int passes;
+		/** Passes started so far; the one whose area count is known; where that pass was centred. */
+		int started;
+		private int areaPass = -1;
+		private int area;
+		private BlockPos areaAt;
+		/** The pass now running: its centre, its count so far and how many chunks within AREA_R are still to look at. */
+		private int cx, cy, cz, nextArea, areaChunksLeft;
 
 		void reset(Predicate<BlockState> p) {
 			if (p == want) return;
@@ -827,6 +869,18 @@ public final class CommissionGuide {
 			scanning = false;
 			passes = 0;
 			wait = 0;
+			areaPass = -1;
+			areaAt = null;
+		}
+
+		/** Every block of the material (inside ones too) within AREA_R of where the last pass started, or -1 when not known yet. */
+		int area() {
+			return areaPass < 0 ? -1 : area;
+		}
+
+		/** The area count belongs to a pass that started after pass {@code after} and around {@code near} (within 16 blocks). */
+		boolean areaFresh(int after, BlockPos near) {
+			return areaPass > after && areaAt != null && (near == null || areaAt.distSqr(near) <= 16 * 16);
 		}
 
 		void step(Minecraft mc) {
@@ -837,42 +891,64 @@ public final class CommissionGuide {
 					next.clear();
 					scanning = false;
 					passes++;
-					wait = 10; // the next pass half a second later
+					wait = 6; // the next pass a moment later
 				}
 				if (wait > 0) {
 					wait--;
 					return;
 				}
 				int pcx = mc.player.getBlockX() >> 4, pcz = mc.player.getBlockZ() >> 4;
+				cx = mc.player.getBlockX();
+				cy = mc.player.getBlockY();
+				cz = mc.player.getBlockZ();
+				nextArea = 0;
+				areaChunksLeft = 0;
+				started++;
 				int r = Math.min(6, mc.options.getEffectiveRenderDistance());
+				int ar = (AREA_R + 15) / 16; // the rings that hold everything within AREA_R
 				for (int d = 0; d <= r; d++) { // nearest chunks first
 					for (int dx = -d; dx <= d; dx++) {
 						for (int dz = -d; dz <= d; dz++) {
-							if (Math.max(Math.abs(dx), Math.abs(dz)) == d) queue.add(new int[] {pcx + dx, pcz + dz});
+							if (Math.max(Math.abs(dx), Math.abs(dz)) != d) continue;
+							queue.add(new int[] {pcx + dx, pcz + dz, d <= ar ? 1 : 0});
+							if (d <= ar) areaChunksLeft++;
 						}
 					}
 				}
 				scanning = true;
 			}
 			ClientLevel level = mc.level;
-			int py = mc.player.getBlockY();
-			for (int n = 0; n < 2 && !queue.isEmpty(); n++) { // two chunks a tick: the scan never makes a frame wait
+			for (int n = 0; n < 3 && !queue.isEmpty(); n++) { // three chunks a tick: the scan never makes a frame wait
 				int[] c = queue.poll();
 				ChunkAccess ch = level.getChunk(c[0], c[1], ChunkStatus.FULL, false);
-				if (ch == null) continue;
-				LevelChunkSection[] secs = ch.getSections();
-				for (int si = 0; si < secs.length; si++) {
-					int y0 = (level.getMinSectionY() + si) << 4;
-					if (y0 + 16 < py - 28 || y0 > py + 28) continue;
-					LevelChunkSection sec = secs[si];
-					if (sec == null || sec.hasOnlyAir() || !sec.maybeHas(want)) continue;
-					for (int y = 0; y < 16; y++) {
-						for (int z = 0; z < 16; z++) {
-							for (int x = 0; x < 16; x++) {
-								if (!want.test(sec.getBlockState(x, y, z))) continue;
-								BlockPos p = new BlockPos((c[0] << 4) + x, y0 + y, (c[1] << 4) + z);
-								if (next.size() < 6000 && mineable(p) && exposed(level, p)) next.add(p);
+				if (ch != null) scanChunk(level, ch, c[0], c[1], c[2] == 1);
+				if (c[2] == 1 && --areaChunksLeft == 0) { // everything within AREA_R seen: the count is known
+					area = nextArea;
+					areaPass = started;
+					areaAt = new BlockPos(cx, cy, cz);
+				}
+			}
+		}
+
+		private void scanChunk(ClientLevel level, ChunkAccess ch, int chx, int chz, boolean areaChunk) {
+			LevelChunkSection[] secs = ch.getSections();
+			int r2 = AREA_R * AREA_R;
+			for (int si = 0; si < secs.length; si++) {
+				int y0 = (level.getMinSectionY() + si) << 4;
+				if (y0 + 16 < cy - 28 || y0 > cy + 28) continue;
+				LevelChunkSection sec = secs[si];
+				if (sec == null || sec.hasOnlyAir() || !sec.maybeHas(want)) continue;
+				for (int y = 0; y < 16; y++) {
+					for (int z = 0; z < 16; z++) {
+						for (int x = 0; x < 16; x++) {
+							if (!want.test(sec.getBlockState(x, y, z))) continue;
+							BlockPos p = new BlockPos((chx << 4) + x, y0 + y, (chz << 4) + z);
+							if (!mineable(p)) continue;
+							if (areaChunk) { // every block counts for the area, the ones inside a vein too
+								int dx = p.getX() - cx, dy = p.getY() - cy, dz = p.getZ() - cz;
+								if (dx * dx + dy * dy + dz * dz <= r2) nextArea++;
 							}
+							if (next.size() < 6000 && exposed(level, p)) next.add(p);
 						}
 					}
 				}

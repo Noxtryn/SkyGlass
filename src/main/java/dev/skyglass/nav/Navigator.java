@@ -106,7 +106,8 @@ public final class Navigator {
 			// as much as fits into a few milliseconds of this tick: short ways are there at once
 			long t0 = System.nanoTime();
 			do search.step(Math.max(400, GlassConfig.get().navBudget / 4));
-			while (!search.done && System.nanoTime() - t0 < (path.size() < 2 && System.currentTimeMillis() - plannedAt < 400 ? 6_000_000L : 2_000_000L));
+			// no path on screen yet: a little more time per tick for two seconds (the search reads each block only once, so this goes far)
+			while (!search.done && System.nanoTime() - t0 < (path.size() < 2 && System.currentTimeMillis() - plannedAt < 2000 ? 4_000_000L : 2_000_000L));
 			if (search.done) {
 				path = Curve.spline(searchFly ? search.pullFly(search.path) : search.pull(Pathfinder.smooth(search.path)));
 				nearIdx = 0;

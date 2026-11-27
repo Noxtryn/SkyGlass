@@ -1,8 +1,8 @@
-# Übergabe: Stand des Projekts (27.11.2026, Version 1.55.3)
+# Übergabe: Stand des Projekts (27.11.2026, Version 1.55.4)
 
 ## Kurzfassung
 
-- ~42.000 Zeilen Java in `src/main/java/dev/skyglass`, 26 Mixins, Version **1.55.3**.
+- ~42.000 Zeilen Java in `src/main/java/dev/skyglass`, 26 Mixins, Version **1.55.4**.
 - **Git + GitHub** seit 27.11.2026: Repo `Noxtryn/skyglass`, **privat bis zum Launch** (26.12.), Branch `main`. GitHub Actions
   baut jeden Push; ein Tag `vX.Y.Z` legt das Release an (`docs/WORKFLOW.md`).
 - **Redesign läuft** („Außen einfach, innen viel wert“, Plan bis 2.0 in `docs/REDESIGN.md`): 1.47 Einstellungen-App, 1.48
@@ -81,6 +81,13 @@
   Tooltip-Ebene: Karten/Knöpfe neben Menüs über `gui/UnderTooltip.register(screen, …)` statt `ScreenEvents.afterExtract`
   (Fabric feuert erst nach `extractDeferredElements`, der Tooltip liegt in einer eigenen Ebene = `nextStratum`); `ScreenMixin`
   ruft `UnderTooltip.fire` direkt davor (require 0; ohne Mixin zeichnet Fabrics Event wie vorher). Neue Menü-Karten immer so.
+- 1.55.4 Commission-Guide (Wunsch des Besitzers): keine „kleine Vene → nächste Vene“-Regel mehr (`SMALL_VEIN` weg). Angekommen =
+  Bereich: kein Pfad, solange `OreScan.area()` (alle Blöcke des Materials inkl. Scheiben und innere, Umkreis `AREA_R` 48, gezählt
+  in den Chunk-Ringen ≤ 3 jedes Scan-Durchgangs) ≥ `AREA_MIN` 15; gewertet nur ein Durchgang, der nach der Ankunft begann
+  (`areaFresh`). Darunter `newArea`: 16er-Zellen der freiliegenden Funde, nächster Ort > 48 Blöcke entfernt mit ≥ 15 im Umkreis
+  (sonst der reichste mit ≥ 5), `goalArea` bis zur Ankunft fest. Pfadfinder: Block-Cache je Suche (`kinds`), `MAX_NODES` 60k,
+  `WEIGHT` 1.4, Reichweite für Blockziele 4,5; Navigator 4 ms/Tick in den ersten 2 s ohne Pfad. Scan: 3 Chunks/Tick.
+  Auf Hypixel ungeprüft: ob 15/48 sich gut anfühlt, wie schnell der Pfad jetzt kommt.
 - Alle Versionen und was sie enthalten: `README.md` (neueste oben). Feature-Abgleich mit Skyblocker/SkyHanni:
   `docs/FEATURES-MAP.md`. Grobe Roadmap: `docs/ROADMAP.md`.
 - Alles wurde nur im **Dev-Client** getestet (Testwelt + nachgebaute Hypixel-Menüs/Chatzeilen/Scoreboards), **nicht auf

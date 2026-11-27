@@ -291,6 +291,19 @@ SkyBlock calendar maths (1 SkyBlock day = 20 minutes from 2019-06-11 17:55 UTC) 
   water or lava for a few seconds - throwing a rod to click something is not fishing.
 * The three-line "You have 156 materials stashed away!" message becomes one line: "◆ Stash: 156 materials [Pick up]" (click = /pickupstash).
 
+## 1.55.4 - Commission guide: stay in the area, then a new one; much faster paths
+
+- **Areas instead of veins:** where the path led you, the guide now lets you mine in peace, however few blocks the vein has left. The
+  old "fewer than 10 left - on to the next vein" is gone. Only when fewer than 15 blocks of the material (panes count, and the ones
+  inside a vein too) are left within 48 blocks of you, the path leads to a **new area** in the Glacite Tunnels. That is the nearest
+  place more than 48 blocks away with at least 15 of them around, never another vein of the same area. The rest of the area stays
+  outlined (darker, up to 48 blocks), so you see where to go on. If no other area with the material is loaded, the guide waits and
+  looks again as you walk.
+- **Faster paths:** the path finder reads each block from the world only once per search; before, it looked up the same blocks many
+  times over. A gemstone over your head now counts as reachable (mining reach, 4.5 blocks), so the search no longer runs for seconds
+  trying to stand next to it. It also looks at fewer spots (a little greedier), and while no path is shown yet it gets a bit more time
+  per tick. When the target only moves a few blocks, the old path stays until the new one is there.
+
 ## 1.55.3 - Gemstone slot costs, Kuudra prestige, copy a chat line
 
 - **Locked gemstone slots** (*Item Info & Prices*, on): from Hypixel's own item list, an item's tooltip says what each slot that is

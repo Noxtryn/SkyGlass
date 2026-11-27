@@ -1,5 +1,6 @@
 package dev.skyglass.nav;
 
+import it.unimi.dsi.fastutil.longs.Long2ByteOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2DoubleOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -23,8 +24,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * reachable spot closest to it, and is planned again as you walk.
  */
 final class Pathfinder {
-	private static final int MAX_NODES = 120_000;
-	private static final double WEIGHT = 1.25; // slightly greedy: much faster, still close to the shortest path
+	private static final int MAX_NODES = 60_000; // beyond that the goal is out of reach: the path goes as close as it gets, planned again as you walk
+	private static final double WEIGHT = 1.4; // greedy: far fewer spots looked at, still close to the shortest path (pulled tight afterwards)
 
 	private final ClientLevel level;
 	private final int gx, gy, gz;
@@ -76,34 +77,43 @@ final class Pathfinder {
 
 	private final BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
 
-	private boolean loaded(int x, int y, int z) {
-		return y > level.getMinY() && y < level.getMaxY() && level.isLoaded(m.set(x, y, z));
-	}
+	/**
+	 * What each block is for walking, read from the world once per search (1.55.4): every spot asks about its neighbours' feet, head and
+	 * ground, so the same block was looked up many times over - this made long searches slow.
+	 */
+	private final Long2ByteOpenHashMap kinds = new Long2ByteOpenHashMap();
+	private static final int SEEN = 1, PASS = 2, GROUND = 4, WATER = 8;
 
-	private boolean lava(BlockState s) {
-		FluidState f = s.getFluidState();
-		return !f.isEmpty() && (f.getType() == Fluids.LAVA || f.getType() == Fluids.FLOWING_LAVA);
+	private int kind(int x, int y, int z) {
+		long k = BlockPos.asLong(x, y, z);
+		byte b = kinds.get(k);
+		if (b != 0) return b;
+		int v = SEEN;
+		if (y > level.getMinY() && y < level.getMaxY() && level.isLoaded(m.set(x, y, z))) { // unloaded: neither free nor ground
+			BlockState s = level.getBlockState(m);
+			FluidState f = s.getFluidState();
+			boolean lava = !f.isEmpty() && (f.getType() == Fluids.LAVA || f.getType() == Fluids.FLOWING_LAVA);
+			if (!f.isEmpty() && (f.getType() == Fluids.WATER || f.getType() == Fluids.FLOWING_WATER)) v |= WATER;
+			if (!lava) { // lava is never stepped into nor on
+				VoxelShape sh = s.getCollisionShape(level, m);
+				v |= sh.isEmpty() ? PASS : GROUND;
+			}
+		}
+		kinds.put(k, (byte) v);
+		return v;
 	}
 
 	private boolean water(int x, int y, int z) {
-		FluidState f = level.getBlockState(m.set(x, y, z)).getFluidState();
-		return !f.isEmpty() && (f.getType() == Fluids.WATER || f.getType() == Fluids.FLOWING_WATER);
+		return (kind(x, y, z) & WATER) != 0;
 	}
 
 	/** Nothing to bump into (and no lava). */
 	boolean passable(int x, int y, int z) {
-		if (!loaded(x, y, z)) return false;
-		BlockState s = level.getBlockState(m.set(x, y, z));
-		if (lava(s)) return false;
-		return s.getCollisionShape(level, m).isEmpty();
+		return (kind(x, y, z) & PASS) != 0;
 	}
 
 	private boolean ground(int x, int y, int z) {
-		if (!loaded(x, y, z)) return false;
-		BlockState s = level.getBlockState(m.set(x, y, z));
-		if (lava(s)) return false;
-		VoxelShape sh = s.getCollisionShape(level, m);
-		return !sh.isEmpty();
+		return (kind(x, y, z) & GROUND) != 0;
 	}
 
 	boolean standable(int x, int y, int z) {
