@@ -39,7 +39,7 @@ public final class MenuSearch {
 	public static void init() {
 		ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
 			if (!(screen instanceof AbstractContainerScreen<?>)) return;
-			ScreenEvents.afterExtract(screen).register((s, g, mx, my, pt) -> {
+			dev.skyglass.gui.UnderTooltip.register(screen, (s, g, mx, my, pt) -> {
 				if (s == owner) draw(g, s, mx, my);
 			});
 			ScreenKeyboardEvents.allowKeyPress(screen).register((s, e) -> !key(s, e.key(), e.hasControlDown()));

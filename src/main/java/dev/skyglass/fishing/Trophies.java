@@ -59,7 +59,7 @@ public final class Trophies {
 		}
 		ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
 			if (!(screen instanceof AbstractContainerScreen<?> cs) || !screen.getTitle().getString().contains("Trophy F")) return;
-			ScreenEvents.afterExtract(screen).register((s, g, mx, my, pt) -> {
+			dev.skyglass.gui.UnderTooltip.register(screen, (s, g, mx, my, pt) -> {
 				if (mc.player == null || mc.player.tickCount % 20 != 0) return;
 				boolean changed = false;
 				for (Slot slot : cs.getMenu().slots) {

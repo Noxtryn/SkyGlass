@@ -70,6 +70,28 @@ public final class Prices {
 		return id == null ? null : salvages.get(id);
 	}
 
+	/** A gemstone slot of an item (1.55.3): its kind ("AMBER", "COMBAT") and what unlocking it costs (nothing: open from the start). */
+	public record GemSlot(String type, long coins, List<Cost> costs) {
+		public boolean free() {
+			return coins <= 0 && costs.isEmpty();
+		}
+	}
+
+	/** Kuudra armor (1.55.3): the piece the next prestige turns it into and what that costs. */
+	public record Prestige(String next, List<Cost> costs) {
+	}
+
+	private static volatile Map<String, List<GemSlot>> gemSlots = Map.of();
+	private static volatile Map<String, Prestige> prestiges = Map.of();
+
+	public static List<GemSlot> gemSlots(String id) {
+		return id == null ? null : gemSlots.get(id);
+	}
+
+	public static Prestige prestige(String id) {
+		return id == null ? null : prestiges.get(id);
+	}
+
 	private static void cost(JsonElement ce, List<Cost> out) {
 		if (ce == null || !ce.isJsonObject()) return;
 		JsonObject c = ce.getAsJsonObject();
@@ -236,6 +258,8 @@ public final class Prices {
 		Map<String, String> acc = new HashMap<>();
 		Map<String, List<List<Cost>>> st = new HashMap<>();
 		Map<String, List<Cost>> sv = new HashMap<>();
+		Map<String, List<GemSlot>> gs = new HashMap<>();
+		Map<String, Prestige> pr = new HashMap<>();
 		for (JsonElement el : json.getAsJsonObject().getAsJsonArray("items")) {
 			JsonObject o = el.getAsJsonObject();
 			if (!o.has("id")) continue;
@@ -255,6 +279,30 @@ public final class Prices {
 				List<Cost> cs = new java.util.ArrayList<>();
 				for (JsonElement ce : o.getAsJsonArray("salvages")) cost(ce, cs);
 				if (!cs.isEmpty()) sv.put(id, List.copyOf(cs));
+			}
+			// gemstone slots and what unlocking them costs (coins and gemstones), Kuudra armor's next prestige
+			if (o.has("gemstone_slots") && o.get("gemstone_slots").isJsonArray()) {
+				List<GemSlot> slots = new java.util.ArrayList<>();
+				for (JsonElement se : o.getAsJsonArray("gemstone_slots")) {
+					if (!se.isJsonObject() || !se.getAsJsonObject().has("slot_type")) continue;
+					JsonObject so = se.getAsJsonObject();
+					long coins = 0;
+					List<Cost> cs = new java.util.ArrayList<>();
+					if (so.has("costs") && so.get("costs").isJsonArray()) {
+						for (JsonElement ce : so.getAsJsonArray("costs")) {
+							if (ce.isJsonObject() && ce.getAsJsonObject().has("coins")) coins += ce.getAsJsonObject().get("coins").getAsLong();
+							else cost(ce, cs);
+						}
+					}
+					slots.add(new GemSlot(so.get("slot_type").getAsString(), coins, List.copyOf(cs)));
+				}
+				if (!slots.isEmpty()) gs.put(id, List.copyOf(slots));
+			}
+			if (o.has("prestige") && o.get("prestige").isJsonObject() && o.getAsJsonObject("prestige").has("item_id")) {
+				JsonObject po = o.getAsJsonObject("prestige");
+				List<Cost> cs = new java.util.ArrayList<>();
+				if (po.has("costs") && po.get("costs").isJsonArray()) for (JsonElement ce : po.getAsJsonArray("costs")) cost(ce, cs);
+				pr.put(id, new Prestige(po.get("item_id").getAsString(), List.copyOf(cs)));
 			}
 			if (o.has("npc_sell_price")) np.put(id, o.get("npc_sell_price").getAsDouble());
 			// accessories and their rarity: new ones join the accessory helper's table
@@ -289,6 +337,8 @@ public final class Prices {
 		if (!nm.isEmpty()) names = nm;
 		if (!st.isEmpty()) stars = st;
 		if (!sv.isEmpty()) salvages = sv;
+		if (!gs.isEmpty()) gemSlots = gs;
+		if (!pr.isEmpty()) prestiges = pr;
 		dev.skyglass.inventory.Accessories.learn(acc);
 	}
 

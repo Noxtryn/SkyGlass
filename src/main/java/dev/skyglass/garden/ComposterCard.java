@@ -51,7 +51,7 @@ public final class ComposterCard {
 			if (!(screen instanceof ContainerScreen cs) || !screen.getTitle().getString().strip().equals("Composter")) return;
 			Widget[] card = {null};
 			long[] at = {0};
-			ScreenEvents.afterExtract(screen).register((s, g, mx, my, pt) -> {
+			dev.skyglass.gui.UnderTooltip.register(screen, (s, g, mx, my, pt) -> {
 				if (!GlassConfig.get().composterCard || mc.player == null) return;
 				long now = System.currentTimeMillis();
 				if (card[0] == null || now - at[0] > 2000) { // prices and sacks change slowly: twice a minute would do, every 2 s is plenty

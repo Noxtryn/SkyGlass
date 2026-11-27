@@ -18,6 +18,14 @@ public abstract class ScreenMixin {
 		if (mc.level != null && dev.skyglass.config.GlassConfig.get().noMenuBlurInGame) ci.cancel();
 	}
 
+	/** The quick buttons and the cards beside a menu: drawn before the tooltip's own layer, so the tooltip covers them (1.55.3). */
+	@org.spongepowered.asm.mixin.injection.Inject(method = "extractRenderStateWithTooltipAndSubtitles", require = 0,
+			at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;extractDeferredElements(IIF)V"))
+	private void skyglass$underTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick,
+			org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+		dev.skyglass.gui.UnderTooltip.fire((Screen) (Object) this, graphics, mouseX, mouseY, partialTick);
+	}
+
 	@WrapOperation(method = "extractRenderStateWithTooltipAndSubtitles",
 			at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;extractBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V"))
 	private void skyglass$background(Screen self, GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, Operation<Void> original) {

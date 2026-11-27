@@ -291,6 +291,18 @@ SkyBlock calendar maths (1 SkyBlock day = 20 minutes from 2019-06-11 17:55 UTC) 
   water or lava for a few seconds - throwing a rod to click something is not fishing.
 * The three-line "You have 156 materials stashed away!" message becomes one line: "◆ Stash: 156 materials [Pick up]" (click = /pickupstash).
 
+## 1.55.3 - Gemstone slot costs, Kuudra prestige, copy a chat line
+
+- **Locked gemstone slots** (*Item Info & Prices*, on): from Hypixel's own item list, an item's tooltip says what each slot that is
+  still locked costs to unlock ("Unlock Amber slot: 50k coins + 1 Flawless Amber Gemstone (have 3)"). The item's own data tells
+  which slots are open already, and "have" counts what SkyGlass saw in your sacks, storage and inventory (Ironman-friendly).
+- **Kuudra prestige:** a Kuudra armor piece's tooltip says what its next prestige costs ("Prestige to Hot Crimson Chestplate: …").
+- **Copy a chat line** (*Chat*, on with the glass chat): Ctrl+click a line of the open chat and its whole message goes to the
+  clipboard, without colours. A small "Copied" confirms it.
+- **Fix - tooltips on top:** the quick buttons above the inventory and the cards beside menus (shop value, accessories, recipe
+  panel, sacks, composter …) were drawn over an item's tooltip. They now sit under it: Minecraft draws the tooltip in a layer of
+  its own, and SkyGlass now draws right before that layer instead of after it.
+
 ## 1.55.2 - Protected trees, Hideonleaf route, every honeyhive, composter, exact Fame Ranks
 
 The places come from the SkyHanni-REPO's island maps (MIT, `foraging_spots.json`, `fame_ranks.json`, `composter.json`; the licence

@@ -88,7 +88,7 @@ public final class ShopValue {
 			int[] state = {Integer.MIN_VALUE};
 			long[] at = {0};
 			Widget[] card = {null};
-			ScreenEvents.afterExtract(screen).register((s, g, mx, my, pt) -> {
+			dev.skyglass.gui.UnderTooltip.register(screen, (s, g, mx, my, pt) -> {
 				if (!GlassConfig.get().shopValue || mc.player == null) return;
 				long now = System.currentTimeMillis();
 				int st = cs.getMenu().getStateId();

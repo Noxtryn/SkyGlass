@@ -45,7 +45,7 @@ public final class RewardChest {
 			if (!(screen instanceof AbstractContainerScreen<?> cs)) return;
 			long[] opened = {System.currentTimeMillis()};
 			Fx.Smooth shown = new Fx.Smooth();
-			ScreenEvents.afterExtract(screen).register((s, g, mx, my, pt) -> {
+			dev.skyglass.gui.UnderTooltip.register(screen, (s, g, mx, my, pt) -> {
 				if (!GlassConfig.get().rewardChestProfit || mc.player == null) return;
 				Slot button = null;
 				for (Slot sl : cs.getMenu().slots) {

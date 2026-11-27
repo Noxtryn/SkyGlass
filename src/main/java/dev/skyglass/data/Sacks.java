@@ -61,7 +61,7 @@ public final class Sacks {
 			boolean one = title.endsWith("Sack"), list = title.endsWith("Sacks");
 			if (!one && !list) return;
 			SackPanel panel = new SackPanel(one); // the tall panel left of the menu: search, scroll, this sack or all
-			ScreenEvents.afterExtract(screen).register((s, g, mx, my, pt) -> {
+			dev.skyglass.gui.UnderTooltip.register(screen, (s, g, mx, my, pt) -> {
 				if (mc.player == null) return;
 				long now = System.currentTimeMillis();
 				if (one && now - readAt > 400) {

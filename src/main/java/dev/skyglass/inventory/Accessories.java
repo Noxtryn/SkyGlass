@@ -81,7 +81,7 @@ public final class Accessories {
 			AccessoryPanel panel = new AccessoryPanel();
 			int[] state = {Integer.MIN_VALUE};
 			long[] readAt = {0};
-			ScreenEvents.afterExtract(screen).register((s, g, mx, my, pt) -> {
+			dev.skyglass.gui.UnderTooltip.register(screen, (s, g, mx, my, pt) -> {
 				if (!GlassConfig.get().accessoryHelper || mc.player == null) return;
 				long now = System.currentTimeMillis();
 				int st = cs.getMenu().getStateId();

@@ -1,8 +1,8 @@
-# Übergabe: Stand des Projekts (27.11.2026, Version 1.55.2)
+# Übergabe: Stand des Projekts (27.11.2026, Version 1.55.3)
 
 ## Kurzfassung
 
-- ~42.000 Zeilen Java in `src/main/java/dev/skyglass`, 26 Mixins, Version **1.55.2**.
+- ~42.000 Zeilen Java in `src/main/java/dev/skyglass`, 26 Mixins, Version **1.55.3**.
 - **Git + GitHub** seit 27.11.2026: Repo `Noxtryn/skyglass`, **privat bis zum Launch** (26.12.), Branch `main`. GitHub Actions
   baut jeden Push; ein Tag `vX.Y.Z` legt das Release an (`docs/WORKFLOW.md`).
 - **Redesign läuft** („Außen einfach, innen viel wert“, Plan bis 2.0 in `docs/REDESIGN.md`): 1.47 Einstellungen-App, 1.48
@@ -73,6 +73,14 @@
   `garden/ComposterCard` (Menü „Composter“, rechts daneben; Matter der verzauberten Formen über Ein-Zutat-Rezepte aus
   `ForgeData`), `ShopValue.bitsPerCookie` liest `fame_ranks.json`. Auf Hypixel ungeprüft: wie nah die Graph-Knoten an Baum/Hive
   liegen, Menütitel „Composter“, ob der Composter alle so berechneten Formen annimmt.
+- 1.55.3: `Prices` merkt `gemstone_slots` (Kosten je Slot, Münzen getrennt) und `prestige` (nächstes Teil + Kosten) aus der
+  Itemliste → `PriceTooltip.gemSlots` (offen = `gems.unlocked_slots` im Item, „have“ aus `planner/Stock`). Chatzeile kopieren:
+  `GlassChatAccess.handleMessage` meldet die Zeile unter der Maus (Vanilla gibt „hovered“ zurück), `ChatScreenMixin` →
+  `GlassChat.copy` bei Strg+Linksklick (nur mit Glas-Chat). Auf Hypixel ungeprüft: Slot-Namen in `unlocked_slots`
+  (Annahme `AMBER_0`, `COMBAT_1`), ob Hypixel `prestige` für alle Kuudra-Teile liefert.
+  Tooltip-Ebene: Karten/Knöpfe neben Menüs über `gui/UnderTooltip.register(screen, …)` statt `ScreenEvents.afterExtract`
+  (Fabric feuert erst nach `extractDeferredElements`, der Tooltip liegt in einer eigenen Ebene = `nextStratum`); `ScreenMixin`
+  ruft `UnderTooltip.fire` direkt davor (require 0; ohne Mixin zeichnet Fabrics Event wie vorher). Neue Menü-Karten immer so.
 - Alle Versionen und was sie enthalten: `README.md` (neueste oben). Feature-Abgleich mit Skyblocker/SkyHanni:
   `docs/FEATURES-MAP.md`. Grobe Roadmap: `docs/ROADMAP.md`.
 - Alles wurde nur im **Dev-Client** getestet (Testwelt + nachgebaute Hypixel-Menüs/Chatzeilen/Scoreboards), **nicht auf

@@ -423,7 +423,9 @@ public final class Catalog {
 						sw("Overlay when closed", c -> c.chatHudOverlay, (c, v) -> c.chatHudOverlay = v).when(c -> c.chatOverlay),
 						sw("Message animations", c -> c.chatAnimations, (c, v) -> c.chatAnimations = v),
 						feature("Tab suggestions (/warp, /joininstance …)", c -> c.chatSuggest, (c, v) -> c.chatSuggest = v).essential(),
-						sw("Tabs switch channel", c -> c.chatSwitchChannel, (c, v) -> c.chatSwitchChannel = v))
+						sw("Tabs switch channel", c -> c.chatSwitchChannel, (c, v) -> c.chatSwitchChannel = v),
+						feature("Ctrl+click a line: copy it", c -> c.chatCopy, (c, v) -> c.chatCopy = v).essential().when(c -> c.chatOverlay)
+								.note("The whole message, without colours").keywords("copy chat line clipboard ctrl click"))
 				.group("Compacting", "Repeated lines get a counter instead of filling the chat.",
 						feature("Repeated lines with counter", c -> c.chatCompact, (c, v) -> c.chatCompact = v).essential(),
 						sw("Reward blocks in one line", c -> c.chatCompactBlocks, (c, v) -> c.chatCompactBlocks = v),
@@ -451,6 +453,8 @@ public final class Catalog {
 						feature("Estimated value (upgrades)", c -> c.itemEstValue, (c, v) -> c.itemEstValue = v),
 						feature("Stars: next one and all, salvage", c -> c.itemStars, (c, v) -> c.itemStars = v).essential()
 								.note("From Hypixel's item list").keywords("star essence upgrade salvage dungeon"),
+						feature("Locked gemstone slots and Kuudra prestige: the cost", c -> c.itemGemSlots, (c, v) -> c.itemGemSlots = v).essential()
+								.note("From Hypixel's item list, with what you hold").keywords("gemstone slot unlock cost kuudra prestige crimson essence"),
 						feature("Chest value", c -> c.chestValue, (c, v) -> c.chestValue = v))
 				.group("Details", "",
 						sw("Museum category", c -> c.itemMuseum, (c, v) -> c.itemMuseum = v),

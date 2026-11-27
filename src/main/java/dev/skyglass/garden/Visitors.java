@@ -48,7 +48,7 @@ public final class Visitors {
 		});
 		ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
 			if (!(screen instanceof AbstractContainerScreen<?> cs)) return;
-			ScreenEvents.afterExtract(screen).register((s, g, mx, my, pt) -> {
+			dev.skyglass.gui.UnderTooltip.register(screen, (s, g, mx, my, pt) -> {
 				if (!GlassConfig.get().visitorHelper || mc.player == null) return;
 				ItemStack offer = null;
 				for (Slot slot : cs.getMenu().slots) {

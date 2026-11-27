@@ -112,6 +112,7 @@ public final class PriceTooltip {
 		}
 		if (cfg.itemStacking && data != null) stacking(data, out);
 		if (cfg.itemStars) stars(key.id(), data, out);
+		if (cfg.itemGemSlots) gemSlots(key.id(), data, out);
 		PetXp.lines(stack, out);
 		if (cfg.prices && cfg.itemEstValue) {
 			ItemValue.Result r = ItemValue.of(stack);
@@ -155,6 +156,48 @@ public final class PriceTooltip {
 		}
 		List<Prices.Cost> sv = Prices.salvage(id);
 		if (sv != null && !sv.isEmpty()) out.add(label("Salvage: ").append(Component.literal(costs(sv)).withStyle(ChatFormatting.AQUA)));
+	}
+
+	/**
+	 * From Hypixel's item list (1.55.3): what each gemstone slot still locked on this item costs to unlock ("Unlock Amber slot: 50,000
+	 * coins + 1 Flawless Amber Gemstone (have 3)" - the item's own data says which are open), and what a Kuudra armor piece's next
+	 * prestige costs.
+	 */
+	static void gemSlots(String id, CompoundTag data, List<Component> out) {
+		List<Prices.GemSlot> slots = Prices.gemSlots(id);
+		if (slots != null && !slots.isEmpty()) {
+			java.util.Set<String> open = new java.util.HashSet<>();
+			if (data != null) {
+				net.minecraft.nbt.ListTag ul = data.getCompoundOrEmpty("gems").getListOrEmpty("unlocked_slots");
+				for (int i = 0; i < ul.size(); i++) open.add(ul.getStringOr(i, ""));
+			}
+			java.util.Map<String, Integer> index = new java.util.HashMap<>();
+			int locked = 0;
+			for (Prices.GemSlot s : slots) {
+				int n = index.merge(s.type(), 1, Integer::sum) - 1; // AMBER_0, AMBER_1 …: the n-th slot of its kind
+				if (s.free() || open.contains(s.type() + "_" + n)) continue;
+				if (++locked > 3) continue;
+				MutableComponent l = label("Unlock " + title(s.type()) + " slot: ");
+				boolean first = true;
+				if (s.coins() > 0) {
+					l.append(Component.literal(Prices.fmt(s.coins()) + " coins").withStyle(ChatFormatting.GOLD));
+					first = false;
+				}
+				for (Prices.Cost c : s.costs()) {
+					if (!first) l.append(dim(" + "));
+					first = false;
+					String what = c.essence() != null ? title(c.essence()) + " Essence" : dev.skyglass.planner.ForgeData.name(c.item());
+					l.append(Component.literal(String.format(Locale.ROOT, "%,d ", c.amount()) + what).withStyle(ChatFormatting.LIGHT_PURPLE));
+					long have = c.item() != null ? dev.skyglass.planner.Stock.seen(c.item()) : 0;
+					if (have > 0) l.append(dim(" (have " + Prices.fmt(have) + ")"));
+				}
+				out.add(l);
+			}
+			if (locked > 3) out.add(dim("  + " + (locked - 3) + " more locked slots"));
+		}
+		Prices.Prestige p = Prices.prestige(id);
+		if (p != null && !p.costs().isEmpty())
+			out.add(label("Prestige to " + dev.skyglass.planner.ForgeData.name(p.next()) + ": ").append(Component.literal(costs(p.costs())).withStyle(ChatFormatting.LIGHT_PURPLE)));
 	}
 
 	/** "300 Wither Essence + 1 First Master Star". */

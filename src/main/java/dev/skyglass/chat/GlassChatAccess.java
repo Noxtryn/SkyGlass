@@ -161,6 +161,7 @@ final class GlassChatAccess implements ChatComponent.ChatGraphicsAccess {
 		if (moved) out.updatePose(m -> m.translate(ox, oy));
 		boolean hovered = out.handleMessage(y, alpha * am[i], text);
 		if (moved) out.updatePose(m -> m.translate(-ox, -oy));
+		if (hovered && mode.foreground) GlassChat.hovered(trimmed.get(scroll + i)); // for Ctrl+click: copy
 		return hovered;
 	}
 

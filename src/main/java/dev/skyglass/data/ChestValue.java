@@ -26,7 +26,7 @@ public final class ChestValue {
 			boolean wanted = false;
 			for (String t : TITLES) wanted |= title.contains(t);
 			if (!wanted) return;
-			ScreenEvents.afterExtract(screen).register((s, g, mx, my, pt) -> {
+			dev.skyglass.gui.UnderTooltip.register(screen, (s, g, mx, my, pt) -> {
 				if (!GlassConfig.get().chestValue || mc.player == null) return;
 				// a dungeon / Kuudra reward chest has its own card (value, cost, profit)
 				if (GlassConfig.get().rewardChestProfit) {

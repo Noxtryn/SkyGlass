@@ -152,6 +152,26 @@ public final class GlassChat {
 		mc.player.connection.sendCommand(ch.command);
 	}
 
+	/** The chat line under the mouse in the last frame of the open chat, or null (Ctrl+click copies its message). */
+	private static GuiMessage.Line hoveredLine;
+	private static long hoveredAt;
+
+	static void hovered(GuiMessage.Line l) {
+		hoveredLine = l;
+		hoveredAt = System.currentTimeMillis();
+	}
+
+	/** Ctrl+click on a chat line (1.55.3): the whole message goes to the clipboard, without colours; true when it did. */
+	public static boolean copy(int button, boolean ctrl) {
+		GuiMessage.Line l = hoveredLine;
+		if (!GlassConfig.get().chatCopy || button != 0 || !ctrl || l == null || System.currentTimeMillis() - hoveredAt > 500) return false;
+		String text = l.parent().content().getString().strip();
+		if (text.isEmpty()) return false;
+		Minecraft.getInstance().keyboardHandler.setClipboard(text);
+		dev.skyglass.gui.LuckShow.pop("Copied", 0x8FE3D6, null);
+		return true;
+	}
+
 	/** A click on the chat screen; true when it hit a tab and must not reach the vanilla screen. */
 	public static boolean click(double x, double y, int button) {
 		if (!enabled() || !tabsValid || !(Minecraft.getInstance().gui.screen() instanceof ChatScreen)) return false;

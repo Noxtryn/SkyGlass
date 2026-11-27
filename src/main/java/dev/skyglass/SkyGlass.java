@@ -13,6 +13,7 @@ public class SkyGlass implements ClientModInitializer {
 	public void onInitializeClient() {
 		GlassConfig.essentials = dev.skyglass.settings.Catalog::applyEssentials; // fresh settings and the 1.48 step: only what players need
 		GlassConfig.load();
+		dev.skyglass.gui.UnderTooltip.init(); // menu cards and buttons under the tooltip
 		dev.skyglass.overlay.OverlayManager.init();
 		SkyGlassCommands.init();
 		dev.skyglass.board.BoardHooks.init();

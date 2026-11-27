@@ -57,7 +57,7 @@ public final class QuickNav {
 	public static void init() {
 		ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
 			if (!(screen instanceof InventoryScreen) && !(screen instanceof ContainerScreen)) return;
-			ScreenEvents.afterExtract(screen).register((s, g, mx, my, pt) -> {
+			dev.skyglass.gui.UnderTooltip.register(screen, (s, g, mx, my, pt) -> {
 				if (shown(s)) draw(g, mc.font, s, mx, my);
 			});
 			ScreenMouseEvents.allowMouseClick(screen).register((s, e) -> !shown(s) || !click(s, e.x(), e.y()));

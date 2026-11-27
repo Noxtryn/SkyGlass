@@ -33,7 +33,7 @@ public final class MinionCard {
 			int tier = tier(m.group(2));
 			Widget[] card = {null};
 			long[] at = {0};
-			ScreenEvents.afterExtract(screen).register((s, g, mx, my, pt) -> {
+			dev.skyglass.gui.UnderTooltip.register(screen, (s, g, mx, my, pt) -> {
 				if (!GlassConfig.get().minionCard) return;
 				long now = System.currentTimeMillis();
 				if (card[0] == null || now - at[0] > 2000) { // the stock changes slowly

@@ -41,7 +41,7 @@ public final class HuntingBox {
 			if (!(screen instanceof ContainerScreen cs) || !TITLE.matcher(screen.getTitle().getString().replaceAll("§.", "").strip()).matches()) return;
 			int[] state = {Integer.MIN_VALUE};
 			Widget[] card = {null};
-			ScreenEvents.afterExtract(screen).register((s, g, mx, my, pt) -> {
+			dev.skyglass.gui.UnderTooltip.register(screen, (s, g, mx, my, pt) -> {
 				if (!GlassConfig.get().huntingBox || mc.player == null) return;
 				int st = cs.getMenu().getStateId();
 				if (st != state[0]) {

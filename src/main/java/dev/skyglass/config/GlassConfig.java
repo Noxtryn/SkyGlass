@@ -372,6 +372,10 @@ public final class GlassConfig {
 	public boolean protectedTrees = true;
 	/** 1.55.2: beside the Composter, the organic matter and fuel that give the most (per coin, or from your sacks on Ironman). */
 	public boolean composterCard = true;
+	/** 1.55.3: Ctrl+click a line of the open (glass) chat - the whole message goes to the clipboard, without colours. */
+	public boolean chatCopy = true;
+	/** 1.55.3: in tooltips, what a locked gemstone slot costs to unlock and what a Kuudra armor piece's next prestige costs. */
+	public boolean itemGemSlots = true;
 	public java.util.List<String> mobEsp = new java.util.ArrayList<>(java.util.List.of("Ghoul|FFFFFF|1", "Littlefoot|000000|1"));
 	public boolean foragingTitles = true;
 	public boolean foragingHideSweepChat = true;

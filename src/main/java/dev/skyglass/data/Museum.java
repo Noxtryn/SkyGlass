@@ -60,7 +60,7 @@ public final class Museum {
 		});
 		ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
 			if (!(screen instanceof AbstractContainerScreen<?> s) || !isMuseum(s)) return;
-			ScreenEvents.afterExtract(screen).register((sc, g, mx, my, pt) -> render(sc, g, mx, my));
+			dev.skyglass.gui.UnderTooltip.register(screen, (sc, g, mx, my, pt) -> render(sc, g, mx, my));
 			ScreenMouseEvents.allowMouseClick(screen).register((sc, e) -> !click(sc, e.x(), e.y()));
 		});
 	}

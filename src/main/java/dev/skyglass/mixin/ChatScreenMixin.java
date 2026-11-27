@@ -33,7 +33,7 @@ public abstract class ChatScreenMixin {
 
 	@Inject(method = "mouseClicked(Lnet/minecraft/client/input/MouseButtonEvent;Z)Z", at = @At("HEAD"), cancellable = true)
 	private void skyglass$tabs(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
-		if (GlassChat.click(event.x(), event.y(), event.button())) cir.setReturnValue(true);
+		if (GlassChat.copy(event.button(), event.hasControlDownWithQuirk()) || GlassChat.click(event.x(), event.y(), event.button())) cir.setReturnValue(true);
 	}
 
 	@WrapOperation(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V",
