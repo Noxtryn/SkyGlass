@@ -32,7 +32,7 @@ public final class IslandGraph {
 	private IslandGraph() {
 	}
 
-	/** Nodes {x, y, z}, each node's neighbours, and the named nodes {index, name, tag}. */
+	/** Nodes {x, y, z}, each node's neighbours, and the named nodes {index, name, tag, name in lower case}. */
 	record Graph(int[][] nodes, int[][] edges, List<Object[]> named) {
 	}
 
@@ -66,7 +66,7 @@ public final class IslandGraph {
 				List<Object[]> named = new ArrayList<>();
 				for (JsonElement n : g.getAsJsonArray("named")) {
 					JsonArray a = n.getAsJsonArray();
-					named.add(new Object[] {a.get(0).getAsInt(), a.get(1).getAsString(), a.get(2).getAsString()});
+					named.add(new Object[] {a.get(0).getAsInt(), a.get(1).getAsString(), a.get(2).getAsString(), a.get(1).getAsString().toLowerCase(Locale.ROOT)});
 				}
 				graphs.put(e.getKey(), new Graph(nodes, edges, named));
 			}
@@ -84,7 +84,7 @@ public final class IslandGraph {
 		String low = name.toLowerCase(Locale.ROOT).strip();
 		int best = -1, rank = 9;
 		for (Object[] n : g.named()) {
-			String s = ((String) n[1]).toLowerCase(Locale.ROOT);
+			String s = (String) n[3]; // the name in lower case (made once when the graph was read)
 			int r = s.equals(low) ? 0 : s.startsWith(low) ? 1 : s.contains(low) ? 2 : 9;
 			if (r < rank) {
 				rank = r;

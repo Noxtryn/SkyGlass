@@ -47,10 +47,16 @@ public final class SlotMarks {
 
 	/** In the Commissions menu (1.56.0): a finished commission gets a green frame - claim it. Worked out once per item. */
 	private static final Map<ItemStack, Boolean> DONE_CACHE = new WeakHashMap<>();
+	private static Screen commScreen;
+	private static boolean commMenu;
 
 	private static void commissionDone(GuiGraphicsExtractor g, Screen s, Slot slot) {
 		if (!GlassConfig.get().commMenuDone || slot.container instanceof net.minecraft.world.entity.player.Inventory) return;
-		if (!s.getTitle().getString().toLowerCase(java.util.Locale.ROOT).contains("commissions")) return;
+		if (s != commScreen) { // asked once per screen (this runs for every slot in every frame)
+			commScreen = s;
+			commMenu = s.getTitle().getString().toLowerCase(java.util.Locale.ROOT).contains("commissions");
+		}
+		if (!commMenu) return;
 		ItemStack st = slot.getItem();
 		Boolean done = DONE_CACHE.get(st);
 		if (done == null) {

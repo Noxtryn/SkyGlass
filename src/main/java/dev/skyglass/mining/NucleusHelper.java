@@ -44,6 +44,10 @@ public final class NucleusHelper {
 
 	enum State { MISSING, FOUND, PLACED }
 
+	/** Where each crystal is placed in the Nucleus (from the island graph; Vec3.ZERO: not known) and its label. */
+	private static final Vec3[] PLACES = new Vec3[5];
+	private static final String[] PLACE_TEXT = new String[5];
+
 	private static final State[] STATE = {State.MISSING, State.MISSING, State.MISSING, State.MISSING, State.MISSING};
 	private static boolean known;
 	private static int runs;
@@ -106,9 +110,14 @@ public final class NucleusHelper {
 		if (!GlassConfig.get().nucleusHelper || !known) return;
 		for (int i = 0; i < CRYSTALS.length; i++) {
 			if (STATE[i] != State.FOUND) continue;
-			Vec3 at = dev.skyglass.nav.IslandGraph.find(Island.HOLLOWS, CRYSTALS[i].name() + " Crystal");
-			if (at == null || at.distanceToSqr(me) > 160 * 160) continue;
-			net.minecraft.gizmos.Gizmos.billboardText("Place the " + CRYSTALS[i].name() + " Crystal here", at.add(0, 2.2, 0),
+			if (PLACES[i] == null) { // looked up once: the label's spot and its text
+				Vec3 found = dev.skyglass.nav.IslandGraph.find(Island.HOLLOWS, CRYSTALS[i].name() + " Crystal");
+				PLACES[i] = found == null ? Vec3.ZERO : found.add(0, 2.2, 0);
+				PLACE_TEXT[i] = "Place the " + CRYSTALS[i].name() + " Crystal here";
+			}
+			Vec3 at = PLACES[i];
+			if (at == Vec3.ZERO || at.distanceToSqr(me) > 160 * 160) continue;
+			net.minecraft.gizmos.Gizmos.billboardText(PLACE_TEXT[i], at,
 					net.minecraft.gizmos.TextGizmo.Style.forColorAndCentered(0xFF000000 | CRYSTALS[i].color()).withScale(0.55f)).setAlwaysOnTop();
 		}
 	}
@@ -129,7 +138,7 @@ public final class NucleusHelper {
 
 	public static void render(GuiGraphicsExtractor g) {
 		Minecraft mc = Minecraft.getInstance();
-		if (!GlassConfig.get().nucleusHelper || !known || mc.player == null || mc.gui.screen() != null || BoardReader.island() != Island.HOLLOWS) return;
+		if (!GlassConfig.get().nucleusHelper || !GlassConfig.get().nucleusCard || !known || mc.player == null || mc.gui.screen() != null || BoardReader.island() != Island.HOLLOWS) return;
 		long now = System.currentTimeMillis();
 		if (card == null || now - cardAt > 500) {
 			card = build(mc);

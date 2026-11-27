@@ -166,7 +166,7 @@ public final class Catalog {
 	}
 
 	/** The hunting ESP's mobs (1.56.7): what a newly met mob does, all on / all off, and one switch per mob met so far. */
-	private static Opt[] huntMobs() {
+	private static Opt[] huntMobControls() {
 		List<Opt> out = new ArrayList<>();
 		out.add(sw("A mob met for the first time glows", c -> c.huntMobsNew, (c, v) -> c.huntMobsNew = v).when(c -> c.huntingEsp)
 				.note("Off: only the mobs you switch on below").keywords("esp new mobs default"));
@@ -178,6 +178,11 @@ public final class Catalog {
 			GlassConfig.get().huntMobs.replaceAll((k, v) -> false);
 			Opt.dirty = true;
 		}).when(c -> c.huntingEsp && !c.huntMobs.isEmpty()));
+		return out.toArray(new Opt[0]);
+	}
+
+	private static Opt[] huntMobList() {
+		List<Opt> out = new ArrayList<>();
 		List<String> names = new ArrayList<>(GlassConfig.get().huntMobs.keySet());
 		names.sort(String.CASE_INSENSITIVE_ORDER);
 		for (String n : names) {
@@ -570,18 +575,21 @@ public final class Catalog {
 						feature("Anvil: books that combine get a frame", c -> c.anvilHelper, (c, v) -> c.anvilHelper = v).essential(),
 						feature("Minion: next tier and what you have", c -> c.minionCard, (c, v) -> c.minionCard = v).essential(),
 						feature("Shops: coins per Bit, Copper, Mote …", c -> c.shopValue, (c, v) -> c.shopValue = v).essential()
-								.note("The best value beside the shop; NPC prices on Ironman").keywords("bits shop calculator copper motes north stars pelts essence coins per"))
+								.note("In the item's tooltip; NPC prices on Ironman").keywords("bits shop calculator copper motes north stars pelts essence coins per"),
+						sw("Shops: card with the best offers", c -> c.shopValueCard, (c, v) -> c.shopValueCard = v).when(c -> c.shopValue).keywords("shop value card best"))
 				.group("Accessories and pets", "Open each page of your Accessory Bag once - SkyGlass remembers them. Accessory Power was called Magical Power.",
 						feature("Accessory Power beside the bag", c -> c.accessoryHelper, (c, v) -> c.accessoryHelper = v).essential()
 								.note("Missing, upgrades, recombobulator").keywords("magical power mp accessory bag talisman ring artifact"),
 						feature("Pet XP in tooltips", c -> c.petXpTooltip, (c, v) -> c.petXpTooltip = v).essential().note("Total XP and how far to the last level")
 								.keywords("pet xp experience level"))
-				.group("Helpers","Menu helpers only show in their menu. The wiki key is F4 unless you change it under Keys.",
+				.group("Keys in menus", "The wiki key is F4 unless you change it under Keys.",
 						feature("Shortcuts above the inventory", c -> c.quickNav, (c, v) -> c.quickNav = v).essential().note("Storage, wardrobe, pets, crafting … one click"),
+						feature("Wiki key over an item", c -> c.wikiLookup, (c, v) -> c.wikiLookup = v).essential().note("Opens the item on the community wiki").keywords("wiki f4"),
+						feature("Recipes: R over an item, U for its uses", c -> c.recipeView, (c, v) -> c.recipeView = v).essential().note("Beside the menu; click an ingredient to go on").keywords("recipe craft forge usage"))
+				.group("Abilities", "",
 						feature("Ability cooldowns on items", c -> c.abilityCooldowns, (c, v) -> c.abilityCooldowns = v).essential(),
-						feature("Ability ready: a pop when it is back", c -> c.abilityReady, (c, v) -> c.abilityReady = v).essential().note("Cooldowns of 10 seconds and more"),
-						feature("Wiki key over an item", c -> c.wikiLookup, (c, v) -> c.wikiLookup = v).essential().note("Opens the item on the official wiki").keywords("wiki f4"),
-						feature("Recipes: R over an item, U for its uses", c -> c.recipeView, (c, v) -> c.recipeView = v).essential().note("Beside the menu; click an ingredient to go on").keywords("recipe craft forge usage"),
+						feature("Ability ready: a pop when it is back", c -> c.abilityReady, (c, v) -> c.abilityReady = v).essential().note("Cooldowns of 10 seconds and more"))
+				.group("Menus with extras", "Each only shows in its menu.",
 						feature("Calendar times in your clock time", c -> c.eventPanel, (c, v) -> c.eventPanel = v).essential(),
 						feature("Search overlay (AH, Bazaar, Museum)", c -> c.signHelper, (c, v) -> c.signHelper = v).essential(),
 						feature("Museum: missing items", c -> c.museumHelper, (c, v) -> c.museumHelper = v).essential(),
@@ -684,8 +692,18 @@ public final class Catalog {
 						sw("Confetti on a finished commission", c -> c.miningConfetti, (c, v) -> c.miningConfetti = v).when(c -> c.miningFx),
 						sw("Powder chest loot fan", c -> c.miningChestFan, (c, v) -> c.miningChestFan = v).when(c -> c.miningFx),
 						sw("Ring when a pickaxe ability is ready", c -> c.miningAbilityRing, (c, v) -> c.miningAbilityRing = v).when(c -> c.miningFx));
-		Page mining = area(page("Mining", "Commissions, the Crystal Hollows, mineshafts and ghosts.", Symbols.PICKAXE, Ui.MINT)
-				.group("Commissions", "The guide leads you to the next block of your commission and stays at the vein you mine.",
+		// the ore & gemstone ESP has a switch per kind: a page of its own, one level down (1.56.8)
+		Page oreEsp = page("Ore & gemstone ESP", "Through walls, each kind in its colour, gone the moment you mine it. A kind only shows on its island.", Symbols.EYE, Ui.MINT)
+				.group("", "A soft cheat, openly marked. A longer reach costs frames.",
+						feature("Ore & gemstone ESP", c -> c.oreEspOn, (c, v) -> c.oreEspOn = v)
+								.note("Only on the kind's island; soft cheat, openly marked").keywords("esp ore gemstone xray glass vein through walls"),
+						stepper("ESP reach", 16, 96, 8, c -> c.oreEspRange, (c, v) -> c.oreEspRange = (int) v, unit(" blocks")).when(c -> c.oreEspOn))
+				.group("Crystal Hollows", "", espKinds(dev.skyglass.mining.OreEsp.HOLLOWS))
+				.group("Glacite Tunnels and mineshafts", "", espKinds(dev.skyglass.mining.OreEsp.TUNNELS))
+				.group("Dwarven Mines", "Mithril and Titanium - in the Crystal Hollows too.", espKinds(dev.skyglass.mining.OreEsp.DWARVEN))
+				.group("Deep Caverns", "", espKinds(dev.skyglass.mining.OreEsp.DEEP));
+		Page mining = area(page("Mining", "Commissions, the mines, the Crystal Hollows and the Glacite Tunnels.", Symbols.PICKAXE, Ui.MINT)
+				.group("Commissions", "The guide leads you to the next block of your commission; where it led you, you stay until the area is mined out.",
 						feature("Commission HUD", c -> c.mineCommHud, (c, v) -> c.mineCommHud = v).recommended(),
 						feature("Commission guide", c -> c.commGuide, (c, v) -> {
 							c.commGuide = v;
@@ -697,62 +715,57 @@ public final class Catalog {
 						feature("READY / DONE titles", c -> c.miningTitles, (c, v) -> c.miningTitles = v).recommended(),
 						feature("Finished commissions framed in the menu", c -> c.commMenuDone, (c, v) -> c.commMenuDone = v).recommended()
 								.keywords("commission claim completed menu royal pigeon emissary"),
-						feature("Titanium next to you: a pop", c -> c.titaniumAlert, (c, v) -> c.titaniumAlert = v).recommended().keywords("titanium alert"),
 						sw("Short title for a Glacite commission", c -> c.commGlaciteTitle, (c, v) -> c.commGlaciteTitle = v),
 						sw("Also on the scoreboard", c -> c.mineCommOnBoard, (c, v) -> c.mineCommOnBoard = v))
 				.group("Commission card", "",
 						sw("Icons", c -> c.mineCommIcons, (c, v) -> c.mineCommIcons = v).when(c -> c.mineCommHud),
 						menu("Position", POSITIONS, c -> c.mineCommAnchor, (c, i) -> c.mineCommAnchor = i).when(c -> c.mineCommHud),
 						slider("Scale", 0.7, 1.5, 0.05, c -> c.mineCommScale, (c, v) -> c.mineCommScale = (float) v, PCT).when(c -> c.mineCommHud))
-				.group("Heart of the Mountain", "The costs are the NotEnoughUpdates-REPO's formulas.",
+				.group("While you mine", "The break timer measures how long each kind of block takes you - Mining Speed, boost and buffs included.",
+						feature("Break timer with ping offset", c -> c.breakTimer, (c, v) -> c.breakTimer = v).recommended()
+								.note("Green NEXT under the crosshair once the block is as good as broken").keywords("ping offset break timer mining speed next block"),
+						stepper("Extra lead", 0, 150, 10, c -> c.breakTimerLead, (c, v) -> c.breakTimerLead = (int) v, unit(" ms")).when(c -> c.breakTimer),
+						sw("A soft tick when it turns green", c -> c.breakTimerSound, (c, v) -> c.breakTimerSound = v).when(c -> c.breakTimer),
+						feature("Titanium next to you: a pop", c -> c.titaniumAlert, (c, v) -> c.titaniumAlert = v).recommended().keywords("titanium alert"),
 						feature("HotM perk costs in the tooltip", c -> c.hotmCalc, (c, v) -> c.hotmCalc = v).recommended()
-								.note("Next 10 levels, to max, spent, what your powder buys").keywords("hotm heart of the mountain powder token perk cost max calculator hotf"))
-				.group("Dwarven Mines and Deep Caverns", "",
+								.note("Next 10 levels, to max, spent, what your powder buys").keywords("hotm heart of the mountain powder token perk cost max calculator hotf"),
+						link("Ore & gemstone ESP", oreEsp).note("Through walls, a switch per kind").keywords("esp ore gemstone xray vein glass"))
+				.group("Dwarven Mines", "",
 						feature("Fetchur: what he wants, in plain words", c -> c.fetchurHelper, (c, v) -> c.fetchurHelper = v).recommended()
 								.note("A title with the item and how many you have").keywords("fetchur riddle daily"),
 						feature("Puzzler: the block to mine, boxed", c -> c.puzzlerSolver, (c, v) -> c.puzzlerSolver = v).recommended()
 								.keywords("puzzler arrows solver mithril powder"),
-						feature("Deep Caverns: the Lift Operator of your layer", c -> c.deepLift, (c, v) -> c.deepLift = v).recommended()
-								.note("/sg lift shows the way").keywords("deep caverns lift operator layer gunpowder lapis slimehill diamond obsidian"))
-				.group("Ghosts (the Mist)", "",
+						feature("Golden / Diamond Goblins glow", c -> c.goblinGlow, (c, v) -> c.goblinGlow = v))
+				.group("The Mist: ghosts", "",
 						feature("Ghost card", c -> c.ghostCard, (c, v) -> c.ghostCard = v).recommended().note("Kills, Sorrow, Plasma … per hour"),
 						feature("Drops fly into the inventory", c -> c.ghostFly, (c, v) -> c.ghostFly = v).recommended().note("+1 Sorrow").when(c -> c.moments),
 						feature("Outline the ghosts", c -> c.ghostEsp, (c, v) -> c.ghostEsp = v).keywords("esp"))
 				.group("Crystal Hollows", "",
-						feature("Crystal Nucleus card: crystals, where, runs", c -> c.nucleusHelper, (c, v) -> c.nucleusHelper = v).recommended()
-								.note("/sg nucleus shows the way to the next crystal").keywords("nucleus crystal jade amber amethyst sapphire topaz run"),
-						feature("Scatha farming: worm pops and card", c -> c.wormTracker, (c, v) -> c.wormTracker = v).recommended()
-								.note("SCATHA big, worms counted, time to the next spawn, pets").keywords("scatha worm silverfish pet farming"),
-						feature("Worm membrane fishing: worms around you", c -> c.wormFishing, (c, v) -> c.wormFishing = v).recommended()
-								.keywords("worm membrane fishing flaming water worm cap"),
-						stepper("Title at this many worms", 3, 60, 1, c -> c.wormCap, (c, v) -> c.wormCap = (int) v, NUM).when(c -> c.wormFishing)
-								.note("Your own cap is 10 sea creatures"),
 						feature("Map", c -> c.hollowsMap, (c, v) -> c.hollowsMap = v).recommended().note("Areas, structures, you"),
 						feature("Structures: dot with name", c -> c.hollowsStructEsp, (c, v) -> c.hollowsStructEsp = v).recommended(),
 						feature("Powder chests: box, timer, lock", c -> c.powderChests, (c, v) -> c.powderChests = v).recommended(),
 						feature("Metal detector solver", c -> c.metalDetector, (c, v) -> c.metalDetector = v).recommended(),
 						feature("Wishing compass solver", c -> c.wishingCompass, (c, v) -> c.wishingCompass = v).recommended(),
 						feature("Area border walls", c -> c.hollowsWalls, (c, v) -> c.hollowsWalls = v))
-				.group("Break timer", "Measures how long each kind of block takes you - Mining Speed, boost and buffs included.",
-						feature("Break timer with ping offset", c -> c.breakTimer, (c, v) -> c.breakTimer = v).recommended()
-								.note("Green NEXT under the crosshair once the block is as good as broken").keywords("ping offset break timer mining speed next block"),
-						stepper("Extra lead", 0, 150, 10, c -> c.breakTimerLead, (c, v) -> c.breakTimerLead = (int) v, unit(" ms")).when(c -> c.breakTimer),
-						sw("A soft tick when it turns green", c -> c.breakTimerSound, (c, v) -> c.breakTimerSound = v).when(c -> c.breakTimer))
-				.group("Ore & gemstone ESP", "Through walls, each kind in its colour, gone the moment you mine it. Pick the kinds below.",
-						feature("Ore & gemstone ESP", c -> c.oreEspOn, (c, v) -> c.oreEspOn = v)
-								.note("Only on the kind's island; soft cheat, openly marked").keywords("esp ore gemstone xray glass vein through walls"),
-						stepper("ESP reach", 16, 96, 8, c -> c.oreEspRange, (c, v) -> c.oreEspRange = (int) v, unit(" blocks")).when(c -> c.oreEspOn))
-				.group("ESP: Crystal Hollows", "", espKinds(dev.skyglass.mining.OreEsp.HOLLOWS))
-				.group("ESP: Glacite Tunnels and mineshafts", "", espKinds(dev.skyglass.mining.OreEsp.TUNNELS))
-				.group("ESP: Dwarven Mines", "Mithril and Titanium - in the Crystal Hollows too.", espKinds(dev.skyglass.mining.OreEsp.DWARVEN))
-				.group("ESP: Deep Caverns", "", espKinds(dev.skyglass.mining.OreEsp.DEEP))
-				.group("Fossil Excavator", "In the Fossil Research Center: you click, SkyGlass marks where the fossil most likely is.",
-						feature("Fossil solver", c -> c.fossilSolver, (c, v) -> c.fossilSolver = v).recommended()
-								.note("Best tile green, the chance on each, which fossil it can be").keywords("fossil excavator solver chisel suspicious scrap tusk webbed clubbed spine footprint ugly"))
-				.group("Glacite Tunnels and Mineshaft", "",
+				.group("Crystal Hollows: Nucleus and worms", "The cards start off: labels, alerts and /sg nucleus work without them.",
+						feature("Crystal Nucleus: where each crystal goes", c -> c.nucleusHelper, (c, v) -> c.nucleusHelper = v).recommended()
+								.note("Labels in the Nucleus; /sg nucleus shows the way to the next crystal").keywords("nucleus crystal jade amber amethyst sapphire topaz run"),
+						sw("Card with the five crystals", c -> c.nucleusCard, (c, v) -> c.nucleusCard = v).when(c -> c.nucleusHelper).keywords("nucleus card hud"),
+						feature("Scatha farming: alert when a worm comes", c -> c.wormTracker, (c, v) -> c.wormTracker = v).recommended()
+								.note("SCATHA big, a Stoneworm small").keywords("scatha worm stoneworm pet farming"),
+						feature("Worm membrane fishing: title at your cap", c -> c.wormFishing, (c, v) -> c.wormFishing = v).recommended()
+								.keywords("worm membrane fishing flaming water worm cap"),
+						stepper("Title at this many worms", 3, 60, 1, c -> c.wormCap, (c, v) -> c.wormCap = (int) v, NUM).when(c -> c.wormFishing)
+								.note("Your own cap is 10 sea creatures"),
+						sw("Card: worms, Scathas, next spawn", c -> c.wormCard, (c, v) -> c.wormCard = v).when(c -> c.wormTracker || c.wormFishing).keywords("scatha worm card hud"))
+				.group("Glacite Tunnels", "",
 						feature("Cold: time left, titles, frost at the edges", c -> c.coldMeter, (c, v) -> c.coldMeter = v).recommended()
 								.note("-45 · 2:10 on the board; titles at -50 and -75").keywords("cold freeze glacite tunnels warm"),
 						feature("Entrance outline in the tunnels", c -> c.shaftPortal, (c, v) -> c.shaftPortal = v).recommended(),
+						feature("Fossil solver", c -> c.fossilSolver, (c, v) -> c.fossilSolver = v).recommended()
+								.note("In the Fossil Excavator: the one best tile framed green").keywords("fossil excavator solver chisel suspicious scrap tusk webbed clubbed spine footprint ugly"),
+						sw("Card with the possible fossils", c -> c.fossilCard, (c, v) -> c.fossilCard = v).when(c -> c.fossilSolver).keywords("fossil card chance"))
+				.group("Glacite Mineshaft", "",
 						feature("Mobs (pink glow)", c -> c.mineEspMobs, (c, v) -> c.mineEspMobs = v).recommended(),
 						feature("Fossils", c -> c.mineEspFossils, (c, v) -> c.mineEspFossils = v).recommended(),
 						feature("Frozen corpses", c -> c.mineEspCorpses, (c, v) -> c.mineEspCorpses = v).recommended(),
@@ -760,8 +773,10 @@ public final class Catalog {
 								.keywords("corpse key umber tungsten skeleton vanguard lapis"),
 						feature("Entrance (green)", c -> c.mineEspEntrance, (c, v) -> c.mineEspEntrance = v).recommended(),
 						feature("Corpse profit in chat", c -> c.corpseProfit, (c, v) -> c.corpseProfit = v).note("Loot minus the key"))
+				.group("Deep Caverns", "",
+						feature("Deep Caverns: the Lift Operator of your layer", c -> c.deepLift, (c, v) -> c.deepLift = v).recommended()
+								.note("/sg lift shows the way").keywords("deep caverns lift operator layer gunpowder lapis slimehill diamond obsidian"))
 				.group("More", "",
-						feature("Golden / Diamond Goblins glow", c -> c.goblinGlow, (c, v) -> c.goblinGlow = v),
 						link("Effects & Moments", miningFx).when(c -> c.moments),
 						screen("Forge Planner", p -> {
 							GlassConfig.save();
@@ -849,29 +864,18 @@ public final class Catalog {
 				.group("Visitors", "",
 						feature("Arrival title, offer cost card", c -> c.visitorHelper, (c, v) -> c.visitorHelper = v).recommended())
 				.group("Composter", "",
-						feature("What to feed it: organic matter and fuel", c -> c.composterCard, (c, v) -> c.composterCard = v).recommended()
+						feature("Card: what to feed it (organic matter, fuel)", c -> c.composterCard, (c, v) -> c.composterCard = v)
 								.note("The cheapest per 1,000 - on Ironman what you hold").keywords("composter organic matter fuel compost cheapest")),
 				"Farming", "Everything for the Garden. It only shows there.");
 
 		// ---------------------------------------------------------------- Foraging & Hunting
+		Page huntMobsPage = page("Hunting ESP: which mobs", "Galatea and Torrhus Canyon: only the mobs switched on here glow. A mob joins the list when you meet it; the Critter Safari always shows every critter.", Symbols.EYE, Ui.GREEN)
+				.group("", "Switch \"met for the first time\" off and only the mobs you switch on below glow.", huntMobControls())
+				.group("Mobs met so far", "", huntMobList());
 		Page foraging = area(page("Foraging & Hunting", "Trees, shards and the hunt.", Symbols.TREE, Ui.GREEN)
 				.group("Trees", "Cutting trees on Galatea and in the Park.",
 						feature("Foraging card", c -> c.foragingHud, (c, v) -> c.foragingHud = v).recommended()
 								.note("Tree, sweep, toughness, gifts, whispers / h, lottery, weather, hives, traps"),
-						feature("Tree gift title: your share of the tree", c -> c.treeGiftTitle, (c, v) -> c.treeGiftTitle = v).recommended()
-								.note("TREE GIFT - you cut 62% of the Fig Tree").keywords("tree gift title share cut percent"),
-						feature("TIMBER title when a tree falls", c -> c.foragingTitles, (c, v) -> c.foragingTitles = v).keywords("timber title tree felled"),
-						slider("Tree title size", 50, 250, 10, c -> c.treeTitleSize, (c, v) -> c.treeTitleSize = (int) v, unit(" %"))
-								.when(c -> c.treeGiftTitle || c.foragingTitles),
-						screen("Tree title place", p -> {
-							GlassConfig.save();
-							return new dev.skyglass.hud.HudEditorScreen(p);
-						}, () -> "HUD editor").when(c -> c.treeGiftTitle || c.foragingTitles).note("Drag \"Tree gift title\" where you want it").keywords("tree title position move where"),
-						feature("Tree gift, bonus gifts, Queen Bee moments", c -> c.foragingMoments, (c, v) -> c.foragingMoments = v).recommended()
-								.note("And the bracket of a Starlyn contest").when(c -> c.moments),
-						feature("Tree gift in one chat line", c -> c.compactGift, (c, v) -> c.compactGift = v).recommended()
-								.note("Hover it for the whole message").keywords("tree gift compact chat"),
-						feature("Hide the Sweep Details chat lines", c -> c.foragingHideSweepChat, (c, v) -> c.foragingHideSweepChat = v).recommended(),
 						feature("Plain tree breaking: no turning logs", c -> c.plainTrees, (c, v) -> c.plainTrees = v).recommended()
 								.note("Hypixel's log animation is left out").keywords("fig log turn rotate spin animation tree break"),
 						feature("Trees being cut: progress through walls", c -> c.foragingTrees, (c, v) -> c.foragingTrees = v).recommended()
@@ -881,6 +885,22 @@ public final class Catalog {
 						feature("A mob that fell from a tree glows", c -> c.fallenGlow, (c, v) -> c.fallenGlow = v).recommended()
 								.keywords("phantom fell tree mob glow esp"),
 						sw("Mute the phantoms", c -> c.mutePhantoms, (c, v) -> c.mutePhantoms = v))
+				.group("Tree titles", "Whether they show, how big and where is yours to choose.",
+						feature("Tree gift title: your share of the tree", c -> c.treeGiftTitle, (c, v) -> c.treeGiftTitle = v).recommended()
+								.note("TREE GIFT - you cut 62% of the Fig Tree").keywords("tree gift title share cut percent"),
+						feature("TIMBER title when a tree falls", c -> c.foragingTitles, (c, v) -> c.foragingTitles = v).keywords("timber title tree felled"),
+						slider("Tree title size", 50, 250, 10, c -> c.treeTitleSize, (c, v) -> c.treeTitleSize = (int) v, unit(" %"))
+								.when(c -> c.treeGiftTitle || c.foragingTitles),
+						screen("Tree title place", p -> {
+							GlassConfig.save();
+							return new dev.skyglass.hud.HudEditorScreen(p);
+						}, () -> "HUD editor").when(c -> c.treeGiftTitle || c.foragingTitles).note("Drag \"Tree gift title\" where you want it").keywords("tree title position move where"))
+				.group("Tree gifts in chat", "",
+						feature("Tree gift in one chat line", c -> c.compactGift, (c, v) -> c.compactGift = v).recommended()
+								.note("Hover it for the whole message").keywords("tree gift compact chat"),
+						feature("Hide the Sweep Details chat lines", c -> c.foragingHideSweepChat, (c, v) -> c.foragingHideSweepChat = v).recommended(),
+						feature("Tree gift, bonus gifts, Queen Bee moments", c -> c.foragingMoments, (c, v) -> c.foragingMoments = v).recommended()
+								.note("And the bracket of a Starlyn contest").when(c -> c.moments))
 				.group("Galatea", "Moonglade's weather, honeyhives, beacons and what grows there.",
 						feature("Moonfall and Thunderstorm times", c -> c.weatherTimer, (c, v) -> c.weatherTimer = v).recommended()
 								.note("On the card before it starts, a title when it does").keywords("weather moonfall thunderstorm fortune moonglade"),
@@ -899,17 +919,16 @@ public final class Catalog {
 						feature("Mob ESP: every critter", c -> c.huntingEsp, (c, v) -> c.huntingEsp = v).recommended()
 								.note("Torrhus, Moonglade, the Safari - colour by kind or rarity").keywords("critter safari esp glow hideonleaf blue jay birries"),
 						sw("Thick box around every critter", c -> c.critterBoxes, (c, v) -> c.critterBoxes = v).when(c -> c.huntingEsp),
+						link("Which mobs glow", huntMobsPage).when(c -> c.huntingEsp).note("Galatea and Torrhus: a switch per mob you met").keywords("esp mobs choose galatea torrhus"),
 						feature("Huntrap full: a title", c -> c.huntrapAlert, (c, v) -> c.huntrapAlert = v).recommended()
 								.keywords("huntrap trap hunting full"),
 						button("Hideonleaf / Hideonsun route off / on", dev.skyglass.foraging.ForagingSpots::togglePop)
 								.note("From spot to spot, the nearest next - also /sg hideonleaf or a key (Keys)").keywords("hideonleaf hideonsun route spots shulker"),
 						stepper("ESP line width", 2, 12, 1, c -> c.espLineWidth, (c, v) -> c.espLineWidth = (int) v, NUM).keywords("esp thick thicker line"))
-				.group("Hunting ESP: which mobs", "Galatea and Torrhus Canyon: only the mobs switched on here glow. A mob joins the list when you meet it. The Safari always shows every critter.",
-						huntMobs())
 				.group("Shards", "",
 						feature("Each shard pops up with its value", c -> c.shardMoments, (c, v) -> c.shardMoments = v).recommended().when(c -> c.moments),
 						feature("Shards card", c -> c.shardCard, (c, v) -> c.shardCard = v).note("What came, per hour, worth"),
-						feature("Hunting Box: what your shards are worth", c -> c.huntingBox, (c, v) -> c.huntingBox = v).recommended()
+						feature("Hunting Box: card with what your shards are worth", c -> c.huntingBox, (c, v) -> c.huntingBox = v)
 								.note("And what the next level costs").keywords("hunting box shards value attribute level syphon"))
 				.group("Critter Safari", "You play, SkyGlass keeps count and shows the way. Keys for the guide and /warp torrhus: Keys.",
 						feature("Safari card", c -> c.safariHud, (c, v) -> c.safariHud = v).recommended()

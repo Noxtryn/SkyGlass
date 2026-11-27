@@ -367,11 +367,11 @@ public final class GlassConfig {
 	/** 1.55.1: in tooltips, what the next star and all stars still cost, and what salvaging gives (Hypixel's item list). */
 	public boolean itemStars = true;
 	/** 1.55.1: beside the Hunting Box, what your shards are worth and what the next levels cost. */
-	public boolean huntingBox = true;
+	public boolean huntingBox = false;
 	/** 1.55.2: protected trees (Tree Protection Order) on Galatea and Torrhus: a label over them, a title when you hit one. */
 	public boolean protectedTrees = true;
 	/** 1.55.2: beside the Composter, the organic matter and fuel that give the most (per coin, or from your sacks on Ironman). */
-	public boolean composterCard = true;
+	public boolean composterCard = false;
 	/** 1.55.3: Ctrl+click a line of the open (glass) chat - the whole message goes to the clipboard, without colours. */
 	public boolean chatCopy = true;
 	/** 1.55.3: in tooltips, what a locked gemstone slot costs to unlock and what a Kuudra armor piece's next prestige costs. */
@@ -427,6 +427,14 @@ public final class GlassConfig {
 	 * again under Notifications. Alerts and the answers to your own keys are not moments.
 	 */
 	public boolean moments = false;
+	/**
+	 * 1.56.8 (asked for: no new HUDs): the cards that came with the data features start off - the Nucleus card, the worm card, the card
+	 * of possible fossils and the shop's best offers. What they belong to (labels, alerts, tooltips, the framed tile) works without them.
+	 */
+	public boolean nucleusCard = false;
+	public boolean wormCard = false;
+	public boolean fossilCard = false;
+	public boolean shopValueCard = false;
 	public boolean foragingHideSweepChat = true;
 	public boolean foragingHighlight = true;
 	public boolean mutePhantoms = true;
@@ -437,7 +445,7 @@ public final class GlassConfig {
 	public boolean rewardChestProfit = true;
 	public boolean noMenuBlurInGame = true;
 	/** Settings changes for configs saved by older versions (see sanitize). */
-	public int rev = 7;
+	public int rev = 8;
 	/** Per area page (Mining, Fishing …): which of its features were on when its main switch was turned off, to bring them back. */
 	public java.util.Map<String, java.util.List<String>> areaMemory = new java.util.HashMap<>();
 	/** The "What do you play?" sheet was shown (0 = not yet: it opens with the settings). */
@@ -856,6 +864,11 @@ public final class GlassConfig {
 			weirdosSolver = false;
 			leapOverlay = false;
 			rev = 7;
+		}
+		if (rev < 8) { // 1.56.8 (asked for: no new HUDs): the two features that are only a card beside a menu start off
+			huntingBox = false;
+			composterCard = false;
+			rev = 8;
 		}
 		if (eventRemind == null) eventRemind = new java.util.HashMap<>();
 		if (aliases == null) aliases = new java.util.HashMap<>();

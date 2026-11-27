@@ -291,6 +291,26 @@ SkyBlock calendar maths (1 SkyBlock day = 20 minutes from 2019-06-11 17:55 UTC) 
   water or lava for a few seconds - throwing a rod to click something is not fishing.
 * The three-line "You have 156 materials stashed away!" message becomes one line: "◆ Stash: 156 materials [Pick up]" (click = /pickupstash).
 
+## 1.56.8 - Clean-up II: settings sorted, cards start off, less work per frame
+
+No new features. The settings are sorted, the cards that came with the data features start off, and seven places that did
+unnecessary work in every frame are fixed.
+
+- **Settings sorted:**
+  - *Mining* goes by place now: Commissions, Commission card, While you mine (break timer, Titanium, HotM costs, the ESP), Dwarven
+    Mines, The Mist, Crystal Hollows, Nucleus and worms, Glacite Tunnels, Glacite Mineshaft, Deep Caverns. The ore & gemstone ESP has
+    a page of its own one level down (it was five groups on the Mining page).
+  - *Foraging & Hunting*: Trees, Tree titles, Tree gifts in chat. The hunting ESP's mob list is a page of its own ("Which mobs glow").
+  - *Inventory & Items*: the twelve "Helpers" are three groups - Keys in menus, Abilities, Menus with extras.
+- **Cards start off** (and are switched off once for everyone): the Crystal Nucleus card, the worm / Scatha card, the card of possible
+  fossils, the shop's "best offers" card, the Hunting Box card and the Composter card. What they belong to works without them: the
+  labels in the Nucleus and `/sg nucleus`, the SCATHA alert and the worm cap title, the framed fossil tile, "coins per Bit" in the
+  tooltip. Each card has its own switch if you want it back.
+- **Less work per frame:** fairy souls (checking "found" built a position per found soul, per soul, per frame), the Commissions menu
+  and Loadouts checks (a text compare per slot or tooltip per frame), the Nucleus labels, Fetchur's and the lift's labels, Superpairs
+  (a text search per card per frame), the island graph's name lookup, and the ESP shapes (their points are made once, not every frame;
+  when a kind is everywhere, the nearest 3,000 blocks are shown).
+
 ## 1.56.7 - Clean-up: moments archived, tab list fix, tree title and hunting ESP your way
 
 A clean-up release: no new features, fewer things on screen.

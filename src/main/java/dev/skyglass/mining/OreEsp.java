@@ -74,7 +74,7 @@ public final class OreEsp {
 		KINDS.add(new Kind(key, name, s -> s.is(glass) || s.is(pane), c >= 0 ? c : fallback, area));
 	}
 
-	private static final int COLUMNS_PER_TICK = 24, MAX_CELLS = 8000;
+	private static final int COLUMNS_PER_TICK = 24, MAX_CELLS = 3000;
 	/** Chunk column -> the blocks found in it, by kind (null: none of that kind). */
 	private static final Long2ObjectOpenHashMap<long[][]> COLUMNS = new Long2ObjectOpenHashMap<>();
 	private static final Long2IntOpenHashMap NEXT = new Long2IntOpenHashMap();
@@ -219,7 +219,16 @@ public final class OreEsp {
 		lastBuild = System.currentTimeMillis();
 		int n = active.length;
 		LongOpenHashSet[] cells = new LongOpenHashSet[n];
-		for (long[][] col : COLUMNS.values()) {
+		// the columns nearest to you first: when a kind is everywhere (Mithril), the cap leaves out the far ones, not random ones
+		Minecraft mc = Minecraft.getInstance();
+		int pcx = mc.player == null ? 0 : mc.player.getBlockX() >> 4, pcz = mc.player == null ? 0 : mc.player.getBlockZ() >> 4;
+		List<it.unimi.dsi.fastutil.longs.Long2ObjectMap.Entry<long[][]>> cols = new ArrayList<>(COLUMNS.long2ObjectEntrySet());
+		cols.sort(java.util.Comparator.comparingInt(en -> {
+			int dx = (int) (en.getLongKey() >> 32) - pcx, dz = (int) en.getLongKey() - pcz;
+			return dx * dx + dz * dz;
+		}));
+		for (var en : cols) {
+			long[][] col = en.getValue();
 			for (int i = 0; i < n && i < col.length; i++) {
 				if (col[i] == null) continue;
 				if (cells[i] == null) cells[i] = new LongOpenHashSet();

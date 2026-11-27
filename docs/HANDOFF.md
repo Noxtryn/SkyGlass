@@ -1,8 +1,8 @@
-# Übergabe: Stand des Projekts (27.11.2026, Version 1.56.7)
+# Übergabe: Stand des Projekts (27.11.2026, Version 1.56.8)
 
 ## Kurzfassung
 
-- ~42.000 Zeilen Java in `src/main/java/dev/skyglass`, 26 Mixins, Version **1.56.7**.
+- ~42.000 Zeilen Java in `src/main/java/dev/skyglass`, 26 Mixins, Version **1.56.8**.
 - **Git + GitHub** seit 27.11.2026: Repo `Noxtryn/skyglass`, **privat bis zum Launch** (26.12.), Branch `main`. GitHub Actions
   baut jeden Push; ein Tag `vX.Y.Z` legt das Release an (`docs/WORKFLOW.md`).
 - **Redesign läuft** („Außen einfach, innen viel wert“, Plan bis 2.0 in `docs/REDESIGN.md`): 1.47 Einstellungen-App, 1.48
@@ -130,6 +130,13 @@
   Einstellungen über `Catalog.stale()/rebuild()/page()` (SettingsScreen merkt sich die Seite per Titel). `mining/HotmCalc` ohne Karte.
   Offen (Workflow am Nutzungslimit abgebrochen): Config komplett neu sortieren, HUD-Bestand prüfen, Fehlersuche in den Features seit
   1.55.2, genaue Liste der Daten-Features (`docs/DATA-FEATURES.md` gibt es noch nicht).
+- **1.56.8 Aufräumen II:** `Catalog` neu sortiert (Skript-gestützt, Optionen unverändert verschoben): Mining nach Ort, Unterseiten
+  „Ore & gemstone ESP“ und „Hunting ESP: which mobs“ (`huntMobControls`/`huntMobList`), Trees in drei Gruppen, Helpers in drei Gruppen.
+  Karten standardmäßig aus: `nucleusCard`, `wormCard`, `fossilCard`, `shopValueCard` (neu), `huntingBox`, `composterCard` (rev 8).
+  FPS-Korrekturen: `FairySouls.isFound` ohne Allokation, `SlotMarks.commScreen`, `PriceTooltip.untouched` je Screen, `NucleusHelper.PLACES`,
+  `DwarvenHelpers` Label-Cache, `Experiments.RNG_SEEN`, `IslandGraph` Namen klein vorab, `BlockEsp.Shape` mit fertigen `Vec3`,
+  `OreEsp` nächste Spalten zuerst, `MAX_CELLS` 3000. Noch offen: Dungeon-Klassen `Terminals`/`LeapOverlay` rechnen je Slot und Frame
+  (standardmäßig aus), `GalateaInfo.emit` parst Hive-Schlüssel je Frame; genaue Daten-Feature-Liste (`docs/DATA-FEATURES.md`).
 - Alle Versionen und was sie enthalten: `README.md` (neueste oben). Feature-Abgleich mit Skyblocker/SkyHanni:
   `docs/FEATURES-MAP.md`. Grobe Roadmap: `docs/ROADMAP.md`.
 - Alles wurde nur im **Dev-Client** getestet (Testwelt + nachgebaute Hypixel-Menüs/Chatzeilen/Scoreboards), **nicht auf

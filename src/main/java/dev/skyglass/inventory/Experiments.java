@@ -34,6 +34,8 @@ public final class Experiments {
 	private static int clicks;
 	// Superpairs: slot -> the item that was behind it
 	private static final Map<Integer, ItemStack> SEEN = new HashMap<>();
+	/** The seen cards that are RNG items (decided once, when the card was turned). */
+	private static final java.util.Set<Integer> RNG_SEEN = new java.util.HashSet<>();
 
 	public static void init() {
 		ClientTickEvents.END_CLIENT_TICK.register(Experiments::tick);
@@ -87,7 +89,10 @@ public final class Experiments {
 		} else {
 			for (int i = 0; i < size - 9; i++) {
 				ItemStack s = slots.get(i).getItem();
-				if (!s.isEmpty() && !isPane(s)) SEEN.put(i, s.copy());
+				if (!s.isEmpty() && !isPane(s) && !SEEN.containsKey(i)) {
+					SEEN.put(i, s.copy());
+					if (rngItem(s)) RNG_SEEN.add(i);
+				}
 			}
 		}
 		remember = rem;
@@ -104,6 +109,7 @@ public final class Experiments {
 		ORDER.clear();
 		SEQUENCE.clear();
 		SEEN.clear();
+		RNG_SEEN.clear();
 		clicks = 0;
 		litLast = -1;
 	}
@@ -138,7 +144,7 @@ public final class Experiments {
 			case PAIRS -> {
 				ItemStack seen = SEEN.get(i);
 				if (seen == null) return;
-				if (GlassConfig.get().pairsRngOnly && !rngItem(seen)) return; // 1.56.1: only what the RNG meter can give stays uncovered
+				if (GlassConfig.get().pairsRngOnly && !RNG_SEEN.contains(i)) return; // 1.56.1: only what the RNG meter can give stays uncovered
 				boolean shown = !slot.getItem().isEmpty() && !isPane(slot.getItem());
 				// a known pair: another slot holds the same picture
 				boolean pair = false;

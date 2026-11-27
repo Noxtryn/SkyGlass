@@ -83,9 +83,13 @@ public final class FairySouls {
 	/** Found: the very block, or one within 3 blocks (a soul seen live sits a little off the place the list gives for it). */
 	private static boolean isFound(Vec3 v) {
 		Set<Long> f = foundHere();
-		if (f.contains(BlockPos.containing(v).asLong())) return true;
-		BlockPos b = BlockPos.containing(v);
-		for (long l : f) if (BlockPos.of(l).distSqr(b) <= 9) return true;
+		if (f.isEmpty()) return false;
+		int x = net.minecraft.util.Mth.floor(v.x), y = net.minecraft.util.Mth.floor(v.y), z = net.minecraft.util.Mth.floor(v.z);
+		if (f.contains(BlockPos.asLong(x, y, z))) return true;
+		for (long l : f) { // unpacked in place: asked for every soul in every frame, so nothing is allocated here
+			int dx = BlockPos.getX(l) - x, dy = BlockPos.getY(l) - y, dz = BlockPos.getZ(l) - z;
+			if (dx * dx + dy * dy + dz * dz <= 9) return true;
+		}
 		return false;
 	}
 

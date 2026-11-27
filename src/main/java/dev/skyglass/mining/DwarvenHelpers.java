@@ -50,7 +50,12 @@ public final class DwarvenHelpers {
 
 	private static final Pattern FETCHUR = Pattern.compile("^\\[NPC\\] Fetchur: (?:its|theyre|it's|they're) (.+)$");
 	private static final Vec3 FETCHUR_AT = new Vec3(84.5, 224, -117.5);
+	private static final Vec3 FETCHUR_LABEL_AT = FETCHUR_AT.add(0, 2.9, 0);
 	private static Fetch today;
+	private static String todayLabel = "";
+	/** The lift's two label lines per layer (made once). */
+	private static final String[] LIFT_LINE = new String[6];
+	private static final Vec3[] LIFT_AT = new Vec3[6];
 
 	/** The glowstone the Puzzler stands on: the start of his arrows. */
 	private static final BlockPos PUZZLE_START = new BlockPos(181, 195, 135);
@@ -79,6 +84,7 @@ public final class DwarvenHelpers {
 		for (Fetch f : FETCH) {
 			if (!hint.contains(f.hint())) continue;
 			today = f;
+			todayLabel = "Fetchur wants " + f.amount() + " " + f.item();
 			if (!GlassConfig.get().fetchurHelper) return;
 			long have = f.id() == null ? 0 : dev.skyglass.planner.Stock.seen(f.id());
 			Titles.show("FETCHUR", f.amount() + " " + f.item() + (have > 0 ? " · you have " + have : ""), 0xFFD76B);
@@ -144,7 +150,7 @@ public final class DwarvenHelpers {
 		Island is = BoardReader.island();
 		if (is == Island.DWARVEN) {
 			if (cfg.fetchurHelper && today != null && me.distanceToSqr(FETCHUR_AT) < 64 * 64)
-				Gizmos.billboardText("Fetchur wants " + today.amount() + " " + today.item(), FETCHUR_AT.add(0, 2.9, 0),
+				Gizmos.billboardText(todayLabel, FETCHUR_LABEL_AT,
 						TextGizmo.Style.forColorAndCentered(0xFFFFD76B).withScale(0.5f)).setAlwaysOnTop();
 			if (cfg.puzzlerSolver && puzzleAnswer != null && System.currentTimeMillis() - puzzleAt < 10 * 60_000L) {
 				Gizmos.cuboid(new AABB(puzzleAnswer).inflate(0.02), GizmoStyle.strokeAndFill(0xFFFF6BD8, 4f, 0x50FF6BD8)).setAlwaysOnTop();
@@ -155,11 +161,14 @@ public final class DwarvenHelpers {
 		} else if (is == Island.DEEP_CAVERNS && cfg.deepLift) {
 			int l = layer(mc);
 			if (l >= 0) {
-				Vec3 at = new Vec3(45.5, LAYER_Y[l] + 2.6, 15.5);
+				if (LIFT_AT[l] == null) {
+					LIFT_AT[l] = new Vec3(45.5, LAYER_Y[l] + 2.6, 15.5);
+					LIFT_LINE[l] = LAYERS[l] + " · " + (l + 1 < LAYERS.length ? "next down: " + LAYERS[l + 1] : "the Dwarven Mines: Rhys' quest");
+				}
+				Vec3 at = LIFT_AT[l];
 				if (at.distanceToSqr(me) < 120 * 120) {
 					Gizmos.billboardText("Lift Operator", at, TextGizmo.Style.forColorAndCentered(0xFFFFD76B).withScale(0.55f)).setAlwaysOnTop();
-					String below = l + 1 < LAYERS.length ? "next down: " + LAYERS[l + 1] : "the Dwarven Mines: Rhys' quest";
-					Gizmos.billboardText(LAYERS[l] + " · " + below, at.add(0, -0.4, 0), TextGizmo.Style.forColorAndCentered(0xFFC8C8C8).withScale(0.38f)).setAlwaysOnTop();
+					Gizmos.billboardText(LIFT_LINE[l], at.add(0, -0.4, 0), TextGizmo.Style.forColorAndCentered(0xFFC8C8C8).withScale(0.38f)).setAlwaysOnTop();
 				}
 			}
 		}

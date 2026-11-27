@@ -98,7 +98,7 @@ public final class ShopValue {
 					card[0] = build(mc, cs);
 					if (card[0] != null) card[0].layout(mc.font);
 				}
-				if (card[0] == null) return;
+				if (card[0] == null || !GlassConfig.get().shopValueCard) return; // the tooltips are the feature; the card is extra
 				int[] box = ((GlassContainers.Access) s).skyglass$box();
 				int x = box[0] - 8 - 170;
 				if (x >= 4) card[0].draw(g, mc.font, x, box[1]);

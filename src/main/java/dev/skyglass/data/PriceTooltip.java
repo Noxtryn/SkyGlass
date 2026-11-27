@@ -45,8 +45,15 @@ public final class PriceTooltip {
 	 */
 	public static boolean untouched() {
 		net.minecraft.client.gui.screens.Screen s = net.minecraft.client.Minecraft.getInstance().gui.screen();
-		return s != null && s.getTitle().getString().toLowerCase(Locale.ROOT).contains("loadout");
+		if (s != untouchedFor) { // once per screen, not in every frame of a tooltip
+			untouchedFor = s;
+			untouchedNow = s != null && s.getTitle().getString().toLowerCase(Locale.ROOT).contains("loadout");
+		}
+		return untouchedNow;
 	}
+
+	private static net.minecraft.client.gui.screens.Screen untouchedFor;
+	private static boolean untouchedNow;
 
 	private static MutableComponent label(String s) {
 		return Component.literal(s).withStyle(ChatFormatting.GRAY);

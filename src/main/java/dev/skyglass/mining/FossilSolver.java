@@ -157,7 +157,7 @@ public final class FossilSolver {
 			dev.skyglass.gui.UnderTooltip.register(screen, (s, g, mx, my, pt) -> {
 				if (!GlassConfig.get().fossilSolver) return;
 				read(cs);
-				if (card == null || grid == null) return;
+				if (card == null || grid == null || !GlassConfig.get().fossilCard) return; // the framed tile is the solver; the card is extra
 				int[] box = ((dev.skyglass.gui.GlassContainers.Access) s).skyglass$box();
 				int x = box[0] + box[2] + 8; // right of the menu
 				if (x + 170 > s.width - 4) x = box[0] - 8 - 170;

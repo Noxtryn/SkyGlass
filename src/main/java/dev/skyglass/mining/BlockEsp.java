@@ -45,8 +45,19 @@ public final class BlockEsp {
 	private static volatile Shape shape = Shape.EMPTY;
 
 	/** Faces (4 corners each, 12 floats) and border segments (6 floats each), world coordinates. */
-	record Shape(float[] faces, float[] lines) {
+	record Shape(float[] faces, float[] lines, Vec3[] corners, Vec3[] ends) {
 		static final Shape EMPTY = new Shape(new float[0], new float[0]);
+
+		/** The points as vectors too, made once with the shape: drawing it every frame allocates nothing (1.56.8). */
+		Shape(float[] faces, float[] lines) {
+			this(faces, lines, vecs(faces), vecs(lines));
+		}
+
+		private static Vec3[] vecs(float[] a) {
+			Vec3[] v = new Vec3[a.length / 3];
+			for (int i = 0; i < v.length; i++) v[i] = new Vec3(a[i * 3], a[i * 3 + 1], a[i * 3 + 2]);
+			return v;
+		}
 	}
 
 	static void clear() {
@@ -302,17 +313,19 @@ public final class BlockEsp {
 		@Override
 		public void emit(GizmoPrimitives p, float alpha) {
 			float[] f = s.faces();
+			Vec3[] c = s.corners(), e = s.ends();
 			double cx = cam.x, cy = cam.y, cz = cam.z;
 			int fc = scaleAlpha(fill, alpha);
 			int sc = scaleAlpha(stroke, alpha);
 			for (int i = 0; i + 12 <= f.length; i += 12) {
 				if (far(f[i], f[i + 1], f[i + 2], cx, cy, cz, radius)) continue;
-				p.addQuad(new Vec3(f[i], f[i + 1], f[i + 2]), new Vec3(f[i + 3], f[i + 4], f[i + 5]), new Vec3(f[i + 6], f[i + 7], f[i + 8]), new Vec3(f[i + 9], f[i + 10], f[i + 11]), fc);
+				int q = i / 3;
+				p.addQuad(c[q], c[q + 1], c[q + 2], c[q + 3], fc);
 			}
 			float[] l = s.lines();
 			for (int i = 0; i + 6 <= l.length; i += 6) {
 				if (far(l[i], l[i + 1], l[i + 2], cx, cy, cz, radius) && far(l[i + 3], l[i + 4], l[i + 5], cx, cy, cz, radius)) continue;
-				p.addLine(new Vec3(l[i], l[i + 1], l[i + 2]), new Vec3(l[i + 3], l[i + 4], l[i + 5]), sc, width);
+				p.addLine(e[i / 3], e[i / 3 + 1], sc, width);
 			}
 		}
 

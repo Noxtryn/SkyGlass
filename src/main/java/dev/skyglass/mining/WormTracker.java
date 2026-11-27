@@ -120,7 +120,7 @@ public final class WormTracker {
 		Minecraft mc = Minecraft.getInstance();
 		GlassConfig cfg = GlassConfig.get();
 		if (mc.player == null || mc.gui.screen() != null || BoardReader.island() != Island.HOLLOWS) return;
-		boolean scatha = cfg.wormTracker && lastSpawn > 0, fish = cfg.wormFishing && fishWorms > 0;
+		boolean scatha = cfg.wormCard && cfg.wormTracker && lastSpawn > 0, fish = cfg.wormCard && cfg.wormFishing && fishWorms > 0;
 		if (!scatha && !fish) return;
 		long now = System.currentTimeMillis();
 		if (card == null || now - cardAt > 250) { // the card anew four times a second, not every frame
