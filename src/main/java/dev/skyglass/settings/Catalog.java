@@ -637,6 +637,9 @@ public final class Catalog {
 						sw("Icons", c -> c.mineCommIcons, (c, v) -> c.mineCommIcons = v).when(c -> c.mineCommHud),
 						menu("Position", POSITIONS, c -> c.mineCommAnchor, (c, i) -> c.mineCommAnchor = i).when(c -> c.mineCommHud),
 						slider("Scale", 0.7, 1.5, 0.05, c -> c.mineCommScale, (c, v) -> c.mineCommScale = (float) v, PCT).when(c -> c.mineCommHud))
+				.group("Heart of the Mountain", "The costs are the NotEnoughUpdates-REPO's formulas.",
+						feature("HotM calculator: next 10, to max, tokens", c -> c.hotmCalc, (c, v) -> c.hotmCalc = v).recommended()
+								.note("In every perk's tooltip, and a card with tokens and powder beside the menu").keywords("hotm heart of the mountain powder token perk cost max calculator hotf"))
 				.group("Dwarven Mines and Deep Caverns", "",
 						feature("Fetchur: what he wants, in plain words", c -> c.fetchurHelper, (c, v) -> c.fetchurHelper = v).recommended()
 								.note("A title with the item and how many you have").keywords("fetchur riddle daily"),

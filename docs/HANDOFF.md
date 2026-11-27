@@ -1,8 +1,8 @@
-# Übergabe: Stand des Projekts (27.11.2026, Version 1.56.2)
+# Übergabe: Stand des Projekts (27.11.2026, Version 1.56.3)
 
 ## Kurzfassung
 
-- ~42.000 Zeilen Java in `src/main/java/dev/skyglass`, 26 Mixins, Version **1.56.2**.
+- ~42.000 Zeilen Java in `src/main/java/dev/skyglass`, 26 Mixins, Version **1.56.3**.
 - **Git + GitHub** seit 27.11.2026: Repo `Noxtryn/skyglass`, **privat bis zum Launch** (26.12.), Branch `main`. GitHub Actions
   baut jeden Push; ein Tag `vX.Y.Z` legt das Release an (`docs/WORKFLOW.md`).
 - **Redesign läuft** („Außen einfach, innen viel wert“, Plan bis 2.0 in `docs/REDESIGN.md`): 1.47 Einstellungen-App, 1.48
@@ -112,6 +112,9 @@
 - 1.56.2 `nav/IslandGraph`: SkyHanni-REPO `constants/island_graphs` DEEP_CAVERNS/DWARVEN_MINES/CRYSTAL_HOLLOWS (MIT,
   `tools/shrepo_mines.py` → `mining_graphs.json.gz`: Knoten, Nachbarn, benannte Orte), Dijkstra vom nächsten Knoten, Route = Navigator-
   Ziel ein paar Knoten voraus (`follow`). `Areas.find`/`guideTo` fallen darauf zurück; `/sg deep` (Rhys), Nucleus-Plätze („Jade Crystal“).
+- 1.56.3 `mining/HotmCalc`: NEU-REPO `constants/hotmlayout.json`/`hotflayout.json` (MIT) → `tools/neu_hotm.py` wertet die Lisp-
+  Kostenformeln aus (`level` = aktuelle Stufe, abgerundet) → `hotm_costs.json`. Tooltip im HotM/HotF-Menü (Lore „Level N/M“),
+  Karte über `UnderTooltip` (Tokens per Lore „Token(s) of the Mountain: N“, Powder aus Lore oder Tab „Powders“). Ungeprüft: Lore-Texte.
 - Alle Versionen und was sie enthalten: `README.md` (neueste oben). Feature-Abgleich mit Skyblocker/SkyHanni:
   `docs/FEATURES-MAP.md`. Grobe Roadmap: `docs/ROADMAP.md`.
 - Alles wurde nur im **Dev-Client** getestet (Testwelt + nachgebaute Hypixel-Menüs/Chatzeilen/Scoreboards), **nicht auf

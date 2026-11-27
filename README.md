@@ -291,6 +291,20 @@ SkyBlock calendar maths (1 SkyBlock day = 20 minutes from 2019-06-11 17:55 UTC) 
   water or lava for a few seconds - throwing a rod to click something is not fishing.
 * The three-line "You have 156 materials stashed away!" message becomes one line: "◆ Stash: 156 materials [Pick up]" (click = /pickupstash).
 
+## 1.56.3 - Heart of the Mountain calculator
+
+- **HotM calculator** (*Mining › Heart of the Mountain*, on): in the HotM menu every perk's tooltip shows:
+  - what the next 10 levels cost;
+  - what is left to its maximum;
+  - what it took so far;
+  - how many levels your powder still buys ("Your 1,234,567 Mithril: +12 levels").
+  Core of the Mountain counts each level in its own powder (Mithril, then Gemstone, then Glacite). A maxed perk shows what it took.
+- **Card beside the menu:** your Tokens of the Mountain, your Mithril, Gemstone and Glacite powder, and what all the perks you have seen
+  still need to be maxed. The tree is longer than one page, so scroll it once to count all 33 perks.
+- **Heart of the Forest:** the same, but only for the two perks whose costs are known (Forest Fisher, Center of the Forest).
+- The costs are the NotEnoughUpdates-REPO's formulas (MIT, `hotm_costs.json`, worked out by `tools/neu_hotm.py`, licence next to it).
+  For example, Mining Speed 1→2 costs 27 Mithril Powder, and up to 50 it costs 1,758,267 in all.
+
 ## 1.56.2 - Routes through the mining islands
 
 The walkable paths of the Deep Caverns, the Dwarven Mines and the Crystal Hollows come from the SkyHanni-REPO's island maps (MIT,

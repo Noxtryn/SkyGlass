@@ -51,4 +51,5 @@ Einstieg: `dev/skyglass/SkyGlass.java` (`onInitializeClient` ruft die `init()` a
 `accessories.tsv` (Seltenheit, Familie, Stufe je Accessoire) und `pet_levels.json` (NEU, MIT; `tools/neu_accessories.py`, gelesen von
 `inventory/Accessories` und `data/PetXp`), `foraging_spots.json`, `fame_ranks.json`, `composter.json` (SkyHanni-REPO, MIT;
 `tools/shrepo_spots.py`, gelesen von `foraging/ForagingSpots`, `inventory/ShopValue`, `garden/ComposterCard`), `mining_graphs.json.gz`
-(SkyHanni-REPO, MIT; `tools/shrepo_mines.py`, gelesen von `nav/IslandGraph`) – jeweils mit `*.LICENSE.txt`.
+(SkyHanni-REPO, MIT; `tools/shrepo_mines.py`, gelesen von `nav/IslandGraph`), `hotm_costs.json` (NEU, MIT; `tools/neu_hotm.py`,
+gelesen von `mining/HotmCalc`) – jeweils mit `*.LICENSE.txt`.

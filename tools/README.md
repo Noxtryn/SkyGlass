@@ -13,4 +13,6 @@
 - `shrepo_mines.py` – baut aus den SkyHanni-REPO-Inselkarten (MIT) `mining_graphs.json.gz` (Wegnetz und benannte Orte der Deep Caverns,
   Dwarven Mines, Crystal Hollows). `python -I tools/shrepo_mines.py <DEEP_CAVERNS.json> <DWARVEN_MINES.json> <CRYSTAL_HOLLOWS.json>
   src/main/resources/assets/skyglass/data` (Lizenz als `mining_graphs.LICENSE.txt` daneben).
+- `neu_hotm.py` – rechnet die HotM-/HotF-Kostenformeln des NEU-REPO (MIT) in Tabellen um (`hotm_costs.json`).
+  `python -I tools/neu_hotm.py <master.zip> src/main/resources/assets/skyglass/data` (Lizenz als `hotm_costs.LICENSE.txt` daneben).
 - `data/forge_recipes.json` – Ergebnis (203 Items). Format in `docs/FORGE-PLANNER-SPEC.md`. Lizenz: `data/neu.LICENSE.txt`.

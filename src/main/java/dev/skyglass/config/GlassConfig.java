@@ -406,6 +406,8 @@ public final class GlassConfig {
 	public boolean deepLift = true;
 	/** 1.56.1: Superpairs shows only the remembered cards the RNG meter can give (books, Titanic bottle, upgrades …). */
 	public boolean pairsRngOnly = true;
+	/** 1.56.3: HotM / HotF calculator - next 10, to max and spent in each perk's tooltip; tokens, powder and totals beside the menu. */
+	public boolean hotmCalc = true;
 	public java.util.List<String> mobEsp = new java.util.ArrayList<>(java.util.List.of("Ghoul|FFFFFF|1", "Littlefoot|000000|1"));
 	public boolean foragingTitles = true;
 	public boolean foragingHideSweepChat = true;
