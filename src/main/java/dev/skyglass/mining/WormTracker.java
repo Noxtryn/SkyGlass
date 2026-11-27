@@ -84,10 +84,10 @@ public final class WormTracker {
 				if (scatha) {
 					scathas++;
 					lastScatha = now;
-					if (cfg.wormTracker) LuckShow.big("SCATHA!", "kill it - pet chance", PINK, null, 0, false);
+					if (cfg.wormTracker) LuckShow.alert("SCATHA!", "kill it - pet chance", PINK);
 				} else {
 					worms++;
-					if (cfg.wormTracker) LuckShow.pop("Stoneworm", WORM, null);
+					if (cfg.wormTracker) LuckShow.say("Stoneworm", WORM);
 				}
 				break;
 			}

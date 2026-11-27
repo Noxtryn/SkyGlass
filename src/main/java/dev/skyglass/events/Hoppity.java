@@ -58,7 +58,7 @@ public final class Hoppity {
 			String meal = meal(m.group(1));
 			EGGS.merge(meal, 1, Math::max);
 			lastEggAt = now;
-			LuckShow.flash(meal.toUpperCase(Locale.ROOT) + " EGG", "Hoppity's Hunt", 0xFF7AD9);
+			LuckShow.alert(meal.toUpperCase(Locale.ROOT) + " EGG", "Hoppity's Hunt", 0xFF7AD9);
 			sound(SoundEvents.CHICKEN_EGG, 1.2f, 0.7f);
 			return;
 		}
@@ -101,7 +101,7 @@ public final class Hoppity {
 		}
 		m = CRUSHED.matcher(t);
 		if (m.matches()) {
-			LuckShow.flash("BARN FULL", m.group(1).strip() + " got crushed - upgrade the barn", 0xFF5555);
+			LuckShow.alert("BARN FULL", m.group(1).strip() + " got crushed - upgrade the barn", 0xFF5555);
 			sound(SoundEvents.NOTE_BLOCK_BASS.value(), 0.7f, 0.8f);
 			return;
 		}

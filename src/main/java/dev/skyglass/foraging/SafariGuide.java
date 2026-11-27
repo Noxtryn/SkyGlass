@@ -43,7 +43,7 @@ public final class SafariGuide {
 	/** The key: the guide off, or on again. */
 	public static void toggle() {
 		paused = !paused;
-		LuckShow.pop(paused ? "Safari guide off" : "Safari guide on", Ui.MINT, null);
+		LuckShow.say(paused ? "Safari guide off" : "Safari guide on", Ui.MINT);
 		if (paused) release();
 	}
 

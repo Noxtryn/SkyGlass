@@ -1,8 +1,8 @@
-# Übergabe: Stand des Projekts (27.11.2026, Version 1.56.6)
+# Übergabe: Stand des Projekts (27.11.2026, Version 1.56.7)
 
 ## Kurzfassung
 
-- ~42.000 Zeilen Java in `src/main/java/dev/skyglass`, 26 Mixins, Version **1.56.6**.
+- ~42.000 Zeilen Java in `src/main/java/dev/skyglass`, 26 Mixins, Version **1.56.7**.
 - **Git + GitHub** seit 27.11.2026: Repo `Noxtryn/skyglass`, **privat bis zum Launch** (26.12.), Branch `main`. GitHub Actions
   baut jeden Push; ein Tag `vX.Y.Z` legt das Release an (`docs/WORKFLOW.md`).
 - **Redesign läuft** („Außen einfach, innen viel wert“, Plan bis 2.0 in `docs/REDESIGN.md`): 1.47 Einstellungen-App, 1.48
@@ -121,6 +121,15 @@
   Order, Letter, Color; geklickt = Glint), `dungeon/Weirdos` (6 Wahrheitssätze, Truhe im Umkreis 2 des NPC-Namens). Ungeprüft auf
   Hypixel: Menütitel und Item-Zustände der Terminals; „Same color“ und „Click on time“ fehlen noch.
 - 1.56.6 `dungeon/LeapOverlay` (Titel „Spirit Leap“/„Infinileap“; Klassen aus allen Tab-Zeilen „Name (Klasse …)“, „(DEAD)“).
+- **1.56.7 Aufräumen (Kurswechsel des Besitzers am 27.11.):** keine Dungeon-Features, keine neuen HUD-Karten, Moments archiviert.
+  `GlassConfig.moments` (false) → `LuckShow.off()` sperrt big/pet/skyblockLevel/quick/stamp/flash/pop/line; `LuckShow.alert` (handeln
+  nötig) und `LuckShow.say` (Antwort auf eigene Taste) sind keine Moments; `LuckShow.on()` für Stellen mit Titel-Rückfall
+  (Alerts-Drops, FishingExtras, RareCatchFx, TrophyShow); `MiningFx.on()` hängt mit dran, der Mineshaft-Hinweis läuft über `shaftPortal`.
+  Config `rev 7` (Moments aus, drei Dungeon-Solver aus). `GlassTab`: Spalte ab Index 80 nur mit Titelzeile. `Foraging.treeTitle` als
+  HUD-Element „treetitle“ (`treeGiftTitle`, `treeTitleSize`). `HuntingEsp.chosen` + `huntMobs`/`huntMobsNew`, Liste in den
+  Einstellungen über `Catalog.stale()/rebuild()/page()` (SettingsScreen merkt sich die Seite per Titel). `mining/HotmCalc` ohne Karte.
+  Offen (Workflow am Nutzungslimit abgebrochen): Config komplett neu sortieren, HUD-Bestand prüfen, Fehlersuche in den Features seit
+  1.55.2, genaue Liste der Daten-Features (`docs/DATA-FEATURES.md` gibt es noch nicht).
 - Alle Versionen und was sie enthalten: `README.md` (neueste oben). Feature-Abgleich mit Skyblocker/SkyHanni:
   `docs/FEATURES-MAP.md`. Grobe Roadmap: `docs/ROADMAP.md`.
 - Alles wurde nur im **Dev-Client** getestet (Testwelt + nachgebaute Hypixel-Menüs/Chatzeilen/Scoreboards), **nicht auf

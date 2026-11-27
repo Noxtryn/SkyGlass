@@ -154,7 +154,7 @@ public final class Alerts {
 				int col = dev.skyglass.hud.PetHud.colorFor(pet);
 				if (col < 0) col = 0xFFAA00;
 				dev.skyglass.gui.LuckShow.pet(pet, col, dev.skyglass.hud.PetHud.pictureOf(pet, col), lv);
-			} else if (cfg.petLevelTitle) {
+			} else if (cfg.petLevelTitle && dev.skyglass.gui.LuckShow.on()) {
 				Titles.show("LEVEL " + lv, pet, 0x6BE68A);
 			}
 		}
@@ -214,7 +214,7 @@ public final class Alerts {
 				String id = dev.skyglass.garden.Visitors.idOf(item);
 				net.minecraft.world.item.ItemStack pic = dev.skyglass.data.Icons.of(id);
 				double v = worth(id) * n;
-				if (cfg.luckDrops) dev.skyglass.gui.LuckShow.drop(kind, (n > 1 ? n + "x " : "") + item, pic, v);
+				if (cfg.luckDrops && dev.skyglass.gui.LuckShow.on()) dev.skyglass.gui.LuckShow.drop(kind, (n > 1 ? n + "x " : "") + item, pic, v);
 				else if (!kind.equals("RARE")) Titles.show(item, kind + " DROP", 0xAA00AA);
 				SlayerHelper.drop(item, pic, v);
 			}
@@ -253,7 +253,7 @@ public final class Alerts {
 						Titles.showInstant("NEW DISCOVERY", m.group(1) + (tier.isEmpty() ? "" : " " + tier), col);
 						Minecraft mc = Minecraft.getInstance();
 						if (mc.player != null) mc.player.playSound(SoundEvents.PLAYER_LEVELUP, 0.8f, 1.4f);
-					} else if (!GlassConfig.get().trophyShow && (!tier.equals("BRONZE") || GlassConfig.get().fishingTrophyBronze)) {
+					} else if ((!GlassConfig.get().trophyShow || !dev.skyglass.gui.LuckShow.on()) && (!tier.equals("BRONZE") || GlassConfig.get().fishingTrophyBronze)) {
 						// with the trophy show on, the fish itself is the message: text only for a new discovery
 						Titles.showInstant(m.group(1), (tier.isEmpty() ? "trophy" : tier + " trophy") + (frog ? " frog" : " fish"), col);
 					}
@@ -263,7 +263,7 @@ public final class Alerts {
 				if (t.startsWith("You spot a Golden Fish")) {
 					dev.skyglass.fishing.SeaCreatures.goldenFish();
 					if (GlassConfig.get().fishingMoments) {
-						dev.skyglass.gui.LuckShow.flash("GOLDEN FISH", "throw your rod at it", 0xFFAA00);
+						dev.skyglass.gui.LuckShow.alert("GOLDEN FISH", "throw your rod at it", 0xFFAA00);
 					} else {
 						Titles.showInstant("GOLDEN FISH", "throw your rod at it", 0xFFAA00);
 					}

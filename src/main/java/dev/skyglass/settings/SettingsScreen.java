@@ -78,10 +78,17 @@ public final class SettingsScreen extends Screen {
 	private int laidW = -1, laidVis, contentH;
 	private List<Opt> results = List.of();
 	private String resultsFor;
+	/** The line under the search's title and the small title in the header strip (built when the query changes, not every frame). */
+	private String searchLine = "", searchSmall = "Search";
 
 	public SettingsScreen(Screen parent) {
 		super(Component.literal("SkyGlass Settings"));
 		this.parent = parent;
+		if (Catalog.stale()) { // a list grew while playing (the hunting ESP's mobs): the pages are built anew
+			String last = remembered == null ? null : remembered.title;
+			Catalog.rebuild();
+			remembered = last == null ? null : Catalog.page(last);
+		}
 		List<Catalog.Entry> side = Catalog.sidebar();
 		this.page = remembered != null ? remembered : side.get(0).page();
 		this.welcome = GlassConfig.get().welcomed < 1;
@@ -269,8 +276,9 @@ public final class SettingsScreen extends Screen {
 				if (!searching) {
 					texts.add(page.title, ix, oy + 4, Ui.fade(Ui.LABEL, pa), 2);
 					for (int i = 0; i < blurb.size(); i++) texts.add(blurb.get(i), ix, oy + 24 + i * 10, Ui.fade(Ui.SECONDARY, pa));
-				} else {
-					texts.add(results.size() + (results.size() == 1 ? " result" : " results"), ix, oy + 4, Ui.SECONDARY);
+				} else { // the search is a page of its own: its title, and what it is showing (1.56.7)
+					texts.add("Search", ix, oy + 4, Ui.fade(Ui.LABEL, pa), 2);
+					texts.add(searchLine, ix, oy + 24, Ui.fade(Ui.SECONDARY, pa));
 				}
 				for (Block b : blocks) block(g, b, mx, my, ix, oy, iw, top, bottom, pa, searching);
 			}
@@ -290,18 +298,18 @@ public final class SettingsScreen extends Screen {
 		int by = y + 10;
 		Glass.begin();
 		try {
-			if (!searching && page.parent() != null) {
-				String back = page.parent().title;
+			if (searching || page.parent() != null) {
+				String back = searching ? page.title : page.parent().title; // out of the search: back to the page you were on
 				int bw = font.width(back) + 14;
 				int bx = x + pad - 4;
 				float hv = motion.fade("back", inside(mx, my, bx, by - 2, bw + 4, 18), 10f);
 				if (hv > 0.01f) Glass.round(g, bx, by - 2, bw + 4, 18, Ui.R_HOVER, Ui.fade(Ui.HOVER, hv));
 				Symbols.draw(g, Symbols.CHEVRON_LEFT, bx + 4, by + 2, Ui.argb(0xFF, Ui.accent()));
 				texts.add(back, bx + 12, by + 2, 0xFF000000 | Glass.lighten(Ui.accent(), 0.15f));
-				hits.add(bx, by - 2, bw + 4, 18, H_BACK, 0, null);
+				hits.add(bx, by - 2, bw + 4, 18, searching ? H_CLEAR : H_BACK, 0, null);
 			}
-			float st = searching ? 1f : Ui.clamp01((scroll - 18f) / 14f);
-			String small = searching ? "Search" : page.title;
+			float st = Ui.clamp01((scroll - 18f) / 14f);
+			String small = searching ? searchSmall : page.title;
 			if (st > 0.02f) texts.add(small, x + (w - font.width(small)) / 2, by + 2, Ui.fade(Ui.LABEL, st));
 			String done = "Done";
 			int dw = font.width(done) + 20, dx = x + w - pad - dw;
@@ -628,7 +636,7 @@ public final class SettingsScreen extends Screen {
 			for (Group gr : page.groups) y = add(iw, y, gr.header(), gr.footer(), gr.opts(), false);
 		} else {
 			blurb = List.of();
-			y = 20;
+			y = 26 + 10 + 10; // under the "Search" title and its line, like a page's blurb
 			int i = 0;
 			while (i < results.size()) { // one block per place: "Mining › Commissions"
 				Opt first = results.get(i);
@@ -687,6 +695,8 @@ public final class SettingsScreen extends Screen {
 		List<Opt> r = new ArrayList<>();
 		if (!q.isEmpty()) for (Opt o : Catalog.all()) if (o.matches(q)) r.add(o);
 		results = r;
+		searchLine = r.size() + (r.size() == 1 ? " result" : " results") + " for “" + query.strip() + "”  ·  Esc or the arrow leaves the search";
+		searchSmall = "Search: " + query.strip();
 	}
 
 	// ================================================================================================ input

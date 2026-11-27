@@ -22,6 +22,20 @@ public final class LuckShow {
 
 	private static final Random RND = new Random();
 
+	/**
+	 * Moments are archived (1.56.7, asked for: there were too many): the shows of luck - big, stamp, quick, line, flash, pop - do nothing
+	 * unless Notifications > Moments is switched on (and Effects is not Off). Alerts ({@link #alert}) and answers to your own keys
+	 * ({@link #say}) are not moments and do not ask.
+	 */
+	private static boolean off() {
+		return Fx.none() || !GlassConfig.get().moments;
+	}
+
+	/** Whether moments are shown at all (not archived, effects not off): where a plain title is the fallback, it is used when not. */
+	public static boolean on() {
+		return !off();
+	}
+
 	private static final class Star {
 		float x, y, vx, vy, size;
 		int color;
@@ -48,7 +62,7 @@ public final class LuckShow {
 
 	/** The big show (three seconds). {@code coins} > 0 counts up under the subtitle; {@code rings}: two rings turn around the title. */
 	public static void big(String t, String s, int rgb, ItemStack item, double value, boolean withRings) {
-		if (Fx.none()) return;
+		if (off()) return;
 		if (!Fx.full()) {
 			line(t, s, rgb, item, value, true, false);
 			sound(SoundEvents.PLAYER_LEVELUP, 1.2f, 0.5f);
@@ -62,7 +76,7 @@ public final class LuckShow {
 	 * 100" under it in a rainbow that flows along the letters; the sparkles rain in every colour.
 	 */
 	public static void pet(String petName, int rarityRgb, ItemStack head, int level) {
-		if (Fx.none()) return;
+		if (off()) return;
 		if (!Fx.full()) {
 			line(petName, "is now level " + level, rarityRgb, head, 0, true, true);
 			sound(SoundEvents.PLAYER_LEVELUP, 1.2f, 0.5f);
@@ -75,7 +89,7 @@ public final class LuckShow {
 	public static void skyblockLevel(int level) {
 		int c = levelColor(level);
 		boolean newColor = level % 40 == 0;
-		if (Fx.none()) return;
+		if (off()) return;
 		if (!Fx.full()) {
 			line("LEVEL " + level, newColor ? "SkyBlock Level - new level colour!" : "SkyBlock Level up", c, new ItemStack(net.minecraft.world.item.Items.NETHER_STAR), 0, true, newColor);
 			sound(SoundEvents.PLAYER_LEVELUP, 1.2f, 0.5f);
@@ -104,7 +118,7 @@ public final class LuckShow {
 
 	/** A short big show (under two seconds) with rings, for a moment that wants you to act (a mineshaft portal). */
 	public static void quick(String t, String s, int rgb) {
-		if (Fx.none()) return;
+		if (off()) return;
 		if (!Fx.full()) {
 			line(t, s, rgb, null, 0, false, false);
 			sound(SoundEvents.PLAYER_LEVELUP, 1.4f, 0.45f);
@@ -161,7 +175,7 @@ public final class LuckShow {
 
 	/** A stamp that slams in above the crosshair. */
 	public static void stamp(String text, String s, int rgb, ItemStack item) {
-		if (Fx.none()) return;
+		if (off()) return;
 		if (!Fx.full()) {
 			line(text, s, rgb, item, 0, false, false);
 			sound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.5f, 0.6f);
@@ -185,6 +199,15 @@ public final class LuckShow {
 	 * there, a boss slain, a miniboss) rather than for luck.
 	 */
 	public static void flash(String text, String s, int rgb) {
+		if (off()) return;
+		alert(text, s, rgb);
+	}
+
+	/**
+	 * The same short bold line for something you have to act on (a boss is there, a cap is reached): not a moment - it shows whatever
+	 * Moments is set to; the feature's own switch decides.
+	 */
+	public static void alert(String text, String s, int rgb) {
 		if (Fx.none()) return;
 		flash = text;
 		flashSub = s == null ? "" : s;
@@ -194,10 +217,23 @@ public final class LuckShow {
 
 	/** A small line that floats up from the crosshair (several stack). */
 	public static void pop(String text, int rgb, ItemStack item) {
-		if (Fx.none()) return;
+		if (off()) return;
 		POPS.add(new Pop(text, rgb & 0xFFFFFF, item, System.currentTimeMillis()));
 		if (POPS.size() > (Fx.full() ? 6 : 3)) POPS.remove(0);
 		if (Fx.full()) sound(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.4f, 0.5f);
+	}
+
+	/**
+	 * The same small line as the answer to something you did yourself (a key, a button, a command: "Copied", "Fullbright on"): not a
+	 * moment - it always shows, without a sound.
+	 */
+	public static void say(String text, int rgb) {
+		say(text, rgb, null);
+	}
+
+	public static void say(String text, int rgb, ItemStack item) {
+		POPS.add(new Pop(text, rgb & 0xFFFFFF, item, System.currentTimeMillis()));
+		if (POPS.size() > 3) POPS.remove(0);
 	}
 
 	// ------------------------------------------------------------------------------- the minimal line --
@@ -214,7 +250,7 @@ public final class LuckShow {
 
 	/** The plain way to show a moment (what every show becomes with "Effects: Minimal"). */
 	public static void line(String t, String s, int rgb, ItemStack item, double value, boolean isBig, boolean isRainbow) {
-		if (Fx.none()) return;
+		if (off()) return;
 		Line l = new Line(t, s == null ? "" : s, rgb & 0xFFFFFF, item, value, isBig, isRainbow);
 		long now = System.currentTimeMillis();
 		if (cur == null || !cur.big() || now - curAt > 900) {

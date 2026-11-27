@@ -61,7 +61,7 @@ public final class MobEsp {
 	private static void spotted(Entry en, Entity body) {
 		if (!en.name().equalsIgnoreCase("Littlefoot") || !SPOTTED.add(body.getId())) return;
 		if (SPOTTED.size() > 200) SPOTTED.clear();
-		dev.skyglass.gui.LuckShow.stamp("LITTLEFOOT", "spotted - follow the black glow", 0xE8ECF4, dev.skyglass.data.Icons.of("LITTLEFOOT_FLUFF"));
+		dev.skyglass.gui.LuckShow.alert("LITTLEFOOT", "spotted - follow the black glow", 0xE8ECF4);
 	}
 	private static int ticks;
 

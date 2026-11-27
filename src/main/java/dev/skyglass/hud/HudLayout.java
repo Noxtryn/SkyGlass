@@ -49,6 +49,7 @@ public final class HudLayout {
 			new Element("today", "Today (todos)", 150, 54),
 			new Element("ghosts", "Ghost grinding", 158, 108),
 			new Element("safari", "Critter Safari", 160, 150),
+			new Element("treetitle", "Tree gift title", 150, 26),
 			new Element("breaktimer", "Break timer", 46, 15),
 			new Element("worms", "Worms / Scatha", 150, 90),
 			new Element("nucleus", "Crystal Nucleus", 160, 110));
@@ -134,6 +135,7 @@ public final class HudLayout {
 			case "foraging" -> new Box(6, Math.round(sh * 0.36f), w, h);
 			case "safari" -> new Box(6, Math.round(sh * 0.28f), w, h);
 			case "lasso" -> new Box((sw - w) / 2, sh / 2 + 14, w, h);
+			case "treetitle" -> new Box((sw - w) / 2, sh / 2 - 58, w, h);
 			case "diana" -> new Box(6, Math.round(sh * 0.36f), w, h);
 			case "trophies" -> new Box(6, Math.round(sh * 0.55f), w, h);
 			case "sacks" -> new Box(6, Math.round(sh * 0.10f), w, h);

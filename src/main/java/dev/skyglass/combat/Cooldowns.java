@@ -80,7 +80,7 @@ public final class Cooldowns {
 			if (now < r.end()) continue;
 			it.remove();
 			if (!cfg.abilityReady || r.end() - r.start() < READY_FROM_MS || mc.player == null || now - r.end() > 2000) continue;
-			dev.skyglass.gui.LuckShow.pop(r.name() + " ready", 0x6BE68A, r.icon());
+			dev.skyglass.gui.LuckShow.say(r.name() + " ready", 0x6BE68A, r.icon());
 			if (cfg.luckSounds) mc.player.playSound(SoundEvents.NOTE_BLOCK_CHIME.value(), 0.35f, 1.6f);
 		}
 	}

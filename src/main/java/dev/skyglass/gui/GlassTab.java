@@ -327,6 +327,10 @@ public final class GlassTab {
 		int usedRows = 0;
 		for (int c = 0; c < cols; c++) {
 			int i0 = c * rows;
+			// SkyBlock's own tab list is 80 lines (four columns). What the server lists after them are players - real ones (dropped above)
+			// and fake ones (NPCs and mobs with a player's body have an entry too, e.g. "Ent"): they made a stray extra column (1.56.7).
+			// A fifth column only counts when it starts with a column title like SkyBlock's own.
+			if (playersAt >= 0 && i0 >= 80 && !title[i0]) continue;
 			int last = -1;
 			for (int i = i0; i < Math.min(n, i0 + rows); i++) if (!blank[i]) last = i;
 			if (last >= 0) {

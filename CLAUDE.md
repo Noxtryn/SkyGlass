@@ -15,6 +15,12 @@ in einem Mod, in einem eigenen, einheitlichen Stil:
   Einblendung. **Aber:** der Besitzer reagiert empfindlich auf zu viele Effekte und auf FPS-Verluste. Es gibt deshalb
   `Look > Effects`: Aus / **Minimal (Standard)** / Voll. Minimal = leichte, billige Bewegung (Pop-in, Gleiten, Farbe), keine
   Partikel, Strahlen, Ringe, Glows, Konfetti. Neue Effekte immer so bauen, dass Minimal billig bleibt (`Fx.full()` / `Fx.light()`).
+- **Aufräumen statt mehr (Wunsch des Besitzers, 27.11.2026):** nicht denselben Fehler wie Skyblocker/SkyHanni machen - nur
+  notwendige Features, keine „1000 HUDs“. **Keine neuen HUD-Karten** und keine Karten neben Menüs; Daten-Features gehören an Ort und
+  Stelle: Tooltip-Zeilen, Zahlen auf Slots, vorhandene Board-/Tab-Zeilen (Vorbild: Tuning-Punkte auf dem Board, HotM-Kosten im Tooltip).
+  **Moments sind archiviert** (`Notifications > Moments`, aus): keine neuen Moments bauen; nur `LuckShow.alert` (der Spieler muss
+  handeln) und `LuckShow.say` (Antwort auf eigene Taste) sind erlaubt. **Keine Dungeon-Features** bis auf Weiteres. Erst sortieren und
+  prüfen, dann Neues.
 - **Themes:** `Appearance > Theme`: Glassy (Standard), SkySupra (eigene Formen) und Cupertino (das „Apple-Theme“, 1.51); die
   anderen sind seit 1.48 raus. Neue Oberflächen immer über `Glass`/`GlassKit` zeichnen und Dichte/Farbe aus `gui/Theme` (`opacity()`,
   `tint()`) holen, nie direkt `cfg.tint`/`cfg.glassOpacity` – dann greifen alle Themes. Farbige Karten über `Theme.colorCard`,

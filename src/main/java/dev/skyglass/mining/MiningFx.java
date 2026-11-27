@@ -89,8 +89,9 @@ public final class MiningFx {
 		ClientTickEvents.END_CLIENT_TICK.register(MiningFx::tick);
 	}
 
+	/** The mining effects are moments: archived with them (Notifications > Moments). */
 	private static boolean on() {
-		return GlassConfig.get().miningFx;
+		return GlassConfig.get().miningFx && dev.skyglass.gui.LuckShow.on();
 	}
 
 	static int gemColor(String gem) {
@@ -116,6 +117,11 @@ public final class MiningFx {
 	// --------------------------------------------------------------------------------------------- input --
 
 	public static void onChat(String t) {
+		// a mineshaft portal is something to act on, not a moment: it shows with the entrance outline's switch, archived or not
+		if (GlassConfig.get().shaftPortal && t.equals("WOW! You found a Glacite Mineshaft portal!")) {
+			dev.skyglass.gui.LuckShow.alert("MINESHAFT", "a Glacite Mineshaft portal!", 0x55E6FF);
+			return;
+		}
 		if (!on()) return;
 		GlassConfig cfg = GlassConfig.get();
 		long now = System.currentTimeMillis();
@@ -125,10 +131,6 @@ public final class MiningFx {
 			return;
 		}
 		if (cfg.miningLuckFx) {
-			if (t.equals("WOW! You found a Glacite Mineshaft portal!")) {
-				dev.skyglass.gui.LuckShow.quick("MINESHAFT", "a Glacite Mineshaft portal!", 0x55E6FF); // short: you want to jump in
-				return;
-			}
 			if (t.equals("A Golden Goblin has spawned!")) {
 				luck("GOLDEN GOBLIN", "has spawned near you", 0xFFC93A, false);
 				return;
@@ -363,7 +365,7 @@ public final class MiningFx {
 	// -------------------------------------------------------------------------------------------- world --
 
 	private static void tick(Minecraft mc) {
-		if (mc.player == null || mc.level == null || !on() || !GlassConfig.get().goblinGlow) {
+		if (mc.player == null || mc.level == null || !GlassConfig.get().miningFx || !GlassConfig.get().goblinGlow) { // an outline, not a moment
 			glow = new Int2IntOpenHashMap();
 			return;
 		}

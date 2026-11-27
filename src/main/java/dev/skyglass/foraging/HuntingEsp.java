@@ -172,9 +172,16 @@ public final class HuntingEsp {
 			return;
 		} else return;
 		inSafariNow = safari;
+		if (learnedAt > 0 && System.currentTimeMillis() - learnedAt > 5000) { // a new mob joined the list: kept (not in the tick it was met)
+			learnedAt = 0;
+			GlassConfig.save();
+		}
 		if (ticks % 5 != 0) return;
 		int range = cfg.espRange;
 		double r2 = (double) range * range;
+		// Galatea and Torrhus: only the mobs you chose glow (1.56.7) - by the name on their tag, else by what they are
+		it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<String> named = hunt ? new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<>() : null;
+		boolean onGalatea = hunt && galatea();
 		// the name tags first: a tag above a mob says which critter it is and gives it its colour (the rarity), or says SPARKLING
 		Int2IntOpenHashMap tagged = new Int2IntOpenHashMap();
 		tagged.defaultReturnValue(-1);
@@ -186,14 +193,18 @@ public final class HuntingEsp {
 			if (body == null || body instanceof Player) continue;
 			boolean sparkling = plain.contains("SPARKLING");
 			tagged.put(body.getId(), sparkling ? SPARKLING : nameColor(e.getCustomName()));
+			if (named != null) {
+				String mob = mobName(plain);
+				if (!mob.isEmpty()) named.put(body.getId(), mob);
+			}
 			if (!safari) continue;
 			SafariData.Critter kind = SafariData.in(plain);
 			if (kind != null) SPECIES.put(body.getId(), kind);
 			String name = kind != null ? kind.name() : plain.replace("SPARKLING", "").replaceAll("\\s+", " ").strip();
 			if (sparkling && SPARKLED.add(body.getId())) // one in 4,096: worth a moment the first time it comes into view
-				dev.skyglass.gui.LuckShow.quick("SPARKLING critter!", name + " - it glows pink", SPARKLING);
+				dev.skyglass.gui.LuckShow.alert("SPARKLING critter!", name + " - it glows pink", SPARKLING);
 			else if (kind != null && big(kind) && ANNOUNCED.add(body.getId()))
-				dev.skyglass.gui.LuckShow.quick(kind.name().toUpperCase(Locale.ROOT) + "!", SafariData.word(kind.rarity()) + " · " + SafariData.chance(kind.rarity()) + "% a capsule",
+				dev.skyglass.gui.LuckShow.alert(kind.name().toUpperCase(Locale.ROOT) + "!", SafariData.word(kind.rarity()) + " · " + SafariData.chance(kind.rarity()) + "% a capsule",
 						kind.rarity().rgb);
 		}
 		for (Entity e : mc.level.entitiesForRendering()) {
@@ -203,6 +214,10 @@ public final class HuntingEsp {
 			}
 			if (e == mc.player || !(e instanceof LivingEntity le) || !le.isAlive() || e instanceof ArmorStand || e instanceof Player || e instanceof AbstractVillager) continue;
 			if (e.distanceToSqr(mc.player) > r2) continue;
+			if (named != null) {
+				String mob = named.get(e.getId());
+				if (!chosen(cfg, mob != null ? mob : typeName(e, onGalatea))) continue;
+			}
 			int tag = tagged.get(e.getId());
 			int c; // every mob of the hunting grounds (critters show no HP any more, so not only the ones with a level tag)
 			if (tag == SPARKLING) c = SPARKLING;
@@ -225,6 +240,59 @@ public final class HuntingEsp {
 		Int2IntOpenHashMap next = new Int2IntOpenHashMap();
 		for (var en : MARKS.int2ObjectEntrySet()) next.put(en.getIntKey(), en.getValue().color());
 		glow = next;
+	}
+
+	// ------------------------------------------------------------------------------------------------ which mobs (1.56.7)
+
+	/** Tag text -> mob name (tags change with the mob's health, so there are many; kept small). */
+	private static final java.util.HashMap<String, String> NAMES = new java.util.HashMap<>();
+	/** When a mob was met for the first time (the config is saved a moment later), or 0. */
+	private static long learnedAt;
+
+	/**
+	 * The mob's name from its tag: "[Lv1] 🍃10♥ Phanpyre 200/200❤" is "Phanpyre", "Mountain Goat 5M/5M❤" is "Mountain Goat"; "" for a tag
+	 * without a name and for a pet's tag ("[Lv100] Golden Dragon": a level but no health).
+	 */
+	static String mobName(String plain) {
+		String cached = NAMES.get(plain);
+		if (cached != null) return cached;
+		String out = "";
+		if (!(plain.startsWith("[Lv") && plain.indexOf('❤') < 0)) {
+			StringBuilder b = new StringBuilder();
+			for (String tok : plain.split(" ")) {
+				boolean word = !tok.isEmpty() && !tok.equals("SPARKLING");
+				for (int i = 0; word && i < tok.length(); i++) {
+					char ch = tok.charAt(i);
+					word = Character.isLetter(ch) || ch == '\'' || ch == '-';
+				}
+				if (word) {
+					if (b.length() > 0) b.append(' ');
+					b.append(tok);
+				} else if (b.length() > 0) break; // the name is over (its health follows)
+			}
+			out = b.toString();
+		}
+		if (NAMES.size() > 400) NAMES.clear();
+		NAMES.put(plain, out);
+		return out;
+	}
+
+	/** A mob without a name on its tag goes by what it is: the hiding shulkers, the tadpoles, the jays; else its Minecraft name. */
+	private static String typeName(Entity e, boolean onGalatea) {
+		if (e instanceof Shulker) return onGalatea ? "Hideonleaf" : "Hideonsun";
+		if (e instanceof net.minecraft.world.entity.animal.frog.Tadpole) return "Birries";
+		if (e instanceof Parrot) return "Blue Jay";
+		return e.getType().getDescription().getString();
+	}
+
+	/** Whether this mob is one you want to glow; one met for the first time joins the list (Foraging & Hunting > Hunting ESP: which mobs). */
+	private static boolean chosen(GlassConfig cfg, String mob) {
+		Boolean on = cfg.huntMobs.get(mob);
+		if (on != null) return on;
+		if (cfg.huntMobs.size() >= 200) return cfg.huntMobsNew; // a full list learns nothing more
+		cfg.huntMobs.put(mob, cfg.huntMobsNew);
+		learnedAt = System.currentTimeMillis();
+		return cfg.huntMobsNew;
 	}
 
 	/** The ones worth a title when they show up: the legendary ones and the two that need items (Gemzie, Gimmiegold). */

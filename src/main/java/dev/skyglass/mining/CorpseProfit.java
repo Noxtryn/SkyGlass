@@ -113,6 +113,6 @@ public final class CorpseProfit {
 		sessionCount++;
 		// no chat line (asked for): what the corpse brought floats up from the crosshair instead
 		String nice = k.charAt(0) + k.substring(1).toLowerCase(Locale.ROOT);
-		dev.skyglass.gui.LuckShow.pop(nice + " corpse " + (net >= 0 ? "+" : "-") + Prices.fmt(Math.abs(net)), net >= 0 ? 0x6BE68A : 0xFF6A5C, null);
+		dev.skyglass.gui.LuckShow.say(nice + " corpse " + (net >= 0 ? "+" : "-") + Prices.fmt(Math.abs(net)), net >= 0 ? 0x6BE68A : 0xFF6A5C);
 	}
 }

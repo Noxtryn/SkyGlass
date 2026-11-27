@@ -1,5 +1,6 @@
 # Gap-Liste: was SkyHanni und Skyblocker haben, SkyGlass noch nicht
 
+> **Kurswechsel (27.11., 1.56.7):** Der Besitzer will vorerst **keine Dungeon-Features** und **keine neuen HUD-Karten**. Gefragt sind Daten-Features an Ort und Stelle (Tooltip-Zeilen, Zahlen auf Slots, vorhandene Board-Zeilen) wie in SkyHanni/Skyblocker. Die Dungeon-Punkte dieser Liste (#19-#26) ruhen; diese Liste gilt als zu oberflächlich und wird durch eine genaue Daten-Feature-Liste ersetzt.
 > **Erledigt (1.56.6):** Spirit-Leap-Overlay (#20).
 > **Erledigt (1.56.5):** Terminal-Solver (4 von 6, Teil von #26), Three Weirdos (Teil von #25).
 > **Erledigt (1.56.4):** Fairy Souls aus dem NEU-REPO (#17), `/gfs`-Vervollständigung (Teil von #14), Item-Lock gegen NPC-Verkauf/Salvage/Trade (#3).

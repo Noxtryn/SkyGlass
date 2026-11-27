@@ -291,6 +291,29 @@ SkyBlock calendar maths (1 SkyBlock day = 20 minutes from 2019-06-11 17:55 UTC) 
   water or lava for a few seconds - throwing a rod to click something is not fishing.
 * The three-line "You have 156 materials stashed away!" message becomes one line: "◆ Stash: 156 materials [Pick up]" (click = /pickupstash).
 
+## 1.56.7 - Clean-up: moments archived, tab list fix, tree title and hunting ESP your way
+
+A clean-up release: no new features, fewer things on screen.
+
+- **Moments are archived** (*Notifications › Moments*, off): the shows of luck - rare drops, catches, shards, tree gifts, level-ups,
+  records, the mining effects - no longer show. One switch brings them back; their own switches are hidden while it is off. What stays:
+  titles and short lines you have to act on (boss there, Scatha, Titanium, mineshaft portal, cold, caps, Golden Fish, Hoppity egg, barn
+  full, sparkling critter), the answers to your own keys ("Copied", "Fullbright on", route on / off), and a plain title for a very rare
+  drop or a rare sea creature.
+- **Tab list:** the stray extra column on the right is gone. It came from a fake player entry (an NPC or mob with a player's body, like
+  "Ent") that the server lists after SkyBlock's own 80 lines.
+- **Tree gift title** (*Foraging & Hunting › Trees*): its own element now. A switch for it, a size slider (50-250 %), and its place in
+  the HUD editor ("Tree gift title"). The TIMBER title has its own switch. The card's "Trees felled" also counts with the titles off.
+- **Hunting ESP: which mobs** (*Foraging & Hunting*): on Galatea and in Torrhus Canyon only the mobs you switch on glow. A mob joins the
+  list when you meet it (by the name on its tag, e.g. "Phanpyre"); "All on", "All off", and a switch for what a newly met mob does. The
+  Safari still shows every critter.
+- **Heart of the Mountain:** the card beside the menu is gone. The numbers are in the tooltips only: each perk's next 10 levels, to max,
+  spent and what your powder buys; the item that shows your powder says what all perks seen still need.
+- **Dungeons:** the three solvers of 1.56.5 / 1.56.6 start off (and are switched off once for everyone); no further dungeon features
+  for now.
+- **Settings search:** the search is a page of its own now - a "Search" title, "12 results for …", and an arrow back to the page you
+  were on (Esc works as before).
+
 ## 1.56.6 - Spirit Leap overlay
 
 - **Spirit Leap** (*Dungeons › Solvers*, on): in the leap menu (Spirit Leap, Infinileap) every player's head shows their class - a band

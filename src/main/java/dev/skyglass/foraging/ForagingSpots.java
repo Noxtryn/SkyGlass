@@ -154,7 +154,7 @@ public final class ForagingSpots {
 	/** The same from a key or the settings: a short pop instead of a chat line. */
 	public static void togglePop() {
 		String msg = toggleRoute();
-		dev.skyglass.gui.LuckShow.pop(msg.contains(":") ? msg.substring(0, msg.indexOf(':')) : msg.replaceAll("\\.$", ""), LEAF, null);
+		dev.skyglass.gui.LuckShow.say(msg.contains(":") ? msg.substring(0, msg.indexOf(':')) : msg.replaceAll("\\.$", ""), LEAF);
 	}
 
 	private static void stopRoute(boolean stopNav) {

@@ -409,12 +409,24 @@ public final class GlassConfig {
 	/** 1.56.3: HotM / HotF calculator - next 10, to max and spent in each perk's tooltip; tokens, powder and totals beside the menu. */
 	public boolean hotmCalc = true;
 	/** 1.56.5: dungeon solvers - the F7/M7 terminals (what to click framed) and the Three Weirdos (the right chest). */
-	public boolean terminalSolver = true;
-	public boolean weirdosSolver = true;
+	public boolean terminalSolver = false;
+	public boolean weirdosSolver = false;
 	/** 1.56.6: in the Spirit Leap menu each head shows its player's class; dead players darkened. */
-	public boolean leapOverlay = true;
+	public boolean leapOverlay = false;
 	public java.util.List<String> mobEsp = new java.util.ArrayList<>(java.util.List.of("Ghoul|FFFFFF|1", "Littlefoot|000000|1"));
 	public boolean foragingTitles = true;
+	/** 1.56.7: the tree gift title (your share of the tree) on its own switch, and the size of the tree titles in percent (50-250). */
+	public boolean treeGiftTitle = true;
+	public int treeTitleSize = 100;
+	/** 1.56.7: which mobs of Galatea and Torrhus the hunting ESP shows (mob name -> on); mobs join the list as you meet them. */
+	public java.util.Map<String, Boolean> huntMobs = new java.util.TreeMap<>();
+	/** A mob met for the first time glows until you decide (off: only the ones switched on in the list). */
+	public boolean huntMobsNew = true;
+	/**
+	 * 1.56.7: the moments (shows of luck: rare drops, level-ups, records, "+1 shard" …) are archived - off for everyone until switched on
+	 * again under Notifications. Alerts and the answers to your own keys are not moments.
+	 */
+	public boolean moments = false;
 	public boolean foragingHideSweepChat = true;
 	public boolean foragingHighlight = true;
 	public boolean mutePhantoms = true;
@@ -425,7 +437,7 @@ public final class GlassConfig {
 	public boolean rewardChestProfit = true;
 	public boolean noMenuBlurInGame = true;
 	/** Settings changes for configs saved by older versions (see sanitize). */
-	public int rev = 6;
+	public int rev = 7;
 	/** Per area page (Mining, Fishing …): which of its features were on when its main switch was turned off, to bring them back. */
 	public java.util.Map<String, java.util.List<String>> areaMemory = new java.util.HashMap<>();
 	/** The "What do you play?" sheet was shown (0 = not yet: it opens with the settings). */
@@ -838,12 +850,22 @@ public final class GlassConfig {
 			if (capsuleLineWidth == 5) capsuleLineWidth = 7;
 			rev = 6;
 		}
+		if (rev < 7) { // 1.56.7 (asked for): the moments are archived, and no dungeon features for now - the three solvers start off
+			moments = false;
+			terminalSolver = false;
+			weirdosSolver = false;
+			leapOverlay = false;
+			rev = 7;
+		}
 		if (eventRemind == null) eventRemind = new java.util.HashMap<>();
 		if (aliases == null) aliases = new java.util.HashMap<>();
 		if (accessoryBag == null) accessoryBag = new java.util.HashMap<>();
 		if (honeyhives == null) honeyhives = new java.util.HashMap<>();
 		if (oreEsp == null) oreEsp = new java.util.HashSet<>();
+		if (huntMobs == null) huntMobs = new java.util.TreeMap<>();
+		huntMobs.values().removeIf(java.util.Objects::isNull);
 		breakTimerLead = Math.max(0, Math.min(150, breakTimerLead));
+		treeTitleSize = treeTitleSize <= 0 ? 100 : Math.max(50, Math.min(250, treeTitleSize));
 		wormCap = wormCap <= 0 ? 10 : Math.max(3, Math.min(60, wormCap));
 		oreEspRange = oreEspRange <= 0 ? 48 : Math.max(16, Math.min(96, oreEspRange));
 		honeyhives.values().removeIf(java.util.Objects::isNull);

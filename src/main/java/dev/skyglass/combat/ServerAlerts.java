@@ -33,7 +33,7 @@ public final class ServerAlerts {
 			Long at = VISITED.put(m.group(1), now);
 			if (at != null && now - at < 10 * 60_000) {
 				long min = (now - at) / 60_000, sec = (now - at) / 1000 % 60;
-				dev.skyglass.gui.LuckShow.pop("Server " + m.group(1) + ": you were here " + (min > 0 ? min + "m " : "") + sec + "s ago", 0x9CA8BC, null);
+				dev.skyglass.gui.LuckShow.say("Server " + m.group(1) + ": you were here " + (min > 0 ? min + "m " : "") + sec + "s ago", 0x9CA8BC);
 			}
 		}
 		if (cfg.kickTimer && (t.equals("You were kicked while joining that server!") || t.startsWith("There was a problem joining SkyBlock"))) kickedAt = System.currentTimeMillis();

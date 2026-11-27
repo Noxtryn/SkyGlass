@@ -44,7 +44,7 @@ public final class Keybinds {
 			GlassConfig c = GlassConfig.get();
 			c.fullbright = !c.fullbright;
 			GlassConfig.save();
-			dev.skyglass.gui.LuckShow.pop(c.fullbright ? "Fullbright on" : "Fullbright off", 0xFFD60A, null);
+			dev.skyglass.gui.LuckShow.say(c.fullbright ? "Fullbright on" : "Fullbright off", 0xFFD60A);
 		}
 	}
 }

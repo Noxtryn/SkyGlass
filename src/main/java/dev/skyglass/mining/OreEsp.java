@@ -286,7 +286,7 @@ public final class OreEsp {
 		long t = System.currentTimeMillis();
 		if (t - titaniumAt < 1500) return;
 		titaniumAt = t;
-		dev.skyglass.gui.LuckShow.quick("TITANIUM", "right next to you", 0xE8ECF0);
+		dev.skyglass.gui.LuckShow.alert("TITANIUM", "right next to you", 0xE8ECF0);
 	}
 
 	/** Every frame: the shapes through walls, each kind in its colour. */

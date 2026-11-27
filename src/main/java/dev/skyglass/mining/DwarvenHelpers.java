@@ -111,7 +111,7 @@ public final class DwarvenHelpers {
 		if (n == 0) return;
 		puzzleAnswer = new BlockPos(x, PUZZLE_START.getY(), z);
 		puzzleAt = System.currentTimeMillis();
-		dev.skyglass.gui.LuckShow.pop("Puzzler: mine the boxed block", 0xFF6BD8, null);
+		dev.skyglass.gui.LuckShow.say("Puzzler: mine the boxed block", 0xFF6BD8);
 	}
 
 	// ------------------------------------------------------------------------------------------------ Deep Caverns

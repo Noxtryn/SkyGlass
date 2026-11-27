@@ -47,7 +47,7 @@ public final class Weirdos {
 				if (said.startsWith(truth)) {
 					winner = who;
 					winnerAt = System.currentTimeMillis();
-					if (GlassConfig.get().weirdosSolver) dev.skyglass.gui.LuckShow.pop(who + " has the reward", 0x6BE68A, null);
+					if (GlassConfig.get().weirdosSolver) dev.skyglass.gui.LuckShow.say(who + " has the reward", 0x6BE68A);
 					return;
 				}
 			}

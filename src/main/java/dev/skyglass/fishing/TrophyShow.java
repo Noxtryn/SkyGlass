@@ -62,7 +62,7 @@ public final class TrophyShow {
 
 	/** A trophy was caught: its show plays (every time; "NEW DISCOVERY" is a title of its own). */
 	public static void play(String fish, String tierName, boolean fresh, boolean frog) {
-		if (!GlassConfig.get().trophyShow || dev.skyglass.gui.Fx.none()) return;
+		if (!GlassConfig.get().trophyShow || !dev.skyglass.gui.LuckShow.on()) return;
 		Tier t;
 		try {
 			t = Tier.valueOf(tierName.toUpperCase(Locale.ROOT));

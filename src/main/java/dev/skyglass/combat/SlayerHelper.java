@@ -157,7 +157,7 @@ public final class SlayerHelper {
 			if (cfg.slayerSoon && st.slayerNeeded > 0 && st.slayerCurrent >= 0) { // almost there: one stamp when the quest is nine tenths full
 				double f = st.slayerCurrent / st.slayerNeeded;
 				if (f >= 0.9 && f < 1 && !soonShown) {
-					LuckShow.flash("BOSS SOON", String.format(Locale.ROOT, "%.0f / %.0f", st.slayerCurrent, st.slayerNeeded), 0xFFB454);
+					LuckShow.alert("BOSS SOON", String.format(Locale.ROOT, "%.0f / %.0f", st.slayerCurrent, st.slayerNeeded), 0xFFB454);
 					soonShown = true;
 				}
 				if (f < 0.5) soonShown = false;
@@ -401,7 +401,7 @@ public final class SlayerHelper {
 			LuckShow.flash("FAILED", "slayer quest", 0xFF5555);
 			boss = null;
 		} else if (t.startsWith("YOU COCOONED YOUR SLAYER BOSS")) {
-			LuckShow.flash("COCOONED", "your boss is wrapped up", 0xC060FF);
+			LuckShow.alert("COCOONED", "your boss is wrapped up", 0xC060FF);
 		} else if (t.equals("Your hit was reduced by Hellion Shield!")) {
 			Titles.show("WRONG DAGGER", "switch the attunement", 0xFF5555);
 		} else {
@@ -455,7 +455,7 @@ public final class SlayerHelper {
 		bossStampAt = now;
 		if (fightFrom == 0 || boss == null) fightFrom = now;
 		Kind k = kindOf(bossName);
-		LuckShow.flash("BOSS", bossName != null && !bossName.isEmpty() ? bossName : "your boss", k.color);
+		LuckShow.alert("BOSS", bossName != null && !bossName.isEmpty() ? bossName : "your boss", k.color);
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player != null && GlassConfig.get().luckSounds) mc.player.playSound(SoundEvents.NOTE_BLOCK_PLING.value(), 0.8f, 0.8f);
 	}
@@ -465,7 +465,7 @@ public final class SlayerHelper {
 		if (now - miniAt < 2500 && n.equals(miniName)) return; // the chat line and the tag both said it
 		miniAt = now;
 		miniName = n;
-		LuckShow.flash("MINI-BOSS", n, 0xFFA030);
+		LuckShow.alert("MINI-BOSS", n, 0xFFA030);
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player != null && GlassConfig.get().luckSounds) mc.player.playSound(SoundEvents.NOTE_BLOCK_PLING.value(), 0.8f, 1.4f);
 	}

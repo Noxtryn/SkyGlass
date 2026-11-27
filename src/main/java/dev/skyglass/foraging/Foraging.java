@@ -149,7 +149,7 @@ public final class Foraging {
 			return false;
 		}
 		GalateaInfo.onChat(t.strip()); // honeyhives, contest brackets
-		if (!cfg.foragingHud && !cfg.foragingTitles && !cfg.foragingMoments && !cfg.fallenGlow) return false;
+		if (!cfg.foragingHud && !cfg.foragingTitles && !cfg.treeGiftTitle && !cfg.foragingMoments && !cfg.fallenGlow) return false;
 		long now = System.currentTimeMillis();
 		String s = t.strip();
 		Matcher fm = PHANTOM.matcher(s);
@@ -192,31 +192,76 @@ public final class Foraging {
 		}
 		Matcher gr = REWARDS.matcher(s);
 		if (gr.find() && now - lastGiftAt < 5000) giftRewards += Long.parseLong(gr.group(1).replace(",", ""));
-		if (cfg.foragingTitles) {
-			Matcher tb = TIMBER.matcher(s);
-			if (tb.matches()) {
-				if (felledFrom == 0 || System.currentTimeMillis() - felledAt > 20 * 60_000) { // a new session after twenty quiet minutes
-					felled = 0;
-					felledFrom = System.currentTimeMillis();
-				}
-				felled++;
-				felledAt = System.currentTimeMillis();
-				lastTree = tb.group(1);
-				dev.skyglass.gui.LuckShow.flash("TIMBER!", tb.group(1) + " Tree felled", 0x6BE68A);
-				giftAt = System.currentTimeMillis();
+		// the trees felled count for the card whatever the titles are set to (1.56.7: they only counted with the title on)
+		Matcher tb = TIMBER.matcher(s);
+		if (tb.matches()) {
+			if (felledFrom == 0 || now - felledAt > 20 * 60_000) { // a new session after twenty quiet minutes
+				felled = 0;
+				felledFrom = now;
 			}
-			Matcher sh = SHARE.matcher(s);
-			if (sh.matches()) {
-				treeShare = sh.group(1) + "% of the " + sh.group(2) + " Tree";
-				giftAt = System.currentTimeMillis();
-				if (System.currentTimeMillis() - giftStampAt > 4000) {
-					giftStampAt = System.currentTimeMillis();
-					dev.skyglass.gui.LuckShow.flash("TREE GIFT", "you cut " + treeShare, 0x6BE68A);
-				}
+			felled++;
+			felledAt = now;
+			lastTree = tb.group(1);
+			giftAt = now;
+			if (cfg.foragingTitles) treeTitle("TIMBER!", tb.group(1) + " Tree felled");
+		}
+		if (gs.matches()) {
+			treeShare = gs.group(1) + "% of the " + gs.group(2) + " Tree";
+			giftAt = now;
+			if (cfg.treeGiftTitle && now - giftStampAt > 4000) {
+				giftStampAt = now;
+				treeTitle("TREE GIFT", "you cut " + treeShare);
 			}
 		}
 		if (cfg.foragingMoments) moments(s);
 		return false;
+	}
+
+	// ------------------------------------------------------------------------------------------------ the tree title (1.56.7)
+
+	/**
+	 * The tree title ("TREE GIFT - you cut 62% of the Fig Tree", "TIMBER!") is an element of its own: whether it shows (Foraging > Trees),
+	 * how big (the size setting, and the HUD editor's own scale) and where (the HUD editor: "Tree gift title") are yours to choose. Until
+	 * moved it stands above the crosshair.
+	 */
+	private static net.minecraft.network.chat.Component ttTitle;
+	private static String ttSub = "";
+	private static long ttAt;
+	private static final long TT_LIFE = 1600;
+
+	private static void treeTitle(String title, String sub) {
+		ttTitle = net.minecraft.network.chat.Component.literal(title).withStyle(net.minecraft.ChatFormatting.BOLD);
+		ttSub = sub == null ? "" : sub;
+		ttAt = System.currentTimeMillis();
+	}
+
+	private static void renderTreeTitle(GuiGraphicsExtractor g, Minecraft mc, GlassConfig cfg, long now) {
+		long el = now - ttAt;
+		if (ttTitle == null || el > TT_LIFE) return;
+		Font font = mc.font;
+		float size = Math.max(0.5f, Math.min(2.5f, cfg.treeTitleSize / 100f));
+		float sc = 1.6f * size;
+		int tw = Math.round(font.width(ttTitle) * sc), sw = Math.round(font.width(ttSub) * size);
+		int w = Math.max(tw, sw) + 4, h = Math.round(9 * sc + (ttSub.isEmpty() ? 0 : 3 + 9 * size));
+		float x = (g.guiWidth() - w) / 2f, y = g.guiHeight() / 2f - 50 - 4 * sc;
+		float a = el > TT_LIFE - 300 ? (TT_LIFE - el) / 300f : Math.min(1f, el / 80f);
+		dev.skyglass.hud.HudLayout.begin(g, "treetitle", x, y, w, h);
+		try {
+			g.pose().pushMatrix();
+			g.pose().translate(x + w / 2f, y);
+			g.pose().scale(sc, sc);
+			g.text(font, ttTitle, -font.width(ttTitle) / 2, 0, dev.skyglass.gui.Glass.mulAlpha(0xFF6BE68A, a), true);
+			g.pose().popMatrix();
+			if (!ttSub.isEmpty()) {
+				g.pose().pushMatrix();
+				g.pose().translate(x + w / 2f, y + 9 * sc + 3);
+				g.pose().scale(size, size);
+				g.text(font, ttSub, -font.width(ttSub) / 2, 0, dev.skyglass.gui.Glass.mulAlpha(0xFFFFFFFF, a * 0.9f), true);
+				g.pose().popMatrix();
+			}
+		} finally {
+			dev.skyglass.hud.HudLayout.end(g);
+		}
 	}
 
 	private static long giftAt, giftStampAt, bonusAt, felledFrom, felledAt, giftsFrom, lastGiftAt, giftRewards;
@@ -435,8 +480,10 @@ public final class Foraging {
 	public static void render(GuiGraphicsExtractor g) {
 		Minecraft mc = Minecraft.getInstance();
 		GlassConfig cfg = GlassConfig.get();
-		if (!cfg.foragingHud || mc.player == null || mc.gui.screen() != null || !here()) return;
+		if (mc.player == null) return;
 		long now = System.currentTimeMillis();
+		renderTreeTitle(g, mc, cfg, now); // its own element, whatever the card is set to
+		if (!cfg.foragingHud || mc.gui.screen() != null || !here()) return;
 		boolean treeOn = now - treeAt < 10_000 && treePct >= 0;
 		boolean sweepOn = now - sweepAt < 60_000 && !sweep.isEmpty();
 		long gained = whispersNow - whispersStart;

@@ -52,7 +52,7 @@ public final class FishingExtras {
 		Matcher coins = COINS.matcher(t);
 		if (coins.matches() && cfg.fishingTreasureTitles) {
 			double v = Double.parseDouble(coins.group(2).replace(",", ""));
-			if (cfg.fishingMoments) {
+			if (cfg.fishingMoments && dev.skyglass.gui.LuckShow.on()) { // archived moments: the plain title below
 				String tier = coins.group(1).toUpperCase(java.util.Locale.ROOT);
 				if (tier.contains("OUTSTANDING")) dev.skyglass.gui.LuckShow.big("OUTSTANDING", "coins from the deep", 0xFF55FF, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GOLD_INGOT), v, true);
 				else dev.skyglass.gui.LuckShow.pop("+" + dev.skyglass.data.Prices.fmt(v) + " coins", 0xFFC93A, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GOLD_NUGGET));
@@ -62,7 +62,7 @@ public final class FishingExtras {
 		Matcher m = TREASURE.matcher(t);
 		if (m.matches() && cfg.fishingTreasureTitles && !t.contains(" Shard")) {
 			String item = m.group(2).trim();
-			if (cfg.fishingMoments) {
+			if (cfg.fishingMoments && dev.skyglass.gui.LuckShow.on()) { // archived moments: the plain title below
 				String id = dev.skyglass.garden.Visitors.idOf(item);
 				net.minecraft.world.item.ItemStack pic = dev.skyglass.data.Icons.of(id);
 				double v = dev.skyglass.combat.Alerts.worthOf(id);

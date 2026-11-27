@@ -180,7 +180,7 @@ public final class SafariRun {
 		card = null;
 		if (!wumpaShown && icyLeft() == 0 && !CAUGHT.contains("Wumpa")) {
 			wumpaShown = true;
-			LuckShow.quick("WUMPA", "every Icy critter caught - it comes now", dev.skyglass.data.Rarity.LEGENDARY.rgb);
+			LuckShow.alert("WUMPA", "every Icy critter caught - it comes now", dev.skyglass.data.Rarity.LEGENDARY.rgb);
 		}
 	}
 

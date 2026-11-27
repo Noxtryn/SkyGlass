@@ -168,7 +168,7 @@ public final class GlassChat {
 		String text = l.parent().content().getString().strip();
 		if (text.isEmpty()) return false;
 		Minecraft.getInstance().keyboardHandler.setClipboard(text);
-		dev.skyglass.gui.LuckShow.pop("Copied", 0x8FE3D6, null);
+		dev.skyglass.gui.LuckShow.say("Copied", 0x8FE3D6);
 		return true;
 	}
 

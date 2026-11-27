@@ -23,7 +23,7 @@ public final class RareCatchFx {
 	private static final long MS = 2600;
 
 	public static boolean play(String creature, int rgb, String rarity, boolean doubleHook) {
-		if (!GlassConfig.get().fishingCinematic || dev.skyglass.gui.Fx.none()) return false;
+		if (!GlassConfig.get().fishingCinematic || !dev.skyglass.gui.LuckShow.on()) return false; // archived: the plain title says it
 		if (!dev.skyglass.gui.Fx.full()) { // minimal: the name as one line, no glowing edges or shock waves
 			dev.skyglass.gui.LuckShow.line(creature.toUpperCase(Locale.ROOT), (doubleHook ? "Double hook  ·  " : "") + rarity, rgb, null, 0, true, false);
 			Minecraft mc0 = Minecraft.getInstance();
@@ -53,7 +53,7 @@ public final class RareCatchFx {
 	public static void capWarning() {
 		if (!GlassConfig.get().fishingCinematic || dev.skyglass.gui.Fx.none()) return;
 		if (!dev.skyglass.gui.Fx.full()) {
-			dev.skyglass.gui.LuckShow.flash("SEA CREATURE CAP", "", 0xFF5555);
+			dev.skyglass.gui.LuckShow.alert("SEA CREATURE CAP", "", 0xFF5555);
 			return;
 		}
 		capAt = System.currentTimeMillis();
