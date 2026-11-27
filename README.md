@@ -291,6 +291,18 @@ SkyBlock calendar maths (1 SkyBlock day = 20 minutes from 2019-06-11 17:55 UTC) 
   water or lava for a few seconds - throwing a rod to click something is not fishing.
 * The three-line "You have 156 materials stashed away!" message becomes one line: "◆ Stash: 156 materials [Pick up]" (click = /pickupstash).
 
+## 1.56.4 - Base features I: every fairy soul, /gfs completion, locked items stay yours
+
+The first package from the gap list against SkyHanni and Skyblocker (`docs/GAP-LIST.md`).
+
+- **Fairy souls everywhere:** `/sg souls` now knows every fairy soul of the island - 271 on 16 islands from the NotEnoughUpdates-REPO's
+  list (MIT, `fairy_souls.json`, licence next to it) - not only the ones loaded around you. It leads to the nearest one you have not
+  found, also far away, and the found ones stay grey.
+- **/gfs with Tab:** `/gfs` and `/getfromsacks` suggest the items your sacks hold (their SkyBlock ids, the most first), then the usual
+  amounts.
+- **Locked items stay yours:** a locked item is not sold to an NPC (shops with "Click items in your inventory to sell"), salvaged or put
+  into a trade by a click any more - like it is already not dropped or thrown.
+
 ## 1.56.3 - Heart of the Mountain calculator
 
 - **HotM calculator** (*Mining › Heart of the Mountain*, on): in the HotM menu every perk's tooltip shows:

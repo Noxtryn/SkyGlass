@@ -93,6 +93,14 @@ public final class ChatSuggest {
 					"runecrafting", "social", "hunting") : List.of());
 			add(dispatcher, "bz", w -> List.of("enchanted", "booster cookie", "recombobulator", "hot potato book", "fuming potato book", "summoning eye", "whale bait", "kat flower"));
 			add(dispatcher, "ahs", w -> List.of("hyperion", "terminator", "necron", "storm", "golden dragon", "ender dragon", "scatha", "bal"));
+			// /gfs <item> <amount>: the items your sacks hold (as SkyGlass saw them), the most first; then the usual amounts (1.56.4)
+			Function<String[], List<String>> gfs = w -> {
+				if (w.length == 0) return sackItems();
+				if (w.length == 1) return List.of("1", "16", "32", "64", "160", "320", "640");
+				return List.of();
+			};
+			add(dispatcher, "gfs", gfs);
+			add(dispatcher, "getfromsacks", gfs);
 		});
 		// friends from the chat
 		ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
@@ -150,6 +158,19 @@ public final class ChatSuggest {
 	}
 
 	/** The Abiphone contacts as /call takes them: one word, the name without its title ("Queen Mismyla" -> mismyla, "Maddox the Slayer" -> maddox). */
+	/** The ids of the items your sacks hold, the most first (what /gfs takes). */
+	private static List<String> sackItems() {
+		List<java.util.Map.Entry<String, Long>> l = new ArrayList<>(dev.skyglass.data.Sacks.stored().entrySet());
+		l.removeIf(e -> e.getValue() <= 0);
+		l.sort((a, b) -> Long.compare(b.getValue(), a.getValue()));
+		List<String> out = new ArrayList<>();
+		for (java.util.Map.Entry<String, Long> e : l) {
+			String id = dev.skyglass.data.Sacks.idFor(e.getKey());
+			if (id != null && !id.isEmpty() && !out.contains(id)) out.add(id);
+		}
+		return out;
+	}
+
 	private static List<String> contacts() {
 		List<String> out = new ArrayList<>();
 		for (String n : dev.skyglass.data.Icons.contacts()) {

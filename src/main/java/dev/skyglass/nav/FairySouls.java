@@ -80,8 +80,38 @@ public final class FairySouls {
 		return found.computeIfAbsent(Waypoints.island(), k -> new HashSet<>());
 	}
 
+	/** Found: the very block, or one within 3 blocks (a soul seen live sits a little off the place the list gives for it). */
 	private static boolean isFound(Vec3 v) {
-		return foundHere().contains(BlockPos.containing(v).asLong());
+		Set<Long> f = foundHere();
+		if (f.contains(BlockPos.containing(v).asLong())) return true;
+		BlockPos b = BlockPos.containing(v);
+		for (long l : f) if (BlockPos.of(l).distSqr(b) <= 9) return true;
+		return false;
+	}
+
+	/** Every fairy soul of each island (1.56.4): the NotEnoughUpdates-REPO's list (MIT, fairy_souls.json), by island name. */
+	private static Map<String, List<Vec3>> known;
+
+	private static List<Vec3> knownHere() {
+		if (known == null) {
+			known = new HashMap<>();
+			try (var in = FairySouls.class.getResourceAsStream("/assets/skyglass/data/fairy_souls.json")) {
+				if (in != null) {
+					JsonObject o = JsonParser.parseReader(new java.io.InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+					for (var e : o.entrySet()) {
+						List<Vec3> l = new ArrayList<>();
+						for (var p : e.getValue().getAsJsonArray()) {
+							var a = p.getAsJsonArray();
+							l.add(new Vec3(a.get(0).getAsInt() + 0.5, a.get(1).getAsInt() + 0.5, a.get(2).getAsInt() + 0.5));
+						}
+						known.put(e.getKey(), l);
+					}
+				}
+			} catch (Exception e) {
+				SkyGlass.LOGGER.warn("Fairy soul list could not be read: {}", e.toString());
+			}
+		}
+		return known.getOrDefault(Waypoints.island(), List.of());
 	}
 
 	private static void tick(Minecraft mc) {
@@ -96,6 +126,12 @@ public final class FairySouls {
 				ItemStack head = a.getItemBySlot(EquipmentSlot.HEAD);
 				if (head.isEmpty() || !GlassConfig.get().fairySoulTextures.contains(texture(head))) continue;
 				out.add(a.position().add(0, a.isSmall() ? 0.7 : 1.4, 0));
+			}
+			// and every soul of the island from the list, also far away and not loaded (one seen live stands for its list entry)
+			for (Vec3 k : knownHere()) {
+				boolean live = false;
+				for (int i = 0; i < out.size() && !live; i++) live = out.get(i).distanceToSqr(k) <= 9;
+				if (!live) out.add(k);
 			}
 			souls = out;
 		}
@@ -151,12 +187,14 @@ public final class FairySouls {
 			return "Fairy soul guide off.";
 		}
 		long left = souls.stream().filter(s -> !isFound(s)).count();
-		return left == 0 ? "No unfound fairy soul is loaded around you - walk around, the guide picks one up as soon as one is." : "Guiding to the nearest of " + left + " unfound fairy souls nearby.";
+		return left == 0 ? "No unfound fairy soul known here - walk around, the guide picks one up as soon as one is." : "Guiding to the nearest of " + left + " unfound fairy souls on this island.";
 	}
 
 	public static void emit() {
 		if (!guiding || souls.isEmpty()) return; // the boxes belong to the guide: off together with its path
+		Vec3 me = Minecraft.getInstance().player == null ? Vec3.ZERO : Minecraft.getInstance().player.position();
 		for (Vec3 s : souls) {
+			if (s.distanceToSqr(me) > 96 * 96) continue; // far ones: the path shows the way
 			boolean f = isFound(s);
 			int c = f ? 0x8A94A6 : PINK;
 			AABB box = new AABB(s.x - 0.3, s.y - 0.3, s.z - 0.3, s.x + 0.3, s.y + 0.3, s.z + 0.3);

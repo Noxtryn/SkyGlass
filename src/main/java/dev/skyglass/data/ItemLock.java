@@ -80,6 +80,21 @@ public final class ItemLock {
 	}
 
 	/** Told once in a while why nothing happened. */
+	/**
+	 * A menu where a click on an item of your inventory gives it away (1.56.4): an NPC shop (its "Click items in your inventory to sell"
+	 * line), a salvage menu, or a trade with a player ("You ..."). A locked item is not clicked there.
+	 */
+	public static boolean sellingMenu(net.minecraft.client.gui.screens.Screen s) {
+		if (!(s instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> cs)) return false;
+		String t = s.getTitle().getString();
+		if (t.contains("Salvage") || t.startsWith("You ")) return true;
+		for (net.minecraft.world.inventory.Slot sl : cs.getMenu().slots) {
+			if (sl.container instanceof net.minecraft.world.entity.player.Inventory || !sl.hasItem()) continue;
+			for (String l : ItemUtil.lore(sl.getItem())) if (l.contains("Click items in your inventory to sell")) return true;
+		}
+		return false;
+	}
+
 	public static void refused() {
 		Minecraft mc = Minecraft.getInstance();
 		long t = System.currentTimeMillis();

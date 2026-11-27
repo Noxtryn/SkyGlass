@@ -68,6 +68,13 @@ public abstract class AbstractContainerScreenMixin implements GlassContainers.Ac
 			return;
 		}
 		if (slot != null) dev.skyglass.inventory.Experiments.clicked(slot);
+		// a locked item is not sold to an NPC, salvaged or put into a trade by a click either (1.56.4)
+		if (slot != null && slot.container instanceof net.minecraft.world.entity.player.Inventory && dev.skyglass.data.ItemLock.locked(slot.getItem())
+				&& dev.skyglass.data.ItemLock.sellingMenu((Screen) (Object) this)) {
+			dev.skyglass.data.ItemLock.refused();
+			ci.cancel();
+			return;
+		}
 		boolean out = slotId == -999 && type != net.minecraft.world.inventory.ContainerInput.QUICK_CRAFT && dev.skyglass.data.ItemLock.locked(menu.getCarried());
 		boolean thrown = type == net.minecraft.world.inventory.ContainerInput.THROW && slot != null && dev.skyglass.data.ItemLock.locked(slot.getItem());
 		if (out || thrown) {
