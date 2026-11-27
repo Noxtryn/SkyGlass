@@ -42,6 +42,8 @@ public class SkyGlass implements ClientModInitializer {
 		dev.skyglass.foraging.Foraging.init();
 		dev.skyglass.foraging.HuntingEsp.init();
 		dev.skyglass.foraging.SafariEsp.init();
+		dev.skyglass.foraging.SafariRun.init();
+		dev.skyglass.foraging.SafariGuide.init();
 		dev.skyglass.combat.MobEsp.init();
 		dev.skyglass.events.CrimsonAlerts.init();
 		dev.skyglass.data.Sacks.init();

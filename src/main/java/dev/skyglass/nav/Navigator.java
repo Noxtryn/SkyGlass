@@ -69,6 +69,18 @@ public final class Navigator {
 		path = List.of();
 	}
 
+	/**
+	 * Moves the target along (a critter that walks on) without throwing the path away: once it has moved a little the path is planned
+	 * anew, and the old one stays until the new one is there - nothing blinks. Another target than the current one starts fresh.
+	 */
+	public static void follow(Target t) {
+		if (target == null || !target.name().equals(t.name())) {
+			go(t);
+			return;
+		}
+		target = t;
+	}
+
 	private static BlockPos feet(Minecraft mc) {
 		BlockPos p = mc.player.blockPosition();
 		return mc.player.onGround() || mc.player.isInWater() ? p : p;

@@ -291,6 +291,28 @@ SkyBlock calendar maths (1 SkyBlock day = 20 minutes from 2019-06-11 17:55 UTC) 
   water or lava for a few seconds - throwing a rod to click something is not fishing.
 * The three-line "You have 156 materials stashed away!" message becomes one line: "◆ Stash: 156 materials [Pick up]" (click = /pickupstash).
 
+## 1.54.3 - The Safari guide: you play, SkyGlass keeps count and shows the way
+
+- **Safari card** (HUD, movable in the HUD editor): your capsules big, the minutes left (the Safari closes after about an hour),
+  how many you caught and how many of the 37 kinds, a bar per biome (Cavern, Forest, Haunted, Icy) - and what the big ones still
+  need: Wumpa (the Icy kinds left), Doomspiral (Soothing Incense x/4), Gemzie (gems x/3), Gimmiegold (a Shining Coin into the
+  basement water), Scrappy (food x/3), the Birdfeeder (your Yogi Berries, Wriggleworms, Bags of Seeds). A new kind pops up as you
+  catch it; at the end a short recap.
+- **Safari guide:** the path line to the nearest critter of a kind you do not have yet - in the biome you are in first, so you
+  finish an area before the next - then the full beehives (Honeybug), the floor drops (Gemzie, Doomspiral, Gimmiegold) and the
+  Birdfeeder when you carry bird food. A key under *Keys* switches it off and on.
+- **Aim point:** while you hold a capsule, the critter nearest to where you look gets a dot - aim there and the capsule meets it
+  although it walks on; green once the arc hits ("throw!"). Over it its name, rarity, catch chance and the try that catches it for
+  sure (Common 100 %, Uncommon 75 % / 2nd try, Rare 50 % / 3rd, Epic 25 % / 5th, Legendary 5 % / 20th).
+- **Titles:** a big critter showing up (Macaw, Doomspiral, Wumpa, Gemzie, Gimmiegold), the Wumpa coming (every Icy kind caught),
+  10 and 5 minutes left, and "Out of capsules" with your key for `/warp torrhus` (set it under *Keys*).
+- **Thicker ESP** (*ESP line width*, 6 by default): every critter gets a thick box besides its glow; beehives, floor drops, bells and
+  campfires are drawn thick too. The capsule arc is 7 wide now (if you had left it at 5).
+- **Beehives:** only the ones with honey, and one you punched or clicked has no box any more.
+- **Floor drops:** the three strings on a head or block are one box now, on the head or block, with a beam to see it from afar;
+  strings shown as entities count too.
+- Nothing here plays for you: no walking, no aiming, no throwing.
+
 ## 1.54.2 - Critter Safari: every place through walls
 
 - **Safari places through walls** (*Foraging › Hunting › Safari places through walls*):

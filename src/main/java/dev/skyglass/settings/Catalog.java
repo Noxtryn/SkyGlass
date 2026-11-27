@@ -569,6 +569,8 @@ public final class Catalog {
 						key("Wiki page of an item (in menus)", "@wiki"),
 						key("Recipe of an item (in menus)", "@recipe"),
 						key("What an item is used in (in menus)", "@uses"),
+						key("Safari guide off / on", "@safariGuide"),
+						key("/warp torrhus (after the Safari)", "warp torrhus"),
 						key("/loadout", "loadout"),
 						key("/stats", "stats"),
 						key("/eq", "eq"),
@@ -727,10 +729,19 @@ public final class Catalog {
 						feature("Lasso progress under the crosshair", c -> c.lassoHud, (c, v) -> c.lassoHud = v).recommended(),
 						feature("Torrhus / Safari mob ESP", c -> c.huntingEsp, (c, v) -> c.huntingEsp = v).recommended()
 								.note("Every critter in the Safari, in its rarity colour").keywords("critter safari esp glow"),
+						sw("Thick box around every critter", c -> c.critterBoxes, (c, v) -> c.critterBoxes = v).when(c -> c.huntingEsp),
 						feature("Safari places through walls", c -> c.safariMarkers, (c, v) -> c.safariMarkers = v).recommended()
 								.note("Full beehives, floor drops, bells, campfires, Birdfeeder").keywords("safari beehive bee nest honeybug floor drop gem incense bell campfire birdfeeder esp"),
+						stepper("ESP line width", 2, 12, 1, c -> c.espLineWidth, (c, v) -> c.espLineWidth = (int) v, NUM).keywords("esp thick thicker line"))
+				.group("Critter Safari", "You play, SkyGlass keeps count and shows the way. Keys for the guide and /warp torrhus: Keys.",
+						feature("Safari card", c -> c.safariHud, (c, v) -> c.safariHud = v).recommended()
+								.note("Capsules, time, caught per biome, what the big ones need").keywords("safari card hud capsules time biome wumpa doomspiral gemzie"),
+						feature("Safari guide: path to the next critter", c -> c.safariGuide, (c, v) -> c.safariGuide = v).recommended()
+								.note("One you have not caught yet, your biome first").keywords("safari guide route path next critter"),
 						feature("Critter Capsule flight and target", c -> c.huntingTrajectory, (c, v) -> c.huntingTrajectory = v)
 								.note("Green when the capsule will hit").keywords("critter capsule throw arc line trajectory"),
+						sw("Aim point for critters that walk", c -> c.capsuleLead, (c, v) -> c.capsuleLead = v).when(c -> c.huntingTrajectory)
+								.keywords("aim lead point catch chance rarity"),
 						stepper("Line width", 2, 12, 1, c -> c.capsuleLineWidth, (c, v) -> c.capsuleLineWidth = (int) v, NUM).when(c -> c.huntingTrajectory),
 						stepper("Capsule speed", 50, 400, 5, c -> c.capsuleSpeed, (c, v) -> c.capsuleSpeed = (int) v, v -> String.format(Locale.ROOT, "%.2f", v / 100.0)).when(c -> c.huntingTrajectory),
 						stepper("Capsule gravity", 0, 120, 2, c -> c.capsuleGravity, (c, v) -> c.capsuleGravity = (int) v, v -> String.format(Locale.ROOT, "%.3f", v / 1000.0)).when(c -> c.huntingTrajectory)),

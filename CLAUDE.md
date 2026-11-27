@@ -82,7 +82,8 @@ in einem Mod, in einem eigenen, einheitlichen Stil:
    Sacks-Panel (so groß wie das Menü), 1.51 Cupertino-Theme, 1.52 Basis-Features (Rezept-Panel R/U, Schnellleiste, Wiki F4,
    Erinnerungen, sauberer Bildschirm), 1.53 Extras (Item-Liste, Strg+F, Mausrad-Blättern, Fuel, Amboss, Minion-Karte, Handel-
    Titel, Aliase/Tasten), 1.54 Accessory Power (früher Magical Power) neben der Accessory Bag + Pet-XP im Tooltip (NEU-REPO-
-   Daten, `tools/neu_accessories.py`) – fertig. Offen: Trank-Timer, Chatzeile kopieren; dann 1.55 Insel,
+   Daten, `tools/neu_accessories.py`), 1.54.1–1.54.3 Critter Safari (ESP ohne HP-Tag, Orte durch Wände, Safari-Karte, Guide,
+   Vorhalte-Punkt – **kein Makro**, der Besitzer spielt selbst) – fertig. Offen: Trank-Timer, Chatzeile kopieren; dann 1.55 Insel,
    1.56 Scoreboard/Tab + Kern.
 4. **Regel beim Bauen:** Kein `new ItemStack(...)` in statischen Feldern/Initialisierern – beim Mod-Start sind die Item-Daten noch
    nicht da („Components not bound yet“ = Absturz beim Start). Icons erst beim ersten Zeichnen erzeugen.

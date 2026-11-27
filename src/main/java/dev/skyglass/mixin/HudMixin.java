@@ -172,6 +172,7 @@ public abstract class HudMixin {
 		dev.skyglass.garden.FarmingHud.render(graphics);
 		dev.skyglass.combat.SlayerHelper.render(graphics);
 		dev.skyglass.foraging.Foraging.render(graphics);
+		dev.skyglass.foraging.SafariRun.render(graphics);
 		dev.skyglass.foraging.LassoHud.render(graphics);
 		dev.skyglass.events.Diana.render(graphics);
 		dev.skyglass.events.Hoppity.render(graphics);

@@ -47,7 +47,8 @@ public final class HudLayout {
 			new Element("fishing", "Sea creatures", 150, 100),
 			new Element("bite", "Fishing countdown / bite", 110, 40),
 			new Element("today", "Today (todos)", 150, 54),
-			new Element("ghosts", "Ghost grinding", 158, 108));
+			new Element("ghosts", "Ghost grinding", 158, 108),
+			new Element("safari", "Critter Safari", 160, 150));
 
 	public record Box(float x, float y, float w, float h) {
 		public boolean contains(double px, double py) {
@@ -128,6 +129,7 @@ public final class HudLayout {
 			case "slayerboss" -> new Box((sw - w) / 2, 26, w, h);
 			case "slayersession" -> new Box(6, Math.round(sh * 0.33f), w, h);
 			case "foraging" -> new Box(6, Math.round(sh * 0.36f), w, h);
+			case "safari" -> new Box(6, Math.round(sh * 0.28f), w, h);
 			case "lasso" -> new Box((sw - w) / 2, sh / 2 + 14, w, h);
 			case "diana" -> new Box(6, Math.round(sh * 0.36f), w, h);
 			case "trophies" -> new Box(6, Math.round(sh * 0.55f), w, h);

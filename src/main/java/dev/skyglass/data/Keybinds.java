@@ -38,5 +38,6 @@ public final class Keybinds {
 	private static void action(Minecraft mc, String name) {
 		if (name.equals("@dashboard")) mc.gui.setScreen(new dev.skyglass.planner.DashboardScreen(null));
 		if (name.equals("@items")) mc.gui.setScreen(new dev.skyglass.inventory.ItemBrowserScreen(null, ""));
+		if (name.equals("@safariGuide")) dev.skyglass.foraging.SafariGuide.toggle();
 	}
 }

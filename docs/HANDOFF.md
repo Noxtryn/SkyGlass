@@ -1,8 +1,8 @@
-# Übergabe: Stand des Projekts (27.11.2026, Version 1.54.2)
+# Übergabe: Stand des Projekts (27.11.2026, Version 1.54.3)
 
 ## Kurzfassung
 
-- ~42.000 Zeilen Java in `src/main/java/dev/skyglass`, 26 Mixins, Version **1.54.2**.
+- ~42.000 Zeilen Java in `src/main/java/dev/skyglass`, 26 Mixins, Version **1.54.3**.
 - **Git + GitHub** seit 27.11.2026: Repo `Noxtryn/skyglass`, **privat bis zum Launch** (26.12.), Branch `main`. GitHub Actions
   baut jeden Push; ein Tag `vX.Y.Z` legt das Release an (`docs/WORKFLOW.md`).
 - **Redesign läuft** („Außen einfach, innen viel wert“, Plan bis 2.0 in `docs/REDESIGN.md`): 1.47 Einstellungen-App, 1.48
@@ -36,6 +36,14 @@
   `HuntingEsp` zusätzlich `FallingBlockEntity` (Duplico?) und SPARKLING-Momente. Offen, weil Blocktyp unbekannt: Rockmite-Hügel (20),
   Snoozle-Wände (5), Gemzie-Sockel, Doomspiral-Ritualort – dafür `/sg dump nearby` (`Dump.nearby()`: Entities 24 Blöcke mit Namen,
   Farben, Ausrüstung, Displays; seltene Blöcke 12 Blöcke). Fakten zum Safari: Wiki-Seiten „Critter Safari“, „Critters“, „Honeybug“.
+- 1.54.3 Safari-Guide (kein Makro – der Besitzer spielt selbst): `foraging/SafariData` (37 Critter: Biom, Seltenheit, Fundort,
+  Fangchance/Pity laut Wiki), `SafariRun` (eine Runde: gefangene Arten aus den eigenen Fangzeilen im Chat, Capsules/Quest-Items aus
+  dem Inventar, „Captured Mobs“ vom Board, Titel bei 10/5 min, „Out of capsules“, Wumpa; HUD-Karte „safari“), `SafariGuide` (Pfad
+  über `Navigator.follow` + `plain` zum nächsten fehlenden Critter, Biom zuerst, dann volle Stöcke/Bodenfunde/Vogelhäuschen; Taste
+  `@safariGuide`), `HuntingEsp.aim` (Vorhalte-Punkt: `leadDirection` löst p + u·v·S(k) − g·T(k) = Critter(k)), dicke Kästen
+  (`espLineWidth` 6, Bogen 7 über Migration rev 6). Bienenstöcke: nur voll, nach Schlag/Klick (`AttackBlockCallback`/
+  `UseBlockCallback`) aus. Bodenfunde: Fäden gruppiert (Abstand ≤ 2) auf Kopf/Block darunter, auch Faden-Entities. Ungeprüft:
+  Fangzeilen-Format, Inventar-Namen der Quest-Items, ob Capsules als Stapel im Inventar liegen.
 - Alle Versionen und was sie enthalten: `README.md` (neueste oben). Feature-Abgleich mit Skyblocker/SkyHanni:
   `docs/FEATURES-MAP.md`. Grobe Roadmap: `docs/ROADMAP.md`.
 - Alles wurde nur im **Dev-Client** getestet (Testwelt + nachgebaute Hypixel-Menüs/Chatzeilen/Scoreboards), **nicht auf

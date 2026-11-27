@@ -326,9 +326,19 @@ public final class GlassConfig {
 	public int capsuleSpeed = 150;
 	public int capsuleGravity = 30;
 	/** 1.54.1: how thick the capsule's arc is drawn (screen pixels). */
-	public int capsuleLineWidth = 5;
+	public int capsuleLineWidth = 7;
 	/** 1.54.2: in the Critter Safari: full beehives, floor drops, bells, campfires (while cold) and the Birdfeeder through walls. */
 	public boolean safariMarkers = true;
+	/** 1.54.3: how thick the Safari's boxes are drawn (screen pixels). */
+	public int espLineWidth = 6;
+	/** 1.54.3: a thick box around every critter, besides its glow. */
+	public boolean critterBoxes = true;
+	/** 1.54.3: while you hold a capsule: where to aim at a critter (it walks on), and its name, rarity and catch chance. */
+	public boolean capsuleLead = true;
+	/** 1.54.3: the Safari card on the HUD (capsules, time, caught per biome, what the bosses need). */
+	public boolean safariHud = true;
+	/** 1.54.3: a path to the next critter you have not caught yet (a beehive, a floor drop, the Birdfeeder when nothing else). */
+	public boolean safariGuide = true;
 	public java.util.List<String> mobEsp = new java.util.ArrayList<>(java.util.List.of("Ghoul|FFFFFF|1", "Littlefoot|000000|1"));
 	public boolean foragingTitles = true;
 	public boolean foragingHideSweepChat = true;
@@ -341,7 +351,7 @@ public final class GlassConfig {
 	public boolean rewardChestProfit = true;
 	public boolean noMenuBlurInGame = true;
 	/** Settings changes for configs saved by older versions (see sanitize). */
-	public int rev = 5;
+	public int rev = 6;
 	/** Per area page (Mining, Fishing …): which of its features were on when its main switch was turned off, to bring them back. */
 	public java.util.Map<String, java.util.List<String>> areaMemory = new java.util.HashMap<>();
 	/** The "What do you play?" sheet was shown (0 = not yet: it opens with the settings). */
@@ -750,10 +760,15 @@ public final class GlassConfig {
 			keybinds.putIfAbsent("@uses", 85);
 			rev = 5;
 		}
+		if (rev < 6) { // 1.54.3: the owner asked for much thicker Safari lines - the capsule arc from 5 to 7 unless it was changed
+			if (capsuleLineWidth == 5) capsuleLineWidth = 7;
+			rev = 6;
+		}
 		if (eventRemind == null) eventRemind = new java.util.HashMap<>();
 		if (aliases == null) aliases = new java.util.HashMap<>();
 		if (accessoryBag == null) accessoryBag = new java.util.HashMap<>();
-		capsuleLineWidth = capsuleLineWidth <= 0 ? 5 : Math.min(12, capsuleLineWidth);
+		capsuleLineWidth = capsuleLineWidth <= 0 ? 7 : Math.min(12, capsuleLineWidth);
+		espLineWidth = espLineWidth <= 0 ? 6 : Math.min(12, espLineWidth);
 		accessoryBag.values().removeIf(java.util.Objects::isNull);
 		effects = Math.max(0, Math.min(2, effects));
 		espRange = Math.max(16, Math.min(160, espRange));

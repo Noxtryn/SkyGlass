@@ -4,14 +4,27 @@ import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.BoardState;
 import dev.skyglass.config.GlassConfig;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.gizmos.Gizmos;
 import net.minecraft.gizmos.TextGizmo;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Display;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BeehiveBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -19,17 +32,20 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The places of the Critter Safari, boxed through walls (1.54.2):
+ * The places of the Critter Safari, boxed through walls with thick lines (Hunting > ESP line width):
  * <ul>
- * <li><b>Full beehives</b> (gold, "Full beehive") - punching or clicking one spawns a Honeybug (3-6 per Safari); the other hives faint.</li>
- * <li><b>Floor drops</b> (pink) - the quest items lie on String on the ground: the Orange / Purple / Lime Gem for the Gemzie pedestals,
- * Soothing Incense for the Doomspiral, Shining Coins …</li>
- * <li><b>Bells</b> (blue) - seven are hidden; ringing all of them brings the rainbow.</li>
+ * <li><b>Full beehives</b> (gold) - punching or clicking one spawns a Honeybug (3-6 per Safari). Only the ones with honey, and one you
+ * punched or clicked once has no box any more (Hypixel may leave the honey on the block).</li>
+ * <li><b>Floor drops</b> (pink, with a beam) - the quest items: a player head or a block with three strings on it. The strings of one drop
+ * are one box, on the head or block they lie on; strings shown as entities (an item display or a stand holding string) count too. The
+ * Orange / Purple / Lime Gem for the Gemzie pedestals, Soothing Incense for the Doomspiral, Shining Coins … The box goes when the
+ * strings and the head do.</li>
+ * <li><b>Bells</b> (blue) - seven are hidden.</li>
  * <li><b>Campfires</b> (orange) - only while the board shows Cold (the Icy biome): near one the Cold goes down.</li>
- * <li><b>The Birdfeeder</b> - a beam at -1, 90, 44 (the wiki's place): bait there brings Bluebirds, Parakeets and Macaws.</li>
+ * <li><b>The Birdfeeder</b> - a beam at -1, 90, 44 (the wiki's place).</li>
  * </ul>
- * Looked for once a second, only in the chunk sections that hold one of these blocks at all; a block that is gone (picked up, broken) is
- * not drawn from the next frame on. A short gap in the scoreboard changes nothing.
+ * Looked for once a second, only in the chunk sections that hold one of these blocks at all; a block that is gone is not drawn from the
+ * next frame on. A short gap in the scoreboard changes nothing.
  */
 public final class SafariEsp {
 	private SafariEsp() {
@@ -38,45 +54,188 @@ public final class SafariEsp {
 	private record Mark(BlockPos pos, int kind) {
 	}
 
-	private static final int FULL_HIVE = 0, HIVE = 1, DROP = 2, BELL = 3, FIRE = 4;
-	private static final int[] COLOR = {0xFFC94A, 0xC9B27A, 0xFF6EC7, 0x64D2FF, 0xFF9F0A};
-	private static final String[] LABEL = {"Full beehive", "", "Floor drop", "Bell", "Campfire"};
+	/** A floor drop: where it lies and what shows it (its string and head blocks, or its entities) - it is gone when they all are. */
+	private record Drop(Vec3 at, List<BlockPos> blocks, int[] entities) {
+	}
+
+	private static final int HIVE = 0, BELL = 1, FIRE = 2;
+	private static final int[] COLOR = {0xFFC94A, 0x64D2FF, 0xFF9F0A};
+	private static final String[] LABEL = {"Full beehive", "Bell", "Campfire"};
+	private static final int DROP_COLOR = 0xFF6EC7, FEEDER_COLOR = 0x6BE68A;
 	private static final BlockPos FEEDER = new BlockPos(-1, 90, 44);
 	private static List<Mark> marks = List.of();
+	private static List<Drop> drops = List.of();
+	/** Beehives you punched or clicked in this Safari: no box any more. */
+	private static final Set<BlockPos> USED = new HashSet<>();
 	private static boolean on, cold;
-	private static int ticks, away;
+	/** 41: not "just left" at the start - nothing is kept from before. */
+	private static int ticks, away = 41;
+	private static Object lastLevel;
 
 	public static void init() {
 		ClientTickEvents.END_CLIENT_TICK.register(SafariEsp::tick);
+		AttackBlockCallback.EVENT.register((player, level, hand, pos, dir) -> {
+			used(player, level, pos);
+			return InteractionResult.PASS;
+		});
+		UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
+			used(player, level, hit.getBlockPos());
+			return InteractionResult.PASS;
+		});
 	}
 
-	/** What a block is to the Safari (one of the kinds above), or -1. */
-	private static int kind(BlockState s) {
-		if (s.is(Blocks.BEE_NEST) || s.is(Blocks.BEEHIVE)) return s.getValue(BeehiveBlock.HONEY_LEVEL) >= BeehiveBlock.MAX_HONEY_LEVELS ? FULL_HIVE : HIVE;
-		if (s.is(Blocks.TRIPWIRE)) return DROP;
-		if (s.is(Blocks.BELL)) return BELL;
-		if (s.is(Blocks.CAMPFIRE) || s.is(Blocks.SOUL_CAMPFIRE)) return FIRE;
-		return -1;
+	private static void used(net.minecraft.world.entity.player.Player player, Level level, BlockPos pos) {
+		if (!on || !level.isClientSide() || player != Minecraft.getInstance().player) return;
+		if (hive(level.getBlockState(pos))) USED.add(pos.immutable());
+	}
+
+	private static boolean hive(BlockState s) {
+		return s.is(Blocks.BEE_NEST) || s.is(Blocks.BEEHIVE);
+	}
+
+	private static boolean fullHive(BlockState s) {
+		return hive(s) && s.getValue(BeehiveBlock.HONEY_LEVEL) >= BeehiveBlock.MAX_HONEY_LEVELS;
+	}
+
+	private static boolean head(BlockState s) {
+		return s.is(Blocks.PLAYER_HEAD) || s.is(Blocks.PLAYER_WALL_HEAD);
+	}
+
+	private static boolean wanted(BlockState s) {
+		return hive(s) || s.is(Blocks.TRIPWIRE) || head(s) || s.is(Blocks.BELL) || s.is(Blocks.CAMPFIRE) || s.is(Blocks.SOUL_CAMPFIRE);
+	}
+
+	/** Strings shown by an entity: an item display or a dropped item of string, a stand holding string, a block display of string. */
+	private static boolean stringEntity(Entity e) {
+		if (e instanceof Display.ItemDisplay d) return d.itemRenderState() != null && d.itemRenderState().itemStack().is(Items.STRING);
+		if (e instanceof Display.BlockDisplay d) return d.blockRenderState() != null && d.blockRenderState().blockState().is(Blocks.TRIPWIRE);
+		if (e instanceof ItemEntity i) return i.getItem().is(Items.STRING);
+		if (e instanceof ArmorStand a) {
+			for (EquipmentSlot slot : EquipmentSlot.values()) {
+				ItemStack s = a.getItemBySlot(slot);
+				if (!s.isEmpty() && s.is(Items.STRING)) return true;
+			}
+		}
+		return false;
 	}
 
 	private static void tick(Minecraft mc) {
-		if (mc.player == null || mc.level == null || !GlassConfig.get().safariMarkers) {
-			on = false;
-			marks = List.of();
+		if (mc.level != lastLevel) { // another world: start clean (no Safari boxes in the hub)
+			lastLevel = mc.level;
+			off();
+			away = 41;
+		}
+		GlassConfig cfg = GlassConfig.get();
+		if (mc.player == null || mc.level == null || !cfg.safariMarkers && !cfg.safariGuide) { // the guide needs the places too
+			off();
 			return;
 		}
 		if (HuntingEsp.inSafari()) away = 0;
-		else if (++away > 40) { // really left
-			on = false;
-			marks = List.of();
+		else if (++away > 40) { // really left: the next Safari starts clean
+			off();
 			return;
 		}
 		on = true;
 		if (++ticks % 20 != 0) return;
 		cold = coldOnBoard();
 		List<Mark> next = new ArrayList<>();
-		dev.skyglass.world.BlockScan.around(mc.level, mc.player.blockPosition(), 64, 32, 48, s -> kind(s) >= 0, (pos, s) -> next.add(new Mark(pos, kind(s))), 400);
+		List<BlockPos> strings = new ArrayList<>(), heads = new ArrayList<>();
+		dev.skyglass.world.BlockScan.around(mc.level, mc.player.blockPosition(), 64, 32, 48, SafariEsp::wanted, (pos, s) -> {
+			if (s.is(Blocks.TRIPWIRE)) strings.add(pos);
+			else if (head(s)) heads.add(pos);
+			else if (fullHive(s)) next.add(new Mark(pos, HIVE));
+			else if (s.is(Blocks.BELL)) next.add(new Mark(pos, BELL));
+			else if (s.is(Blocks.CAMPFIRE) || s.is(Blocks.SOUL_CAMPFIRE)) next.add(new Mark(pos, FIRE));
+		}, 1200);
 		marks = next;
+		List<Drop> d = new ArrayList<>(blockDrops(strings, heads));
+		d.addAll(entityDrops(mc));
+		drops = d;
+	}
+
+	private static void off() {
+		on = false;
+		marks = List.of();
+		drops = List.of();
+		USED.clear();
+	}
+
+	/** The strings of one drop lie close together: each group is one drop, on the head beside it or the block under it. */
+	private static List<Drop> blockDrops(List<BlockPos> strings, List<BlockPos> heads) {
+		List<Drop> out = new ArrayList<>();
+		boolean[] done = new boolean[strings.size()];
+		for (int i = 0; i < strings.size(); i++) {
+			if (done[i]) continue;
+			List<BlockPos> group = new ArrayList<>();
+			group.add(strings.get(i));
+			done[i] = true;
+			for (int g = 0; g < group.size(); g++) { // grow the group with every string within two blocks of one in it
+				for (int j = 0; j < strings.size(); j++) {
+					if (!done[j] && group.get(g).distManhattan(strings.get(j)) <= 2) {
+						done[j] = true;
+						group.add(strings.get(j));
+					}
+				}
+			}
+			BlockPos low = group.get(0);
+			for (BlockPos p : group) if (p.getY() < low.getY()) low = p;
+			BlockPos anchor = low.below(), hd = null;
+			for (BlockPos h : heads) {
+				for (BlockPos p : group) {
+					if (Math.abs(h.getX() - p.getX()) <= 1 && Math.abs(h.getY() - p.getY()) <= 1 && Math.abs(h.getZ() - p.getZ()) <= 1) {
+						hd = h;
+						break;
+					}
+				}
+				if (hd != null) break;
+			}
+			if (hd != null) anchor = hd;
+			List<BlockPos> shows = new ArrayList<>(group);
+			if (hd != null) shows.add(hd);
+			out.add(new Drop(Vec3.atCenterOf(anchor), List.copyOf(shows), new int[0]));
+		}
+		return out;
+	}
+
+	/** Strings that are entities, grouped the same way (within 1.5 blocks). */
+	private static List<Drop> entityDrops(Minecraft mc) {
+		List<Entity> found = new ArrayList<>();
+		for (Entity e : mc.level.entitiesForRendering()) if (e.distanceToSqr(mc.player) < 64 * 64 && stringEntity(e)) found.add(e);
+		List<Drop> out = new ArrayList<>();
+		boolean[] done = new boolean[found.size()];
+		for (int i = 0; i < found.size(); i++) {
+			if (done[i]) continue;
+			List<Entity> group = new ArrayList<>();
+			group.add(found.get(i));
+			done[i] = true;
+			for (int g = 0; g < group.size(); g++) {
+				for (int j = 0; j < found.size(); j++) {
+					if (!done[j] && group.get(g).distanceToSqr(found.get(j)) <= 1.5 * 1.5) {
+						done[j] = true;
+						group.add(found.get(j));
+					}
+				}
+			}
+			Entity low = group.get(0);
+			for (Entity e : group) if (e.getY() < low.getY()) low = e;
+			int[] ids = new int[group.size()];
+			for (int k = 0; k < ids.length; k++) ids[k] = group.get(k).getId();
+			out.add(new Drop(low.position().add(0, 0.3, 0), List.of(), ids));
+		}
+		return out;
+	}
+
+	/** Still there: one of its strings or its head, or one of its entities. */
+	private static boolean present(ClientLevel level, Drop d) {
+		for (BlockPos p : d.blocks()) {
+			BlockState s = level.getBlockState(p);
+			if (s.is(Blocks.TRIPWIRE) || head(s)) return true;
+		}
+		for (int id : d.entities()) {
+			Entity e = level.getEntity(id);
+			if (e != null && e.isAlive()) return true;
+		}
+		return false;
 	}
 
 	/** The Icy biome's Cold on the board ("Cold: -12❄"). */
@@ -87,30 +246,64 @@ public final class SafariEsp {
 		return false;
 	}
 
+	// ------------------------------------------------------------------------------------------------ for the guide
+
+	/** The full beehives you have not punched yet. */
+	static List<Vec3> fullHives() {
+		ClientLevel level = Minecraft.getInstance().level;
+		List<Vec3> out = new ArrayList<>();
+		if (level == null) return out;
+		for (Mark m : marks) if (m.kind() == HIVE && !USED.contains(m.pos()) && fullHive(level.getBlockState(m.pos()))) out.add(Vec3.atCenterOf(m.pos()));
+		return out;
+	}
+
+	/** The floor drops still lying there. */
+	static List<Vec3> floorDrops() {
+		ClientLevel level = Minecraft.getInstance().level;
+		List<Vec3> out = new ArrayList<>();
+		if (level == null) return out;
+		for (Drop d : drops) if (present(level, d)) out.add(d.at());
+		return out;
+	}
+
+	static Vec3 feeder() {
+		return Vec3.atBottomCenterOf(FEEDER);
+	}
+
+	// ------------------------------------------------------------------------------------------------ drawing
+
 	public static void emit() {
 		Minecraft mc = Minecraft.getInstance();
 		ClientLevel level = mc.level;
-		if (!on || level == null || mc.player == null) return;
+		if (!on || level == null || mc.player == null || !GlassConfig.get().safariMarkers) return;
+		float w = Math.max(1, Math.min(12, GlassConfig.get().espLineWidth));
 		Vec3 me = mc.player.position();
 		for (Mark m : marks) {
 			if (m.kind() == FIRE && !cold) continue;
-			if (kind(level.getBlockState(m.pos())) != m.kind()) continue; // picked up, broken, or the hive was emptied: gone this frame
+			BlockState s = level.getBlockState(m.pos());
+			if (m.kind() == HIVE ? !fullHive(s) || USED.contains(m.pos()) : m.kind() == BELL ? !s.is(Blocks.BELL) : !(s.is(Blocks.CAMPFIRE) || s.is(Blocks.SOUL_CAMPFIRE)))
+				continue; // emptied, punched, broken: gone this frame
 			int c = COLOR[m.kind()];
-			if (m.kind() == HIVE) { // a hive without honey: only a faint frame, so the full ones stand out
-				Gizmos.cuboid(new AABB(m.pos()).deflate(0.05), GizmoStyle.stroke(0x90000000 | c, 1.5f)).setAlwaysOnTop();
-				continue;
-			}
-			AABB box = m.kind() == DROP ? new AABB(m.pos()).deflate(0.25, 0, 0.25).setMaxY(m.pos().getY() + 0.4) : new AABB(m.pos()).deflate(0.05);
-			Gizmos.cuboid(box, GizmoStyle.strokeAndFill(0xFF000000 | c, 2.5f, 0x38000000 | c)).setAlwaysOnTop();
-			if (Vec3.atCenterOf(m.pos()).distanceToSqr(me) < 40 * 40) // the name only near you: far away it would only be clutter
-				Gizmos.billboardText(LABEL[m.kind()], Vec3.atCenterOf(m.pos()).add(0, 0.9, 0), TextGizmo.Style.forColorAndCentered(0xFF000000 | c).withScale(0.45f)).setAlwaysOnTop();
+			Gizmos.cuboid(new AABB(m.pos()).deflate(0.02), GizmoStyle.strokeAndFill(0xFF000000 | c, w, 0x40000000 | c)).setAlwaysOnTop();
+			label(LABEL[m.kind()], Vec3.atCenterOf(m.pos()).add(0, 0.95, 0), c, me);
+		}
+		for (Drop d : drops) {
+			if (!present(level, d)) continue; // picked up
+			Vec3 a = d.at();
+			Gizmos.cuboid(new AABB(a.x - 0.4, a.y - 0.5, a.z - 0.4, a.x + 0.4, a.y + 0.4, a.z + 0.4), GizmoStyle.strokeAndFill(0xFF000000 | DROP_COLOR, w, 0x48000000 | DROP_COLOR)).setAlwaysOnTop();
+			Gizmos.line(a.add(0, 0.4, 0), a.add(0, 4, 0), 0xD0000000 | DROP_COLOR, w).setAlwaysOnTop(); // a beam, to see it from afar
+			label("Floor drop", a.add(0, 4.4, 0), DROP_COLOR, me);
 		}
 		// the Birdfeeder: a beam to find it from afar
-		Vec3 f = Vec3.atBottomCenterOf(FEEDER);
+		Vec3 f = feeder();
 		if (f.distanceToSqr(me) < 200 * 200) {
-			int c = 0x6BE68A;
-			Gizmos.cuboid(new AABB(f.x - 0.2, f.y, f.z - 0.2, f.x + 0.2, f.y + 4, f.z + 0.2), GizmoStyle.strokeAndFill(0xE0000000 | c, 1.8f, 0x50000000 | c)).setAlwaysOnTop();
-			Gizmos.billboardText("Birdfeeder", f.add(0, 4.4, 0), TextGizmo.Style.forColorAndCentered(0xFF000000 | c).withScale(0.55f)).setAlwaysOnTop();
+			Gizmos.cuboid(new AABB(f.x - 0.25, f.y, f.z - 0.25, f.x + 0.25, f.y + 4, f.z + 0.25), GizmoStyle.strokeAndFill(0xE0000000 | FEEDER_COLOR, w, 0x50000000 | FEEDER_COLOR)).setAlwaysOnTop();
+			Gizmos.billboardText("Birdfeeder", f.add(0, 4.5, 0), TextGizmo.Style.forColorAndCentered(0xFF000000 | FEEDER_COLOR).withScale(0.6f)).setAlwaysOnTop();
 		}
+	}
+
+	/** A name over a box - only within 40 blocks: far away it would only be clutter. */
+	private static void label(String text, Vec3 at, int rgb, Vec3 me) {
+		if (at.distanceToSqr(me) < 40 * 40) Gizmos.billboardText(text, at, TextGizmo.Style.forColorAndCentered(0xFF000000 | rgb).withScale(0.5f)).setAlwaysOnTop();
 	}
 }
