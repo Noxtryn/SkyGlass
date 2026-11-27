@@ -61,7 +61,10 @@ public final class EnchantColors {
 			out.add(lines.get(i));
 			if (kind[i] != 1) continue;
 			int j = i + 1;
-			while (j < lines.size() && kind[j] == 0 && isDescription(lines.get(j))) j++; // the description under it
+			// the description under it - every line up to the next enchantment or the empty line, whatever its colour ("+12 Foraging
+			// Fortune.", a stacking enchantment's "1M logs to tier up!", "Woodland mobs by 30%."); the progress SkyGlass adds at the
+			// bottom of the tooltip stays
+			while (j < lines.size() && kind[j] == 0 && isDescriptionLine(lines.get(j))) j++;
 			if (j > i + 1 && j + 1 < lines.size() && lines.get(j).getString().isBlank() && kind[j + 1] != 0) j++; // the gap to the next one
 			i = j - 1;
 		}
@@ -69,6 +72,17 @@ public final class EnchantColors {
 			lines.clear();
 			lines.addAll(out);
 		}
+	}
+
+	/**
+	 * A line of an enchantment's description: not empty, and not the start of the next part of the tooltip (an ability, a set bonus, the
+	 * rarity line) - Hypixel puts an empty line before those, this is only the guard for when it does not.
+	 */
+	static boolean isDescriptionLine(Component line) {
+		String s = line.getString().strip();
+		if (s.isEmpty()) return false;
+		if (s.startsWith("Ability:") || s.startsWith("Full Set Bonus") || s.startsWith("Piece Bonus") || s.contains("RIGHT CLICK") || s.contains("LEFT CLICK")) return false;
+		return !s.matches("^(?:a )?(?:VERY SPECIAL|UNCOMMON|COMMON|RARE|EPIC|LEGENDARY|MYTHIC|DIVINE|SPECIAL|ULTIMATE|ADMIN)\\b.*");
 	}
 
 	/** A gray text line (Hypixel writes enchantment descriptions gray, numbers in them may be green). */

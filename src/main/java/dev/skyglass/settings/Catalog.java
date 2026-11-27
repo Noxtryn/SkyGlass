@@ -481,7 +481,9 @@ public final class Catalog {
 						feature("Mouse wheel turns the pages", c -> c.pageFlip, (c, v) -> c.pageFlip = v).essential().note("Presses Next Page / Previous Page"),
 						feature("Drill fuel as a bar on the item", c -> c.fuelBar, (c, v) -> c.fuelBar = v).essential(),
 						feature("Anvil: books that combine get a frame", c -> c.anvilHelper, (c, v) -> c.anvilHelper = v).essential(),
-						feature("Minion: next tier and what you have", c -> c.minionCard, (c, v) -> c.minionCard = v).essential())
+						feature("Minion: next tier and what you have", c -> c.minionCard, (c, v) -> c.minionCard = v).essential(),
+						feature("Shops: coins per Bit, Copper, Mote …", c -> c.shopValue, (c, v) -> c.shopValue = v).essential()
+								.note("The best value beside the shop; NPC prices on Ironman").keywords("bits shop calculator copper motes north stars pelts essence coins per"))
 				.group("Accessories and pets", "Open each page of your Accessory Bag once - SkyGlass remembers them. Accessory Power was called Magical Power.",
 						feature("Accessory Power beside the bag", c -> c.accessoryHelper, (c, v) -> c.accessoryHelper = v).essential()
 								.note("Missing, upgrades, recombobulator").keywords("magical power mp accessory bag talisman ring artifact"),

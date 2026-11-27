@@ -291,6 +291,16 @@ SkyBlock calendar maths (1 SkyBlock day = 20 minutes from 2019-06-11 17:55 UTC) 
   water or lava for a few seconds - throwing a rod to click something is not fishing.
 * The three-line "You have 156 materials stashed away!" message becomes one line: "◆ Stash: 156 materials [Pick up]" (click = /pickupstash).
 
+## 1.55.0 - Shop value: coins per Bit, Copper, Mote; clean enchantment lists
+
+- **Shops** (*Inventory & Items › In every menu*, on): in every menu that sells for Bits, Copper, Motes, North Stars, Pelts, Gems or an
+  Essence, an item's tooltip says how many coins one of that currency turns into ("≈ 1,234 coins per Bit") - what the item sells for
+  (Bazaar or lowest BIN; on an Ironman profile the NPC price) divided by its cost. Beside the menu a card lists the best ones first.
+  Only shown - nothing is bought.
+- **Enchantment descriptions** (*Hide enchantment descriptions*): under each enchantment everything up to the next one goes now, whatever
+  its colour - "+12 Foraging Fortune.", a stacking enchantment's "1M logs to tier up!", "Woodland mobs by 30%." stayed before. The
+  progress SkyGlass adds at the bottom of the tooltip ("Absorb VI: 675,583 / 1,500,000 logs to VII") stays.
+
 ## 1.54.7 - Foraging in order: tree gifts in one line, lottery, beacon, ready hives
 
 - **Settings in order:** *Foraging & Hunting* now has its groups *Trees*, *Galatea*, *Hunting*, *Shards* and *Critter Safari* - every

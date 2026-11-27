@@ -362,6 +362,8 @@ public final class GlassConfig {
 	public boolean compactGift = true;
 	/** 1.54.7: a title when the Moonglade / Torrhus beacon has no stacks left. */
 	public boolean beaconAlert = true;
+	/** 1.55.0: in shops that sell for Bits, Copper, Motes …: coins per unit in tooltips and the best ones beside the menu. */
+	public boolean shopValue = true;
 	public java.util.List<String> mobEsp = new java.util.ArrayList<>(java.util.List.of("Ghoul|FFFFFF|1", "Littlefoot|000000|1"));
 	public boolean foragingTitles = true;
 	public boolean foragingHideSweepChat = true;
