@@ -44,6 +44,13 @@ public final class SkyGlassCommands {
 							c.getSource().getClient().execute(() -> c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.foraging.GalateaInfo.routeToHive())));
 							return 1;
 						}))
+						.then(ClientCommands.literal("deep").executes(c -> { // Deep Caverns: down to Rhys and the Dwarven Mines (1.56.2)
+							c.getSource().getClient().execute(() -> {
+								String r = dev.skyglass.board.BoardReader.island() == dev.skyglass.board.Island.DEEP_CAVERNS ? dev.skyglass.nav.IslandGraph.go("Rhys", 0xFFD76B) : null;
+								c.getSource().sendFeedback(Component.literal("[SkyGlass] " + (r != null ? r : "Only in the Deep Caverns.")));
+							});
+							return 1;
+						}))
 						.then(ClientCommands.literal("lift").executes(c -> { // Deep Caverns: the way to this layer's Lift Operator (1.56.0)
 							c.getSource().getClient().execute(() -> c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.mining.DwarvenHelpers.routeToLift())));
 							return 1;

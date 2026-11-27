@@ -291,6 +291,20 @@ SkyBlock calendar maths (1 SkyBlock day = 20 minutes from 2019-06-11 17:55 UTC) 
   water or lava for a few seconds - throwing a rod to click something is not fishing.
 * The three-line "You have 156 materials stashed away!" message becomes one line: "◆ Stash: 156 materials [Pick up]" (click = /pickupstash).
 
+## 1.56.2 - Routes through the mining islands
+
+The walkable paths of the Deep Caverns, the Dwarven Mines and the Crystal Hollows come from the SkyHanni-REPO's island maps (MIT,
+`mining_graphs.json.gz`, licence next to it, built by `tools/shrepo_mines.py`): 412 named places and the ways between them.
+
+- **Deep Caverns:** `/sg deep` leads you all the way down to Rhys (the Dwarven Mines quest) along the passages between the layers,
+  about 840 blocks from the warp. `/sg area <layer>` goes to one layer ("/sg area slimehill").
+- **Every place by name:** `/sg area <name>` now knows the mining islands' places, NPCs and areas without walking there first. For
+  example `/sg area puzzler`, `/sg area fetchur`, `/sg area royal mines`, `/sg area emissary`, `/sg area forge`, and in the Crystal
+  Hollows `/sg area worm fishing`. The route runs along the paths: the navigator always gets the next point a little ahead, so long and
+  winding ways are there at once, even through parts that are not loaded yet. The commission guide finds its areas the same way.
+- **Crystal Nucleus:** over the place of each crystal you found but did not place yet, "Place the Jade Crystal here", and once all are
+  found, `/sg nucleus` leads to the Nucleus along the paths.
+
 ## 1.56.1 - One fossil tile, Superpairs RNG items, plain loadout tooltips
 
 - **Fossil solver:** only the one best tile is framed - one click at a time, no other tiles tinted or numbered.

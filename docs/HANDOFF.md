@@ -1,8 +1,8 @@
-# Übergabe: Stand des Projekts (27.11.2026, Version 1.56.1)
+# Übergabe: Stand des Projekts (27.11.2026, Version 1.56.2)
 
 ## Kurzfassung
 
-- ~42.000 Zeilen Java in `src/main/java/dev/skyglass`, 26 Mixins, Version **1.56.1**.
+- ~42.000 Zeilen Java in `src/main/java/dev/skyglass`, 26 Mixins, Version **1.56.2**.
 - **Git + GitHub** seit 27.11.2026: Repo `Noxtryn/skyglass`, **privat bis zum Launch** (26.12.), Branch `main`. GitHub Actions
   baut jeden Push; ein Tag `vX.Y.Z` legt das Release an (`docs/WORKFLOW.md`).
 - **Redesign läuft** („Außen einfach, innen viel wert“, Plan bis 2.0 in `docs/REDESIGN.md`): 1.47 Einstellungen-App, 1.48
@@ -109,6 +109,9 @@
   Gem-Stärken seit 3.11. neu (Ruby 2500, Topaz 3500, Jasper/Tunnel-Gems 4000), Hypixel zeigt bei -90 Kälte selbst „FROSTBITE!“.
 - 1.56.1: Fossil-Solver rahmt nur noch `best`; Superpairs `Experiments.rngItem` (RNG-Meter-Liste des Community-Wikis,
   Config `pairsRngOnly`); `PriceTooltip.untouched()` = Loadouts-Menü → PriceTooltip, EnchantColors und ShopValue fügen dort nichts hinzu.
+- 1.56.2 `nav/IslandGraph`: SkyHanni-REPO `constants/island_graphs` DEEP_CAVERNS/DWARVEN_MINES/CRYSTAL_HOLLOWS (MIT,
+  `tools/shrepo_mines.py` → `mining_graphs.json.gz`: Knoten, Nachbarn, benannte Orte), Dijkstra vom nächsten Knoten, Route = Navigator-
+  Ziel ein paar Knoten voraus (`follow`). `Areas.find`/`guideTo` fallen darauf zurück; `/sg deep` (Rhys), Nucleus-Plätze („Jade Crystal“).
 - Alle Versionen und was sie enthalten: `README.md` (neueste oben). Feature-Abgleich mit Skyblocker/SkyHanni:
   `docs/FEATURES-MAP.md`. Grobe Roadmap: `docs/ROADMAP.md`.
 - Alles wurde nur im **Dev-Client** getestet (Testwelt + nachgebaute Hypixel-Menüs/Chatzeilen/Scoreboards), **nicht auf

@@ -150,6 +150,8 @@ public final class DwarvenHelpers {
 				Gizmos.cuboid(new AABB(puzzleAnswer).inflate(0.02), GizmoStyle.strokeAndFill(0xFFFF6BD8, 4f, 0x50FF6BD8)).setAlwaysOnTop();
 				Gizmos.billboardText("Mine this", Vec3.atCenterOf(puzzleAnswer).add(0, 1.2, 0), TextGizmo.Style.forColorAndCentered(0xFFFF6BD8).withScale(0.5f)).setAlwaysOnTop();
 			}
+		} else if (is == Island.HOLLOWS) {
+			NucleusHelper.emitPlaces(me); // where the found crystals go
 		} else if (is == Island.DEEP_CAVERNS && cfg.deepLift) {
 			int l = layer(mc);
 			if (l >= 0) {

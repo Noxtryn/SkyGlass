@@ -68,6 +68,7 @@ public class SkyGlass implements ClientModInitializer {
 		dev.skyglass.nav.FairySouls.init();
 		dev.skyglass.nav.GardenPests.init();
 		dev.skyglass.nav.Areas.init();
+		dev.skyglass.nav.IslandGraph.init();
 		dev.skyglass.mining.HollowsMap.init();
 		dev.skyglass.mining.CommissionGuide.init();
 		dev.skyglass.mining.FossilSolver.init();

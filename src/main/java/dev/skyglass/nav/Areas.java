@@ -58,7 +58,7 @@ public final class Areas {
 
 	public static Vec3 find(String name) {
 		Map<String, double[]> m = learned.get(Waypoints.island());
-		if (m == null) return null;
+		if (m == null) return IslandGraph.find(dev.skyglass.board.BoardReader.island(), name); // 1.56.2: the mining islands' known places
 		String low = name.toLowerCase(Locale.ROOT);
 		for (Map.Entry<String, double[]> e : m.entrySet()) {
 			if (e.getKey().toLowerCase(Locale.ROOT).equals(low) || low.contains(e.getKey().toLowerCase(Locale.ROOT)) || e.getKey().toLowerCase(Locale.ROOT).contains(low)) {
@@ -66,10 +66,12 @@ public final class Areas {
 				if (a[3] > 0) return new Vec3(a[0] / a[3], a[1] / a[3], a[2] / a[3]);
 			}
 		}
-		return null;
+		return IslandGraph.find(dev.skyglass.board.BoardReader.island(), name);
 	}
 
 	public static String guideTo(String name) {
+		String routed = IslandGraph.go(name, 0x7FDBFF); // on a mining island: along its paths (1.56.2)
+		if (routed != null) return routed;
 		Vec3 v = find(name);
 		if (v == null) return "\"" + name + "\" is not known yet on this island - walk through it once and it is.";
 		Navigator.go(new Navigator.Target(name, v, 0x7FDBFF, 12, false));

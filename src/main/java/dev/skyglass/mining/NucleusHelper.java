@@ -101,13 +101,26 @@ public final class NucleusHelper {
 		return first;
 	}
 
+	/** In the Nucleus: over the place of each crystal you found but did not place yet, "Place the Jade Crystal here" (1.56.2). */
+	public static void emitPlaces(Vec3 me) {
+		if (!GlassConfig.get().nucleusHelper || !known) return;
+		for (int i = 0; i < CRYSTALS.length; i++) {
+			if (STATE[i] != State.FOUND) continue;
+			Vec3 at = dev.skyglass.nav.IslandGraph.find(Island.HOLLOWS, CRYSTALS[i].name() + " Crystal");
+			if (at == null || at.distanceToSqr(me) > 160 * 160) continue;
+			net.minecraft.gizmos.Gizmos.billboardText("Place the " + CRYSTALS[i].name() + " Crystal here", at.add(0, 2.2, 0),
+					net.minecraft.gizmos.TextGizmo.Style.forColorAndCentered(0xFF000000 | CRYSTALS[i].color()).withScale(0.55f)).setAlwaysOnTop();
+		}
+	}
+
 	/** {@code /sg nucleus}: the way to the next crystal's structure, or to the Nucleus once all are found; what to say back. */
 	public static String route() {
 		if (BoardReader.island() != Island.HOLLOWS) return "Only in the Crystal Hollows.";
 		int n = next();
 		if (n < 0) {
-			dev.skyglass.nav.Navigator.go(new dev.skyglass.nav.Navigator.Target("Crystal Nucleus", NUCLEUS, 0xFF6BD8, 6, false));
-			return "All crystals found - showing the way to the Nucleus.";
+			String r = dev.skyglass.nav.IslandGraph.go("Center of Crystal Nucleus", 0xFF6BD8); // along the paths (1.56.2)
+			if (r == null) dev.skyglass.nav.Navigator.go(new dev.skyglass.nav.Navigator.Target("Crystal Nucleus", NUCLEUS, 0xFF6BD8, 6, false));
+			return "All crystals found - " + (r != null ? r : "showing the way to the Nucleus.");
 		}
 		Crystal c = CRYSTALS[n];
 		String r = HollowsStructures.guide(c.structure());
