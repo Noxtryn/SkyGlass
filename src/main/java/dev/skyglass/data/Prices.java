@@ -1,0 +1,305 @@
+package dev.skyglass.data;
+
+import com.google.gson.Gson;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import dev.skyglass.SkyGlass;
+import dev.skyglass.config.GlassConfig;
+import java.io.Reader;
+import java.io.Writer;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.client.Minecraft;
+
+/**
+ * Item prices, loaded in the background while you play on Hypixel, from the same price service Skyblocker uses (hysky.de): the Bazaar
+ * (every 2 minutes), the lowest BIN of every auction item (every 3 minutes), the average lowest BIN of the last day and of the last three days
+ * (every 30 minutes), NPC sell prices and Rift motes prices (every 6 hours). Names and museum data of all items come from Hypixel's public
+ * item list (every 6 hours). If hysky.de does not answer, the Bazaar falls back to Hypixel's own API and the lowest BINs to moulberry.codes.
+ * The last values are kept in config/skyglass/prices.json, so tooltips have prices right after a start. Nothing is sent but the requests
+ * themselves; switch it off with Inventory > Item info &amp; prices.
+ */
+public final class Prices {
+	private Prices() {
+	}
+
+	private static final String HYSKY = "https://hysky.de/api/";
+	private static final String ITEMS_URL = "https://api.hypixel.net/v2/resources/skyblock/items";
+
+	/** Bazaar: id -> {instant buy price, instant sell price}. */
+	private static volatile Map<String, double[]> bazaar = Map.of();
+	private static volatile Map<String, Double> bin = Map.of();
+	private static volatile Map<String, Double> avg1 = Map.of();
+	private static volatile Map<String, Double> avg3 = Map.of();
+	private static volatile Map<String, Double> npc = Map.of();
+	private static volatile Map<String, Double> motes = Map.of();
+	/** SkyBlock id -> item name (for the auction / bazaar search suggestions). */
+	private static volatile Map<String, String> names = Map.of();
+	/** Museum items from the item list: id -> category, donation xp, armor set (empty for single items). */
+	public record MuseumItem(String id, String name, String category, int xp, String set) {
+	}
+
+	private static volatile Map<String, MuseumItem> museum = Map.of();
+
+	/** One thing to load: its addresses (the first, then the next one after a failure), how to read it and how often. */
+	private static final class Feed {
+		final String[] urls;
+		final Reader2 reader;
+		final long every;
+		volatile long next;
+		volatile int source;
+
+		Feed(long every, Reader2 reader, String... urls) {
+			this.urls = urls;
+			this.reader = reader;
+			this.every = every;
+		}
+	}
+
+	private static final java.util.List<Feed> FEEDS = java.util.List.of(
+			new Feed(6 * 3600_000L, Prices::readItems, ITEMS_URL),
+			new Feed(2 * 60_000L, Prices::readBazaar, HYSKY + "bazaar", "https://api.hypixel.net/v2/skyblock/bazaar"),
+			new Feed(3 * 60_000L, j -> bin = flat(j, bin), HYSKY + "auctions/lowestbins", "https://moulberry.codes/lowestbin.json"),
+			new Feed(30 * 60_000L, j -> avg1 = flat(j, avg1), HYSKY + "auctions/lowestbins/average?days=1"),
+			new Feed(30 * 60_000L, j -> avg3 = flat(j, avg3), HYSKY + "auctions/lowestbins/average?days=3"),
+			new Feed(6 * 3600_000L, j -> npc = merge(flat(j, Map.of()), npc), HYSKY + "npcprice"),
+			new Feed(6 * 3600_000L, j -> motes = flat(j, motes), HYSKY + "motesprice"),
+			new Feed(24 * 3600_000L, Enchants::read, Enchants.URL));
+
+	private static long lastSave;
+	private static final AtomicBoolean BUSY = new AtomicBoolean();
+	private static HttpClient http;
+	private static Path cache;
+
+	public static void init() {
+		cache = GlassConfig.dir().resolve("prices.json");
+		load();
+		ClientTickEvents.END_CLIENT_TICK.register(Prices::tick);
+	}
+
+	public static double[] bazaar(String id) {
+		return id == null ? null : bazaar.get(id);
+	}
+
+	public static Double bin(String key) {
+		return key == null ? null : bin.get(key);
+	}
+
+	/** Average lowest BIN over the last day ({@code days} 1) or the last three days (3). */
+	public static Double avg(String key, int days) {
+		return key == null ? null : (days == 1 ? avg1 : avg3).get(key);
+	}
+
+	public static Double npc(String id) {
+		return id == null ? null : npc.get(id);
+	}
+
+	public static Double motes(String id) {
+		return id == null ? null : motes.get(id);
+	}
+
+	public static Map<String, String> names() {
+		return names;
+	}
+
+	public static Map<String, MuseumItem> museum() {
+		return museum;
+	}
+
+	public static boolean loaded() {
+		return !bazaar.isEmpty() || !bin.isEmpty() || !npc.isEmpty();
+	}
+
+	private static boolean onHypixel(Minecraft mc) {
+		var server = mc.getCurrentServer();
+		return server != null && server.ip != null && server.ip.toLowerCase(Locale.ROOT).contains("hypixel");
+	}
+
+	private static void tick(Minecraft mc) {
+		if (!GlassConfig.get().prices || !onHypixel(mc) || BUSY.get()) return;
+		long now = System.currentTimeMillis();
+		for (Feed f : FEEDS) {
+			if (now < f.next) continue;
+			f.next = now + f.every;
+			fetch(f);
+			return; // one request at a time
+		}
+	}
+
+	private interface Reader2 {
+		void read(JsonElement json);
+	}
+
+	private static void fetch(Feed f) {
+		if (!BUSY.compareAndSet(false, true)) return;
+		String url = f.urls[f.source % f.urls.length];
+		if (http == null) http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).followRedirects(HttpClient.Redirect.NORMAL).build();
+		HttpRequest req = HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(30)).header("User-Agent", "SkyGlass/" + SkyGlass.version() + " (Fabric mod)").GET().build();
+		http.sendAsync(req, HttpResponse.BodyHandlers.ofInputStream()).whenComplete((res, err) -> {
+			try {
+				if (err != null) throw err;
+				if (res.statusCode() != 200) throw new IllegalStateException("HTTP " + res.statusCode());
+				try (Reader r = new java.io.InputStreamReader(res.body(), StandardCharsets.UTF_8)) {
+					f.reader.read(JsonParser.parseReader(r));
+				}
+				if (System.currentTimeMillis() - lastSave > 5 * 60_000L) save();
+			} catch (Throwable t) {
+				SkyGlass.LOGGER.warn("Could not load {}: {}", url, t.toString());
+				f.source++; // next time the other address, and soon
+				f.next = System.currentTimeMillis() + 30_000L;
+			} finally {
+				BUSY.set(false);
+			}
+		});
+	}
+
+	/** {"ID": number, ...} -> map; keeps {@code old} when the answer has nothing in it. */
+	static Map<String, Double> flat(JsonElement json, Map<String, Double> old) {
+		Map<String, Double> out = new HashMap<>();
+		for (Map.Entry<String, JsonElement> e : json.getAsJsonObject().entrySet()) {
+			JsonElement v = e.getValue();
+			if (v != null && v.isJsonPrimitive() && v.getAsJsonPrimitive().isNumber()) out.put(e.getKey(), v.getAsDouble());
+		}
+		return out.isEmpty() ? old : out;
+	}
+
+	private static Map<String, Double> merge(Map<String, Double> first, Map<String, Double> rest) {
+		Map<String, Double> out = new HashMap<>(rest);
+		out.putAll(first);
+		return out;
+	}
+
+	/** hysky.de: {"ID": {"buyPrice": .., "sellPrice": ..}}; Hypixel: {"products": {"ID": {"quick_status": {...}}}}. */
+	static void readBazaar(JsonElement json) {
+		JsonObject root = json.getAsJsonObject();
+		JsonObject products = root.has("products") ? root.getAsJsonObject("products") : root;
+		Map<String, double[]> out = new HashMap<>();
+		for (Map.Entry<String, JsonElement> e : products.entrySet()) {
+			if (!e.getValue().isJsonObject()) continue;
+			JsonObject o = e.getValue().getAsJsonObject();
+			JsonObject q = o.has("quick_status") ? o.getAsJsonObject("quick_status") : o;
+			JsonElement buy = q.get("buyPrice"), sell = q.get("sellPrice");
+			if (buy == null || sell == null || buy.isJsonNull() || sell.isJsonNull()) continue;
+			out.put(e.getKey(), new double[] {buy.getAsDouble(), sell.getAsDouble()});
+		}
+		if (!out.isEmpty()) bazaar = out;
+	}
+
+	/** The picture of a SkyBlock item (see {@link Icons}). */
+	public static net.minecraft.world.item.ItemStack icon(String id) {
+		return Icons.of(id);
+	}
+
+	static void readItems(JsonElement json) {
+		Map<String, Double> np = new HashMap<>();
+		Map<String, String> nm = new HashMap<>();
+		Map<String, MuseumItem> mu = new HashMap<>();
+		for (JsonElement el : json.getAsJsonObject().getAsJsonArray("items")) {
+			JsonObject o = el.getAsJsonObject();
+			if (!o.has("id")) continue;
+			String id = o.get("id").getAsString();
+			if (o.has("npc_sell_price")) np.put(id, o.get("npc_sell_price").getAsDouble());
+			// what the item looks like: its vanilla material (and damage value), for heads the skin, glint and leather colour
+			String mat = o.has("material") ? o.get("material").getAsString() : "";
+			String skin = "";
+			if (o.has("skin") && o.get("skin").isJsonObject() && o.getAsJsonObject("skin").has("value")) skin = o.getAsJsonObject("skin").get("value").getAsString();
+			else if (o.has("skin") && o.get("skin").isJsonPrimitive()) skin = o.get("skin").getAsString();
+			if (!mat.isEmpty()) {
+				Icons.learn(id, mat, o.has("durability") ? o.get("durability").getAsInt() : 0, skin, o.has("glowing") && o.get("glowing").getAsBoolean(),
+						o.has("color") ? o.get("color").getAsString() : null, o.has("tier") ? o.get("tier").getAsString() : "", o.has("name") ? o.get("name").getAsString().replaceAll("\u00a7.", "") : "");
+			}
+			if (o.has("name")) nm.put(id, o.get("name").getAsString().replaceAll("§.", ""));
+			if (o.has("museum_data") && o.get("museum_data").isJsonObject()) {
+				JsonObject m = o.getAsJsonObject("museum_data");
+				String cat = m.has("category") ? m.get("category").getAsString() : m.has("type") ? m.get("type").getAsString() : "";
+				int xp = m.has("donation_xp") ? m.get("donation_xp").getAsInt() : 0;
+				String set = "";
+				if (m.has("armor_set_donation_xp") && m.get("armor_set_donation_xp").isJsonObject()) {
+					for (Map.Entry<String, JsonElement> se : m.getAsJsonObject("armor_set_donation_xp").entrySet()) {
+						set = se.getKey();
+						xp = se.getValue().getAsInt();
+					}
+				}
+				String name = o.has("name") ? o.get("name").getAsString().replaceAll("§.", "") : id;
+				mu.put(id, new MuseumItem(id, name, cat, xp, set));
+			}
+		}
+		if (!mu.isEmpty()) museum = mu;
+		if (!np.isEmpty()) npc = merge(npc, np);
+		if (!nm.isEmpty()) names = nm;
+	}
+
+	private record Cache(Map<String, double[]> bazaar, Map<String, Double> bin, Map<String, Double> npc, Map<String, String> names, Map<String, MuseumItem> museum,
+			Map<String, Double> avg1, Map<String, Double> avg3, Map<String, Double> motes) {
+	}
+
+	private static void save() {
+		lastSave = System.currentTimeMillis();
+		try (Writer w = Files.newBufferedWriter(cache, StandardCharsets.UTF_8)) {
+			new Gson().toJson(new Cache(bazaar, bin, npc, names, museum, avg1, avg3, motes), w);
+		} catch (Exception e) {
+			SkyGlass.LOGGER.warn("Could not save the price cache: {}", e.toString());
+		}
+	}
+
+	private static void load() {
+		if (cache == null || !Files.exists(cache)) return;
+		try (Reader r = Files.newBufferedReader(cache, StandardCharsets.UTF_8)) {
+			Cache c = new Gson().fromJson(r, Cache.class);
+			if (c == null) return;
+			if (c.bazaar() != null) bazaar = c.bazaar();
+			if (c.bin() != null) bin = c.bin();
+			if (c.npc() != null) npc = c.npc();
+			if (c.names() != null) names = c.names();
+			if (c.museum() != null) museum = c.museum();
+			if (c.avg1() != null) avg1 = c.avg1();
+			if (c.avg3() != null) avg3 = c.avg3();
+			if (c.motes() != null) motes = c.motes();
+		} catch (Exception e) {
+			SkyGlass.LOGGER.warn("Could not read the price cache: {}", e.toString());
+		}
+	}
+
+	/** For the dev harness: feed the readers the documented response formats. */
+	public static void debugLoad(String bazaarJson, String binJson, String itemsJson) {
+		readBazaar(JsonParser.parseString(bazaarJson));
+		bin = flat(JsonParser.parseString(binJson), bin);
+		readItems(JsonParser.parseString(itemsJson));
+	}
+
+	/** For the dev harness: averages, NPC and motes prices in hysky.de's format. */
+	public static void debugMore(String avg1Json, String avg3Json, String npcJson, String motesJson) {
+		avg1 = flat(JsonParser.parseString(avg1Json), avg1);
+		avg3 = flat(JsonParser.parseString(avg3Json), avg3);
+		npc = merge(flat(JsonParser.parseString(npcJson), Map.of()), npc);
+		motes = flat(JsonParser.parseString(motesJson), motes);
+	}
+
+	/** 1,234 / 12.3k / 4.56M / 1.2B. */
+	public static String fmt(double v) {
+		double a = Math.abs(v);
+		if (a >= 1e9) return trim(v / 1e9) + "B";
+		if (a >= 1e6) return trim(v / 1e6) + "M";
+		if (a >= 1e4) return trim(v / 1e3) + "k";
+		if (a >= 100) return String.format(Locale.ROOT, "%,d", Math.round(v));
+		return trim(v);
+	}
+
+	private static String trim(double v) {
+		String s = String.format(Locale.ROOT, v >= 100 ? "%.0f" : v >= 10 ? "%.1f" : "%.2f", v);
+		if (s.contains(".")) s = s.replaceAll("0+$", "").replaceAll("\\.$", "");
+		return s;
+	}
+}

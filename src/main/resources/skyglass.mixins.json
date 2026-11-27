@@ -1,0 +1,35 @@
+{
+	"required": true,
+	"package": "dev.skyglass.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"AbstractContainerScreenMixin",
+		"ClientLevelMixin",
+		"ContainerScreenMixin",
+		"ChatComponentMixin",
+		"ChatScreenMixin",
+		"PlayerTabOverlayMixin",
+		"HudMixin",
+		"ScreenMixin",
+		"InventoryScreenMixin",
+		"GuiGraphicsExtractorMixin",
+		"TooltipRenderUtilMixin",
+		"MinecraftMixin",
+		"EntityMixin",
+		"LevelRendererMixin",
+		"BossHealthOverlayMixin",
+		"ClientPacketListenerMixin",
+		"CameraMixin",
+		"AbstractSignEditScreenMixin",
+		"AbstractSelectionListMixin",
+		"MenuTabButtonMixin",
+		"PanoramaMixin",
+		"LocalPlayerMixin",
+		"SoundEngineMixin",
+		"EntityRenderDispatcherMixin",
+		"CommandSuggestionsMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

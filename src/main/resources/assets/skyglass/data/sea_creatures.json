@@ -1,0 +1,538 @@
+{
+"sea_creatures": [
+{
+"name": "Night Squid",
+"chat": "Pitch darkness reveals a Night Squid.",
+"rarity": "COMMON",
+"rare": false
+},
+{
+"name": "Agarimoo",
+"chat": "Your Chumcap Bucket trembles, it's an Agarimoo.",
+"rarity": "RARE",
+"rare": false
+},
+{
+"name": "Carrot King",
+"chat": "Is this even a fish? It's the Carrot King!",
+"rarity": "RARE",
+"rare": true
+},
+{
+"name": "Squid",
+"chat": "A Squid appeared.",
+"rarity": "COMMON",
+"rare": false
+},
+{
+"name": "Sea Walker",
+"chat": "You caught a Sea Walker.",
+"rarity": "COMMON",
+"rare": false
+},
+{
+"name": "Sea Guardian",
+"chat": "You stumbled upon a Sea Guardian.",
+"rarity": "COMMON",
+"rare": false
+},
+{
+"name": "Sea Archer",
+"chat": "You reeled in a Sea Archer.",
+"rarity": "UNCOMMON",
+"rare": false
+},
+{
+"name": "Rider of the Deep",
+"chat": "The Rider of the Deep has emerged.",
+"rarity": "UNCOMMON",
+"rare": false
+},
+{
+"name": "Sea Witch",
+"chat": "It looks like you've disrupted the Sea Witch's brewing session. Watch out, she's furious!",
+"rarity": "UNCOMMON",
+"rare": false
+},
+{
+"name": "Catfish",
+"chat": "Huh? A Catfish!",
+"rarity": "RARE",
+"rare": false
+},
+{
+"name": "Sea Leech",
+"chat": "Gross! A Sea Leech!",
+"rarity": "RARE",
+"rare": false
+},
+{
+"name": "Guardian Defender",
+"chat": "You've discovered a Guardian Defender of the sea.",
+"rarity": "EPIC",
+"rare": false
+},
+{
+"name": "Deep Sea Protector",
+"chat": "You have awoken the Deep Sea Protector, prepare for a battle!",
+"rarity": "EPIC",
+"rare": false
+},
+{
+"name": "Water Hydra",
+"chat": "The Water Hydra has come to test your strength.",
+"rarity": "LEGENDARY",
+"rare": true
+},
+{
+"name": "Frozen Steve",
+"chat": "Frozen Steve fell into the pond long ago, never to resurface...until now!",
+"rarity": "COMMON",
+"rare": false
+},
+{
+"name": "Frosty",
+"chat": "It's a snowman! He looks harmless.",
+"rarity": "COMMON",
+"rare": false
+},
+{
+"name": "Grinch",
+"chat": "The Grinch stole Jerry's Gifts...get them back!",
+"rarity": "UNCOMMON",
+"rare": false
+},
+{
+"name": "Nutcracker",
+"chat": "You found a forgotten Nutcracker laying beneath the ice.",
+"rarity": "EPIC",
+"rare": false
+},
+{
+"name": "Yeti",
+"chat": "What is this creature!?",
+"rarity": "LEGENDARY",
+"rare": true
+},
+{
+"name": "Reindrake",
+"chat": "A Reindrake forms from the depths.",
+"rarity": "MYTHIC",
+"rare": true
+},
+{
+"name": "Scarecrow",
+"chat": "Phew! It's only a Scarecrow.",
+"rarity": "COMMON",
+"rare": false
+},
+{
+"name": "Nightmare",
+"chat": "You hear trotting from beneath the waves, you caught a Nightmare.",
+"rarity": "RARE",
+"rare": false
+},
+{
+"name": "Werewolf",
+"chat": "It must be a full moon, a Werewolf appears.",
+"rarity": "EPIC",
+"rare": false
+},
+{
+"name": "Phantom Fisher",
+"chat": "The spirit of a long lost Phantom Fisher has come to haunt you.",
+"rarity": "LEGENDARY",
+"rare": true
+},
+{
+"name": "Grim Reaper",
+"chat": "This can't be! The manifestation of death himself!",
+"rarity": "LEGENDARY",
+"rare": true
+},
+{
+"name": "Jumpin' Jack",
+"chat": "Watch out! It's Jumpin' Jack.",
+"rarity": "COMMON",
+"rare": false
+},
+{
+"name": "Nurse Shark",
+"chat": "A tiny fin emerges from the water, you've caught a Nurse Shark.",
+"rarity": "COMMON",
+"rare": false
+},
+{
+"name": "Blue Shark",
+"chat": "You spot a fin as blue as the water it came from, it's a Blue Shark.",
+"rarity": "UNCOMMON",
+"rare": false
+},
+{
+"name": "Tiger Shark",
+"chat": "A striped beast bounds from the depths, the wild Tiger Shark!",
+"rarity": "EPIC",
+"rare": false
+},
+{
+"name": "Great White Shark",
+"chat": "Hide no longer, a Great White Shark has tracked your scent and thirsts for your blood!",
+"rarity": "LEGENDARY",
+"rare": true
+},
+{
+"name": "Oasis Sheep",
+"chat": "An Oasis Sheep appears from the water.",
+"rarity": "UNCOMMON",
+"rare": false
+},
+{
+"name": "Oasis Rabbit",
+"chat": "An Oasis Rabbit appears from the water.",
+"rarity": "UNCOMMON",
+"rare": false
+},
+{
+"name": "Small Mithril Grubber",
+"chat": "A leech of the mines surfaces... you've caught a Mithril Grubber.",
+"rarity": "UNCOMMON",
+"rare": false
+},
+{
+"name": "Medium Mithril Grubber",
+"chat": "A leech of the mines surfaces... you've caught a Medium Mithril Grubber.",
+"rarity": "UNCOMMON",
+"rare": false
+},
+{
+"name": "Large Mithril Grubber",
+"chat": "A leech of the mines surfaces... you've caught a Large Mithril Grubber.",
+"rarity": "UNCOMMON",
+"rare": false
+},
+{
+"name": "Bloated Mithril Grubber",
+"chat": "A leech of the mines surfaces... you've caught a Bloated Mithril Grubber.",
+"rarity": "UNCOMMON",
+"rare": false
+},
+{
+"name": "Lava Blaze",
+"chat": "A Lava Blaze has surfaced from the depths!",
+"rarity": "RARE",
+"rare": false
+},
+{
+"name": "Lava Pigman",
+"chat": "A Lava Pigman arose from the depths!",
+"rarity": "RARE",
+"rare": false
+},
+{
+"name": "Flaming Worm",
+"chat": "A Flaming Worm surfaces from the depths!",
+"rarity": "RARE",
+"rare": false
+},
+{
+"name": "Water Worm",
+"chat": "A Water Worm surfaces!",
+"rarity": "RARE",
+"rare": false
+},
+{
+"name": "Poisoned Water Worm",
+"chat": "A Poisoned Water Worm surfaces!",
+"rarity": "RARE",
+"rare": false
+},
+{
+"name": "Abyssal Miner",
+"chat": "An Abyssal Miner breaks out of the water!",
+"rarity": "LEGENDARY",
+"rare": true
+},
+{
+"name": "Moogma",
+"chat": "You hear a faint Moo from the lava... A Moogma appears.",
+"rarity": "RARE",
+"rare": false
+},
+{
+"name": "Magma Slug",
+"chat": "From beneath the lava appears a Magma Slug.",
+"rarity": "RARE",
+"rare": false
+},
+{
+"name": "Pyroclastic Worm",
+"chat": "You feel the heat radiating as a Pyroclastic Worm surfaces.",
+"rarity": "RARE",
+"rare": false
+},
+{
+"name": "Lava Flame",
+"chat": "A Lava Flame flies out from beneath the lava.",
+"rarity": "RARE",
+"rare": false
+},
+{
+"name": "Fire Eel",
+"chat": "A Fire Eel slithers out from the depths.",
+"rarity": "RARE",
+"rare": false
+},
+{
+"name": "Lava Leech",
+"chat": "A small but fearsome Lava Leech emerges.",
+"rarity": "RARE",
+"rare": false
+},
+{
+"name": "Taurus",
+"chat": "Taurus and his steed emerge.",
+"rarity": "RARE",
+"rare": false
+},
+{
+"name": "Thunder",
+"chat": "You hear a massive rumble as Thunder emerges.",
+"rarity": "MYTHIC",
+"rare": true
+},
+{
+"name": "Lord Jawbus",
+"chat": "You have angered a legendary creature... Lord Jawbus has arrived.",
+"rarity": "MYTHIC",
+"rare": true
+},
+{
+"name": "Plhlegblast",
+"chat": "WOAH! A Plhlegblast appeared.",
+"rarity": "MYTHIC",
+"rare": true
+},
+{
+"name": "Trash Gobbler",
+"chat": "The Trash Gobbler is hungry for you!",
+"rarity": "COMMON",
+"rare": false
+},
+{
+"name": "Banshee",
+"chat": "The desolate wail of a Banshee breaks the silence.",
+"rarity": "RARE",
+"rare": false
+},
+{
+"name": "Alligator",
+"chat": "A long snout breaks the surface of the water. It's an Alligator!",
+"rarity": "LEGENDARY",
+"rare": true
+},
+{
+"name": "Dumpster Diver",
+"chat": "A Dumpster Diver has emerged from the swamp!",
+"rarity": "UNCOMMON",
+"rare": false
+},
+{
+"name": "Bayou Sludge",
+"chat": "A swampy mass of slime emerges, the Bayou Sludge!",
+"rarity": "EPIC",
+"rare": false
+},
+{
+"name": "Titanoboa",
+"chat": "A massive Titanoboa surfaces. Its body stretches as far as the eye can see.",
+"rarity": "MYTHIC",
+"rare": true
+},
+{
+"name": "Ragnarok",
+"chat": "The sky darkens and the air thickens. The end times are upon us: Ragnarok is here.",
+"rarity": "MYTHIC",
+"rare": true
+},
+{
+"name": "Volcanic Snail",
+"chat": "You feel a burning sensation as you reel in a Volcanic Snail!",
+"rarity": "UNCOMMON",
+"rare": false
+},
+{
+"name": "Fireproof Witch",
+"chat": "Trouble's brewing, it's a Fireproof Witch!",
+"rarity": "RARE",
+"rare": false
+},
+{
+"name": "Fried Chicken",
+"chat": "Smells of burning. Must be a Fried Chicken.",
+"rarity": "COMMON",
+"rare": false
+},
+{
+"name": "Magma Pillar",
+"chat": "A Magma Pillar rises from the lava.",
+"rarity": "EPIC",
+"rare": false
+},
+{
+"name": "Fiery Scuttler",
+"chat": "A Fiery Scuttler inconspicuously waddles up to you, friends in tow.",
+"rarity": "LEGENDARY",
+"rare": true
+},
+{
+"name": "Wiki Tiki",
+"chat": "The water bubbles and froths. A massive form emerges- you have disturbed the Wiki Tiki! You shall pay the price.",
+"rarity": "MYTHIC",
+"rare": true
+},
+{
+"name": "Blue Ringed Octopus",
+"chat": "A garish set of tentacles arise. It's a Blue Ringed Octopus!",
+"rarity": "LEGENDARY",
+"rare": true
+},
+{
+"name": "Snapping Turtle",
+"chat": "A Snapping Turtle is coming your way, and it's ANGRY!",
+"rarity": "RARE",
+"rare": false
+},
+{
+"name": "Frog Man",
+"chat": "Is it a frog? Is it a man? Well, yes, sorta, IT'S FROG MAN!!!!!!",
+"rarity": "COMMON",
+"rare": false
+},
+{
+"name": "Inkling",
+"chat": "You get an inkling that you've caught... an Inkling!",
+"rarity": "UNCOMMON",
+"rare": false
+},
+{
+"name": "Manta Ray",
+"chat": "A majestic creature rises from the water. It's a Manta Ray.",
+"rarity": "EPIC",
+"rare": false
+},
+{
+"name": "Wetwing",
+"chat": "Look! A Wetwing emerges!",
+"rarity": "UNCOMMON",
+"rare": false
+},
+{
+"name": "Ent",
+"chat": "You've hooked an Ent, as ancient as the forest itself.",
+"rarity": "EPIC",
+"rare": false
+},
+{
+"name": "Tadgang",
+"chat": "A gang of Liltads!",
+"rarity": "RARE",
+"rare": false
+},
+{
+"name": "Bogged",
+"chat": "You've hooked a Bogged!",
+"rarity": "COMMON",
+"rare": false
+},
+{
+"name": "Stridersurfer",
+"chat": "You caught a Stridersurfer.",
+"rarity": "RARE",
+"rare": false
+},
+{
+"name": "The Loch Emperor",
+"chat": "The Loch Emperor arises from the depths.",
+"rarity": "LEGENDARY",
+"rare": true
+},
+{
+"name": "Nessie",
+"chat": "You've caused a disturbance in the loch. Could it be... Nessie?",
+"rarity": "MYTHIC",
+"rare": true
+},
+{
+"name": "Atoll Croaker",
+"chat": "An inquisitive Atoll Croaker takes the bait!",
+"rarity": "COMMON",
+"rare": false
+},
+{
+"name": "Lotus Guardian",
+"chat": "A Lotus Guardian emerges, ready to protect the Atoll.",
+"rarity": "UNCOMMON",
+"rare": false
+},
+{
+"name": "gorF",
+"chat": "What even is that?! A... gorF?",
+"rarity": "RARE",
+"rare": false
+},
+{
+"name": "Drowned Captain",
+"chat": "A Drowned Captain takes hold of your bobber!",
+"rarity": "EPIC",
+"rare": false
+},
+{
+"name": "Puddle Jumper",
+"chat": "A Puddle Jumper is preparing for liftoff\u2014cast your rod into it and hold on tight!",
+"rarity": "LEGENDARY",
+"rare": true
+},
+{
+"name": "Frog Prince",
+"chat": "Bow down before the Frog Prince... or pay the hefty price!",
+"rarity": "MYTHIC",
+"rare": true
+},
+{
+"name": "Haggard",
+"chat": "A Haggard stumbles to the shore, ready for a fight!",
+"rarity": "COMMON",
+"rare": false
+},
+{
+"name": "Brineling",
+"chat": "A Brineling interrupts you with a stream of bubbles!",
+"rarity": "UNCOMMON",
+"rare": false
+},
+{
+"name": "Sprawl",
+"chat": "A Sprawl emerges from the blue, and it's looking for you!",
+"rarity": "RARE",
+"rare": false
+},
+{
+"name": "Torrid",
+"chat": "The laughter of a Torrid echoes through the air.",
+"rarity": "EPIC",
+"rare": false
+},
+{
+"name": "Silkbreeze",
+"chat": "Something zips through the air - it's a Silkbreeze!",
+"rarity": "LEGENDARY",
+"rare": true
+},
+{
+"name": "Giant Isopod",
+"chat": "A Giant Isopod was dredged up from the depths!",
+"rarity": "MYTHIC",
+"rare": true
+}
+]
+}

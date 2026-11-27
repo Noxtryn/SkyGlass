@@ -1,0 +1,763 @@
+package dev.skyglass.combat;
+
+import dev.skyglass.board.BoardReader;
+import dev.skyglass.board.BoardState;
+import dev.skyglass.board.BoardTracker;
+import dev.skyglass.board.SlayerCalc;
+import dev.skyglass.config.GlassConfig;
+import dev.skyglass.data.Icons;
+import dev.skyglass.data.Prices;
+import dev.skyglass.gui.Fx;
+import dev.skyglass.gui.Glass;
+import dev.skyglass.gui.GlassKit;
+import dev.skyglass.gui.LuckShow;
+import dev.skyglass.gui.Titles;
+import dev.skyglass.hud.HudLayout;
+import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.gizmos.GizmoStyle;
+import net.minecraft.gizmos.Gizmos;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Slayer, made easy and made to feel good.
+ *
+ * <p><b>Your boss</b> is found by its "Spawned by: you" tag (Hypixel writes it with colour codes, which are taken off first). It gets a card
+ * at the top: its picture, name and tier, a health bar that eases down with a white trail behind it, the shield hits of a Voidgloom, and chips
+ * for what the boss does right now - the Voidgloom's laser (with its seconds), the Inferno Demonlord's attunement (the boss also glows in that
+ * colour), its fire pillar, the Bloodfiend's Twinclaws, Mania and the moment for the steak, Tarantula egg sacs, Sven pups, Voidgloom heads.
+ * The important ones also come as a title in the middle while they last. A line leads to the boss through walls.
+ *
+ * <p><b>Other players' bosses</b> (and their minibosses' tags) are not drawn when that is chosen - with or without a quest of your own.
+ *
+ * <p><b>The session card</b> shows the quest (bar, kills left, time to the boss), bosses killed, per hour, average and best kill time, the
+ * slayer XP of the session and the way to the next level, the RNG meter, what the drops were worth and the last good one with its picture.
+ *
+ * <p><b>The moments:</b> the boss, a miniboss and a kill are short bold lines (with a sound, and the kill time); a new best time and a
+ * slayer level up get the big moment; rare drops by how rare they are (see LuckShow - with "Effects: Minimal" all of them are one plain line).
+ */
+public final class SlayerHelper {
+	private SlayerHelper() {
+	}
+
+	public enum Kind {
+		REVENANT(0xFF5555, Items.ZOMBIE_HEAD), TARANTULA(0xC060FF, Items.SPIDER_EYE), SVEN(0xE8ECF4, Items.BONE), VOID(0xD070FF, Items.ENDER_PEARL),
+		INFERNO(0xFFA03C, Items.BLAZE_POWDER), VAMPIRE(0xFF4060, Items.REDSTONE), OTHER(0xFF5555, Items.IRON_SWORD);
+
+		final int color;
+		final net.minecraft.world.item.Item icon;
+
+		Kind(int color, net.minecraft.world.item.Item icon) {
+			this.color = color;
+			this.icon = icon;
+		}
+	}
+
+	private static final Pattern HP = Pattern.compile("([\\d.,]+)([kKmMbB]?)❤");
+	private static final Pattern HITS = Pattern.compile("(\\d+) Hits?");
+	private static final Pattern TIMER = Pattern.compile("^(\\d{1,2}):(\\d{2})$");
+	private static final Pattern ATTUNE = Pattern.compile("\\b(ASHEN|SPIRIT|CRYSTAL|AURIC|IMMUNE)\\b");
+	private static final Pattern ATT_HITS = Pattern.compile("♨\\s*(\\d+)");
+	private static final Pattern PILLAR = Pattern.compile("^(\\d+)s (\\d+) hits?$");
+	private static final Pattern EGG = Pattern.compile("^(\\d+)s \\d+/\\d+$");
+	private static final Pattern RNG = Pattern.compile("^RNG Meter - ([\\d,]+) Stored XP$");
+	private static final Pattern AUTO = Pattern.compile("^Took ([\\d,.]+[kKmMbB]?) coins from your bank for auto-slayer");
+	private static final Pattern HELLION = Pattern.compile("^Strike using the (\\w+) attunement on your dagger!$");
+	private static final Pattern LEVEL = Pattern.compile("^(Wolf|Zombie|Spider|Enderman|Blaze|Vampire) Slayer LVL (\\d+) - (?:Next LVL in [\\d,]+ XP!|LVL MAXED OUT!)$");
+
+	// your boss
+	private static Entity boss;
+	private static Kind kind = Kind.OTHER;
+	private static String name = "";
+	private static double hp = -1, maxHp = -1;
+	private static int hits = -1, secsLeft = -1, attHits = -1;
+	private static long fightFrom, laserFrom, lastHitAt, goneAt;
+	private static String attune;
+	private static boolean twinclaws, mania, steak, tnt;
+	private static int pups, eggs, heads, pillarSecs = -1;
+	private static Vec3 pillar;
+	private static final List<Vec3> MARKS = new ArrayList<>();
+	private static IntOpenHashSet others = new IntOpenHashSet();
+	/** The minibosses near you (for their box). */
+	private static List<Entity> MINIS = List.of();
+	private static Int2IntOpenHashMap glow = new Int2IntOpenHashMap();
+	private static boolean soonShown;
+	private static int ticks;
+	private static final Fx.Smooth BAR = new Fx.Smooth(), TRAIL = new Fx.Smooth();
+	private static float trail = 1f;
+	// the session
+	private static String rngXp = "";
+	private static double autoSpent, dropsValue;
+	private static String lastDrop = "";
+	private static ItemStack lastDropIcon;
+	private static long lastDropAt, lastSlayAt;
+	private static final IntOpenHashSet ALERTED = new IntOpenHashSet();
+	private static long miniAt;
+	private static String miniName = "";
+
+	public static void init() {
+		ClientTickEvents.END_CLIENT_TICK.register(SlayerHelper::tick);
+	}
+
+	private static String strip(Entity e) {
+		return dev.skyglass.world.NameCache.plain(e).strip();
+	}
+
+	public static Kind kindOf(String s) {
+		String l = s == null ? "" : s.toLowerCase(Locale.ROOT);
+		if (l.contains("revenant") || l.contains("atoned") || l.contains("zombie")) return Kind.REVENANT;
+		if (l.contains("tarantula") || l.contains("brood") || l.contains("spider")) return Kind.TARANTULA;
+		if (l.contains("sven") || l.contains("wolf")) return Kind.SVEN;
+		if (l.contains("voidgloom") || l.contains("enderman") || l.contains("seraph")) return Kind.VOID;
+		if (l.contains("inferno") || l.contains("demonlord") || l.contains("blaze")) return Kind.INFERNO;
+		if (l.contains("bloodfiend") || l.contains("riftstalker") || l.contains("vampire")) return Kind.VAMPIRE;
+		return Kind.OTHER;
+	}
+
+	private static int attuneColor(String a) {
+		return switch (a == null ? "" : a) {
+			case "ASHEN" -> 0x8A8A8A;
+			case "SPIRIT" -> 0xFFFFFF;
+			case "CRYSTAL" -> 0x55FFFF;
+			case "AURIC" -> 0xFFFF55;
+			case "IMMUNE" -> 0xFF5555;
+			default -> 0xFFA03C;
+		};
+	}
+
+	// ------------------------------------------------------------------------------------------------ tick --
+
+	private static void tick(Minecraft mc) {
+		if (mc.player == null || mc.level == null) {
+			boss = null;
+			others = new IntOpenHashSet();
+			glow = new Int2IntOpenHashMap();
+			return;
+		}
+		GlassConfig cfg = GlassConfig.get();
+		BoardState st = BoardReader.state();
+		boolean quest = st != null && st.slayerBoss != null && !st.slayerBoss.isEmpty();
+		if (quest) {
+			lastSlayAt = System.currentTimeMillis();
+			if (cfg.slayerSoon && st.slayerNeeded > 0 && st.slayerCurrent >= 0) { // almost there: one stamp when the quest is nine tenths full
+				double f = st.slayerCurrent / st.slayerNeeded;
+				if (f >= 0.9 && f < 1 && !soonShown) {
+					LuckShow.flash("BOSS SOON", String.format(Locale.ROOT, "%.0f / %.0f", st.slayerCurrent, st.slayerNeeded), 0xFFB454);
+					soonShown = true;
+				}
+				if (f < 0.5) soonShown = false;
+			}
+		} else {
+			soonShown = false;
+		}
+		if (++ticks % 4 != 0) return;
+		if (quest || boss != null || cfg.slayerHideOthers) {
+			scan(mc, cfg, quest);
+		} else if (!others.isEmpty() || !MINIS.isEmpty()) {
+			others = new IntOpenHashSet();
+			MINIS = List.of();
+		}
+		mechanics(mc, cfg);
+	}
+
+	/** Finds your boss, the other players' bosses (to hide), minibosses that just came. */
+	private static void scan(Minecraft mc, GlassConfig cfg, boolean quest) {
+		String me = mc.player.getGameProfile().name();
+		Entity found = null;
+		List<Entity[]> foreign = new ArrayList<>();
+		List<Entity> minis = new ArrayList<>();
+		long now = System.currentTimeMillis();
+		for (Entity e : mc.level.entitiesForRendering()) {
+			if (!(e instanceof ArmorStand) || !e.hasCustomName() || e.distanceToSqr(mc.player) > 72 * 72) continue;
+			String tag = strip(e);
+			int at = tag.indexOf("Spawned by: ");
+			if (at >= 0) {
+				String owner = tag.substring(at + 12).strip();
+				int sp = owner.indexOf(' ');
+				if (sp > 0) owner = owner.substring(0, sp);
+				Entity body = MobEsp.under(mc, e);
+				if (owner.equalsIgnoreCase(me)) {
+					if (body != null && !dev.skyglass.world.EspLive.gone(body)) found = body; // a dying boss is not the boss any more
+				} else {
+					foreign.add(new Entity[] {e, body});
+				}
+				continue;
+			}
+			if (quest && e.distanceToSqr(mc.player) < 40 * 40) { // the minibosses around you, for their box
+				for (String m : Alerts.MINIBOSSES) {
+					if (tag.contains(m)) {
+						Entity mb = MobEsp.under(mc, e);
+						if (mb != null && !dev.skyglass.world.EspLive.gone(mb)) minis.add(mb);
+						break;
+					}
+				}
+			}
+			// a miniboss that just came near you (if its chat line did not already say so)
+			if (quest && e.tickCount < 60 && !ALERTED.contains(e.getId()) && e.distanceToSqr(mc.player) < 14 * 14) {
+				for (String m : Alerts.MINIBOSSES) {
+					if (tag.contains(m)) {
+						ALERTED.add(e.getId());
+						if (ALERTED.size() > 400) ALERTED.clear();
+						miniboss(m);
+						break;
+					}
+				}
+			}
+		}
+		MINIS = minis;
+		// other players' bosses: the body, whatever rides with it, and the tags over it - never yours
+		IntOpenHashSet hide = new IntOpenHashSet();
+		if (cfg.slayerHideOthers && !foreign.isEmpty()) {
+			IntOpenHashSet mine = new IntOpenHashSet();
+			if (found != null) {
+				mine.add(found.getId());
+				for (Entity t : mc.level.getEntities(found, found.getBoundingBox().inflate(1.2, 4, 1.2), x -> x instanceof ArmorStand)) mine.add(t.getId());
+			}
+			for (Entity[] f : foreign) {
+				if (!mine.contains(f[0].getId())) hide.add(f[0].getId());
+				Entity body = f[1];
+				if (body == null || mine.contains(body.getId())) continue;
+				hide.add(body.getId());
+				if (body.getVehicle() != null) hide.add(body.getVehicle().getId());
+				for (Entity p : body.getPassengers()) hide.add(p.getId());
+				for (Entity t : mc.level.getEntities(body, body.getBoundingBox().inflate(1.5, 3.5, 1.5), x -> x instanceof ArmorStand)) {
+					if (!mine.contains(t.getId())) hide.add(t.getId());
+				}
+			}
+		}
+		others = hide;
+		if (found != boss) {
+			if (found != null) { // a (new) boss: its fight starts now
+				if (boss == null) bossSpawned(found);
+				maxHp = -1;
+				hp = -1;
+				trail = 1f;
+				fightFrom = now;
+				goneAt = 0;
+			} else {
+				goneAt = now; // it died (or went out of sight): the kill time ends here
+			}
+			boss = found;
+			laserFrom = 0;
+		}
+		if (boss == null) return;
+		// the tags over the boss: name with health (or hits), the clock of the quest, the attunement
+		hits = -1;
+		secsLeft = -1;
+		attune = null;
+		attHits = -1;
+		twinclaws = false;
+		mania = false;
+		steak = false;
+		for (Entity t : mc.level.getEntities(boss, boss.getBoundingBox().inflate(1.2, 4, 1.2), x -> x instanceof ArmorStand && x.hasCustomName())) {
+			String tag = strip(t);
+			if (tag.startsWith("Spawned by")) continue;
+			Matcher tm = TIMER.matcher(tag);
+			if (tm.matches()) {
+				secsLeft = Integer.parseInt(tm.group(1)) * 60 + Integer.parseInt(tm.group(2));
+				continue;
+			}
+			Matcher am = ATTUNE.matcher(tag);
+			if (am.find()) {
+				attune = am.group(1);
+				Matcher ah = ATT_HITS.matcher(tag);
+				if (ah.find()) attHits = Integer.parseInt(ah.group(1));
+			}
+			if (tag.contains("TWINCLAWS")) twinclaws = true;
+			if (tag.contains("MANIA")) mania = true;
+			Matcher hm = HITS.matcher(tag);
+			boolean hasHits = hm.find();
+			if (hasHits) hits = Integer.parseInt(hm.group(1));
+			Matcher m = HP.matcher(tag);
+			if (m.find()) {
+				double v = value(m.group(1), m.group(2));
+				if (hp >= 0 && v < hp) lastHitAt = now;
+				hp = v;
+				if (hp > maxHp) maxHp = hp;
+				if (tag.contains("҉")) steak = true;
+				String n = tag.substring(0, m.start()).replace("☠", "").replace("҉", "").strip();
+				if (!n.isEmpty()) name = n;
+				kind = kindOf(name);
+			} else if (hasHits && hm.start() > 0) {
+				String n = tag.substring(0, hm.start()).replace("☠", "").strip();
+				if (!n.isEmpty()) name = n;
+				kind = kindOf(name);
+			}
+		}
+		// the Voidgloom rides a stand while it fires its laser (about eight seconds)
+		if (kind == Kind.VOID && boss.getVehicle() != null) {
+			if (laserFrom == 0) laserFrom = now;
+		} else {
+			laserFrom = 0;
+		}
+	}
+
+	/** What the boss does around you: pillars, egg sacs, pups, heads, TNT - and the titles for the moments that need you now. */
+	private static void mechanics(Minecraft mc, GlassConfig cfg) {
+		pups = 0;
+		eggs = 0;
+		heads = 0;
+		pillarSecs = -1;
+		pillar = null;
+		tnt = false;
+		MARKS.clear();
+		Int2IntOpenHashMap g = new Int2IntOpenHashMap();
+		if (boss == null || !cfg.slayerMechanics) {
+			glow = g;
+			return;
+		}
+		if (kind == Kind.INFERNO && attune != null) g.put(boss.getId(), attuneColor(attune)); // the boss glows in the colour to hit it with
+		AABB around = mc.player.getBoundingBox().inflate(24);
+		for (Entity e : mc.level.getEntities(mc.player, around, x -> x instanceof ArmorStand)) {
+			ArmorStand a = (ArmorStand) e;
+			String tag = a.hasCustomName() ? strip(a) : "";
+			switch (kind) {
+				case INFERNO -> {
+					Matcher pm = PILLAR.matcher(tag);
+					if (pm.matches()) {
+						int s = Integer.parseInt(pm.group(1));
+						if (pillarSecs < 0 || s < pillarSecs) {
+							pillarSecs = s;
+							pillar = a.position();
+						}
+					}
+				}
+				case TARANTULA -> {
+					if (tag.contains("SHOOT ME") || EGG.matcher(tag).matches()) {
+						eggs++;
+						MARKS.add(a.position());
+					}
+				}
+				case SVEN -> {
+					if (tag.contains("Sven Pup")) {
+						pups++;
+						Entity body = MobEsp.under(mc, a);
+						if (body != null) g.put(body.getId(), 0x9FE7FF);
+					}
+				}
+				case VOID -> {
+					if (tag.isEmpty() && a.getItemBySlot(EquipmentSlot.HEAD).is(Items.PLAYER_HEAD) && a.distanceToSqr(boss) < 15 * 15) {
+						heads++;
+						MARKS.add(a.position().add(0, 1.6, 0));
+					}
+				}
+				default -> {
+				}
+			}
+		}
+		if (kind == Kind.REVENANT) { // the Atoned Horror's TNT rain: a warning when one is about to go off next to you
+			tnt = !mc.level.getEntitiesOfClass(net.minecraft.world.entity.item.PrimedTnt.class, mc.player.getBoundingBox().inflate(4.5)).isEmpty();
+		}
+		glow = g;
+		// one title in the middle for what needs you right now
+		if (steak) Titles.hold("STEAK!", "the Steak Stake, now", 0xFF4060);
+		else if (twinclaws) Titles.hold("HOLY ICE", "Twinclaws is coming", 0x9FE7FF);
+		else if (mania) Titles.hold("MANIA", "stand on the green blocks", 0x6BE68A);
+		else if (pillarSecs >= 0 && pillarSecs <= 7) Titles.hold("PILLAR " + pillarSecs + "s", "break the fire pillar", 0xFF8A3C);
+		else if (tnt) Titles.hold("TNT!", "step away", 0xFF5555);
+	}
+
+	private static double value(String num, String unit) {
+		double v;
+		try {
+			v = Double.parseDouble(num.replace(",", ""));
+		} catch (NumberFormatException e) {
+			return -1;
+		}
+		return switch (unit.toLowerCase(Locale.ROOT)) {
+			case "k" -> v * 1e3;
+			case "m" -> v * 1e6;
+			case "b" -> v * 1e9;
+			default -> v;
+		};
+	}
+
+	// ------------------------------------------------------------------------------------------------ chat --
+
+	/** A chat line (plain, colour codes gone). */
+	public static void onChat(String t) {
+		GlassConfig cfg = GlassConfig.get();
+		if (!cfg.slayerAlerts) return;
+		if (t.startsWith("SLAYER MINI-BOSS") && t.endsWith("has spawned!")) {
+			miniboss(t.substring(16, t.length() - 12).strip());
+		} else if (t.equals("SLAYER QUEST COMPLETE!")) {
+			slain();
+		} else if (t.equals("SLAYER QUEST FAILED!")) {
+			LuckShow.flash("FAILED", "slayer quest", 0xFF5555);
+			boss = null;
+		} else if (t.startsWith("YOU COCOONED YOUR SLAYER BOSS")) {
+			LuckShow.flash("COCOONED", "your boss is wrapped up", 0xC060FF);
+		} else if (t.equals("Your hit was reduced by Hellion Shield!")) {
+			Titles.show("WRONG DAGGER", "switch the attunement", 0xFF5555);
+		} else {
+			Matcher h = HELLION.matcher(t);
+			if (h.matches()) {
+				String a = h.group(1).toUpperCase(Locale.ROOT);
+				Titles.show(a, "attune your dagger", attuneColor(a));
+				return;
+			}
+			Matcher r = RNG.matcher(t);
+			if (r.matches()) {
+				rngXp = r.group(1);
+				return;
+			}
+			Matcher au = AUTO.matcher(t);
+			if (au.find()) {
+				String v = au.group(1).replace(",", "");
+				char u = Character.toLowerCase(v.charAt(v.length() - 1));
+				autoSpent += Character.isLetter(u) ? value(v.substring(0, v.length() - 1), String.valueOf(u)) : value(v, "");
+				return;
+			}
+			Matcher lv = LEVEL.matcher(t);
+			if (lv.matches()) levelLine(lv.group(1), Integer.parseInt(lv.group(2)));
+		}
+	}
+
+	/** A drop (from the drop alerts): remembered for the session card. */
+	public static void drop(String item, ItemStack icon, double value) {
+		if (System.currentTimeMillis() - lastSlayAt > 180_000) return; // only while slaying
+		lastDrop = item;
+		lastDropIcon = icon;
+		lastDropAt = System.currentTimeMillis();
+		if (value > 0) dropsValue += value;
+	}
+
+	private static ItemStack icon(Kind k) {
+		return new ItemStack(k.icon);
+	}
+
+	private static long bossStampAt;
+
+	private static void bossSpawned(Entity body) {
+		BoardState st = BoardReader.state();
+		bossUp(st != null ? st.slayerBoss : null);
+	}
+
+	/** Your boss is there (its tag was found, or the board says "Slay the boss!"): one stamp. */
+	public static void bossUp(String bossName) {
+		long now = System.currentTimeMillis();
+		if (!GlassConfig.get().slayerAlerts || now - bossStampAt < 15_000 || now - slainAt < 6000) return;
+		bossStampAt = now;
+		if (fightFrom == 0 || boss == null) fightFrom = now;
+		Kind k = kindOf(bossName);
+		LuckShow.flash("BOSS", bossName != null && !bossName.isEmpty() ? bossName : "your boss", k.color);
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player != null && GlassConfig.get().luckSounds) mc.player.playSound(SoundEvents.NOTE_BLOCK_PLING.value(), 0.8f, 0.8f);
+	}
+
+	private static void miniboss(String n) {
+		long now = System.currentTimeMillis();
+		if (now - miniAt < 2500 && n.equals(miniName)) return; // the chat line and the tag both said it
+		miniAt = now;
+		miniName = n;
+		LuckShow.flash("MINI-BOSS", n, 0xFFA030);
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player != null && GlassConfig.get().luckSounds) mc.player.playSound(SoundEvents.NOTE_BLOCK_PLING.value(), 0.8f, 1.4f);
+	}
+
+	private static void slain() {
+		long now = System.currentTimeMillis();
+		Kind k = kind;
+		BoardState st = BoardReader.state();
+		if (st != null && st.slayerBoss != null && !st.slayerBoss.isEmpty()) k = kindOf(st.slayerBoss);
+		long took = fightFrom > 0 ? (boss == null && goneAt > fightFrom ? goneAt : now) - fightFrom : -1;
+		String time = took > 0 && took < 30 * 60_000 ? String.format(Locale.ROOT, "%.1fs", took / 1000.0) : "";
+		SlayerCalc.Info in = BoardTracker.slayer.info();
+		String key = k.name() + (in != null && in.tier() > 0 ? "_" + in.tier() : "");
+		GlassConfig cfg = GlassConfig.get();
+		Long best = cfg.slayerBest.get(key);
+		String what = (name.isEmpty() ? k.name().charAt(0) + k.name().substring(1).toLowerCase(Locale.ROOT) : name);
+		if (took > 1500 && took < 30 * 60_000 && (best == null || took < best)) {
+			cfg.slayerBest.put(key, took);
+			GlassConfig.save();
+			if (best != null) LuckShow.big("NEW BEST", what + " in " + time + "  (was " + String.format(Locale.ROOT, "%.1fs", best / 1000.0) + ")", 0xFFC93A, icon(k), 0, true);
+			else slainFlash(what + "  " + time);
+		} else {
+			slainFlash(time.isEmpty() ? what : what + "  " + time);
+		}
+		boss = null;
+		fightFrom = 0;
+		bossStampAt = 0;
+		slainAt = now;
+	}
+
+	private static long slainAt;
+
+	private static void slainFlash(String sub) {
+		LuckShow.flash("SLAIN", sub, 0x5BEA6A);
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player != null && GlassConfig.get().luckSounds) mc.player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.6f, 1.2f);
+	}
+
+	/** The "Zombie Slayer LVL 7 - Next LVL in ..." line: a level above the one known is a level up. */
+	private static void levelLine(String type, int level) {
+		GlassConfig cfg = GlassConfig.get();
+		Integer old = cfg.slayerLevels.get(type);
+		cfg.slayerLevels.put(type, level);
+		if (old != null && level > old) {
+			GlassConfig.save();
+			Kind k = kindOf(type);
+			LuckShow.big("LVL " + level, type + " Slayer", k.color, icon(k), 0, true);
+		} else if (old == null || old != level) {
+			GlassConfig.save();
+		}
+	}
+
+	// ----------------------------------------------------------------------------------------------- world --
+
+	/** Whether an entity belongs to another player's boss (not drawn when that is chosen). */
+	public static boolean hidden(Entity e) {
+		return !others.isEmpty() && others.contains(e.getId());
+	}
+
+	/** The glow of pups and of an attuned Demonlord (-1: none from here). */
+	public static int glowColor(Entity e) {
+		return glow.isEmpty() ? -1 : glow.getOrDefault(e.getId(), -1);
+	}
+
+	/** The line to your boss, through walls; the fire pillar, egg sacs and heads marked. */
+	public static void emit() {
+		Minecraft mc = Minecraft.getInstance();
+		Entity b = boss;
+		GlassConfig cfg = GlassConfig.get();
+		if (mc.player == null) return;
+		if (b == null || !b.isAlive()) {
+			if (cfg.slayerBossEsp) for (Entity m : MINIS) {
+				if (!dev.skyglass.world.EspLive.gone(m)) Gizmos.cuboid(m.getBoundingBox().inflate(0.06), GizmoStyle.strokeAndFill(0xFFFFA030, 2.5f, 0x22FFA030)).setAlwaysOnTop();
+			}
+			return;
+		}
+		if (cfg.slayerTracer) {
+			Vec3 cam = mc.gameRenderer.mainCamera().position();
+			Vec3 look = mc.player.getViewVector(1f);
+			Vec3 from = cam.add(look.scale(0.6)).add(0, -0.08, 0);
+			Vec3 to = b.position().add(0, b.getBbHeight() * 0.5, 0);
+			int c = kind == Kind.INFERNO && attune != null ? attuneColor(attune) : kind.color;
+			Gizmos.line(from, to, 0xFF000000 | c, 3f).setAlwaysOnTop();
+		}
+		if (cfg.slayerBossEsp) {
+			int c = kind == Kind.INFERNO && attune != null ? attuneColor(attune) : kind.color;
+			if (!dev.skyglass.world.EspLive.gone(b)) {
+				Gizmos.cuboid(b.getBoundingBox().inflate(0.08), GizmoStyle.strokeAndFill(0xFF000000 | c, 3f, 0x26000000 | c)).setAlwaysOnTop();
+				String label = (hits >= 0 ? hits + " hits" : hp >= 0 ? short_(hp) + " ❤" : "") + (secsLeft >= 0 ? "   " + secsLeft / 60 + ":" + String.format(Locale.ROOT, "%02d", secsLeft % 60) : "");
+				if (!label.isBlank()) Gizmos.billboardText(label.strip(), b.position().add(0, b.getBbHeight() + 0.9, 0),
+						net.minecraft.gizmos.TextGizmo.Style.forColorAndCentered(0xFF000000 | Glass.lighten(c, 0.3f)).withScale(0.32f)).setAlwaysOnTop();
+			}
+			for (Entity m : MINIS) {
+				if (dev.skyglass.world.EspLive.gone(m)) continue; // dead: gone this frame
+				Gizmos.cuboid(m.getBoundingBox().inflate(0.06), GizmoStyle.strokeAndFill(0xFFFFA030, 2.5f, 0x22FFA030)).setAlwaysOnTop();
+			}
+		}
+		if (!cfg.slayerMechanics) return;
+		if (pillar != null) { // the fire pillar: a beam and a ring, brighter the less time is left
+			int c = pillarSecs <= 3 ? 0xFFFF4040 : 0xFFFF8A3C;
+			Gizmos.line(pillar, pillar.add(0, 6, 0), c, 4f).setAlwaysOnTop();
+			Gizmos.circle(pillar.add(0, 0.1, 0), 1.2f, GizmoStyle.stroke(c, 3f)).setAlwaysOnTop();
+		}
+		int mc2 = kind == Kind.TARANTULA ? 0xFFC060FF : 0xFFD070FF;
+		for (Vec3 p : MARKS) Gizmos.cuboid(new AABB(p.x - 0.4, p.y, p.z - 0.4, p.x + 0.4, p.y + 0.8, p.z + 0.4), GizmoStyle.stroke(mc2, 2.5f)).setAlwaysOnTop();
+	}
+
+	// ----------------------------------------------------------------------------------------------- cards --
+
+	public static void render(GuiGraphicsExtractor g) {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player == null || mc.gui.screen() != null) return;
+		GlassConfig cfg = GlassConfig.get();
+		if (cfg.slayerBossCard && boss != null) bossCard(g, mc, cfg);
+		if (cfg.slayerSessionCard) sessionCard(g, mc, cfg);
+	}
+
+	private static void bossCard(GuiGraphicsExtractor g, Minecraft mc, GlassConfig cfg) {
+		Font font = mc.font;
+		long now = System.currentTimeMillis();
+		int w = 200, h = 46;
+		int x = (g.guiWidth() - w) / 2, y = 26;
+		HudLayout.begin(g, "slayerboss", x, y, w, h);
+		try {
+			int c = kind == Kind.INFERNO && attune != null ? attuneColor(attune) : kind.color;
+			float hit = Math.max(0f, 1f - (now - lastHitAt) / 220f);
+			Fx.sprite(g, Fx.GLOW, x + w / 2f, y + h / 2f, w * 1.1f, c, 0.12f + 0.12f * hit);
+			GlassKit.pane(g, x, y, w, h, Math.max(4, Math.min(10, cfg.cornerRadius)));
+			// the picture of the boss kind, in a ring that turns while the fight runs
+			if (Fx.full()) Fx.arc(g, x + 13, y + 13, 9.5f, 1.6f, (now % 3000) / 3000f * 360f, 300, Glass.mulAlpha(0xC0000000 | c, 1f));
+			g.item(icon(kind), x + 5, y + 5);
+			String title = name.isEmpty() ? "Your boss" : name;
+			g.text(font, title, x + 26, y + 5, 0xFF000000 | Glass.lighten(c, 0.15f), true);
+			long fight = (now - fightFrom) / 1000;
+			String right = (secsLeft >= 0 ? secsLeft / 60 + ":" + String.format(Locale.ROOT, "%02d", secsLeft % 60) + "  " : "") + fight + "s";
+			g.text(font, right, x + w - 7 - font.width(right), y + 5, secsLeft >= 0 && secsLeft < 30 ? 0xFFFF6A5C : 0xFFC9D3E3, true);
+			// the bar: health easing down with a white trail behind it - or the shield hits while a Voidgloom has them
+			int bx = x + 26, by = y + 16, bw = w - 33, bh = 9;
+			GlassKit.tile(g, bx, by, bw, bh, 4);
+			float f = maxHp > 0 && hp >= 0 ? (float) Math.max(0, Math.min(1, hp / maxHp)) : 0f;
+			float shown = BAR.to(f, 14f);
+			trail = TRAIL.to(now - lastHitAt < 350 ? Math.max(trail, shown) : shown, 3f);
+			int tw = Math.round((bw - 2) * Math.max(trail, shown)), fw = Math.round((bw - 2) * shown);
+			if (tw > fw) g.fill(bx + 1 + fw, by + 1, bx + 1 + tw, by + bh - 1, 0xC0FFFFFF);
+			if (fw > 0) {
+				int low = f < 0.1f ? (int) (90 * (0.5 + 0.5 * Math.sin(now / 90.0))) : 0; // under a tenth: it throbs
+				g.fillGradient(bx + 1, by + 1, bx + 1 + fw, by + bh - 1, 0xFF000000 | Glass.lighten(c, 0.2f + low / 400f), 0xFF000000 | Glass.lerp(c, 0x000000, 0.35f));
+			}
+			String label = hits >= 0 ? hits + " hits" : hp >= 0 ? short_(hp) + " ❤" : "";
+			g.text(font, label, bx + (bw - font.width(label)) / 2, by + 1, hits >= 0 ? 0xFFE08CFF : 0xFFFFFFFF, true);
+			// the chips: what the boss does right now
+			List<String[]> chips = new ArrayList<>();
+			if (laserFrom > 0) chips.add(new String[] {"LASER " + Math.max(0, 8 - (now - laserFrom) / 1000) + "s", "D070FF"});
+			if (attune != null) chips.add(new String[] {attune + (attHits > 0 ? " ×" + attHits : ""), String.format("%06X", attuneColor(attune))});
+			if (pillarSecs >= 0) chips.add(new String[] {"PILLAR " + pillarSecs + "s", "FF8A3C"});
+			if (steak) chips.add(new String[] {"STEAK!", "FF4060"});
+			if (twinclaws) chips.add(new String[] {"TWINCLAWS", "9FE7FF"});
+			if (mania) chips.add(new String[] {"MANIA", "6BE68A"});
+			if (eggs > 0) chips.add(new String[] {eggs + " EGG SAC" + (eggs > 1 ? "S" : ""), "C060FF"});
+			if (pups > 0) chips.add(new String[] {pups + " PUP" + (pups > 1 ? "S" : ""), "9FE7FF"});
+			if (heads > 0) chips.add(new String[] {heads + " HEAD" + (heads > 1 ? "S" : ""), "D070FF"});
+			if (tnt) chips.add(new String[] {"TNT", "FF5555"});
+			int cx = bx;
+			for (String[] ch : chips) {
+				int cc = Integer.parseInt(ch[1], 16);
+				int cw = Math.round(font.width(ch[0]) * 0.7f) + 8;
+				if (cx + cw > x + w - 6) break;
+				Glass.round(g, cx, y + 29, cw, 11, 4, Glass.argb(0xC0, Glass.lerp(cc, 0x000000, 0.7f)), Glass.argb(0xC0, Glass.lerp(cc, 0x000000, 0.8f)));
+				Glass.outline(g, cx, y + 29, cw, 11, 4, 0xB0000000 | cc);
+				Fx.textCentered(g, font, ch[0], cx + cw / 2f, y + 34.5f, 0.7f, 0xFF000000 | cc);
+				cx += cw + 3;
+			}
+			if (chips.isEmpty()) {
+				String hint = switch (kind) {
+					case VOID -> "break the beacon · hits drop the shield";
+					case INFERNO -> "match the attunement · break pillars";
+					case VAMPIRE -> "Holy Ice on Twinclaws · steak at 20%";
+					case TARANTULA -> "kill the egg sacs";
+					case SVEN -> "kill the pups when they come";
+					case REVENANT -> "keep moving";
+					default -> "";
+				};
+				Fx.textCentered(g, font, hint, x + 26 + (w - 33) / 2f, y + 34.5f, 0.7f, 0x90C9D3E3);
+			}
+		} finally {
+			HudLayout.end(g);
+		}
+	}
+
+	/**
+	 * The session card while slaying (and two minutes after), kept plain: the boss and your level on top, the quest as a bar with what is
+	 * left, then one fact per line - the name on the left, the value on the right - and the last good drop at the bottom.
+	 */
+	private static void sessionCard(GuiGraphicsExtractor g, Minecraft mc, GlassConfig cfg) {
+		long now = System.currentTimeMillis();
+		if (now - lastSlayAt > 120_000) return;
+		SlayerCalc.Info in = BoardTracker.slayer.info();
+		if (in == null || in.type() == null) return;
+		Font font = mc.font;
+		Kind k = kindOf(in.type().boss);
+		// the facts, only those that are known
+		List<String[]> rows = new ArrayList<>(); // label, value, colour
+		rows.add(new String[] {"Bosses", in.bosses() + (Double.isNaN(in.bossesPerHour()) ? "" : "   " + Math.round(in.bossesPerHour()) + "/h"), "FFFFFF"});
+		if (in.avgQuestMs() > 0) rows.add(new String[] {"Avg. quest", clock(in.avgQuestMs()), "FFFFFF"});
+		Long best = cfg.slayerBest.get(k.name() + (in.tier() > 0 ? "_" + in.tier() : ""));
+		if (best != null) rows.add(new String[] {"Best kill", String.format(Locale.ROOT, "%.1fs", best / 1000.0), "FFC93A"});
+		if (in.sessionXp() > 0) rows.add(new String[] {"Slayer XP", "+" + Prices.fmt(in.sessionXp()) + (Double.isNaN(in.xpPerHour()) ? "" : "   " + Prices.fmt(in.xpPerHour()) + "/h"), "6BE68A"});
+		if (!in.maxed() && in.level() >= 0 && !Double.isNaN(in.xpToNext())) rows.add(new String[] {"To LVL " + (in.level() + 1), Prices.fmt(in.xpToNext()) + " XP", "FFFFFF"});
+		if (!rngXp.isEmpty()) rows.add(new String[] {"RNG meter", rngXp + " XP", "E08CFF"});
+		if (dropsValue > 0) rows.add(new String[] {"Drops", Prices.fmt(dropsValue), "FFC93A"});
+		long spent = in.coinsSpent() + Math.round(autoSpent);
+		if (spent > 0) rows.add(new String[] {"Spent", Prices.fmt(spent), "FF8A7A"});
+		boolean drop = !lastDrop.isEmpty() && now - lastDropAt < 10 * 60_000;
+		int w = 170, rowH = 11;
+		int h = 46 + rows.size() * rowH + (drop ? 14 : 0) + 4;
+		int x = 6, y = Math.round(g.guiHeight() * 0.33f);
+		HudLayout.begin(g, "slayersession", x, y, w, h);
+		try {
+			GlassKit.pane(g, x, y, w, h, Math.max(4, Math.min(10, cfg.cornerRadius)));
+			// the boss and your level
+			g.pose().pushMatrix();
+			g.pose().translate(x + 5, y + 4);
+			g.pose().scale(0.75f, 0.75f);
+			g.item(icon(k), 0, 0);
+			g.pose().popMatrix();
+			String head = in.type().boss + (in.tier() > 0 ? " " + roman(in.tier()) : "");
+			g.text(font, Glass.ellipsize(font, head, w - 62), x + 20, y + 6, 0xFF000000 | Glass.lighten(k.color, 0.2f), true);
+			if (in.level() >= 0) {
+				String lvl = in.maxed() ? "MAX" : "LVL " + in.level();
+				int lw = font.width(lvl) + 8;
+				Glass.round(g, x + w - 6 - lw, y + 4, lw, 11, 5, Glass.argb(0x50, in.maxed() ? 0xFFC93A : k.color));
+				g.text(font, lvl, x + w - 6 - lw + 4, y + 6, in.maxed() ? 0xFFFFC93A : 0xFFFFFFFF, true);
+			}
+			// the quest: a bar, what is left on the left, how long on the right
+			float qf = in.max() > 0 && in.cur() >= 0 ? (float) Math.min(1, in.cur() / in.max()) : 0f;
+			boolean grind = in.phase() == SlayerCalc.Phase.GRIND;
+			GlassKit.bar(g, x + 6, y + 19, w - 12, 3, grind ? qf : 1f, in.phase() == SlayerCalc.Phase.BOSS ? 0xFF5555 : k.color);
+			String left = switch (in.phase()) {
+				case BOSS -> "Boss is up";
+				case SLAIN -> "Slain - next quest";
+				default -> in.killsLeft() >= 0 ? in.killsLeft() + " kills left" : "Grinding";
+			};
+			String right = in.phase() == SlayerCalc.Phase.BOSS && in.fightMs() >= 0 ? in.fightMs() / 1000 + "s" : grind && in.etaMs() > 0 ? "~" + clock(in.etaMs()) : "";
+			g.text(font, left, x + 6, y + 26, 0xFFE4EAF4, true);
+			if (!right.isEmpty()) g.text(font, right, x + w - 6 - font.width(right), y + 26, 0xFFC9D3E3, true);
+			g.fill(x + 6, y + 38, x + w - 6, y + 39, 0x24FFFFFF);
+			// one fact per line
+			int ry = y + 43;
+			for (String[] r : rows) {
+				g.text(font, r[0], x + 6, ry, 0xFF9CA8BC, true);
+				g.text(font, r[1], x + w - 6 - font.width(r[1]), ry, 0xFF000000 | Integer.parseInt(r[2], 16), true);
+				ry += rowH;
+			}
+			// the last good drop
+			if (drop) {
+				float pop = Math.max(0f, 1f - (now - lastDropAt) / 600f);
+				g.fill(x + 6, ry + 1, x + w - 6, ry + 2, 0x18FFFFFF);
+				if (lastDropIcon != null) {
+					g.pose().pushMatrix();
+					g.pose().translate(x + 6, ry + 3);
+					g.pose().scale(0.62f, 0.62f);
+					g.item(lastDropIcon, 0, 0);
+					g.pose().popMatrix();
+				}
+				g.text(font, Glass.ellipsize(font, lastDrop, w - 30), x + 18, ry + 5, 0xFF000000 | Glass.lerp(0xFF7AD9, 0xFFFFFF, pop), true);
+			}
+		} finally {
+			HudLayout.end(g);
+		}
+	}
+
+	private static String clock(long ms) {
+		long s = ms / 1000;
+		return s >= 60 ? s / 60 + ":" + String.format(Locale.ROOT, "%02d", s % 60) : s + "s";
+	}
+
+	private static String roman(int n) {
+		return switch (n) {
+			case 1 -> "I";
+			case 2 -> "II";
+			case 3 -> "III";
+			case 4 -> "IV";
+			case 5 -> "V";
+			default -> String.valueOf(n);
+		};
+	}
+
+	private static String short_(double v) {
+		if (v >= 1e9) return String.format(Locale.ROOT, "%.1fB", v / 1e9);
+		if (v >= 1e6) return String.format(Locale.ROOT, "%.1fM", v / 1e6);
+		if (v >= 1e3) return String.format(Locale.ROOT, "%.1fk", v / 1e3);
+		return String.valueOf(Math.round(v));
+	}
+}

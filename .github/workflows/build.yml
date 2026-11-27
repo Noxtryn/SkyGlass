@@ -1,0 +1,84 @@
+# Builds every push. A pushed tag vX.Y.Z (matching version= in gradle.properties) also publishes a GitHub release:
+# notes = the README section "## X.Y.Z ..." with the ESP warning in front, the jar attached. Tags with "-" are pre-releases.
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: gradle
+
+      - name: No dev harness in the sources
+        run: |
+          if grep -rlE 'DevHarness|TEMP-DEV' src; then
+            echo "::error::The dev harness is still in src (remove it, see docs/WORKFLOW.md)"
+            exit 1
+          fi
+
+      - name: Build
+        run: |
+          chmod +x gradlew
+          ./gradlew build --no-daemon
+
+      - name: Check the jar
+        run: |
+          VERSION=$(grep '^version=' gradle.properties | cut -d= -f2 | tr -d '\r ')
+          JAR="build/libs/skyglass-$VERSION.jar"
+          test -f "$JAR" || { echo "::error::$JAR is missing"; exit 1; }
+          if unzip -l "$JAR" | grep -q DevHarness; then
+            echo "::error::DevHarness is inside the jar"
+            exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "JAR=$JAR" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skyglass-${{ env.VERSION }}
+          path: ${{ env.JAR }}
+
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="$GITHUB_REF_NAME"
+          case "$TAG" in
+            "v$VERSION") ;;
+            *) echo "::error::Tag $TAG does not match version=$VERSION in gradle.properties"; exit 1 ;;
+          esac
+          {
+            echo "For **Minecraft 26.2** with Fabric Loader 0.20.1+, Fabric API and Java 25."
+            echo
+            echo "> [!WARNING]"
+            echo "> SkyGlass contains ESP (mobs, blocks and secrets highlighted through walls). Hypixel does not allow this;"
+            echo "> using it can get your account banned. Use at your own risk."
+            echo
+            awk -v v="$VERSION" '
+              /^## / {
+                if (p) exit
+                if ($0 == "## " v || index($0, "## " v " ") == 1 || index($0, "## " v ":") == 1) { p = 1; next }
+              }
+              p' README.md
+          } > notes.md
+          PRE=""
+          case "$TAG" in *-*) PRE="--prerelease" ;; esac
+          gh release create "$TAG" "$JAR" --title "SkyGlass $VERSION" --notes-file notes.md $PRE

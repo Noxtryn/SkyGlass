@@ -1,0 +1,32 @@
+# Gradle and build output
+.gradle/
+build/
+out/
+bin/
+
+# Dev client (worlds, logs, screenshots, options)
+run/
+
+# IDEs
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.classpath
+.project
+.settings/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Local archives and raw design drafts (finished assets go to src/main/resources or docs/brand)
+*.zip
+brand-incoming/*
+!brand-incoming/README.md
+
+# Local, personal files
+.claude/settings.local.json
+CLAUDE.local.md

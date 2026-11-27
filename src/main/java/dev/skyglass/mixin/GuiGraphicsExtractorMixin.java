@@ -1,0 +1,51 @@
+package dev.skyglass.mixin;
+
+import dev.skyglass.config.GlassConfig;
+import dev.skyglass.data.Rarity;
+import dev.skyglass.gui.GlassContainers;
+import dev.skyglass.gui.GlassTip;
+import dev.skyglass.gui.GlassUi;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import net.minecraft.resources.Identifier;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.world.item.ItemStack;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(GuiGraphicsExtractor.class)
+public abstract class GuiGraphicsExtractorMixin {
+	/** Vanilla's panel texture: dropped while the glass card replaces it. */
+	@Inject(method = {"blit", "blitSprite"}, at = @At("HEAD"), cancellable = true)
+	private void skyglass$skip(CallbackInfo ci) {
+		if (GlassContainers.skipBlits) ci.cancel();
+	}
+
+	/** Minecraft's widgets (buttons, sliders, tabs, ...) are sprites: each is answered with its glass counterpart. */
+	@Inject(method = "blitSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIIII)V", at = @At("HEAD"), cancellable = true)
+	private void skyglass$glassSprite(RenderPipeline pipeline, Identifier sprite, int x, int y, int width, int height, int color, CallbackInfo ci) {
+		if (!ci.isCancelled() && GlassUi.sprite((GuiGraphicsExtractor) (Object) this, sprite, x, y, width, height, color)) ci.cancel();
+	}
+
+	/** The menu backgrounds and separator lines are plain textures: they get the glass tint and hairlines. */
+	@Inject(method = "blit(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIFFIIIIIII)V", at = @At("HEAD"), cancellable = true)
+	private void skyglass$glassTexture(RenderPipeline pipeline, Identifier texture, int x, int y, float u, float v, int width, int height, int regionWidth, int regionHeight,
+			int textureWidth, int textureHeight, int color, CallbackInfo ci) {
+		if (!ci.isCancelled() && GlassUi.texture((GuiGraphicsExtractor) (Object) this, texture, x, y, width, height, color)) ci.cancel();
+	}
+
+	/** A tooltip asked for with an item (chat hover, ...): remember its rarity colour for the background. */
+	@Inject(method = "setTooltipForNextFrame(Lnet/minecraft/client/gui/Font;Lnet/minecraft/world/item/ItemStack;II)V", at = @At("HEAD"))
+	private void skyglass$itemTip(Font font, ItemStack stack, int x, int y, CallbackInfo ci) {
+		GlassTip.hint = GlassConfig.get().rarityTooltips ? Rarity.colorOf(stack) : -1;
+	}
+
+	/** Every tooltip funnels through here: it takes over the colour that was announced just before (and nothing for tooltips without an item). */
+	@Inject(method = "setTooltipForNextFrameInternal", at = @At("HEAD"))
+	private void skyglass$takeTip(CallbackInfo ci) {
+		GlassTip.rgb = GlassTip.hint;
+		GlassTip.hint = -1;
+	}
+}

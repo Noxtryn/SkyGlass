@@ -1,0 +1,254 @@
+package dev.skyglass.settings;
+
+import dev.skyglass.config.GlassConfig;
+import java.util.Locale;
+import java.util.function.BiConsumer;
+import java.util.function.DoubleFunction;
+import java.util.function.Function;
+import java.util.function.ObjDoubleConsumer;
+import java.util.function.ObjIntConsumer;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
+import java.util.function.ToDoubleFunction;
+import java.util.function.ToIntFunction;
+import net.minecraft.client.gui.screens.Screen;
+
+/**
+ * One setting of the catalog: what kind of control it is, its title, and how it reads and writes {@link GlassConfig}. The config is
+ * always asked for at the moment of use ({@code GlassConfig.get()}), because "Reset all settings" puts a new one in its place.
+ */
+public final class Opt {
+	public enum Kind {
+		SWITCH, SEGMENTED, MENU, SLIDER, STEPPER, SWATCHES, KEY, BUTTON, LINK, SCREEN, INFO, PREVIEW
+	}
+
+	public final Kind kind;
+	public final String title;
+	String note = "";
+	String keywords = "";
+	Predicate<GlassConfig> when;
+	Runnable after;
+
+	Predicate<GlassConfig> isOn;
+	BiConsumer<GlassConfig, Boolean> setOn;
+	String[] options;
+	int[] colors;
+	ToIntFunction<GlassConfig> index;
+	ObjIntConsumer<GlassConfig> setIndex;
+	double min, max, step;
+	ToDoubleFunction<GlassConfig> number;
+	ObjDoubleConsumer<GlassConfig> setNumber;
+	DoubleFunction<String> format;
+	String command;
+	Runnable action;
+	boolean destructive;
+	String confirm, confirmText, confirmButton;
+	Page page;
+	Function<Screen, Screen> screen;
+	Supplier<String> value;
+
+	// filled in by the catalog
+	Page owner;
+	Group group;
+	String searchText = "";
+
+	/** Something changed since the last save (the settings screen saves a moment later, not on every slider step). */
+	static boolean dirty;
+
+	Opt(Kind kind, String title) {
+		this.kind = kind;
+		this.title = title;
+	}
+
+	// ------------------------------------------------------------------------------------------------ building
+
+	/** A second, grey line under the title. */
+	public Opt note(String n) {
+		note = n;
+		return this;
+	}
+
+	/** More words the search finds it by. */
+	public Opt keywords(String k) {
+		keywords = k;
+		return this;
+	}
+
+	/** Only shown while this holds (the main switch it belongs to is on). */
+	public Opt when(Predicate<GlassConfig> w) {
+		when = w;
+		return this;
+	}
+
+	/** Run after every change. */
+	public Opt after(Runnable r) {
+		after = r;
+		return this;
+	}
+
+	/** A button that asks first: a dialog with this title and text, and {@code button} on its red button. */
+	public Opt confirm(String sheetTitle, String text, String button) {
+		confirm = sheetTitle;
+		confirmText = text;
+		confirmButton = button;
+		return this;
+	}
+
+	// ------------------------------------------------------------------------------------------------ reading
+
+	public String note() {
+		return note;
+	}
+
+	public Page page() {
+		return page;
+	}
+
+	public Page owner() {
+		return owner;
+	}
+
+	public Group group() {
+		return group;
+	}
+
+	public String[] options() {
+		return options;
+	}
+
+	public int[] colors() {
+		return colors;
+	}
+
+	public boolean destructive() {
+		return destructive;
+	}
+
+	public String confirm() {
+		return confirm;
+	}
+
+	public String confirmText() {
+		return confirmText;
+	}
+
+	public String confirmButton() {
+		return confirmButton;
+	}
+
+	public String command() {
+		return command;
+	}
+
+	public boolean visible() {
+		return when == null || when.test(GlassConfig.get());
+	}
+
+	public boolean on() {
+		return isOn.test(GlassConfig.get());
+	}
+
+	public int index() {
+		return index.applyAsInt(GlassConfig.get());
+	}
+
+	public double number() {
+		return number.applyAsDouble(GlassConfig.get());
+	}
+
+	public double min() {
+		return min;
+	}
+
+	public double max() {
+		return max;
+	}
+
+	public double step() {
+		return step;
+	}
+
+	/** Where the number stands between its smallest and largest value. */
+	public float frac() {
+		return max <= min ? 0f : (float) ((number() - min) / (max - min));
+	}
+
+	/** The value as shown beside the control ("85%", "Balanced", "R", "3 mobs"). */
+	public String valueText() {
+		return switch (kind) {
+			case SLIDER, STEPPER -> format.apply(number());
+			case SEGMENTED, MENU -> {
+				int i = index();
+				yield i >= 0 && i < options.length ? options[i] : "";
+			}
+			case KEY -> keyName();
+			case LINK, SCREEN, INFO -> value == null ? "" : value.get();
+			default -> "";
+		};
+	}
+
+	private String keyName() {
+		Integer k = GlassConfig.get().keybinds.get(command);
+		if (k == null || k < 0) return "None";
+		return com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM.getOrCreate(k).getDisplayName().getString();
+	}
+
+	// ------------------------------------------------------------------------------------------------ changing
+
+	public void toggle() {
+		setOn.accept(GlassConfig.get(), !on());
+		changed();
+	}
+
+	public void pick(int i) {
+		int n = kind == Kind.SWATCHES ? colors.length : options.length;
+		setIndex.accept(GlassConfig.get(), Math.max(0, Math.min(n - 1, i)));
+		changed();
+	}
+
+	/** Sets the number, snapped to its steps and kept in its range. */
+	public void set(double v) {
+		double snapped = min + Math.round((v - min) / step) * step;
+		snapped = Math.max(min, Math.min(max, snapped));
+		snapped = Math.round(snapped * 10000) / 10000.0; // no 0.30000000004
+		if (snapped == number()) return;
+		setNumber.accept(GlassConfig.get(), snapped);
+		changed();
+	}
+
+	public void stepBy(int dir) {
+		set(number() + dir * step);
+	}
+
+	public void setFrac(float f) {
+		set(min + Math.max(0, Math.min(1, f)) * (max - min));
+	}
+
+	public void bindKey(int key) {
+		if (key < 0) GlassConfig.get().keybinds.remove(command);
+		else GlassConfig.get().keybinds.put(command, key);
+		changed();
+	}
+
+	public void run() {
+		if (action != null) action.run();
+		if (after != null) after.run();
+	}
+
+	public Screen open(Screen parent) {
+		return screen.apply(parent);
+	}
+
+	void changed() {
+		if (after != null) after.run();
+		dirty = true;
+	}
+
+	/** Whether {@code q} (lower case) finds this setting. */
+	boolean matches(String q) {
+		if (searchText.isEmpty()) searchText = (title + " " + note + " " + keywords + " " + (group == null ? "" : group.header()) + " " + (owner == null ? "" : owner.title)).toLowerCase(Locale.ROOT);
+		if (searchText.contains(q)) return true;
+		dev.skyglass.gui.Fuzzy.Result r = dev.skyglass.gui.Fuzzy.match(title, q); // initials ("hda" = Hide damage …), not loose letters
+		return r != null && r.score() >= 650;
+	}
+}

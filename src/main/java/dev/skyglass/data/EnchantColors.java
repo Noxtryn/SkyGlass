@@ -1,0 +1,216 @@
+package dev.skyglass.data;
+
+import dev.skyglass.config.GlassConfig;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.TextColor;
+
+/**
+ * Enchantments in item tooltips coloured by how good their level is, the way SkyHanni does it: the highest level shimmers in rainbow colours
+ * (or pink), above the "good" level gold, at it blue, below it gray; ultimate enchantments stay pink and bold. Works on Hypixel's enchantment
+ * lines - one enchantment per line or a comma list - and leaves every other line alone. Levels and limits: {@link Enchants}.
+ * <p>
+ * Hide descriptions: when an item lists one enchantment per line, Hypixel puts each one's description (gray lines) under it; those lines
+ * are dropped, so the enchantments stand together like a list.
+ */
+public final class EnchantColors {
+	private EnchantColors() {
+	}
+
+	private static final Pattern TOKEN = Pattern.compile("^(.+?) ([IVXLCDM]{1,6}|\\d{1,2})$");
+	static final int BLUE = 0x5555FF;
+	static final int PINK = 0xFF55FF;
+	static final int GOLD = 0xFFAA00;
+	static final int GRAY = 0xAAAAAA;
+
+	public static void init() {
+		ItemTooltipCallback.EVENT.register((stack, ctx, flag, lines) -> {
+			GlassConfig cfg = GlassConfig.get();
+			if (!(cfg.enchantColors || cfg.enchantHideDesc) || !Enchants.loaded()) return;
+			try {
+				apply(lines, cfg.enchantColors, cfg.enchantHideDesc);
+			} catch (RuntimeException ignored) {
+				// a strange line must never break the tooltip
+			}
+		});
+	}
+
+	public static void apply(List<Component> lines) {
+		apply(lines, true, GlassConfig.get().enchantHideDesc);
+	}
+
+	public static void apply(List<Component> lines, boolean colors, boolean hideDesc) {
+		// 0 = other line, 1 = a line with exactly one enchantment, 2 = a list of enchantments
+		int[] kind = new int[lines.size()];
+		for (int i = 1; i < lines.size(); i++) {
+			Recolored r = parse(lines.get(i));
+			if (r == null) continue;
+			kind[i] = r.count() == 1 ? 1 : 2;
+			if (colors) lines.set(i, r.line());
+		}
+		if (!hideDesc) return;
+		List<Component> out = new ArrayList<>(lines.size());
+		for (int i = 0; i < lines.size(); i++) {
+			out.add(lines.get(i));
+			if (kind[i] != 1) continue;
+			int j = i + 1;
+			while (j < lines.size() && kind[j] == 0 && isDescription(lines.get(j))) j++; // the description under it
+			if (j > i + 1 && j + 1 < lines.size() && lines.get(j).getString().isBlank() && kind[j + 1] != 0) j++; // the gap to the next one
+			i = j - 1;
+		}
+		if (out.size() != lines.size()) {
+			lines.clear();
+			lines.addAll(out);
+		}
+	}
+
+	/** A gray text line (Hypixel writes enchantment descriptions gray, numbers in them may be green). */
+	static boolean isDescription(Component line) {
+		String s = line.getString();
+		if (s.isBlank()) return false;
+		int c = firstColor(line);
+		return c == GRAY || c == 0x555555;
+	}
+
+	private record Tok(String text, Enchants.Ench ench, int level) {
+	}
+
+	/** A line of enchantments: coloured, and how many enchantments are on it. */
+	record Recolored(Component line, int count) {
+	}
+
+	/** The line with coloured enchantments, or null when it is not a line of enchantments. */
+	static Component recolor(Component line) {
+		Recolored r = parse(line);
+		return r == null ? null : r.line();
+	}
+
+	static Recolored parse(Component line) {
+		String plain = line.getString();
+		if (plain.isBlank() || plain.length() > 220) return null;
+		int first = firstColor(line);
+		if (first != BLUE && first != PINK) return null; // Hypixel writes enchantments blue (ultimate ones pink)
+		String body = plain.strip();
+		String lead = plain.substring(0, plain.indexOf(body.charAt(0)));
+		boolean comma = body.endsWith(",");
+		if (comma) body = body.substring(0, body.length() - 1);
+		List<Tok> toks = new ArrayList<>();
+		for (String part : body.split(",")) {
+			Matcher m = TOKEN.matcher(part.strip());
+			if (!m.matches()) return null;
+			Enchants.Ench e = Enchants.byName(m.group(1));
+			int lvl = level(m.group(2));
+			if (e == null || lvl <= 0) return null;
+			toks.add(new Tok(part.strip(), e, lvl));
+		}
+		if (toks.isEmpty()) return null;
+		boolean chroma = GlassConfig.get().enchantChroma;
+		MutableComponent out = Component.literal(lead);
+		int at = 0;
+		for (int k = 0; k < toks.size(); k++) {
+			Tok t = toks.get(k);
+			String text = t.text() + (k < toks.size() - 1 || comma ? "," : "");
+			int tier = tier(t.ench(), t.level());
+			if (t.ench().kind() == Enchants.Kind.ULTIMATE) out.append(Component.literal(text).withStyle(Style.EMPTY.withColor(PINK).withBold(true).withItalic(false)));
+			else if (tier == 3 && chroma) out.append(rainbow(text, at));
+			else out.append(Component.literal(text).withStyle(Style.EMPTY.withColor(color(tier)).withItalic(false)));
+			if (k < toks.size() - 1) out.append(Component.literal(" "));
+			at += text.length() + 1;
+		}
+		return new Recolored(out, toks.size());
+	}
+
+	/** 3 = highest level, 2 = above good, 1 = good, 0 = below. */
+	public static int tier(Enchants.Ench e, int level) {
+		if (level >= e.max()) return 3;
+		if (level > e.good()) return 2;
+		if (level == e.good()) return 1;
+		return 0;
+	}
+
+	static int color(int tier) {
+		return switch (tier) {
+			case 3 -> PINK;
+			case 2 -> GOLD;
+			case 1 -> BLUE;
+			default -> GRAY;
+		};
+	}
+
+	/** Each letter a little further along the colour wheel, the whole word flowing over time. */
+	static MutableComponent rainbow(String text, int start) {
+		MutableComponent c = Component.empty();
+		float base = (System.currentTimeMillis() % 3000L) / 3000f;
+		for (int i = 0; i < text.length(); i++) {
+			float hue = base - (start + i) * 0.045f;
+			hue -= (float) Math.floor(hue);
+			c.append(Component.literal(String.valueOf(text.charAt(i))).withStyle(Style.EMPTY.withColor(hsv(hue, 0.5f, 1f)).withItalic(false)));
+		}
+		return c;
+	}
+
+	static int hsv(float h, float s, float v) {
+		float r, g, b;
+		float hh = h * 6f;
+		int sector = (int) hh % 6;
+		float f = hh - (int) hh;
+		float p = v * (1 - s), q = v * (1 - f * s), t = v * (1 - (1 - f) * s);
+		switch (sector) {
+			case 0 -> { r = v; g = t; b = p; }
+			case 1 -> { r = q; g = v; b = p; }
+			case 2 -> { r = p; g = v; b = t; }
+			case 3 -> { r = p; g = q; b = v; }
+			case 4 -> { r = t; g = p; b = v; }
+			default -> { r = v; g = p; b = q; }
+		}
+		return (Math.round(r * 255) << 16) | (Math.round(g * 255) << 8) | Math.round(b * 255);
+	}
+
+	/** The colour of the first visible piece of the line, -1 for none. */
+	static int firstColor(Component line) {
+		int[] out = {-1};
+		line.visit((style, text) -> {
+			if (text.isBlank()) return Optional.empty();
+			TextColor tc = style.getColor();
+			out[0] = tc == null ? -1 : tc.getValue();
+			return Optional.of(Boolean.TRUE);
+		}, Style.EMPTY);
+		return out[0];
+	}
+
+	/** "VII" -> 7, "12" -> 12. */
+	public static int level(String s) {
+		if (Character.isDigit(s.charAt(0))) return Integer.parseInt(s);
+		int total = 0, prev = 0;
+		for (int i = s.length() - 1; i >= 0; i--) {
+			int v = switch (s.charAt(i)) {
+				case 'I' -> 1;
+				case 'V' -> 5;
+				case 'X' -> 10;
+				case 'L' -> 50;
+				case 'C' -> 100;
+				case 'D' -> 500;
+				case 'M' -> 1000;
+				default -> 0;
+			};
+			if (v < prev) total -= v;
+			else {
+				total += v;
+				prev = v;
+			}
+		}
+		return total;
+	}
+
+	public static String roman(int n) {
+		String[] r = {"", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"};
+		return n >= 0 && n < r.length ? r[n] : String.valueOf(n);
+	}
+}

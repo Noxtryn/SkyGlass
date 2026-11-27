@@ -1,0 +1,234 @@
+package dev.skyglass;
+
+import com.mojang.brigadier.arguments.StringArgumentType;
+import dev.skyglass.config.GlassConfig;
+import dev.skyglass.settings.SettingsScreen;
+import dev.skyglass.data.PageStore;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+
+/** {@code /skyglass} - settings, demo screens, cache control. */
+public final class SkyGlassCommands {
+	private SkyGlassCommands() {
+	}
+
+	public static void init() {
+		ClientCommandRegistrationCallback.EVENT.register((dispatcher, ctx) -> {
+			var root = dispatcher.register(
+				ClientCommands.literal("skyglass")
+						.executes(c -> {
+							Minecraft mc = c.getSource().getClient();
+							mc.execute(() -> mc.gui.setScreen(new SettingsScreen(null)));
+							return 1;
+						})
+						.then(ClientCommands.literal("demo")
+								.then(ClientCommands.argument("kind", StringArgumentType.word())
+										.suggests((c, b) -> {
+											for (String s : new String[]{"storage", "wardrobe", "loadouts", "eqsets", "equipment", "chat"}) b.suggest(s);
+											return b.buildFuture();
+										})
+										.executes(c -> {
+											String kind = StringArgumentType.getString(c, "kind");
+											Minecraft mc = c.getSource().getClient();
+											mc.execute(() -> {
+												if (!DemoScreens.open(kind)) {
+													c.getSource().sendFeedback(Component.literal("Unknown demo. Try storage, wardrobe, loadouts, eqsets, equipment or chat."));
+												}
+											});
+											return 1;
+										})))
+						.then(ClientCommands.literal("board")
+								.then(ClientCommands.literal("dump").executes(c -> {
+									c.getSource().getClient().execute(() -> {
+										try {
+											java.nio.file.Path dir = GlassConfig.dir().resolve("dumps");
+											java.nio.file.Files.createDirectories(dir);
+											java.nio.file.Path f = dir.resolve("scoreboard-" + java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")) + ".txt");
+											java.nio.file.Files.writeString(f, dev.skyglass.board.BoardReader.dump());
+											c.getSource().sendFeedback(Component.literal("[SkyGlass] Scoreboard and tab list written to " + f));
+										} catch (Exception e) {
+											c.getSource().sendFeedback(Component.literal("[SkyGlass] Could not write the dump: " + e.getMessage()));
+										}
+									});
+									return 1;
+								}))
+								.then(ClientCommands.literal("demo")
+										.then(ClientCommands.argument("kind", StringArgumentType.word())
+												.suggests((c, b) -> {
+													for (String s : dev.skyglass.board.BoardDemo.KINDS) b.suggest(s);
+													return b.buildFuture();
+												})
+												.executes(c -> {
+													String kind = StringArgumentType.getString(c, "kind");
+													c.getSource().getClient().execute(() -> {
+														try {
+															dev.skyglass.board.BoardDemo.set(kind);
+															c.getSource().sendFeedback(Component.literal(kind.equals("off") ? "[SkyGlass] Board demo off." : "[SkyGlass] Board demo: " + kind + " (/skyglass board demo off to stop)"));
+														} catch (IllegalArgumentException e) {
+															c.getSource().sendFeedback(Component.literal("Unknown demo. Try hub, mines, rift, garden, dungeon or off."));
+														}
+													});
+													return 1;
+												}))))
+						.then(ClientCommands.literal("board")
+								.then(ClientCommands.literal("reset").executes(c -> {
+									dev.skyglass.board.BoardTracker.resetSession();
+									c.getSource().sendFeedback(Component.literal("[SkyGlass] Board session counters reset."));
+									return 1;
+								}))
+								.then(ClientCommands.literal("hotm")
+										.then(ClientCommands.argument("tier", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 10))
+												.executes(c -> setHotm(c, 0))
+												.then(ClientCommands.argument("percent", com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg(0, 100))
+														.executes(c -> setHotm(c, com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(c, "percent"))))))
+								.then(ClientCommands.literal("slayer")
+										.then(ClientCommands.argument("type", StringArgumentType.word())
+												.suggests((c, b) -> {
+													for (String s : new String[] {"zombie", "spider", "wolf", "enderman", "blaze", "vampire"}) b.suggest(s);
+													return b.buildFuture();
+												})
+												.then(ClientCommands.argument("xp", com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg(0))
+														.executes(c -> {
+															dev.skyglass.board.SlayerCalc.Type t = dev.skyglass.board.SlayerCalc.typeOf(StringArgumentType.getString(c, "type"));
+															if (t == null) {
+																c.getSource().sendFeedback(Component.literal("[SkyGlass] Unknown slayer. Use zombie, spider, wolf, enderman, blaze or vampire."));
+																return 0;
+															}
+															double xp = com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(c, "xp");
+															dev.skyglass.board.BoardTracker.slayer.setKnownXp(t, xp);
+															c.getSource().sendFeedback(Component.literal("[SkyGlass] " + t.boss + " slayer XP set to " + Math.round(xp) + " (LVL " + t.levelFor(xp) + ")."));
+															return 1;
+														})))))
+						.then(ClientCommands.literal("goto")
+								.then(ClientCommands.literal("stop").executes(c -> {
+									dev.skyglass.nav.Navigator.stop();
+									c.getSource().sendFeedback(Component.literal("[SkyGlass] Navigation stopped."));
+									return 1;
+								}))
+								.then(ClientCommands.argument("x", com.mojang.brigadier.arguments.IntegerArgumentType.integer())
+										.then(ClientCommands.argument("y", com.mojang.brigadier.arguments.IntegerArgumentType.integer())
+												.then(ClientCommands.argument("z", com.mojang.brigadier.arguments.IntegerArgumentType.integer())
+														.executes(c -> {
+															int x = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "x");
+															int y = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "y");
+															int z = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "z");
+															dev.skyglass.nav.Navigator.go(new dev.skyglass.nav.Navigator.Target(x + " " + y + " " + z, new net.minecraft.world.phys.Vec3(x + 0.5, y, z + 0.5), GlassConfig.get().accent, 1.5, false));
+															c.getSource().sendFeedback(Component.literal("[SkyGlass] Showing the way to " + x + " " + y + " " + z + "  (/skyglass goto stop)"));
+															return 1;
+														})))))
+						.then(ClientCommands.literal("wp")
+								.then(ClientCommands.literal("add").then(ClientCommands.argument("name", StringArgumentType.greedyString()).executes(c -> {
+									Minecraft mc = c.getSource().getClient();
+									String name = StringArgumentType.getString(c, "name");
+									var p = mc.player.blockPosition();
+									dev.skyglass.nav.Waypoints.add(name, p.getX(), p.getY(), p.getZ());
+									c.getSource().sendFeedback(Component.literal("[SkyGlass] Waypoint \"" + name + "\" at " + p.getX() + " " + p.getY() + " " + p.getZ()));
+									return 1;
+								})))
+								.then(ClientCommands.literal("del").then(ClientCommands.argument("name", StringArgumentType.greedyString()).executes(c -> {
+									String name = StringArgumentType.getString(c, "name");
+									c.getSource().sendFeedback(Component.literal(dev.skyglass.nav.Waypoints.remove(name) ? "[SkyGlass] Waypoint removed." : "[SkyGlass] No waypoint \"" + name + "\"."));
+									return 1;
+								})))
+								.then(ClientCommands.literal("go").then(ClientCommands.argument("name", StringArgumentType.greedyString()).executes(c -> {
+									var w = dev.skyglass.nav.Waypoints.find(StringArgumentType.getString(c, "name"));
+									if (w == null) {
+										c.getSource().sendFeedback(Component.literal("[SkyGlass] No such waypoint."));
+										return 0;
+									}
+									dev.skyglass.nav.Navigator.go(new dev.skyglass.nav.Navigator.Target(w.name(), new net.minecraft.world.phys.Vec3(w.x() + 0.5, w.y(), w.z() + 0.5), GlassConfig.get().accent, 1.5, false));
+									c.getSource().sendFeedback(Component.literal("[SkyGlass] Showing the way to " + w.name() + "."));
+									return 1;
+								})))
+								.then(ClientCommands.literal("list").executes(c -> {
+									var all = dev.skyglass.nav.Waypoints.all();
+									if (all.isEmpty()) c.getSource().sendFeedback(Component.literal("[SkyGlass] No waypoints. /skyglass wp add <name> saves where you stand."));
+									for (var w : all) c.getSource().sendFeedback(Component.literal("[SkyGlass] " + w.name() + " - " + w.island() + " " + w.x() + " " + w.y() + " " + w.z()));
+									return 1;
+								})))
+						.then(ClientCommands.literal("profit").then(ClientCommands.literal("reset").executes(c -> {
+							dev.skyglass.track.Tracker.reset();
+							c.getSource().sendFeedback(Component.literal("[SkyGlass] Profit tracker: session reset."));
+							return 1;
+						}).then(ClientCommands.literal("all").executes(c -> {
+							dev.skyglass.track.Tracker.resetAll();
+							c.getSource().sendFeedback(Component.literal("[SkyGlass] Profit tracker: session and all-time numbers reset."));
+							return 1;
+						}))).then(ClientCommands.literal("alltime").executes(c -> {
+							GlassConfig.get().trackerAllTime = true;
+							GlassConfig.save();
+							c.getSource().sendFeedback(Component.literal("[SkyGlass] Profit tracker shows all-time numbers."));
+							return 1;
+						})).then(ClientCommands.literal("session").executes(c -> {
+							GlassConfig.get().trackerAllTime = false;
+							GlassConfig.save();
+							c.getSource().sendFeedback(Component.literal("[SkyGlass] Profit tracker shows this session."));
+							return 1;
+						})))
+						.then(ClientCommands.literal("hud").executes(c -> {
+							Minecraft mc = c.getSource().getClient();
+							mc.execute(() -> mc.gui.setScreen(new dev.skyglass.hud.HudEditorScreen(null)));
+							return 1;
+						}))
+						.then(ClientCommands.literal("souls").executes(c -> {
+							c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.nav.FairySouls.toggle()));
+							return 1;
+						}))
+						.then(ClientCommands.literal("pests").executes(c -> {
+							c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.nav.GardenPests.guide()));
+							return 1;
+						}))
+						.then(ClientCommands.literal("area").then(ClientCommands.argument("name", StringArgumentType.greedyString()).executes(c -> {
+							c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.nav.Areas.guideTo(StringArgumentType.getString(c, "name"))));
+							return 1;
+						})))
+						.then(ClientCommands.literal("ch").executes(c -> {
+							c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.mining.HollowsStructures.list()));
+							return 1;
+						}).then(ClientCommands.argument("structure", StringArgumentType.greedyString()).executes(c -> {
+							c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.mining.HollowsMap.guide(StringArgumentType.getString(c, "structure"))));
+							return 1;
+						})))
+						.then(ClientCommands.literal("comm").executes(c -> {
+							c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.mining.CommissionGuide.toggle()));
+							return 1;
+						}))
+						.then(ClientCommands.literal("clear").executes(c -> {
+							PageStore.get().clear();
+							c.getSource().sendFeedback(Component.literal("[SkyGlass] Page cache cleared."));
+							return 1;
+						}))
+						.then(ClientCommands.literal("reload").executes(c -> {
+							GlassConfig.load();
+							c.getSource().sendFeedback(Component.literal("[SkyGlass] Config reloaded."));
+							return 1;
+						}))
+						.then(ClientCommands.literal("ghosts").then(ClientCommands.literal("reset").executes(c -> {
+							dev.skyglass.combat.Ghosts.reset();
+							c.getSource().sendFeedback(Component.literal("[SkyGlass] Ghost session reset (all-time numbers stay)."));
+							return 1;
+						})))
+						.then(ClientCommands.literal("dashboard").executes(c -> {
+							Minecraft mc = c.getSource().getClient();
+							mc.execute(() -> mc.gui.setScreen(new dev.skyglass.planner.DashboardScreen(null)));
+							return 1;
+						})));
+			// /sg: the short form of every /skyglass command
+			dispatcher.register(ClientCommands.literal("sg").executes(c -> {
+				Minecraft mc = c.getSource().getClient();
+				mc.execute(() -> mc.gui.setScreen(new SettingsScreen(null)));
+				return 1;
+			}).redirect(root));
+		});
+	}
+
+	private static int setHotm(com.mojang.brigadier.context.CommandContext<net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource> c, double percent) {
+		int tier = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "tier");
+		double xp = dev.skyglass.board.HotmCalc.totalFor(tier, percent / 100.0);
+		dev.skyglass.board.BoardTracker.setHotm(xp, "manual");
+		c.getSource().sendFeedback(Component.literal("[SkyGlass] Heart of the Mountain set to tier " + tier + ", " + Math.round(percent) + "% to the next (open /hotm once to let the menu correct it)."));
+		return 1;
+	}
+}

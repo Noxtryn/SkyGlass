@@ -1,0 +1,74 @@
+package dev.skyglass.sets;
+
+import dev.skyglass.SkyGlass;
+import dev.skyglass.config.GlassConfig;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.RemotePlayer;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.List;
+
+/**
+ * Draws the player (own skin) wearing a set of armor pieces, like the wardrobe of SkyHanni. One shared dummy entity is
+ * re-dressed for every card: the render state copies the equipment at the moment it is extracted, so this is safe.
+ * The dummy never enters the world. Any failure switches the figure off and the cards fall back to plain symbols.
+ */
+public final class PlayerFigure {
+	private static final EquipmentSlot[] SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+
+	private static RemotePlayer dummy;
+	private static ClientLevel dummyLevel;
+	private static boolean broken;
+
+	private PlayerFigure() {
+	}
+
+	/** True when figures can be drawn right now (setting on, in a world, nothing has gone wrong yet). */
+	public static boolean available() {
+		Minecraft mc = Minecraft.getInstance();
+		return !broken && GlassConfig.get().playerModels && mc.level != null && mc.player != null;
+	}
+
+	private static RemotePlayer dummy(Minecraft mc) {
+		if (dummy == null || dummyLevel != mc.level) {
+			dummy = new RemotePlayer(mc.level, mc.player.getGameProfile());
+			dummy.setId(-4242); // never collides with a server-assigned entity id
+			dummyLevel = mc.level;
+		}
+		return dummy;
+	}
+
+	public static boolean hasPieces(List<ItemStack> pieces) {
+		for (ItemStack s : pieces) if (!s.isEmpty()) return true;
+		return false;
+	}
+
+	/**
+	 * Draws the figure into the box and turns it towards (lookX, lookY) - pass the box centre for a straight look.
+	 * Returns false when nothing was drawn.
+	 */
+	public static boolean draw(GuiGraphicsExtractor g, List<ItemStack> pieces, int x1, int y1, int x2, int y2, float lookX, float lookY) {
+		if (!available()) return false;
+		try {
+			Minecraft mc = Minecraft.getInstance();
+			RemotePlayer p = dummy(mc);
+			for (int i = 0; i < SLOTS.length; i++) {
+				p.setItemSlot(SLOTS[i], i < pieces.size() ? pieces.get(i).copy() : ItemStack.EMPTY);
+			}
+			int w = x2 - x1, h = y2 - y1;
+			// a player is about 0.9 blocks wide and 1.8 tall; one scale unit is one pixel per block
+			int scale = Math.max(8, Math.min(Math.round(w / 0.95f), Math.round(h / 1.95f)));
+			InventoryScreen.extractEntityInInventoryFollowsMouse(g, x1, y1, x2, y2, scale, 0.0625f, lookX, lookY, p);
+			return true;
+		} catch (Throwable t) {
+			broken = true;
+			dummy = null;
+			SkyGlass.LOGGER.warn("SkyGlass: could not draw the player figure, falling back to symbols", t);
+			return false;
+		}
+	}
+}

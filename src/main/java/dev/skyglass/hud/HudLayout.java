@@ -1,0 +1,187 @@
+package dev.skyglass.hud;
+
+import dev.skyglass.config.GlassConfig;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+
+/**
+ * Where the HUD elements are. Each element works out its own spot as before (its anchor setting, the boss bars above it, ...) and calls
+ * {@link #begin} with that rectangle before drawing; when the player has moved it in the HUD editor, begin moves and scales the drawing so
+ * the rectangle lands where the player put it. A moved element is kept as a fraction of the free space on each axis: 0 = against the
+ * left / top edge, 1 = against the right / bottom edge, so it stays in place on every screen size and grows away from the edge it sits at.
+ */
+public final class HudLayout {
+	private HudLayout() {
+	}
+
+	/** One movable element: its key in the config, its name in the editor and a size for it before it was ever drawn. */
+	public record Element(String id, String name, int w, int h) {
+	}
+
+	public static final List<Element> ELEMENTS = List.of(
+			new Element("board", "Scoreboard", 148, 180),
+			new Element("commissions", "Commissions", 150, 84),
+			new Element("stats", "FPS / Ping / TPS", 190, 17),
+			new Element("hollows_map", "Crystal Hollows map", 116, 126),
+			new Element("nav", "Navigation", 150, 20),
+			new Element("boss", "Boss bars", 182, 22),
+			new Element("bars", "Health, mana, XP", 182, 30),
+			new Element("inventory", "Inventory panel", 182, 62),
+			new Element("pickup", "Item pickup log", 150, 37),
+			new Element("profit", "Profit tracker", 150, 92),
+			new Element("end", "Final Destination kills", 132, 51),
+			new Element("pet", "Pet", 120, 36),
+			new Element("deploy", "Power orb", 96, 16),
+			new Element("farming", "Farming", 140, 61),
+			new Element("slayerboss", "Slayer boss", 200, 46),
+			new Element("slayersession", "Slayer session", 170, 150),
+			new Element("foraging", "Foraging", 150, 72),
+			new Element("lasso", "Lasso", 120, 18),
+			new Element("diana", "Diana", 140, 81),
+			new Element("trophies", "Trophy collection", 242, 123),
+			new Element("sacks", "Sack value", 150, 112),
+			new Element("shards", "Shards", 150, 96),
+			new Element("hoppity", "Hoppity's Hunt", 140, 102),
+			new Element("fishing", "Sea creatures", 150, 100),
+			new Element("bite", "Fishing countdown / bite", 110, 40),
+			new Element("today", "Today (todos)", 150, 54),
+			new Element("ghosts", "Ghost grinding", 158, 108));
+
+	public record Box(float x, float y, float w, float h) {
+		public boolean contains(double px, double py) {
+			return px >= x && py >= y && px < x + w && py < y + h;
+		}
+	}
+
+	/** Each element's own rectangle (before moving) from the last time it was drawn. */
+	private static final Map<String, Box> LAST = new HashMap<>();
+	private static final Map<String, Long> SEEN = new HashMap<>();
+
+	/**
+	 * Starts drawing an element whose own spot is x, y, w, h (screen units, its own scale included). Always pair with {@link #end}.
+	 */
+	public static void begin(GuiGraphicsExtractor g, String id, float x, float y, float w, float h) {
+		LAST.put(id, new Box(x, y, w, h));
+		SEEN.put(id, System.currentTimeMillis());
+		g.pose().pushMatrix();
+		net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+		if (GlassConfig.get().hudHideOnTab && mc.gui.screen() == null && mc.options.keyPlayerList.isDown()) {
+			g.pose().translate(-100000f, -100000f); // the tab list is open: every other overlay steps aside until the key is let go
+			return;
+		}
+		GlassConfig.HudPos p = GlassConfig.get().hudPos.get(id);
+		if (p == null) return;
+		Box to = place(p, w, h, g.guiWidth(), g.guiHeight());
+		g.pose().translate(to.x(), to.y());
+		g.pose().scale(p.scale, p.scale);
+		g.pose().translate(-x, -y);
+	}
+
+	public static void end(GuiGraphicsExtractor g) {
+		g.pose().popMatrix();
+	}
+
+	static Box place(GlassConfig.HudPos p, float w, float h, float sw, float sh) {
+		float ws = w * p.scale;
+		float hs = h * p.scale;
+		return new Box(Math.round(p.fx * Math.max(0f, sw - ws)), Math.round(p.fy * Math.max(0f, sh - hs)), ws, hs);
+	}
+
+	/** Where this element is on screen right now (moved or not), or null before it was ever drawn. */
+	public static Box last(String id) {
+		Box last = LAST.get(id);
+		if (last == null) return null;
+		GlassConfig.HudPos p = GlassConfig.get().hudPos.get(id);
+		net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+		return p == null ? last : place(p, last.w(), last.h(), mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
+	}
+
+	/** Drawn in the last moment (the editor shows the others as outlines). */
+	public static boolean visible(String id) {
+		Long t = SEEN.get(id);
+		return t != null && System.currentTimeMillis() - t < 400;
+	}
+
+	/** Where the element is on screen: where the player put it, else its own spot (the last one it was drawn at, or a guess). */
+	public static Box shown(Element e, float sw, float sh) {
+		Box last = LAST.get(e.id());
+		float w = last != null ? last.w() : e.w();
+		float h = last != null ? last.h() : e.h();
+		GlassConfig.HudPos p = GlassConfig.get().hudPos.get(e.id());
+		if (p != null) return place(p, w, h, sw, sh);
+		if (last != null) return last;
+		return guess(e, sw, sh);
+	}
+
+	/** The usual spot of an element that was not drawn yet in this session. */
+	private static Box guess(Element e, float sw, float sh) {
+		float w = e.w(), h = e.h();
+		return switch (e.id()) {
+			case "bite" -> new Box((sw - w) / 2, (sh - h) / 2, w, h);
+			case "end" -> new Box(6, Math.round(sh * 0.36f), w, h);
+			case "fishing" -> new Box(6, Math.round(sh * 0.30f), w, h);
+			case "pet" -> new Box(sw - 5 - w, sh - h - 7, w, h);
+			case "deploy" -> new Box(sw / 2 + 100, sh - 40, w, h);
+			case "farming" -> new Box(6, Math.round(sh * 0.36f), w, h);
+			case "slayerboss" -> new Box((sw - w) / 2, 26, w, h);
+			case "slayersession" -> new Box(6, Math.round(sh * 0.33f), w, h);
+			case "foraging" -> new Box(6, Math.round(sh * 0.36f), w, h);
+			case "lasso" -> new Box((sw - w) / 2, sh / 2 + 14, w, h);
+			case "diana" -> new Box(6, Math.round(sh * 0.36f), w, h);
+			case "trophies" -> new Box(6, Math.round(sh * 0.55f), w, h);
+			case "sacks" -> new Box(6, Math.round(sh * 0.10f), w, h);
+			case "shards" -> new Box(6, Math.round(sh * 0.62f) - h - 6, w, h);
+			case "board" -> new Box(sw - 6 - w, (sh - h) / 2, w, h);
+			case "commissions" -> new Box(6, (sh - h) / 2, w, h);
+			case "stats" -> new Box(4, 4, w, h);
+			case "hollows_map" -> new Box(4, 26, w, h);
+			case "nav" -> new Box((sw - w) / 2, 33, w, h);
+			case "boss" -> new Box((sw - w) / 2, 5, w, h);
+			case "bars" -> new Box((sw - w) / 2, sh - 25 - h, w, h);
+			case "inventory" -> new Box((sw - w) / 2, sh - 25 - 30 - 22 - h, w, h);
+			case "pickup" -> new Box(sw / 2 + 100, sh - 28 - h, w, h);
+			case "profit" -> new Box(6, Math.min(sh * 0.62f, sh - 4 - h), w, h);
+			default -> new Box((sw - w) / 2, (sh - h) / 2, w, h);
+		};
+	}
+
+	/** Moves the element so its top-left corner is at x, y (screen units); its size stays. */
+	public static void moveTo(Element e, float x, float y, float sw, float sh) {
+		Box now = shown(e, sw, sh);
+		GlassConfig.HudPos p = GlassConfig.get().hudPos.computeIfAbsent(e.id(), k -> new GlassConfig.HudPos());
+		float freeX = sw - now.w();
+		float freeY = sh - now.h();
+		p.fx = freeX <= 0 ? 0f : Math.max(0f, Math.min(1f, x / freeX));
+		p.fy = freeY <= 0 ? 0f : Math.max(0f, Math.min(1f, y / freeY));
+	}
+
+	/** Changes the element's size by {@code factor}, keeping its middle where it is. */
+	public static void rescale(Element e, float scale, float sw, float sh) {
+		Box before = shown(e, sw, sh);
+		GlassConfig.HudPos p = GlassConfig.get().hudPos.computeIfAbsent(e.id(), k -> new GlassConfig.HudPos());
+		float old = p.scale;
+		p.scale = Math.max(0.5f, Math.min(2f, Math.round(scale * 20f) / 20f));
+		float w = before.w() / old * p.scale;
+		float h = before.h() / old * p.scale;
+		float cx = before.x() + before.w() / 2f;
+		float cy = before.y() + before.h() / 2f;
+		float freeX = sw - w;
+		float freeY = sh - h;
+		p.fx = freeX <= 0 ? 0f : Math.max(0f, Math.min(1f, (cx - w / 2f) / freeX));
+		p.fy = freeY <= 0 ? 0f : Math.max(0f, Math.min(1f, (cy - h / 2f) / freeY));
+	}
+
+	/** Back to the element's spot in the default layout (or its own spot when the default layout does not move it). */
+	public static void reset(Element e) {
+		GlassConfig.HudPos d = GlassConfig.defaultHudPos().get(e.id());
+		if (d == null) GlassConfig.get().hudPos.remove(e.id());
+		else GlassConfig.get().hudPos.put(e.id(), d);
+	}
+
+	public static float scale(Element e) {
+		GlassConfig.HudPos p = GlassConfig.get().hudPos.get(e.id());
+		return p == null ? 1f : p.scale;
+	}
+}

@@ -1,0 +1,77 @@
+# SkyGlass – Kontext für Claude Code
+
+Diese Datei liest Claude Code automatisch. Bitte zuerst ganz lesen, danach `docs/HANDOFF.md` (Stand + offene Aufgaben),
+`docs/ARCHITECTURE.md` (wie der Code aufgebaut ist) und `docs/WORKFLOW.md` (bauen, testen, ausliefern).
+
+## Was das Projekt ist
+
+**SkyGlass** ist ein Fabric-Client-Mod für **Minecraft 26.2** (Java 25) für **Hypixel SkyBlock**.
+Ziel des Besitzers: SkyGlass soll **Skyblocker und SkyHanni (und Feesh, SkyOcean) komplett ersetzen** – alle wichtigen Features
+in einem Mod, in einem eigenen, einheitlichen Stil:
+
+- **Glas-Look:** abgerundete, halbtransparente „Glas“-Karten, weiche Schatten, ein Akzent-Farbton, alles im selben Stil
+  (HUD, Scoreboard, Tab-Liste, Chat, Menüs, Tooltips, Overlays für Storage/Wardrobe/Equipment).
+- **„Glücksgefühle“:** Momente (seltene Drops, neue Rekorde, Level-ups, Pristine, neue Hasen …) bekommen eine kurze, schöne
+  Einblendung. **Aber:** der Besitzer reagiert empfindlich auf zu viele Effekte und auf FPS-Verluste. Es gibt deshalb
+  `Look > Effects`: Aus / **Minimal (Standard)** / Voll. Minimal = leichte, billige Bewegung (Pop-in, Gleiten, Farbe), keine
+  Partikel, Strahlen, Ringe, Glows, Konfetti. Neue Effekte immer so bauen, dass Minimal billig bleibt (`Fx.full()` / `Fx.light()`).
+- **Themes:** `Look > Theme` (Glassy = Standard, Solid, Classic, Minimal; mit eigenen Formen SkySupra, Bare, Block). Neue
+  Oberflächen immer über `Glass`/`GlassKit` zeichnen und Dichte/Farbe aus `gui/Theme` (`opacity()`, `tint()`) holen, nie direkt
+  `cfg.tint`/`cfg.glassOpacity` – dann greifen alle Themes. Farbige Karten über `Theme.colorCard`, Titel-Abzeichen über
+  `Theme.titlePill`, Text ohne eigenen Hintergrund mit `Theme.textShadow()` (Bare hat keine Flächen).
+- **ESP ist gewollt und bleibt drin** – auch in der veröffentlichten Version (Soft-Cheat, offen gekennzeichnet): Mob-/Block-
+  Umrisse, Boxen durch Wände usw. Reichweite begrenzt (`espRange`), jede ESP einzeln schaltbar. Nie: Makros, Automatisierung,
+  Paket-Manipulation, Kampf-Cheats.
+- **Veröffentlichung nur auf GitHub** (Repo `Noxtryn/skyglass`, Releases), nur **Minecraft 26.2** – kein Modrinth/CurseForge,
+  kein Backport. Name bleibt SkyGlass.
+- **Alles einstellbar und sortiert** in der Einstellungen-App (`/sg`): jede Einstellung steht genau einmal in
+  `settings/Catalog` (Seite, Gruppe, Art des Bedienelements); `settings/SettingsScreen` zeichnet nur.
+- **Redesign „Außen einfach, innen viel wert“ (ab 1.47.0):** Plan, Design-System und Phasen bis 2.0 in `docs/REDESIGN.md` –
+  vor jeder Arbeit an Oberflächen lesen. Neue Oberflächen nur mit `dev.skyglass.ui` (Farben, Schrift, Symbole, Federn, Bausteine).
+- **Ironman-tauglich:** Der Besitzer spielt Ironman – Features dürfen nicht voraussetzen, dass man im Bazaar/AH kauft.
+
+## Wer der Nutzer ist / wie antworten
+
+- Antworten **auf Deutsch, kurz und klar**. Er schreibt locker und mit Tippfehlern – Absicht verstehen, nicht nachfragen,
+  wenn es eindeutig ist.
+- Er gibt oft mehrere Wünsche auf einmal und schiebt Nachrichten während der Arbeit nach → alles mitnehmen, Reihenfolge beachten
+  („dannach“ = erst das aktuelle fertig machen).
+- Nach jedem fertigen Schritt: Version erhöhen, README-Abschnitt schreiben, bauen, kurz auf Deutsch sagen was neu ist und
+  **ehrlich**, was nur im Dev-Client und nicht auf Hypixel getestet wurde.
+- Er testet auf dem echten Server und meldet Fehler meist mit Screenshot.
+
+## Harte Regeln (nicht verhandelbar)
+
+1. **Eigener Code, MIT-Lizenz.** Nichts aus Skyblocker (LGPL) oder SkyHanni (LGPL) kopieren. Deren Feature-Listen darf man
+   lesen („was gibt es“), aber nicht „wie es programmiert ist“. **Keine Mod-Jars dekompilieren.**
+2. **Daten nur aus MIT-Quellen, Lizenztext mitliefern** (`src/main/resources/assets/skyglass/data/*.LICENSE.txt`):
+   SkyHanni-REPO (Regex-/Daten-JSONs, MIT), NotEnoughUpdates-REPO (MIT), SkyblockRepo (MIT). Fakten über das Spiel (Texte von
+   Chatnachrichten, Zahlen) sind ok.
+3. **FPS zuerst.** Keine Arbeit pro Frame, die man cachen kann (Regex vorkompilieren, `Rx.p`, `NameCache`, Caches pro
+   ItemStack). GUI: **viele kleine Elemente sind teuer** (Minecraft 26.2 prüft jedes neue GUI-Element gegen alle vorherigen):
+   Glas-Formen immer über `Glass`/`GlassKit` zeichnen – die bündeln eine Karte zu **einem** Element (`QuadBatch`). In Schleifen
+   (Raster von Slots) erst alle Hintergründe in `Glass.begin()/end(g)`, danach die Items.
+4. **Keine Chatzeilen von SkyGlass** für Infos (der Nutzer will das nicht). Stattdessen Titel, kurze Einblendung
+   (`LuckShow.flash/line/pop`) oder Karte. Ausnahme: Antworten auf eigene `/skyglass`-Befehle.
+5. **ESP verschwindet sofort** mit dem Mob/Block (`world/EspLive.gone`, Block-Änderungen über `ClientLevelMixin`).
+
+## Bauen (Windows, dieser Ordner ist der Workspace)
+
+- JDK **25** nötig (`JAVA_HOME` auf ein JDK 25 setzen). Gradle 9.8.2 kommt über den Wrapper.
+- `gradlew.bat build` → `build\libs\skyglass-<version>.jar` (in den `mods`-Ordner kopieren, alte `skyglass*.jar` löschen).
+- Dev-Client: `gradlew.bat runClient` (Testwelt, Hypixel-Inhalte über die Demo-Szenen, siehe `docs/WORKFLOW.md`).
+- Version: `gradle.properties` → `version=`. `/skyglass` im Spiel zeigt die Version.
+- Git: Branch `main`, Commits mit der GitHub-noreply-Adresse (lokal eingestellt). Release = Commit + Tag `vX.Y.Z` pushen →
+  GitHub Actions baut, prüft und veröffentlicht (`.github/workflows/build.yml`, `docs/WORKFLOW.md`).
+- **Das Repo wird öffentlich:** keine privaten Daten in Dateien (Pfade mit Benutzernamen, E-Mail-Adressen, Schlüssel).
+
+## Nächste Aufgaben (Details in docs/HANDOFF.md)
+
+1. ~~Forge-Planer~~, ~~Ironman-Planer + Todos~~ – fertig in 1.43.0 / 1.44.0 (`planner/`, `/sg dashboard`); ~~Themes mit eigenen
+   Formen + Ghost-Grinding~~ – fertig in 1.46.0.
+0. **Masterplan** `docs/MASTERPLAN.md` (SkyGlass 2.0 auf GitHub am 26.12.2026, 30-Tage-Plan). Entschieden am 27.11.:
+   Name bleibt, ESP bleibt, nur GitHub, nur 26.2. Offen (Abschnitt 12): Rollen, Repo privat/öffentlich. Bilder kommen über
+   `docs/brand/CHATGPT-PROMPTS.md` → `brand-incoming/`.
+2. **Redesign** nach `docs/REDESIGN.md`: Phase 1 (Design-System + Einstellungen-App) fertig in 1.47.0. Als Nächstes Phase 2:
+   die „Insel“ (Benachrichtigungen + Live-Aktivitäten), dann Widgets, Scoreboard/Tab-Liste, Overlays, Kern, 2.0.
+3. Danach (Phase 7): Garden (Crop-Milestone-ETA, Rancher's-Boots-Speed-Presets), Carnival, Kuudra.

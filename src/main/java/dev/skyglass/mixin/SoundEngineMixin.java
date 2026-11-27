@@ -1,0 +1,25 @@
+package dev.skyglass.mixin;
+
+import dev.skyglass.config.GlassConfig;
+import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.client.sounds.SoundEngine;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+/** Sounds that are left out: the death cry of endermen (zealots die by the hundred). */
+@Mixin(SoundEngine.class)
+public abstract class SoundEngineMixin {
+	@Inject(method = "play", at = @At("HEAD"), cancellable = true)
+	private void skyglass$mute(SoundInstance sound, CallbackInfoReturnable<SoundEngine.PlayResult> cir) {
+		if (sound == null) return;
+		String path = sound.getIdentifier().getPath();
+		if (GlassConfig.get().muteEndermanDeath && path.equals("entity.enderman.death")) cir.setReturnValue(SoundEngine.PlayResult.NOT_STARTED);
+		// the phantoms that fall out of trees on Galatea
+		if (GlassConfig.get().mutePhantoms && path.startsWith("entity.phantom.")) {
+			dev.skyglass.board.Island is = dev.skyglass.board.BoardReader.island();
+			if (is != null && is.foraging()) cir.setReturnValue(SoundEngine.PlayResult.NOT_STARTED);
+		}
+	}
+}

@@ -1,0 +1,185 @@
+package dev.skyglass.mixin;
+
+import dev.skyglass.board.BoardOverlay;
+import dev.skyglass.board.BoardReader;
+import dev.skyglass.board.BoardTracker;
+import dev.skyglass.config.GlassConfig;
+import dev.skyglass.data.Rarity;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import dev.skyglass.gui.GlassKit;
+import dev.skyglass.gui.HudBars;
+import dev.skyglass.gui.StatsHud;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.contextualbar.ContextualBar;
+import net.minecraft.client.gui.contextualbar.ExperienceBar;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.resources.Identifier;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.Hud;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/** Swaps vanilla's sidebar for the glass scoreboard (when it is on and has something to show). */
+@Mixin(Hud.class)
+public abstract class HudMixin {
+	/** Both ways the server can send an action bar line (system chat with the overlay flag, or the action bar packet) end up here. */
+	@Inject(method = "setOverlayMessage", at = @At("HEAD"))
+	private void skyglass$actionBar(Component message, boolean animate, CallbackInfo ci) {
+		try {
+			HudBars.onActionBar(message);
+			dev.skyglass.mining.MetalDetector.onActionBar(message.getString());
+			if (!BoardReader.isDemo()) BoardTracker.onMessage(message.getString(), true);
+		} catch (Throwable ignored) {
+			// a strange line must never break the HUD
+		}
+	}
+
+	/** The rarity tile behind the item of a hotbar / off-hand slot (drawn before the item, so the item stays on top). */
+	@Inject(method = "extractSlot", at = @At("HEAD"))
+	private void skyglass$rarity(GuiGraphicsExtractor graphics, int x, int y, DeltaTracker deltaTracker, Player player, ItemStack stack, int seed, CallbackInfo ci) {
+		if (GlassConfig.get().rarityHotbar) Rarity.paint(graphics, stack, x - 1, y - 1, 18, 18);
+	}
+
+	/** The cooldown shade over a hotbar item (drawn after it). */
+	@Inject(method = "extractSlot", at = @At("TAIL"))
+	private void skyglass$cooldown(GuiGraphicsExtractor graphics, int x, int y, DeltaTracker deltaTracker, Player player, ItemStack stack, int seed, CallbackInfo ci) {
+		dev.skyglass.combat.Cooldowns.paint(graphics, stack, x, y);
+	}
+
+	/** The hotbar bar, its selection mark and the off-hand card as glass. */
+	@WrapOperation(method = "extractItemHotbar",
+			at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V"))
+	private void skyglass$hotbar(GuiGraphicsExtractor g, RenderPipeline pipeline, Identifier id, int x, int y, int w, int h, Operation<Void> original) {
+		GlassConfig cfg = GlassConfig.get();
+		String path = cfg.glassHotbar ? id.getPath() : "";
+		int r = Math.max(4, Math.min(cfg.cornerRadius, 8));
+		switch (path) {
+			case "hud/hotbar" -> { // the bar and its nine wells as one element
+				dev.skyglass.gui.Glass.begin();
+				try {
+					GlassKit.pane(g, x, y, w, h, r);
+					for (int i = 0; i < 9; i++) GlassKit.tile(g, x + 2 + i * 20, y + 2, 18, 18, 3);
+				} finally {
+					dev.skyglass.gui.Glass.end(g);
+				}
+			}
+			case "hud/hotbar_selection" -> GlassKit.ring(g, x + 1, y + 1, 22, 22, 4, cfg.accent);
+			case "hud/hotbar_offhand_left" -> {
+				GlassKit.pane(g, x, y + 1, 24, 22, r);
+				GlassKit.tile(g, x + 2, y + 3, 18, 18, 3);
+			}
+			case "hud/hotbar_offhand_right" -> {
+				GlassKit.pane(g, x + 5, y + 1, 24, 22, r);
+				GlassKit.tile(g, x + 9, y + 3, 18, 18, 3);
+			}
+			default -> original.call(g, pipeline, id, x, y, w, h);
+		}
+	}
+
+	/** The three layers above the hotbar: experience, and health + mana over it. */
+	@Inject(method = "extractHotbarAndDecorations", at = @At("TAIL"))
+	private void skyglass$bars(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+		HudBars.renderAll(graphics);
+	}
+
+	/** SkyBlock's own action bar is gone while the glass bars are on (see HudBars.hidesActionBar). */
+	@Inject(method = "extractOverlayMessage", at = @At("HEAD"), cancellable = true)
+	private void skyglass$noActionBar(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+		if (HudBars.hidesActionBar()) ci.cancel();
+	}
+
+	/** With the inventory panel on, the name of the selected item pops up above it instead of inside it. */
+	@WrapOperation(method = "extractHotbarAndDecorations", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Hud;extractSelectedItemName(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
+	private void skyglass$itemName(Hud self, GuiGraphicsExtractor g, Operation<Void> original) {
+		if (!HudBars.inventoryShown()) {
+			original.call(self, g);
+			return;
+		}
+		g.pose().pushMatrix();
+		try {
+			g.pose().translate(0f, -(HudBars.INV_H + HudBars.INV_GAP));
+			original.call(self, g);
+		} finally {
+			g.pose().popMatrix();
+		}
+	}
+
+	// vanilla's armour, hearts and food (air bubbles stay) while the glass bars are on
+	@WrapOperation(method = "extractPlayerHealth", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Hud;extractArmor(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/world/entity/player/Player;IIII)V"))
+	private static void skyglass$noArmor(GuiGraphicsExtractor g, Player p, int a, int b, int c, int d, Operation<Void> original) {
+		if (!HudBars.active()) original.call(g, p, a, b, c, d);
+	}
+
+	@WrapOperation(method = "extractPlayerHealth", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Hud;extractHearts(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/world/entity/player/Player;IIIIFIIIZ)V"))
+	private void skyglass$noHearts(Hud self, GuiGraphicsExtractor g, Player p, int a, int b, int c, int d, float e, int f, int h, int i, boolean j, Operation<Void> original) {
+		if (!HudBars.active()) original.call(self, g, p, a, b, c, d, e, f, h, i, j);
+	}
+
+	@WrapOperation(method = "extractPlayerHealth", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Hud;extractFood(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/world/entity/player/Player;II)V"))
+	private void skyglass$noFood(Hud self, GuiGraphicsExtractor g, Player p, int a, int b, Operation<Void> original) {
+		if (!HudBars.active()) original.call(self, g, p, a, b);
+	}
+
+	// vanilla's experience bar (the jump and locator bars stay) and its level number
+	@WrapOperation(method = "extractHotbarAndDecorations", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/contextualbar/ContextualBar;extractBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V"))
+	private void skyglass$noXpBack(ContextualBar bar, GuiGraphicsExtractor g, DeltaTracker dt, Operation<Void> original) {
+		if (!(bar instanceof ExperienceBar && HudBars.active())) original.call(bar, g, dt);
+	}
+
+	@WrapOperation(method = "extractHotbarAndDecorations", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/contextualbar/ContextualBar;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V"))
+	private void skyglass$noXpFront(ContextualBar bar, GuiGraphicsExtractor g, DeltaTracker dt, Operation<Void> original) {
+		if (!(bar instanceof ExperienceBar && HudBars.active())) original.call(bar, g, dt);
+	}
+
+	@WrapOperation(method = "extractHotbarAndDecorations", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/contextualbar/ContextualBar;extractExperienceLevel(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;I)V"))
+	private void skyglass$noXpLevel(GuiGraphicsExtractor g, Font font, int level, Operation<Void> original) {
+		if (!HudBars.active()) original.call(g, font, level);
+	}
+
+	@Inject(method = "extractScoreboardSidebar", at = @At("HEAD"), cancellable = true)
+	private void skyglass$board(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+		StatsHud.render(graphics);
+		dev.skyglass.nav.Navigator.renderHud(graphics);
+		dev.skyglass.mining.HollowsMap.render(graphics);
+		dev.skyglass.mining.CommissionHud.render(graphics);
+		dev.skyglass.track.Tracker.render(graphics);
+		dev.skyglass.gui.Titles.render(graphics);
+		dev.skyglass.fishing.TrophyShow.render(graphics);
+		dev.skyglass.fishing.BiteRing.render(graphics);
+		dev.skyglass.fishing.RareCatchFx.render(graphics);
+		dev.skyglass.fishing.TrophyCard.render(graphics);
+		dev.skyglass.fishing.FishingRecap.render(graphics);
+		dev.skyglass.data.Sacks.render(graphics);
+		dev.skyglass.planner.Ironman.render(graphics);
+		dev.skyglass.combat.Ghosts.render(graphics);
+		dev.skyglass.mining.MiningFx.render(graphics);
+		dev.skyglass.combat.DamageNumbers.render(graphics);
+		dev.skyglass.foraging.Shards.render(graphics);
+		dev.skyglass.gui.LuckShow.render(graphics);
+		dev.skyglass.gui.DropFly.render(graphics);
+		dev.skyglass.combat.EndHud.render(graphics);
+		dev.skyglass.fishing.SeaCreatures.render(graphics);
+		dev.skyglass.hud.PetHud.render(graphics);
+		dev.skyglass.combat.Deployables.render(graphics);
+		dev.skyglass.garden.FarmingHud.render(graphics);
+		dev.skyglass.combat.SlayerHelper.render(graphics);
+		dev.skyglass.foraging.Foraging.render(graphics);
+		dev.skyglass.foraging.LassoHud.render(graphics);
+		dev.skyglass.events.Diana.render(graphics);
+		dev.skyglass.events.Hoppity.render(graphics);
+		if (BoardOverlay.render(graphics)) ci.cancel();
+	}
+
+	/** The vanilla status effect icons (SkyBlock shows its effects elsewhere). */
+	@Inject(method = "extractEffects", at = @At("HEAD"), cancellable = true)
+	private void skyglass$noEffects(net.minecraft.client.gui.GuiGraphicsExtractor graphics, net.minecraft.client.DeltaTracker delta, CallbackInfo ci) {
+		if (dev.skyglass.config.GlassConfig.get().hideEffects) ci.cancel();
+	}
+}

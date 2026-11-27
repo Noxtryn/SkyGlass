@@ -1,0 +1,937 @@
+package dev.skyglass;
+
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+
+/** Development helper only (SKYGLASS_AUTODEMO / SKYGLASS_SCRIPT). Not part of the delivered mod. */
+final class DevHarness {
+	private DevHarness() {
+	}
+
+	private static void click(dev.skyglass.overlay.Overlay ov, int button, int x, int y) {
+		ov.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(x, y, new net.minecraft.client.input.MouseButtonInfo(button, 0)));
+	}
+
+	static net.minecraft.world.item.ItemStack lored(net.minecraft.world.item.Item item, String name, String rarity) {
+		var st = new net.minecraft.world.item.ItemStack(item);
+		st.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal(name));
+		st.set(net.minecraft.core.component.DataComponents.LORE, new net.minecraft.world.item.component.ItemLore(java.util.List.of(
+				net.minecraft.network.chat.Component.literal("Some stat: +10"), net.minecraft.network.chat.Component.literal(rarity))));
+		return st;
+	}
+
+	/** A SkyBlock-like tab list (five columns of twenty lines) shown through the glass renderer. */
+	static final class TabScreen extends net.minecraft.client.gui.screens.Screen {
+		final java.util.List<net.minecraft.client.multiplayer.PlayerInfo> infos = new java.util.ArrayList<>();
+
+		static net.minecraft.network.chat.MutableComponent bold(String t, net.minecraft.ChatFormatting c) {
+			return net.minecraft.network.chat.Component.literal(t).withStyle(c, net.minecraft.ChatFormatting.BOLD);
+		}
+
+		static net.minecraft.network.chat.Component kv(String k, String v) {
+			return net.minecraft.network.chat.Component.literal(" " + k + ": ").withStyle(net.minecraft.ChatFormatting.AQUA)
+					.append(net.minecraft.network.chat.Component.literal(v).withStyle(net.minecraft.ChatFormatting.WHITE));
+		}
+
+		void add(net.minecraft.network.chat.Component c) {
+			var info = new net.minecraft.client.multiplayer.PlayerInfo(new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "n" + infos.size()), false);
+			info.setTabListDisplayName(c);
+			infos.add(info);
+		}
+
+		void addReal(String name, net.minecraft.network.chat.Component c) {
+			var info = new net.minecraft.client.multiplayer.PlayerInfo(new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), name), false);
+			info.setTabListDisplayName(c);
+			infos.add(info);
+		}
+
+		void pad(int upTo) {
+			while (infos.size() < upTo) add(net.minecraft.network.chat.Component.literal(" "));
+		}
+
+		TabScreen() {
+			super(net.minecraft.network.chat.Component.literal("tab"));
+			var cf = net.minecraft.ChatFormatting.class;
+			add(bold("Players ", net.minecraft.ChatFormatting.GREEN).append(net.minecraft.network.chat.Component.literal("(19)").withStyle(net.minecraft.ChatFormatting.WHITE)));
+			String[] names = {"Steve", "Alex", "Notch", "Herobrine", "Pear", "Lumi", "Kuro", "Mika", "Torben", "Sven", "Jonas", "Lea", "Nico", "Fynn", "Ole", "Tim", "Anna", "Ben", "Cleo"};
+			for (String nm : names) add(net.minecraft.network.chat.Component.literal("[MVP+] " + nm).withStyle(net.minecraft.ChatFormatting.AQUA));
+			pad(20);
+			// the players continue in a second column: more than one column of them, two of them listed twice
+			String[] more = {"Steve", "Alex", "Ruby", "Finn", "Maya", "Leo", "Zoe", "Max", "Ida", "Paul", "Nele", "Karl", "Tom", "Eva", "Jan", "Mia", "Otto"};
+			for (String nm : more) add(net.minecraft.network.chat.Component.literal("[VIP] " + nm).withStyle(net.minecraft.ChatFormatting.GREEN));
+			add(net.minecraft.network.chat.Component.literal("[VIP] Max").withStyle(net.minecraft.ChatFormatting.GREEN));
+			add(net.minecraft.network.chat.Component.literal("[VIP] Steve").withStyle(net.minecraft.ChatFormatting.GREEN));
+			add(net.minecraft.network.chat.Component.literal("and 4 other players...").withStyle(net.minecraft.ChatFormatting.GRAY));
+			pad(40);
+			add(bold("Info", net.minecraft.ChatFormatting.AQUA));
+			add(kv("Area", "Dwarven Mines"));
+			add(kv("Server", "mini33DB"));
+			add(kv("Gems", "2,610"));
+			add(kv("Fairy Souls", "12/242"));
+			add(kv("Garden", "Level 11"));
+			add(net.minecraft.network.chat.Component.literal(" "));
+			add(bold("Skills", net.minecraft.ChatFormatting.GREEN));
+			add(kv("Combat 25", "12.3%"));
+			add(kv("Mining 33", "78.1%"));
+			add(kv("Farming 18", "4.0%"));
+			pad(60);
+			add(bold("Account Info", net.minecraft.ChatFormatting.GOLD));
+			add(kv("Profile", "Pear"));
+			add(kv("SB Level", "[265] 22/100"));
+			add(kv("Bank", "12.5M"));
+			add(kv("Interest", "3d 4h"));
+			add(kv("Soulflow", "1,204"));
+			add(net.minecraft.network.chat.Component.literal(" "));
+			add(bold("Pet", net.minecraft.ChatFormatting.LIGHT_PURPLE));
+			add(net.minecraft.network.chat.Component.literal(" [Lvl 100] Scatha").withStyle(net.minecraft.ChatFormatting.GOLD));
+			add(kv("Pet XP", "4.2M"));
+			pad(80);
+			add(bold("Stats", net.minecraft.ChatFormatting.RED));
+			add(kv("Speed", "400"));
+			add(kv("Strength", "520"));
+			add(kv("Crit Chance", "85%"));
+			add(kv("Crit Damage", "410"));
+			add(kv("Mining Speed", "2,310"));
+			add(kv("Mining Fortune", "840"));
+			pad(100);
+			// the real players, after the 80 widget lines: the same people again (this is what made the list show everybody twice)
+			String[] all = {"Steve", "Alex", "Notch", "Herobrine", "Pear", "Lumi", "Kuro", "Mika", "Torben", "Sven", "Jonas", "Lea", "Nico", "Fynn", "Ole", "Tim", "Anna", "Ben", "Cleo", "Ruby", "Finn", "Maya", "Leo"};
+			int lv = 100;
+			for (String nm : all) addReal(nm, net.minecraft.network.chat.Component.literal("[" + (lv += 17) % 400 + "] " + nm).withStyle(net.minecraft.ChatFormatting.AQUA));
+			dev.skyglass.gui.GlassTab.opened();
+		}
+
+		@Override
+		public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g, int mx, int my, float dt) {
+			super.extractRenderState(g, mx, my, dt);
+			var acc = new dev.skyglass.gui.GlassTab.Access() {
+				public java.util.List<net.minecraft.client.multiplayer.PlayerInfo> skyglass$infos() {
+					return infos;
+				}
+
+				public net.minecraft.network.chat.Component skyglass$name(net.minecraft.client.multiplayer.PlayerInfo info) {
+					return info.getTabListDisplayName();
+				}
+
+				public void skyglass$ping(net.minecraft.client.gui.GuiGraphicsExtractor gg, int w, int x, int y, net.minecraft.client.multiplayer.PlayerInfo info) {
+				}
+			};
+			dev.skyglass.gui.GlassTab.render(g, width, minecraft, acc, net.minecraft.network.chat.Component.literal("Hypixel Network"), net.minecraft.network.chat.Component.literal("footer"), null, null);
+		}
+	}
+
+
+	/** Vanilla widgets on one screen, to look at the glass style of Minecraft's own menus. */
+	static final class ZooScreen extends net.minecraft.client.gui.screens.Screen {
+		static final class Row extends net.minecraft.client.gui.components.ObjectSelectionList.Entry<Row> {
+			final String text;
+
+			Row(String text) {
+				this.text = text;
+			}
+
+			@Override
+			public net.minecraft.network.chat.Component getNarration() {
+				return net.minecraft.network.chat.Component.literal(text);
+			}
+
+			@Override
+			public void extractContent(net.minecraft.client.gui.GuiGraphicsExtractor g, int mx, int my, boolean hovered, float dt) {
+				g.text(net.minecraft.client.Minecraft.getInstance().font, text, getContentX() + 4, getContentY() + 4, 0xFFFFFFFF, true);
+			}
+		}
+
+		static final class Rows extends net.minecraft.client.gui.components.ObjectSelectionList<Row> {
+			Rows(net.minecraft.client.Minecraft mc, int w, int h, int y) {
+				super(mc, w, h, y, 20);
+				for (int i = 1; i <= 14; i++) addEntry(new Row("List row " + i));
+				setSelected(children().get(2));
+			}
+		}
+
+		ZooScreen() {
+			super(net.minecraft.network.chat.Component.literal("Widget zoo"));
+		}
+
+		@Override
+		protected void init() {
+			var L = (java.util.function.Function<String, net.minecraft.network.chat.Component>) net.minecraft.network.chat.Component::literal;
+			var tm = new net.minecraft.client.gui.components.tabs.TabManager(this::addRenderableWidget, this::removeWidget);
+			var bar = net.minecraft.client.gui.components.tabs.MenuTabBar.builder(tm, width)
+					.addTabs(new net.minecraft.client.gui.components.tabs.GridLayoutTab(L.apply("General")), new net.minecraft.client.gui.components.tabs.GridLayoutTab(L.apply("World")),
+							new net.minecraft.client.gui.components.tabs.GridLayoutTab(L.apply("More")))
+					.build();
+			addRenderableWidget(bar);
+			bar.selectTab(0, false);
+			bar.arrangeElements(width);
+			int x = 30, y = 44;
+			addRenderableWidget(net.minecraft.client.gui.components.Button.builder(L.apply("Button"), b -> {}).bounds(x, y, 150, 20).build());
+			var dis = net.minecraft.client.gui.components.Button.builder(L.apply("Disabled"), b -> {}).bounds(x + 160, y, 150, 20).build();
+			dis.active = false;
+			addRenderableWidget(dis);
+			var foc = net.minecraft.client.gui.components.Button.builder(L.apply("Focused"), b -> {}).bounds(x + 320, y, 150, 20).build();
+			addRenderableWidget(foc);
+			addRenderableWidget(new net.minecraft.client.gui.components.AbstractSliderButton(x, y + 28, 150, 20, L.apply("Slider: 40%"), 0.4) {
+				@Override
+				protected void updateMessage() {
+				}
+
+				@Override
+				protected void applyValue() {
+				}
+			});
+			addRenderableWidget(net.minecraft.client.gui.components.Checkbox.builder(L.apply("Checked"), font).pos(x + 160, y + 29).selected(true).build());
+			addRenderableWidget(net.minecraft.client.gui.components.Checkbox.builder(L.apply("Unchecked"), font).pos(x + 250, y + 29).build());
+			addRenderableWidget(net.minecraft.client.gui.components.CycleButton.onOffBuilder(true).create(x + 350, y + 28, 120, 20, L.apply("Option")));
+			var eb = new net.minecraft.client.gui.components.EditBox(font, x, y + 56, 150, 20, L.apply("edit"));
+			eb.setValue("Text field");
+			addRenderableWidget(eb);
+			var eb2 = new net.minecraft.client.gui.components.EditBox(font, x + 160, y + 56, 150, 20, L.apply("edit2"));
+			eb2.setHint(L.apply("Hint text"));
+			addRenderableWidget(eb2);
+			var lock = new net.minecraft.client.gui.components.LockIconButton(x + 320, y + 56, b -> {});
+			lock.setLocked(true);
+			addRenderableWidget(lock);
+			addRenderableWidget(new net.minecraft.client.gui.components.LockIconButton(x + 346, y + 56, b -> {}));
+			var ml = net.minecraft.client.gui.components.MultiLineEditBox.builder().setX(x + 320).setY(y + 84).build(font, 150, 60, L.apply("multi"));
+			ml.setValue("Multi line\ntext area\nwith three lines");
+			addRenderableWidget(ml);
+			var rows = new Rows(minecraft, 300, 110, y + 84);
+			rows.updateSizeAndPosition(300, 110, x, y + 84);
+			addRenderableWidget(rows);
+			setInitialFocus(foc);
+		}
+	}
+
+	static void openVanilla(net.minecraft.client.Minecraft mc, String what) {
+		var parent = mc.gui.screen();
+		switch (what) {
+			case "options" -> mc.gui.setScreen(new net.minecraft.client.gui.screens.options.OptionsScreen(null, mc.options, true));
+			case "video" -> mc.gui.setScreen(new net.minecraft.client.gui.screens.options.VideoSettingsScreen(null, mc, mc.options));
+			case "keys" -> mc.gui.setScreen(new net.minecraft.client.gui.screens.options.controls.KeyBindsScreen(null, mc.options));
+			case "lang" -> mc.gui.setScreen(new net.minecraft.client.gui.screens.options.LanguageSelectScreen(null, mc.options, mc.getLanguageManager()));
+			case "pause" -> mc.gui.setScreen(new net.minecraft.client.gui.screens.PauseScreen(true));
+			case "title" -> mc.gui.setScreen(new TitleScreen());
+			case "settings" -> mc.gui.setScreen(new dev.skyglass.settings.SettingsScreen(null));
+			case "mobesp" -> mc.gui.setScreen(new dev.skyglass.combat.MobEspScreen(null));
+			case "zoo" -> mc.gui.setScreen(new ZooScreen());
+			case "popup" -> mc.gui.setScreen(new net.minecraft.client.gui.components.PopupScreen.Builder(new ZooScreen(), net.minecraft.network.chat.Component.literal("A pop-up"))
+					.addMessage(net.minecraft.network.chat.Component.literal("This is the message of a vanilla pop-up. It has two buttons."))
+					.addButton(net.minecraft.network.chat.Component.literal("Yes"), ps -> {}).addButton(net.minecraft.network.chat.Component.literal("No"), ps -> {}).build());
+			default -> SkyGlass.LOGGER.info("[harness] unknown screen {}", what);
+		}
+	}
+
+	static void toast(net.minecraft.client.Minecraft mc, String what) {
+		var tm = mc.gui.toastManager();
+		var L = (java.util.function.Function<String, net.minecraft.network.chat.Component>) net.minecraft.network.chat.Component::literal;
+		if (what.equals("system")) net.minecraft.client.gui.components.toasts.SystemToast.add(tm, net.minecraft.client.gui.components.toasts.SystemToast.SystemToastId.PERIODIC_NOTIFICATION, L.apply("System toast"), L.apply("A message from the game"));
+		if (what.equals("tutorial")) tm.addToast(new net.minecraft.client.gui.components.toasts.TutorialToast(mc.font, net.minecraft.client.gui.components.toasts.TutorialToast.Icons.MOUSE, L.apply("Tutorial toast"), L.apply("Look around"), false));
+	}
+
+	static void openChest(net.minecraft.client.Minecraft mc) {
+		var c = new net.minecraft.world.SimpleContainer(27);
+		String[] r = {"COMMON SWORD", "UNCOMMON SWORD", "RARE SWORD", "EPIC SWORD", "LEGENDARY SWORD", "MYTHIC SWORD", "DIVINE SWORD", "SPECIAL SWORD", "a LEGENDARY HELMET"};
+		var items = new net.minecraft.world.item.Item[] {net.minecraft.world.item.Items.DIAMOND_SWORD, net.minecraft.world.item.Items.IRON_SWORD, net.minecraft.world.item.Items.BOW, net.minecraft.world.item.Items.DIAMOND_PICKAXE, net.minecraft.world.item.Items.GOLDEN_AXE, net.minecraft.world.item.Items.STICK, net.minecraft.world.item.Items.EMERALD, net.minecraft.world.item.Items.NETHER_STAR, net.minecraft.world.item.Items.DIAMOND_HELMET};
+		for (int i = 0; i < r.length; i++) c.setItem(i * 2 + 1, lored(items[i], "Item " + i, r[i]));
+		var inv = mc.player.getInventory();
+		mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.ContainerScreen(net.minecraft.world.inventory.ChestMenu.threeRows(0, inv, c), inv, net.minecraft.network.chat.Component.literal("Test Chest")));
+	}
+
+	static final class TipScreen extends net.minecraft.client.gui.screens.Screen {
+		final net.minecraft.world.item.ItemStack[] stacks = {lored(net.minecraft.world.item.Items.DIAMOND_SWORD, "Legendary Blade", "LEGENDARY SWORD"), lored(net.minecraft.world.item.Items.BOW, "Rare Bow", "RARE BOW"), lored(net.minecraft.world.item.Items.STICK, "Plain Stick", "COMMON STICK")};
+
+		TipScreen() {
+			super(net.minecraft.network.chat.Component.literal("tip"));
+		}
+
+		@Override
+		public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g, int mx, int my, float dt) {
+			super.extractRenderState(g, mx, my, dt);
+			int i = (int) ((System.currentTimeMillis() / 700) % 3);
+			g.setTooltipForNextFrame(this.font, stacks[i], 300, 200);
+		}
+	}
+
+	/** Shows the tooltip of one inventory slot (the harness cannot move the mouse). */
+	static final class TipInvScreen extends net.minecraft.client.gui.screens.Screen {
+		final int slot;
+
+		TipInvScreen(int slot) {
+			super(net.minecraft.network.chat.Component.literal("tipinv"));
+			this.slot = slot;
+		}
+
+		@Override
+		public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g, int mx, int my, float dt) {
+			super.extractRenderState(g, mx, my, dt);
+			g.setTooltipForNextFrame(this.font, minecraft.player.getInventory().getItem(slot), 300, 120);
+		}
+	}
+
+	static final String BZ = "{\"success\":true,\"products\":{\"HOT_POTATO_BOOK\":{\"quick_status\":{\"buyPrice\":80000,\"sellPrice\":78000}},\"FUMING_POTATO_BOOK\":{\"quick_status\":{\"buyPrice\":1900000,\"sellPrice\":1850000}},\"RECOMBOBULATOR_3000\":{\"quick_status\":{\"buyPrice\":8400000,\"sellPrice\":8300000}},\"ENCHANTMENT_ULTIMATE_WISE_5\":{\"quick_status\":{\"buyPrice\":4200000,\"sellPrice\":4000000}},\"ENCHANTED_DIAMOND\":{\"product_id\":\"ENCHANTED_DIAMOND\",\"quick_status\":{\"productId\":\"ENCHANTED_DIAMOND\",\"sellPrice\":1287.4,\"buyPrice\":1342.9}},\"ENCHANTMENT_SHARPNESS_5\":{\"quick_status\":{\"sellPrice\":28750.0,\"buyPrice\":31020.5}}}}";
+	static final String BIN = "{\"ASPECT_OF_THE_END\":61500.0,\"HYPERION\":890000000.0,\"ASPECT_OF_THE_VOID\":1300000.0,\"JUJU_SHORTBOW\":21000000.0,\"TERMINATOR\":1100000000.0,\"ASPECT_OF_THE_DRAGONS\":420000.0,\"GOLDEN_DRAGON;4\":690000000.0,\"SHARPNESS;5\":30000.0,\"LVL_1_LEGENDARY_GOLDEN_DRAGON\":690000000.0,\"LVL_100_LEGENDARY_GOLDEN_DRAGON\":1045000000.0,\"DRAGON_RUNE_1\":2450000.0,\"TITANIUM_DRILL_4\":96500000.0}";
+	static final String AVG1 = "{\"HYPERION\":884500000.0,\"LVL_1_LEGENDARY_GOLDEN_DRAGON\":702000000.0,\"TITANIUM_DRILL_4\":94800000.0,\"DRAGON_RUNE_1\":2400000.0}";
+	static final String AVG3 = "{\"HYPERION\":879000000.0,\"LVL_1_LEGENDARY_GOLDEN_DRAGON\":715000000.0,\"TITANIUM_DRILL_4\":93100000.0}";
+	static final String NPC = "{\"HYPERION\":100000,\"ENCHANTED_DIAMOND\":1280,\"TITANIUM_DRILL_4\":250000}";
+	static final String MOTES = "{\"HYPERION\":50000}";
+
+	static net.minecraft.network.chat.MutableComponent lit(String t, net.minecraft.ChatFormatting c) {
+		return net.minecraft.network.chat.Component.literal(t).withStyle(st -> st.withColor(c).withItalic(false));
+	}
+
+	/** SkyBlock-like test items (custom data + lore as Hypixel sends it) for the tooltip tests. */
+	static net.minecraft.world.item.ItemStack testItem(String kind) {
+		var B = net.minecraft.ChatFormatting.BLUE;
+		var G = net.minecraft.ChatFormatting.GRAY;
+		var tag = new net.minecraft.nbt.CompoundTag();
+		var ench = new net.minecraft.nbt.CompoundTag();
+		java.util.List<net.minecraft.network.chat.Component> lore = new java.util.ArrayList<>();
+		net.minecraft.world.item.ItemStack st;
+		String name;
+		net.minecraft.ChatFormatting nc;
+		switch (kind) {
+			case "sword" -> {
+				st = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_SWORD);
+				tag.putString("id", "HYPERION");
+				ench.putInt("ultimate_wise", 5); ench.putInt("sharpness", 6); ench.putInt("critical", 7); ench.putInt("ender_slayer", 5);
+				ench.putInt("giant_killer", 6); ench.putInt("smite", 4); ench.putInt("looting", 4);
+				tag.putLong("timestamp", 1700000000000L);
+				tag.putInt("hot_potato_count", 15); tag.putInt("rarity_upgrades", 1);
+				name = "Heroic Hyperion"; nc = net.minecraft.ChatFormatting.LIGHT_PURPLE;
+				lore.add(lit("Damage: +260", G));
+				lore.add(lit("", G));
+				lore.add(net.minecraft.network.chat.Component.empty().append(lit("Ultimate Wise V", net.minecraft.ChatFormatting.LIGHT_PURPLE).withStyle(net.minecraft.ChatFormatting.BOLD)).append(lit(", Sharpness VI, Critical VII,", B)));
+				lore.add(lit("Ender Slayer V, Giant Killer VI, Smite IV, Looting IV", B));
+				lore.add(lit("", G));
+				lore.add(lit("LEGENDARY DUNGEON SWORD", net.minecraft.ChatFormatting.GOLD).withStyle(net.minecraft.ChatFormatting.BOLD));
+			}
+			case "book" -> {
+				st = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ENCHANTED_BOOK);
+				tag.putString("id", "ENCHANTED_BOOK");
+				ench.putInt("sharpness", 5);
+				name = "Enchanted Book"; nc = net.minecraft.ChatFormatting.WHITE;
+				lore.add(lit("Sharpness V", B));
+				lore.add(lit("Increases melee damage dealt by 25%.", G));
+				lore.add(lit("", G));
+				lore.add(lit("COMMON", net.minecraft.ChatFormatting.WHITE).withStyle(net.minecraft.ChatFormatting.BOLD));
+			}
+			case "pet" -> {
+				st = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.PLAYER_HEAD);
+				tag.putString("id", "PET");
+				tag.putString("petInfo", "{\"type\":\"GOLDEN_DRAGON\",\"tier\":\"LEGENDARY\",\"exp\":0.0}");
+				name = "[Lvl 57] Golden Dragon"; nc = net.minecraft.ChatFormatting.GOLD;
+				lore.add(lit("Combat Pet", net.minecraft.ChatFormatting.DARK_GRAY));
+				lore.add(lit("", G));
+				lore.add(lit("LEGENDARY", net.minecraft.ChatFormatting.GOLD).withStyle(net.minecraft.ChatFormatting.BOLD));
+			}
+			case "desc" -> {
+				st = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_PICKAXE);
+				tag.putString("id", "MITHRIL_PICKAXE");
+				ench.putInt("efficiency", 5); ench.putInt("fortune", 3);
+				name = "Mithril Pickaxe"; nc = net.minecraft.ChatFormatting.BLUE;
+				lore.add(lit("Breaking Power 5", net.minecraft.ChatFormatting.DARK_GRAY));
+				lore.add(lit("", G));
+				lore.add(lit("Efficiency V", B));
+				lore.add(lit("Grants +110 Mining Speed.", G));
+				lore.add(lit("", G));
+				lore.add(lit("Fortune III", B));
+				lore.add(lit("Increases how many drops you get from", G));
+				lore.add(lit("mining by 30%.", G));
+				lore.add(lit("", G));
+				lore.add(lit("RARE PICKAXE", net.minecraft.ChatFormatting.BLUE).withStyle(net.minecraft.ChatFormatting.BOLD));
+			}
+			case "drill" -> {
+				st = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.PRISMARINE_SHARD);
+				tag.putString("id", "TITANIUM_DRILL_4");
+				ench.putInt("compact", 7); ench.putInt("efficiency", 10); ench.putInt("fortune", 4); ench.putInt("smelting_touch", 1);
+				tag.putLong("compact_blocks", 123456L);
+				tag.putString("timestamp", "3/14/21 5:42 PM");
+				name = "Titanium Drill DR-X655"; nc = net.minecraft.ChatFormatting.DARK_PURPLE;
+				lore.add(lit("Breaking Power 9", net.minecraft.ChatFormatting.DARK_GRAY));
+				lore.add(lit("", G));
+				lore.add(lit("Compact VII, Efficiency X, Fortune IV, Smelting Touch I", B));
+				lore.add(lit("", G));
+				lore.add(lit("EPIC DRILL", net.minecraft.ChatFormatting.DARK_PURPLE).withStyle(net.minecraft.ChatFormatting.BOLD));
+			}
+			case "rune" -> {
+				st = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.PLAYER_HEAD);
+				tag.putString("id", "RUNE");
+				var runes = new net.minecraft.nbt.CompoundTag();
+				runes.putInt("DRAGON", 1);
+				tag.put("runes", runes);
+				name = "Dragon Rune I"; nc = net.minecraft.ChatFormatting.BLUE;
+				lore.add(lit("RARE COSMETIC", net.minecraft.ChatFormatting.BLUE).withStyle(net.minecraft.ChatFormatting.BOLD));
+			}
+			default -> {
+				st = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND, 64);
+				tag.putString("id", "ENCHANTED_DIAMOND");
+				name = "Enchanted Diamond"; nc = net.minecraft.ChatFormatting.GREEN;
+				lore.add(lit("UNCOMMON", net.minecraft.ChatFormatting.GREEN).withStyle(net.minecraft.ChatFormatting.BOLD));
+			}
+		}
+		if (!ench.isEmpty()) tag.put("enchantments", ench);
+		st.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(tag));
+		st.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, lit(name, nc));
+		st.set(net.minecraft.core.component.DataComponents.LORE, new net.minecraft.world.item.component.ItemLore(lore));
+		return st;
+	}
+	static final String ITEMS = "{\"success\":true,\"items\":[{\"id\":\"ASPECT_OF_THE_END\",\"name\":\"Aspect of the End\",\"npc_sell_price\":1000,\"museum_data\":{\"category\":\"WEAPONS\",\"donation_xp\":1}},{\"id\":\"ASPECT_OF_THE_VOID\",\"name\":\"Aspect of the Void\",\"npc_sell_price\":1010},{\"id\":\"HYPERION\",\"name\":\"Hyperion\",\"npc_sell_price\":1020,\"museum_data\":{\"category\":\"WEAPONS\",\"donation_xp\":3}},{\"id\":\"JUJU_SHORTBOW\",\"name\":\"Juju Shortbow\",\"npc_sell_price\":1030},{\"id\":\"TERMINATOR\",\"name\":\"Terminator\",\"npc_sell_price\":1040,\"museum_data\":{\"category\":\"WEAPONS\",\"donation_xp\":5}},{\"id\":\"ENCHANTED_DIAMOND\",\"name\":\"Enchanted Diamond\",\"npc_sell_price\":1050},{\"id\":\"ENCHANTED_DIAMOND_BLOCK\",\"name\":\"Enchanted Diamond Block\",\"npc_sell_price\":1060,\"museum_data\":{\"category\":\"WEAPONS\",\"donation_xp\":7}},{\"id\":\"END_STONE_SWORD\",\"name\":\"End Stone Sword\",\"npc_sell_price\":1070},{\"id\":\"ASPECT_OF_THE_DRAGONS\",\"name\":\"Aspect of the Dragons\",\"npc_sell_price\":1080,\"museum_data\":{\"category\":\"WEAPONS\",\"donation_xp\":9}},{\"id\":\"ATOMSPLIT_KATANA\",\"name\":\"Atomsplit Katana\",\"npc_sell_price\":1090},{\"id\":\"ARTISANAL_SHORTBOW\",\"name\":\"Artisanal Shortbow\",\"npc_sell_price\":1100,\"museum_data\":{\"category\":\"WEAPONS\",\"donation_xp\":11}},{\"id\":\"ENDER_ARTIFACT\",\"name\":\"Ender Artifact\",\"npc_sell_price\":1110},{\"id\":\"ADAPTIVE_BLADE\",\"name\":\"Adaptive Blade\",\"npc_sell_price\":1120,\"museum_data\":{\"category\":\"WEAPONS\",\"donation_xp\":13}},{\"id\":\"ASTRAEA\",\"name\":\"Astraea\",\"npc_sell_price\":1130},{\"id\":\"ABYSSAL_LASSO\",\"name\":\"Abysmal Lasso\",\"npc_sell_price\":1140,\"museum_data\":{\"category\":\"WEAPONS\",\"donation_xp\":15}},{\"id\":\"ANCESTRAL_SPADE\",\"name\":\"Ancestral Spade\",\"npc_sell_price\":1150}]}";
+
+	static final int[] FAKE = {-3_000_000};
+	static final double[] GEY = {0, 0, 0, 0};
+
+	/** A sword as Hypixel sends it, with a reforge. */
+	static net.minecraft.world.item.ItemStack reforgeSword(String modifier) {
+		var st = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_SWORD);
+		var tag = new net.minecraft.nbt.CompoundTag();
+		tag.putString("id", "LIVID_DAGGER");
+		tag.putString("uuid", "1b2c3d4e-test");
+		if (!modifier.isEmpty()) tag.putString("modifier", modifier);
+		st.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(tag));
+		String pre = modifier.isEmpty() ? "" : Character.toUpperCase(modifier.charAt(0)) + modifier.substring(1) + " ";
+		st.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, lit(pre + "Livid Dagger", net.minecraft.ChatFormatting.GOLD));
+		st.set(net.minecraft.core.component.DataComponents.LORE, new net.minecraft.world.item.component.ItemLore(java.util.List.of(lit("Damage: +210", net.minecraft.ChatFormatting.GRAY),
+				lit("", net.minecraft.ChatFormatting.GRAY), lit("LEGENDARY DUNGEON SWORD", net.minecraft.ChatFormatting.GOLD).withStyle(net.minecraft.ChatFormatting.BOLD))));
+		return st;
+	}
+
+	static net.minecraft.world.item.ItemStack named(net.minecraft.world.item.Item item, String name, String... lore) {
+		var st = new net.minecraft.world.item.ItemStack(item);
+		st.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal(name));
+		java.util.List<net.minecraft.network.chat.Component> l = new java.util.ArrayList<>();
+		for (String x : lore) l.add(net.minecraft.network.chat.Component.literal(x));
+		st.set(net.minecraft.core.component.DataComponents.LORE, new net.minecraft.world.item.component.ItemLore(l));
+		return st;
+	}
+
+	/** CHF:1 opens a Chocolate Factory like Hypixel's; CHF:2 lets a stray rabbit run in. */
+	static void chocolateScene(net.minecraft.client.Minecraft mc, String[] p) {
+		if (p[3].equals("1")) {
+			var c = new net.minecraft.world.SimpleContainer(54);
+			var pane = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STAINED_GLASS_PANE.black());
+			pane.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal(" "));
+			for (int i = 0; i < 54; i++) c.setItem(i, pane.copy());
+			c.setItem(13, named(net.minecraft.world.item.Items.COCOA_BEANS, "§e1,234,567 §6Chocolate", "§6812.4 §8per second", "§7Total Multiplier: §62.345x", "§7All-time Chocolate: §650,000,000"));
+			String[] emp = {"Bro", "Cousin", "Sis", "Daddy", "Granny", "Uncle", "Dog"};
+			long[] cost = {180_000, 420_000, 900_000, 1_100_000, 2_600_000, 3_000_000, 7_500_000};
+			for (int i = 0; i < 7; i++) c.setItem(28 + i, named(net.minecraft.world.item.Items.RABBIT_HIDE, "§aRabbit " + emp[i] + "§8 - §7[" + (20 + i) + "§7] §aSupervisor",
+					"§7Produces §6+" + (20 + i) * (i + 1) + " Chocolate §8per second", "", "§a§lUPGRADE §8➜ §7[" + (21 + i) + "§7] §aSupervisor", "", "§7Cost", "§6" + String.format("%,d", cost[i]) + " Chocolate", "", "§eClick to upgrade!"));
+			c.setItem(39, named(net.minecraft.world.item.Items.CLOCK, "§dTime Tower III", "§7Charges: §a3§7/§a3", "§7Status: §c§lINACTIVE", "§7Next Charge: §a5h"));
+			c.setItem(49, named(net.minecraft.world.item.Items.HAY_BLOCK, "§aRabbit Barn II", "§7Your Barn: §c189§7/§a200 Rabbits"));
+			var inv = mc.player.getInventory();
+			mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.ContainerScreen(net.minecraft.world.inventory.ChestMenu.sixRows(0, inv, c), inv, net.minecraft.network.chat.Component.literal("Chocolate Factory")));
+		} else if (p[3].equals("2") && mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> s) {
+			s.getMenu().getSlot(5).set(named(net.minecraft.world.item.Items.PLAYER_HEAD, "§e§lCLICK ME!", "§7A stray rabbit!"));
+			s.getMenu().incrementStateId();
+		}
+	}
+
+	/** RF:1:modifier opens the Blacksmith's menu with that sword; RF:2:modifier rolls it to another; RF:T:index clicks a row of the card; RF:B clicks the button. */
+	static void reforgeScene(net.minecraft.client.Minecraft mc, String[] p) {
+		if (p[3].equals("1")) {
+			var c = new net.minecraft.world.SimpleContainer(54);
+			var pane = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STAINED_GLASS_PANE.black());
+			pane.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal(" "));
+			for (int i = 0; i < 45; i++) c.setItem(i, pane.copy());
+			c.setItem(13, reforgeSword(p.length > 4 ? p[4] : ""));
+			var anvil = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ANVIL);
+			anvil.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, lit("Reforge Item", net.minecraft.ChatFormatting.GREEN));
+			anvil.set(net.minecraft.core.component.DataComponents.LORE, new net.minecraft.world.item.component.ItemLore(java.util.List.of(lit("Reforges the above item, giving it a", net.minecraft.ChatFormatting.GRAY),
+					lit("random stat modifier that boosts its stats.", net.minecraft.ChatFormatting.GRAY), lit("", net.minecraft.ChatFormatting.GRAY), lit("Cost", net.minecraft.ChatFormatting.GRAY),
+					lit("250,000 Coins", net.minecraft.ChatFormatting.GOLD), lit("", net.minecraft.ChatFormatting.GRAY), lit("Click to reforge!", net.minecraft.ChatFormatting.YELLOW))));
+			c.setItem(22, anvil);
+			var inv = mc.player.getInventory();
+			mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.ContainerScreen(new net.minecraft.world.inventory.ChestMenu(net.minecraft.world.inventory.MenuType.GENERIC_9x5, 0, inv, c, 5), inv, net.minecraft.network.chat.Component.literal("Reforge Item")));
+		} else if (p[3].equals("2") && mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> s) {
+			s.getMenu().getSlot(13).set(reforgeSword(p[4]));
+			s.getMenu().incrementStateId();
+			SkyGlass.LOGGER.info("[harness] rolled to {}", p[4]);
+		} else if (p[3].equals("T") && mc.gui.screen() != null) {
+			try {
+				Class<?> k = dev.skyglass.inventory.ReforgeHelper.class;
+				var fx = k.getDeclaredField("cardX"); fx.setAccessible(true);
+				var fy = k.getDeclaredField("cardY"); fy.setAccessible(true);
+				var fs = k.getDeclaredField("cardScale"); fs.setAccessible(true);
+				var fh = k.getDeclaredField("HITS"); fh.setAccessible(true);
+				@SuppressWarnings("unchecked") var hits = (java.util.List<int[]>) fh.get(null);
+				int[] h = hits.get(Integer.parseInt(p[4]));
+				float sc = fs.getFloat(null);
+				double x = fx.getFloat(null) + (h[0] + h[2] / 2.0) * sc, y = fy.getFloat(null) + (h[1] + h[3] / 2.0) * sc;
+				SkyGlass.LOGGER.info("[harness] reforge row {} at {} {}", p[4], x, y);
+				var ev = new net.minecraft.client.input.MouseButtonEvent(x, y, new net.minecraft.client.input.MouseButtonInfo(0, 0));
+				var scr = mc.gui.screen(); // as the mouse does it: Fabric's click event first, then the screen
+				if (net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents.allowMouseClick(scr).invoker().allowMouseClick(scr, ev)) scr.mouseClicked(ev, false);
+				SkyGlass.LOGGER.info("[harness] reforge targets now {}", dev.skyglass.config.GlassConfig.get().reforgeTargets);
+			} catch (ReflectiveOperationException e) {
+				SkyGlass.LOGGER.warn("[harness] reforge row: {}", e.toString());
+			}
+		} else if (p[3].equals("B")) {
+			SkyGlass.LOGGER.info("[harness] reforge button blocked: {} (shift: {})", dev.skyglass.inventory.ReforgeHelper.blockClick(22, net.minecraft.world.inventory.ContainerInput.PICKUP),
+					dev.skyglass.inventory.ReforgeHelper.blockClick(22, net.minecraft.world.inventory.ContainerInput.QUICK_MOVE));
+		}
+	}
+	static final net.minecraft.world.entity.Entity[] MYBOSS = {null};
+	static final java.util.List<net.minecraft.core.BlockPos> GLOWN = new java.util.ArrayList<>();
+
+	static void init() {
+		String prop = System.getenv("SKYGLASS_AUTODEMO");
+		if (prop == null || prop.isBlank()) return;
+		String[] kinds = prop.split(",");
+		String script = System.getenv("SKYGLASS_SCRIPT") == null ? "" : System.getenv("SKYGLASS_SCRIPT");
+		String[] actions = script.isBlank() ? new String[0] : script.split(";");
+		int[] state = {0, 0, 0};
+		boolean[] worldRequested = {false};
+		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+			if (mc.level == null) {
+				if (mc.gui.screen() instanceof TitleScreen && !worldRequested[0] && ++state[0] > 80) {
+					worldRequested[0] = true;
+					LevelSettings settings = new LevelSettings("SkyGlassTest", GameType.CREATIVE,
+							new LevelSettings.DifficultySettings(Difficulty.PEACEFUL, false, false), true, WorldDataConfiguration.DEFAULT);
+					mc.createWorldOpenFlows().createFreshLevel("SkyGlassTest", settings, WorldOptions.defaultWithRandomSeed(),
+							WorldPresets::createNormalWorldDimensions, mc.gui.screen());
+				}
+				return;
+			}
+			if (mc.player == null) return;
+			state[1]++;
+			if (state[2] >= kinds.length) {
+				if (state[1] > 120 + kinds.length * 400) mc.stop();
+				return;
+			}
+			int idx = state[2];
+			int local = state[1] - 100 - idx * 260;
+			String kind = kinds[idx].trim();
+			if (local == 0) {
+				SkyGlass.LOGGER.info("[harness] opening demo {}", kind);
+				DemoScreens.open(kind);
+			}
+			var ov = dev.skyglass.overlay.OverlayManager.get(mc.gui.screen());
+			if (GEY[3] > 0 && state[1] % 4 == 0) { // a geyser smoking: its particle packet, as the server sends it
+				mc.getConnection().handleParticleEvent(new net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket(net.minecraft.core.particles.ParticleTypes.CLOUD, false, false,
+						GEY[0], GEY[1], GEY[2], 0.1f, 0.6f, 0.1f, 0.05f, 15));
+			}
+			for (String a0 : actions) {
+				String a = a0.replace("%PEST%", "\u0D60").replace("%HEART%", "\u2764");
+				String[] p = a.trim().split(":");
+				if (p.length < 4 || Integer.parseInt(p[0]) != idx || Integer.parseInt(p[1]) != local) continue;
+				if (p[2].equals("c") && ov != null) click(ov, Integer.parseInt(p[3]), Integer.parseInt(p[4]), Integer.parseInt(p[5]));
+				if (p[2].equals("c") && ov == null && mc.gui.screen() != null) mc.gui.screen().mouseClicked(new net.minecraft.client.input.MouseButtonEvent(Integer.parseInt(p[4]), Integer.parseInt(p[5]), new net.minecraft.client.input.MouseButtonInfo(Integer.parseInt(p[3]), 0)), false);
+				if (p[2].equals("m")) DemoScreens.chatMessage(p[3]);
+				if (p[2].equals("GI")) mc.player.getInventory().setItem(Integer.parseInt(p[3]), testItem(p[4]));
+				if (p[2].equals("SK")) {
+					var hover = net.minecraft.network.chat.Component.literal("Added items:\n  +128 Enchanted Diamond (Mining Sack)\n  +3 Hyperion (Dungeon Sack)\n\nThis message can be disabled in the settings.");
+					var part = net.minecraft.network.chat.Component.literal("+131 items").withStyle(st -> st.withColor(net.minecraft.ChatFormatting.GREEN).withHoverEvent(new net.minecraft.network.chat.HoverEvent.ShowText(hover)));
+					var msg = net.minecraft.network.chat.Component.literal("[Sacks] ").withStyle(net.minecraft.ChatFormatting.GOLD).append(part).append(net.minecraft.network.chat.Component.literal(". (Last 5s.)").withStyle(net.minecraft.ChatFormatting.GRAY));
+					mc.gui.chatListener().handleSystemMessage(msg, false);
+				}
+				if (p[2].equals("MD")) {
+					var tr = new net.minecraft.world.phys.Vec3(37.5, 61, -12.5);
+					net.minecraft.world.phys.Vec3 got = null;
+					double[][] spots = {{30, 70, -10}, {44, 70, -20}, {35, 72, -4}, {41, 66, -9}, {28, 68, -18}};
+					for (double[] sp : spots) {
+						var at = new net.minecraft.world.phys.Vec3(sp[0], sp[1], sp[2]);
+						got = dev.skyglass.mining.HollowsSolvers.debugSample(at, Math.round(at.distanceTo(tr) * 10) / 10.0);
+					}
+					SkyGlass.LOGGER.info("[harness] detector solved {} (true {})", got, tr);
+				}
+				if (p[2].equals("CO")) {
+					String[] cs = p[3].split("\\|");
+					for (int k = 0; k < cs.length; k++) cs[k] = cs[k].replace("=", ": ");
+					dev.skyglass.board.BoardDemo.commissions = cs;
+				}
+				if (p[2].equals("HW")) {
+					var me = mc.player.position();
+					dev.skyglass.mining.HollowsStructures.debugWalk(p[3], me.add(Double.parseDouble(p[4]), Double.parseDouble(p[5]), Double.parseDouble(p[6])), me.add(Double.parseDouble(p[7]), Double.parseDouble(p[8]), Double.parseDouble(p[9])));
+				}
+				if (p[2].equals("CG")) SkyGlass.LOGGER.info("[harness] guide following={} target={}", dev.skyglass.mining.CommissionGuide.following(), dev.skyglass.nav.Navigator.target());
+				if (p[2].equals("HL")) SkyGlass.LOGGER.info("[harness] structures: {}", dev.skyglass.mining.HollowsStructures.list());
+				if (p[2].equals("HE")) mc.gui.setScreen(new dev.skyglass.hud.HudEditorScreen(null));
+				if (p[2].equals("HB")) {
+					SkyGlass.LOGGER.info("[harness] gui {}x{}", mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
+					for (var el : dev.skyglass.hud.HudLayout.ELEMENTS)
+						SkyGlass.LOGGER.info("[harness] hud {} {} shown={}", el.id(), dev.skyglass.hud.HudLayout.shown(el, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight()), dev.skyglass.hud.HudLayout.visible(el.id()));
+				}
+				if (p[2].equals("DR") && mc.gui.screen() != null) {
+					var scr = mc.gui.screen();
+					double x1 = Double.parseDouble(p[3]), y1 = Double.parseDouble(p[4]), x2 = Double.parseDouble(p[5]), y2 = Double.parseDouble(p[6]);
+					java.util.function.BiFunction<Double, Double, net.minecraft.client.input.MouseButtonEvent> ev = (x, y) -> new net.minecraft.client.input.MouseButtonEvent(x, y, new net.minecraft.client.input.MouseButtonInfo(0, 0));
+					scr.mouseClicked(ev.apply(x1, y1), false);
+					for (int k = 1; k <= 10; k++) {
+						double x = x1 + (x2 - x1) * k / 10.0, y = y1 + (y2 - y1) * k / 10.0;
+						scr.mouseDragged(ev.apply(x, y), (x2 - x1) / 10.0, (y2 - y1) / 10.0);
+					}
+					scr.mouseReleased(ev.apply(x2, y2));
+				}
+				if (p[2].equals("SC") && mc.gui.screen() != null) mc.gui.screen().mouseScrolled(Double.parseDouble(p[3]), Double.parseDouble(p[4]), 0, Double.parseDouble(p[5]));
+				if (p[2].equals("RC") && mc.gui.screen() != null) mc.gui.screen().mouseClicked(new net.minecraft.client.input.MouseButtonEvent(Double.parseDouble(p[3]), Double.parseDouble(p[4]), new net.minecraft.client.input.MouseButtonInfo(1, 0)), false);
+				if (p[2].equals("T")) mc.gui.setScreen(new TabScreen());
+				if (p[2].equals("VS")) openVanilla(mc, p[3]);
+				if (p[2].equals("PT")) dev.skyglass.hud.PetHud.debug = new String[] {p[3], p[4], p[5], p[6], p.length > 7 ? p[7] : ""};
+				if (p[2].equals("LK")) dev.skyglass.data.ItemLock.toggle(mc.player.getInventory().getItem(Integer.parseInt(p[3])));
+				if (p[2].equals("DQ")) SkyGlass.LOGGER.info("[harness] drop -> {} (hand {})", mc.player.drop(true), mc.player.getInventory().getSelectedItem());
+				if (p[2].equals("VI")) {
+					var c = new net.minecraft.world.SimpleContainer(54);
+					var st = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD);
+					st.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Accept Offer"));
+					var L = (java.util.function.Function<String, net.minecraft.network.chat.Component>) net.minecraft.network.chat.Component::literal;
+					st.set(net.minecraft.core.component.DataComponents.LORE, new net.minecraft.world.item.component.ItemLore(java.util.List.of(L.apply("Items Required:"), L.apply(" Enchanted Diamond x48"), L.apply(" Hot Potato Book"), L.apply(""), L.apply("Rewards:"), L.apply(" +23 Copper"), L.apply(" +30 Garden Experience"))));
+					c.setItem(29, st);
+					var inv = mc.player.getInventory();
+					mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.ContainerScreen(net.minecraft.world.inventory.ChestMenu.sixRows(0, inv, c), inv, L.apply("Jacob")));
+				}
+				if (p[2].equals("EX")) {
+					// a fake Ultrasequencer: "EX:1" shows the numbers, "EX:2" hides them
+					var L = (java.util.function.Function<String, net.minecraft.network.chat.Component>) net.minecraft.network.chat.Component::literal;
+					net.minecraft.world.SimpleContainer c;
+					if (p[3].equals("1")) {
+						c = new net.minecraft.world.SimpleContainer(54);
+						var inv = mc.player.getInventory();
+						mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.ContainerScreen(net.minecraft.world.inventory.ChestMenu.sixRows(0, inv, c), inv, L.apply("Ultrasequencer (Supreme)")));
+					}
+					var cs = (net.minecraft.client.gui.screens.inventory.ContainerScreen) mc.gui.screen();
+					var menu = cs.getMenu();
+					int[] at = {10, 14, 22, 30, 34, 12, 16};
+					for (int k = 0; k < at.length; k++) {
+						var st = p[3].equals("1") ? new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BONE_MEAL, k + 1) : new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GLASS_PANE);
+						menu.getSlot(at[k]).set(st);
+					}
+					var clock = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CLOCK);
+					clock.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, L.apply(p[3].equals("1") ? "Remember the pattern!" : "Timer: 10s"));
+					menu.getSlot(49).set(clock);
+				}
+				if (p[2].equals("TM")) {
+					var L = (java.util.function.Function<String, net.minecraft.network.chat.Component>) net.minecraft.network.chat.Component::literal;
+					var c = new net.minecraft.world.SimpleContainer(54);
+					var reg = net.minecraft.core.registries.BuiltInRegistries.ITEM;
+					java.util.function.BiFunction<String, Integer, net.minecraft.world.item.ItemStack> it = (n, k) -> new net.minecraft.world.item.ItemStack(reg.getValue(net.minecraft.resources.Identifier.withDefaultNamespace(n)), k);
+					for (int k = 0; k < 54; k++) c.setItem(k, it.apply("black_stained_glass_pane", 1));
+					String title;
+					if (p[3].equals("order")) {
+						title = "Click in order!";
+						int[] at = {10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25};
+						int[] n = {7, 3, 12, 5, 9, 1, 14, 2, 8, 11, 4, 13, 6, 10};
+						for (int k = 0; k < at.length; k++) c.setItem(at[k], it.apply(k == 5 ? "lime_stained_glass_pane" : "red_stained_glass_pane", n[k]));
+					} else {
+						title = "Change all to same color!";
+						String[] col = {"red", "orange", "yellow", "green", "blue"};
+						int[] at = {12, 13, 14, 21, 22, 23, 30, 31, 32};
+						int[] ci = {0, 3, 3, 4, 3, 1, 2, 3, 0};
+						for (int k = 0; k < at.length; k++) c.setItem(at[k], it.apply(col[ci[k]] + "_stained_glass_pane", 1));
+					}
+					var inv = mc.player.getInventory();
+					mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.ContainerScreen(net.minecraft.world.inventory.ChestMenu.sixRows(0, inv, c), inv, L.apply(title)));
+				}
+				if (p[2].equals("GX")) {
+					var st = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.LEAD);
+					var t = new net.minecraft.nbt.CompoundTag();
+					t.putString("id", p[4]);
+					st.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(t));
+					mc.player.getInventory().setItem(Integer.parseInt(p[3]), st);
+				}
+				if (p[2].equals("UI")) mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
+				if (p[2].equals("RX")) dev.skyglass.fishing.FishingRecap.showNow();
+				if (p[2].equals("SM")) {
+					if (p[3].equals("0")) mc.gui.setScreen(null);
+					else {
+						var L = (java.util.function.Function<String, net.minecraft.network.chat.Component>) net.minecraft.network.chat.Component::literal;
+						var c = new net.minecraft.world.SimpleContainer(54);
+						java.util.function.BiConsumer<Integer, Object[]> put = (slot, o) -> {
+							var st = new net.minecraft.world.item.ItemStack((net.minecraft.world.item.Item) o[0]);
+							st.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, L.apply((String) o[1]));
+							java.util.List<net.minecraft.network.chat.Component> lore = new java.util.ArrayList<>();
+							for (int k = 2; k < o.length; k++) lore.add(L.apply((String) o[k]));
+							st.set(net.minecraft.core.component.DataComponents.LORE, new net.minecraft.world.item.component.ItemLore(lore));
+							c.setItem(slot, st);
+						};
+						put.accept(10, new Object[] {net.minecraft.world.item.Items.DIAMOND, "Enchanted Diamond", "Stored: 500/20,160", "", "Click to pickup!"});
+						put.accept(11, new Object[] {net.minecraft.world.item.Items.WHEAT, "Wheat", "Stored: 12,345/20,160"});
+						put.accept(12, new Object[] {net.minecraft.world.item.Items.EMERALD, "Ruby Gemstones", " Rough: 1,200 (5 Flawed)", " Flawed: 30", " Fine: 2"});
+						put.accept(13, new Object[] {net.minecraft.world.item.Items.IRON_SWORD, "Hyperion", "Stored: 3/20"});
+						var inv = mc.player.getInventory();
+						mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.ContainerScreen(net.minecraft.world.inventory.ChestMenu.sixRows(0, inv, c), inv, L.apply(p[3].equals("2") ? "Sacks" : "Mining Sack")));
+					}
+				}
+				if (p[2].equals("RW")) {
+					var L = (java.util.function.Function<String, net.minecraft.network.chat.Component>) net.minecraft.network.chat.Component::literal;
+					var c = new net.minecraft.world.SimpleContainer(54);
+					for (int k = 0; k < 54; k++) c.setItem(k, new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.withDefaultNamespace("black_stained_glass_pane"))));
+					c.setItem(11, testItem("sword"));
+					var book = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ENCHANTED_BOOK);
+					book.set(net.minecraft.core.component.DataComponents.LORE, new net.minecraft.world.item.component.ItemLore(java.util.List.of(L.apply("Ultimate Wise I"))));
+					c.setItem(12, book);
+					var ess = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.PLAYER_HEAD);
+					ess.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, L.apply("Wither Essence x10"));
+					c.setItem(13, ess);
+					var dia = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND, 3);
+					dia.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, L.apply("Enchanted Diamond"));
+					c.setItem(14, dia);
+					var btn = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CHEST);
+					btn.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, L.apply("Open Reward Chest"));
+					btn.set(net.minecraft.core.component.DataComponents.LORE, new net.minecraft.world.item.component.ItemLore(java.util.List.of(L.apply("Cost"), L.apply("100,000 Coins"), L.apply("Dungeon Chest Key"), L.apply(""), L.apply("Click to open!"))));
+					c.setItem(31, btn);
+					var inv = mc.player.getInventory();
+					mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.ContainerScreen(net.minecraft.world.inventory.ChestMenu.sixRows(0, inv, c), inv, L.apply("Obsidian Chest")));
+				}
+				if (p[2].equals("CH")) mc.gui.setScreen(new net.minecraft.client.gui.screens.ChatScreen(a.substring(a.indexOf(":CH:") + 4).replace("_", " "), false));
+				if (p[2].equals("TO")) toast(mc, p[3]);
+				if (p[2].equals("BG")) SkyGlass.LOGGER.info("[harness] glow blocks {}", dev.skyglass.mining.BlockGlow.count());
+				if (p[2].equals("CF")) {
+					var cfg = dev.skyglass.config.GlassConfig.get();
+					try {
+						var f = cfg.getClass().getField(p[3]);
+						if (f.getType() == boolean.class) f.setBoolean(cfg, p[4].equals("1"));
+						else if (f.getType() == int.class) f.setInt(cfg, Integer.decode(p[4]));
+						else if (f.getType() == float.class) f.setFloat(cfg, Float.parseFloat(p[4]));
+						else if (f.getType() == String.class) f.set(cfg, p[4]); // e.g. CF:theme:solid
+					} catch (Exception ex) {
+						SkyGlass.LOGGER.error("[harness] config {}", p[3], ex);
+					}
+				}
+				if (p[2].equals("E")) dev.skyglass.mining.MineshaftEsp.forced = p[3].equals("1");
+				if (p[2].equals("U")) dev.skyglass.teleport.SmoothTeleport.noteUse();
+				if (p[2].equals("M")) {
+					String txt = a.substring(a.indexOf(":M:") + 3);
+					txt = txt.replace("%NL%", "\n").replace("%SEP%", "\u25AC".repeat(28));
+					mc.gui.chatListener().handleSystemMessage(net.minecraft.network.chat.Component.literal(txt.equals("~") ? " " : txt), false);
+				}
+				if (p[2].equals("P")) dev.skyglass.mining.PowderChests.debugAdd(mc.player.blockPosition().offset(0, 0, 3));
+				if (p[2].equals("L")) SkyGlass.LOGGER.info("[harness] chests {}", dev.skyglass.mining.PowderChests.debugState());
+				if (p[2].equals("Q")) {
+					dev.skyglass.data.Prices.debugLoad(BZ, BIN, ITEMS);
+					dev.skyglass.data.Prices.debugMore(AVG1, AVG3, NPC, MOTES);
+				}
+				if (p[2].equals("N")) {
+					var pos = mc.player.position().add(Integer.parseInt(p[3]), Integer.parseInt(p[4]), Integer.parseInt(p[5]));
+					dev.skyglass.nav.Navigator.go(new dev.skyglass.nav.Navigator.Target("Test target", pos, dev.skyglass.config.GlassConfig.get().accent, 1.5, false));
+				}
+				if (p[2].equals("O")) mc.options.setCameraType(p[3].equals("1") ? net.minecraft.client.CameraType.THIRD_PERSON_BACK : net.minecraft.client.CameraType.FIRST_PERSON);
+				if (p[2].equals("R")) SkyGlass.LOGGER.info("[harness] nav target {}", dev.skyglass.nav.Navigator.target());
+				if (p[2].equals("U2")) SkyGlass.LOGGER.info("[harness] souls {}", dev.skyglass.nav.FairySouls.toggle());
+				if (p[2].equals("X")) mc.player.connection.sendUnattendedCommand(a.substring(a.indexOf(":X:") + 3), null);
+				if (p[2].equals("SX") && mc.getSingleplayerServer() != null) { // a command run by the integrated server itself (no confirmation screen): tp @p, fill, setblock
+					var srv = mc.getSingleplayerServer();
+					String cmd = a.substring(a.indexOf(":SX:") + 4);
+					srv.execute(() -> srv.getCommands().performPrefixedCommand(srv.createCommandSourceStack(), cmd));
+				}
+				if (p[2].equals("PE")) SkyGlass.LOGGER.info("[harness] pests {}", dev.skyglass.nav.GardenPests.guide());
+				if (p[2].equals("HM")) {
+					dev.skyglass.mining.HollowsMap.forced = true;
+					dev.skyglass.mining.HollowsMap.debugPut("Mines of Divan", new net.minecraft.world.phys.Vec3(700, 120, 300));
+					dev.skyglass.mining.HollowsMap.debugPut("Jungle Temple", new net.minecraft.world.phys.Vec3(320, 110, 360));
+					dev.skyglass.mining.HollowsMap.debugPut("Lost Precursor City", new net.minecraft.world.phys.Vec3(640, 110, 690));
+					dev.skyglass.mining.HollowsMap.debugPut("Fairy Grotto", new net.minecraft.world.phys.Vec3(300, 90, 650));
+					dev.skyglass.mining.PowderChests.opened = 7;
+					dev.skyglass.mining.PowderChests.gemstone = 5432;
+					dev.skyglass.mining.PowderChests.mithril = 1210;
+				}
+				if (p[2].equals("K")) {
+					var c = new net.minecraft.world.SimpleContainer(27);
+					c.setItem(11, lored(net.minecraft.world.item.Items.JACK_O_LANTERN, "Spooky Festival", "Starts in: 1d 2h 3m"));
+					var inv = mc.player.getInventory();
+					mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.ContainerScreen(net.minecraft.world.inventory.ChestMenu.threeRows(0, inv, c), inv, net.minecraft.network.chat.Component.literal("Calendar and Events")));
+					var lines = new java.util.ArrayList<net.minecraft.network.chat.Component>();
+					lines.add(net.minecraft.network.chat.Component.literal("Spooky Festival"));
+					lines.add(net.minecraft.network.chat.Component.literal("Starts in: 1d 2h 3m"));
+					dev.skyglass.events.EventPanel.localTimes(lines);
+					for (var l : lines) SkyGlass.LOGGER.info("[harness] tip: {}", l.getString());
+				}
+				if (p[2].equals("H") || p[2].equals("J")) {
+					try {
+						if (p[2].equals("H")) {
+							var m = net.minecraft.client.KeyboardHandler.class.getDeclaredMethod("charTyped", long.class, net.minecraft.client.input.CharacterEvent.class);
+							m.setAccessible(true);
+							for (char ch : a.substring(a.indexOf(":H:") + 3).toCharArray()) m.invoke(mc.keyboardHandler, mc.getWindow().handle(), new net.minecraft.client.input.CharacterEvent(ch));
+						} else {
+							var m = net.minecraft.client.KeyboardHandler.class.getDeclaredMethod("keyPress", long.class, int.class, net.minecraft.client.input.KeyEvent.class);
+							m.setAccessible(true);
+							m.invoke(mc.keyboardHandler, mc.getWindow().handle(), 1, new net.minecraft.client.input.KeyEvent(Integer.parseInt(p[3]), 0, 0));
+						}
+					} catch (Exception ex) {
+						SkyGlass.LOGGER.error("[harness] typing failed", ex);
+					}
+				}
+				if (p[2].equals("G")) {
+					var pos = mc.player.blockPosition().offset(0, 0, 2);
+					if (mc.getSingleplayerServer() != null) {
+						var lvl = mc.getSingleplayerServer().overworld();
+						mc.getSingleplayerServer().execute(() -> {});
+					}
+					var be = mc.level.getBlockEntity(pos);
+					if (be instanceof net.minecraft.world.level.block.entity.SignBlockEntity sbe) mc.player.openTextEdit(sbe, true);
+					else SkyGlass.LOGGER.info("[harness] no sign at {}", pos);
+				}
+				if (p[2].equals("W")) mc.gui.setScreen(new TipInvScreen(Integer.parseInt(p[3])));
+				if (p[2].equals("V")) SkyGlass.LOGGER.info("[harness] glide offset {}", dev.skyglass.teleport.SmoothTeleport.current());
+				if (p[2].equals("S")) mc.options.keyShift.setDown(p[3].equals("1"));
+				if (p[2].equals("Z")) {
+					var cf = net.minecraft.ChatFormatting.class;
+					java.util.function.BiFunction<String, net.minecraft.ChatFormatting, net.minecraft.network.chat.MutableComponent> lit = (t, c) -> net.minecraft.network.chat.Component.literal(t).withStyle(c);
+					var msg = net.minecraft.network.chat.Component.literal("");
+					msg.append(lit.apply("3,317/2,942\u2020", net.minecraft.ChatFormatting.GOLD)).append("   ");
+					if (p[3].equals("2")) msg.append(lit.apply("+3.5 Mining (37.58%)", net.minecraft.ChatFormatting.DARK_AQUA));
+					else msg.append(lit.apply("810\u2021", net.minecraft.ChatFormatting.GREEN));
+					msg.append("   ").append(lit.apply("1,317/1,317\u2022", net.minecraft.ChatFormatting.AQUA)).append("   ").append(lit.apply("104/104\u2022", net.minecraft.ChatFormatting.RED));
+					dev.skyglass.gui.HudBars.onActionBar(msg);
+				}
+				if (p[2].equals("B")) dev.skyglass.config.GlassConfig.get().boardCompact = p[3].equals("1");
+				if (p[2].equals("B")) dev.skyglass.config.GlassConfig.get().boardCompact = p[3].equals("1");
+				if (p[2].equals("SL")) {
+					// a client-only slayer scene: your boss five blocks ahead (tags with colour codes, as Hypixel writes them), another player's to the left
+					var lvl = mc.level;
+					var me = mc.player.position();
+					var fwd = mc.player.getLookAngle().multiply(1, 0, 1).normalize();
+					var left = new net.minecraft.world.phys.Vec3(fwd.z, 0, -fwd.x);
+					java.util.function.BiFunction<net.minecraft.world.phys.Vec3, String, net.minecraft.world.entity.decoration.ArmorStand> tag = (pos, name) -> {
+						var as = new net.minecraft.world.entity.decoration.ArmorStand(net.minecraft.world.entity.EntityTypes.ARMOR_STAND, lvl);
+						as.setId(FAKE[0]--);
+						as.setPos(pos);
+						as.setInvisible(true);
+						as.setNoGravity(true);
+						as.setCustomName(net.minecraft.network.chat.Component.literal(name));
+						as.setCustomNameVisible(true);
+						lvl.addEntity(as);
+						return as;
+					};
+					java.util.function.BiFunction<net.minecraft.world.phys.Vec3, String, net.minecraft.world.entity.monster.zombie.Zombie> body = (pos, n) -> {
+						var z = new net.minecraft.world.entity.monster.zombie.Zombie(net.minecraft.world.entity.EntityTypes.ZOMBIE, lvl);
+						z.setId(FAKE[0]--);
+						z.setPos(pos);
+						z.setYRot((float) Math.toDegrees(Math.atan2(-(me.x - pos.x), me.z - pos.z)));
+						z.setNoAi(true);
+						lvl.addEntity(z);
+						return z;
+					};
+					var mine = me.add(fwd.scale(5));
+					mine = new net.minecraft.world.phys.Vec3(mine.x, lvl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(mine.x), (int) Math.floor(mine.z)), mine.z);
+					MYBOSS[0] = body.apply(mine, "mine");
+					tag.apply(mine.add(0, 2.2, 0), "\u00a7c\u2620 \u00a74Revenant Horror \u00a7a1.2M\u00a7c\u2764");
+					tag.apply(mine.add(0, 1.9, 0), "\u00a7c2:34");
+					tag.apply(mine.add(0, 1.6, 0), "\u00a77Spawned by: \u00a7b" + mc.player.getGameProfile().name());
+					var other = me.add(fwd.scale(5)).add(left.scale(4));
+					other = new net.minecraft.world.phys.Vec3(other.x, lvl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(other.x), (int) Math.floor(other.z)), other.z);
+					body.apply(other, "other");
+					tag.apply(other.add(0, 2.2, 0), "\u00a7c\u2620 \u00a74Revenant Horror \u00a7a900k\u00a7c\u2764");
+					tag.apply(other.add(0, 1.6, 0), "\u00a77Spawned by: \u00a7bOtherGuy");
+				}
+				if (p[2].equals("SLH")) {
+					for (var e : mc.level.entitiesForRendering()) {
+						if (e instanceof net.minecraft.world.entity.decoration.ArmorStand && e.hasCustomName() && MYBOSS[0] != null && e.distanceTo(MYBOSS[0]) < 3
+								&& e.getCustomName().getString().contains("Revenant")) e.setCustomName(net.minecraft.network.chat.Component.literal("\u00a7c\u2620 \u00a74Revenant Horror \u00a7a" + p[3] + "\u00a7c\u2764"));
+					}
+				}
+				if (p[2].equals("SLK") && MYBOSS[0] != null) ((net.minecraft.world.entity.LivingEntity) MYBOSS[0]).setHealth(0f);
+				if (p[2].equals("LF")) {
+					var lvl = mc.level;
+					var me = mc.player.position();
+					var fwd = mc.player.getLookAngle().multiply(1, 0, 1).normalize();
+					var pos = me.add(fwd.scale(6)).add(new net.minecraft.world.phys.Vec3(fwd.z, 0, -fwd.x).scale(-2));
+					pos = new net.minecraft.world.phys.Vec3(pos.x, lvl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(pos.x), (int) Math.floor(pos.z)), pos.z);
+					var bear = new net.minecraft.world.entity.animal.polarbear.PolarBear(net.minecraft.world.entity.EntityTypes.POLAR_BEAR, lvl);
+					bear.setId(FAKE[0]--);
+					bear.setPos(pos);
+					bear.setNoAi(true);
+					lvl.addEntity(bear);
+					var as = new net.minecraft.world.entity.decoration.ArmorStand(net.minecraft.world.entity.EntityTypes.ARMOR_STAND, lvl);
+					as.setId(FAKE[0]--);
+					as.setPos(pos.add(0, 1.9, 0));
+					as.setInvisible(true);
+					as.setNoGravity(true);
+					as.setCustomName(net.minecraft.network.chat.Component.literal("\u00a78[\u00a77Lv250\u00a78] \u00a7fLittlefoot \u00a7a5M\u00a7c\u2764"));
+					as.setCustomNameVisible(true);
+					lvl.addEntity(as);
+				}
+				if (p[2].equals("BGS")) {
+					// blocks that touch only at edges, in front of you: one surface, one contour
+					var lvl = mc.level;
+					var c = mc.player.blockPosition();
+					var fwd = mc.player.getDirection();
+					var right = fwd.getClockWise();
+					int[][] at = {{0, 0, 3}, {1, 1, 3}, {2, 2, 3}, {-1, 0, 4}, {-1, 1, 3}, {-2, 0, 3}, {-2, 1, 4}, {-3, 2, 4}, {3, 1, 4}, {3, 2, 3}, {4, 0, 3}};
+					java.util.Map<net.minecraft.core.BlockPos, Integer> want = new java.util.HashMap<>();
+					for (int k = 0; k < at.length; k++) {
+						var q = c.relative(right, at[k][0]).above(at[k][1]).relative(fwd, at[k][2]);
+						var st = k < 6 ? net.minecraft.world.level.block.Blocks.STAINED_GLASS.green().defaultBlockState() : net.minecraft.world.level.block.Blocks.DYED_TERRACOTTA.brown().defaultBlockState();
+						lvl.setBlock(q, st, 3);
+						int g = dev.skyglass.mining.GemColors.ofState(st);
+						want.put(q.immutable(), g >= 0 ? g : dev.skyglass.gui.Glass.lighten(dev.skyglass.config.GlassConfig.get().accent & 0xFFFFFF, 0.25f));
+						GLOWN.add(q.immutable());
+					}
+					dev.skyglass.mining.BlockGlow.show(want);
+				}
+				if (p[2].equals("BGM") && !GLOWN.isEmpty()) mc.level.setBlock(GLOWN.get(1), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+				if (p[2].equals("BGC")) SkyGlass.LOGGER.info("[harness] glow cubes {}", dev.skyglass.mining.BlockGlow.count());
+				if (p[2].equals("GC") && MYBOSS[0] != null) {
+					var e = MYBOSS[0];
+					SkyGlass.LOGGER.info("[harness] glow rarity={} mobesp={} shaft={} alerts={} dungeon={} hunting={} pests={} miningfx={} slayer={} team={} gone={}",
+							dev.skyglass.data.RarityGlow.colorOf(e), dev.skyglass.combat.MobEsp.glowColor(e), dev.skyglass.mining.MineshaftEsp.glowColor(e),
+							dev.skyglass.combat.Alerts.glowColor(e), dev.skyglass.dungeon.DungeonEsp.glowColor(e), dev.skyglass.foraging.HuntingEsp.glowColor(e),
+							dev.skyglass.nav.GardenPests.glowColor(e), dev.skyglass.mining.MiningFx.glowColor(e), dev.skyglass.combat.SlayerHelper.glowColor(e),
+							Integer.toHexString(e.getTeamColor()), dev.skyglass.world.EspLive.gone(e));
+				}
+				if (p[2].equals("x")) mc.gui.setScreen(null);
+				if (p[2].equals("k")) mc.player.connection.sendCommand(a.substring(a.indexOf(":k:") + 3).replace("%ME%", mc.player.getGameProfile().name()));
+				if (p[2].equals("i")) mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+				if (p[2].equals("C")) openChest(mc);
+				if (p[2].equals("A")) dev.skyglass.gui.HudBars.onActionBar(a.substring(a.indexOf(":A:") + 3));
+				if (p[2].equals("D")) dev.skyglass.board.BoardDemo.set(p[3]);
+				if (p[2].equals("GY")) { // a geyser in a lava pool in front of you; GY:2 puts a bobber in it
+					if (p[3].equals("1")) {
+						GEY[0] = Math.floor(mc.player.getX()) + 0.5;
+						GEY[1] = Math.floor(mc.player.getY()) - 1.4;
+						GEY[2] = Math.floor(mc.player.getZ()) + 0.5 + 6;
+						GEY[3] = 1;
+						SkyGlass.LOGGER.info("[harness] geyser at {} {} {}", GEY[0], GEY[1], GEY[2]);
+					} else if (p[3].equals("2")) {
+						var hook = new net.minecraft.world.entity.projectile.FishingHook(net.minecraft.world.entity.EntityTypes.FISHING_BOBBER, mc.level);
+						hook.setPos(GEY[0] + 0.7, GEY[1] + 1.3, GEY[2] - 0.6);
+						try {
+							var f = dev.skyglass.fishing.Geysers.class.getDeclaredField("SEEN");
+							f.setAccessible(true);
+							SkyGlass.LOGGER.info("[harness] geysers seen: {}", ((java.util.Map<?, ?>) f.get(null)).size());
+						} catch (ReflectiveOperationException e) {
+							SkyGlass.LOGGER.warn("[harness] {}", e.toString());
+						}
+						mc.player.fishing = hook;
+						SkyGlass.LOGGER.info("[harness] bobber at {}", hook.position());
+					} else {
+						mc.player.fishing = null;
+						GEY[3] = 0;
+					}
+				}
+				if (p[2].equals("LS")) { // the luck shows, as they look now
+					switch (p[3]) {
+						case "big" -> dev.skyglass.gui.LuckShow.big("CRAZY RARE DROP", "Scythe Blade", 0xFF7AD9, dev.skyglass.data.Icons.of("SCYTHE_BLADE"), 3_400_000, true);
+						case "pet" -> dev.skyglass.gui.LuckShow.pet("Golden Dragon", 0xFFAA00, dev.skyglass.data.Icons.pet("Golden Dragon", "LEGENDARY"), 200);
+						case "stamp" -> dev.skyglass.gui.LuckShow.stamp("VERY RARE", "Beheaded Horror  1.2M", 0xC060FF, dev.skyglass.data.Icons.of("BEHEADED_HORROR"));
+						case "pop" -> dev.skyglass.gui.LuckShow.pop("+ Foul Flesh  42k", 0x6CB8FF, dev.skyglass.data.Icons.of("FOUL_FLESH"));
+						case "flash" -> dev.skyglass.gui.LuckShow.flash("SLAIN", "Revenant Horror  23.4s", 0xFF5555);
+						case "trophy" -> dev.skyglass.fishing.TrophyShow.play("Steaming-Hot Flounder", "DIAMOND", false, false);
+						default -> { }
+					}
+				}
+				if (p[2].equals("FXL")) { dev.skyglass.config.GlassConfig.get().effects = Integer.parseInt(p[3]); SkyGlass.LOGGER.info("[harness] effects {}", p[3]); }
+				if (p[2].equals("RF")) reforgeScene(mc, p);
+				if (p[2].equals("CHF")) chocolateScene(mc, p);
+				if (p[2].equals("Y")) mc.gui.setScreen(new TipScreen());
+				if (p[2].equals("GH")) dev.skyglass.combat.Ghosts.debugMist = p[3].equals("1"); // in the Mist
+				if (p[2].equals("GK")) dev.skyglass.combat.Ghosts.debugKills(Integer.parseInt(p[3])); // ghost kills
+				if (p[2].equals("GA")) dev.skyglass.combat.Ghosts.debugActive(Integer.parseInt(p[3])); // seconds of grinding
+				if (p[2].equals("FPS")) SkyGlass.LOGGER.info("[harness] fps {} {} screen {}", p[3], mc.getFps(), mc.gui.screen() == null ? "-" : mc.gui.screen().getClass().getSimpleName());
+				if (p[2].equals("p")) org.lwjgl.glfw.GLFW.glfwSetCursorPos(mc.getWindow().handle(), Double.parseDouble(p[3]), Double.parseDouble(p[4]));
+				if (p[2].equals("s")) {
+					SkyGlass.LOGGER.info("[harness] screenshot {}", p[3]);
+					Screenshot.grab(mc.gameDirectory, "sg-" + p[3] + ".png", mc.gameRenderer.mainRenderTarget(), 1, c -> SkyGlass.LOGGER.info("[harness] {}", c.getString()));
+				}
+			}
+			if (local >= 259) state[2]++;
+		});
+	}
+}

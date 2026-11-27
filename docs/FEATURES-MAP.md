@@ -1,0 +1,36 @@
+# Feature map: Skyblocker + SkyHanni -> SkyGlass
+
+One list for both mods, so a feature that both have is built once. Areas are the mods' own (Skyblocker's `skyblock/*` packages, SkyHanni's
+`config/features/*`). State: **done**, **part** (basics there), **next**, **later**.
+
+| Area | Skyblocker | SkyHanni | SkyGlass | State |
+|---|---|---|---|---|
+| Scoreboard / tab list / bars | tabhud, fancybars, StatusBarTracker | gui (custom scoreboard), skillprogress | glass board (3 styles), tab list, bars, FPS/Ping/TPS, boss bars | done |
+| HUD positions | widget editor | GUI editor | HUD editor (drag, size, snap) | done |
+| Themes / look | themes (some screens) | GUI colour settings | one theme for everything: Glassy, Solid, Classic, Minimal, and with their own shapes SkySupra (navy, gold frame, gems), Bare (no backgrounds), Block (flat, stripe) - incl. item tooltips | done |
+| Chat | chat filters | chat (compacting, filters) | compacting, reward blocks, filters, channels | part |
+| Tooltips / item info | item (price, museum, obtained, motes) | inventory (enchant parsing, est. value) | glass tooltips, prices, avg BIN, museum, obtained, stacking, enchant colours, hide descriptions | part (estimated item value: next) |
+| Search / signs | searchoverlay, calculators | - | search overlay (AH/BZ/Museum), sign calculator | done |
+| Museum | museum | - | missing-items helper | done |
+| Storage / wardrobe | storageoverlay, WardrobeKeybinds | inventory | storage + sets overlays | done |
+| Item pickup | ItemPickupWidget | ItemPickupLog | pickup log (inventory + sacks) | done |
+| Profit trackers | dwarven/profittrackers, ChestValue | slayer / pest / powder / fishing / diana trackers | one session profit card (items, slayer costs, powder chests), sack values | part (per-activity sessions, chest value: next) |
+| Teleport | teleport (overlay, smooth AOTE) | itemability | preview + smooth teleport | done |
+| Waypoints / navigation | waypoint | island graphs, pathfinding | pathfinder, waypoints, chat [Go], areas | done |
+| Fairy souls | (waypoint) | misc | boxes + guide | done |
+| Mining: commissions | dwarven (CommissionLabels, Highlight) | mining (commission blocks / mobs) | commission HUD + guide | done |
+| Mining: Crystal Hollows | CrystalsLocationsManager, chest highlighter, metal detector, compass solver | crystalhollows (walls, names, nucleus tracker) | map, structures (NPC + block scan), powder chests | part (metal detector, wishing compass, nucleus loot: next) |
+| Mining: forge / planning | (none known) | (none known) | dashboard: forge planner (tree, materials, forge time with slots, steps), Ironman planner (goals, stock from sacks / storage / inventory, forge slots, HotM, commissions of the day), todos + "Today" card | done |
+| Mining: Glacite | CorpseFinder, cold overlay, fossil solver | glacitemineshaft, fossil excavator, tunnel maps | mineshaft ESP (glow) | part (fossil solver, pity: later) |
+| Mining: ghosts (the Mist) | (none known) | combat (ghost tracker) | drops fly into the inventory, ghost card (kills, drops per hour, since Sorrow + average, bag of cash, MF, combo, fastest Sorrow), ghost outlines, 1,000-kill moments, recap | done |
+| Garden | garden (visitors, farming HUD) | garden (very large) | pests ESP, plot boxes, farming card, visitors, board widgets | part (crop milestone ETA, speed presets: next, 1.47) |
+| Slayer | slayers (boss highlight, timers) | slayer (profit, minibosses, warnings) | boss card, line to the boss, glow, BOSS SOON, hide others' bosses, costs in profit | done |
+| Fishing | fishing (timer, alerts) | fishing (trackers, sea creature alerts, trophy) | dashboard, bite ring, rare catch cinematic, trophy show + collection, lootshare / totem rings, kill time, compact chat, recap | done |
+| Rift | rift | rift | board lines, motes price, time-left titles, motes per hour | part (enigma souls, Vampire helpers: later) |
+| Dungeons | dungeon (map, secrets, solvers, score) | dungeon | secret / bat / starred / key ESP, reward chest profit, board | part (map: later; solvers left out on purpose) |
+| Events (Diana, Hoppity, Jerry, Carnival) | events, chocolatefactory, carnival | event | Diana card + rare mob share, calendar times, Hoppity's Hunt (egg / rabbit moments, eggs card), Chocolate Factory (stray rabbits, best upgrade, stats card) | part (Carnival: next; egg locator: later) |
+| Crimson Isle / Kuudra | crimson | crimsonisle | miniboss alerts (nearby), Pablo, Vanquisher, geyser square (Steaming-Hot Flounder) | part (Kuudra: next, 1.48) |
+| End | end (zealot counter, dragon) | combat/end | zealot glow + counters, special zealot, dragon titles, Ender Nodes, Final Destination card | done |
+| Hunting / Galatea / foraging | hunting, foraging | hunting, foraging | foraging card, TIMBER, highlighters, lasso, Torrhus / Safari ESP, capsule flight | done |
+| Pets | PetCache | pets | pet level on items | later |
+| Misc QoL | quicknav, shortcuts, radial menu, speed presets, reforge helper | misc, commands, ReforgeHelper | reforge helper (Blacksmith: target reforge, stone protection, roll cost), effects level (off / minimal / full) | part |

@@ -1,0 +1,95 @@
+# Übergabe: Stand des Projekts (27.11.2026, Version 1.47.0)
+
+## Kurzfassung
+
+- ~39.000 Zeilen Java in `src/main/java/dev/skyglass`, 25 Mixins, Version **1.47.0**.
+- **Git** seit 27.11.2026 (Branch `main`, lokal). GitHub-Repo `Noxtryn/skyglass` ist vorbereitet (CI + Release-Workflow), aber
+  noch nicht angelegt – wartet auf das Ok des Besitzers (privat jetzt / öffentlich zum Launch).
+- **Redesign läuft** („Außen einfach, innen viel wert“, Plan bis 2.0 in `docs/REDESIGN.md`): Phase 1 (Design-System `ui` +
+  Einstellungen-App `settings`) ist fertig; als Nächstes Phase 2 (die „Insel“ für Titel, Momente, Live-Aktivitäten).
+- Alle Versionen und was sie enthalten: `README.md` (neueste oben). Feature-Abgleich mit Skyblocker/SkyHanni:
+  `docs/FEATURES-MAP.md`. Grobe Roadmap: `docs/ROADMAP.md`.
+- Alles wurde nur im **Dev-Client** getestet (Testwelt + nachgebaute Hypixel-Menüs/Chatzeilen/Scoreboards), **nicht auf
+  Hypixel**. Der Nutzer testet live und meldet Fehler.
+
+## Was es schon gibt (Überblick)
+
+| Bereich | Inhalt |
+|---|---|
+| Look | **Themes** (Glassy/Solid/Classic/Minimal; mit eigenen Formen SkySupra/Bare/Block, `gui/Theme`, auch Item-Tooltips), Glas-HUD, Scoreboard (3 Stile, Module je Insel), Tab-Liste, Chat (Kompaktierung, Filter, Kanäle), Tooltips, Menü-Restyle, HUD-Editor, Einstellungsbildschirm mit Suche, Effects-Stufe (Aus/Minimal/Voll), ESP-Reichweite |
+| Items | Preise (Bazaar, BIN, NPC) in Tooltips, Wert-Schätzung, Truhen-Wert, Museum, Item-Lock, Rarity-Kacheln, Suche AH/BZ/Museum, Schild-Rechner, Reforge-Helper beim Blacksmith (Ziel-Reforge, Stein-Schutz, Roll-Kosten) |
+| Storage/Sets | Storage-, Wardrobe-, Equipment-, Loadout-Overlays |
+| Mining | Commission-HUD + Guide (Pfad zum nächsten Ziel, Adern ≤ 10 überspringen, an der Ader verankert seit 1.43.1, Edelstein-Farben aus Texturpack), Crystal-Hollows-Karte + Strukturen, Solver (Metal Detector, Wishing Compass), Powder-Chests, Mineshaft-ESP (Fossilien, Leichen), Pristine-Karte, Mining-Momente, **Ghost-Grinding im Mist** (`combat/Ghosts`: Karte mit /h, seit Sorrow, Bag of Cash, MF, Combo; Geister-Umrisse; Drops fliegen ins Inventar über `gui/DropFly`) |
+| Slayer | Boss-Karte, Session-Karte, Boss-ESP, Minibosse, Mechaniken (Säule, Eier, Pups, Köpfe, TNT), Kill-Zeiten + Bestzeiten, Level-ups, Drops |
+| Fishing | Sea-Creature-Dashboard, Bite-Alarm, Trophy-Fish-Show/-Sammlung, Lootshare/Totem-Ringe, Hotspots, Geysir-Viereck (Steaming-Hot Flounder) |
+| Foraging/Hunting | Foraging-Karte, Shards, Lasso, Capsule-Flugbahn, Hunting-ESP |
+| Garden | Pests (ESP, Plots, Pfad), Visitors, Farming-Karte |
+| Dungeons/End/Events | Starred/Key-ESP, Reward-Chest-Profit, Zealots, Dragon, Diana, Crimson-Alerts, Hoppity's Hunt + Chocolate Factory, Rift-Zeitwarnungen |
+| Navigation | A*-Pfadfinder, Wegpunkte, Fairy Souls, Teleport-Vorschau + Smooth-Teleport |
+| Tracker | Pickup-Log, Profit-Tracker (mit `Tracker.perHour(id)` für Sammelraten), Sacks-Wert |
+| Planer | Dashboard `/sg dashboard` (Paket `planner`), drei Tabs: **Forge planner** (Baum, Materialien, Forge-Zeit mit Slots, Schritte), **Ironman** (Ziele + Vorlage „Maxed mining gear“, HotM/Powder/Commissions heute/Forge-Slots, fehlende Materialien mit Restzeit, Schritte, Forge), **Todos** (automatisch + eigene, täglich, sortieren per Ziehen) und HUD-Karte „Today“. „have“ = gesehen (Sacks, Inventar, Storage) + von Hand (`extra`), bei Rohstoffen hochgerechnet über kompaktierte Formen. Alle ~9.000 Items / ~3.000 Rezepte (Forge, Crafting, NPC-Shop) aus `items.json.gz` |
+
+## Offene Aufgaben (in dieser Reihenfolge)
+
+### 1. Forge-Planer, Ironman-Planer, Todos – erledigt (1.43.0, 1.44.0)
+Spezifikation `docs/FORGE-PLANNER-SPEC.md` ist umgesetzt. Abweichungen/Grenzen:
+- Forge-Slots kommen aus dem **Tab-Widget „Forges“**, nicht aus dem Forge-Menü (Menü-Lore-Formate unbekannt). Format im Code
+  tolerant (`Ironman.readForge`): ` 1) Name: 3h 4m`, `EMPTY`, `Ready`/`DONE`.
+- Anzahl Forge-Slots und Quick Forge stellt der Nutzer von Hand ein (nicht aus HotM gelesen).
+- Sammelrate für die Restzeit nur, wenn der Profit-Tracker das Material ≥ 5 min gezählt hat.
+Rezeptdaten: `src/main/resources/assets/skyglass/data/items.json.gz` (alle Items, erzeugt mit `tools/neu_items.py` aus dem
+NEU-REPO-Zip, siehe `docs/WORKFLOW.md`).
+
+### 2. Masterplan (docs/MASTERPLAN.md)
+SkyGlass 2.0 erscheint am 26.12.2026 auf GitHub. Entschieden (27.11.): Name bleibt SkyGlass, ESP bleibt drin (eine Version,
+offen als Cheat gekennzeichnet), nur GitHub, nur Minecraft 26.2, MIT. Offen: Rollen (Empfehlung: ohne Bezahlschranke, Abzeichen
+über `roles.json`) und ob das Repo sofort oder erst zum Launch öffentlich wird. Vor dem Launch: Preisquelle von hysky.de
+(Skyblocker) auf die Hypixel-API umstellen, ESP-Hauptschalter, persönliche Notizen aus CLAUDE.md vor dem Öffentlich-Schalten
+in eine lokale Datei.
+
+### 3. Als Nächstes: Redesign (docs/REDESIGN.md)
+- Phase 2 (1.48.0): **Insel** – `Titles`/`LuckShow`/`DropFly` zeichnen über eine Pille oben in der Mitte (kompakt ↔ groß,
+  Warteschlange mit Priorität), Live-Aktivitäten (Forge fertig in …, Boss-Leben, Commission-Fortschritt, Timer); Seite
+  *Notifications* steuert sie. Die ~100 Aufrufe bleiben, nur die Zeichnung wandert.
+- Phase 3–6: Widgets (eine Vorlage für alle 27 HUD-Karten, Smart Stack, Bearbeiten-Modus), Scoreboard/Tab-Liste, Overlays +
+  Suche überall, Kern (Events/Context/Module, Leistungs-Seite).
+- Phase 7 (2.0): Garden (Crop-Milestone-ETA, Rancher's-Boots-Speed-Presets), Carnival, Kuudra, Dungeon-Karte, Rift-Enigma-Souls,
+  Hoppity-Ei-Ortung.
+
+## Auf Hypixel noch unbestätigt (bei Fehlermeldungen hier zuerst schauen)
+
+- Reforge-Helper: Menütitel „Reforge Item“, Kostenzeile „… Coins“ im Amboss-Lore.
+- Chocolate Factory: Mitarbeiter-Lore („Cost“ + nächste Zeile „N Chocolate“), Schokoladen-Item in der Mitte (Name = Menge).
+- Rift: Zeile „Time Left: 12m 59s“ im Scoreboard.
+- Geysir-Viereck: Partikel CLOUD, Spread 0.1/0.6/0.1, Speed 0.05; Lava-Oberfläche wird gesucht (Fallback 117.9).
+- Hoppity-Texte, Shard-/Tree-Gift-/Treasure-Texte: aus SkyHanni-REPO-Regexen.
+- Forge-Planer: Rezepte, Mengen und Forge-Dauern sind der Stand des NEU-Crawls. Weicht etwas vom Spiel ab (Patch),
+  `tools/neu_forge_crawl.py` neu laufen lassen.
+- Ironman: Tab-Widget „Forges“ (Zeilenformat, s. o.); Commission-Zählung über die Chatzeile „<Name> Commission Complete!“;
+  Sack-Namen → IDs (`Stock.idOfName`: Forge-Daten-Namen, Edelstein-Regel „Rough Ruby Gemstone“ → `ROUGH_RUBY_GEM`, sonst
+  `Sacks.idFor`); Storage-Seiten zählen über die SkyBlock-ID im `custom_data`.
+- Themes (1.45.0): Minecrafts eigene Menüs (Buttons, Listen, Toasts) folgen Dichte/Farbe/Radius des Themes; im Spiel nur im
+  Dev-Client angesehen. NPC-Shop-Rezepte aus NEU (Kosten in Coins + Items) – Preise können sich mit Patches ändern.
+- Einstellungen-App (1.47.0): nur im Dev-Client bedient (Seiten, Suche, Unterseite, Pop-up, Dialog, Tasten, Themes Glassy/
+  SkySupra/Block). Bei anderen GUI-Scales (3, 4, Auto) noch nicht angesehen – das Fenster passt sich an (max. 720 × 460), die
+  Sidebar scrollt.
+- Themes mit eigenen Formen (1.46.0): SkySupra/Bare/Block nur im Dev-Client angesehen (HUD, Scoreboard, Tab-Liste, Commissions,
+  Tooltips). Vom SkySupra-Jar wurden nur Metadaten, Asset-Liste und zwei Bilder angesehen – nichts dekompiliert, nichts übernommen.
+- Ghosts (1.46.0): Chatformate aus SkyHanni-REPO („RARE DROP! … (+N% ✯ Magic Find)“, „The ghost's death materialized … coins from
+  the mists!“, „Your Kill Combo has expired! …“); „im Mist“ = Ort im Scoreboard enthält „the mist“; Kills aus der Tab-Zeile
+  „Ghost 17: 2,345/3,000“ (bei „MAX“ oder ohne Widget: jeder neue Combat-XP-Gewinn in der Action-Bar = ein Kill); Geister =
+  Creeper im Mist (Umriss für jeden Creeper in `espRange`). Alles nur im Dev-Client mit nachgestellten Zeilen getestet.
+- Commission-Guide (1.43.1): Verankerung an der Ader per Live-Suche (Radius 3 um den Anker, 5 um den Spieler) – Verhalten bei
+  Edelstein-Respawn im Spiel nicht beobachtet.
+
+## Bekannte Eigenheiten
+
+- Auf Hypixel kommen Lore-Zeilen evtl. mit `§`-Codes → beim Parsen immer `Rx.noCodes(...)` verwenden.
+- Seitenkarten neben Menüs (Reforge, Chocolate Factory) werden im Hook `extractTooltip` HEAD gezeichnet
+  (`AbstractContainerScreenMixin`), damit Tooltips darüber liegen.
+- Config-Migrationen: `GlassConfig.rev` (aktuell 3). Neue Standardwerte für bestehende Nutzer nur über eine neue `rev`-Stufe.
+- `planner.json`: 1.43.0 hatte `have` (Handeinträge = alles); beim Laden wird das zu `extra` (von Hand, zusätzlich zum Gesehenen).
+- Test-Harness: `SX:<befehl>` führt Befehle direkt auf dem integrierten Server aus (`/tp @p`, `/fill`, `/give` mit
+  `custom_data={id:"…"}`) – ohne den Bestätigungsdialog von 26.2, den `X:` auslöst.
+- GUI: ein gespiegeltes Quad (negative Skalierung, Ecken im Uhrzeigersinn) wird weggeschnitten. Für Dreh-Effekte deshalb
+  `Math.abs(...)` als Breite (wie eine Münze, `DropFly`), für eigene Formen die Ecken gegen den Uhrzeigersinn (`Glass.quad`).
