@@ -28,7 +28,8 @@
 		"SoundEngineMixin",
 		"EntityRenderDispatcherMixin",
 		"CommandSuggestionsMixin",
-		"ScreenEffectRendererMixin"
+		"ScreenEffectRendererMixin",
+		"LightmapRenderStateExtractorMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

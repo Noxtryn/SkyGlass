@@ -18,6 +18,16 @@ public abstract class ClientLevelMixin {
 		if (cir.getReturnValueZ()) changed(pos, state);
 	}
 
+	/** A log that only turns while you break a tree (Foraging > Plain tree breaking): the turn is left out, the log simply breaks. */
+	@Inject(method = "setServerVerifiedBlockState", at = @At("HEAD"), cancellable = true, require = 0)
+	private void skyglass$plainLog(BlockPos pos, BlockState state, int flags, CallbackInfo ci) {
+		try {
+			if (dev.skyglass.foraging.Foraging.keepLog(((ClientLevel) (Object) this).getBlockState(pos), state)) ci.cancel();
+		} catch (RuntimeException ignored) {
+			// a block update must never fail because of this
+		}
+	}
+
 	/** What the server says a block is now (its block updates do not go through the method above). */
 	@Inject(method = "setServerVerifiedBlockState", at = @At("TAIL"))
 	private void skyglass$serverBlock(BlockPos pos, BlockState state, int flags, CallbackInfo ci) {

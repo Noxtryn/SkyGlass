@@ -291,6 +291,19 @@ SkyBlock calendar maths (1 SkyBlock day = 20 minutes from 2019-06-11 17:55 UTC) 
   water or lava for a few seconds - throwing a rod to click something is not fishing.
 * The three-line "You have 156 materials stashed away!" message becomes one line: "◆ Stash: 156 materials [Pick up]" (click = /pickupstash).
 
+## 1.54.4 - Foraging: plain trees, REEL at the top, real mob names, fullbright
+
+- **Plain tree breaking** (*Foraging*, on): Hypixel's animation of a log you break is left out - a log that turns (only its axis
+  changes), a turning copy of it near the log you hit, a falling log. The log simply breaks.
+- **Lasso:** when it is time to reel in, "REEL" also shows big in a glass capsule at the top of the screen (besides the one under the
+  crosshair and the sound).
+- **A mob falling from a tree:** the stamp says the mob Hypixel names in its line ("A … fell from the Tree!") instead of always
+  "PHANTOM" - several mobs look like a phantom.
+- **Fullbright** (*General › See more*, and a key under *Keys*): night, caves and the Safari's dark corners are bright - only on your
+  screen, nothing is sent.
+- **Wallet on the board:** the dimmed "last seen" values are only kept for the purse and the bits. The currencies of one place or
+  activity (Kuudra's tokens, motes, copper, whispers …) only show where the board shows them.
+
 ## 1.54.3 - The Safari guide: you play, SkyGlass keeps count and shows the way
 
 - **Safari card** (HUD, movable in the HUD editor): your capsules big, the minutes left (the Safari closes after about an hour),

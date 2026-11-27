@@ -254,6 +254,9 @@ public final class Catalog {
 						sw("Sounds of the luck shows", c -> c.luckSounds, (c, v) -> c.luckSounds = v))
 				.group("Outlines", "How far outlines through walls reach. A shorter range costs less.",
 						slider("ESP range", 16, 160, 16, c -> c.espRange, (c, v) -> c.espRange = (int) v, unit(" blocks")).keywords("esp outline glow"))
+				.group("See more", "Only on your screen - nothing is sent. A key for it: Keys.",
+						feature("Fullbright: everything bright", c -> c.fullbright, (c, v) -> c.fullbright = v).note("Night, caves, the Safari's dark corners")
+								.keywords("fullbright gamma night vision bright dark cave"))
 				.group("Screen", "",
 						sw("Hide overlays while Tab is held", c -> c.hudHideOnTab, (c, v) -> c.hudHideOnTab = v))
 				.group("Cleaner screen", "Less to draw: a calmer picture and more frames.",
@@ -570,6 +573,7 @@ public final class Catalog {
 						key("Recipe of an item (in menus)", "@recipe"),
 						key("What an item is used in (in menus)", "@uses"),
 						key("Safari guide off / on", "@safariGuide"),
+						key("Fullbright off / on", "@fullbright"),
 						key("/warp torrhus (after the Safari)", "warp torrhus"),
 						key("/loadout", "loadout"),
 						key("/stats", "stats"),
@@ -721,6 +725,8 @@ public final class Catalog {
 						feature("Highlight full honeyhives, lushlilac …", c -> c.foragingHighlight, (c, v) -> c.foragingHighlight = v),
 						feature("Tree gift, bonus gifts, Queen Bee moments", c -> c.foragingMoments, (c, v) -> c.foragingMoments = v).recommended(),
 						feature("Hide the Sweep Details chat lines", c -> c.foragingHideSweepChat, (c, v) -> c.foragingHideSweepChat = v).recommended(),
+						feature("Plain tree breaking: no turning logs", c -> c.plainTrees, (c, v) -> c.plainTrees = v).recommended()
+								.note("Hypixel's log animation is left out").keywords("fig log turn rotate spin animation tree break"),
 						sw("Mute the phantoms", c -> c.mutePhantoms, (c, v) -> c.mutePhantoms = v))
 				.group("Shards", "",
 						feature("Each shard pops up with its value", c -> c.shardMoments, (c, v) -> c.shardMoments = v).recommended(),

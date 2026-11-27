@@ -39,5 +39,11 @@ public final class Keybinds {
 		if (name.equals("@dashboard")) mc.gui.setScreen(new dev.skyglass.planner.DashboardScreen(null));
 		if (name.equals("@items")) mc.gui.setScreen(new dev.skyglass.inventory.ItemBrowserScreen(null, ""));
 		if (name.equals("@safariGuide")) dev.skyglass.foraging.SafariGuide.toggle();
+		if (name.equals("@fullbright")) {
+			GlassConfig c = GlassConfig.get();
+			c.fullbright = !c.fullbright;
+			GlassConfig.save();
+			dev.skyglass.gui.LuckShow.pop(c.fullbright ? "Fullbright on" : "Fullbright off", 0xFFD60A, null);
+		}
 	}
 }

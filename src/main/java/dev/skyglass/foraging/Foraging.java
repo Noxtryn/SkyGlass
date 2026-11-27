@@ -57,6 +57,51 @@ public final class Foraging {
 
 	public static void init() {
 		ClientTickEvents.END_CLIENT_TICK.register(Foraging::tick);
+		net.fabricmc.fabric.api.event.player.AttackBlockCallback.EVENT.register((player, level, hand, pos, dir) -> {
+			if (level.isClientSide() && player == Minecraft.getInstance().player && level.getBlockState(pos).is(net.minecraft.tags.BlockTags.LOGS)) logHit(pos);
+			return net.minecraft.world.InteractionResult.PASS;
+		});
+	}
+
+	// ------------------------------------------------------------------------------------------------ plain tree breaking
+
+	/** Where you hit a log last, and when: Hypixel's breaking animation plays there. */
+	private static volatile BlockPos logHitAt;
+	private static volatile long logHitTime;
+
+	private static void logHit(BlockPos pos) {
+		logHitAt = pos.immutable();
+		logHitTime = System.currentTimeMillis();
+	}
+
+	/**
+	 * Hypixel's animation of a log you break - a turning or falling copy of it: not drawn, the log is simply broken (Foraging > Plain tree
+	 * breaking). Falling logs always; a log shown by a display only near the log you hit in the last five seconds, since a tree may be
+	 * built of such displays too.
+	 */
+	public static boolean hideTreeAnimation(net.minecraft.world.entity.Entity e) {
+		boolean falling = e instanceof net.minecraft.world.entity.item.FallingBlockEntity;
+		if (!falling && !(e instanceof net.minecraft.world.entity.Display.BlockDisplay) && !(e instanceof net.minecraft.world.entity.Display.ItemDisplay)) return false;
+		if (!GlassConfig.get().plainTrees || !here() || !logShown(e)) return false;
+		if (falling) return true;
+		BlockPos at = logHitAt;
+		return at != null && System.currentTimeMillis() - logHitTime < 5000 && e.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(at)) < 8 * 8;
+	}
+
+	private static boolean logShown(net.minecraft.world.entity.Entity e) {
+		if (e instanceof net.minecraft.world.entity.item.FallingBlockEntity f) return f.getBlockState().is(net.minecraft.tags.BlockTags.LOGS);
+		if (e instanceof net.minecraft.world.entity.Display.BlockDisplay b) return b.blockRenderState() != null && b.blockRenderState().blockState().is(net.minecraft.tags.BlockTags.LOGS);
+		if (e instanceof net.minecraft.world.entity.Display.ItemDisplay d) return d.itemRenderState() != null && d.itemRenderState().itemStack().is(net.minecraft.tags.ItemTags.LOGS);
+		return false;
+	}
+
+	/** A log that only turns (the same log, another axis) on a foraging island: kept as it is - the log is simply broken. */
+	public static boolean keepLog(BlockState now, BlockState next) {
+		if (now == next || !GlassConfig.get().plainTrees || !now.is(net.minecraft.tags.BlockTags.LOGS) || now.getBlock() != next.getBlock()) return false;
+		var axis = net.minecraft.world.level.block.state.properties.BlockStateProperties.AXIS;
+		if (!now.hasProperty(axis) || !next.hasProperty(axis) || now.getValue(axis) == next.getValue(axis)) return false;
+		if (now.setValue(axis, next.getValue(axis)) != next) return false; // more than the axis changed: a real change
+		return here();
 	}
 
 	private static boolean here() {
@@ -155,8 +200,9 @@ public final class Foraging {
 			return;
 		}
 		Matcher ph = PHANTOM.matcher(s);
-		if (ph.matches()) {
-			dev.skyglass.gui.LuckShow.stamp("PHANTOM", ph.group(1) + " fell from the tree", 0xB45CFF, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.PHANTOM_MEMBRANE));
+		if (ph.matches()) { // several mobs look like a phantom: the stamp says the one Hypixel names ("A Moonglade … fell from the Tree!")
+			String mob = ph.group(1).strip();
+			dev.skyglass.gui.LuckShow.stamp(mob.toUpperCase(java.util.Locale.ROOT), "fell from the tree", 0xB45CFF, null);
 			return;
 		}
 		Matcher bk = BOOK.matcher(s);
@@ -197,6 +243,9 @@ public final class Foraging {
 		GlassConfig cfg = GlassConfig.get();
 		long now = System.currentTimeMillis();
 		lastSeenForaging = now;
+		// still breaking a log (a tough one takes long): the animation window stays open
+		if (cfg.plainTrees && mc.gameMode != null && mc.gameMode.isDestroying() && mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult bh
+				&& mc.level.getBlockState(bh.getBlockPos()).is(net.minecraft.tags.BlockTags.LOGS)) logHit(bh.getBlockPos());
 		if (++ticks % 5 == 0 && cfg.foragingHud) {
 			// the tree progress tag nearest to you: "FIG TREE 45%"
 			double best = 20 * 20;

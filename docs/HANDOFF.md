@@ -1,8 +1,8 @@
-# Übergabe: Stand des Projekts (27.11.2026, Version 1.54.3)
+# Übergabe: Stand des Projekts (27.11.2026, Version 1.54.4)
 
 ## Kurzfassung
 
-- ~42.000 Zeilen Java in `src/main/java/dev/skyglass`, 26 Mixins, Version **1.54.3**.
+- ~42.000 Zeilen Java in `src/main/java/dev/skyglass`, 26 Mixins, Version **1.54.4**.
 - **Git + GitHub** seit 27.11.2026: Repo `Noxtryn/skyglass`, **privat bis zum Launch** (26.12.), Branch `main`. GitHub Actions
   baut jeden Push; ein Tag `vX.Y.Z` legt das Release an (`docs/WORKFLOW.md`).
 - **Redesign läuft** („Außen einfach, innen viel wert“, Plan bis 2.0 in `docs/REDESIGN.md`): 1.47 Einstellungen-App, 1.48
@@ -44,6 +44,11 @@
   (`espLineWidth` 6, Bogen 7 über Migration rev 6). Bienenstöcke: nur voll, nach Schlag/Klick (`AttackBlockCallback`/
   `UseBlockCallback`) aus. Bodenfunde: Fäden gruppiert (Abstand ≤ 2) auf Kopf/Block darunter, auch Faden-Entities. Ungeprüft:
   Fangzeilen-Format, Inventar-Namen der Quest-Items, ob Capsules als Stapel im Inventar liegen.
+- 1.54.4 Foraging: `Foraging.hideTreeAnimation` (fallende Stämme, Stamm-Displays nahe dem zuletzt geschlagenen Stamm, über
+  `EntityRenderDispatcherMixin`) + `Foraging.keepLog` (nur Achsen-Wechsel eines Stamms wird in `ClientLevelMixin` verworfen),
+  `LassoHud.reelBanner` (REEL oben), Stamp mit echtem Mob-Namen statt „PHANTOM“, Fullbright (`LightmapRenderStateExtractorMixin`,
+  `require = 0`), Wallet „last seen“ nur Purse/Bits. Mods des Besitzers: **Sodium** (eigene Chunk-Meshes – Eingriffe in
+  `SectionCompiler` wirken dort nicht) und **Zoomify** (keine eigene Zoom-Taste nötig).
 - Alle Versionen und was sie enthalten: `README.md` (neueste oben). Feature-Abgleich mit Skyblocker/SkyHanni:
   `docs/FEATURES-MAP.md`. Grobe Roadmap: `docs/ROADMAP.md`.
 - Alles wurde nur im **Dev-Client** getestet (Testwelt + nachgebaute Hypixel-Menüs/Chatzeilen/Scoreboards), **nicht auf

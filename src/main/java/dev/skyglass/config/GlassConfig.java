@@ -339,6 +339,10 @@ public final class GlassConfig {
 	public boolean safariHud = true;
 	/** 1.54.3: a path to the next critter you have not caught yet (a beehive, a floor drop, the Birdfeeder when nothing else). */
 	public boolean safariGuide = true;
+	/** 1.54.4: Hypixel's turning / falling log while you break a tree is left out - the log simply breaks. */
+	public boolean plainTrees = true;
+	/** 1.54.4: everything bright (night, caves): the lightmap as with Night Vision - only on your screen. A key switches it. */
+	public boolean fullbright = false;
 	public java.util.List<String> mobEsp = new java.util.ArrayList<>(java.util.List.of("Ghoul|FFFFFF|1", "Littlefoot|000000|1"));
 	public boolean foragingTitles = true;
 	public boolean foragingHideSweepChat = true;

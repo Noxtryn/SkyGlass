@@ -111,9 +111,11 @@ final class BoardModules {
 				if (s.powder || s == BoardState.Stat.COLD || s == BoardState.Stat.HEAT) continue;
 				BoardState.Entry e = st.stats.get(s);
 				if (e == null) {
-					// not on this board (dungeons, the Rift, ... have no purse line): the last value seen is shown dimmed, so the wallet is the same everywhere
+					// not on this board (dungeons, the Rift, ... have no purse line): the purse and the bits seen last are shown dimmed, so the
+					// wallet is the same everywhere. The currencies of one place or activity (Kuudra's tokens, the Rift's motes, the Garden's
+					// copper, whispers ...) only where they are on the board - elsewhere they only puzzle
 					String last = LAST_STAT.get(s);
-					if (last != null && st.skyblock) {
+					if (last != null && st.skyblock && (s == BoardState.Stat.PURSE || s == BoardState.Stat.BITS)) {
 						int dim = dev.skyglass.gui.Glass.lerp(0xFF000000 | s.color, 0xFF8A94A6, 0.5f) & 0xFFFFFF;
 						w.add(BoardLayout.kv("last:" + s.name(), s.shown, last, dim, "last seen"));
 					}

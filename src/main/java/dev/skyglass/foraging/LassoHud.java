@@ -12,7 +12,8 @@ import net.minecraft.world.entity.decoration.ArmorStand;
 
 /**
  * The lasso: Hypixel shows how far the lasso has pulled as a struck-through bar over the mob, and "REEL" when it is time to reel in. That
- * tag is shown big under the crosshair, without a background, so you can watch it while you aim; "REEL" comes with a sound.
+ * tag is shown big under the crosshair, without a background, so you can watch it while you aim; "REEL" comes with a sound and, while it
+ * lasts, big in a glass capsule at the top of the screen too.
  */
 public final class LassoHud {
 	private LassoHud() {
@@ -50,6 +51,26 @@ public final class LassoHud {
 		}
 	}
 
+	/** "REEL" big at the top of the screen in a glass capsule, gently pulsing, while it is time to reel in. */
+	private static void reelBanner(GuiGraphicsExtractor g, Font font, long now) {
+		String t = "REEL";
+		float pulse = 1f + 0.06f * (float) Math.sin(now / 90.0);
+		float scale = 3f * pulse;
+		int tw = Math.round(font.width(t) * scale), th = Math.round(9 * scale);
+		int w = tw + 28, h = th + 12, x = (g.guiWidth() - w) / 2, y = Math.round(g.guiHeight() * 0.16f);
+		dev.skyglass.gui.Glass.begin();
+		try {
+			dev.skyglass.gui.GlassKit.pane(g, x, y, w, h, h / 2);
+		} finally {
+			dev.skyglass.gui.Glass.end(g);
+		}
+		g.pose().pushMatrix();
+		g.pose().translate(x + (w - font.width(t) * scale) / 2f, y + 6 + (th - 9 * scale) / 2f);
+		g.pose().scale(scale, scale);
+		g.text(font, Component.literal(t).withStyle(net.minecraft.ChatFormatting.BOLD), 0, 0, 0xFFFFD60A, true);
+		g.pose().popMatrix();
+	}
+
 	public static void render(GuiGraphicsExtractor g) {
 		Minecraft mc = Minecraft.getInstance();
 		if (!GlassConfig.get().lassoHud || mc.player == null || mc.level == null || mc.gui.screen() != null) return;
@@ -67,6 +88,7 @@ public final class LassoHud {
 		}
 		if (shown == null) return;
 		Font font = mc.font;
+		if (reel) reelBanner(g, font, now); // time to reel in: big at the top as well, where the eye finds it at once
 		float scale = 2f;
 		int w = Math.max(40, Math.round(font.width(shown) * scale)), h = Math.round(9 * scale);
 		int x = (g.guiWidth() - w) / 2, y = g.guiHeight() / 2 + 14;

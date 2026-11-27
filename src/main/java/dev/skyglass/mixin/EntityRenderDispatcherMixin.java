@@ -56,6 +56,10 @@ public abstract class EntityRenderDispatcherMixin {
 			cir.setReturnValue(false);
 			return;
 		}
+		if (dev.skyglass.foraging.Foraging.hideTreeAnimation(entity)) { // Hypixel's turning / falling log while you break a tree
+			cir.setReturnValue(false);
+			return;
+		}
 		if (dev.skyglass.mining.BlockGlow.owns(entity) && dev.skyglass.mining.BlockGlow.stale(entity)) { // its block was just mined: gone this frame
 			cir.setReturnValue(false);
 			return;
