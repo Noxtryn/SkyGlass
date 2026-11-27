@@ -172,14 +172,13 @@ public final class Hoppity {
 
 	// ------------------------------------------------------------------------------------------- the card --
 
-	/** The eggs card: during Hoppity's Hunt, or for half an hour after an egg message. */
+	/** The eggs card: while you hunt (an egg message in the last ten minutes, during Hoppity's Hunt or after it). */
 	public static void render(GuiGraphicsExtractor g) {
 		GlassConfig cfg = GlassConfig.get();
 		Minecraft mc = Minecraft.getInstance();
 		long now = System.currentTimeMillis();
 		if (!cfg.hoppity || !cfg.hoppityCard || mc.gui.screen() != null || mc.player == null) return;
-		boolean hunt = huntRunning(now);
-		if (!hunt && now - lastEggAt > 30 * 60_000) return;
+		if (lastEggAt == 0 || now - lastEggAt > 10 * 60_000) return; // not on every island all season long: only while you look for eggs
 		newDay(now);
 		Font font = mc.font;
 		// the three meals always; the other three once one of them was seen
@@ -216,14 +215,5 @@ public final class Hoppity {
 		} finally {
 			HudLayout.end(g);
 		}
-	}
-
-	private static boolean huntRunning(long now) {
-		for (SbEvents.Event e : SbEvents.ALL) {
-			if (!e.name().startsWith("Hoppity")) continue;
-			var next = e.rule().next(now, 1);
-			return !next.isEmpty() && next.get(0).running(now);
-		}
-		return false;
 	}
 }

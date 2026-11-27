@@ -11,6 +11,7 @@ public class SkyGlass implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
+		GlassConfig.essentials = dev.skyglass.settings.Catalog::applyEssentials; // fresh settings and the 1.48 step: only what players need
 		GlassConfig.load();
 		dev.skyglass.overlay.OverlayManager.init();
 		SkyGlassCommands.init();
@@ -68,7 +69,25 @@ public class SkyGlass implements ClientModInitializer {
 		dev.skyglass.mining.ShaftPortal.init();
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> dev.skyglass.chat.ChatPipeline.tick());
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(DemoScreens::tick);
+		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(SkyGlass::welcomeHint);
 		LOGGER.info("SkyGlass {} loaded", version());
+	}
+
+	private static int skyblockTicks;
+
+	/** Once, five seconds into SkyBlock: a title that /sg asks what you play (only until that was answered). */
+	private static void welcomeHint(net.minecraft.client.Minecraft mc) {
+		GlassConfig c = GlassConfig.get();
+		if (c.hinted > 0 || c.welcomed > 0 || mc.player == null) return;
+		dev.skyglass.board.BoardState st = dev.skyglass.board.BoardReader.state();
+		if (st == null || !st.skyblock) {
+			skyblockTicks = 0;
+			return;
+		}
+		if (++skyblockTicks < 100) return;
+		c.hinted = 1;
+		GlassConfig.save();
+		dev.skyglass.gui.Titles.show("SkyGlass is ready", "/sg  ›  What do you play?", c.accent);
 	}
 
 	/** The version of the jar that is actually running (shown in the settings, so a stale copy in mods/ is easy to spot). */

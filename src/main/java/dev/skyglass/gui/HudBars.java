@@ -249,7 +249,13 @@ public final class HudBars {
 		}
 		if (on && cfg.hudSideBars) sideBars(g, mc, p);
 		if (on && cfg.hudSkillBar) skillBar(g, mc, top);
-		if (cfg.hudInventory && !(mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>)) inventory(g, mc, p, top - INV_GAP - INV_H);
+		if (cfg.hudInventory && onSkyblock() && !(mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>)) inventory(g, mc, p, top - INV_GAP - INV_H);
+	}
+
+	/** The inventory panel belongs to SkyBlock, like the other cards. */
+	private static boolean onSkyblock() {
+		dev.skyglass.board.BoardState st = dev.skyglass.board.BoardReader.state();
+		return st != null && st.skyblock;
 	}
 
 	/** True when the inventory panel is on: the selected item's name then sits above it. */

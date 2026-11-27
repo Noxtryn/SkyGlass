@@ -216,10 +216,12 @@ public final class Ironman {
 	private static int open;
 	private static long cardAt;
 
-	/** The "Today" card: your next three open todos, then what the mining asks for (only on the mining islands). */
+	/** The "Today" card: your next three open todos, then what the mining asks for. At home, in the Hub and on the mining islands. */
 	public static void render(GuiGraphicsExtractor g) {
 		Minecraft mc = Minecraft.getInstance();
 		if (!GlassConfig.get().todayHud || mc.player == null || mc.gui.screen() != null) return;
+		Island here = BoardReader.island();
+		if (here != Island.PRIVATE && here != Island.HUB && here != Island.DWARVEN && here != Island.HOLLOWS && here != Island.MINESHAFT) return;
 		long now = System.currentTimeMillis();
 		if (now - cardAt > 1000) {
 			cardAt = now;
@@ -253,8 +255,8 @@ public final class Ironman {
 			Glass.end(g);
 			g.text(font, "Today", x + 8, y + 5, 0xFFFFFFFF, true);
 			String c = open + " open";
-			g.text(font, c, x + w - 8 - font.width(c), y + 5, 0x90B8C4D6, dev.skyglass.gui.Theme.textShadow());
-			for (int i = 0; i < card.size(); i++) g.text(font, Glass.ellipsize(font, card.get(i).text(), w - 26), x + 17, y + 17 + i * 12, 0xFFE4EAF4, dev.skyglass.gui.Theme.textShadow());
+			g.text(font, c, x + w - 8 - font.width(c), y + 5, 0x90B8C4D6, false);
+			for (int i = 0; i < card.size(); i++) g.text(font, Glass.ellipsize(font, card.get(i).text(), w - 26), x + 17, y + 17 + i * 12, 0xFFE4EAF4, false);
 		} finally {
 			HudLayout.end(g);
 		}

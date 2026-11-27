@@ -489,8 +489,8 @@ public final class GlassTab {
 
 	/** One rounded frosted-glass card: soft shadow, light-to-tint body, sheen on top, a clear rim and a bright specular edge. */
 	private static void capsule(GuiGraphicsExtractor g, GlassConfig cfg, int x, int y, int w, int h, int r, int a, float open) {
-		if (Theme.shaped()) { // SkySupra, Bare, Block: the frame of the tab list in their own shape (a base under its text)
-			Theme.surface(g, x, y, w, h, r, open, true, true);
+		if (Theme.shaped()) { // SkySupra: the frame of the tab list in its own shape
+			Theme.surface(g, x, y, w, h, r, open, true);
 			return;
 		}
 		Glass.shadow(g, x, y, w, h, r, 4, Math.round(40 * open));

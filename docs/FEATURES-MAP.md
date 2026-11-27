@@ -7,7 +7,7 @@ One list for both mods, so a feature that both have is built once. Areas are the
 |---|---|---|---|---|
 | Scoreboard / tab list / bars | tabhud, fancybars, StatusBarTracker | gui (custom scoreboard), skillprogress | glass board (3 styles), tab list, bars, FPS/Ping/TPS, boss bars | done |
 | HUD positions | widget editor | GUI editor | HUD editor (drag, size, snap) | done |
-| Themes / look | themes (some screens) | GUI colour settings | one theme for everything: Glassy, Solid, Classic, Minimal, and with their own shapes SkySupra (navy, gold frame, gems), Bare (no backgrounds), Block (flat, stripe) - incl. item tooltips | done |
+| Themes / look | themes (some screens) | GUI colour settings | one theme for everything: Glassy, and SkySupra with its own shapes (navy, gold frame, gems) - incl. item tooltips (1.48: the other themes are gone; an Apple-like theme is next) | done |
 | Chat | chat filters | chat (compacting, filters) | compacting, reward blocks, filters, channels | part |
 | Tooltips / item info | item (price, museum, obtained, motes) | inventory (enchant parsing, est. value) | glass tooltips, prices, avg BIN, museum, obtained, stacking, enchant colours, hide descriptions | part (estimated item value: next) |
 | Search / signs | searchoverlay, calculators | - | search overlay (AH/BZ/Museum), sign calculator | done |

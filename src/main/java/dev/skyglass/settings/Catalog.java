@@ -21,6 +21,11 @@ import net.minecraft.client.gui.screens.Screen;
 /**
  * Every setting of SkyGlass in one place, sorted the way docs/REDESIGN.md (part 4) describes: the sidebar's pages, their groups and
  * the sub pages one level deeper. Built once; the settings screen only draws it. A new setting is added here and nowhere else.
+ * <p>
+ * Switches are either <b>options</b> ({@link #sw}: how something behaves) or <b>features</b> ({@link #feature}: whether it runs at
+ * all). Fresh settings turn on only the {@code essential()} features - what SkyBlock players need everywhere (research in
+ * docs/REDESIGN.md, part 7). The pages of the islands and skills have a main switch ({@link #area}) that turns all their features off
+ * and back on as they were; the first time, it brings the {@code recommended()} ones. Those features only show where they belong.
  */
 public final class Catalog {
 	private Catalog() {
@@ -32,6 +37,7 @@ public final class Catalog {
 
 	private static List<Entry> sidebar;
 	private static List<Opt> all;
+	private static List<Page> areas;
 
 	public static List<Entry> sidebar() {
 		if (sidebar == null) build();
@@ -42,6 +48,65 @@ public final class Catalog {
 	public static List<Opt> all() {
 		if (all == null) build();
 		return all;
+	}
+
+	/** The pages of the islands and skills, each with its main switch (for "What do you play?"). */
+	public static List<Page> areas() {
+		if (areas == null) build();
+		return areas;
+	}
+
+	private static Opt ironman;
+
+	/** "Ironman: NPC prices only" (also asked in "What do you play?"). */
+	static Opt ironman() {
+		if (ironman == null) build();
+		return ironman;
+	}
+
+	// ------------------------------------------------------------------------------------------------ features
+
+	/** Every feature to its start value: on only what SkyBlock players need everywhere. Fresh settings, a reset and the 1.48 step. */
+	public static void applyEssentials(GlassConfig c) {
+		for (Opt o : all()) if (o.feature) o.setOn.accept(c, o.essential);
+	}
+
+	/** Brings back every feature as it was before 1.48 (from the copy kept then). */
+	static void restoreFeatures() {
+		GlassConfig old = GlassConfig.readBackup();
+		if (old == null) return;
+		GlassConfig c = GlassConfig.get();
+		for (Opt o : all()) if (o.feature) o.setOn.accept(c, o.isOn.test(old));
+		c.areaMemory.clear();
+		Opt.dirty = true;
+	}
+
+	/** Turns an area on or off: off remembers what was on, on brings that back (the first time: its recommended features). */
+	static void setArea(Page p, GlassConfig c, boolean on) {
+		List<Opt> fs = p.features();
+		if (!on) {
+			List<String> was = new ArrayList<>();
+			for (Opt f : fs) if (f.isOn.test(c)) was.add(f.title);
+			if (!was.isEmpty()) c.areaMemory.put(p.title, was);
+			for (Opt f : fs) f.setOn.accept(c, false);
+			return;
+		}
+		List<String> was = c.areaMemory.get(p.title);
+		boolean any = false;
+		if (was != null) for (Opt f : fs) if (was.contains(f.title)) {
+			f.setOn.accept(c, true);
+			any = true;
+		}
+		if (!any) for (Opt f : fs) if (f.essential || f.recommended) {
+			f.setOn.accept(c, true);
+			any = true;
+		}
+		if (!any) for (Opt f : fs) f.setOn.accept(c, true);
+	}
+
+	static boolean areaOn(Page p, GlassConfig c) {
+		for (Opt f : p.features()) if (f.isOn.test(c)) return true;
+		return false;
 	}
 
 	// ------------------------------------------------------------------------------------------------ values
@@ -58,10 +123,18 @@ public final class Catalog {
 
 	// ------------------------------------------------------------------------------------------------ building blocks
 
+	/** An option: how something behaves. Fresh settings and the main switches leave it alone. */
 	static Opt sw(String title, Predicate<GlassConfig> get, BiConsumer<GlassConfig, Boolean> set) {
 		Opt o = new Opt(Opt.Kind.SWITCH, title);
 		o.isOn = get;
 		o.setOn = set;
+		return o;
+	}
+
+	/** A feature: whether something runs at all. Off in fresh settings unless marked {@code essential()}. */
+	static Opt feature(String title, Predicate<GlassConfig> get, BiConsumer<GlassConfig, Boolean> set) {
+		Opt o = sw(title, get, set);
+		o.feature = true;
 		return o;
 	}
 
@@ -157,6 +230,15 @@ public final class Catalog {
 		return new Page(title, blurb, symbol, color);
 	}
 
+	/** Gives an island or skill page its main switch on top; the rest of the page shows while it is on. */
+	private static Page area(Page p, String tile, String footer) {
+		Opt main = new Opt(Opt.Kind.SWITCH, p.title);
+		main.isOn = c -> areaOn(p, c);
+		main.setOn = (c, on) -> setArea(p, c, on);
+		p.tile = tile;
+		return p.master(main, footer);
+	}
+
 	// ------------------------------------------------------------------------------------------------ the catalog
 
 	private static void build() {
@@ -164,6 +246,8 @@ public final class Catalog {
 
 		// ---------------------------------------------------------------- General
 		Page general = page("General", "How SkyGlass behaves everywhere.", Symbols.GEAR, Ui.GRAY)
+				.group("", "Choose your islands and skills: SkyGlass turns on what helps there, and shows it only there.",
+						button("What do you play?", SettingsScreen::askWhatYouPlay).keywords("setup islands skills welcome"))
 				.group("Motion", "Minimal keeps every animation short and cheap. Full adds glows, sparkles and rings. Off shows everything at once.",
 						seg("Effects", new String[] {"Off", "Minimal", "Full"}, c -> Math.max(0, Math.min(2, c.effects)), (c, i) -> c.effects = i)
 								.keywords("animation particles fps"),
@@ -176,6 +260,9 @@ public final class Catalog {
 						sw("Keep the item list and prices between starts", c -> c.persistCache, (c, v) -> c.persistCache = v),
 						stepper("Path search budget", 500, 10000, 500, c -> c.navBudget, (c, v) -> c.navBudget = (int) v, NUM),
 						stepper("Pause between commands", 0, 3000, 100, c -> c.commandCooldownMs, (c, v) -> c.commandCooldownMs = (int) v, unit(" ms")))
+				.group("", "1.48 turned off everything but what players need. This brings your features back as they were before.",
+						button("Bring Back My Old Features", Catalog::restoreFeatures).when(c -> GlassConfig.hasBackup())
+								.confirm("Bring back your old features?", "Every feature goes back to how it was before 1.48. Your look and layout stay.", "Bring Back"))
 				.group("", "Every setting goes back to how SkyGlass starts. Favourite pages and sets stay.",
 						danger("Reset All Settings", GlassConfig::resetSettings).confirm("Reset all settings?", "Every SkyGlass setting goes back to its start value. This cannot be undone.", "Reset"));
 
@@ -184,11 +271,11 @@ public final class Catalog {
 		Opt preview = new Opt(Opt.Kind.PREVIEW, "Preview");
 		appearance
 				.group("", "", preview)
-				.group("Style", "SkySupra, Bare and Block bring their own shapes; the others differ in glass, edges and shadows.",
+				.group("Style", "Glassy is frosted glass in your tint. SkySupra brings night blue, gold frames and stars.",
 						menu("Theme", themeLabels(), c -> Theme.cur().ordinal(), (c, i) -> c.theme = Theme.values()[i].id).keywords("look style skin"),
 						swatches("Accent colour", ACCENTS, c -> c.accent, (c, v) -> c.accent = v).keywords("color"),
 						swatches("Glass tint", TINTS, c -> c.tint, (c, v) -> c.tint = v).keywords("color"))
-				.group("Glass", "Density counts for Glassy and Minimal.",
+				.group("Glass", "Density counts for Glassy.",
 						slider("Glass density", 0.15, 0.95, 0.05, c -> c.glassOpacity, (c, v) -> c.glassOpacity = (float) v, PCT).keywords("opacity transparency"),
 						stepper("Corner radius", 2, 12, 1, c -> c.cornerRadius, (c, v) -> c.cornerRadius = (int) v, NUM),
 						sw("Background blur", c -> c.blur, (c, v) -> c.blur = v))
@@ -199,45 +286,45 @@ public final class Catalog {
 						sw("Glass toasts", c -> c.uiGlassToasts, (c, v) -> c.uiGlassToasts = v),
 						sw("No blur behind menus in the game", c -> c.noMenuBlurInGame, (c, v) -> c.noMenuBlurInGame = v))
 				.group("Extras", "The lava colour needs a restart.",
-						sw("Own menu picture (stars, diamonds / background.png)", c -> c.uiBackdrop, (c, v) -> c.uiBackdrop = v),
+						feature("Own menu picture (stars, diamonds / background.png)", c -> c.uiBackdrop, (c, v) -> c.uiBackdrop = v),
 						sw("Rainbow neon frame around it", c -> c.uiBackdropFrame, (c, v) -> c.uiBackdropFrame = v).when(c -> c.uiBackdrop),
-						sw("Soft glow behind cards and items", c -> c.softGlow, (c, v) -> c.softGlow = v).note("With Full effects"),
-						sw("Moments in menus", c -> c.menuMoments, (c, v) -> c.menuMoments = v).note("Cards come in and lift; sparkles with Full"),
-						sw("Lava in the accent colour, with waves", c -> c.lavaAccent, (c, v) -> c.lavaAccent = v));
+						feature("Soft glow behind cards and items", c -> c.softGlow, (c, v) -> c.softGlow = v).note("With Full effects"),
+						feature("Moments in menus", c -> c.menuMoments, (c, v) -> c.menuMoments = v).note("Cards come in and lift; sparkles with Full"),
+						feature("Lava in the accent colour, with waves", c -> c.lavaAccent, (c, v) -> c.lavaAccent = v));
 
 		// ---------------------------------------------------------------- Notifications
 		Page notifications = page("Notifications", "Titles and moments that tell you something happened.", Symbols.BELL, Ui.RED)
 				.group("Moments", "",
-						sw("Rare drops as moments", c -> c.rareDropTitles, (c, v) -> c.rareDropTitles = v),
-						sw("Title when a pet levels up", c -> c.petLevelTitle, (c, v) -> c.petLevelTitle = v),
-						sw("Big show when a pet reaches its top level", c -> c.petMaxShow, (c, v) -> c.petMaxShow = v),
-						sw("Big show on a SkyBlock level up", c -> c.skyblockLevelShow, (c, v) -> c.skyblockLevelShow = v))
+						feature("Rare drops as moments", c -> c.rareDropTitles, (c, v) -> c.rareDropTitles = v).essential(),
+						feature("Title when a pet levels up", c -> c.petLevelTitle, (c, v) -> c.petLevelTitle = v),
+						feature("Big show when a pet reaches its top level", c -> c.petMaxShow, (c, v) -> c.petMaxShow = v).essential(),
+						feature("Big show on a SkyBlock level up", c -> c.skyblockLevelShow, (c, v) -> c.skyblockLevelShow = v).essential())
 				.group("Servers", "",
-						sw("Title when the server closes", c -> c.serverCloseTitle, (c, v) -> c.serverCloseTitle = v),
-						sw("Note when you were on a server lately", c -> c.lastServers, (c, v) -> c.lastServers = v),
-						sw("Title when you may rejoin after a kick", c -> c.kickTimer, (c, v) -> c.kickTimer = v))
+						feature("Title when the server closes", c -> c.serverCloseTitle, (c, v) -> c.serverCloseTitle = v).essential(),
+						feature("Note when you were on a server lately", c -> c.lastServers, (c, v) -> c.lastServers = v),
+						feature("Title when you may rejoin after a kick", c -> c.kickTimer, (c, v) -> c.kickTimer = v).essential())
 				.group("Reminders", "",
-						sw("Booster Cookie running out", c -> c.cookieReminder, (c, v) -> c.cookieReminder = v),
-						sw("Broodmother has spawned", c -> c.broodmotherAlert, (c, v) -> c.broodmotherAlert = v));
+						feature("Booster Cookie running out", c -> c.cookieReminder, (c, v) -> c.cookieReminder = v).essential(),
+						feature("Broodmother has spawned", c -> c.broodmotherAlert, (c, v) -> c.broodmotherAlert = v));
 
 		// ---------------------------------------------------------------- HUD & Widgets
 		Page hud = page("HUD & Widgets", "What stays on screen while you play.", Symbols.GRID, Ui.PURPLE)
-				.group("", "Drag cards where you want them, change their size, or put them back.",
+				.group("", "Drag cards where you want them, change their size, or put them back. Island cards only show on their island.",
 						screen("HUD Layout", p -> new dev.skyglass.hud.HudEditorScreen(p), () -> "Edit").keywords("move editor position"))
 				.group("Status bars", "",
-						sw("Health, mana and XP bars", c -> c.hudBars, (c, v) -> c.hudBars = v),
+						feature("Health, mana and XP bars", c -> c.hudBars, (c, v) -> c.hudBars = v).essential(),
 						sw("Numbers on the bars", c -> c.hudBarText, (c, v) -> c.hudBarText = v).when(c -> c.hudBars),
 						sw("Defense and vitality bars", c -> c.hudSideBars, (c, v) -> c.hudSideBars = v).when(c -> c.hudBars),
 						sw("Skill XP bar", c -> c.hudSkillBar, (c, v) -> c.hudSkillBar = v).when(c -> c.hudBars),
 						sw("Hide SkyBlock's action bar", c -> c.hudHideActionBar, (c, v) -> c.hudHideActionBar = v).when(c -> c.hudBars),
 						sw("Only on SkyBlock", c -> c.hudBarsOnlySkyblock, (c, v) -> c.hudBarsOnlySkyblock = v).when(c -> c.hudBars))
 				.group("Hotbar and inventory", "",
-						sw("Glass hotbar", c -> c.glassHotbar, (c, v) -> c.glassHotbar = v),
-						sw("Inventory panel (27 slots)", c -> c.hudInventory, (c, v) -> c.hudInventory = v),
-						sw("Pet tile with level ring", c -> c.petHud, (c, v) -> c.petHud = v))
+						feature("Glass hotbar", c -> c.glassHotbar, (c, v) -> c.glassHotbar = v).essential(),
+						feature("Inventory panel (27 slots)", c -> c.hudInventory, (c, v) -> c.hudInventory = v),
+						feature("Pet tile with level ring", c -> c.petHud, (c, v) -> c.petHud = v))
 				.group("Top of the screen", "",
-						sw("FPS · Ping · TPS", c -> c.statsHud, (c, v) -> c.statsHud = v),
-						sw("Boss bars and event banner", c -> c.bossGlass, (c, v) -> c.bossGlass = v))
+						feature("FPS · Ping · TPS", c -> c.statsHud, (c, v) -> c.statsHud = v),
+						feature("Boss bars and event banner", c -> c.bossGlass, (c, v) -> c.bossGlass = v).essential())
 				.group("Minecraft", "",
 						sw("Hide status effect icons", c -> c.hideEffects, (c, v) -> c.hideEffects = v));
 
@@ -278,7 +365,7 @@ public final class Catalog {
 						sw("Footer line", c -> c.boardFooter, (c, v) -> c.boardFooter = v));
 		Page board = page("Scoreboard", "SkyBlock's sidebar, sorted and easy to read.", Symbols.LIST, Ui.INDIGO)
 				.group("", "",
-						sw("Glass scoreboard", c -> c.boardEnabled, (c, v) -> c.boardEnabled = v))
+						feature("Glass scoreboard", c -> c.boardEnabled, (c, v) -> c.boardEnabled = v).essential())
 				.group("Look", "",
 						seg("Style", new String[] {"Full", "Balanced", "Compact"}, c -> c.boardMode, (c, i) -> {
 							c.boardMode = i;
@@ -296,7 +383,7 @@ public final class Catalog {
 		// ---------------------------------------------------------------- Tab list
 		Page tab = page("Tab List", "The player list when you hold Tab.", Symbols.PERSON, Ui.CYAN)
 				.group("", "",
-						sw("Glass tab list", c -> c.tabGlass, (c, v) -> c.tabGlass = v))
+						feature("Glass tab list", c -> c.tabGlass, (c, v) -> c.tabGlass = v).essential())
 				.group("Look", "",
 						slider("Size", 0.5, 1.2, 0.05, c -> c.tabScale, (c, v) -> c.tabScale = (float) v, PCT).when(c -> c.tabGlass).keywords("scale"),
 						slider("Width", 1.0, 1.8, 0.05, c -> c.tabWidth, (c, v) -> c.tabWidth = (float) v, PCT).when(c -> c.tabGlass),
@@ -322,13 +409,13 @@ public final class Catalog {
 						sw("Trade adverts in all chat", c -> c.chatHideAds, (c, v) -> c.chatHideAds = v));
 		Page chat = page("Chat", "A calmer chat: compact, sorted, with channels.", Symbols.BUBBLE, Ui.GREEN)
 				.group("", "",
-						sw("Glass chat", c -> c.chatOverlay, (c, v) -> c.chatOverlay = v),
+						feature("Glass chat", c -> c.chatOverlay, (c, v) -> c.chatOverlay = v).essential(),
 						sw("Overlay when closed", c -> c.chatHudOverlay, (c, v) -> c.chatHudOverlay = v).when(c -> c.chatOverlay),
 						sw("Message animations", c -> c.chatAnimations, (c, v) -> c.chatAnimations = v),
-						sw("Tab suggestions (/warp, /joininstance …)", c -> c.chatSuggest, (c, v) -> c.chatSuggest = v),
+						feature("Tab suggestions (/warp, /joininstance …)", c -> c.chatSuggest, (c, v) -> c.chatSuggest = v).essential(),
 						sw("Tabs switch channel", c -> c.chatSwitchChannel, (c, v) -> c.chatSwitchChannel = v))
 				.group("Compacting", "Repeated lines get a counter instead of filling the chat.",
-						sw("Repeated lines with counter", c -> c.chatCompact, (c, v) -> c.chatCompact = v),
+						feature("Repeated lines with counter", c -> c.chatCompact, (c, v) -> c.chatCompact = v).essential(),
 						sw("Reward blocks in one line", c -> c.chatCompactBlocks, (c, v) -> c.chatCompactBlocks = v),
 						sw("Stash reminder in one line", c -> c.chatCompactStash, (c, v) -> c.chatCompactStash = v),
 						link("Hidden Messages", hidden).keywords("hide filter"))
@@ -336,16 +423,23 @@ public final class Catalog {
 						stepper("Chat lift", -120, 120, 2, c -> c.chatLift, (c, v) -> c.chatLift = (int) v, NUM));
 
 		// ---------------------------------------------------------------- Inventory & Items (+ item info)
+		ironman = sw("Ironman: NPC prices only", c -> !c.priceBazaar && !c.priceBin && !c.priceAvg, (c, v) -> {
+			c.priceBazaar = !v;
+			c.priceBin = !v;
+			c.priceAvg = !v;
+			if (v) c.sackBazaar = false;
+		}).when(c -> c.prices).keywords("ironman npc");
 		Page itemInfo = page("Item Info & Prices", "What item tooltips tell you.", Symbols.BAG, Ui.ORANGE)
-				.group("Prices", "Prices come from Skyblocker's public price service.",
-						sw("Load prices", c -> c.prices, (c, v) -> c.prices = v),
+				.group("Prices", "Prices come from Skyblocker's public price service. Ironman profiles can't use the Bazaar or auctions, so only NPC prices are left.",
+						feature("Load prices", c -> c.prices, (c, v) -> c.prices = v).essential(),
+						ironman,
 						sw("NPC sell price", c -> c.priceNpc, (c, v) -> c.priceNpc = v).when(c -> c.prices),
 						sw("Bazaar buy / sell", c -> c.priceBazaar, (c, v) -> c.priceBazaar = v).when(c -> c.prices),
 						sw("Lowest BIN", c -> c.priceBin, (c, v) -> c.priceBin = v).when(c -> c.prices),
 						sw("Average BIN (1 / 3 days)", c -> c.priceAvg, (c, v) -> c.priceAvg = v).when(c -> c.prices),
 						sw("Motes price (Rift)", c -> c.priceMotes, (c, v) -> c.priceMotes = v).when(c -> c.prices),
-						sw("Estimated value (upgrades)", c -> c.itemEstValue, (c, v) -> c.itemEstValue = v),
-						sw("Chest value", c -> c.chestValue, (c, v) -> c.chestValue = v))
+						feature("Estimated value (upgrades)", c -> c.itemEstValue, (c, v) -> c.itemEstValue = v),
+						feature("Chest value", c -> c.chestValue, (c, v) -> c.chestValue = v))
 				.group("Details", "",
 						sw("Museum category", c -> c.itemMuseum, (c, v) -> c.itemMuseum = v),
 						sw("Obtained date", c -> c.itemObtained, (c, v) -> c.itemObtained = v),
@@ -357,45 +451,47 @@ public final class Catalog {
 						sw("Hide enchantment descriptions", c -> c.enchantHideDesc, (c, v) -> c.enchantHideDesc = v));
 		Page inventory = page("Inventory & Items", "Your inventory, menus and what items are worth.", Symbols.BAG, Ui.ORANGE)
 				.group("Menus", "",
-						sw("Glass inventory and menus", c -> c.glassInventory, (c, v) -> c.glassInventory = v),
-						sw("Item tooltips in the theme", c -> c.glassTooltips, (c, v) -> c.glassTooltips = v).note("Off: Minecraft's own"),
-						sw("Level numbers on items", c -> c.slotText, (c, v) -> c.slotText = v),
-						sw("Item lock", c -> c.itemLock, (c, v) -> c.itemLock = v).note("L over an item: it cannot be dropped"),
+						feature("Glass inventory and menus", c -> c.glassInventory, (c, v) -> c.glassInventory = v).essential(),
+						feature("Item tooltips in the theme", c -> c.glassTooltips, (c, v) -> c.glassTooltips = v).essential().note("Off: Minecraft's own"),
+						feature("Level numbers on items", c -> c.slotText, (c, v) -> c.slotText = v).essential(),
+						feature("Item lock", c -> c.itemLock, (c, v) -> c.itemLock = v).essential().note("L over an item: it cannot be dropped"),
 						link("Item Info & Prices", itemInfo).keywords("tooltip price bin bazaar npc"))
 				.group("Rarity", "",
-						sw("Rarity backgrounds", c -> c.rarityBackground, (c, v) -> c.rarityBackground = v),
+						feature("Rarity backgrounds", c -> c.rarityBackground, (c, v) -> c.rarityBackground = v).essential(),
 						slider("Strength", 0.2, 1.0, 0.1, c -> c.rarityOpacity, (c, v) -> c.rarityOpacity = (float) v, PCT),
 						sw("Tint common items", c -> c.rarityShowCommon, (c, v) -> c.rarityShowCommon = v),
 						sw("Hotbar and off-hand", c -> c.rarityHotbar, (c, v) -> c.rarityHotbar = v),
 						sw("Inventory, menus, cursor", c -> c.rarityMenus, (c, v) -> c.rarityMenus = v),
 						sw("Tooltip border", c -> c.rarityTooltips, (c, v) -> c.rarityTooltips = v),
 						sw("Dropped items, item frames", c -> c.rarityDropped, (c, v) -> c.rarityDropped = v))
-				.group("Helpers", "",
-						sw("Search overlay (AH, Bazaar, Museum)", c -> c.signHelper, (c, v) -> c.signHelper = v),
-						sw("Museum: missing items", c -> c.museumHelper, (c, v) -> c.museumHelper = v),
-						sw("Experimentation Table solver", c -> c.experimentSolver, (c, v) -> c.experimentSolver = v),
-						sw("Reforge list beside the Blacksmith", c -> c.reforgeHelper, (c, v) -> c.reforgeHelper = v).note("A target reforge stops the button"),
+				.group("Helpers", "Menu helpers only show in their menu.",
+						feature("Ability cooldowns on items", c -> c.abilityCooldowns, (c, v) -> c.abilityCooldowns = v).essential(),
+						feature("Calendar times in your clock time", c -> c.eventPanel, (c, v) -> c.eventPanel = v).essential(),
+						feature("Search overlay (AH, Bazaar, Museum)", c -> c.signHelper, (c, v) -> c.signHelper = v).essential(),
+						feature("Museum: missing items", c -> c.museumHelper, (c, v) -> c.museumHelper = v).essential(),
+						feature("Experimentation Table solver", c -> c.experimentSolver, (c, v) -> c.experimentSolver = v),
+						feature("Reforge list beside the Blacksmith", c -> c.reforgeHelper, (c, v) -> c.reforgeHelper = v).essential().note("A target reforge stops the button"),
 						sw("Protect reforges from reforge stones", c -> c.reforgeProtect, (c, v) -> c.reforgeProtect = v))
 				.group("Sacks", "",
-						sw("Sack value beside a sack", c -> c.sackValue, (c, v) -> c.sackValue = v),
-						sw("Sack value always on the HUD", c -> c.sackHud, (c, v) -> c.sackHud = v),
-						sw("Value on [Sacks] messages", c -> c.sackPrices, (c, v) -> c.sackPrices = v),
+						feature("Sack value beside a sack", c -> c.sackValue, (c, v) -> c.sackValue = v).essential(),
+						feature("Sack value card on the HUD", c -> c.sackHud, (c, v) -> c.sackHud = v).note("At home, and while your sacks fill"),
+						feature("Value on [Sacks] messages", c -> c.sackPrices, (c, v) -> c.sackPrices = v),
 						seg("Sack prices", new String[] {"Bazaar", "NPC"}, c -> c.sackBazaar ? 0 : 1, (c, i) -> c.sackBazaar = i == 0),
 						stepper("Items shown", 3, 20, 1, c -> c.sackRows, (c, v) -> c.sackRows = (int) v, NUM));
 
 		// ---------------------------------------------------------------- Storage & Sets
 		Page storage = page("Storage & Sets", "Ender chest, backpacks, wardrobe and equipment in one view.", Symbols.CHEST, Ui.BROWN)
 				.group("Storage", "",
-						sw("Storage overlay", c -> c.storageOverlay, (c, v) -> c.storageOverlay = v),
+						feature("Storage overlay", c -> c.storageOverlay, (c, v) -> c.storageOverlay = v).essential(),
 						sw("Hide the menu's button row", c -> c.storageHideButtons, (c, v) -> c.storageHideButtons = v).when(c -> c.storageOverlay),
 						sw("Toolkit buttons", c -> c.storageToolkits, (c, v) -> c.storageToolkits = v).when(c -> c.storageOverlay),
 						stepper("Cards per row", 1, 6, 1, c -> c.storageColumns <= 0 ? 3 : c.storageColumns, (c, v) -> c.storageColumns = (int) v, NUM).when(c -> c.storageOverlay),
 						stepper("Visible rows", 1, 6, 1, c -> c.storageRows, (c, v) -> c.storageRows = (int) v, NUM).when(c -> c.storageOverlay),
 						slider("Item size", 0.6, 1.0, 0.05, c -> c.itemScale, (c, v) -> c.itemScale = (float) v, PCT).when(c -> c.storageOverlay))
 				.group("Wardrobe and equipment", "",
-						sw("Wardrobe overlay", c -> c.wardrobeOverlay, (c, v) -> c.wardrobeOverlay = v),
-						sw("Equipment overlay", c -> c.equipmentOverlay, (c, v) -> c.equipmentOverlay = v),
-						sw("Loadout overlay", c -> c.loadoutOverlay, (c, v) -> c.loadoutOverlay = v),
+						feature("Wardrobe overlay", c -> c.wardrobeOverlay, (c, v) -> c.wardrobeOverlay = v).essential(),
+						feature("Equipment overlay", c -> c.equipmentOverlay, (c, v) -> c.equipmentOverlay = v).essential(),
+						feature("Loadout overlay", c -> c.loadoutOverlay, (c, v) -> c.loadoutOverlay = v).essential(),
 						sw("Number keys pick a set", c -> c.wardrobeHotkeys, (c, v) -> c.wardrobeHotkeys = v),
 						sw("Player models on the set cards", c -> c.playerModels, (c, v) -> c.playerModels = v),
 						sw("Labels on the cards", c -> c.cardLabels, (c, v) -> c.cardLabels = v))
@@ -407,17 +503,17 @@ public final class Catalog {
 
 		// ---------------------------------------------------------------- Navigation
 		Page nav = page("Navigation", "Paths, waypoints and teleports.", Symbols.ARROW, Ui.BLUE)
-				.group("Path", "",
-						sw("Path line", c -> c.navPath, (c, v) -> c.navPath = v),
+				.group("Path", "The path shows while you go somewhere: a [Go] in chat or a guide.",
+						feature("Path line", c -> c.navPath, (c, v) -> c.navPath = v).essential(),
 						sw("Path line in the air, from your view", c -> c.navAir, (c, v) -> c.navAir = v),
 						sw("Shortest way through the air (teleport)", c -> c.navFly, (c, v) -> c.navFly = v),
-						sw("Target capsule at the top", c -> c.navHud, (c, v) -> c.navHud = v))
+						feature("Target capsule at the top", c -> c.navHud, (c, v) -> c.navHud = v).essential())
 				.group("Waypoints", "",
-						sw("[Go] on coordinates in chat", c -> c.chatCoords, (c, v) -> c.chatCoords = v),
-						sw("Fairy souls", c -> c.fairySouls, (c, v) -> c.fairySouls = v).note("/sg souls"))
+						feature("[Go] on coordinates in chat", c -> c.chatCoords, (c, v) -> c.chatCoords = v).essential(),
+						feature("Fairy souls", c -> c.fairySouls, (c, v) -> c.fairySouls = v).note("/sg souls"))
 				.group("Teleport", "",
-						sw("Teleport preview", c -> c.tpPreview, (c, v) -> c.tpPreview = v),
-						sw("Smooth teleport camera", c -> c.tpSmooth, (c, v) -> c.tpSmooth = v),
+						feature("Teleport preview", c -> c.tpPreview, (c, v) -> c.tpPreview = v).essential(),
+						feature("Smooth teleport camera", c -> c.tpSmooth, (c, v) -> c.tpSmooth = v),
 						slider("Glide length", 80, 500, 20, c -> c.tpSmoothMs, (c, v) -> c.tpSmoothMs = (int) v, unit(" ms")).when(c -> c.tpSmooth));
 
 		// ---------------------------------------------------------------- Trackers & Planner
@@ -427,17 +523,17 @@ public final class Catalog {
 							GlassConfig.save();
 							return new dev.skyglass.planner.DashboardScreen(p);
 						}, () -> "Open").keywords("forge planner ironman todo"),
-						sw("\"Today\" card: the next three todos", c -> c.todayHud, (c, v) -> c.todayHud = v),
+						feature("\"Today\" card: the next three todos", c -> c.todayHud, (c, v) -> c.todayHud = v).note("At home and in the mines"),
 						sw("Count what SkyGlass sees", c -> dev.skyglass.planner.PlannerStore.get().autoStock, (c, v) -> {
 							dev.skyglass.planner.PlannerStore.get().autoStock = v;
 							dev.skyglass.planner.PlannerStore.changed();
 						}).note("Sacks, storage and inventory count as \"have\""))
 				.group("Profit tracker", "",
-						sw("Profit tracker", c -> c.profitTracker, (c, v) -> c.profitTracker = v),
+						feature("Profit tracker", c -> c.profitTracker, (c, v) -> c.profitTracker = v),
 						seg("Shows", new String[] {"Session", "All time"}, c -> c.trackerAllTime ? 1 : 0, (c, i) -> c.trackerAllTime = i == 1).when(c -> c.profitTracker),
 						stepper("Items listed", 3, 15, 1, c -> c.profitItems, (c, v) -> c.profitItems = (int) v, NUM).when(c -> c.profitTracker))
 				.group("Item pickup log", "",
-						sw("Item pickup log", c -> c.pickupLog, (c, v) -> c.pickupLog = v),
+						feature("Item pickup log", c -> c.pickupLog, (c, v) -> c.pickupLog = v).essential(),
 						sw("Sack items in the log", c -> c.pickupLogSacks, (c, v) -> c.pickupLogSacks = v).when(c -> c.pickupLog),
 						stepper("A line stays", 2, 20, 1, c -> c.pickupLogSeconds, (c, v) -> c.pickupLogSeconds = (int) v, unit(" s")).when(c -> c.pickupLog));
 
@@ -453,7 +549,7 @@ public final class Catalog {
 		// ---------------------------------------------------------------- Mining (+ effects)
 		Page miningFx = page("Effects & Moments", "How mining feels.", Symbols.PICKAXE, Ui.MINT)
 				.group("", "",
-						sw("Mining effects", c -> c.miningFx, (c, v) -> c.miningFx = v),
+						feature("Mining effects", c -> c.miningFx, (c, v) -> c.miningFx = v).recommended(),
 						sw("Sounds of the effects", c -> c.miningFxSounds, (c, v) -> c.miningFxSounds = v).when(c -> c.miningFx),
 						sw("Pristine: sparkles, +gems, combo", c -> c.miningPristineFx, (c, v) -> c.miningPristineFx = v).when(c -> c.miningFx),
 						sw("Pristine combo card next to the hotbar", c -> c.pristineCard, (c, v) -> c.pristineCard = v).when(c -> c.miningFx),
@@ -462,16 +558,17 @@ public final class Catalog {
 						sw("Confetti on a finished commission", c -> c.miningConfetti, (c, v) -> c.miningConfetti = v).when(c -> c.miningFx),
 						sw("Powder chest loot fan", c -> c.miningChestFan, (c, v) -> c.miningChestFan = v).when(c -> c.miningFx),
 						sw("Ring when a pickaxe ability is ready", c -> c.miningAbilityRing, (c, v) -> c.miningAbilityRing = v).when(c -> c.miningFx));
-		Page mining = page("Mining", "Commissions, the Crystal Hollows, mineshafts and ghosts.", Symbols.PICKAXE, Ui.MINT)
+		Page mining = area(page("Mining", "Commissions, the Crystal Hollows, mineshafts and ghosts.", Symbols.PICKAXE, Ui.MINT)
 				.group("Commissions", "The guide leads you to the next block of your commission and stays at the vein you mine.",
-						sw("Commission HUD", c -> c.mineCommHud, (c, v) -> c.mineCommHud = v),
-						sw("Commission guide", c -> c.commGuide, (c, v) -> {
+						feature("Commission HUD", c -> c.mineCommHud, (c, v) -> c.mineCommHud = v).recommended(),
+						feature("Commission guide", c -> c.commGuide, (c, v) -> {
 							c.commGuide = v;
-							dev.skyglass.mining.CommissionGuide.setOn(v);
+							net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+							if (c == GlassConfig.get() && mc != null && mc.player != null) dev.skyglass.mining.CommissionGuide.setOn(v); // not while the settings load
 						}).note("Path and outline to the next block").keywords("pathfinder"),
-						sw("Outline its blocks", c -> c.commHighlight, (c, v) -> c.commHighlight = v),
+						feature("Outline its blocks", c -> c.commHighlight, (c, v) -> c.commHighlight = v),
 						sw("Outline in the block's own colour", c -> c.commGlowBlockColor, (c, v) -> c.commGlowBlockColor = v),
-						sw("READY / DONE titles", c -> c.miningTitles, (c, v) -> c.miningTitles = v),
+						feature("READY / DONE titles", c -> c.miningTitles, (c, v) -> c.miningTitles = v).recommended(),
 						sw("Short title for a Glacite commission", c -> c.commGlaciteTitle, (c, v) -> c.commGlaciteTitle = v),
 						sw("Also on the scoreboard", c -> c.mineCommOnBoard, (c, v) -> c.mineCommOnBoard = v))
 				.group("Commission card", "",
@@ -479,163 +576,167 @@ public final class Catalog {
 						menu("Position", POSITIONS, c -> c.mineCommAnchor, (c, i) -> c.mineCommAnchor = i).when(c -> c.mineCommHud),
 						slider("Scale", 0.7, 1.5, 0.05, c -> c.mineCommScale, (c, v) -> c.mineCommScale = (float) v, PCT).when(c -> c.mineCommHud))
 				.group("Ghosts (the Mist)", "",
-						sw("Ghost card", c -> c.ghostCard, (c, v) -> c.ghostCard = v).note("Kills, Sorrow, Plasma … per hour"),
-						sw("Drops fly into the inventory", c -> c.ghostFly, (c, v) -> c.ghostFly = v).note("+1 Sorrow"),
-						sw("Outline the ghosts", c -> c.ghostEsp, (c, v) -> c.ghostEsp = v).keywords("esp"))
+						feature("Ghost card", c -> c.ghostCard, (c, v) -> c.ghostCard = v).recommended().note("Kills, Sorrow, Plasma … per hour"),
+						feature("Drops fly into the inventory", c -> c.ghostFly, (c, v) -> c.ghostFly = v).recommended().note("+1 Sorrow"),
+						feature("Outline the ghosts", c -> c.ghostEsp, (c, v) -> c.ghostEsp = v).keywords("esp"))
 				.group("Crystal Hollows", "",
-						sw("Map", c -> c.hollowsMap, (c, v) -> c.hollowsMap = v).note("Areas, structures, you"),
-						sw("Structures: dot with name", c -> c.hollowsStructEsp, (c, v) -> c.hollowsStructEsp = v),
-						sw("Powder chests: box, timer, lock", c -> c.powderChests, (c, v) -> c.powderChests = v),
-						sw("Metal detector solver", c -> c.metalDetector, (c, v) -> c.metalDetector = v),
-						sw("Wishing compass solver", c -> c.wishingCompass, (c, v) -> c.wishingCompass = v),
-						sw("Area border walls", c -> c.hollowsWalls, (c, v) -> c.hollowsWalls = v))
+						feature("Map", c -> c.hollowsMap, (c, v) -> c.hollowsMap = v).recommended().note("Areas, structures, you"),
+						feature("Structures: dot with name", c -> c.hollowsStructEsp, (c, v) -> c.hollowsStructEsp = v).recommended(),
+						feature("Powder chests: box, timer, lock", c -> c.powderChests, (c, v) -> c.powderChests = v).recommended(),
+						feature("Metal detector solver", c -> c.metalDetector, (c, v) -> c.metalDetector = v).recommended(),
+						feature("Wishing compass solver", c -> c.wishingCompass, (c, v) -> c.wishingCompass = v).recommended(),
+						feature("Area border walls", c -> c.hollowsWalls, (c, v) -> c.hollowsWalls = v))
 				.group("Glacite Mineshaft", "",
-						sw("Entrance outline in the tunnels", c -> c.shaftPortal, (c, v) -> c.shaftPortal = v),
-						sw("Mobs (pink glow)", c -> c.mineEspMobs, (c, v) -> c.mineEspMobs = v),
-						sw("Fossils", c -> c.mineEspFossils, (c, v) -> c.mineEspFossils = v),
-						sw("Frozen corpses", c -> c.mineEspCorpses, (c, v) -> c.mineEspCorpses = v),
-						sw("Entrance (green)", c -> c.mineEspEntrance, (c, v) -> c.mineEspEntrance = v),
-						sw("Corpse profit in chat", c -> c.corpseProfit, (c, v) -> c.corpseProfit = v).note("Loot minus the key"))
+						feature("Entrance outline in the tunnels", c -> c.shaftPortal, (c, v) -> c.shaftPortal = v).recommended(),
+						feature("Mobs (pink glow)", c -> c.mineEspMobs, (c, v) -> c.mineEspMobs = v).recommended(),
+						feature("Fossils", c -> c.mineEspFossils, (c, v) -> c.mineEspFossils = v).recommended(),
+						feature("Frozen corpses", c -> c.mineEspCorpses, (c, v) -> c.mineEspCorpses = v).recommended(),
+						feature("Entrance (green)", c -> c.mineEspEntrance, (c, v) -> c.mineEspEntrance = v).recommended(),
+						feature("Corpse profit in chat", c -> c.corpseProfit, (c, v) -> c.corpseProfit = v).note("Loot minus the key"))
 				.group("More", "",
-						sw("Golden / Diamond Goblins glow", c -> c.goblinGlow, (c, v) -> c.goblinGlow = v),
+						feature("Golden / Diamond Goblins glow", c -> c.goblinGlow, (c, v) -> c.goblinGlow = v),
 						link("Effects & Moments", miningFx),
 						screen("Forge Planner", p -> {
 							GlassConfig.save();
 							return new dev.skyglass.planner.DashboardScreen(p);
-						}, () -> "Open"));
+						}, () -> "Open")), "Mining", "Everything for mining. It only shows in the mines, the Crystal Hollows, the Glacite Tunnels and the Mist.");
 
 		// ---------------------------------------------------------------- Combat & Slayer
-		Page combat = page("Combat & Slayer", "Bosses, mobs, cooldowns and damage.", Symbols.SWORD, Ui.RED)
+		Page combat = area(page("Combat & Slayer", "Bosses, mobs and damage.", Symbols.SWORD, Ui.RED)
 				.group("Slayer", "",
-						sw("Titles: boss, slain + time, failed", c -> c.slayerAlerts, (c, v) -> c.slayerAlerts = v),
-						sw("BOSS SOON when the quest is 90% full", c -> c.slayerSoon, (c, v) -> c.slayerSoon = v),
-						sw("Boss card: health, hits, time left", c -> c.slayerBossCard, (c, v) -> c.slayerBossCard = v),
-						sw("Slayer session card", c -> c.slayerSessionCard, (c, v) -> c.slayerSessionCard = v).note("Kills, times, XP, RNG"),
-						sw("Drops as moments", c -> c.luckDrops, (c, v) -> c.luckDrops = v))
+						feature("Titles: boss, slain + time, failed", c -> c.slayerAlerts, (c, v) -> c.slayerAlerts = v).recommended(),
+						feature("BOSS SOON when the quest is 90% full", c -> c.slayerSoon, (c, v) -> c.slayerSoon = v).recommended(),
+						feature("Boss card: health, hits, time left", c -> c.slayerBossCard, (c, v) -> c.slayerBossCard = v).recommended(),
+						feature("Slayer session card", c -> c.slayerSessionCard, (c, v) -> c.slayerSessionCard = v).note("Kills, times, XP, RNG"),
+						feature("Drops as moments", c -> c.luckDrops, (c, v) -> c.luckDrops = v).recommended())
 				.group("Your boss", "",
-						sw("Line to your boss", c -> c.slayerTracer, (c, v) -> c.slayerTracer = v),
-						sw("Hide other players' bosses", c -> c.slayerHideOthers, (c, v) -> c.slayerHideOthers = v),
-						sw("Boss mechanics", c -> c.slayerMechanics, (c, v) -> c.slayerMechanics = v).note("Chips, titles, pillar, egg sacs, heads"),
-						sw("Boss and miniboss glow", c -> c.slayerGlow, (c, v) -> c.slayerGlow = v),
-						sw("Boss ESP: box and health through walls", c -> c.slayerBossEsp, (c, v) -> c.slayerBossEsp = v),
-						sw("Voidgloom beacon: red box and title", c -> c.slayerBeacon, (c, v) -> c.slayerBeacon = v))
+						feature("Line to your boss", c -> c.slayerTracer, (c, v) -> c.slayerTracer = v),
+						feature("Hide other players' bosses", c -> c.slayerHideOthers, (c, v) -> c.slayerHideOthers = v).recommended(),
+						feature("Boss mechanics", c -> c.slayerMechanics, (c, v) -> c.slayerMechanics = v).recommended().note("Chips, titles, pillar, egg sacs, heads"),
+						feature("Boss and miniboss glow", c -> c.slayerGlow, (c, v) -> c.slayerGlow = v).recommended(),
+						feature("Boss ESP: box and health through walls", c -> c.slayerBossEsp, (c, v) -> c.slayerBossEsp = v),
+						feature("Voidgloom beacon: red box and title", c -> c.slayerBeacon, (c, v) -> c.slayerBeacon = v).recommended())
 				.group("Combat", "",
 						screen("Custom Mob ESP", p -> new dev.skyglass.combat.MobEspScreen(p), () -> {
 							int n = dev.skyglass.combat.MobEsp.entries().size();
 							return n == 0 ? "None" : n + (n == 1 ? " mob" : " mobs");
 						}).keywords("glow outline"),
-						sw("Ability cooldowns on items", c -> c.abilityCooldowns, (c, v) -> c.abilityCooldowns = v),
-						sw("Power orb card", c -> c.deployableHud, (c, v) -> c.deployableHud = v))
+						feature("Power orb card", c -> c.deployableHud, (c, v) -> c.deployableHud = v).recommended())
 				.group("Damage numbers", "",
-						sw("Own damage numbers", c -> c.damageNumbers, (c, v) -> c.damageNumbers = v).note("Bold, crits glow"),
+						feature("Own damage numbers", c -> c.damageNumbers, (c, v) -> c.damageNumbers = v).note("Bold, crits glow"),
 						sw("Short damage numbers (1.23M)", c -> c.damageShort, (c, v) -> c.damageShort = v),
-						sw("Hide damage numbers", c -> c.hideDamageSplash, (c, v) -> c.hideDamageSplash = v));
+						feature("Hide damage numbers", c -> c.hideDamageSplash, (c, v) -> c.hideDamageSplash = v)),
+				"Slayer", "Slayer bosses and fights. The cards show while your quest runs.");
 
 		// ---------------------------------------------------------------- Fishing
-		Page fishing = page("Fishing", "Bites, sea creatures and trophy fish.", Symbols.FISH, Ui.TEAL)
+		Page fishing = area(page("Fishing", "Bites, sea creatures and trophy fish.", Symbols.FISH, Ui.TEAL)
 				.group("Alerts", "",
-						sw("Bite alert, timer, rare creatures", c -> c.fishingAlerts, (c, v) -> c.fishingAlerts = v),
-						sw("Catches as moments", c -> c.fishingMoments, (c, v) -> c.fishingMoments = v),
-						sw("Good / great / outstanding catches", c -> c.fishingTreasureTitles, (c, v) -> c.fishingTreasureTitles = v),
-						sw("Vanquisher alert", c -> c.vanquisherAlert, (c, v) -> c.vanquisherAlert = v),
-						sw("Kill alert: cap reached or 5 minutes", c -> c.fishingCapAlert, (c, v) -> c.fishingCapAlert = v),
+						feature("Bite alert, timer, rare creatures", c -> c.fishingAlerts, (c, v) -> c.fishingAlerts = v).recommended(),
+						feature("Catches as moments", c -> c.fishingMoments, (c, v) -> c.fishingMoments = v).recommended(),
+						feature("Good / great / outstanding catches", c -> c.fishingTreasureTitles, (c, v) -> c.fishingTreasureTitles = v),
+						feature("Vanquisher alert", c -> c.vanquisherAlert, (c, v) -> c.vanquisherAlert = v).recommended(),
+						feature("Kill alert: cap reached or 5 minutes", c -> c.fishingCapAlert, (c, v) -> c.fishingCapAlert = v).recommended(),
 						stepper("Sea creature cap", 5, 60, 1, c -> c.fishingCap, (c, v) -> c.fishingCap = (int) v, NUM).when(c -> c.fishingCapAlert),
-						sw("Running out of air", c -> c.fishingAirAlert, (c, v) -> c.fishingAirAlert = v),
-						sw("Hotspot near you / gone", c -> c.fishingHotspots, (c, v) -> c.fishingHotspots = v),
-						sw("Golden fish timer", c -> c.fishingGoldenTimer, (c, v) -> c.fishingGoldenTimer = v))
+						feature("Running out of air", c -> c.fishingAirAlert, (c, v) -> c.fishingAirAlert = v),
+						feature("Hotspot near you / gone", c -> c.fishingHotspots, (c, v) -> c.fishingHotspots = v),
+						feature("Golden fish timer", c -> c.fishingGoldenTimer, (c, v) -> c.fishingGoldenTimer = v))
 				.group("Bite", "",
-						sw("Bell sound on a bite", c -> c.fishingBiteSound, (c, v) -> c.fishingBiteSound = v),
-						sw("Ring around the crosshair", c -> c.fishingBiteRing, (c, v) -> c.fishingBiteRing = v),
+						feature("Bell sound on a bite", c -> c.fishingBiteSound, (c, v) -> c.fishingBiteSound = v).recommended(),
+						feature("Ring around the crosshair", c -> c.fishingBiteRing, (c, v) -> c.fishingBiteRing = v),
 						sw("Hide the timer over the bobber", c -> c.fishingHideTag, (c, v) -> c.fishingHideTag = v))
 				.group("Sea creatures", "",
-						sw("Sea creature card", c -> c.fishingTracker, (c, v) -> c.fishingTracker = v),
+						feature("Sea creature card", c -> c.fishingTracker, (c, v) -> c.fishingTracker = v),
 						seg("Card shows", new String[] {"Session", "All time"}, c -> c.fishingTrackerTotal ? 1 : 0, (c, i) -> c.fishingTrackerTotal = i == 1).when(c -> c.fishingTracker),
 						stepper("Creatures listed", 3, 15, 1, c -> c.fishingTrackerRows, (c, v) -> c.fishingTrackerRows = (int) v, NUM).when(c -> c.fishingTracker),
-						sw("Rare creatures nearby: health and glow", c -> c.fishingNearby, (c, v) -> c.fishingNearby = v),
-						sw("Rare catch cinematic", c -> c.fishingCinematic, (c, v) -> c.fishingCinematic = v),
-						sw("Rare creature slain: stamp with the time", c -> c.fishingKillTime, (c, v) -> c.fishingKillTime = v))
+						feature("Rare creatures nearby: health and glow", c -> c.fishingNearby, (c, v) -> c.fishingNearby = v).recommended(),
+						feature("Rare catch cinematic", c -> c.fishingCinematic, (c, v) -> c.fishingCinematic = v),
+						feature("Rare creature slain: stamp with the time", c -> c.fishingKillTime, (c, v) -> c.fishingKillTime = v))
 				.group("Trophy fish", "",
-						sw("Trophy show", c -> c.trophyShow, (c, v) -> c.trophyShow = v).note("Minimal effects: gold and diamond only"),
+						feature("Trophy show", c -> c.trophyShow, (c, v) -> c.trophyShow = v).recommended().note("Minimal effects: gold and diamond only"),
 						sw("Title for bronze too", c -> c.fishingTrophyBronze, (c, v) -> c.fishingTrophyBronze = v),
-						sw("Trophy collection card", c -> c.trophyCard, (c, v) -> c.trophyCard = v),
-						sw("Geyser square (Steaming-Hot Flounder)", c -> c.geyserBox, (c, v) -> c.geyserBox = v),
+						feature("Trophy collection card", c -> c.trophyCard, (c, v) -> c.trophyCard = v).recommended(),
+						feature("Geyser square (Steaming-Hot Flounder)", c -> c.geyserBox, (c, v) -> c.geyserBox = v),
 						sw("Hide geyser smoke", c -> c.geyserHideParticles, (c, v) -> c.geyserHideParticles = v))
 				.group("Rings", "",
-						sw("Lootshare ring around rare creatures", c -> c.fishingLootshareRing, (c, v) -> c.fishingLootshareRing = v),
-						sw("Totem of Corruption: time left", c -> c.fishingTotem, (c, v) -> c.fishingTotem = v),
-						sw("Totem of Corruption range", c -> c.fishingTotemRing, (c, v) -> c.fishingTotemRing = v))
+						feature("Lootshare ring around rare creatures", c -> c.fishingLootshareRing, (c, v) -> c.fishingLootshareRing = v).recommended(),
+						feature("Totem of Corruption: time left", c -> c.fishingTotem, (c, v) -> c.fishingTotem = v),
+						feature("Totem of Corruption range", c -> c.fishingTotemRing, (c, v) -> c.fishingTotemRing = v))
 				.group("Hide", "",
-						sw("Other players' chum buckets", c -> c.fishingHideChum, (c, v) -> c.fishingHideChum = v),
-						sw("Players close to your bobber", c -> c.fishingHidePlayersNearBobber, (c, v) -> c.fishingHidePlayersNearBobber = v),
-						sw("Other players' hooks", c -> c.fishingHideHooks, (c, v) -> c.fishingHideHooks = v))
+						feature("Other players' chum buckets", c -> c.fishingHideChum, (c, v) -> c.fishingHideChum = v),
+						feature("Players close to your bobber", c -> c.fishingHidePlayersNearBobber, (c, v) -> c.fishingHidePlayersNearBobber = v),
+						feature("Other players' hooks", c -> c.fishingHideHooks, (c, v) -> c.fishingHideHooks = v).recommended())
 				.group("Chat and session", "",
-						sw("Compact catch lines in chat", c -> c.fishingCompactChat, (c, v) -> c.fishingCompactChat = v),
-						sw("Session recap when you stop fishing", c -> c.fishingRecap, (c, v) -> c.fishingRecap = v));
+						feature("Compact catch lines in chat", c -> c.fishingCompactChat, (c, v) -> c.fishingCompactChat = v).recommended(),
+						feature("Session recap when you stop fishing", c -> c.fishingRecap, (c, v) -> c.fishingRecap = v)),
+				"Fishing", "Everything for fishing. It shows while your rod is out.");
 
 		// ---------------------------------------------------------------- Farming
-		Page farming = page("Farming", "The Garden: pests, plots and visitors.", Symbols.LEAF, Ui.YELLOW)
+		Page farming = area(page("Farming", "The Garden: pests, plots and visitors.", Symbols.LEAF, Ui.YELLOW)
 				.group("", "",
-						sw("Farming card", c -> c.farmingHud, (c, v) -> c.farmingHud = v).note("Blocks per second, crops per hour, yaw / pitch"))
+						feature("Farming card", c -> c.farmingHud, (c, v) -> c.farmingHud = v).recommended().note("Blocks per second, crops per hour, yaw / pitch"))
 				.group("Pests", "",
-						sw("Pest ESP and infested plots", c -> c.gardenPests, (c, v) -> c.gardenPests = v),
-						sw("Plot borders", c -> c.gardenPlotBorders, (c, v) -> c.gardenPlotBorders = v),
+						feature("Pest ESP and infested plots", c -> c.gardenPests, (c, v) -> c.gardenPests = v).recommended(),
+						feature("Plot borders", c -> c.gardenPlotBorders, (c, v) -> c.gardenPlotBorders = v),
 						stepper("Build limit", 59, 200, 1, c -> c.gardenBuildTop <= 0 ? 59 : c.gardenBuildTop, (c, v) -> c.gardenBuildTop = v <= 59 ? 0 : (int) v,
 								v -> v <= 59 ? "Auto" : "y " + Math.round(v)).when(c -> c.gardenPlotBorders))
 				.group("Visitors", "",
-						sw("Arrival title, offer cost card", c -> c.visitorHelper, (c, v) -> c.visitorHelper = v));
+						feature("Arrival title, offer cost card", c -> c.visitorHelper, (c, v) -> c.visitorHelper = v).recommended()),
+				"Farming", "Everything for the Garden. It only shows there.");
 
 		// ---------------------------------------------------------------- Foraging & Hunting
-		Page foraging = page("Foraging & Hunting", "Trees, shards and the hunt.", Symbols.TREE, Ui.GREEN)
+		Page foraging = area(page("Foraging & Hunting", "Trees, shards and the hunt.", Symbols.TREE, Ui.GREEN)
 				.group("Foraging", "",
-						sw("Foraging card", c -> c.foragingHud, (c, v) -> c.foragingHud = v).note("Tree progress, sweep, toughness, whispers / h"),
-						sw("TIMBER and your share of the tree", c -> c.foragingTitles, (c, v) -> c.foragingTitles = v),
-						sw("Highlight full honeyhives, lushlilac …", c -> c.foragingHighlight, (c, v) -> c.foragingHighlight = v),
-						sw("Tree gift, bonus gifts, Queen Bee moments", c -> c.foragingMoments, (c, v) -> c.foragingMoments = v),
-						sw("Hide the Sweep Details chat lines", c -> c.foragingHideSweepChat, (c, v) -> c.foragingHideSweepChat = v),
+						feature("Foraging card", c -> c.foragingHud, (c, v) -> c.foragingHud = v).recommended().note("Tree progress, sweep, toughness, whispers / h"),
+						feature("TIMBER and your share of the tree", c -> c.foragingTitles, (c, v) -> c.foragingTitles = v).recommended(),
+						feature("Highlight full honeyhives, lushlilac …", c -> c.foragingHighlight, (c, v) -> c.foragingHighlight = v),
+						feature("Tree gift, bonus gifts, Queen Bee moments", c -> c.foragingMoments, (c, v) -> c.foragingMoments = v).recommended(),
+						feature("Hide the Sweep Details chat lines", c -> c.foragingHideSweepChat, (c, v) -> c.foragingHideSweepChat = v).recommended(),
 						sw("Mute the phantoms", c -> c.mutePhantoms, (c, v) -> c.mutePhantoms = v))
 				.group("Shards", "",
-						sw("Each shard pops up with its value", c -> c.shardMoments, (c, v) -> c.shardMoments = v),
-						sw("Shards card", c -> c.shardCard, (c, v) -> c.shardCard = v).note("What came, per hour, worth"))
+						feature("Each shard pops up with its value", c -> c.shardMoments, (c, v) -> c.shardMoments = v).recommended(),
+						feature("Shards card", c -> c.shardCard, (c, v) -> c.shardCard = v).note("What came, per hour, worth"))
 				.group("Hunting", "",
-						sw("Lasso progress under the crosshair", c -> c.lassoHud, (c, v) -> c.lassoHud = v),
-						sw("Torrhus / Safari mob ESP", c -> c.huntingEsp, (c, v) -> c.huntingEsp = v),
-						sw("Critter Capsule flight and target", c -> c.huntingTrajectory, (c, v) -> c.huntingTrajectory = v),
+						feature("Lasso progress under the crosshair", c -> c.lassoHud, (c, v) -> c.lassoHud = v).recommended(),
+						feature("Torrhus / Safari mob ESP", c -> c.huntingEsp, (c, v) -> c.huntingEsp = v).recommended(),
+						feature("Critter Capsule flight and target", c -> c.huntingTrajectory, (c, v) -> c.huntingTrajectory = v),
 						stepper("Capsule speed", 50, 400, 5, c -> c.capsuleSpeed, (c, v) -> c.capsuleSpeed = (int) v, v -> String.format(Locale.ROOT, "%.2f", v / 100.0)).when(c -> c.huntingTrajectory),
-						stepper("Capsule gravity", 0, 120, 2, c -> c.capsuleGravity, (c, v) -> c.capsuleGravity = (int) v, v -> String.format(Locale.ROOT, "%.3f", v / 1000.0)).when(c -> c.huntingTrajectory));
+						stepper("Capsule gravity", 0, 120, 2, c -> c.capsuleGravity, (c, v) -> c.capsuleGravity = (int) v, v -> String.format(Locale.ROOT, "%.3f", v / 1000.0)).when(c -> c.huntingTrajectory)),
+				"Foraging", "Everything for the Park, Galatea and the hunt. It only shows there.");
 
 		// ---------------------------------------------------------------- Dungeons, The End, Events
-		Page dungeons = page("Dungeons", "Secrets, keys and what the chests are worth.", Symbols.SKULL, 0x6E6E73)
+		Page dungeons = area(page("Dungeons", "Secrets, keys and what the chests are worth.", Symbols.SKULL, 0x6E6E73)
 				.group("Secrets", "",
-						sw("Secret ESP: chests, levers, essence, key", c -> c.dungeonSecretEsp, (c, v) -> c.dungeonSecretEsp = v),
-						sw("Bat ESP", c -> c.dungeonBatEsp, (c, v) -> c.dungeonBatEsp = v),
-						sw("Starred mobs and minibosses", c -> c.dungeonStarredEsp, (c, v) -> c.dungeonStarredEsp = v),
-						sw("Wither and Blood key", c -> c.dungeonKeyEsp, (c, v) -> c.dungeonKeyEsp = v))
+						feature("Secret ESP: chests, levers, essence, key", c -> c.dungeonSecretEsp, (c, v) -> c.dungeonSecretEsp = v).recommended(),
+						feature("Bat ESP", c -> c.dungeonBatEsp, (c, v) -> c.dungeonBatEsp = v),
+						feature("Starred mobs and minibosses", c -> c.dungeonStarredEsp, (c, v) -> c.dungeonStarredEsp = v).recommended(),
+						feature("Wither and Blood key", c -> c.dungeonKeyEsp, (c, v) -> c.dungeonKeyEsp = v).recommended())
 				.group("Chests", "",
-						sw("Reward chest value, cost and profit", c -> c.rewardChestProfit, (c, v) -> c.rewardChestProfit = v));
-		Page end = page("The End", "Zealots, specials and dragons.", Symbols.EYE, Ui.PURPLE)
+						feature("Reward chest value, cost and profit", c -> c.rewardChestProfit, (c, v) -> c.rewardChestProfit = v).recommended()),
+				"Dungeons", "Everything for the Catacombs. It only shows in a run.");
+		Page end = area(page("The End", "Zealots, specials and dragons.", Symbols.EYE, Ui.PURPLE)
 				.group("Zealots", "",
-						sw("Rainbow glow around zealots", c -> c.zealotGlow, (c, v) -> c.zealotGlow = v),
-						sw("Special zealot title", c -> c.zealotAlert, (c, v) -> c.zealotAlert = v),
-						sw("Counter card", c -> c.endKillsHud, (c, v) -> c.endKillsHud = v).note("Zealots, specials, armour kills"),
+						feature("Rainbow glow around zealots", c -> c.zealotGlow, (c, v) -> c.zealotGlow = v),
+						feature("Special zealot title", c -> c.zealotAlert, (c, v) -> c.zealotAlert = v).recommended(),
+						feature("Counter card", c -> c.endKillsHud, (c, v) -> c.endKillsHud = v).recommended().note("Zealots, specials, armour kills"),
 						sw("Mute the enderman death sound", c -> c.muteEndermanDeath, (c, v) -> c.muteEndermanDeath = v))
 				.group("Dragon", "",
-						sw("Title when a dragon spawns", c -> c.dragonAlert, (c, v) -> c.dragonAlert = v));
-		Page events = page("Events", "Diana, Hoppity, the Chocolate Factory and more.", Symbols.STAR, Ui.ORANGE)
-				.group("Calendar", "",
-						sw("Calendar tooltips in your clock time", c -> c.eventPanel, (c, v) -> c.eventPanel = v))
+						feature("Title when a dragon spawns", c -> c.dragonAlert, (c, v) -> c.dragonAlert = v).recommended()),
+				"The End", "Everything for the End. It only shows there.");
+		Page events = area(page("Events", "Diana, Hoppity, the Chocolate Factory and more.", Symbols.STAR, Ui.ORANGE)
 				.group("Diana", "",
-						sw("Diana card, rare mob titles, [Share]", c -> c.diana, (c, v) -> c.diana = v),
-						sw("Waypoint for Inquisitors your party shares", c -> c.dianaShared, (c, v) -> c.dianaShared = v))
+						feature("Diana card, rare mob titles, [Share]", c -> c.diana, (c, v) -> c.diana = v).recommended().note("In the Hub, while you dig"),
+						feature("Waypoint for Inquisitors your party shares", c -> c.dianaShared, (c, v) -> c.dianaShared = v).recommended())
 				.group("Hoppity's Hunt", "",
-						sw("Eggs, new rabbits, duplicates, barn full", c -> c.hoppity, (c, v) -> c.hoppity = v),
-						sw("Eggs card", c -> c.hoppityCard, (c, v) -> c.hoppityCard = v))
+						feature("Eggs, new rabbits, duplicates, barn full", c -> c.hoppity, (c, v) -> c.hoppity = v).recommended(),
+						feature("Eggs card", c -> c.hoppityCard, (c, v) -> c.hoppityCard = v).recommended().note("While you hunt eggs"))
 				.group("Chocolate Factory", "",
-						sw("Card beside the menu, best upgrade framed", c -> c.chocolateHelper, (c, v) -> c.chocolateHelper = v),
-						sw("Stray rabbits framed, with sound and title", c -> c.chocolateStray, (c, v) -> c.chocolateStray = v))
+						feature("Card beside the menu, best upgrade framed", c -> c.chocolateHelper, (c, v) -> c.chocolateHelper = v).recommended(),
+						feature("Stray rabbits framed, with sound and title", c -> c.chocolateStray, (c, v) -> c.chocolateStray = v).recommended())
 				.group("Crimson Isle", "",
-						sw("Miniboss spawning / down, Pablo's flower", c -> c.crimsonAlerts, (c, v) -> c.crimsonAlerts = v))
+						feature("Miniboss spawning / down, Pablo's flower", c -> c.crimsonAlerts, (c, v) -> c.crimsonAlerts = v).recommended())
 				.group("Rift", "",
-						sw("Title when the Rift time runs low", c -> c.riftTimeWarnings, (c, v) -> c.riftTimeWarnings = v));
+						feature("Title when the Rift time runs low", c -> c.riftTimeWarnings, (c, v) -> c.riftTimeWarnings = v).recommended()),
+				"Events", "Events, the Crimson Isle and the Rift. Each shows only where and while it runs.");
 
 		// ---------------------------------------------------------------- About
 		Page about = page("About", "SkyGlass for Hypixel SkyBlock.", Symbols.INFO, Ui.GRAY)
@@ -666,6 +767,7 @@ public final class Catalog {
 		side.add(new Entry(null, events));
 		side.add(new Entry("", about));
 		sidebar = List.copyOf(side);
+		areas = List.of(mining, combat, fishing, farming, foraging, dungeons, end, events);
 
 		List<Opt> list = new ArrayList<>();
 		for (Entry e : side) collect(e.page(), list);

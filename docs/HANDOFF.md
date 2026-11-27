@@ -1,12 +1,13 @@
-# Übergabe: Stand des Projekts (27.11.2026, Version 1.47.0)
+# Übergabe: Stand des Projekts (27.11.2026, Version 1.48.0)
 
 ## Kurzfassung
 
-- ~39.000 Zeilen Java in `src/main/java/dev/skyglass`, 25 Mixins, Version **1.47.0**.
+- ~39.000 Zeilen Java in `src/main/java/dev/skyglass`, 25 Mixins, Version **1.48.0**.
 - **Git + GitHub** seit 27.11.2026: Repo `Noxtryn/skyglass`, **privat bis zum Launch** (26.12.), Branch `main`. GitHub Actions
   baut jeden Push; ein Tag `vX.Y.Z` legt das Release an (`docs/WORKFLOW.md`).
-- **Redesign läuft** („Außen einfach, innen viel wert“, Plan bis 2.0 in `docs/REDESIGN.md`): Phase 1 (Design-System `ui` +
-  Einstellungen-App `settings`) ist fertig; als Nächstes Phase 2 (die „Insel“ für Titel, Momente, Live-Aktivitäten).
+- **Redesign läuft** („Außen einfach, innen viel wert“, Plan bis 2.0 in `docs/REDESIGN.md`): 1.47 Einstellungen-App, 1.48
+  Aufräumen (nur Glassy + SkySupra; Funktionen als `feature` mit `essential`/`recommended`; Haupt-Schalter je Insel/Skill; „What
+  do you play?“; Karten nur an ihrem Ort). Als Nächstes 1.49: neues Layout aller HUD-Karten (Widget-Vorlage).
 - Alle Versionen und was sie enthalten: `README.md` (neueste oben). Feature-Abgleich mit Skyblocker/SkyHanni:
   `docs/FEATURES-MAP.md`. Grobe Roadmap: `docs/ROADMAP.md`.
 - Alles wurde nur im **Dev-Client** getestet (Testwelt + nachgebaute Hypixel-Menüs/Chatzeilen/Scoreboards), **nicht auf
@@ -57,6 +58,11 @@ Entscheidung 27.11.; Rückfälle sind drin). Vor dem Launch: ESP-Hauptschalter, 
   Hoppity-Ei-Ortung.
 
 ## Auf Hypixel noch unbestätigt (bei Fehlermeldungen hier zuerst schauen)
+
+- 1.48-Umstellung: Die Migration (`rev` 4) schreibt `config-before-1.48.json` und schaltet alle Funktionen auf „nötig“; „Bring Back
+  My Old Features“ stellt sie aus der Sicherung wieder her. Nur im Dev-Client geprüft. Orts-Regeln der Karten hängen an
+  `BoardReader.island()` (Tab-Zeile „Area:“): Sacks-Karte zu Hause/Hub oder 2 min nach „[Sacks]“, Diana nur im Hub, Hoppity 10 min
+  nach einer Ei-Nachricht, „Today“ zu Hause/Hub/Minen, Inventar-Panel nur auf SkyBlock.
 
 - Reforge-Helper: Menütitel „Reforge Item“, Kostenzeile „… Coins“ im Amboss-Lore.
 - Chocolate Factory: Mitarbeiter-Lore („Cost“ + nächste Zeile „N Chocolate“), Schokoladen-Item in der Mitte (Name = Menge).

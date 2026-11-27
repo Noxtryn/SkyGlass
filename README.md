@@ -291,6 +291,32 @@ SkyBlock calendar maths (1 SkyBlock day = 20 minutes from 2019-06-11 17:55 UTC) 
   water or lava for a few seconds - throwing a rod to click something is not fishing.
 * The three-line "You have 156 materials stashed away!" message becomes one line: "◆ Stash: 156 materials [Pick up]" (click = /pickupstash).
 
+## 1.48.0 - simple from the start: only what you need, where you need it
+
+- **What do you play?** The first time you open `/sg`, a sheet asks which islands and skills you play - Mining, Combat & Slayer,
+  Fishing, Farming, Foraging & Hunting, Dungeons, The End, Events - as tiles you tap. Each one you pick turns on what helps there.
+  Below them: **Ironman profile** (NPC prices only, no Bazaar or auctions). It comes back any time with *General › What do you play?*
+  On your first SkyBlock join, a title reminds you once.
+- **Only what you need is on.** Fresh settings - and this update, once - turn on only what SkyBlock players need everywhere: the
+  glass look (inventory, tooltips, hotbar, bars, boss bars, scoreboard, tab list, chat with compacting and tab suggestions), item
+  lock, prices, rarity backgrounds, level numbers, ability cooldowns, calendar times, the storage / wardrobe / equipment / loadout
+  overlays, the search overlay, the museum and reforge helpers in their menus, sack value beside a sack, path line, [Go] waypoints,
+  teleport preview, the item pickup log, the server / kick / Booster Cookie titles and the big moments. Everything else starts off.
+  What players need was researched from forum threads, guides and the feature pages of the other SkyBlock mods (summary in
+  `docs/REDESIGN.md`).
+- **Your old settings are safe:** they are kept in `config/skyglass/config-before-1.48.json`, and *General › Bring Back My Old
+  Features* turns every feature back to how it was (your look and layout are not touched by any of this).
+- **One switch per island or skill.** Mining, Combat & Slayer, Fishing, Farming, Foraging & Hunting, Dungeons, The End and Events
+  each have a main switch at the top of their page. Off turns all its features off and hides the rest of the page; on brings them
+  back exactly as you left them (the first time: the recommended ones). The sidebar shows *Off* beside every area that is off.
+- **Cards only where they belong.** The sack value card shows at home, in the Hub and for two minutes after something went into your
+  sacks (and not at all before a sack was read); the Diana card only in the Hub; the Hoppity card only while you find eggs (ten
+  minutes after an egg message), not on every island all season; the *Today* card at home, in the Hub and on the mining islands; the
+  inventory panel only on SkyBlock. The other cards already showed only in their place.
+- **Two themes:** Glassy and SkySupra. Solid, Classic, Minimal, Bare and Block are gone; a config that used one opens in Glassy.
+- Moved: *Ability cooldowns on items* and *Calendar times in your clock time* are in *Inventory & Items › Helpers* now, because they
+  count everywhere.
+
 ## 1.47.0 - the redesign begins: new Settings
 
 SkyGlass is being rebuilt from front to back: **simple on the outside, rich on the inside** - one design system for everything, calm motion, good defaults, every feature kept. The plan up to 2.0 is in `docs/REDESIGN.md`; this is its first step.

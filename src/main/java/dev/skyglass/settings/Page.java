@@ -13,6 +13,11 @@ public final class Page {
 	public final List<Group> groups = new ArrayList<>();
 	/** The page a sub page belongs to (null in the sidebar). */
 	Page parent;
+	/** The main switch of an area page (Mining, Fishing …) that turns all its features on and off, or null. */
+	Opt master;
+	/** The area's short name on a "What do you play?" tile ("Slayer" for Combat & Slayer). */
+	String tile;
+	private List<Opt> features;
 
 	Page(String title, String blurb, Symbols.Glyph symbol, int color) {
 		this.title = title;
@@ -25,15 +30,54 @@ public final class Page {
 		return parent;
 	}
 
+	/** The main switch of this area, or null. */
+	public Opt master() {
+		return master;
+	}
+
+	/** The short name of an area (its title when it has none). */
+	public String tile() {
+		return tile != null ? tile : title;
+	}
+
 	/** Adds a group of settings (and tells each setting where it lives). */
 	Page group(String header, String footer, Opt... opts) {
-		Group g = new Group(header, footer, List.of(opts));
-		for (Opt o : opts) {
+		groups.add(own(new Group(header, footer, List.of(opts))));
+		return this;
+	}
+
+	/** Puts the area's main switch on top of the page, with a footer under it; everything else shows only while it is on. */
+	Page master(Opt main, String footer) {
+		master = main;
+		groups.add(0, own(new Group("", footer, List.of(main))));
+		return this;
+	}
+
+	private Group own(Group g) {
+		for (Opt o : g.opts()) {
 			o.owner = this;
 			o.group = g;
 			if (o.page != null) o.page.parent = this;
 		}
-		groups.add(g);
-		return this;
+		return g;
+	}
+
+	/** Every feature on this page and its sub pages (built once). */
+	List<Opt> features() {
+		if (features == null) {
+			List<Opt> out = new ArrayList<>();
+			collect(this, out);
+			features = List.copyOf(out);
+		}
+		return features;
+	}
+
+	private static void collect(Page p, List<Opt> out) {
+		for (Group g : p.groups) {
+			for (Opt o : g.opts()) {
+				if (o.feature) out.add(o);
+				if (o.kind == Opt.Kind.LINK && o.page != null) collect(o.page, out);
+			}
+		}
 	}
 }

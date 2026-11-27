@@ -22,11 +22,12 @@ Each step is tested in the dev client and shipped on its own.
 | 10b | 1.45.0 | Themes (Glassy, Solid, Classic, Minimal) for everything incl. item tooltips; all 8,999 items + 3,038 recipes (forge, crafting, NPC shop) in the planner; "have" counted up through compacted forms; tracker mining items by data | done |
 | 10c | 1.46.0 | Themes with their own shapes (SkySupra: navy + gold frame and gems; Bare: no backgrounds; Block: flat with a stripe); ghost grinding in the Mist (drops fly into the inventory, ghost card with per hour, since-Sorrow, bag of cash, MF, combo; ghost outlines; moments + recap) | done |
 | R1 | 1.47.0 | **Redesign phase 1** (docs/REDESIGN.md): design system `ui` + new Settings app (sidebar, search, large titles, groups, real controls, sub pages, live preview) | done |
-| R2 | 1.48.0 | Redesign phase 2: the "island" - one place at the top for titles, moments and drops; live activities (forge, boss, commissions, timers) | next |
-| R3 | 1.49.0 | Redesign phase 3: widgets - one template for all HUD cards, sizes, Smart Stack, edit mode with grid and gallery | next |
-| R4 | 1.50.0 | Redesign phase 4: scoreboard and tab list in the new style | next |
-| R5 | 1.51.0 | Redesign phase 5: menus and overlays (storage, wardrobe, equipment, tooltips) + search everywhere | next |
-| R6 | 1.52.0 | Redesign phase 6: core (events, context, modules that sleep outside their island), performance page | next |
-| R7 | 2.0.0 | Gaps: Garden (crop milestone ETA, Rancher's Boots speed presets), Carnival, Kuudra, dungeon map, Rift enigma souls, Hoppity egg locator + polish | next |
+| R2 | 1.48.0 | Clean-up: only Glassy + SkySupra; features vs options, only essentials on (research), one main switch per island/skill, "What do you play?" sheet, Ironman switch, cards only where they belong, backup + "bring back my old features" | done |
+| R3 | 1.49.0 | New layout for all HUD cards: one widget template, sizes, edit mode with on/off and "where it shows" per card | next |
+| R4 | 1.50.0 | Sacks window big and scrollable with search; storage / wardrobe / equipment / loadout overlays as calm sheets | next |
+| R5 | 1.51.0 | An Apple-like theme (own name) | next |
+| R6 | 1.52.0 | The "island": one place at the top for titles, moments and drops; live activities; short reminders | next |
+| R7 | 1.53.0 | Scoreboard and tab list in the new style; core (context, features sleep outside their island), performance page, ESP main switch | next |
+| R8 | 2.0.0 | Gaps: Garden (crop milestone ETA, Rancher's Boots speed presets), Carnival, Kuudra, dungeon map, item list / recipes, sign maths + polish | next |
 
 Sources of the feature lists: Skyblocker's README feature list and SkyHanni's `docs/FEATURES.md` (read for what exists, not how it is coded).

@@ -336,7 +336,13 @@ public final class GlassConfig {
 	public boolean rewardChestProfit = true;
 	public boolean noMenuBlurInGame = true;
 	/** Settings changes for configs saved by older versions (see sanitize). */
-	public int rev = 3;
+	public int rev = 4;
+	/** Per area page (Mining, Fishing …): which of its features were on when its main switch was turned off, to bring them back. */
+	public java.util.Map<String, java.util.List<String>> areaMemory = new java.util.HashMap<>();
+	/** The "What do you play?" sheet was shown (0 = not yet: it opens with the settings). */
+	public int welcomed = 0;
+	/** A one-time hint on the first SkyBlock join that /sg sets SkyGlass up (0 = not shown yet). */
+	public int hinted = 0;
 	public boolean commGlaciteTitle = false;
 	public boolean skyblockLevelShow = true;
 	public boolean petMaxShow = true;
@@ -485,7 +491,7 @@ public final class GlassConfig {
 	public boolean hudBarText = true;
 	/** Item tooltips as glass, with a border in the item's rarity colour. */
 	public boolean glassTooltips = true;
-	/** The look of everything SkyGlass draws: "glassy", "solid", "classic" or "minimal" (see gui/Theme). */
+	/** The look of everything SkyGlass draws: "glassy" or "supra" (see gui/Theme; removed themes load as glassy). */
 	public String theme = "glassy";
 	/** The rarity colour as the border of an item's tooltip. */
 	public boolean rarityTooltips = true;
@@ -594,18 +600,28 @@ public final class GlassConfig {
 		return p;
 	}
 
+	/**
+	 * Sets every feature switch of a config to its start value: on only what SkyBlock players need (settings/Catalog marks them). Set by
+	 * SkyGlass before {@link #load} so the config package does not need the settings package.
+	 */
+	public static java.util.function.Consumer<GlassConfig> essentials = c -> {
+	};
+
 	public static void load() {
 		Path file = dir().resolve("config.json");
+		boolean fresh = true;
 		if (Files.exists(file)) {
 			try {
 				GlassConfig loaded = GSON.fromJson(Files.readString(file), GlassConfig.class);
 				if (loaded != null) {
 					instance = loaded;
+					fresh = false;
 				}
 			} catch (Exception e) {
 				SkyGlass.LOGGER.warn("Could not read config, using defaults", e);
 			}
 		}
+		if (fresh) essentials.accept(instance);
 		instance.sanitize();
 		save();
 	}
@@ -615,9 +631,32 @@ public final class GlassConfig {
 		GlassConfig fresh = new GlassConfig();
 		fresh.favoritePages = instance.favoritePages;
 		fresh.favoriteSets = instance.favoriteSets;
+		essentials.accept(fresh);
 		fresh.sanitize();
 		instance = fresh;
 		save();
+	}
+
+	private static Path backupFile() {
+		return dir().resolve("config-before-1.48.json");
+	}
+
+	private static Boolean backup;
+
+	/** The settings as they were before 1.48 switched every feature but the essential ones off (kept once, never overwritten). */
+	public static boolean hasBackup() {
+		if (backup == null) backup = Files.exists(backupFile()); // asked every frame by the settings: the disk only once
+		return backup;
+	}
+
+	/** The settings from before 1.48, or null. */
+	public static GlassConfig readBackup() {
+		try {
+			return GSON.fromJson(Files.readString(backupFile()), GlassConfig.class);
+		} catch (Exception e) {
+			SkyGlass.LOGGER.warn("Could not read the config backup", e);
+			return null;
+		}
 	}
 
 	public static void save() {
@@ -642,6 +681,20 @@ public final class GlassConfig {
 			effects = 1;
 			rev = 3;
 		}
+		if (rev < 4) { // 1.48: everything off but what SkyBlock players need (asked for); the old settings are kept beside it, once
+			try {
+				if (!hasBackup()) {
+					Files.writeString(backupFile(), GSON.toJson(this));
+					backup = true;
+				}
+			} catch (IOException e) {
+				SkyGlass.LOGGER.warn("Could not keep the old config", e);
+			}
+			essentials.accept(this);
+			if (areaMemory != null) areaMemory.clear();
+			rev = 4;
+		}
+		if (areaMemory == null) areaMemory = new java.util.HashMap<>();
 		effects = Math.max(0, Math.min(2, effects));
 		espRange = Math.max(16, Math.min(160, espRange));
 		if (reforgeTargets == null) reforgeTargets = new java.util.LinkedHashMap<>();

@@ -28,6 +28,12 @@ public final class Opt {
 	String keywords = "";
 	Predicate<GlassConfig> when;
 	Runnable after;
+	/** A feature, not only an option of one: its page's main switch turns it on and off, fresh settings start it as {@link #essential}. */
+	boolean feature;
+	/** On in fresh settings: what SkyBlock players need. */
+	boolean essential;
+	/** Comes on with its page's main switch the first time, next to the essential ones. */
+	boolean recommended;
 
 	Predicate<GlassConfig> isOn;
 	BiConsumer<GlassConfig, Boolean> setOn;
@@ -86,6 +92,20 @@ public final class Opt {
 		return this;
 	}
 
+	/** A feature that is on in fresh settings (what SkyBlock players need). */
+	public Opt essential() {
+		feature = true;
+		essential = true;
+		return this;
+	}
+
+	/** A feature that comes on when its page's main switch is turned on for the first time. */
+	public Opt recommended() {
+		feature = true;
+		recommended = true;
+		return this;
+	}
+
 	/** A button that asks first: a dialog with this title and text, and {@code button} on its red button. */
 	public Opt confirm(String sheetTitle, String text, String button) {
 		confirm = sheetTitle;
@@ -141,7 +161,12 @@ public final class Opt {
 	}
 
 	public boolean visible() {
+		if (owner != null && owner.master != null && owner.master != this && !owner.master.on()) return false; // its whole page is switched off
 		return when == null || when.test(GlassConfig.get());
+	}
+
+	public boolean isFeature() {
+		return feature;
 	}
 
 	public boolean on() {

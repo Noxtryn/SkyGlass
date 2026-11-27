@@ -205,30 +205,8 @@ public final class Glass {
 	/** Big frosted-glass panel (in the theme's look). */
 	public static void panel(GuiGraphicsExtractor g, int x, int y, int w, int h, int r) {
 		GlassConfig c = GlassConfig.get();
-		Theme t = Theme.cur();
-		if (Theme.shaped()) { // SkySupra, Bare, Block: their own shapes (a screen's panel always keeps a base under its text)
-			Theme.surface(g, x, y, w, h, r, 1f, true, true);
-			return;
-		}
-		if (t != Theme.GLASSY) {
-			begin();
-			try {
-				int tint = Theme.tint();
-				switch (t) {
-					case CLASSIC -> { // Minecraft's tooltip: near-black purple, the purple frame inside the edge
-						round(g, x, y, w, h, r, 0xF0000000 | tint);
-						Theme.frame(g, x, y, w, h, Theme.frameTop(-1), Theme.frameBottom(-1));
-					}
-					case SOLID -> {
-						shadow(g, x, y, w, h, r, 4, 46);
-						round(g, x, y, w, h, r, argb(0xF4, lighten(tint, 0.07f)), argb(0xF4, lerp(0xFF000000 | tint, 0xFF000000, 0.25f) & 0xFFFFFF));
-						outline(g, x, y, w, h, r, 0x3AFFFFFF);
-					}
-					default -> round(g, x, y, w, h, r, argb(Math.round(255 * Math.min(0.9f, 0.25f + Theme.opacity())), tint)); // Minimal: a dark wash
-				}
-			} finally {
-				end(g);
-			}
+		if (Theme.shaped()) { // SkySupra: its own shapes
+			Theme.surface(g, x, y, w, h, r, 1f, true);
 			return;
 		}
 		float o = c.glassOpacity;
@@ -265,16 +243,6 @@ public final class Glass {
 				Theme.supraBody(g, x, y, w, h, r, 1f);
 				outline(g, x, y, w, h, r, lerp(argb(0xA0, Theme.GOLD_DARK), argb(0xFF, Theme.GOLD), selected ? 1f : hover));
 				if (selected) outline(g, x - 1, y - 1, w + 2, h + 2, r + 1, argb(0x60, Theme.GOLD));
-			} finally {
-				end(g);
-			}
-			return;
-		}
-		if (Theme.cur() == Theme.BARE || Theme.cur() == Theme.BLOCK) { // no glass: a line (Bare) or a flat block with a stripe (Block)
-			begin();
-			try {
-				if (Theme.cur() == Theme.BLOCK) rect(g, x, y, x + w, y + h, argb(0xD8, Theme.tint()));
-				rect(g, x, y, x + (Theme.cur() == Theme.BLOCK ? 3 : 1), y + h, lerp(argb(0x80, accent), argb(0xFF, accent), selected ? 1f : hover));
 			} finally {
 				end(g);
 			}

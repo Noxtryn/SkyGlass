@@ -38,8 +38,8 @@ Minecraft-Schrift, nur ganzzahlige Skalen (bei GUI-Scale 2 pixelgenau):
 - Systemfarben für Symbole und Status: Blau `0A84FF`, Grün `30D158`, Orange `FF9F0A`, Rot `FF453A`, Gelb `FFD60A`,
   Pink `FF375F`, Lila `BF5AF2`, Indigo `5E5CE6`, Türkis `40C8E0`, Cyan `64D2FF`, Mint `63E6E2`, Braun `AC8E68`, Grau `8E8E93`.
 - **Akzent** = Nutzerfarbe (`cfg.accent`): Schalter an, Auswahl, Slider, Links.
-- Themes bleiben (Glassy, Solid, Classic, Minimal, SkySupra, Bare, Block): Flächen kommen über `Theme`/`Glass`, die Bausteine
-  darüber sind in allen Themes gleich.
+- Themes: **Glassy** (Standard) und **SkySupra** (eigene Formen); Solid, Classic, Minimal, Bare, Block sind seit 1.48 raus (Wunsch
+  des Besitzers), ein Apple-Theme folgt (1.51). Flächen kommen über `Theme`/`Glass`, die Bausteine darüber sind in allen Themes gleich.
 
 ### Materialien
 - Menüs: Theme-Fläche (bei Glassy dicht und weich), optional Unschärfe dahinter (`cfg.blur`).
@@ -99,18 +99,44 @@ Seitenleiste (Suche oben, darunter Gruppen):
 
 ## 5. Phasen
 
+Reihenfolge seit dem 27.11.2026 nach dem Wunsch des Besitzers („Stil, Struktur, Einfachheit wie Apple; nur benötigte Features an;
+HUDs nur auf ihrer Insel; Sacks größer mit Scrollen; danach ein Apple-Theme“):
+
 | Phase | Version | Inhalt | Fertig, wenn |
 |---|---|---|---|
-| 1 | 1.47.0 | Design-System `ui` + Katalog + neue Einstellungen-App (ersetzt `GlassSettingsScreen`) | alle bisherigen Einstellungen erreichbar, Suche, Unterseiten, Federn, Effects Aus = keine Bewegung |
-| 2 | 1.48.0 | **Insel**: eine Pille oben in der Mitte für Titel, Momente, Drops (kompakt ↔ groß), Warteschlange mit Priorität; Live-Aktivitäten (Forge fertig in …, Boss-Leben, Commission-Fortschritt, Timer) | alle `Titles`/`LuckShow`-Aufrufe laufen über die Insel, Einstellungen „Notifications“ steuern sie |
-| 3 | 1.49.0 | **Widgets**: eine Vorlage für alle 27 HUD-Karten (Kopf mit Symbol, große Zahl, Zeilen, Fortschritt), Größen S/M/L, Smart Stack (zeigt das passende Widget zur Tätigkeit), Bearbeiten-Modus mit Raster und Galerie | jede Karte ist ein Widget, ein Batch je Widget, Daten max. 1×/s |
-| 4 | 1.50.0 | **Scoreboard + Tab-Liste** im neuen Stil (Ort groß oben, Abschnitte mit Symbolen, Haarlinien; Tab: Spalten mit Köpfen, Rang-Pillen, Ping) | alle Board-Module + Tab-Widgets neu gezeichnet |
-| 5 | 1.51.0 | **Menüs & Overlays** (Storage, Wardrobe, Equipment, Loadout, Tooltips) als ruhige Blätter mit Raster; **Suche überall** (eine Taste: Einstellungen, Items, Warps, Befehle) | Overlays nutzen nur `ui` |
-| 6 | 1.52.0 | **Kern**: `Events`/`Context`/`Module`, Features schlafen außerhalb ihres Kontexts; Seite „Performance“ (Kosten pro Feature in ms/Frame) | jedes Modul angemeldet, Messung sichtbar |
-| 7 | 2.0.0 | **Lücken schließen** (siehe `FEATURES-MAP.md`): Garden (Milestone-ETA, Speed-Presets), Carnival, Kuudra, Dungeon-Karte, Rift-Enigma-Souls, Hoppity-Ei-Ortung … + Feinschliff | Feature-Map ohne „next“ |
+| 1 | 1.47.0 | Design-System `ui` + Katalog + neue Einstellungen-App (ersetzt `GlassSettingsScreen`) | ✓ |
+| 2 | 1.48.0 | **Aufräumen**: Themes nur Glassy + SkySupra; Funktionen = `feature(...)` mit `essential()`/`recommended()`; Haupt-Schalter je Insel/Skill; frische Einstellungen nur mit dem Nötigen (Migration `rev` 4 mit Sicherung + „Bring Back My Old Features“); „What do you play?“; Karten nur an ihrem Ort | ✓ |
+| 3 | 1.49.0 | **Widgets**: eine Vorlage für alle HUD-Karten (Kopf mit Symbol, große Zahl, Zeilen, Fortschritt), Größen, Bearbeiten-Modus mit Raster, Ein/Aus und „wo sichtbar“ je Karte | jede Karte ist ein Widget, ein Batch je Widget, Daten max. 1×/s |
+| 4 | 1.50.0 | **Sacks + Overlays**: Sacks-Fenster groß, scrollbar, mit Suche; Storage/Wardrobe/Equipment/Loadout als ruhige Blätter | Overlays nutzen nur `ui` |
+| 5 | 1.51.0 | **Apple-Theme** (Name ohne „Apple“, siehe Leitbild): helle/dunkle Materialien, Haarlinien, Systemfarben, große Titel | Theme in allen Karten, Menüs, Tooltips |
+| 6 | 1.52.0 | **Insel**: Pille oben für Titel, Momente, Drops; Live-Aktivitäten; Erinnerungen (Kontest, Kompost, Minion voll) als kurze Hinweise | alle `Titles`/`LuckShow`-Aufrufe laufen über die Insel |
+| 7 | 1.53.0 | **Scoreboard + Tab-Liste** im neuen Stil; **Kern** (`Context`, Features schlafen außerhalb), Seite „Performance“; ESP-Hauptschalter | alle Board-Module neu gezeichnet, Messung sichtbar |
+| 8 | 2.0.0 | **Lücken schließen** (siehe `FEATURES-MAP.md`): Garden (Milestone-ETA, Speed-Presets), Carnival, Kuudra, Dungeon-Karte, Item-Liste/Rezepte, Schild-Mathe … + Feinschliff | Feature-Map ohne „next“ |
 
 ## 6. Was gleich bleibt
 
 - Alle Features und ihre Logik (Parser, Rechner, ESP, Planer). Bestehende Configs werden übernommen (gleiche Felder in
   `GlassConfig`); neue Felder nur über `rev`-Migration.
 - Die harten Regeln aus `CLAUDE.md` (eigener Code, MIT-Daten, FPS zuerst, keine Chatzeilen, ESP verschwindet sofort).
+
+## 7. Was Spieler brauchen (Recherche 27.11.2026)
+
+Quellen: Hypixel-Forum (2024–2026), aktuelle Guides und Modpacks, die Feature-Seiten von SkyHanni, Skyblocker, NEU, Odin, SkyOcean,
+Feesh (nur Listen, kein Code). Reddit war nicht erreichbar. Kern-Aussagen:
+- **Aus als Standard + eine Frage beim ersten Start** ist üblich (SkyHanni fragt: alles an / alles aus / je Kategorie); Spieler
+  wollen „wenig an, dazunehmen, was fehlt“; zu viele Features kosten FPS (häufige Kritik an SkyHanni).
+- **Überall nötig (E):** Glas-Board, Tab-Liste, Leisten, Tooltips mit Rarity, HUD-Editor, Preise im Tooltip (nicht Ironman),
+  Item-Lock, Fähigkeits-Cooldowns, Such-Overlay, Storage/Sets, Chat-Kompaktierung + Spamfilter, Teleport-Vorschau, [Go]-Wegpunkte,
+  Pickup-Log.
+- **Nur im Kontext (C):** Commissions/Hollows-Karte/Mineshaft-ESP in den Minen, Geister im Mist, Slayer-Karten während der Quest,
+  Zealots/Drache im End, Fischen mit Rute (Biss, seltene Kreaturen, fremde Haken ausblenden, Lootshare), Trophy auf Crimson,
+  Garden (Besucher, Pests, Farming-Karte), Galatea/Park, Dungeon-Secrets/Keys/Truhen-Profit, Diana nur im Hub (und wenn Diana
+  Mayor ist), Hoppity während der Jagd, Rift/Crimson/Kuudra nur dort.
+- **Nische (N, aus):** FPS/Ping, Verzauberungsfarben, Kanäle, sanfte Teleport-Kamera, Pity, Linie zum Boss, Fischerei-Tracker und
+  Rückblick, Rancher's-Boots-Presets, Kapsel-Flugbahn, Enigma Souls.
+- **Ironman:** NPC-Preise statt Bazaar/AH, Profit/Sacks in NPC-Werten, „was fehlt mir zum Craften“, Suche über Sacks/Storage/Forge.
+- **Kleine, beliebte Extras (später):** Fähigkeit-bereit-Titel + Ton, scrollbare lange Tooltips, Chat-Suche mit Zeitstempel,
+  Schild-Mathe („64x8“), kurze Erinnerungen (Minion voll, Kompost leer, Kontest bald), Item-Liste/Rezepte (Lücke!).
+
+Umsetzung 1.48: E = `essential()`, C = `recommended()` auf der Insel-/Skill-Seite (kommt mit deren Haupt-Schalter bzw. „What do you
+play?“), N = `feature(...)` ohne Markierung (aus).

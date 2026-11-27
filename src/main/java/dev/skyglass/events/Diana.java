@@ -124,6 +124,7 @@ public final class Diana {
 		GlassConfig cfg = GlassConfig.get();
 		long now = System.currentTimeMillis();
 		if (!cfg.diana || mc.player == null || mc.gui.screen() != null || lastAt == 0 || now - lastAt > 600_000) return;
+		if (dev.skyglass.board.BoardReader.island() != dev.skyglass.board.Island.HUB) return; // Diana's burrows are in the Hub: the card stays there
 		double h = Math.max(1e-6, (now - startedAt) / 3_600_000.0);
 		List<String[]> rows = new ArrayList<>();
 		rows.add(new String[] {"Burrows", burrows + (h > 0.02 ? String.format(Locale.ROOT, "  (%,d/h)", Math.round(burrows / h)) : ""), "FFFFFF"});

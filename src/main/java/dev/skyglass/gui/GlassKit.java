@@ -10,32 +10,8 @@ public final class GlassKit {
 
 	/** A rounded frosted-glass card: soft shadow, light-to-tint body, sheen on top, an accent-tinted rim and a bright top edge (in the theme's look). */
 	public static void pane(GuiGraphicsExtractor g, int x, int y, int w, int h, int r) {
-		Theme t = Theme.cur();
-		if (Theme.shaped()) { // SkySupra, Bare, Block: their own shapes
-			Theme.surface(g, x, y, w, h, Math.max(2, Math.min(r, Math.min(w, h) / 2)), 1f, false, false);
-			return;
-		}
-		if (t != Theme.GLASSY) {
-			Glass.begin();
-			try {
-				GlassConfig cfg = GlassConfig.get();
-				int tint = Theme.tint();
-				r = Math.max(2, Math.min(r, Math.min(w, h) / 2));
-				switch (t) {
-					case CLASSIC -> {
-						Glass.round(g, x, y, w, h, r, 0xF0000000 | tint);
-						Theme.frame(g, x, y, w, h, Theme.frameTop(-1), Theme.frameBottom(-1));
-					}
-					case SOLID -> {
-						Glass.shadow(g, x, y, w, h, r, 3, 40);
-						Glass.round(g, x, y, w, h, r, Glass.argb(0xF0, Glass.lighten(tint, 0.08f)), Glass.argb(0xF0, tint));
-						Glass.outline(g, x, y, w, h, r, Glass.argb(0x80, Glass.lerp(0xFFFFFF, cfg.accent, 0.45f)));
-					}
-					default -> Glass.round(g, x, y, w, h, r, Glass.argb(Math.round(255 * Math.min(0.85f, 0.22f + Theme.opacity() * 0.75f)), tint));
-				}
-			} finally {
-				Glass.end(g);
-			}
+		if (Theme.shaped()) { // SkySupra: its own shapes
+			Theme.surface(g, x, y, w, h, Math.max(2, Math.min(r, Math.min(w, h) / 2)), 1f, false);
 			return;
 		}
 		Glass.begin();
@@ -60,7 +36,7 @@ public final class GlassKit {
 		try {
 			int tint = Theme.tint();
 			Glass.round(g, x, y, w, h, r, Glass.argb(0x66, Glass.lerp(tint, 0x000000, 0.55f)), Glass.argb(0x50, Glass.lerp(tint, 0x000000, 0.35f)));
-			if (Theme.cur() != Theme.MINIMAL) Glass.outline(g, x, y, w, h, r, 0x2CFFFFFF);
+			Glass.outline(g, x, y, w, h, r, 0x2CFFFFFF);
 		} finally {
 			Glass.end(g);
 		}
@@ -130,9 +106,7 @@ public final class GlassKit {
 	 * <ul>
 	 * <li>Glassy - rounded frosted glass in the tint: see-through at the edges of what lies behind, a sheen on top, a soft shadow, the
 	 * rarity washed in at the top - dense enough that the lore reads on any background.</li>
-	 * <li>Solid - rounded, dark and opaque, a crisp rarity edge.</li>
-	 * <li>Classic - Minecraft's tooltip (near-black purple, square), its frame in the rarity colour or Minecraft's purple.</li>
-	 * <li>Minimal - a dark wash, small corners, only a thin line in the rarity colour at the top.</li>
+	 * <li>SkySupra - night blue, the gold frame with its star, the rarity as a line inside the frame.</li>
 	 * </ul>
 	 */
 	public static void tooltip(GuiGraphicsExtractor g, int x, int y, int w, int h, int rarityRgb) {
@@ -148,28 +122,6 @@ public final class GlassKit {
 					Theme.supraBody(g, x, y, w, h, r, 1f);
 					Theme.ornateFrame(g, x, y, w, h, r, 1f, true);
 					if (rarityRgb >= 0) Glass.outline(g, x + 3, y + 3, w - 6, h - 6, Math.max(1, r - 3), Glass.argb(0x90, rarityRgb));
-				}
-				case BARE -> { // only a dark wash where the lore is, and a line in the rarity colour beside it
-					Glass.round(g, x, y, w, h, r, Glass.argb(0xC8, Glass.lerp(tint, 0x000000, 0.6f)), Glass.argb(0xB0, Glass.lerp(tint, 0x000000, 0.6f)));
-					Glass.rect(g, x, y + 3, x + 2, y + h - 3, Glass.argb(0xE0, rim));
-				}
-				case BLOCK -> {
-					Glass.rect(g, x, y, x + w, y + h, Glass.argb(0xF4, tint));
-					Glass.rect(g, x, y, x + 3, y + h, Glass.argb(0xFF, rim));
-					Glass.rect(g, x + 3, y, x + w, y + 1, Glass.argb(0x60, rim));
-				}
-				case CLASSIC -> {
-					Glass.round(g, x, y, w, h, r, 0xF0000000 | tint);
-					Theme.frame(g, x, y, w, h, Theme.frameTop(rarityRgb), Theme.frameBottom(rarityRgb));
-				}
-				case SOLID -> {
-					Glass.shadow(g, x, y, w, h, r, 3, 50);
-					Glass.round(g, x, y, w, h, r, Glass.argb(0xF6, Glass.lerp(tint, 0x000000, 0.35f)), Glass.argb(0xF8, Glass.lerp(tint, 0x000000, 0.55f)));
-					Glass.outline(g, x, y, w, h, r, Glass.argb(rarityRgb >= 0 ? 0xE0 : 0x90, rim));
-				}
-				case MINIMAL -> {
-					Glass.round(g, x, y, w, h, r, Glass.argb(0xE0, Glass.lerp(tint, 0x000000, 0.5f)));
-					Glass.rect(g, x + Math.max(2, Theme.r(r)), y, x + w - Math.max(2, Theme.r(r)), y + 1, Glass.argb(rarityRgb >= 0 ? 0xE0 : 0x80, rim));
 				}
 				default -> { // Glassy: frosted glass in the tint, the lore still reads on anything
 					Glass.shadow(g, x, y, w, h, r, 4, 56);

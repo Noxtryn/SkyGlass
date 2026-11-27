@@ -358,7 +358,7 @@ public final class Ghosts {
 		try {
 			GlassKit.pane(g, x, y, w, h, 7);
 			g.text(font, "Ghosts", x + 8, y + 6, 0xFF9FE7FF, true);
-			g.text(font, cardTitle, x + w - 8 - cardTitleW, y + 6, 0x90B8C4D6, dev.skyglass.gui.Theme.textShadow());
+			g.text(font, cardTitle, x + w - 8 - cardTitleW, y + 6, 0x90B8C4D6, false);
 			int ly = y + 19;
 			for (Line l : card) {
 				ItemStack pic = l.id() == null ? null : Icons.of(l.id());
@@ -369,13 +369,13 @@ public final class Ghosts {
 					g.item(pic, 0, 0);
 					g.pose().popMatrix();
 				}
-				g.text(font, l.label(), x + 20, ly, 0xFF000000 | l.color(), dev.skyglass.gui.Theme.textShadow());
-				g.text(font, l.rate(), x + w - 8 - l.rateW(), ly, 0x90B8C4D6, dev.skyglass.gui.Theme.textShadow());
-				g.text(font, l.count(), x + w - 14 - l.rateW() - l.countW(), ly, 0xFFE4EAF4, dev.skyglass.gui.Theme.textShadow());
+				g.text(font, l.label(), x + 20, ly, 0xFF000000 | l.color(), false);
+				g.text(font, l.rate(), x + w - 8 - l.rateW(), ly, 0x90B8C4D6, false);
+				g.text(font, l.count(), x + w - 14 - l.rateW() - l.countW(), ly, 0xFFE4EAF4, false);
 				ly += 11;
 			}
 			for (String f : cardFoot) {
-				g.text(font, f, x + 8, ly + 1, 0x90B8C4D6, dev.skyglass.gui.Theme.textShadow());
+				g.text(font, f, x + 8, ly + 1, 0x90B8C4D6, false);
 				ly += 10;
 			}
 		} finally {

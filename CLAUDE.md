@@ -15,10 +15,13 @@ in einem Mod, in einem eigenen, einheitlichen Stil:
   Einblendung. **Aber:** der Besitzer reagiert empfindlich auf zu viele Effekte und auf FPS-Verluste. Es gibt deshalb
   `Look > Effects`: Aus / **Minimal (Standard)** / Voll. Minimal = leichte, billige Bewegung (Pop-in, Gleiten, Farbe), keine
   Partikel, Strahlen, Ringe, Glows, Konfetti. Neue Effekte immer so bauen, dass Minimal billig bleibt (`Fx.full()` / `Fx.light()`).
-- **Themes:** `Look > Theme` (Glassy = Standard, Solid, Classic, Minimal; mit eigenen Formen SkySupra, Bare, Block). Neue
-  Oberflächen immer über `Glass`/`GlassKit` zeichnen und Dichte/Farbe aus `gui/Theme` (`opacity()`, `tint()`) holen, nie direkt
-  `cfg.tint`/`cfg.glassOpacity` – dann greifen alle Themes. Farbige Karten über `Theme.colorCard`, Titel-Abzeichen über
-  `Theme.titlePill`, Text ohne eigenen Hintergrund mit `Theme.textShadow()` (Bare hat keine Flächen).
+- **Themes:** `Appearance > Theme`: Glassy (Standard) und SkySupra (eigene Formen); die anderen sind seit 1.48 raus, ein
+  Apple-Theme folgt. Neue Oberflächen immer über `Glass`/`GlassKit` zeichnen und Dichte/Farbe aus `gui/Theme` (`opacity()`,
+  `tint()`) holen, nie direkt `cfg.tint`/`cfg.glassOpacity` – dann greifen alle Themes. Farbige Karten über `Theme.colorCard`,
+  Titel-Abzeichen über `Theme.titlePill`.
+- **Nur das Nötige an, alles am richtigen Ort (ab 1.48):** Jede Funktion ist im Katalog ein `feature(...)`; `.essential()` nur, wenn
+  sie überall gebraucht wird (Standard an), Insel-/Skill-Funktionen `.recommended()` (kommen mit dem Haupt-Schalter der Seite bzw.
+  „What do you play?“), alles andere startet aus. HUD-Karten zeigen sich nur auf ihrer Insel / bei ihrer Tätigkeit.
 - **ESP ist gewollt und bleibt drin** – auch in der veröffentlichten Version (Soft-Cheat, offen gekennzeichnet): Mob-/Block-
   Umrisse, Boxen durch Wände usw. Reichweite begrenzt (`espRange`), jede ESP einzeln schaltbar. Nie: Makros, Automatisierung,
   Paket-Manipulation, Kampf-Cheats.
@@ -72,6 +75,7 @@ in einem Mod, in einem eigenen, einheitlichen Stil:
 0. **Masterplan** `docs/MASTERPLAN.md` (SkyGlass 2.0 auf GitHub am 26.12.2026, 30-Tage-Plan). Entschieden am 27.11.:
    Name bleibt, ESP bleibt, nur GitHub, nur 26.2, Repo privat bis zum Launch. Rollen: ohne Bezahlung geplant, unbestätigt. Bilder kommen über
    `docs/brand/CHATGPT-PROMPTS.md` → `brand-incoming/`.
-2. **Redesign** nach `docs/REDESIGN.md`: Phase 1 (Design-System + Einstellungen-App) fertig in 1.47.0. Als Nächstes Phase 2:
-   die „Insel“ (Benachrichtigungen + Live-Aktivitäten), dann Widgets, Scoreboard/Tab-Liste, Overlays, Kern, 2.0.
+2. **Redesign** nach `docs/REDESIGN.md` (Reihenfolge seit 27.11. nach Wunsch des Besitzers): 1.47 Einstellungen-App, 1.48
+   Aufräumen (Themes, Haupt-Schalter, nur Nötiges an, „What do you play?“) – fertig. Als Nächstes 1.49 **neues Layout aller HUDs**
+   (Widget-Vorlage), dann 1.50 Sacks groß mit Scrollen + Overlays, 1.51 Apple-Theme, 1.52 Insel, 1.53 Scoreboard/Tab + Kern.
 3. Danach (Phase 7): Garden (Crop-Milestone-ETA, Rancher's-Boots-Speed-Presets), Carnival, Kuudra.

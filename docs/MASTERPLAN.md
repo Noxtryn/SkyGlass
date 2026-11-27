@@ -148,24 +148,25 @@ Tag 1 = Freitag 27.11.2026, Launch = Samstag 26.12.2026. **C** = Claude baut, **
 
 | Tag | C | D |
 |---|---|---|
-| 1 · Fr 27.11. | Plan umstellen; Git, CI, Release-Ablauf, README-Warnung; privates Repo anlegen | entscheiden; ChatGPT-Prompts laufen lassen |
-| 2–5 · Sa–Di | Phase 2: Insel + Live-Aktivitäten | Insel auf Hypixel testen |
-| 6 · Mi 02.12. | Logo und Icon einbauen, Onboarding-Blatt | Bilder auswählen |
-| 7 · Do 03.12. | Fehler beheben, Release 1.48.0 | Rückmeldung |
+| 1 · Fr 27.11. | Plan umstellen; Git, CI, Release-Ablauf, README-Warnung; privates Repo; **1.48 Aufräumen** (Themes, nur Nötiges an, Haupt-Schalter, „What do you play?“, Karten am Ort) | entscheiden; ChatGPT-Prompts laufen lassen |
+| 2–4 · Sa–Mo | 1.49: neues Layout aller HUD-Karten (Widget-Vorlage, Bearbeiten-Modus) | auf Hypixel testen |
+| 5–6 · Di–Mi | 1.50: Sacks groß mit Scrollen + Suche, Overlays ruhig; Logo und Icon einbauen | Bilder auswählen |
+| 7 · Do 03.12. | Fehler beheben | Rückmeldung |
 
-**Woche 2 – Widgets, Scoreboard, Tab-Liste (04.12.–10.12.)**
-
-| Tag | C | D |
-|---|---|---|
-| 8–11 | Phase 3: Widgets (Vorlage, Größen, Smart Stack, Bearbeiten-Modus, Galerie) für alle 27 Karten, Release 1.49.0 | täglich testen |
-| 12–14 | Phase 4: Scoreboard + Tab-Liste, Release 1.50.0 | Discord-Server aufsetzen, 10–20 Tester einladen |
-
-**Woche 3 – Overlays, Kern, Rollen (11.12.–17.12.)**
+**Woche 2 – Apple-Theme, Insel, Scoreboard (04.12.–10.12.)**
 
 | Tag | C | D |
 |---|---|---|
-| 15–17 | Phase 5: Overlays + Spotlight-Suche, Release 1.51.0 | Clips aufnehmen |
-| 18–19 | Phase 6: Kern + Leistungs-Seite, Release 1.52.0 | testen |
+| 8–10 | 1.51: Apple-Theme (eigener Name) | täglich testen |
+| 11–12 | 1.52: Insel + Live-Aktivitäten + kurze Erinnerungen | testen |
+| 13–14 | 1.53: Scoreboard + Tab-Liste im neuen Stil | Discord-Server aufsetzen, 10–20 Tester einladen |
+
+**Woche 3 – Suche, Kern, Rollen (11.12.–17.12.)**
+
+| Tag | C | D |
+|---|---|---|
+| 15–17 | Spotlight-Suche; Kern + Leistungs-Seite | Clips aufnehmen |
+| 18–19 | Item-Liste/Rezepte, Schild-Mathe, Fähigkeit-bereit-Titel | testen |
 | 20–21 | ESP-Hauptschalter, Rollen-Abzeichen (`roles.json`); **Feature-Freeze** | Tester-/Supporter-Liste |
 
 **Woche 4 – Lücken, Beta, Launch (18.12.–26.12.)**
