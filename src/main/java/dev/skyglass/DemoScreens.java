@@ -65,6 +65,7 @@ public final class DemoScreens {
 			case "loadouts" -> show("(1/2) Loadouts", loadoutPage(1));
 			case "eqsets" -> show("(1/3) Equipment Sets", equipmentSetsPage(1));
 			case "equipment" -> show("Your Equipment and Stats", equipmentPage());
+			case "sack" -> show("Mining Sack", sackPage());
 			case "settings" -> mc.gui.setScreen(new dev.skyglass.settings.SettingsScreen(null));
 			case "chat" -> {
 				chatBacklog();
@@ -188,6 +189,21 @@ public final class DemoScreens {
 		all[lore.length] = "";
 		all[lore.length + 1] = RARITY_NAME[idx];
 		return item(item, name, color, count, all);
+	}
+
+	/** A sack as Hypixel shows it: each item with its "Stored: n/max" line. */
+	private static ItemStack[] sackPage() {
+		ItemStack[] a = blank();
+		Object[][] items = {{Items.PRISMARINE_CRYSTALS, "Mithril", "48,213"}, {Items.IRON_INGOT, "Iron Ingot", "12,410"}, {Items.GOLD_INGOT, "Gold Ingot", "9,870"},
+				{Items.DIAMOND, "Diamond", "3,215"}, {Items.EMERALD, "Emerald", "1,204"}, {Items.REDSTONE, "Redstone", "38,900"},
+				{Items.LAPIS_LAZULI, "Lapis Lazuli", "22,015"}, {Items.COAL, "Coal", "17,330"}, {Items.COBBLESTONE, "Cobblestone", "40,320"},
+				{Items.QUARTZ, "Nether Quartz", "6,700"}, {Items.GLOWSTONE_DUST, "Glowstone Dust", "2,150"}, {Items.FLINT, "Flint", "880"},
+				{Items.SNOW_BLOCK, "Glacite", "15,600"}, {Items.SAND, "Sand", "4,400"}, {Items.END_STONE, "End Stone", "21,000"},
+				{Items.OBSIDIAN, "Obsidian", "1,950"}};
+		for (int i = 0; i < items.length; i++)
+			a[10 + (i / 7) * 9 + i % 7] = item((Item) items[i][0], (String) items[i][1], ChatFormatting.GREEN, 1, "Stored: " + items[i][2] + "/40,320", "", "Click to pick up!");
+		navRow(a, false, false);
+		return a;
 	}
 
 	private static ItemStack filler() {

@@ -291,6 +291,19 @@ SkyBlock calendar maths (1 SkyBlock day = 20 minutes from 2019-06-11 17:55 UTC) 
   water or lava for a few seconds - throwing a rod to click something is not fishing.
 * The three-line "You have 156 materials stashed away!" message becomes one line: "◆ Stash: 156 materials [Pick up]" (click = /pickupstash).
 
+## 1.50.0 - your sacks at a glance
+
+- **A new sacks panel beside every sack menu**, exactly as big as the menu and level with it:
+  - the total value of your sacks big at the top, and how many kinds and items that is
+  - **This sack / All**: while one sack is open, the panel shows that sack first; *All* lists everything in every sack
+  - a **search field** - click it and type ("diamond", "gem") - the list follows as you type
+  - every item in a list you **scroll with the mouse wheel**: its picture, its name, how many you have, what they are worth
+  - the price at the top right (*NPC* or *Bazaar*) switches with a click
+- While you type in the search, the keys stay in the panel: E or a number key do not close the menu or move an item. Esc or Enter
+  leaves the search. Clicks on the panel never reach the menu behind it, so an item on your cursor is not dropped.
+- When the window is too narrow for the panel, the small sacks card from before is shown instead.
+- The demo menus (`/skyglass demo sack`) have a Mining Sack to try it.
+
 ## 1.49.0 - one look for every HUD card
 
 - **Every info card on the HUD now has the same design**, built like a widget: its symbol and name in its colour at the top, the

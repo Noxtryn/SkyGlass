@@ -26,7 +26,7 @@ public final class SkyGlassCommands {
 						.then(ClientCommands.literal("demo")
 								.then(ClientCommands.argument("kind", StringArgumentType.word())
 										.suggests((c, b) -> {
-											for (String s : new String[]{"storage", "wardrobe", "loadouts", "eqsets", "equipment", "chat"}) b.suggest(s);
+											for (String s : new String[]{"storage", "wardrobe", "loadouts", "eqsets", "equipment", "sack", "chat"}) b.suggest(s);
 											return b.buildFuture();
 										})
 										.executes(c -> {
@@ -34,7 +34,7 @@ public final class SkyGlassCommands {
 											Minecraft mc = c.getSource().getClient();
 											mc.execute(() -> {
 												if (!DemoScreens.open(kind)) {
-													c.getSource().sendFeedback(Component.literal("Unknown demo. Try storage, wardrobe, loadouts, eqsets, equipment or chat."));
+													c.getSource().sendFeedback(Component.literal("Unknown demo. Try storage, wardrobe, loadouts, eqsets, equipment, sack or chat."));
 												}
 											});
 											return 1;

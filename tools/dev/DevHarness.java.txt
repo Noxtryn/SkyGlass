@@ -571,6 +571,17 @@ final class DevHarness {
 					scr.mouseReleased(ev.apply(x2, y2));
 				}
 				if (p[2].equals("SC") && mc.gui.screen() != null) mc.gui.screen().mouseScrolled(Double.parseDouble(p[3]), Double.parseDouble(p[4]), 0, Double.parseDouble(p[5]));
+				// through Fabric's screen events (what side panels like the sacks panel listen to); FC:x:y click, FS:x:y:dy scroll
+				if (p[2].equals("FC") && mc.gui.screen() != null) {
+					var s = mc.gui.screen();
+					var ev = new net.minecraft.client.input.MouseButtonEvent(Double.parseDouble(p[3]), Double.parseDouble(p[4]), new net.minecraft.client.input.MouseButtonInfo(0, 0));
+					if (net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents.allowMouseClick(s).invoker().allowMouseClick(s, ev)) s.mouseClicked(ev, false);
+				}
+				if (p[2].equals("FS") && mc.gui.screen() != null) {
+					var s = mc.gui.screen();
+					if (net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents.allowMouseScroll(s).invoker().allowMouseScroll(s, Double.parseDouble(p[3]), Double.parseDouble(p[4]), 0, Double.parseDouble(p[5])))
+						s.mouseScrolled(Double.parseDouble(p[3]), Double.parseDouble(p[4]), 0, Double.parseDouble(p[5]));
+				}
 				if (p[2].equals("RC") && mc.gui.screen() != null) mc.gui.screen().mouseClicked(new net.minecraft.client.input.MouseButtonEvent(Double.parseDouble(p[3]), Double.parseDouble(p[4]), new net.minecraft.client.input.MouseButtonInfo(1, 0)), false);
 				if (p[2].equals("T")) mc.gui.setScreen(new TabScreen());
 				if (p[2].equals("VS")) openVanilla(mc, p[3]);

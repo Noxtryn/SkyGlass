@@ -60,20 +60,32 @@ public final class Sacks {
 			// one sack ("Agronomy Sack", "Large Enchanted Mining Sack") is read and shown; the list of all sacks ("Sacks", "Sack of Sacks") shows it
 			boolean one = title.endsWith("Sack"), list = title.endsWith("Sacks");
 			if (!one && !list) return;
+			SackPanel panel = new SackPanel(one); // the tall panel left of the menu: search, scroll, this sack or all
 			ScreenEvents.afterExtract(screen).register((s, g, mx, my, pt) -> {
 				if (mc.player == null) return;
 				long now = System.currentTimeMillis();
 				if (one && now - readAt > 400) {
 					readAt = now;
-					read(mc, cs);
+					read(mc, cs, panel.here);
 				}
-				if (GlassConfig.get().sackValue) {
-					int left = (s.width - 176) / 2;
-					int pw = 150;
-					draw(g, mc.font, Math.max(4, left - pw - 6), Math.max(4, (s.height - 166) / 2), pw, false);
-				}
+				if (GlassConfig.get().sackValue) panel.draw(g, mc.font, s, mx, my);
 			});
+			net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents.allowMouseClick(screen).register((s, e) -> !GlassConfig.get().sackValue || !panel.clicked(e.x(), e.y()));
+			net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents.allowMouseScroll(screen).register((s, mx, my, sx, sy) -> !GlassConfig.get().sackValue || !panel.scrolled(mx, my, sy));
+			net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents.allowKeyPress(screen).register((s, e) -> !GlassConfig.get().sackValue || !panel.key(e.key()));
+			net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents.allowCharType(screen).register((s, e) -> !GlassConfig.get().sackValue || !panel.typed(e));
 		});
+	}
+
+	/** The small card beside a sack menu (when there is no room for the panel). */
+	static void drawCard(GuiGraphicsExtractor g, Font font, int x, int y) {
+		draw(g, font, x, y, 150, false);
+	}
+
+	/** Prices or contents changed: work the rows out again in the next frame. */
+	static void refresh() {
+		rowsCache = null;
+		card = null;
 	}
 
 	private static long num(String s) {
@@ -91,7 +103,7 @@ public final class Sacks {
 	}
 
 	/** An open sack: each item's "Stored" line (gemstones: one line per quality). */
-	private static void read(Minecraft mc, AbstractContainerScreen<?> cs) {
+	private static void read(Minecraft mc, AbstractContainerScreen<?> cs, java.util.Set<String> here) {
 		boolean changed = false;
 		for (Slot slot : cs.getMenu().slots) {
 			if (slot.container == mc.player.getInventory() || !slot.hasItem()) continue;
@@ -105,13 +117,21 @@ public final class Sacks {
 				Matcher m = STORED.matcher(l);
 				if (m.find() && !gem.matches()) {
 					changed |= put(name, num(m.group(1)));
+					here.add(name);
 					break;
 				}
 				Matcher gl = GEM_LINE.matcher(l);
-				if (gem.matches() && gl.find()) changed |= put(gl.group(1) + " " + gem.group(1) + " Gemstone", num(gl.group(2)));
+				if (gem.matches() && gl.find()) {
+					String key = gl.group(1) + " " + gem.group(1) + " Gemstone";
+					changed |= put(key, num(gl.group(2)));
+					here.add(key);
+				}
 			}
 		}
-		if (changed) save();
+		if (changed) {
+			save();
+			rowsCache = null; // the panel shows the new counts at once
+		}
 	}
 
 	private static boolean put(String name, long n) {
@@ -183,14 +203,15 @@ public final class Sacks {
 		return npc == null ? 0 : npc;
 	}
 
-	private record Row(String name, String id, long count, double value) {
+	/** One stored item: its name, SkyBlock id, how many and what they are worth at the chosen price. */
+	record Row(String name, String id, long count, double value) {
 	}
 
 	private static List<Row> rowsCache;
 	private static long rowsAt;
 
-	/** The rows, worked out at most once a second (prices and sack contents change slowly). */
-	private static List<Row> rows() {
+	/** The rows, most valuable first, worked out at most once a second (prices and sack contents change slowly). */
+	static List<Row> rows() {
 		long now = System.currentTimeMillis();
 		if (rowsCache != null && now - rowsAt < 1000) return rowsCache;
 		rowsCache = rowsNow();
