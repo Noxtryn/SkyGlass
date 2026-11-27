@@ -181,6 +181,37 @@ public final class MineshaftEsp {
 		return d == null ? "" : d.copyTag().getStringOr("id", "");
 	}
 
+	/**
+	 * Over each frozen corpse not looted yet (1.56.0): its kind and the key it needs - green with how many you have (inventory, sacks,
+	 * storage as SkyGlass saw them), red when you have none. A Lapis corpse needs no key.
+	 */
+	private static void corpseLabels(Vec3 cam, float pt) {
+		for (Target t : CORPSES) {
+			Entity e = t.entity();
+			if (e.isRemoved() || far(e, cam)) continue;
+			String kind, key, keyName;
+			switch (t.rgb()) {
+				case 0x3F6BFF -> { kind = "Lapis Corpse"; key = null; keyName = null; }
+				case 0xB4B8BF -> { kind = "Tungsten Corpse"; key = "TUNGSTEN_KEY"; keyName = "Tungsten Key"; }
+				case 0xFF8A1F -> { kind = "Umber Corpse"; key = "UMBER_KEY"; keyName = "Umber Key"; }
+				default -> { kind = "Vanguard Corpse"; key = "SKELETON_KEY"; keyName = "Skeleton Key"; }
+			}
+			Vec3 at = e.getPosition(pt).add(0, 2.4, 0);
+			Gizmos.billboardText(kind, at, net.minecraft.gizmos.TextGizmo.Style.forColorAndCentered(0xFF000000 | t.rgb()).withScale(0.5f)).setAlwaysOnTop();
+			String line;
+			int c;
+			if (key == null) {
+				line = "no key needed";
+				c = 0xFF6BE68A;
+			} else {
+				long have = dev.skyglass.planner.Stock.seen(key);
+				line = have > 0 ? keyName + " ✔ " + have : "needs a " + keyName;
+				c = have > 0 ? 0xFF6BE68A : 0xFFFF6B6B;
+			}
+			Gizmos.billboardText(line, at.add(0, -0.32, 0), net.minecraft.gizmos.TextGizmo.Style.forColorAndCentered(c).withScale(0.38f)).setAlwaysOnTop();
+		}
+	}
+
 	/** Frozen corpses wear the helmet of their kind: Lapis, Tungsten (miner's), Umber (Yog) and Vanguard. -1 = not a corpse. */
 	static int corpseColor(ItemStack head) {
 		return switch (skyblockId(head)) {
@@ -239,6 +270,7 @@ public final class MineshaftEsp {
 				Gizmos.line(p.add(0, -1, 0), p.add(0, 5, 0), Colors.argb(STROKE_ALPHA, t.rgb()), 3.2f).setAlwaysOnTop();
 			}
 			if (cfg.mineEspFossils) BlockEsp.emit(cam, Colors.argb(0x26, BlockEsp.FILL), Colors.argb(STROKE_ALPHA, Colors.border(BlockEsp.FILL)), 3.2f);
+			if (cfg.corpseKeys) corpseLabels(cam, pt);
 		} catch (RuntimeException ignored) {
 			// a strange entity must never break the frame
 		}

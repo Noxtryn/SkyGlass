@@ -19,6 +19,8 @@ public abstract class LevelRendererMixin {
 	private void skyglass$esp(CallbackInfo ci) {
 		try (Gizmos.TemporaryCollection ignored = collectPerFrameRenderThreadGizmos()) {
 			MineshaftEsp.emit();
+			dev.skyglass.mining.OreEsp.emit();
+			dev.skyglass.mining.DwarvenHelpers.emit();
 			dev.skyglass.teleport.TeleportPreview.emit();
 			dev.skyglass.mining.PowderChests.emit();
 			dev.skyglass.nav.Navigator.emit();

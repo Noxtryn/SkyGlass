@@ -43,6 +43,8 @@ public abstract class ClientLevelMixin {
 	private static void changed(BlockPos pos, BlockState state) {
 		try {
 			dev.skyglass.mining.BlockEsp.changed(pos, state);
+			dev.skyglass.mining.OreEsp.changed(pos, state);
+			dev.skyglass.mining.BreakTimer.changed(pos, state);
 		} catch (RuntimeException ignored) {
 			// a highlight must never break a block update
 		}

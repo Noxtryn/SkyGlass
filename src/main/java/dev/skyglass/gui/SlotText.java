@@ -24,11 +24,13 @@ public final class SlotText {
 	private static final Pattern PET = Pattern.compile("\\[Lvl (\\d+)]");
 	private static final Pattern GENERATOR = Pattern.compile("_GENERATOR_(\\d+)$");
 	private static final Pattern ROMAN_END = Pattern.compile(" ([IVXLC]+)$");
+	/** A perk's level in the Heart of the Mountain / Forest ("Level 12/50", "Level 3"). */
+	private static final Pattern PERK_LEVEL = Pattern.compile("^Level (\\d+)(?:/\\d+)?$");
 
 	/** The label for this stack in this screen, or null. */
 	private static final java.util.Map<ItemStack, Object[]> CACHE = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
 	private static Screen titleScreen;
-	private static boolean titleRoman;
+	private static boolean titleRoman, titlePerks;
 
 	/** The label for this stack in this screen, or null - worked out once per stack (and per screen), drawn every frame. */
 	public static String label(ItemStack s, Screen screen) {
@@ -37,13 +39,15 @@ public final class SlotText {
 			titleScreen = screen;
 			String title = screen == null ? "" : screen.getTitle().getString().toLowerCase(java.util.Locale.ROOT);
 			titleRoman = title.contains("skill") || title.contains("collection");
+			titlePerks = title.contains("heart of the mountain") || title.contains("heart of the forest"); // 1.56.0: perk levels
 		}
 		Object nameRef = s.get(net.minecraft.core.component.DataComponents.CUSTOM_NAME);
 		Object dataRef = s.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
 		Object[] c = CACHE.get(s);
-		if (c != null && c[0] == nameRef && c[1] == dataRef && c[2] == (Boolean) titleRoman) return (String) c[3];
-		String l = labelNow(s, titleRoman);
-		CACHE.put(s, new Object[] {nameRef, dataRef, titleRoman, l});
+		Boolean mode = titlePerks ? null : titleRoman; // perk menus, skill/collection menus, others
+		if (c != null && c[0] == nameRef && c[1] == dataRef && java.util.Objects.equals(c[2], mode)) return (String) c[3];
+		String l = titlePerks ? perkLevel(s) : labelNow(s, titleRoman);
+		CACHE.put(s, new Object[] {nameRef, dataRef, mode, l});
 		return l;
 	}
 
@@ -67,6 +71,15 @@ public final class SlotText {
 				int v = roman(r.group(1));
 				if (v > 0) return String.valueOf(v);
 			}
+		}
+		return null;
+	}
+
+	/** In the Heart of the Mountain / Forest: the perk's level from its lore, or null. */
+	private static String perkLevel(ItemStack s) {
+		for (String l : ItemUtil.lore(s)) {
+			Matcher m = PERK_LEVEL.matcher(l.strip());
+			if (m.find()) return m.group(1);
 		}
 		return null;
 	}

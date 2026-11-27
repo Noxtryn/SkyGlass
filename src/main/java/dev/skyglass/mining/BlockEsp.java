@@ -178,6 +178,11 @@ public final class BlockEsp {
 	private static Shape build() {
 		LongOpenHashSet cells = new LongOpenHashSet();
 		for (long[] a : COLUMNS.values()) for (long l : a) cells.add(l);
+		return shapeOf(cells);
+	}
+
+	/** The faces and border segments of a set of blocks (packed positions) - also for the ore ESP (1.56.0); safe on any thread. */
+	static Shape shapeOf(LongOpenHashSet cells) {
 		if (cells.isEmpty()) return Shape.EMPTY;
 		FloatBuf faces = new FloatBuf();
 		// unit edges by axis, keyed by their start corner
@@ -284,12 +289,16 @@ public final class BlockEsp {
 
 	/** Adds the shape to this frame's gizmos (through walls); only what is within 100 blocks of the camera in every direction is emitted. */
 	static void emit(Vec3 cam, int fill, int stroke, float width) {
-		Shape s = shape;
-		if (s.faces().length == 0 && s.lines().length == 0) return;
-		Gizmos.addGizmo(new ShapeGizmo(s, cam, fill, stroke, width)).setAlwaysOnTop();
+		emit(shape, cam, fill, stroke, width, RADIUS);
 	}
 
-	private record ShapeGizmo(Shape s, Vec3 cam, int fill, int stroke, float width) implements Gizmo {
+	/** Any shape, through walls; only what is within {@code radius} of the camera in every direction. */
+	static void emit(Shape s, Vec3 cam, int fill, int stroke, float width, int radius) {
+		if (s.faces().length == 0 && s.lines().length == 0) return;
+		Gizmos.addGizmo(new ShapeGizmo(s, cam, fill, stroke, width, radius)).setAlwaysOnTop();
+	}
+
+	private record ShapeGizmo(Shape s, Vec3 cam, int fill, int stroke, float width, int radius) implements Gizmo {
 		@Override
 		public void emit(GizmoPrimitives p, float alpha) {
 			float[] f = s.faces();
@@ -297,18 +306,18 @@ public final class BlockEsp {
 			int fc = scaleAlpha(fill, alpha);
 			int sc = scaleAlpha(stroke, alpha);
 			for (int i = 0; i + 12 <= f.length; i += 12) {
-				if (far(f[i], f[i + 1], f[i + 2], cx, cy, cz)) continue;
+				if (far(f[i], f[i + 1], f[i + 2], cx, cy, cz, radius)) continue;
 				p.addQuad(new Vec3(f[i], f[i + 1], f[i + 2]), new Vec3(f[i + 3], f[i + 4], f[i + 5]), new Vec3(f[i + 6], f[i + 7], f[i + 8]), new Vec3(f[i + 9], f[i + 10], f[i + 11]), fc);
 			}
 			float[] l = s.lines();
 			for (int i = 0; i + 6 <= l.length; i += 6) {
-				if (far(l[i], l[i + 1], l[i + 2], cx, cy, cz) && far(l[i + 3], l[i + 4], l[i + 5], cx, cy, cz)) continue;
+				if (far(l[i], l[i + 1], l[i + 2], cx, cy, cz, radius) && far(l[i + 3], l[i + 4], l[i + 5], cx, cy, cz, radius)) continue;
 				p.addLine(new Vec3(l[i], l[i + 1], l[i + 2]), new Vec3(l[i + 3], l[i + 4], l[i + 5]), sc, width);
 			}
 		}
 
-		private static boolean far(double x, double y, double z, double cx, double cy, double cz) {
-			return Math.abs(x - cx) > RADIUS || Math.abs(y - cy) > RADIUS || Math.abs(z - cz) > RADIUS;
+		private static boolean far(double x, double y, double z, double cx, double cy, double cz, int r) {
+			return Math.abs(x - cx) > r || Math.abs(y - cy) > r || Math.abs(z - cz) > r;
 		}
 
 		private static int scaleAlpha(int argb, float a) {

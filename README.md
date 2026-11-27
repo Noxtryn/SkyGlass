@@ -291,6 +291,45 @@ SkyBlock calendar maths (1 SkyBlock day = 20 minutes from 2019-06-11 17:55 UTC) 
   water or lava for a few seconds - throwing a rod to click something is not fishing.
 * The three-line "You have 156 materials stashed away!" message becomes one line: "◆ Stash: 156 materials [Pick up]" (click = /pickupstash).
 
+## 1.56.0 - Mining II: ESP, break timer, cold, corpses, Crystal Hollows helpers
+
+Everything only shows and marks - you mine, walk and click yourself (no macros).
+
+- **Ore & gemstone ESP** (*Mining › Ore & gemstone ESP*, off until you switch it on): the kinds you pick, through walls, each in its
+  colour. A vein is one shape with a soft fill and a border only where it turns a corner. Gemstones of the Crystal Hollows (Ruby, Amber,
+  Amethyst, Jade, Sapphire, Topaz, Jasper, Opal) and of the Glacite Tunnels (Onyx, Aquamarine, Citrine, Peridot), Umber, Tungsten,
+  Mithril, Titanium, and the ores of the Deep Caverns (Gold, Lapis, Redstone, Emerald, Diamond, Obsidian). Each kind only shows on its
+  island, and the tunnel gems only past the Base Camp, whose glass is decoration. A mined block leaves at once; new ones join within a
+  second or two. The shapes are worked out on a background thread, and the reach is 16-96 blocks (48 by default).
+- **Break timer with ping offset** (*Mining › Break timer*, on): a slim glass bar under the crosshair fills while you mine a block. It
+  turns green with "NEXT" once the block is as good as broken: its time minus your ping, because the server breaks it that much before
+  you see it. The time is measured, not looked up: every kind of block you break is timed, so Mining Speed, its boost and the buffs of
+  the day are already in it. Optional extra lead (0-150 ms) and a soft tick. The bar can be moved in the HUD editor.
+- **Cold** (*Mining › Glacite Tunnels and Mineshaft*, on): the board's cold row says how long until -100 at the speed it falls right
+  now ("-45 · 2:10"). Titles come at -50, -75 and -90, and frost creeps in from the edges of the screen from -40 on (stronger the colder;
+  with Effects off only the titles).
+- **Frozen corpses:** over each corpse not looted yet, its kind and the key it needs. The key line is green with how many keys you have
+  (inventory, sacks, storage) and red when you have none. A Lapis corpse needs no key.
+- **Crystal Nucleus** (*Mining › Crystal Hollows*, on): a card with the five crystals - placed, found (go and place it) or missing.
+  For a missing one it says where it comes from, how far that structure is once SkyGlass has seen it in this lobby, and what it asks
+  for: Sapphire shows how many of Professor Robot's six parts you carry, Amethyst whether you have a Jungle Key. `/sg nucleus` shows the
+  way to the next crystal, or to the Nucleus once all are found. Finished runs are counted with their time. Needs the tab list's
+  "Crystals" widget.
+- **Scatha farming:** when a worm comes ("You hear the sound of something approaching..."), a pop says which one it is (SCATHA big and
+  pink, a Stoneworm small - Hypixel renamed the Worm in August 2026). A card counts worms and Scathas of the session, the Worm Membranes
+  they give (1 and 4), the time since the last Scatha, a bar until the next spawn can come (30 s), and the Scatha pets that dropped.
+- **Worm membrane fishing:** the Flaming, Water and Poisoned Water Worms alive within 30 blocks on the card, with a title when you reach
+  your number. The default is 10, your own sea creature cap, so you know when to kill them all at once.
+- **Titanium:** a short pop when Titanium turns up right next to you.
+- **Fetchur** (*Mining › Dwarven Mines and Deep Caverns*, on): his riddle of the day in plain words as a title ("20 Yellow Stained
+  Glass", with how many you have), and over his head while you are near.
+- **Puzzler:** his arrows turned into the block to mine (start on the glowstone he stands on, one block per arrow), boxed until he says
+  it is solved.
+- **Deep Caverns:** the Lift Operator of the layer you are on, labelled through walls with the next layer down; `/sg lift` shows the
+  way.
+- **Commissions menu:** finished commissions get a green frame - claim them.
+- **Heart of the Mountain / Forest:** every perk shows its level as a number on its item.
+
 ## 1.55.5 - Fossil Excavator solver
 
 - **Fossil solver** (*Mining › Fossil Excavator*, on): in the Fossil Excavator's 9 x 6 grid, the dirt tile most likely to hide a piece

@@ -160,6 +160,10 @@ public abstract class HudMixin {
 		dev.skyglass.data.Sacks.render(graphics);
 		dev.skyglass.planner.Ironman.render(graphics);
 		dev.skyglass.combat.Ghosts.render(graphics);
+		dev.skyglass.mining.ColdMeter.render(graphics); // frost at the edges, under the cards
+		dev.skyglass.mining.BreakTimer.render(graphics);
+		dev.skyglass.mining.WormTracker.render(graphics);
+		dev.skyglass.mining.NucleusHelper.render(graphics);
 		dev.skyglass.mining.MiningFx.render(graphics);
 		dev.skyglass.combat.DamageNumbers.render(graphics);
 		dev.skyglass.foraging.Shards.render(graphics);

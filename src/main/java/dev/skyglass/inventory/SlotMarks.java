@@ -39,7 +39,38 @@ public final class SlotMarks {
 		MenuSearch.dim(g, s, slot);
 		if (!slot.hasItem()) return;
 		anvil(g, s, slot);
+		commissionDone(g, s, slot);
 		fuel(g, slot.getItem(), slot.x, slot.y);
+	}
+
+	// ------------------------------------------------------------------------------------------------ commissions
+
+	/** In the Commissions menu (1.56.0): a finished commission gets a green frame - claim it. Worked out once per item. */
+	private static final Map<ItemStack, Boolean> DONE_CACHE = new WeakHashMap<>();
+
+	private static void commissionDone(GuiGraphicsExtractor g, Screen s, Slot slot) {
+		if (!GlassConfig.get().commMenuDone || slot.container instanceof net.minecraft.world.entity.player.Inventory) return;
+		if (!s.getTitle().getString().toLowerCase(java.util.Locale.ROOT).contains("commissions")) return;
+		ItemStack st = slot.getItem();
+		Boolean done = DONE_CACHE.get(st);
+		if (done == null) {
+			done = false;
+			for (String l : ItemUtil.lore(st)) {
+				String t = l.strip();
+				if (t.equals("COMPLETED") || t.startsWith("Click to claim")) {
+					done = true;
+					break;
+				}
+			}
+			DONE_CACHE.put(st, done);
+		}
+		if (!done) return;
+		int c = 0xFF6BE68A;
+		g.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, 0x506BE68A);
+		g.fill(slot.x - 1, slot.y - 1, slot.x + 17, slot.y, c);
+		g.fill(slot.x - 1, slot.y + 16, slot.x + 17, slot.y + 17, c);
+		g.fill(slot.x - 1, slot.y, slot.x, slot.y + 16, c);
+		g.fill(slot.x + 16, slot.y, slot.x + 17, slot.y + 16, c);
 	}
 
 	// ------------------------------------------------------------------------------------------------ fuel

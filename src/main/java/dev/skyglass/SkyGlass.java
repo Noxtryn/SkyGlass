@@ -71,6 +71,12 @@ public class SkyGlass implements ClientModInitializer {
 		dev.skyglass.mining.HollowsMap.init();
 		dev.skyglass.mining.CommissionGuide.init();
 		dev.skyglass.mining.FossilSolver.init();
+		dev.skyglass.mining.OreEsp.init();
+		dev.skyglass.mining.ColdMeter.init();
+		dev.skyglass.mining.BreakTimer.init();
+		dev.skyglass.mining.WormTracker.init();
+		dev.skyglass.mining.NucleusHelper.init();
+		dev.skyglass.mining.DwarvenHelpers.init();
 		dev.skyglass.mining.BlockGlow.init();
 		dev.skyglass.track.Tracker.init();
 		dev.skyglass.data.ChestValue.init();

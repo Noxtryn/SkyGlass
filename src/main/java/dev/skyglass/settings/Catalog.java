@@ -124,6 +124,20 @@ public final class Catalog {
 	// ------------------------------------------------------------------------------------------------ building blocks
 
 	/** An option: how something behaves. Fresh settings and the main switches leave it alone. */
+	/** One switch per ore / gemstone of an area (1.56.0), shown while the ESP is on. */
+	private static Opt[] espKinds(int area) {
+		List<Opt> out = new java.util.ArrayList<>();
+		for (dev.skyglass.mining.OreEsp.Kind k : dev.skyglass.mining.OreEsp.KINDS) {
+			if (k.area() != area) continue;
+			String key = k.key();
+			out.add(sw(k.name(), c -> c.oreEsp.contains(key), (c, v) -> {
+				if (v) c.oreEsp.add(key);
+				else c.oreEsp.remove(key);
+			}).when(c -> c.oreEspOn).keywords("esp " + key));
+		}
+		return out.toArray(new Opt[0]);
+	}
+
 	static Opt sw(String title, Predicate<GlassConfig> get, BiConsumer<GlassConfig, Boolean> set) {
 		Opt o = new Opt(Opt.Kind.SWITCH, title);
 		o.isOn = get;
@@ -612,31 +626,66 @@ public final class Catalog {
 						feature("Outline its blocks", c -> c.commHighlight, (c, v) -> c.commHighlight = v),
 						sw("Outline in the block's own colour", c -> c.commGlowBlockColor, (c, v) -> c.commGlowBlockColor = v),
 						feature("READY / DONE titles", c -> c.miningTitles, (c, v) -> c.miningTitles = v).recommended(),
+						feature("Finished commissions framed in the menu", c -> c.commMenuDone, (c, v) -> c.commMenuDone = v).recommended()
+								.keywords("commission claim completed menu royal pigeon emissary"),
+						feature("Titanium next to you: a pop", c -> c.titaniumAlert, (c, v) -> c.titaniumAlert = v).recommended().keywords("titanium alert"),
 						sw("Short title for a Glacite commission", c -> c.commGlaciteTitle, (c, v) -> c.commGlaciteTitle = v),
 						sw("Also on the scoreboard", c -> c.mineCommOnBoard, (c, v) -> c.mineCommOnBoard = v))
 				.group("Commission card", "",
 						sw("Icons", c -> c.mineCommIcons, (c, v) -> c.mineCommIcons = v).when(c -> c.mineCommHud),
 						menu("Position", POSITIONS, c -> c.mineCommAnchor, (c, i) -> c.mineCommAnchor = i).when(c -> c.mineCommHud),
 						slider("Scale", 0.7, 1.5, 0.05, c -> c.mineCommScale, (c, v) -> c.mineCommScale = (float) v, PCT).when(c -> c.mineCommHud))
+				.group("Dwarven Mines and Deep Caverns", "",
+						feature("Fetchur: what he wants, in plain words", c -> c.fetchurHelper, (c, v) -> c.fetchurHelper = v).recommended()
+								.note("A title with the item and how many you have").keywords("fetchur riddle daily"),
+						feature("Puzzler: the block to mine, boxed", c -> c.puzzlerSolver, (c, v) -> c.puzzlerSolver = v).recommended()
+								.keywords("puzzler arrows solver mithril powder"),
+						feature("Deep Caverns: the Lift Operator of your layer", c -> c.deepLift, (c, v) -> c.deepLift = v).recommended()
+								.note("/sg lift shows the way").keywords("deep caverns lift operator layer gunpowder lapis slimehill diamond obsidian"))
 				.group("Ghosts (the Mist)", "",
 						feature("Ghost card", c -> c.ghostCard, (c, v) -> c.ghostCard = v).recommended().note("Kills, Sorrow, Plasma … per hour"),
 						feature("Drops fly into the inventory", c -> c.ghostFly, (c, v) -> c.ghostFly = v).recommended().note("+1 Sorrow"),
 						feature("Outline the ghosts", c -> c.ghostEsp, (c, v) -> c.ghostEsp = v).keywords("esp"))
 				.group("Crystal Hollows", "",
+						feature("Crystal Nucleus card: crystals, where, runs", c -> c.nucleusHelper, (c, v) -> c.nucleusHelper = v).recommended()
+								.note("/sg nucleus shows the way to the next crystal").keywords("nucleus crystal jade amber amethyst sapphire topaz run"),
+						feature("Scatha farming: worm pops and card", c -> c.wormTracker, (c, v) -> c.wormTracker = v).recommended()
+								.note("SCATHA big, worms counted, time to the next spawn, pets").keywords("scatha worm silverfish pet farming"),
+						feature("Worm membrane fishing: worms around you", c -> c.wormFishing, (c, v) -> c.wormFishing = v).recommended()
+								.keywords("worm membrane fishing flaming water worm cap"),
+						stepper("Title at this many worms", 3, 60, 1, c -> c.wormCap, (c, v) -> c.wormCap = (int) v, NUM).when(c -> c.wormFishing)
+								.note("Your own cap is 10 sea creatures"),
 						feature("Map", c -> c.hollowsMap, (c, v) -> c.hollowsMap = v).recommended().note("Areas, structures, you"),
 						feature("Structures: dot with name", c -> c.hollowsStructEsp, (c, v) -> c.hollowsStructEsp = v).recommended(),
 						feature("Powder chests: box, timer, lock", c -> c.powderChests, (c, v) -> c.powderChests = v).recommended(),
 						feature("Metal detector solver", c -> c.metalDetector, (c, v) -> c.metalDetector = v).recommended(),
 						feature("Wishing compass solver", c -> c.wishingCompass, (c, v) -> c.wishingCompass = v).recommended(),
 						feature("Area border walls", c -> c.hollowsWalls, (c, v) -> c.hollowsWalls = v))
+				.group("Break timer", "Measures how long each kind of block takes you - Mining Speed, boost and buffs included.",
+						feature("Break timer with ping offset", c -> c.breakTimer, (c, v) -> c.breakTimer = v).recommended()
+								.note("Green NEXT under the crosshair once the block is as good as broken").keywords("ping offset break timer mining speed next block"),
+						stepper("Extra lead", 0, 150, 10, c -> c.breakTimerLead, (c, v) -> c.breakTimerLead = (int) v, unit(" ms")).when(c -> c.breakTimer),
+						sw("A soft tick when it turns green", c -> c.breakTimerSound, (c, v) -> c.breakTimerSound = v).when(c -> c.breakTimer))
+				.group("Ore & gemstone ESP", "Through walls, each kind in its colour, gone the moment you mine it. Pick the kinds below.",
+						feature("Ore & gemstone ESP", c -> c.oreEspOn, (c, v) -> c.oreEspOn = v)
+								.note("Only on the kind's island; soft cheat, openly marked").keywords("esp ore gemstone xray glass vein through walls"),
+						stepper("ESP reach", 16, 96, 8, c -> c.oreEspRange, (c, v) -> c.oreEspRange = (int) v, unit(" blocks")).when(c -> c.oreEspOn))
+				.group("ESP: Crystal Hollows", "", espKinds(dev.skyglass.mining.OreEsp.HOLLOWS))
+				.group("ESP: Glacite Tunnels and mineshafts", "", espKinds(dev.skyglass.mining.OreEsp.TUNNELS))
+				.group("ESP: Dwarven Mines", "Mithril and Titanium - in the Crystal Hollows too.", espKinds(dev.skyglass.mining.OreEsp.DWARVEN))
+				.group("ESP: Deep Caverns", "", espKinds(dev.skyglass.mining.OreEsp.DEEP))
 				.group("Fossil Excavator", "In the Fossil Research Center: you click, SkyGlass marks where the fossil most likely is.",
 						feature("Fossil solver", c -> c.fossilSolver, (c, v) -> c.fossilSolver = v).recommended()
 								.note("Best tile green, the chance on each, which fossil it can be").keywords("fossil excavator solver chisel suspicious scrap tusk webbed clubbed spine footprint ugly"))
-				.group("Glacite Mineshaft", "",
+				.group("Glacite Tunnels and Mineshaft", "",
+						feature("Cold: time left, titles, frost at the edges", c -> c.coldMeter, (c, v) -> c.coldMeter = v).recommended()
+								.note("-45 · 2:10 on the board; titles at -50 and -75").keywords("cold freeze glacite tunnels warm"),
 						feature("Entrance outline in the tunnels", c -> c.shaftPortal, (c, v) -> c.shaftPortal = v).recommended(),
 						feature("Mobs (pink glow)", c -> c.mineEspMobs, (c, v) -> c.mineEspMobs = v).recommended(),
 						feature("Fossils", c -> c.mineEspFossils, (c, v) -> c.mineEspFossils = v).recommended(),
 						feature("Frozen corpses", c -> c.mineEspCorpses, (c, v) -> c.mineEspCorpses = v).recommended(),
+						sw("Over each corpse: the key it needs, and yours", c -> c.corpseKeys, (c, v) -> c.corpseKeys = v).when(c -> c.mineEspCorpses)
+								.keywords("corpse key umber tungsten skeleton vanguard lapis"),
 						feature("Entrance (green)", c -> c.mineEspEntrance, (c, v) -> c.mineEspEntrance = v).recommended(),
 						feature("Corpse profit in chat", c -> c.corpseProfit, (c, v) -> c.corpseProfit = v).note("Loot minus the key"))
 				.group("More", "",

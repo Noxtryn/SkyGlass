@@ -95,6 +95,18 @@
   Markierung über `AbstractContainerScreenMixin.extractSlot`, Karte über `UnderTooltip`. Simulation über alle 232 Lagen:
   Ø 13,8 / max. 19 Klicks. Auf Hypixel ungeprüft: Item-Namen der Kacheln, wo die Prozent-Zeile steht. WikiLookup →
   Community-Wiki (offizielles Wiki seit Juli 2026 zu).
+- 1.56.0 Mining II (Wunsch: alles Machbare aus Skyblocker/SkyHanni/CHUD/MiningQOL/PingOffsetMiner/Scatha-Pro/Pristine;
+  Nebula und Polinex sind Makro-Clients → nichts davon). Neu: `mining/OreEsp` (22 Sorten in 4 Gebieten, Spalten-Scan,
+  Formen im Hintergrund-Thread über `BlockEsp.shapeOf`, `changed` aus `ClientLevelMixin`; Config `oreEspOn/oreEsp/oreEspRange`,
+  Titanium-Pop), `mining/BreakTimer` (misst je Blocksorte, grün = Zeit minus Ping; HUD-Element „breaktimer“),
+  `mining/ColdMeter` (Rate aus Board-Kälte, Titel -50/-75/-90, Frost-Rand; ETA in der Board-Zeile),
+  `MineshaftEsp.corpseLabels` (Schlüssel + Bestand), `mining/WormTracker` (Spawn-Zeile „You hear the sound of something
+  approaching...“, Name über dem Mob → Scatha/Worm, Cooldown 30 s, Pets, Würmer im Umkreis 30 mit Titel bei `wormCap`),
+  `SlotMarks.commissionDone` (Lore „COMPLETED“/„Click to claim“), `SlotText` Perk-Stufe („Level N/M“) in HotM/HotF.
+  `mining/NucleusHelper` (Tab-Widget „crystals“: Not Found / Not Placed / Placed; Bundle-Zeile; `/sg nucleus`), `mining/DwarvenHelpers`
+  (Fetchur 12 Rätsel aus dem Community-Wiki; Puzzler ab Glowstone 181/195/135, Annahme ▲ = +z, ◀ = +x – ungeprüft; Lift Operator
+  x 45.5/z 15.5, Y 150/121/101/66/38/13; `/sg lift`). Fakten-Stand 27.11.: Worm heißt „Stoneworm“, Seecreature-Cap 10/Spieler,
+  Gem-Stärken seit 3.11. neu (Ruby 2500, Topaz 3500, Jasper/Tunnel-Gems 4000), Hypixel zeigt bei -90 Kälte selbst „FROSTBITE!“.
 - Alle Versionen und was sie enthalten: `README.md` (neueste oben). Feature-Abgleich mit Skyblocker/SkyHanni:
   `docs/FEATURES-MAP.md`. Grobe Roadmap: `docs/ROADMAP.md`.
 - Alles wurde nur im **Dev-Client** getestet (Testwelt + nachgebaute Hypixel-Menüs/Chatzeilen/Scoreboards), **nicht auf

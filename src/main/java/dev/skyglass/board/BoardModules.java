@@ -254,7 +254,8 @@ final class BoardModules {
 		BoardState.Entry cold = st.stats.get(BoardState.Stat.COLD);
 		if (cold != null) {
 			double c = Math.abs(BoardParser.number(cold.value()));
-			if (!Double.isNaN(c)) rows.add(BoardLayout.bar("cold", "Cold", String.valueOf(Math.round(-c)), (float) Math.min(1, c / 100.0), heat(c / 100.0)));
+			String left = dev.skyglass.config.GlassConfig.get().coldMeter ? dev.skyglass.mining.ColdMeter.etaText() : ""; // how long until -100 (1.56.0)
+			if (!Double.isNaN(c)) rows.add(BoardLayout.bar("cold", "Cold", Math.round(-c) + (left.isEmpty() ? "" : " · " + left), (float) Math.min(1, c / 100.0), heat(c / 100.0)));
 		}
 		BoardState.Entry hot = st.stats.get(BoardState.Stat.HEAT);
 		if (hot != null) {

@@ -48,7 +48,10 @@ public final class HudLayout {
 			new Element("bite", "Fishing countdown / bite", 110, 40),
 			new Element("today", "Today (todos)", 150, 54),
 			new Element("ghosts", "Ghost grinding", 158, 108),
-			new Element("safari", "Critter Safari", 160, 150));
+			new Element("safari", "Critter Safari", 160, 150),
+			new Element("breaktimer", "Break timer", 46, 15),
+			new Element("worms", "Worms / Scatha", 150, 90),
+			new Element("nucleus", "Crystal Nucleus", 160, 110));
 
 	public record Box(float x, float y, float w, float h) {
 		public boolean contains(double px, double py) {

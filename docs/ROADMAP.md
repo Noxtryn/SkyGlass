@@ -30,8 +30,9 @@ Each step is tested in the dev client and shipped on its own.
 | R5c | 1.53.0 | Extras: item list with search, Ctrl+F menu search, page flip, fuel bar, anvil pairs, minion card, bazaar/AH titles, aliases + command keys, hide players / XP orbs | done |
 | R5d | 1.54.0 | Accessory Power panel beside the Accessory Bag (missing families, upgrades, recombobulator, recipes), pet XP in tooltips | done |
 | R5e | 1.55.0–1.55.2 | Data features: shop value (coins per Bit, Copper, Mote …), clean enchantment lists, tuning points, star costs, Hunting Box, protected trees, Hideonleaf route, every honeyhive, composter | part |
-| R6 | 1.56.0 | The "island": one place at the top for titles, moments and drops; live activities; short reminders | next |
-| R7 | 1.57.0 | Scoreboard and tab list in the new style; core (context, features sleep outside their island), performance page, ESP main switch | next |
+| R5f | 1.56.0 | Mining II: ore & gemstone ESP, break timer with ping offset, cold, corpse keys, Scatha / worm fishing, Crystal Nucleus card | done |
+| R6 | 1.57.0 | The "island": one place at the top for titles, moments and drops; live activities; short reminders | next |
+| R7 | 1.58.0 | Scoreboard and tab list in the new style; core (context, features sleep outside their island), performance page, ESP main switch | next |
 | R8 | 2.0.0 | Gaps: Garden (crop milestone ETA, Rancher's Boots speed presets), Carnival, Kuudra, dungeon map, item list / recipes, sign maths + polish | next |
 
 Sources of the feature lists: Skyblocker's README feature list and SkyHanni's `docs/FEATURES.md` (read for what exists, not how it is coded).

@@ -378,6 +378,32 @@ public final class GlassConfig {
 	public boolean itemGemSlots = true;
 	/** 1.55.5: in the Fossil Excavator, the tile most likely to hide the fossil is marked (you click yourself). */
 	public boolean fossilSolver = true;
+	/** 1.56.0: ore and gemstone ESP - on or off, which kinds (keys of OreEsp.KINDS) and how far (blocks). */
+	public boolean oreEspOn = false;
+	public java.util.Set<String> oreEsp = new java.util.HashSet<>(java.util.List.of("titanium"));
+	public int oreEspRange = 48;
+	/** 1.56.0: the Glacite cold - time until -100 on the board, titles at -50/-75/-90, frost at the screen's edges. */
+	public boolean coldMeter = true;
+	/** 1.56.0: the break timer under the crosshair - green ("NEXT") once the block is as good as broken (its time minus your ping). */
+	public boolean breakTimer = true;
+	public int breakTimerLead = 0;
+	public boolean breakTimerSound = false;
+	/** 1.56.0: over each frozen corpse its kind and the key it needs (and how many you have). */
+	public boolean corpseKeys = true;
+	/** 1.56.0: a short pop when Titanium turns up right next to you. */
+	public boolean titaniumAlert = true;
+	/** 1.56.0: Crystal Hollows worms - Scatha farming card and pops; worm membrane fishing count with a title at wormCap. */
+	public boolean wormTracker = true;
+	public boolean wormFishing = true;
+	public int wormCap = 10;
+	/** 1.56.0: finished commissions get a green frame in the Commissions menu. */
+	public boolean commMenuDone = true;
+	/** 1.56.0: the Crystal Nucleus card (crystals placed / found / missing, where, runs) and /sg nucleus. */
+	public boolean nucleusHelper = true;
+	/** 1.56.0: Fetchur's riddle in plain words, the Puzzler's block boxed, the Deep Caverns' Lift Operator labelled. */
+	public boolean fetchurHelper = true;
+	public boolean puzzlerSolver = true;
+	public boolean deepLift = true;
 	public java.util.List<String> mobEsp = new java.util.ArrayList<>(java.util.List.of("Ghoul|FFFFFF|1", "Littlefoot|000000|1"));
 	public boolean foragingTitles = true;
 	public boolean foragingHideSweepChat = true;
@@ -807,6 +833,10 @@ public final class GlassConfig {
 		if (aliases == null) aliases = new java.util.HashMap<>();
 		if (accessoryBag == null) accessoryBag = new java.util.HashMap<>();
 		if (honeyhives == null) honeyhives = new java.util.HashMap<>();
+		if (oreEsp == null) oreEsp = new java.util.HashSet<>();
+		breakTimerLead = Math.max(0, Math.min(150, breakTimerLead));
+		wormCap = wormCap <= 0 ? 10 : Math.max(3, Math.min(60, wormCap));
+		oreEspRange = oreEspRange <= 0 ? 48 : Math.max(16, Math.min(96, oreEspRange));
 		honeyhives.values().removeIf(java.util.Objects::isNull);
 		capsuleLineWidth = capsuleLineWidth <= 0 ? 7 : Math.min(12, capsuleLineWidth);
 		espLineWidth = espLineWidth <= 0 ? 6 : Math.min(12, espLineWidth);
