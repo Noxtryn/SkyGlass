@@ -5,6 +5,19 @@ What changed in each version of SkyGlass, newest first. The section of a version
 
 ## Next
 
+## 2.3 - Polish: the website's glass everywhere, one scoreboard, a new chat
+
+- **The glass of the website, in the game.** Every HUD card, the scoreboard, the tab list, the chat, menus and panels now use exactly the
+  glass the website's preview shows: your tint at your density, a light frost that fades from the top, a fine white edge, the light on
+  the top edge and a soft shadow. Accent, glass density and corners work like the controls on the website.
+- **Darker glass:** glass density now goes up to 100 % (solid), and there is a new black tint. Corners can go down to 0 (square).
+- **All HUD cards:** item pictures are as tall as the text (12 px, sharp), the cards are calmer and easier to read.
+- **Scoreboard as one HUD:** no more separate cards with gaps. One glass panel, each category with a dot in its colour and its title,
+  a fine line between them. A tall board continues in a second column of the same panel.
+- **Chat, new:** the panel and the input bar in the website's glass (the input bar's edge in your accent colour while you type), the tabs
+  as one segmented control with a pill that glides to the chosen tab, smooth scrolling, new messages slide in more gently, and the line
+  under the mouse is softly highlighted. Party and guild lines keep their colour bar.
+
 ## 2.2 - Profit tracker per island and activity
 
 - **Profit tracker, rebuilt.** It now tracks per island, and on each island per activity - Mining, Farming, Foraging, Fishing,

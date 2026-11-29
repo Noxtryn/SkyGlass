@@ -10,20 +10,7 @@ public final class GlassKit {
 
 	/** A rounded frosted-glass card: soft shadow, light-to-tint body, a frosted sheen, a fine accent-tinted edge and the light on its top edge. */
 	public static void pane(GuiGraphicsExtractor g, int x, int y, int w, int h, int r) {
-		Glass.begin();
-		try {
-			GlassConfig cfg = GlassConfig.get();
-			r = Math.max(2, Math.min(r, Math.min(w, h) / 2));
-			int a = Math.round(255 * Math.min(0.92f, 0.22f + cfg.glassOpacity * 0.75f));
-			Glass.shadow(g, x, y, w, h, r, 5, 46);
-			Glass.round(g, x, y, w, h, r, Glass.argb(a, Glass.lighten(cfg.tint, 0.16f)), Glass.argb(a, cfg.tint));
-			Glass.round(g, x, y, w, Math.max(4, Math.min(h * 2 / 5, 30)), r, 0x2CFFFFFF, 0x00FFFFFF);
-			Glass.outline(g, x, y, w, h, r, Glass.argb(0xB0, Glass.lerp(0xFFFFFF, cfg.accent, 0.45f)));
-			Glass.outline(g, x + 1, y + 1, w - 2, h - 2, Math.max(1, r - 1), 0x14FFFFFF);
-			Glass.sheenLine(g, x, y, w, r, 0xA0FFFFFF);
-		} finally {
-			Glass.end(g);
-		}
+		Glass.surface(g, x, y, w, h, Math.max(0, Math.min(r, Math.min(w, h) / 2)), 1f, 0); // 2.3: the website's glass
 	}
 
 	/** A recessed rounded tile (an item slot, the player view): darker than the glass around it, with a faint rim. */
@@ -46,7 +33,7 @@ public final class GlassKit {
 			GlassConfig cfg = GlassConfig.get();
 			int r = Math.max(2, Math.min(w / 2 + 1, cfg.cornerRadius));
 			Glass.shadow(g, x, y, w, h, r, 2, 34);
-			int a = Math.round(255 * Math.min(0.92f, 0.30f + Theme.opacity() * 0.8f));
+			int a = Math.round(255 * dev.skyglass.gui.Theme.dense(Math.min(0.92f, 0.30f + Theme.opacity() * 0.8f)));
 			Glass.round(g, x, y, w, h, r, Glass.argb(a, Glass.lerp(Theme.tint(), 0x000000, 0.25f)), Glass.argb(a, Glass.lerp(Theme.tint(), 0x000000, 0.45f)));
 			int iw = w - 2;
 			int ih = h - 2;
@@ -67,7 +54,7 @@ public final class GlassKit {
 			GlassConfig cfg = GlassConfig.get();
 			int r = Math.max(2, Math.min(h / 2, cfg.cornerRadius));
 			Glass.shadow(g, x, y, w, h, r, 2, 34);
-			int a = Math.round(255 * Math.min(0.92f, 0.30f + Theme.opacity() * 0.8f));
+			int a = Math.round(255 * dev.skyglass.gui.Theme.dense(Math.min(0.92f, 0.30f + Theme.opacity() * 0.8f)));
 			Glass.round(g, x, y, w, h, r, Glass.argb(a, Glass.lerp(Theme.tint(), 0x000000, 0.25f)), Glass.argb(a, Glass.lerp(Theme.tint(), 0x000000, 0.45f)));
 			int iw = w - 2;
 			int ih = h - 2;

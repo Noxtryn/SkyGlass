@@ -390,7 +390,7 @@ public final class GlassTab {
 		List<FormattedCharSequence> fl = footer == null || !cfg.tabFooter ? List.of() : font.split(footer, textMax);
 
 		int rr = cfg.cornerRadius + 4;
-		int a = Math.round(255 * Math.min(0.9f, 0.20f + dev.skyglass.gui.Theme.opacity() * 0.75f) * open);
+		int a = Math.round(255 * dev.skyglass.gui.Theme.dense(Math.min(0.9f, 0.20f + dev.skyglass.gui.Theme.opacity() * 0.75f)) * open);
 		int white = Glass.mulAlpha(0xFFFFFFFF, open);
 		int ox = (width - outerW) / 2;
 		int y = 8 + top - Math.round((1f - open) * 8f);
@@ -493,11 +493,7 @@ public final class GlassTab {
 
 	/** One rounded frosted-glass card: soft shadow, light-to-tint body, sheen on top, a clear rim and a bright specular edge. */
 	private static void capsule(GuiGraphicsExtractor g, GlassConfig cfg, int x, int y, int w, int h, int r, int a, float open) {
-		Glass.shadow(g, x, y, w, h, r, 4, Math.round(40 * open));
-		Glass.round(g, x, y, w, h, r, Glass.argb(a, Glass.lighten(dev.skyglass.gui.Theme.tint(), 0.16f)), Glass.argb(a, dev.skyglass.gui.Theme.tint()));
-		Glass.round(g, x + 1, y + 1, w - 2, Math.max(4, Math.min(h * 2 / 5, 30)), Math.max(1, r - 1), Glass.mulAlpha(0x34FFFFFF, open), Glass.mulAlpha(0x04FFFFFF, open));
-		Glass.outline(g, x, y, w, h, r, Glass.mulAlpha(Glass.argb(0xB0, Glass.lerp(0xFFFFFF, cfg.accent, 0.45f)), open)); // the border
-		Glass.outline(g, x + 1, y + 1, w - 2, h - 2, Math.max(1, r - 1), Glass.mulAlpha(0x1CFFFFFF, open));
-		Glass.sheenLine(g, x, y, w, r, Glass.mulAlpha(0x90FFFFFF, open));
+		Glass.surface(g, x, y, w, h, r, open, 0); // 2.3: the website's glass
 	}
+
 }

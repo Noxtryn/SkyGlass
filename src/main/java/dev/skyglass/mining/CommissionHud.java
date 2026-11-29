@@ -226,7 +226,7 @@ public final class CommissionHud {
 	private static void card(GuiGraphicsExtractor g, int w, int h, int rgb, float open) {
 		GlassConfig cfg = GlassConfig.get();
 		int r = Math.max(6, cfg.cornerRadius);
-		float a = Math.min(0.85f, 0.18f + dev.skyglass.gui.Theme.opacity() * 0.7f) * open;
+		float a = dev.skyglass.gui.Theme.dense(Math.min(0.85f, 0.18f + dev.skyglass.gui.Theme.opacity() * 0.7f)) * open;
 		dev.skyglass.gui.Theme.colorCard(g, 0, 0, w, h, r, rgb, open, Math.round(255 * a));
 	}
 

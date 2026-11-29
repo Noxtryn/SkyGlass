@@ -139,7 +139,7 @@ public final class Catalog {
 	/** The whip beam: soul cyan, flame, red, violet, pink, gold, green, white. */
 	private static final int[] WHIP_COLORS = {0x62E6FF, 0xFF7A2E, 0xFF453A, 0xBF5AF2, 0xFF7AB6, 0xFFD60A, 0x6BE88A, 0xFFFFFF};
 	private static final int[] CHEST_COLORS = {0xFF9D62, 0xFFD60A, 0xFF7AB6, 0xBF5AF2, 0x6BE88A, 0x62E6FF, 0xFF453A, 0xFFFFFF};
-	private static final int[] TINTS = {0x0C1424, 0x120C1C, 0x0C1C16, 0x1C1410, 0x101010, 0x1A2234};
+	private static final int[] TINTS = {0x0C1424, 0x120C1C, 0x0C1C16, 0x1C1410, 0x101010, 0x1A2234, 0x050507};
 	private static final String[] POSITIONS = {"Right middle", "Right top", "Left middle", "Left top"};
 
 	private static DoubleFunction<String> unit(String u) {
@@ -481,8 +481,8 @@ public final class Catalog {
 						swatches("Accent colour", ACCENTS, c -> c.accent, (c, v) -> c.accent = v).keywords("color"),
 						swatches("Glass tint", TINTS, c -> c.tint, (c, v) -> c.tint = v).keywords("color"))
 				.group("Glass", "",
-						slider("Glass density", 0.15, 0.95, 0.05, c -> c.glassOpacity, (c, v) -> c.glassOpacity = (float) v, PCT).keywords("opacity transparency"),
-						stepper("Corner radius", 2, 12, 1, c -> c.cornerRadius, (c, v) -> c.cornerRadius = (int) v, NUM),
+						slider("Glass density", 0.15, 1.0, 0.05, c -> c.glassOpacity, (c, v) -> c.glassOpacity = (float) v, PCT).keywords("opacity transparency"),
+						stepper("Corner radius", 0, 12, 1, c -> c.cornerRadius, (c, v) -> c.cornerRadius = (int) v, NUM),
 						sw("Background blur", c -> c.blur, (c, v) -> c.blur = v))
 				.group("Minecraft's own menus", "",
 						sw("Glass buttons, sliders, fields, tabs", c -> c.uiGlass, (c, v) -> c.uiGlass = v),

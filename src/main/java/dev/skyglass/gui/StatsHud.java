@@ -235,7 +235,7 @@ public final class StatsHud {
 		int x = 4;
 		int y = 4;
 		int r = Math.min(h / 2, Math.max(4, cfg.cornerRadius));
-		int a = Math.round(255 * Math.min(0.94f, 0.55f + dev.skyglass.gui.Theme.opacity() * 0.45f));
+		int a = Math.round(255 * dev.skyglass.gui.Theme.dense(Math.min(0.94f, 0.55f + dev.skyglass.gui.Theme.opacity() * 0.45f)));
 		int total = -gap;
 		for (int i = 0; i < labels.length; i++) total += padX * 2 + font.width(labels[i] + ":") + 4 + font.width(values[i]) + gap;
 		dev.skyglass.hud.HudLayout.begin(g, "stats", x, y, total, h);

@@ -121,8 +121,11 @@ final class GlassChatAccess implements ChatComponent.ChatGraphicsAccess {
 		boolean chip = !mode.foreground && !hudOverlay; // closed chat without the panel: a small glass chip that hugs each line
 		ChatChannel ch = GlassChat.channelOf(l.parent().content());
 		boolean edge = ch == ChatChannel.PARTY || ch == ChatChannel.GUILD; // a thin channel-coloured edge
-		if (!chip && !edge) return;
+		// 2.3: the line under the mouse (last frame) gets a soft glass highlight
+		boolean hover = mode.foreground && GlassChat.isHovered(l);
+		if (!chip && !edge && !hover) return;
 		pending.add(() -> {
+			if (hover) Glass.round(g, -3 + ox, y0 + oy, chrome != null ? chrome.localW() + 6 : font.width(l.content()) + 8, h, 3, Glass.argb(Math.round(0x16 * a), 0xFFFFFF));
 			if (chip) {
 				GlassConfig c = GlassConfig.get();
 				int bg = Math.min(255, Math.round((color >>> 24) * 1.35f));
@@ -131,7 +134,7 @@ final class GlassChatAccess implements ChatComponent.ChatGraphicsAccess {
 				Glass.round(g, -4 + ox, y0 + oy, cw, h, 3, Glass.argb(Math.round(bg * a * 0.95f), Glass.lighten(dev.skyglass.gui.Theme.tint(), 0.10f)),
 						Glass.argb(Math.round(bg * a), dev.skyglass.gui.Theme.tint()));
 			}
-			if (edge) g.fill(-3 + ox, y0 + oy + 1, -1 + ox, y1 + oy - 1, Glass.argb(Math.round(0xE0 * a), ch.color));
+			if (edge) Glass.round(g, -3 + ox, y0 + oy + 1, 2, Math.max(2, h - 2), 1, Glass.argb(Math.round(0xE0 * a), ch.color));
 		});
 	}
 
@@ -144,7 +147,7 @@ final class GlassChatAccess implements ChatComponent.ChatGraphicsAccess {
 		float o = Math.max(0.35f, chrome.open());
 		boolean fresh = (vanillaColor & 0xFFFFFF) == 0xCC3333; // vanilla marks "new messages below" in red
 		int rgb = fresh ? 0xFFB347 : c.accent;
-		if (minY0 != Integer.MAX_VALUE) g.fill(x, minY0, x + 2, maxY1, Glass.mulAlpha(0x16FFFFFF, o));
+		if (minY0 != Integer.MAX_VALUE) Glass.round(g, x, minY0, 2, maxY1 - minY0, 1, Glass.mulAlpha(0x16FFFFFF, o));
 		int a = Math.round(((vanillaColor >>> 24) > 128 ? 0xD8 : 0x90) * o);
 		Glass.round(g, x, top, 2, Math.max(4, bot - top), 1, Glass.argb(a, rgb));
 	}

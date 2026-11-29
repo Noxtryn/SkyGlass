@@ -16,9 +16,10 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * The glass scoreboard: replaces vanilla's sidebar while it is on a SkyBlock board (or always, by setting). Every category is its own
- * rounded card with a border in its own colour; the cards all have the same width and the text always the same size. The rows are the ones
- * {@link BoardLayout} picks. Numbers that change pop a "+250" / "-40" next to them and flash briefly.
+ * The glass scoreboard: replaces vanilla's sidebar while it is on a SkyBlock board (or always, by setting). 2.3 (asked for): one glass
+ * panel without gaps - the categories are parts of it, each with its title (a dot in its colour) and a fine line between them; a board
+ * too tall for one column continues in a second column of the same panel. The rows are the ones {@link BoardLayout} picks. Numbers that
+ * change pop a "+250" / "-40" next to them and flash briefly.
  */
 public final class BoardOverlay {
 	private BoardOverlay() {
@@ -273,6 +274,16 @@ public final class BoardOverlay {
 		return r.kind() == BoardLayout.Kind.KV && !r.gain().isEmpty() ? new BoardLayout.Row(r.kind(), r.key(), r.a(), r.b(), r.color(), r.frac(), r.num(), "") : r;
 	}
 
+	/** The room a category takes in the panel: its title and rows (no padding of its own: the panel has it). */
+	private static int sectionH(Card c) {
+		int h = c.title() == null ? 0 : 13;
+		for (BoardLayout.Row r : c.rows()) h += r.height();
+		return h;
+	}
+
+	/** Between two categories: a little air and a fine line in its middle. */
+	private static final int SECTION_GAP = 7;
+
 	private static void draw(GuiGraphicsExtractor g, Font font, GlassConfig cfg, List<BoardLayout.Row> rows) {
 		anim.frame();
 		long now = System.currentTimeMillis();
@@ -282,20 +293,18 @@ public final class BoardOverlay {
 		int gw = Math.round(g.guiWidth() / s);
 		int gh = Math.round(g.guiHeight() / s);
 		boolean slim = cfg.boardCompact;
-		// slim: one column that never reaches the top or the bottom of the screen (the chat sits below it)
-		int maxH = slim ? Math.round(gh * 0.52f) : Math.round(gh * 0.80f); // never from the top to the bottom of the screen: a taller board continues in a second column
-		// nothing is dropped when the board is tall: it just continues in another column (as many as the screen is wide enough for)
-		int maxCols = slim ? 1 : Math.max(1, Math.min(4, (gw - 2 * MARGIN + GAP) / (W + GAP)));
+		int maxH = slim ? Math.round(gh * 0.52f) : Math.round(gh * 0.80f); // never from the top to the bottom of the screen
+		int maxCols = slim ? 1 : Math.max(1, Math.min(4, (gw - 2 * MARGIN) / W));
 
-		// cards go top to bottom; when a column is full the next card starts a new one (up to three), the last cards are dropped after that
+		// the categories go top to bottom; a full column continues in the next one, all in the same panel
 		List<Card> cards = cards(rows, cfg);
 		List<List<Card>> cols = new ArrayList<>();
 		List<Integer> colH = new ArrayList<>();
 		List<Card> col = new ArrayList<>();
-		int h = 0;
+		int h = PAD_Y * 2;
 		for (Card c : cards) {
-			int ch = c.height();
-			if (!col.isEmpty() && h + GAP + ch > maxH) {
+			int ch = sectionH(c) + (col.isEmpty() ? 0 : SECTION_GAP);
+			if (!col.isEmpty() && h + ch > maxH) {
 				cols.add(col);
 				colH.add(h);
 				if (cols.size() >= maxCols) {
@@ -303,9 +312,9 @@ public final class BoardOverlay {
 					break;
 				}
 				col = new ArrayList<>();
-				h = 0;
+				h = PAD_Y * 2;
+				ch = sectionH(c);
 			}
-			if (!col.isEmpty()) h += GAP;
 			col.add(c);
 			h += ch;
 		}
@@ -313,26 +322,48 @@ public final class BoardOverlay {
 			cols.add(col);
 			colH.add(h);
 		}
+		if (cols.isEmpty()) return;
 		int tallest = 0;
 		for (int ch : colH) tallest = Math.max(tallest, ch);
 
 		boolean right = cfg.boardAnchor <= 1;
 		boolean middle = cfg.boardAnchor % 2 == 0;
 		int y0 = middle ? Math.max(MARGIN, (Math.round(gh * (slim ? 0.9f : 1f)) - tallest) / 2) : MARGIN + 4;
-
-		int totalW = cols.size() * W + Math.max(0, cols.size() - 1) * GAP;
+		int totalW = cols.size() * W;
 		int bx = right ? gw - MARGIN - totalW : MARGIN;
 		dev.skyglass.hud.HudLayout.begin(g, "board", bx * s, y0 * s, totalW * s, tallest * s);
 		g.pose().pushMatrix();
 		try {
 			g.pose().scale(s, s);
+			int r = cfg.cornerRadius <= 0 ? 0 : Math.min(16, cfg.cornerRadius + 4);
+			Glass.begin();
+			try {
+				Glass.surface(g, bx, y0, totalW, tallest, r, open, 0); // one panel, no gaps
+				float hair = dev.skyglass.ui.Ui.hair();
+				int line = Glass.mulAlpha(0x1EFFFFFF, open);
+				for (int ci = 1; ci < cols.size(); ci++) { // a fine line between two columns
+					float lx = bx + ci * W;
+					Glass.quad(g, lx, y0 + PAD_Y + 2, line, lx, y0 + tallest - PAD_Y - 2, line, lx + hair, y0 + tallest - PAD_Y - 2, line, lx + hair, y0 + PAD_Y + 2, line);
+				}
+			} finally {
+				Glass.end(g);
+			}
 			for (int ci = 0; ci < cols.size(); ci++) {
-				int x = right ? gw - MARGIN - W - ci * (W + GAP) : MARGIN + ci * (W + GAP);
-				int y = y0;
+				int x = bx + ci * W;
+				int y = y0 + PAD_Y;
+				boolean first = true;
 				for (Card c : cols.get(ci)) {
+					if (!first) {
+						float hair = dev.skyglass.ui.Ui.hair();
+						int line = Glass.mulAlpha(0x1CFFFFFF, open);
+						float ly = y + SECTION_GAP / 2f;
+						Glass.quad(g, x + PAD_X, ly, line, x + PAD_X, ly + hair, line, x + W - PAD_X, ly + hair, line, x + W - PAD_X, ly, line);
+						y += SECTION_GAP;
+					}
+					first = false;
 					float ca = Math.min(open, anim.toward("c:" + (c.title() == null ? "head" : c.title()), true));
-					drawCard(g, font, cfg, c, x, y, ca, now);
-					y += c.height() + GAP;
+					drawSection(g, font, cfg, c, x, y, ca, now);
+					y += sectionH(c);
 				}
 			}
 		} finally {
@@ -341,26 +372,18 @@ public final class BoardOverlay {
 		}
 	}
 
-	/** One category card: glass body, a border in the category's colour, the category as a small pill, then its rows. */
-	private static void drawCard(GuiGraphicsExtractor g, Font font, GlassConfig cfg, Card c, int x, int y, float open, long now) {
-		int h = c.height();
-		int rr = cfg.cornerRadius;
+	/** One category in the panel: its title (a dot in its colour, the name in a lighter tone of it), then its rows. */
+	private static void drawSection(GuiGraphicsExtractor g, Font font, GlassConfig cfg, Card c, int x, int y, float open, long now) {
 		int rgb = c.rgb();
-		int a = Math.round(255 * Math.min(0.85f, 0.16f + dev.skyglass.gui.Theme.opacity() * 0.7f) * open); // see-through glass: the world shows through the coloured cards
-		// every card in its category's colour, as the theme draws it (tinted glass, a gold-framed night-blue card, a line, a block)
-		dev.skyglass.gui.Theme.colorCard(g, x, y, W, h, rr, rgb, open, a);
-
 		int lx = x + PAD_X;
 		int rx = x + W - PAD_X;
 		int iw = W - PAD_X * 2;
-		int cy = y + PAD_Y;
+		int cy = y;
 		if (c.title() != null) {
-			String t = Glass.ellipsize(font, c.title(), iw - 14);
-			int tw = font.width(t);
-			dev.skyglass.gui.Theme.titlePill(g, lx - 2, cy, tw + 10, 11, rgb, open);
-			Glass.text(g, font, t, lx + 3, cy + 2, col(dev.skyglass.gui.Theme.titleColor(rgb), open));
-			if (lx + tw + 12 < rx) g.fill(lx + tw + 12, cy + 5, rx, cy + 6, Glass.mulAlpha(Glass.argb(0x38, rgb), open));
-			cy += 14;
+			String t = Glass.ellipsize(font, c.title().toUpperCase(Locale.ROOT), Math.round((iw - 10) / 0.8f));
+			Glass.round(g, lx, cy + 2, 5, 5, 2, col(rgb, open));
+			Glass.textScaled(g, font, t, lx + 9, cy + 1, 0.8f, col(dev.skyglass.gui.Theme.titleColor(rgb), open));
+			cy += 13;
 		}
 		for (BoardLayout.Row r : c.rows()) {
 			float ra = Math.min(open, anim.toward("r:" + r.key(), true));
@@ -380,6 +403,12 @@ public final class BoardOverlay {
 		Glass.textScaled(g, font, t, x, y + Math.round(9 * (1f - sc) / 2f), sc, color);
 	}
 
+	/** A fine line one screen pixel thick from x0 to x1 at y. */
+	private static void hairline(GuiGraphicsExtractor g, int x0, int y, int x1, int color) {
+		float h = dev.skyglass.ui.Ui.hair();
+		Glass.quad(g, x0, y, color, x0, y + h, color, x1, y + h, color, x1, y, color);
+	}
+
 	private static int col(int rgb, float a) {
 		return Glass.mulAlpha(0xFF000000 | (rgb & 0xFFFFFF), a);
 	}
@@ -391,7 +420,7 @@ public final class BoardOverlay {
 				Glass.round(g, lx, cy + 2, 3, 10, 1, col(cfg.accent, ra));
 				Glass.text(g, font, Glass.ellipsize(font, r.a(), iw - 12), lx + 7, cy + 3, col(0xFFFFFF, ra));
 				if (!r.b().isEmpty()) Glass.text(g, font, r.b(), rx - font.width(r.b()), cy + 3, Glass.mulAlpha(Glass.argb(0xA0, dim), ra));
-				g.fill(lx, cy + 13, rx, cy + 14, Glass.mulAlpha(0x22FFFFFF, ra));
+				hairline(g, lx, cy + 13, rx, Glass.mulAlpha(0x22FFFFFF, ra));
 			}
 			case DATE -> {
 				if (!r.a().isEmpty()) {
@@ -406,10 +435,10 @@ public final class BoardOverlay {
 			case LOC -> Glass.text(g, font, Glass.ellipsize(font, r.a(), iw), lx, cy + 2, col(Glass.lighten(cfg.accent, 0.35f), ra));
 			case SEP -> {
 				if (r.a().isEmpty()) {
-					g.fill(lx, cy + 2, rx, cy + 3, Glass.mulAlpha(0x1CFFFFFF, ra));
+					hairline(g, lx, cy + 2, rx, Glass.mulAlpha(0x1CFFFFFF, ra));
 				} else {
 					Glass.text(g, font, r.a(), lx, cy + 1, Glass.mulAlpha(Glass.argb(0x98, dim), ra));
-					g.fill(lx + font.width(r.a()) + 4, cy + 5, rx, cy + 6, Glass.mulAlpha(0x1CFFFFFF, ra));
+					hairline(g, lx + font.width(r.a()) + 4, cy + 5, rx, Glass.mulAlpha(0x1CFFFFFF, ra));
 				}
 			}
 			case KV -> drawKv(g, font, cfg, r, lx, rx, iw, cy, ra, now);

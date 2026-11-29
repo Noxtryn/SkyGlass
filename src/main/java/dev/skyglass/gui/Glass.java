@@ -349,19 +349,29 @@ public final class Glass {
 
 	/** Big frosted-glass panel: a deep soft shadow, the tinted body, a frosted sheen, a fine edge and the light on its top edge. */
 	public static void panel(GuiGraphicsExtractor g, int x, int y, int w, int h, int r) {
-		GlassConfig c = GlassConfig.get();
-		float o = c.glassOpacity;
-		int topTint = argb(Math.round(255 * o * 0.82f), lighten(c.tint, 0.12f));
-		int botTint = argb(Math.round(255 * o), c.tint);
+		surface(g, x, y, w, h, r, 1f, 0); // 2.3: the website's glass
+	}
+
+	/**
+	 * (2.3) The one glass surface of SkyGlass, exactly as the website's preview draws it: the tint at the chosen density (100 % is solid),
+	 * a frost of white over it from 10 % at the top to nothing, a fine white edge (16 %), the light on the top edge and a soft shadow
+	 * below. {@code fade} fades all of it (opening, closing); {@code rim} 0 for the white edge, else that colour.
+	 */
+	public static void surface(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, float fade, int rim) {
+		if (w <= 0 || h <= 0 || fade <= 0.002f) return;
+		float dens = Theme.opacity();
+		int tint = Theme.tint();
+		r = Math.max(0, Math.min(r, Math.min(w, h) / 2));
 		begin();
 		try {
-			shadow(g, x, y, w, h, r, 8, 60);
-			round(g, x, y, w, h, r, topTint, botTint);
-			int sheenH = Math.max(r * 2, h / 3);
-			round(g, x, y, w, Math.min(sheenH, h), r, 0x26FFFFFF, 0x00FFFFFF); // the frost catching the light
-			outline(g, x, y, w, h, r, 0x52FFFFFF);
-			outline(g, x + 1, y + 1, w - 2, h - 2, Math.max(1, r - 1), 0x10FFFFFF);
-			sheenLine(g, x, y, w, r, 0x90FFFFFF);
+			shadow(g, x, y + 3, w, h, r, 7, Math.round(78 * fade));
+			round(g, x, y, w, h, r, argb(Math.round(255 * dens * fade), lighten(tint, 0.04f)), argb(Math.round(255 * dens * fade), tint));
+			int top = argb(Math.round(0x1A * fade), 0xFFFFFF), mid = argb(Math.round(0x05 * fade), 0xFFFFFF);
+			int fh = Math.max(4, Math.round(h * 0.46f));
+			round(g, x, y, w, Math.min(h, fh), r, top, mid); // the frost, strongest at the top
+			if (h > fh + 2) rect(g, x + r, y + fh, x + w - r, y + h - r, mid);
+			outline(g, x, y, w, h, r, rim != 0 ? mulAlpha(rim, fade) : argb(Math.round(0x29 * fade), 0xFFFFFF));
+			sheenLine(g, x, y, w, r, argb(Math.round(0x52 * fade), 0xFFFFFF));
 		} finally {
 			end(g);
 		}

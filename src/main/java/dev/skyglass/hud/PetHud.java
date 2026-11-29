@@ -262,7 +262,7 @@ public final class PetHud {
 		try {
 			int accent = cfg.accent & 0xFFFFFF;
 			int rare = Glass.lighten(color, 0.15f);
-			int a = Math.round(255 * Math.min(0.92f, 0.34f + dev.skyglass.gui.Theme.opacity() * 0.6f));
+			int a = Math.round(255 * dev.skyglass.gui.Theme.dense(Math.min(0.92f, 0.34f + dev.skyglass.gui.Theme.opacity() * 0.6f)));
 			// the bar: flatter than the tile (a fifth off above and below), from the middle of the tile to the right end
 			int bx = x + d / 2, by = y + (d - barH) / 2, bw = x + w - bx, br = barH / 2;
 			Glass.shadow(g, bx, by, bw, barH, br, 3, 44);

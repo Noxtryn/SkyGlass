@@ -39,6 +39,14 @@ public enum Theme {
 		return GlassConfig.get().glassOpacity;
 	}
 
+	/**
+	 * (2.3) A surface's alpha as its own formula has it - but never thinner than the density itself, so that 100 % is solid everywhere
+	 * (asked for: the glass can be made darker than before).
+	 */
+	public static float dense(float own) {
+		return Math.max(own, opacity());
+	}
+
 	/** The colour of the surfaces: the chosen glass tint. */
 	public static int tint() {
 		return GlassConfig.get().tint;
@@ -78,16 +86,11 @@ public enum Theme {
 	 * colour, a faint inner rim and the light catching its top edge. {@code glassAlpha} is the body's alpha (0..255).
 	 */
 	public static void colorCard(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, int rgb, float open, int glassAlpha) {
+		// 2.3: the website's glass for every card; the colour only as a faint wash at the top and in the title (glassAlpha: the density)
 		Glass.begin();
 		try {
-			Glass.shadow(g, x, y, w, h, r, 4, Math.round(42 * open));
-			int top = Glass.lerp(0xFF000000 | tint(), 0xFF000000 | rgb, 0.30f) & 0xFFFFFF;
-			int bottom = Glass.lerp(0xFF000000 | tint(), 0xFF000000 | rgb, 0.12f) & 0xFFFFFF;
-			Glass.round(g, x, y, w, h, r, Glass.argb(glassAlpha, Glass.lighten(top, 0.06f)), Glass.argb(glassAlpha, bottom));
-			Glass.round(g, x, y, w, Math.min(h / 2, 26), r, Glass.mulAlpha(Glass.argb(0x30, Glass.lighten(rgb, 0.35f)), open), Glass.mulAlpha(Glass.argb(0x00, rgb), open));
-			Glass.outline(g, x, y, w, h, r, Glass.mulAlpha(Glass.argb(0xC8, Glass.lighten(rgb, 0.15f)), open));
-			Glass.outline(g, x + 1, y + 1, w - 2, h - 2, Math.max(1, r - 1), Glass.mulAlpha(0x14FFFFFF, open));
-			Glass.sheenLine(g, x, y, w, r, Glass.mulAlpha(Glass.argb(0xB0, Glass.lighten(rgb, 0.6f)), open));
+			Glass.surface(g, x, y, w, h, r, open, 0);
+			Glass.round(g, x, y, w, Math.min(h / 2, 22), r, Glass.mulAlpha(Glass.argb(0x22, rgb), open), Glass.mulAlpha(Glass.argb(0x00, rgb), open));
 		} finally {
 			Glass.end(g);
 		}

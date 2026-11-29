@@ -1139,7 +1139,7 @@ public final class GlassConfig {
 		}
 		pickupLogSeconds = Math.max(2, Math.min(20, pickupLogSeconds));
 		profitItems = Math.max(3, Math.min(15, profitItems));
-		cornerRadius = Math.max(2, Math.min(12, cornerRadius));
+		cornerRadius = Math.max(0, Math.min(12, cornerRadius));
 		theme = dev.skyglass.gui.Theme.byId(theme).id;
 		chatLift = Math.max(-120, Math.min(120, chatLift));
 		if (boardLayoutRev < 2) boardAnchor = 0;
@@ -1159,7 +1159,7 @@ public final class GlassConfig {
 		boardAnchor = Math.max(0, Math.min(3, boardAnchor));
 		boardScale = Math.max(0.8f, Math.min(1.3f, boardScale));
 		boardMayor = Math.max(0, Math.min(2, boardMayor));
-		glassOpacity = Math.max(0.15f, Math.min(0.95f, glassOpacity));
+		glassOpacity = Math.max(0.15f, Math.min(1f, glassOpacity));
 		itemScale = Math.max(0.6f, Math.min(1.0f, itemScale));
 		tabWidth = Math.max(1.0f, Math.min(1.8f, tabWidth));
 		tabScale = Math.max(0.5f, Math.min(1.2f, tabScale));

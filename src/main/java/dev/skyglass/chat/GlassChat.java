@@ -60,6 +60,8 @@ public final class GlassChat {
 	private static int panelL;
 	private static int panelR;
 	private static float pillX = -1f;
+	/** The scroll position of the last frame of the open chat (-1: closed), for the gliding scroll. */
+	private static int lastScroll = -1;
 	private static float pillW;
 	private static int pillColor = 0xFF62C4FF;
 
@@ -156,6 +158,11 @@ public final class GlassChat {
 	private static GuiMessage.Line hoveredLine;
 	private static long hoveredAt;
 
+	/** Whether this line was under the mouse a moment ago (2.3: its highlight). */
+	static boolean isHovered(GuiMessage.Line l) {
+		return l != null && l == hoveredLine && System.currentTimeMillis() - hoveredAt < 120;
+	}
+
 	static void hovered(GuiMessage.Line l) {
 		hoveredLine = l;
 		hoveredAt = System.currentTimeMillis();
@@ -218,8 +225,11 @@ public final class GlassChat {
 			born.keySet().retainAll(live);
 		}
 		shift = Math.min(shift + fresh * lineH, 3f * lineH);
-		shift *= (float) Math.exp(-dt * 13f);
-		if (shift < 0.25f || !anims) shift = 0f;
+		// 2.3: scrolling glides too - the lines start where they were and move to their new place
+		if (mode.foreground && lastScroll >= 0 && scroll != lastScroll && anims) shift = Mth.clamp(shift - (scroll - lastScroll) * lineH, -4f * lineH, 4f * lineH);
+		lastScroll = mode.foreground ? scroll : -1;
+		shift *= (float) Math.exp(-dt * 14f);
+		if (Math.abs(shift) < 0.25f || !anims) shift = 0f;
 
 		float open = mode.foreground ? Anim.easeOut((now - openAt) / 220f) : 1f;
 		float tabFade = Anim.easeOut((now - switchAt) / 200f);
@@ -232,10 +242,11 @@ public final class GlassChat {
 			float a = mode.foreground ? open * tabFade : 1f;
 			boolean sliding = false;
 			if (anims && b != null && b > 0) {
-				float t = (now - b) / 300f;
+				float t = (now - b) / 260f;
 				if (t < 1f) {
 					float e = Anim.easeOut(t);
-					dx[i] = -(1f - e) * 22f;
+					dx[i] = -(1f - e) * 12f; // 2.3: a shorter, calmer slide
+					dy[i] = (1f - e) * 3f;
 					a *= e;
 					sliding = true;
 				} else {
@@ -306,11 +317,7 @@ public final class GlassChat {
 			panelR = Math.round(v2.x);
 		}
 		if (ph > 0) {
-			int a = Math.round(255 * Math.min(0.92f, 0.28f + dev.skyglass.gui.Theme.opacity() * 0.85f) * open);
-			Glass.round(g, x0, top, pw, ph, r, Glass.argb(a, Glass.lighten(dev.skyglass.gui.Theme.tint(), 0.10f)), Glass.argb(a, dev.skyglass.gui.Theme.tint()));
-			Glass.round(g, x0 + 1, top + 1, pw - 2, Math.min(ph / 4, 34), r - 1, Glass.mulAlpha(0x26FFFFFF, open), Glass.mulAlpha(0x04FFFFFF, open));
-			Glass.outline(g, x0, top, pw, ph, r, Glass.mulAlpha(0x46FFFFFF, open));
-			g.fill(x0 + r + 1, top + 1, x0 + pw - r - 1, top + 2, Glass.mulAlpha(Glass.argb(0x66, tabColor(active)), open));
+			Glass.surface(g, x0, top, pw, ph, r, open, 0); // 2.3: the website's glass
 		}
 		if (!c.tabs()) return;
 
@@ -336,19 +343,17 @@ public final class GlassChat {
 			pillW += (ws[ai] - pillW) * k;
 			pillColor = Glass.lerp(pillColor, 0xFF000000 | tabColor(active), k) | 0xFF000000;
 		}
+		// 2.3: one glass track for all tabs (a segmented control), the chosen one a pill that glides inside it
+		Glass.surface(g, xs[0] - 2, ty - 2, tx - 3 - xs[0] + 4, th + 4, (th + 4) / 2, open, 0);
 		for (ChatChannel ch : TABS) {
 			int i = ch.ordinal();
 			boolean hov = Glass.inside((int) lx, (int) ly, xs[i], ty, ws[i], th);
 			float hv = anim.toward("tab" + i, hov);
-			int base = Glass.lighten(dev.skyglass.gui.Theme.tint(), 0.12f);
-			Glass.round(g, xs[i], ty, ws[i], th, 7, Glass.mulAlpha(Glass.lerp(Glass.argb(0x9A, base), Glass.argb(0xB8, Glass.lighten(base, 0.18f)), hv), open),
-					Glass.mulAlpha(Glass.lerp(Glass.argb(0x86, dev.skyglass.gui.Theme.tint()), Glass.argb(0xA0, Glass.lighten(dev.skyglass.gui.Theme.tint(), 0.12f)), hv), open));
-			Glass.outline(g, xs[i], ty, ws[i], th, 7, Glass.mulAlpha(Glass.lerp(0x3CFFFFFF, Glass.argb(0xB0, tabColor(ch)), hv), open));
+			if (hv > 0.01f && ch != active) Glass.round(g, xs[i], ty, ws[i], th, th / 2, Glass.mulAlpha(Glass.argb(Math.round(0x1C * hv), 0xFFFFFF), open));
 		}
 		int pc = pillColor & 0xFFFFFF;
-		Glass.round(g, Math.round(pillX), ty, Math.round(pillW), th, 7, Glass.mulAlpha(Glass.argb(0xC8, Glass.lerp(0xFF000000 | pc, 0xFF0C1424, 0.30f)), open),
-				Glass.mulAlpha(Glass.argb(0xA0, Glass.lerp(0xFF000000 | pc, 0xFF0C1424, 0.55f)), open));
-		Glass.outline(g, Math.round(pillX), ty, Math.round(pillW), th, 7, Glass.mulAlpha(Glass.argb(0xFF, pc), open));
+		Glass.shape(g, pillX, ty, pillW, th, th / 2f, (px, py) -> Glass.mulAlpha(Glass.lerp(Glass.argb(0x70, pc), Glass.argb(0x40, pc), (py - ty) / th), open));
+		Glass.stroke(g, pillX, ty, pillW, th, th / 2f, (px, py) -> Glass.mulAlpha(Glass.argb(0xD0, Glass.lighten(pc, 0.2f)), open));
 		for (ChatChannel ch : TABS) {
 			int i = ch.ordinal();
 			boolean on = ch == active;
@@ -414,13 +419,12 @@ public final class GlassChat {
 			x1 = panelR;
 		}
 		float open = Anim.easeOut((System.currentTimeMillis() - openAt) / 220f);
-		int a = Math.round(255 * Math.min(0.92f, 0.28f + dev.skyglass.gui.Theme.opacity() * 0.85f) * open);
 		int w = x1 - x0;
 		int h = y1 - y0;
-		Glass.round(g, x0, y0, w, h, 5, Glass.argb(a, Glass.lighten(dev.skyglass.gui.Theme.tint(), 0.10f)), Glass.argb(a, dev.skyglass.gui.Theme.tint()));
 		boolean routed = cfg.chatSwitchChannel && active.command != null;
-		int edge = routed ? Glass.argb(0xB4, tabColor(active)) : 0x4DFFFFFF;
-		Glass.outline(g, x0, y0, w, h, 5, Glass.mulAlpha(edge, open));
+		// 2.3: the website's glass, its edge in the accent colour (or the channel's) while you type
+		int edge = routed ? Glass.argb(0xB4, tabColor(active)) : Glass.argb(0x90, cfg.accent);
+		Glass.surface(g, x0, y0, w, h, Math.min(h / 2, 7), open, edge);
 		int reserve = 0;
 		if (routed) {
 			String t = active.label;

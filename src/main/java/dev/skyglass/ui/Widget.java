@@ -53,6 +53,7 @@ public final class Widget {
 			this.extra = extra == null ? "" : extra;
 			this.frac = frac;
 			this.barColor = barColor;
+			this.big = icon != null && frac < 0; // 2.3: every item picture as big as the text (not on a line with a bar)
 		}
 
 		int h() {
@@ -267,7 +268,8 @@ public final class Widget {
 	// ------------------------------------------------------------------------------------------------ drawing
 
 	private static int radius() {
-		return Math.max(6, Math.min(12, GlassConfig.get().cornerRadius + 4));
+		int c = GlassConfig.get().cornerRadius;
+		return c <= 0 ? 0 : Math.min(16, c + 4); // 2.3: square when the corners are set to 0, as on the website
 	}
 
 	/** Draws the widget with its HUD element (moved and scaled where the player put it in the HUD editor). */

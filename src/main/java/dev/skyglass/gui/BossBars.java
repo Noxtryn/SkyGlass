@@ -84,7 +84,7 @@ public final class BossBars {
 			float f = tw + 20 > w ? (w - 20) / (float) tw : 1f;
 			int x = (sw - w) / 2;
 			int r = Math.max(5, Math.min(cfg.cornerRadius + 2, H / 2));
-			int a = Math.round(255 * Math.min(0.9f, 0.26f + dev.skyglass.gui.Theme.opacity() * 0.72f));
+			int a = Math.round(255 * dev.skyglass.gui.Theme.dense(Math.min(0.9f, 0.26f + dev.skyglass.gui.Theme.opacity() * 0.72f)));
 
 			Glass.shadow(g, x, y, w, H, r, 4, 44);
 			Glass.round(g, x, y, w, H, r, Glass.argb(a, Glass.lerp(0x4A4E57, rgb, 0.10f)), Glass.argb(a, Glass.lerp(0x24262B, rgb, 0.10f)));

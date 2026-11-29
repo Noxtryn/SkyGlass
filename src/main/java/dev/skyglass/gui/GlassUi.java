@@ -143,7 +143,7 @@ public final class GlassUi {
 		float hv = hover(x, y, w, h, hot && active);
 		int r = radius(h);
 		int accent = rimRgb >= 0 ? rimRgb : c.accent;
-		float dens = Math.min(0.92f, 0.30f + dev.skyglass.gui.Theme.opacity() * 0.62f);
+		float dens = dev.skyglass.gui.Theme.dense(Math.min(0.92f, 0.30f + dev.skyglass.gui.Theme.opacity() * 0.62f));
 		if (!active) dens *= 0.5f;
 		int a = Math.round(255 * dens * alpha);
 		int top = Glass.argb(a, Glass.lerp(Glass.lighten(dev.skyglass.gui.Theme.tint(), 0.22f), accent, 0.20f * hv));
@@ -166,7 +166,7 @@ public final class GlassUi {
 		GlassConfig c = GlassConfig.get();
 		float hv = hover(x, y, w, h, hot);
 		int r = radius(h);
-		int a = Math.round(255 * Math.min(0.92f, 0.34f + dev.skyglass.gui.Theme.opacity() * 0.6f) * alpha);
+		int a = Math.round(255 * dev.skyglass.gui.Theme.dense(Math.min(0.92f, 0.34f + dev.skyglass.gui.Theme.opacity() * 0.6f)) * alpha);
 		Glass.round(g, x, y, w, h, r, Glass.argb(a, Glass.lerp(dev.skyglass.gui.Theme.tint(), 0x000000, 0.45f)), Glass.argb(a, Glass.lerp(dev.skyglass.gui.Theme.tint(), 0x000000, 0.2f)));
 		Glass.outline(g, x, y, w, h, r, mul(Glass.lerp(0x38FFFFFF, Glass.argb(0xD0, c.accent), hv), alpha));
 		trackX = x;
@@ -204,7 +204,7 @@ public final class GlassUi {
 			Glass.outline(g, x, y, w, h, r, mul(Glass.argb(0xF0, Glass.lighten(c.accent, 0.45f)), alpha));
 			tick(g, x, y, w, h, mul(0xFF0B1420, alpha));
 		} else {
-			int a = Math.round(255 * Math.min(0.92f, 0.34f + dev.skyglass.gui.Theme.opacity() * 0.6f) * alpha);
+			int a = Math.round(255 * dev.skyglass.gui.Theme.dense(Math.min(0.92f, 0.34f + dev.skyglass.gui.Theme.opacity() * 0.6f)) * alpha);
 			Glass.round(g, x, y, w, h, r, Glass.argb(a, Glass.lerp(dev.skyglass.gui.Theme.tint(), 0x000000, 0.45f)), Glass.argb(a, Glass.lerp(dev.skyglass.gui.Theme.tint(), 0x000000, 0.2f)));
 			Glass.outline(g, x, y, w, h, r, mul(Glass.lerp(0x48FFFFFF, Glass.argb(0xE0, c.accent), hv), alpha));
 		}
@@ -225,7 +225,7 @@ public final class GlassUi {
 		GlassConfig c = GlassConfig.get();
 		float hv = hover(x, y, w, h, focused);
 		int r = Math.max(3, Math.min(h / 2, c.cornerRadius - 2));
-		int a = Math.round(255 * Math.min(0.94f, 0.42f + dev.skyglass.gui.Theme.opacity() * 0.55f) * alpha);
+		int a = Math.round(255 * dev.skyglass.gui.Theme.dense(Math.min(0.94f, 0.42f + dev.skyglass.gui.Theme.opacity() * 0.55f)) * alpha);
 		Glass.round(g, x, y, w, h, r, Glass.argb(a, Glass.lerp(dev.skyglass.gui.Theme.tint(), 0x000000, 0.55f)), Glass.argb(a, Glass.lerp(dev.skyglass.gui.Theme.tint(), 0x000000, 0.3f)));
 		Glass.outline(g, x, y, w, h, r, mul(Glass.lerp(0x40FFFFFF, Glass.argb(0xF0, Glass.lighten(c.accent, 0.15f)), hv), alpha));
 		if (hv > 0.03f) Glass.outline(g, x - 1, y - 1, w + 2, h + 2, r + 1, Glass.argb(Math.round(0x50 * hv * alpha), c.accent));
@@ -282,7 +282,7 @@ public final class GlassUi {
 	private static void effect(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean ambient, float alpha) {
 		GlassConfig c = GlassConfig.get();
 		int r = Math.max(3, Math.min(6, Math.min(w, h) / 3));
-		int a = Math.round(255 * Math.min(0.92f, 0.30f + dev.skyglass.gui.Theme.opacity() * 0.62f) * alpha);
+		int a = Math.round(255 * dev.skyglass.gui.Theme.dense(Math.min(0.92f, 0.30f + dev.skyglass.gui.Theme.opacity() * 0.62f)) * alpha);
 		Glass.round(g, x, y, w, h, r, Glass.argb(a, Glass.lighten(dev.skyglass.gui.Theme.tint(), 0.16f)), Glass.argb(a, dev.skyglass.gui.Theme.tint()));
 		Glass.round(g, x + 1, y + 1, w - 2, Math.max(3, h * 2 / 5), Math.max(1, r - 1), mul(0x26FFFFFF, alpha), mul(0x04FFFFFF, alpha));
 		Glass.outline(g, x, y, w, h, r, mul(ambient ? Glass.argb(0xD0, Glass.lighten(c.accent, 0.2f)) : 0x50FFFFFF, alpha));
@@ -297,7 +297,7 @@ public final class GlassUi {
 			Glass.round(g, x, y, w, h, r, 0xF0F4F7FC, 0xE8DDE5F1);
 			Glass.outline(g, x, y, w, h, r, Glass.argb(0xE0, Glass.lerp(0xFFFFFF, c.accent, 0.5f)));
 		} else {
-			int a = Math.round(255 * Math.min(0.96f, 0.62f + dev.skyglass.gui.Theme.opacity() * 0.4f));
+			int a = Math.round(255 * dev.skyglass.gui.Theme.dense(Math.min(0.96f, 0.62f + dev.skyglass.gui.Theme.opacity() * 0.4f)));
 			Glass.round(g, x, y, w, h, r, Glass.argb(a, Glass.lighten(dev.skyglass.gui.Theme.tint(), 0.14f)), Glass.argb(a, dev.skyglass.gui.Theme.tint()));
 			Glass.round(g, x + 1, y + 1, w - 2, Math.max(4, h * 2 / 5), Math.max(1, r - 1), 0x26FFFFFF, 0x04FFFFFF);
 			Glass.outline(g, x, y, w, h, r, Glass.argb(0xC0, Glass.lerp(0xFFFFFF, c.accent, 0.5f)));
@@ -314,7 +314,7 @@ public final class GlassUi {
 		int right = Math.min(x + w - 2, Math.max(Math.max(rowRight, barX + 6) + 10, x + w / 2 + 60));
 		if (right - left < 24 || h < 12) return;
 		int r = Math.max(3, Math.min(c.cornerRadius, h / 2));
-		int a = Math.round(255 * Math.min(0.9f, 0.20f + dev.skyglass.gui.Theme.opacity() * 0.5f));
+		int a = Math.round(255 * dev.skyglass.gui.Theme.dense(Math.min(0.9f, 0.20f + dev.skyglass.gui.Theme.opacity() * 0.5f)));
 		int dark = Glass.lerp(dev.skyglass.gui.Theme.tint(), 0x000000, 0.5f);
 		Glass.round(g, left, y, right - left, h, r, Glass.argb(a, dark), Glass.argb(Math.round(a * 0.8f), Glass.lerp(dev.skyglass.gui.Theme.tint(), 0x000000, 0.3f)));
 	}
