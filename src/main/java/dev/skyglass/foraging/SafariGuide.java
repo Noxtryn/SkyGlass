@@ -61,7 +61,7 @@ public final class SafariGuide {
 	}
 
 	private static void tick(Minecraft mc) {
-		if (mc.player == null || !GlassConfig.get().safariGuide || paused || !SafariRun.active() || !HuntingEsp.inSafari()) {
+		if (mc.player == null || !GlassConfig.get().safariGuide || !dev.skyglass.world.Soft.on() || paused || !SafariRun.active() || !HuntingEsp.inSafari()) { // 2.0: it leads to critters it sees through walls - a soft cheat
 			if (followed != null || spot != null || !next.isEmpty()) release();
 			return;
 		}

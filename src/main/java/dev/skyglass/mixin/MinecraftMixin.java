@@ -1,6 +1,5 @@
 package dev.skyglass.mixin;
 
-import dev.skyglass.data.RarityGlow;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
@@ -32,9 +31,14 @@ public abstract class MinecraftMixin {
 		return d <= (double) r * r;
 	}
 
-	/** What SkyGlass highlights glows (dropped and framed items in their rarity colour, mobs, blocks) - within reach. */
+	/**
+	 * What SkyGlass highlights glows (dropped and framed items in their rarity colour, mobs, blocks) - within reach. 2.0: only while the
+	 * soft cheats are unlocked, and in streamer mode only with a free line of sight (world/Soft); which entities, says world/Glows.
+	 */
 	@Inject(method = "shouldEntityAppearGlowing", at = @At("RETURN"), cancellable = true)
 	private void skyglass$glow(Entity entity, CallbackInfoReturnable<Boolean> cir) {
-		if (!cir.getReturnValue() && skyglass$nearEnough(entity) && !dev.skyglass.world.EspLive.gone(entity) && (dev.skyglass.mining.BlockGlow.owns(entity) && !dev.skyglass.mining.BlockGlow.stale(entity) || dev.skyglass.combat.Alerts.glowColor(entity) >= 0 || RarityGlow.colorOf(entity) >= 0 || dev.skyglass.mining.MineshaftEsp.glowColor(entity) >= 0 || dev.skyglass.dungeon.DungeonEsp.glowColor(entity) >= 0 || dev.skyglass.foraging.HuntingEsp.glowColor(entity) >= 0 || dev.skyglass.foraging.Foraging.glowColor(entity) >= 0 || dev.skyglass.combat.MobEsp.glowColor(entity) >= 0 || dev.skyglass.nav.GardenPests.glowColor(entity) >= 0 || dev.skyglass.mining.MiningFx.glowColor(entity) >= 0 || dev.skyglass.mining.CommissionMobs.glowColor(entity) >= 0 || dev.skyglass.events.FrozenTreasure.glowColor(entity) >= 0)) cir.setReturnValue(true);
+		if (cir.getReturnValue() || !dev.skyglass.world.Soft.on() || !skyglass$nearEnough(entity) || dev.skyglass.world.EspLive.gone(entity)) return;
+		boolean ours = dev.skyglass.mining.BlockGlow.owns(entity) ? !dev.skyglass.mining.BlockGlow.stale(entity) : dev.skyglass.world.Glows.color(entity) >= 0;
+		if (ours && (!dev.skyglass.world.Soft.sightOnly() || dev.skyglass.world.Soft.sees(entity))) cir.setReturnValue(true);
 	}
 }

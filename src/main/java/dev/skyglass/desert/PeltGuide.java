@@ -161,7 +161,17 @@ public final class PeltGuide {
 			glowId = -1;
 			return;
 		}
-		look(mc);
+		// 2.0: where the animal is, is only known while the soft cheats are unlocked - and in streamer mode only while it is in sight.
+		// Locked, the way leads through the places of the area as before it is seen, and back to Trevor after the kill.
+		if (dev.skyglass.world.Soft.on()) look(mc);
+		else {
+			animal = null;
+			tagOf = null;
+		}
+		if (animal != null && dev.skyglass.world.Soft.sightOnly() && !dev.skyglass.world.Soft.sees(animal)) {
+			animal = null;
+			tagOf = null;
+		}
 		glowId = animal != null && c.peltEsp ? animal.getId() : -1;
 		if (!c.peltGuide || !guiding) return;
 		Navigator.Target cur = Navigator.target();

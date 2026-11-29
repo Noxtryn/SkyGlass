@@ -291,6 +291,24 @@ SkyBlock calendar maths (1 SkyBlock day = 20 minutes from 2019-06-11 17:55 UTC) 
   water or lava for a few seconds - throwing a rod to click something is not fishing.
 * The three-line "You have 156 materials stashed away!" message becomes one line: "◆ Stash: 156 materials [Pick up]" (click = /pickupstash).
 
+## 2.0 - Soft cheats locked, streamer mode, Mod Menu, Aetherion
+
+- **Soft cheats are locked.** ESP - everything that shows mobs, blocks and drops through walls - is off, and its settings are hidden.
+  To unlock it: open the settings and click the SkyGlass card (top left) 15 times within two seconds. Everything is back exactly as
+  you had set it. The same 15 clicks lock and hide it again. What is not ESP works as always: the navigator's way, waypoints,
+  solvers and timers. Trevor's way leads to the animal's area either way - straight to the animal only while unlocked; the Safari
+  guide needs it unlocked too.
+- **Streamer mode** (Settings > General > Soft cheats, while unlocked): the ESPs become plain highlights. A glow needs a free line of
+  sight, and boxes, lines and texts are hidden by walls like everything else in the world.
+- **Mod Menu:** SkyGlass has its settings button in Mod Menu's list.
+- **Aetherion** (new page): the SkyBlock texture pack by Freelocs. The page says what it needs - the mods Catharsis and Entity
+  Texture Features (ETF) - and turns the pack on and off. It is off until you turn it on. The pack is not inside SkyGlass: put
+  AETHERION.zip into your resource pack folder.
+- **More by Freelocs:** SkyAttribute - shards, attributes and fusions for Hypixel SkyBlock: https://github.com/Noxtryn/SkyAttribute
+  (also under About).
+- Fixed: Trevor's animal did not glow in 1.59.39 (the way to it worked).
+- Versions count 2.0, 2.1, 2.2 ... from here.
+
 ## 1.59.39 - Mushroom Desert, your own keys and shortcuts
 
 The first release since 1.56.9: everything from 1.56.10 on is new for you - each version has its section below. From this version on

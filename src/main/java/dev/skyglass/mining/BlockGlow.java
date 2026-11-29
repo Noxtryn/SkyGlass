@@ -91,6 +91,11 @@ public final class BlockGlow {
 		}
 	}
 
+	/** The block an outline cube stands for, or null when the entity is not one of them (2.0, for streamer mode's line of sight). */
+	public static BlockPos blockOf(Entity e) {
+		return IDS.isEmpty() ? null : AT.get(e.getId());
+	}
+
 	/** Whether the entity is one of the outline cubes. */
 	public static boolean owns(Entity e) {
 		return e instanceof Display.ItemDisplay && IDS.contains(e.getId());

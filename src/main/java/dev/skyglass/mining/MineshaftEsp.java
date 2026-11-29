@@ -93,7 +93,7 @@ public final class MineshaftEsp {
 
 	private static void tick(Minecraft mc) {
 		GlassConfig cfg = GlassConfig.get();
-		boolean any = cfg.mineEspMobs || cfg.mineEspFossils || cfg.mineEspCorpses || cfg.mineEspEntrance;
+		boolean any = dev.skyglass.world.Soft.on() && (cfg.mineEspMobs || cfg.mineEspFossils || cfg.mineEspCorpses || cfg.mineEspEntrance); // 2.0: nothing while the soft cheats are locked
 		if (!any || mc.level == null || mc.player == null) {
 			off();
 			return;

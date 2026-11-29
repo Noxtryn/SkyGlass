@@ -98,7 +98,7 @@ public final class PowderChests {
 
 	/** Every block change (from the mixin): chests that appear are noted for a few seconds. */
 	public static void changed(BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
-		if (!state.is(Blocks.CHEST) || !GlassConfig.get().powderChests) return;
+		if (!state.is(Blocks.CHEST) || !GlassConfig.get().powderChests || !dev.skyglass.world.Soft.on()) return;
 		if (APPEARED.size() > 64) APPEARED.clear();
 		APPEARED.put(pos.immutable(), System.currentTimeMillis());
 	}
@@ -143,7 +143,7 @@ public final class PowderChests {
 	private static void tick(Minecraft mc) {
 		ClientLevel level = mc.level;
 		GlassConfig cfg = GlassConfig.get();
-		if (level == null || mc.player == null || !cfg.powderChests || level != lastLevel) {
+		if (level == null || mc.player == null || !cfg.powderChests || !dev.skyglass.world.Soft.on() || level != lastLevel) { // 2.0: with the soft cheats locked no chest is followed
 			lastLevel = level;
 			CHESTS.clear();
 			uncovered = 0;
@@ -288,7 +288,7 @@ public final class PowderChests {
 		if (CHESTS.isEmpty()) return;
 		GlassConfig cfg = GlassConfig.get();
 		Minecraft mc = Minecraft.getInstance();
-		if (!cfg.powderChests || !cfg.powderChestCount || mc.level == null || mc.gui.screen() != null) return;
+		if (!cfg.powderChests || !cfg.powderChestCount || !dev.skyglass.world.Soft.on() || mc.level == null || mc.gui.screen() != null) return;
 		int n = waiting(mc.level);
 		if (n <= 0) return;
 		String s = String.valueOf(n);

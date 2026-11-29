@@ -357,6 +357,21 @@ Entscheidung 27.11.; Rückfälle sind drin). Vor dem Launch: ESP-Hauptschalter, 
 - **Versionsnummer 1.59.24 (Besitzer, 28.11.2026):** Der Stand von 1.57.19 heißt jetzt 1.59.24, ohne inhaltliche Änderung. Ab hier
   wird weitergezählt (1.59.25 …). Die Nummern in `REDESIGN.md` §8 (1.58 Scoreboard, 1.59 Kern, 1.60 …) sind nur noch Namen der
   Schritte, keine Versionsnummern: Scoreboard + Tab und Kern sind noch nicht gebaut.
+- **2.0 (29.11.2026, Wunsch des Besitzers, released):** Ab hier zählen die Versionen 2.0, 2.1, 2.2 … und nur auf sein Wort
+  (CLAUDE.md „Versionen seit 2.0“).
+  - **Soft-Cheats gesperrt** (`world/Soft`, `softCheats` in der Config, Standard aus): nichts leuchtet, keine ESP-Zeichnung, die
+    Einstellungen dazu sind versteckt (`Opt.soft()`, 51 Einstellungen im Katalog). Entsperren und wieder sperren: 15 Klicks in 2 s auf
+    die SkyGlass-Karte der Einstellungen (`SettingsScreen.tap`). Durchgesetzt an zwei Stellen: Leuchten (`mixin/MinecraftMixin`,
+    `mixin/EntityMixin`, Liste in `world/Glows`) und die ESP-Zeichnungen je Frame (`mixin/LevelRendererMixin`, ESP-Block); dazu
+    schalten OreEsp, MineshaftEsp, PowderChests, FrozenTreasure, HollowsStructures und GlowingMushrooms gesperrt ihr Suchen ab.
+  - **Streamer-Modus** (`streamerMode`): Leuchten nur mit freier Sicht (`Soft.sees`, je Entity alle 4 Ticks), ESP-Zeichnungen ohne
+    „always on top“ (`mixin/GizmoInstanceMixin`).
+  - **Mod Menu:** `ModMenuEntry` (Eintrag „modmenu“ in fabric.mod.json, API nur zum Kompilieren in `libs/`).
+  - **Aetherion** (`packs/Aetherion`, eigene Seite): schaltet das Paket aus dem resourcepacks-Ordner an und aus, zeigt Catharsis / ETF.
+    **Das Paket ist nicht in der Jar** (38 MB, eigene Datei im resourcepacks-Ordner); ob und wie es mitgeliefert wird, entscheidet
+    der Besitzer.
+  - Behoben: Trevors Tier leuchtete in 1.59.39 nicht (die zweite Liste in `MinecraftMixin` kannte `PeltGuide` nicht).
+  - **Ungeprüft auf Hypixel:** alles; der Streamer-Modus und die Sperre sind nie im Spiel gelaufen.
 - **1.59.36–1.59.39 (29.11.2026, Wünsche des Besitzers; mit 1.59.39 released):**
   - 1.59.36 `mining/ShaftType`: Titel beim Betreten eines Mineshafts aus dem Scoreboard-Code (`JADE_1`, `RUBY_C`, `FAIR_1`; Wiki).
     `mining/HotmCalc`: Heart of the Forest wie HotM (Tooltip-Kosten, grüne Stufenzahl, Summe). Preise = Wiki-Formeln in `FOREST`; ein

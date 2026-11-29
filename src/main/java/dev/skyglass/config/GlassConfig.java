@@ -385,6 +385,13 @@ public final class GlassConfig {
 	public boolean plainTrees = true;
 	/** 1.54.4: everything bright (night, caves): the lightmap as with Night Vision - only on your screen. A key switches it. */
 	public boolean fullbright = false;
+	/**
+	 * 2.0 (asked for): the soft cheats - ESP, everything that shows through walls - are locked until you unlock them (15 clicks within two
+	 * seconds on the SkyGlass card of the settings; world/Soft). Locked: none of them works, none of their settings shows.
+	 */
+	public boolean softCheats = false;
+	/** 2.0: streamer mode - what is unlocked shows only in sight: a glow needs a free line of sight, boxes and texts are hidden by walls. */
+	public boolean streamerMode = false;
 	/** 1.54.5: the trees being cut around you show their progress through walls (fresh ones green). */
 	public boolean foragingTrees = true;
 	/** 1.54.5: a mob that fell from a tree ("A … fell from the Tree!") glows purple for a minute. */
@@ -975,7 +982,11 @@ public final class GlassConfig {
 			if (in == null) return base;
 			Gson onto = new GsonBuilder().registerTypeAdapter(GlassConfig.class, (com.google.gson.InstanceCreator<GlassConfig>) t -> base).create();
 			GlassConfig start = onto.fromJson(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8), GlassConfig.class);
-			return start != null ? start : base;
+			if (start == null) return base;
+			// 2.0: whatever the start settings say - nobody starts with the soft cheats unlocked
+			start.softCheats = false;
+			start.streamerMode = false;
+			return start;
 		} catch (Exception e) {
 			SkyGlass.LOGGER.warn("Could not read the start settings, using the essentials", e);
 			return base;

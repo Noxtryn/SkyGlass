@@ -38,6 +38,10 @@ in einem Mod, in einem eigenen, einheitlichen Stil:
 - **ESP ist gewollt und bleibt drin** – auch in der veröffentlichten Version (Soft-Cheat, offen gekennzeichnet): Mob-/Block-
   Umrisse, Boxen durch Wände usw. Reichweite begrenzt (`espRange`), jede ESP einzeln schaltbar. Nie: Makros, Automatisierung,
   Paket-Manipulation, Kampf-Cheats.
+  **Seit 2.0 gesperrt (sein Wunsch, 29.11.2026):** Soft-Cheats sind aus und ihre Einstellungen versteckt, bis man in den
+  Einstellungen 15-mal in 2 Sekunden auf die SkyGlass-Karte klickt (dasselbe sperrt wieder). Dazu der **Streamer-Modus**: ESP nur
+  in Sicht, nie durch Wände. Eine Stelle: `world/Soft`; neue ESP-Einstellungen im Katalog mit `.soft()` markieren, neue Welt-
+  Zeichnungen in `mixin/LevelRendererMixin` in den ESP-Block, Leuchten über `world/Glows`.
 - **Veröffentlichung nur auf GitHub** (Repo `Noxtryn/skyglass`, Releases), nur **Minecraft 26.2** – kein Modrinth/CurseForge,
   kein Backport. Name bleibt SkyGlass.
 - **Alles einstellbar und sortiert** in der Einstellungen-App (`/sg`): jede Einstellung steht genau einmal in
@@ -52,8 +56,11 @@ in einem Mod, in einem eigenen, einheitlichen Stil:
   wenn es eindeutig ist.
 - Er gibt oft mehrere Wünsche auf einmal und schiebt Nachrichten während der Arbeit nach → alles mitnehmen, Reihenfolge beachten
   („dannach“ = erst das aktuelle fertig machen).
-- Nach jedem fertigen Schritt: Version erhöhen, README-Abschnitt schreiben, bauen, installieren, kurz auf Deutsch sagen was neu ist
-  und **ehrlich**, was nicht auf Hypixel getestet wurde.
+- Nach jedem fertigen Schritt: README schreiben, bauen, installieren, kurz auf Deutsch sagen was neu ist und **ehrlich**, was nicht
+  auf Hypixel getestet wurde.
+- **Versionen seit 2.0 (29.11.2026, sein Wunsch):** 2.0, 2.1, 2.2 … Die Version in `gradle.properties` bleibt, bis er sagt, dass
+  hochgezählt wird. „Hochgehen“ heißt dann: nächste Nummer **und gleich releasen** (Commit, Tag `v2.1`, Push), ohne nochmal zu fragen.
+  Dazwischen sammeln sich die Änderungen im README unter `## Next` (beim Hochgehen wird daraus `## 2.1 - …`).
 - **Nicht von selbst releasen** (seit 27.11.2026, sein Wunsch: „nicht immer releasen, nur wenn ich sage“): kein Commit, kein Tag, kein
   Push, bis er es sagt. Bis dahin nur lokal bauen und in den mods-Ordner installieren; die Änderungen sammeln sich im Arbeitsverzeichnis.
 - Er testet auf dem echten Server und meldet Fehler meist mit Screenshot.
@@ -83,7 +90,7 @@ in einem Mod, in einem eigenen, einheitlichen Stil:
 - `gradlew.bat build` → `build\libs\skyglass-<version>.jar` (in den `mods`-Ordner kopieren, alte `skyglass*.jar` löschen).
 - Dev-Client: `gradlew.bat runClient` (Testwelt, Hypixel-Inhalte über die Demo-Szenen, siehe `docs/WORKFLOW.md`).
 - Version: `gradle.properties` → `version=`. `/skyglass` im Spiel zeigt die Version.
-- Git: Branch `main`, Commits mit der GitHub-noreply-Adresse (lokal eingestellt). Release = Commit + Tag `vX.Y.Z` pushen →
+- Git: Branch `main`, Commits mit der GitHub-noreply-Adresse (lokal eingestellt). Release = Commit + Tag `vX.Y` pushen →
   GitHub Actions baut, prüft und veröffentlicht (`.github/workflows/build.yml`, `docs/WORKFLOW.md`).
 - **Das Repo wird öffentlich:** keine privaten Daten in Dateien (Pfade mit Benutzernamen, E-Mail-Adressen, Schlüssel).
 
@@ -91,7 +98,8 @@ in einem Mod, in einem eigenen, einheitlichen Stil:
 
 1. ~~Forge-Planer~~, ~~Ironman-Planer + Todos~~ – fertig in 1.43.0 / 1.44.0 (`planner/`, `/sg dashboard`); ~~Themes mit eigenen
    Formen + Ghost-Grinding~~ – fertig in 1.46.0.
-0. **Masterplan** `docs/MASTERPLAN.md` (SkyGlass 2.0 auf GitHub am 26.12.2026, 30-Tage-Plan). Entschieden am 27.11.:
+0. **Masterplan** `docs/MASTERPLAN.md` (30-Tage-Plan; **2.0 ist auf Wunsch des Besitzers schon am 29.11.2026 erschienen**, der Plan
+   läuft unter 2.x weiter). Entschieden am 27.11.:
    Name bleibt, ESP bleibt, nur GitHub, nur 26.2, Repo privat bis zum Launch. Rollen: ohne Bezahlung geplant, unbestätigt. Bilder kommen über
    `docs/brand/CHATGPT-PROMPTS.md` → `brand-incoming/`.
 2. **Redesign** nach `docs/REDESIGN.md` (Reihenfolge seit 27.11. nach Wunsch des Besitzers): 1.47 Einstellungen-App, 1.48

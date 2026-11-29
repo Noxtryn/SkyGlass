@@ -577,7 +577,7 @@ public final class HollowsStructures {
 	public static void emit() {
 		Minecraft mc = Minecraft.getInstance();
 		GlassConfig cfg = GlassConfig.get();
-		if (!cfg.hollowsStructEsp || mc.player == null || !inHollows()) return;
+		if (!cfg.hollowsStructEsp || !dev.skyglass.world.Soft.on() || mc.player == null || !inHollows()) return;
 		// in the world only a small dot with the exact name of what was recognised; the whole area of a structure, and the guesses, are on the map
 		Vec3 me = mc.player.position();
 		for (Found f : FOUND.values()) {

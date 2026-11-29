@@ -622,7 +622,7 @@ public final class SettingsScreen extends Screen {
 		resultsFor = query;
 		String q = query.strip().toLowerCase(Locale.ROOT);
 		List<Opt> r = new ArrayList<>();
-		if (!q.isEmpty()) for (Opt o : Catalog.all()) if (o.matches(q)) r.add(o);
+		if (!q.isEmpty()) for (Opt o : Catalog.all()) if (!o.locked() && o.matches(q)) r.add(o);
 		results = r;
 		searchLine = r.size() + (r.size() == 1 ? " result" : " results") + " for “" + query.strip() + "”  ·  Esc or the arrow leaves the search";
 		searchSmall = "Search: " + query.strip();
@@ -646,6 +646,7 @@ public final class SettingsScreen extends Screen {
 			case H_PROFILE -> {
 				query = "";
 				go(aboutPage(), 0);
+				tap();
 			}
 			case H_CLEAR -> {
 				query = "";
@@ -923,6 +924,31 @@ public final class SettingsScreen extends Screen {
 
 	private static boolean inside(int mx, int my, int x, int y, int w, int h) {
 		return mx >= x && my >= y && mx < x + w && my < y + h;
+	}
+
+	/** The clicks on the SkyGlass card, for the soft cheats' lock: when each of the last fifteen came. */
+	private final long[] taps = new long[15];
+	private int tapCount;
+
+	/**
+	 * A click on the SkyGlass card (2.0): fifteen within two seconds unlock the soft cheats - their settings appear and they work as set
+	 * - and fifteen more lock them again (world/Soft). A rising tone says unlocked, a falling one locked.
+	 */
+	private void tap() {
+		long now = System.currentTimeMillis();
+		taps[tapCount % taps.length] = now;
+		tapCount++;
+		if (tapCount < taps.length || now - taps[tapCount % taps.length] > 2000) return; // the oldest of the last fifteen is too long ago
+		tapCount = 0;
+		boolean on = dev.skyglass.world.Soft.toggle();
+		resultsFor = null; // what the search may find has changed
+		menuOpt = null;
+		listening = null;
+		if (minecraft != null && minecraft.player != null) {
+			minecraft.player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.5f, on ? 1.4f : 0.7f);
+		}
+		Page general = Catalog.page("General");
+		if (general != null) go(general, 0); // where the soft cheats' own group is (and is gone again when locked)
 	}
 
 	private void click(float pitch) {

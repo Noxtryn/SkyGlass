@@ -80,7 +80,7 @@ public final class GlowingMushrooms {
 	private static void tick(Minecraft mc) {
 		if (++ticks % 10 != 0) return;
 		BoardState st = BoardReader.state();
-		here = GlassConfig.get().glowingMushrooms && mc.level != null && mc.player != null && BoardReader.island() == Island.FARMING && st != null
+		here = GlassConfig.get().glowingMushrooms && dev.skyglass.world.Soft.on() && mc.level != null && mc.player != null && BoardReader.island() == Island.FARMING && st != null
 				&& st.location.toLowerCase(Locale.ROOT).contains("glowing mushroom");
 		if (mc.level != level) { // another world: what was seen is gone with it
 			SEEN.clear();

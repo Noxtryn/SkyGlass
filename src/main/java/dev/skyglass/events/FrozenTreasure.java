@@ -62,7 +62,7 @@ public final class FrozenTreasure {
 	}
 
 	private static void tick(Minecraft mc) {
-		if (!GlassConfig.get().frozenTreasureEsp || mc.level == null || mc.player == null) {
+		if (!GlassConfig.get().frozenTreasureEsp || !dev.skyglass.world.Soft.on() || mc.level == null || mc.player == null) {
 			off();
 			return;
 		}

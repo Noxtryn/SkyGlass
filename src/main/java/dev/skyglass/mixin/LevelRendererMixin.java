@@ -19,20 +19,13 @@ public abstract class LevelRendererMixin {
 	private void skyglass$esp(CallbackInfo ci) {
 		boolean rec = dev.skyglass.debug.DebugLog.on; // the debug recording: which feature draws
 		try (Gizmos.TemporaryCollection ignored = collectPerFrameRenderThreadGizmos()) {
-			if (rec) dev.skyglass.debug.DebugLog.scope("esp.mining.MineshaftEsp");
-			MineshaftEsp.emit();
-			if (rec) dev.skyglass.debug.DebugLog.scope("esp.events.FrozenTreasure");
-			dev.skyglass.events.FrozenTreasure.emit();
-			if (rec) dev.skyglass.debug.DebugLog.scope("esp.mining.OreEsp");
-			dev.skyglass.mining.OreEsp.emit();
+			// what is not ESP - ways, waypoints, solvers, timers, your own casts: always
 			if (rec) dev.skyglass.debug.DebugLog.scope("esp.mining.DwarvenHelpers");
 			dev.skyglass.mining.DwarvenHelpers.emit();
 			if (rec) dev.skyglass.debug.DebugLog.scope("esp.dungeon.Weirdos");
 			dev.skyglass.dungeon.Weirdos.emit();
 			if (rec) dev.skyglass.debug.DebugLog.scope("esp.teleport.TeleportPreview");
 			dev.skyglass.teleport.TeleportPreview.emit();
-			if (rec) dev.skyglass.debug.DebugLog.scope("esp.mining.PowderChests");
-			dev.skyglass.mining.PowderChests.emit();
 			if (rec) dev.skyglass.debug.DebugLog.scope("esp.nav.Navigator");
 			dev.skyglass.nav.Navigator.emit();
 			if (rec) dev.skyglass.debug.DebugLog.scope("esp.events.HeavyPearls");
@@ -41,34 +34,14 @@ public abstract class LevelRendererMixin {
 			dev.skyglass.nav.Waypoints.emit();
 			if (rec) dev.skyglass.debug.DebugLog.scope("esp.nav.FairySouls");
 			dev.skyglass.nav.FairySouls.emit();
-			if (rec) dev.skyglass.debug.DebugLog.scope("esp.nav.GardenPests");
-			dev.skyglass.nav.GardenPests.emit();
 			if (rec) dev.skyglass.debug.DebugLog.scope("esp.mining.HollowsMap");
 			dev.skyglass.mining.HollowsMap.emit();
-			if (rec) dev.skyglass.debug.DebugLog.scope("esp.mining.HollowsStructures");
-			dev.skyglass.mining.HollowsStructures.emit();
-			if (rec) dev.skyglass.debug.DebugLog.scope("esp.combat.Alerts");
-			dev.skyglass.combat.Alerts.emit();
-			if (rec) dev.skyglass.debug.DebugLog.scope("esp.dungeon.DungeonEsp");
-			dev.skyglass.dungeon.DungeonEsp.emit();
-			if (rec) dev.skyglass.debug.DebugLog.scope("esp.combat.SlayerHelper");
-			dev.skyglass.combat.SlayerHelper.emit();
-			if (rec) dev.skyglass.debug.DebugLog.scope("esp.combat.Ghosts");
-			dev.skyglass.combat.Ghosts.emit();
 			if (rec) dev.skyglass.debug.DebugLog.scope("esp.combat.WhipBeam");
 			dev.skyglass.combat.WhipBeam.emit();
-			if (rec) dev.skyglass.debug.DebugLog.scope("esp.foraging.Foraging");
-			dev.skyglass.foraging.Foraging.emit();
-			if (rec) dev.skyglass.debug.DebugLog.scope("esp.foraging.HuntingEsp");
-			dev.skyglass.foraging.HuntingEsp.emit();
-			if (rec) dev.skyglass.debug.DebugLog.scope("esp.foraging.SafariEsp");
-			dev.skyglass.foraging.SafariEsp.emit();
 			if (rec) dev.skyglass.debug.DebugLog.scope("esp.foraging.GalateaInfo");
 			dev.skyglass.foraging.GalateaInfo.emit();
 			if (rec) dev.skyglass.debug.DebugLog.scope("esp.mining.MetalDetector");
 			dev.skyglass.mining.MetalDetector.emit();
-			if (rec) dev.skyglass.debug.DebugLog.scope("esp.fishing.SeaCreatures");
-			dev.skyglass.fishing.SeaCreatures.emit();
 			if (rec) dev.skyglass.debug.DebugLog.scope("esp.fishing.FishingExtras");
 			dev.skyglass.fishing.FishingExtras.emit();
 			if (rec) dev.skyglass.debug.DebugLog.scope("esp.fishing.Geysers");
@@ -77,8 +50,44 @@ public abstract class LevelRendererMixin {
 			dev.skyglass.fishing.BobberTimer.emit();
 			if (rec) dev.skyglass.debug.DebugLog.scope("esp.mining.HollowsSolvers");
 			dev.skyglass.mining.HollowsSolvers.emit();
-			if (rec) dev.skyglass.debug.DebugLog.scope("esp.mining.ShaftPortal");
-			dev.skyglass.mining.ShaftPortal.emit();
+			// the ESPs (2.0, world/Soft): only while the soft cheats are unlocked; in streamer mode without "always on top", so walls hide them
+			if (dev.skyglass.world.Soft.on()) {
+				dev.skyglass.world.Soft.inSightScope = dev.skyglass.world.Soft.sightOnly();
+				try {
+					if (rec) dev.skyglass.debug.DebugLog.scope("esp.mining.MineshaftEsp");
+					MineshaftEsp.emit();
+					if (rec) dev.skyglass.debug.DebugLog.scope("esp.events.FrozenTreasure");
+					dev.skyglass.events.FrozenTreasure.emit();
+					if (rec) dev.skyglass.debug.DebugLog.scope("esp.mining.OreEsp");
+					dev.skyglass.mining.OreEsp.emit();
+					if (rec) dev.skyglass.debug.DebugLog.scope("esp.mining.PowderChests");
+					dev.skyglass.mining.PowderChests.emit();
+					if (rec) dev.skyglass.debug.DebugLog.scope("esp.nav.GardenPests");
+					dev.skyglass.nav.GardenPests.emit();
+					if (rec) dev.skyglass.debug.DebugLog.scope("esp.mining.HollowsStructures");
+					dev.skyglass.mining.HollowsStructures.emit();
+					if (rec) dev.skyglass.debug.DebugLog.scope("esp.combat.Alerts");
+					dev.skyglass.combat.Alerts.emit();
+					if (rec) dev.skyglass.debug.DebugLog.scope("esp.dungeon.DungeonEsp");
+					dev.skyglass.dungeon.DungeonEsp.emit();
+					if (rec) dev.skyglass.debug.DebugLog.scope("esp.combat.SlayerHelper");
+					dev.skyglass.combat.SlayerHelper.emit();
+					if (rec) dev.skyglass.debug.DebugLog.scope("esp.combat.Ghosts");
+					dev.skyglass.combat.Ghosts.emit();
+					if (rec) dev.skyglass.debug.DebugLog.scope("esp.foraging.Foraging");
+					dev.skyglass.foraging.Foraging.emit();
+					if (rec) dev.skyglass.debug.DebugLog.scope("esp.foraging.HuntingEsp");
+					dev.skyglass.foraging.HuntingEsp.emit();
+					if (rec) dev.skyglass.debug.DebugLog.scope("esp.foraging.SafariEsp");
+					dev.skyglass.foraging.SafariEsp.emit();
+					if (rec) dev.skyglass.debug.DebugLog.scope("esp.fishing.SeaCreatures");
+					dev.skyglass.fishing.SeaCreatures.emit();
+					if (rec) dev.skyglass.debug.DebugLog.scope("esp.mining.ShaftPortal");
+					dev.skyglass.mining.ShaftPortal.emit();
+				} finally {
+					dev.skyglass.world.Soft.inSightScope = false;
+				}
+			}
 		} finally {
 			if (rec) dev.skyglass.debug.DebugLog.scope(null);
 		}

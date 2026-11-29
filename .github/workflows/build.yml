@@ -1,4 +1,4 @@
-# Builds every push. A pushed tag vX.Y.Z (matching version= in gradle.properties) also publishes a GitHub release:
+# Builds every push. A pushed tag vX.Y (matching version= in gradle.properties; v2.0, v2.1 ...) also publishes a GitHub release:
 # notes = the README section "## X.Y.Z ..." with the ESP warning in front, the jar attached. Tags with "-" are pre-releases.
 name: Build
 
@@ -80,8 +80,8 @@ jobs:
             echo "For **Minecraft 26.2** with Fabric Loader 0.20.1+, Fabric API and Java 25."
             echo
             echo "> [!WARNING]"
-            echo "> SkyGlass contains ESP (mobs, blocks and secrets highlighted through walls). Hypixel does not allow this;"
-            echo "> using it can get your account banned. Use at your own risk."
+            echo "> SkyGlass contains ESP (mobs, blocks and secrets highlighted through walls). It is locked until you unlock it in"
+            echo "> the settings. Hypixel does not allow it; using it can get your account banned. Use at your own risk."
             echo
             awk -v v="$VERSION" '
               /^## / {

@@ -3,16 +3,24 @@
 	"id": "skyglass",
 	"version": "${version}",
 	"name": "SkyGlass",
-	"description": "All-in-one Hypixel SkyBlock mod in one calm glass design: HUD widgets, scoreboard, tab list, chat, overlays, item prices, trackers, planners and helpers for every island. Contains ESP, which Hypixel does not allow - use at your own risk.",
+	"description": "All-in-one Hypixel SkyBlock mod in one calm glass design: HUD widgets, scoreboard, tab list, chat, overlays, item prices, trackers, planners and helpers for every island. Contains ESP, locked until you unlock it; Hypixel does not allow it - use at your own risk.",
 	"authors": [
 		"SkyGlass"
 	],
+	"contact": {
+		"homepage": "https://github.com/Noxtryn/SkyGlass",
+		"sources": "https://github.com/Noxtryn/SkyGlass",
+		"issues": "https://github.com/Noxtryn/SkyGlass/issues"
+	},
 	"license": "MIT",
 	"icon": "assets/skyglass/icon.png",
 	"environment": "client",
 	"entrypoints": {
 		"client": [
 			"dev.skyglass.SkyGlass"
+		],
+		"modmenu": [
+			"dev.skyglass.ModMenuEntry"
 		]
 	},
 	"depends": {
@@ -22,16 +30,15 @@
 		"fabric-api": "*"
 	},
 	"suggests": {
-		"hypixel-mod-api": "*"
+		"hypixel-mod-api": "*",
+		"modmenu": "*"
 	},
 	"mixins": [
 		"skyglass.mixins.json"
 	],
 	"custom": {
 		"modmenu": {
-			"badges": [
-				"client"
-			]
+			"update_checker": false
 		}
 	}
 }

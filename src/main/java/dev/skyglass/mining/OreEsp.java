@@ -112,7 +112,7 @@ public final class OreEsp {
 	private static void tick(Minecraft mc) {
 		ClientLevel level = mc.level;
 		GlassConfig cfg = GlassConfig.get();
-		if (level == null || mc.player == null || !cfg.oreEspOn) {
+		if (level == null || mc.player == null || !cfg.oreEspOn || !dev.skyglass.world.Soft.on()) { // 2.0: locked soft cheats scan nothing
 			if (!COLUMNS.isEmpty() || shapes.length > 0) clear();
 			return;
 		}

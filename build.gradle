@@ -31,6 +31,9 @@ dependencies {
 	// The official Hypixel Mod API (MIT, libs/mod-api-1.0.2.LICENSE.txt): only to compile against. SkyGlass uses it when the mod
 	// "hypixel-mod-api" is installed and runs without it; it is not packed into the jar.
 	compileOnly files("libs/mod-api-1.0.2.jar")
+	// Mod Menu (MIT, libs/modmenu-20.0.3.LICENSE.txt): only to compile the entry that gives SkyGlass its settings button in Mod Menu's
+	// list (dev.skyglass.ModMenuEntry). Used when Mod Menu is installed; not packed into the jar.
+	compileOnly files("libs/modmenu-20.0.3.jar")
 }
 
 processResources {

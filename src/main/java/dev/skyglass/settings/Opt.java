@@ -33,6 +33,8 @@ public final class Opt {
 	boolean essential;
 	/** Comes on with its page's main switch the first time, next to the essential ones. */
 	boolean recommended;
+	/** A soft cheat (ESP and the like, 2.0): not shown and not found by the search while they are locked (world/Soft). */
+	boolean soft;
 
 	Predicate<GlassConfig> isOn;
 	BiConsumer<GlassConfig, Boolean> setOn;
@@ -153,7 +155,20 @@ public final class Opt {
 		return confirmButton;
 	}
 
+	/** Marks a soft cheat; a link takes the whole page behind it along. */
+	public Opt soft() {
+		soft = true;
+		if (page != null) for (Group g : page.groups) for (Opt o : g.opts()) if (!o.soft) o.soft();
+		return this;
+	}
+
+	/** A soft cheat while they are locked: as if it were not there. */
+	public boolean locked() {
+		return soft && !dev.skyglass.world.Soft.on();
+	}
+
 	public boolean visible() {
+		if (locked()) return false;
 		if (owner != null && owner.master != null && owner.master != this && !owner.master.on()) return false; // its whole page is switched off
 		return when == null || when.test(GlassConfig.get());
 	}

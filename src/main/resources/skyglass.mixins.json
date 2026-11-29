@@ -19,6 +19,7 @@
 		"EntityMixin",
 		"LevelRendererMixin",
 		"GizmosMixin",
+		"GizmoInstanceMixin",
 		"BossHealthOverlayMixin",
 		"ClientPacketListenerMixin",
 		"CameraMixin",
