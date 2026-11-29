@@ -139,14 +139,11 @@ h3 { font-size: 1.24rem; line-height: 1.22; letter-spacing: -.012em; }
 	border: 1px solid rgba(255, 255, 255, .14);
 	box-shadow: 0 50px 100px -40px rgba(0, 0, 0, .9), 0 0 0 1px rgba(0, 0, 0, .4), 0 0 120px -30px rgba(100, 170, 255, .35);
 	container-type: inline-size;
-	background: #151a3a;
+	background: linear-gradient(180deg, #0A0F33, #1C1B58 46%, #4B2F87 80%, #2B2A68);
 }
-.stage-sky, .stage-media, .stage-media > * { position: absolute; inset: 0; width: 100%; height: 100%; }
-.stage-sky { image-rendering: crisp-edges; image-rendering: pixelated; }
-.stage-sky, .stage-media { scale: 1.07; translate: calc(var(--mx, 0) * -7px) calc(var(--my, 0) * -5px); transition: translate .6s var(--ease); }
-.stage-media > * { object-fit: cover; }
-.stage-media img { animation: drift 40s ease-in-out infinite alternate; transform-origin: 60% 40%; }
-@keyframes drift { from { transform: scale(1.04); } to { transform: scale(1.14) translate(-1.5%, -1%); } }
+/* the world behind the cards: it moves a little against the pointer */
+.stage-world { position: absolute; inset: 0; scale: 1.03; translate: calc(var(--mx, 0) * -7px) calc(var(--my, 0) * -5px); transition: translate .6s var(--ease); }
+.stage-world > .live { position: absolute; inset: 0; }
 .stage-shade { position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 40%, transparent 55%, rgba(8, 9, 20, .5)); pointer-events: none; }
 
 /* SkyGlass's cards over the game: sized in em, the em follows the stage's width */
@@ -157,8 +154,8 @@ h3 { font-size: 1.24rem; line-height: 1.22; letter-spacing: -.012em; }
 .hud-nav svg { color: var(--accent); transform: rotate(38deg); }
 .hud-nav b { color: var(--dim); font-weight: 500; font-variant-numeric: tabular-nums; }
 
-.hud-title { top: 22%; left: 50%; transform: translateX(-50%); display: grid; justify-items: center; text-align: center; white-space: nowrap; }
-.hud-title strong { font-size: 3em; font-weight: 800; letter-spacing: .01em; line-height: 1; color: var(--title, #6BE88A); text-shadow: 0 .09em 0 rgba(0, 0, 0, .55), 0 0 .9em color-mix(in srgb, var(--title, #6BE88A) 55%, transparent); }
+.hud-title { top: 15%; left: 46%; transform: translateX(-50%); display: grid; justify-items: center; text-align: center; white-space: nowrap; }
+.hud-title strong { font-size: 2.8em; font-weight: 800; letter-spacing: .01em; line-height: 1; color: var(--title, #6BE88A); text-shadow: 0 .09em 0 rgba(0, 0, 0, .55), 0 0 .9em color-mix(in srgb, var(--title, #6BE88A) 55%, transparent); }
 .hud-title span { margin-top: .5em; font-weight: 600; color: #EDEDF2; text-shadow: 0 .1em .3em rgba(0, 0, 0, .8); }
 .hud-title.swap strong, .hud-title.swap span { animation: pop .55s var(--ease) both; }
 @keyframes pop { from { opacity: 0; transform: scale(1.22); } to { opacity: 1; transform: none; } }
@@ -176,7 +173,7 @@ h3 { font-size: 1.24rem; line-height: 1.22; letter-spacing: -.012em; }
 .bar span, .bar em { position: relative; }
 .bar em { font-style: normal; color: var(--dim); font-variant-numeric: tabular-nums; }
 
-.hud-log { left: 3.2%; bottom: 20%; display: grid; gap: .32em; justify-items: start; }
+.hud-log { left: 3.2%; bottom: 5.5%; display: grid; gap: .32em; justify-items: start; }
 .hud-log li { padding: .26em .7em; border-radius: 999px; background: rgba(14, 16, 28, .5); border: 1px solid rgba(255, 255, 255, .10); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); font-weight: 600; white-space: nowrap; animation: logIn .5s var(--ease) both; }
 .hud-log li b { color: #8CF0A6; font-weight: 700; margin-right: .35em; }
 .hud-log li.out { animation: logOut .45s ease-in both; }
@@ -189,6 +186,18 @@ h3 { font-size: 1.24rem; line-height: 1.22; letter-spacing: -.012em; }
 .vital span { position: relative; text-shadow: 0 .08em .2em rgba(0, 0, 0, .7); }
 .health i { background: linear-gradient(180deg, #FF6B62, #D93A32); }
 .mana i { background: linear-gradient(180deg, #5AB8FF, #2B7BE0); }
+
+/* play / pause for everything that moves on the page; it names itself while the page is calm */
+.motion {
+	position: absolute; right: 12px; bottom: 12px; z-index: 2; height: 34px; min-width: 34px; padding: 0 10px; border-radius: 999px;
+	display: inline-flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer;
+	font: 600 .82rem/1 var(--font); color: #fff; background: rgba(14, 16, 28, .5); border: 1px solid rgba(255, 255, 255, .16);
+	-webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); transition: background-color .2s;
+}
+.motion:hover { background: rgba(14, 16, 28, .72); }
+.motion span, .motion .i-play, .calm .motion .i-pause { display: none; }
+.calm .motion { padding-inline: 12px 14px; background: rgba(245, 245, 247, .92); color: #0E0F14; border-color: transparent; }
+.calm .motion span, .calm .motion .i-play { display: inline; }
 
 @container (max-width: 520px) {
 	.hud-log, .hud-nav { display: none; }
@@ -350,13 +359,89 @@ input[type="range"]:disabled { opacity: .4; cursor: not-allowed; }
 .facts b { color: var(--ink); display: block; margin-bottom: 4px; }
 .facts code { color: var(--sky); }
 
-/* ------------------------------------------------------------------------------------------------ gallery */
+/* ------------------------------------------------------------------------------------------------ living pictures */
+/*
+ * A still that moves a little: the picture drifts slowly, and over it lights breathe, flames flicker and sparks float (app.js builds
+ * them from SCENES). The picture keeps its own shape (--ar) and covers its frame, so a light stays on its lantern in a frame of any
+ * shape; --px / --py say which part stays in view when the frame cuts it (0 = left / top, 1 = right / bottom).
+ */
+.live { position: relative; overflow: hidden; container-type: size; }
+.live-move {
+	--w: max(100cqw, calc(100cqh * var(--ar, 1.6)));
+	position: absolute; width: var(--w); height: calc(var(--w) / var(--ar, 1.6));
+	left: calc((100cqw - var(--w)) * var(--px, .5)); top: calc((100cqh - var(--w) / var(--ar, 1.6)) * var(--py, .5));
+	transform-origin: var(--ox, 50%) var(--oy, 50%);
+	animation: drift var(--drift, 40s) ease-in-out infinite alternate;
+}
+.live-move > img { position: absolute; inset: 0; width: 100%; height: 100%; }
+@keyframes drift { from { transform: scale(1.03); } to { transform: scale(var(--z, 1.09)) translate(var(--tx, -1%), var(--ty, -.6%)); } }
+.live-fx { position: absolute; inset: 0; container-type: size; pointer-events: none; mix-blend-mode: screen; }
+.js .live:not(.playing) .live-move, .js .live:not(.playing) .live-fx *, .js .live:not(.playing) .live-fx *::before { animation-play-state: paused !important; }
+
+.glow {
+	position: absolute; left: var(--x); top: var(--y); width: var(--s); aspect-ratio: var(--ga, 1); translate: -50% -50%; rotate: var(--r, 0deg);
+	border-radius: 50%; background: radial-gradient(closest-side, var(--c), transparent);
+	opacity: var(--o, .5); animation: breathe var(--t, 6s) ease-in-out var(--dl, 0s) infinite alternate;
+}
+@keyframes breathe { from { opacity: calc(var(--o, .5) * .4); scale: .94; } to { opacity: var(--o, .5); scale: 1.05; } }
+.glow.flicker { animation: flicker var(--t, 3s) linear var(--dl, 0s) infinite; }
+@keyframes flicker {
+	0%, 100% { opacity: calc(var(--o, .5) * .66); } 8% { opacity: calc(var(--o, .5) * .92); } 17% { opacity: calc(var(--o, .5) * .58); }
+	30% { opacity: var(--o, .5); } 42% { opacity: calc(var(--o, .5) * .72); } 53% { opacity: calc(var(--o, .5) * .96); }
+	66% { opacity: calc(var(--o, .5) * .6); } 80% { opacity: calc(var(--o, .5) * .9); } 91% { opacity: calc(var(--o, .5) * .7); }
+}
+
+.mote {
+	position: absolute; left: var(--x); top: var(--y); width: max(1.5px, var(--s, .3cqw)); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%;
+	background: var(--c, #fff); opacity: 0; animation: var(--a, mote-rise) var(--t, 9s) linear var(--dl, 0s) infinite;
+}
+.mote.fly { box-shadow: 0 0 .8cqw .14cqw var(--c, #fff); animation-timing-function: ease-in-out; }
+.mote.star, .mote.glint { animation-timing-function: ease-in-out; }
+.mote.glint { border-radius: 0; clip-path: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%); }
+@keyframes mote-rise {
+	0% { opacity: 0; transform: none; } 14% { opacity: var(--o, .9); } 68% { opacity: var(--o, .9); }
+	100% { opacity: 0; transform: translate(calc(var(--dx, 0) * 1cqw), calc(var(--dy, -16) * 1cqh)); }
+}
+@keyframes mote-wander {
+	0%, 100% { opacity: .12; transform: none; }
+	22% { opacity: var(--o, 1); transform: translate(calc(var(--dx, 2) * 1cqw), calc(var(--dy, -2) * .45cqh)); }
+	50% { opacity: .25; transform: translate(calc(var(--dx, 2) * .35cqw), calc(var(--dy, -2) * 1cqh)); }
+	74% { opacity: var(--o, 1); transform: translate(calc(var(--dx, 2) * -.6cqw), calc(var(--dy, -2) * .55cqh)); }
+}
+@keyframes mote-twinkle { 0%, 100% { opacity: calc(var(--o, 1) * .18); scale: .7; } 50% { opacity: var(--o, 1); scale: 1.2; } }
+@keyframes mote-glint { 0%, 60%, 100% { opacity: 0; scale: .4; } 74% { opacity: var(--o, 1); scale: 1.3; } 88% { opacity: 0; scale: .5; } }
+
+.band {
+	position: absolute; left: -30%; width: 160%; top: var(--y); height: var(--h);
+	background: radial-gradient(34% 50% at 28% 50%, var(--c), transparent), radial-gradient(30% 46% at 70% 56%, var(--c), transparent);
+	opacity: var(--o, .5); animation: slide var(--t, 50s) ease-in-out var(--dl, 0s) infinite alternate;
+}
+@keyframes slide { from { transform: translateX(-10%); } to { transform: translateX(10%); } }
+
+.fall {
+	position: absolute; left: var(--x); top: var(--y); width: var(--s); height: var(--h); overflow: hidden; opacity: var(--o, .5);
+	-webkit-mask-image: linear-gradient(180deg, transparent, #000 14%, #000 62%, transparent); mask-image: linear-gradient(180deg, transparent, #000 14%, #000 62%, transparent);
+}
+.fall::before {
+	content: ""; position: absolute; left: 0; right: 0; top: -100%; height: 200%;
+	background: repeating-linear-gradient(180deg, transparent 0 7%, var(--c) 10% 13%, transparent 17% 25%);
+	animation: pour var(--t, 2.4s) linear infinite;
+}
+@keyframes pour { to { transform: translateY(25%); } }
+
+/* ------------------------------------------------------------------------------------------------ islands */
 .gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.shot { position: relative; margin: 0; border-radius: var(--r-lg); overflow: hidden; aspect-ratio: 16 / 10; border: 1px solid var(--line); background: var(--night-2); }
-.shot:first-child:nth-last-child(odd) { grid-column: 1 / -1; aspect-ratio: 21 / 9; }
-.shot img, .shot video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.shot img { animation: drift 34s ease-in-out infinite alternate; }
-.shot figcaption { position: absolute; left: 14px; bottom: 14px; padding: 8px 14px; border-radius: 999px; font-weight: 600; font-size: .93rem; background: rgba(14, 16, 28, .55); border: 1px solid var(--line); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.shot {
+	margin: 0; border-radius: var(--r-lg); aspect-ratio: 16 / 10; isolation: isolate;
+	border: 1px solid var(--line); background: var(--night-2); box-shadow: 0 30px 60px -32px rgba(0, 0, 0, .8);
+}
+.shot figcaption {
+	position: absolute; inset: auto 0 0; padding: 72px 24px 22px; display: grid; gap: 5px;
+	background: linear-gradient(180deg, transparent, rgba(8, 9, 20, .5) 46%, rgba(8, 9, 20, .88));
+}
+.shot h3 { font-size: 1.36rem; letter-spacing: -.02em; }
+.shot p { color: #D2D2DC; font-size: .98rem; max-width: 34em; }
+.art-note { margin-top: 18px; }
 
 /* ------------------------------------------------------------------------------------------------ install */
 .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; counter-reset: step; }
@@ -375,10 +460,18 @@ input[type="range"]:disabled { opacity: .4; cursor: not-allowed; }
 .faq details p { color: #C4C4CE; padding-bottom: 20px; max-width: 62ch; }
 
 /* ------------------------------------------------------------------------------------------------ closing, footer */
-.closing { padding-block: clamp(56px, 8vw, 110px) clamp(72px, 9vw, 130px); text-align: center; }
-.closing .wrap { display: grid; gap: 22px; justify-items: center; }
-.closing img { filter: drop-shadow(0 16px 30px rgba(120, 140, 255, .5)); animation: float 6s ease-in-out infinite; }
-@keyframes float { 50% { transform: translateY(-8px); } }
+.closing { padding-block: clamp(28px, 4vw, 56px) clamp(56px, 8vw, 110px); }
+.closing-grid { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: clamp(16px, 4vw, 48px); align-items: center; }
+.closing-copy { display: grid; gap: 20px; justify-items: start; }
+/* the panes of glass float on the page itself: the picture's night is blended away and its edges fade */
+.closing-art {
+	aspect-ratio: 1.12; --px: 1; mix-blend-mode: screen;
+	-webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 94%, transparent), linear-gradient(180deg, transparent, #000 5%, #000 95%, transparent);
+	-webkit-mask-composite: source-in;
+	mask-image: linear-gradient(90deg, transparent, #000 14%, #000 94%, transparent), linear-gradient(180deg, transparent, #000 5%, #000 95%, transparent);
+	mask-composite: intersect;
+}
+.closing-art img { filter: contrast(1.2); } /* the picture's dark blue ground becomes plain black, which the blend takes away */
 .footer { border-top: 1px solid var(--line); padding-block: 44px 34px; font-size: .95rem; }
 .footer-grid { display: grid; grid-template-columns: 1.6fr 1fr 1.2fr; gap: 28px; }
 .footer-grid > div { display: grid; gap: 10px; align-content: start; }
@@ -415,17 +508,37 @@ input[type="range"]:disabled { opacity: .4; cursor: not-allowed; }
 	.tile, .tile-wide, .tile-tall, .tile-half { grid-column: span 12; grid-template-columns: minmax(0, 1fr); padding: 24px; }
 	.studio-preview { grid-template-columns: minmax(0, 1fr); min-height: 0; }
 	.gallery { grid-template-columns: minmax(0, 1fr); }
-	.shot:first-child:nth-last-child(odd) { aspect-ratio: 16 / 10; }
+	.shot { aspect-ratio: 4 / 3; }
+	.shot figcaption { padding: 56px 18px 18px; }
+	.closing-grid { grid-template-columns: minmax(0, 1fr); }
+	.closing-art { order: -1; aspect-ratio: 1.3; width: min(100%, 420px); margin-inline: auto; }
+	.closing-copy { justify-items: center; text-align: center; }
+	.closing .cta { justify-content: center; }
 	.footer-grid { grid-template-columns: minmax(0, 1fr); }
 	.facts { grid-template-columns: minmax(0, 1fr); }
 	.btn:not(.btn-small) { height: 50px; }
 	.stage { aspect-ratio: 5 / 4; }
+	.stage .live-move { --px: .1; } /* the narrower frame keeps the island, not the sun */
 	.cta { width: 100%; }
 	.hero .cta .btn { flex: 1 1 auto; }
 }
 
+/* ------------------------------------------------------------------------------------------------ less motion */
+/*
+ * "calm": the system asks for less motion, or the visitor paused the page with the round button on the picture (index.html and
+ * app.js set the class). Nothing drifts, travels, slides or pops. What stays is light: lanterns and crystals breathe, stars twinkle.
+ */
+.calm { scroll-behavior: auto; }
+.calm *, .calm *::before, .calm *::after { animation: none !important; transition: none !important; }
+.calm .reveal { opacity: 1; transform: none; }
+.calm .live-move { animation: drift var(--drift, 40s) ease-in-out infinite alternate paused !important; } /* it rests where it is */
+.calm .glow { animation: pulse var(--t, 6s) ease-in-out var(--dl, 0s) infinite alternate !important; }
+.calm .mote.star { animation: mote-twinkle var(--t, 4s) ease-in-out var(--dl, 0s) infinite !important; }
+.calm .mote.glint { animation: mote-glint var(--t, 5s) ease-in-out var(--dl, 0s) infinite !important; }
+.calm .mote:not(.star, .glint), .calm .band, .calm .fall { display: none; }
+@keyframes pulse { from { opacity: calc(var(--o, .5) * .45); } to { opacity: var(--o, .5); } }
+/* without scripts the system's wish alone counts, and everything rests */
 @media (prefers-reduced-motion: reduce) {
-	html { scroll-behavior: auto; }
-	*, *::before, *::after { animation: none !important; transition: none !important; }
-	.js .reveal { opacity: 1; transform: none; }
+	html:not(.js) { scroll-behavior: auto; }
+	html:not(.js) *, html:not(.js) *::before, html:not(.js) *::after { animation: none !important; transition: none !important; }
 }

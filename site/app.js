@@ -1,17 +1,38 @@
 /*
  * SkyGlass - the page's behaviour. No library, no build step.
  *   1. the newest release from GitHub: the download buttons lead straight to the jar and say its version
- *   2. the hero: a small pixel sky (canvas) or your own picture / loop, and SkyGlass's cards living over it
+ *   2. the hero: SkyGlass's cards living over the picture
  *   3. the studio: theme, accent, glass density and corners of the preview - the mod's real choices
- *   4. the island chips, the arriving of sections, the gallery from assets/media/manifest.json
+ *   4. the island chips and the arriving of sections
+ *   5. the living pictures: what moves in each one (SCENES)
  */
 (() => {
 	'use strict';
 	const $ = (s, r = document) => r.querySelector(s);
 	const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-	const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 	const fmt = n => Math.round(n).toLocaleString('en-US');
-	document.documentElement.classList.add('js');
+	const root = document.documentElement;
+	root.classList.add('js');
+
+	// "calm": less motion - the system asks for it, or the visitor paused the page with the round button on the picture (index.html
+	// sets the class before the first paint). Lights still breathe and stars twinkle; nothing travels, drifts or pops.
+	const calm = () => root.classList.contains('calm');
+	const calmAtStart = calm();
+	const motion = $('[data-motion]');
+	function setCalm(on) {
+		root.classList.toggle('calm', on);
+		if (motion) motion.title = on ? 'Play motion' : 'Pause motion';
+		if (motion) motion.setAttribute('aria-label', motion.title);
+		const world = $('#stage');
+		if (on && world) { world.style.setProperty('--mx', 0); world.style.setProperty('--my', 0); } // the cards go back to their places
+	}
+	setCalm(calmAtStart);
+	if (motion) {
+		motion.addEventListener('click', () => {
+			setCalm(!calm());
+			try { localStorage.setItem('motion', calm() ? 'off' : 'on'); } catch (e) { /* no storage: it holds until the page is left */ }
+		});
+	}
 
 	// ---------------------------------------------------------------------------------------------- 1. release
 	const REPO = 'Noxtryn/SkyGlass';
@@ -42,10 +63,9 @@
 
 	// ---------------------------------------------------------------------------------------------- 2. the hero
 	const stage = $('#stage');
-	const sky = $('#sky');
 	let stageVisible = true;
-	let skyRunning = false;
 
+	/** A small random generator with a seed: the same sparks in the same places on every visit. */
 	function rng(seed) {
 		let a = seed | 0;
 		return () => {
@@ -55,181 +75,15 @@
 			return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 		};
 	}
-	const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
-	const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-	const css = c => `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
-	const layer = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 
-	/** A dusk sky over a sea of clouds with floating islands, in a few hundred pixels: drawn once in layers, then only moved. */
-	function startSky() {
-		const W = sky.width, H = sky.height;
-		const ctx = sky.getContext('2d');
-		if (!ctx) return;
-		const HAZE = hex('#6B4E9A');
-
-		// the sky itself: a banded gradient, dithered like pixel art, with the sun low on the right
-		const back = layer(W, H);
-		{
-			const c = back.getContext('2d');
-			const img = c.createImageData(W, H);
-			const stops = [[0, hex('#060A22')], [.26, hex('#131946')], [.48, hex('#35296E')], [.63, hex('#733D8A')], [.74, hex('#D1697E')], [.82, hex('#F6A070')], [.9, hex('#B56C8E')], [1, hex('#3A2A66')]];
-			const bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-			const BANDS = 30;
-			const at = t => {
-				for (let i = 1; i < stops.length; i++) {
-					if (t <= stops[i][0]) return mix(stops[i - 1][1], stops[i][1], (t - stops[i - 1][0]) / (stops[i][0] - stops[i - 1][0]));
-				}
-				return stops[stops.length - 1][1];
-			};
-			const SX = W * .69, SY = H * .78;
-			for (let y = 0; y < H; y++) {
-				for (let x = 0; x < W; x++) {
-					const d = (bayer[(y & 3) * 4 + (x & 3)] / 16 - .5) / BANDS;
-					let col = at(Math.min(1, Math.max(0, Math.round((y / H + d) * BANDS) / BANDS)));
-					const r = Math.hypot(x - SX, (y - SY) * 1.15);
-					const glow = Math.max(0, 1 - r / 78) + d * 3; // the sun's light, in steps
-					if (glow > 0) col = mix(col, hex('#FFD9A8'), Math.min(.75, Math.round(glow * 6) / 6 * .7));
-					if (r < 15) col = hex(r < 10 ? '#FFF3D6' : '#FFE0A8');
-					const i = (y * W + x) * 4;
-					img.data[i] = col[0]; img.data[i + 1] = col[1]; img.data[i + 2] = col[2]; img.data[i + 3] = 255;
-				}
-			}
-			c.putImageData(img, 0, 0);
-		}
-
-		const starRnd = rng(11);
-		const stars = Array.from({ length: 70 }, () => ({ x: (starRnd() * W) | 0, y: (starRnd() * H * .5) | 0, p: starRnd() * 6.28, s: .6 + starRnd() * 1.6, b: .35 + starRnd() * .65 }));
-
-		// islands: grass on top, earth under it, stone hanging down - far ones small and in the haze
-		const falls = [];
-		function island(c, cx, top, half, depth, haze, seed, trees, fall) {
-			const r = rng(seed);
-			const tone = h => css(mix(hex(h), HAZE, haze));
-			const cols = [];
-			for (let dx = -half; dx <= half; dx++) {
-				const k = Math.abs(dx) / half;
-				const under = Math.max(2, Math.round(depth * Math.pow(1 - Math.pow(k, 1.7), .85) * (.72 + r() * .5)));
-				const lift = k > .82 ? 1 : r() < .16 ? 1 : 0;
-				cols.push({ x: cx + dx, top: top + lift, bottom: top + under });
-			}
-			for (const col of cols) {
-				for (let y = col.top; y <= col.bottom; y++) {
-					const into = y - col.top, deep = into / Math.max(1, col.bottom - col.top);
-					let h;
-					if (into === 0) h = r() < .3 ? '#9BE37A' : '#7ACB62';
-					else if (into === 1) h = '#4F9C4C';
-					else if (into < 4 + (r() * 2 | 0)) h = r() < .25 ? '#6B4632' : '#855A3E';
-					else h = deep > .7 ? '#34375A' : r() < .2 ? '#6E7296' : '#50547A';
-					c.fillStyle = tone(h);
-					c.fillRect(col.x, y, 1, 1);
-				}
-			}
-			for (const t of trees) { // a trunk and a round crown
-				const base = cols[t.at + half] ? cols[t.at + half].top : top;
-				const x = cx + t.at, hgt = t.h;
-				c.fillStyle = tone('#4B3324');
-				c.fillRect(x, base - hgt, 1, hgt);
-				const cr = t.r;
-				for (let yy = -cr; yy <= cr; yy++) {
-					for (let xx = -cr; xx <= cr; xx++) {
-						if (xx * xx + yy * yy * 1.25 > cr * cr + .6) continue;
-						c.fillStyle = tone(yy < 0 && xx <= 0 ? '#7FD46F' : yy > 0 ? '#2F7D4A' : '#4FAE5A');
-						c.fillRect(x + xx, base - hgt - cr + yy, 1, 1);
-					}
-				}
-			}
-			if (fall != null) falls.push({ x: cx + fall, y: (cols[fall + half] || cols[0]).top + 1, len: depth + 22, haze });
-		}
-		const far = layer(W, H), near = layer(W, H);
-		{
-			const c = far.getContext('2d');
-			island(c, 42, 60, 11, 8, .62, 3, [{ at: -3, h: 3, r: 2 }], null);
-			island(c, 236, 24, 12, 9, .6, 5, [{ at: 4, h: 3, r: 2 }, { at: -6, h: 2, r: 1 }], null);
-			island(c, 268, 70, 16, 11, .52, 7, [{ at: -2, h: 4, r: 2 }], 6);
-		}
-		{
-			const c = near.getContext('2d');
-			island(c, 192, 100, 25, 19, .26, 21, [{ at: -12, h: 5, r: 3 }, { at: 6, h: 6, r: 3 }, { at: 15, h: 3, r: 2 }], -4);
-			island(c, 92, 120, 48, 36, .08, 9, [{ at: -30, h: 7, r: 4 }, { at: -14, h: 9, r: 5 }, { at: 8, h: 6, r: 3 }, { at: 24, h: 8, r: 4 }, { at: 37, h: 4, r: 2 }], 16);
-			island(c, 312, 168, 44, 30, 0, 31, [{ at: -28, h: 8, r: 4 }, { at: -12, h: 6, r: 3 }], null);
-		}
-
-		// clouds: soft blobs with a lit edge, on strips twice as wide as the picture so they wrap without a seam
-		function clouds(count, h, minR, maxR, light, shade, alpha, seed) {
-			const c = layer(W * 2, h), g = c.getContext('2d'), r = rng(seed);
-			for (let n = 0; n < count; n++) {
-				const cx = r() * W * 2, cy = h * (.45 + r() * .4), puffs = 3 + (r() * 4 | 0);
-				for (let p = 0; p < puffs; p++) {
-					const rad = minR + r() * (maxR - minR), px = cx + (p - puffs / 2) * rad * .9 + r() * 4, py = cy - r() * rad * .5;
-					for (const off of [-W * 2, 0, W * 2]) {
-						for (let yy = -rad; yy <= rad * .55; yy++) {
-							const half = Math.round(Math.sqrt(Math.max(0, rad * rad - yy * yy)) * 1.5);
-							g.fillStyle = yy < -rad * .35 ? light : shade;
-							g.globalAlpha = alpha;
-							g.fillRect(Math.round(px + off - half), Math.round(py + yy), half * 2, 1);
-						}
-					}
-				}
-			}
-			return c;
-		}
-		const cloudFar = clouds(7, 46, 3, 6, '#F1D9F2', '#B98AC9', .5, 41);
-		const cloudMid = clouds(6, 54, 4, 8, '#FFE9E0', '#D39ABF', .72, 43);
-		const sea = clouds(16, 60, 8, 15, '#F7D5DA', '#8E6BB0', .96, 47);
-
-		function draw(t) {
-			ctx.globalAlpha = 1;
-			ctx.drawImage(back, 0, 0);
-			for (const s of stars) {
-				ctx.globalAlpha = s.b * (.55 + .45 * Math.sin(t * s.s + s.p));
-				ctx.fillStyle = '#fff';
-				ctx.fillRect(s.x, s.y, 1, 1);
-			}
-			ctx.globalAlpha = 1;
-			const wrap = (img, speed, y) => {
-				const off = (t * speed) % (W * 2);
-				ctx.drawImage(img, -off, y);
-				ctx.drawImage(img, -off + W * 2, y);
-			};
-			wrap(cloudFar, 1.6, 44);
-			ctx.drawImage(far, 0, 0);
-			wrap(cloudMid, 3.2, 86);
-			ctx.drawImage(near, 0, 0);
-			for (const f of falls) { // falling water: light pixels that run down and thin out
-				for (let i = 0; i < f.len; i++) {
-					const a = (1 - i / f.len) * (1 - f.haze) * (.5 + .5 * Math.sin(i * .9 - t * 9));
-					if (a <= .05) continue;
-					ctx.globalAlpha = Math.min(.9, a);
-					ctx.fillStyle = '#D9F3FF';
-					ctx.fillRect(f.x, f.y + i, 1, 1);
-				}
-			}
-			ctx.globalAlpha = 1;
-			wrap(sea, 5.5, H - 52);
-		}
-		let last = 0;
-		function loop(now) {
-			if (!skyRunning) return;
-			requestAnimationFrame(loop);
-			if (now - last < 80 || !stageVisible || document.hidden) return; // twelve pictures a second are plenty for pixels
-			last = now;
-			draw(now / 1000);
-		}
-		draw(1); // the first picture at once (and the only one with reduced motion)
-		if (!reduce) {
-			skyRunning = true;
-			requestAnimationFrame(loop);
-		}
-	}
-
-	if (stage && sky) {
-		startSky();
+	if (stage) {
 		new IntersectionObserver(es => { stageVisible = es[0].isIntersecting; }, { threshold: .05 }).observe(stage);
 
 		// the cards float a little with the pointer, each by its own depth
 		$$('.hud', stage).forEach(el => el.style.setProperty('--d', (Number(el.dataset.depth) || 0) * .55));
-		if (!reduce && matchMedia('(hover: hover)').matches) {
+		if (matchMedia('(hover: hover)').matches) {
 			stage.addEventListener('pointermove', e => {
+				if (calm()) return;
 				const r = stage.getBoundingClientRect();
 				stage.style.setProperty('--mx', (((e.clientX - r.left) / r.width) * 2 - 1).toFixed(3));
 				stage.style.setProperty('--my', (((e.clientY - r.top) / r.height) * 2 - 1).toFixed(3));
@@ -256,13 +110,13 @@
 			li.innerHTML = `<b>${d[0]}</b>${d[1]}`;
 			log.append(li);
 			const all = $$('li:not(.out)', log);
-			if (all.length > 3) {
+			if (all.length > 2) {
 				all[0].classList.add('out');
 				setTimeout(() => all[0].remove(), 460);
 			}
 		}
 		function tick() {
-			if (!stageVisible || document.hidden) return;
+			if (calm() || !stageVisible || document.hidden) return;
 			step++;
 			purseNow += 40 + ((step * 7919) % 380);
 			powderNow += 18 + ((step * 104729) % 55);
@@ -291,7 +145,7 @@
 			}
 		}
 		addDrop();
-		if (!reduce) setInterval(tick, 1100);
+		setInterval(tick, 1100);
 	}
 
 	// ---------------------------------------------------------------------------------------------- 3. the studio
@@ -378,7 +232,7 @@
 		draw('mines');
 	}
 
-	if ('IntersectionObserver' in window && !reduce) {
+	if ('IntersectionObserver' in window && !calmAtStart) {
 		const targets = $$('.section-head, .studio, .tile, .steps li, .faq details, .facts li, .shot');
 		targets.forEach(el => {
 			el.classList.add('reveal');
@@ -394,43 +248,160 @@
 		setTimeout(() => targets.forEach(el => { const r = el.getBoundingClientRect(); if (r.top < innerHeight && r.bottom > 0) el.classList.add('in'); }), 1400);
 	}
 
-	// your own pictures and loops: assets/media/manifest.json names them ({ "hero": "hero.mp4", "gallery": [{ "src": "mining.webp", "caption": "Dwarven Mines" }] })
-	fetch('assets/media/manifest.json')
-		.then(r => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
-		.then(m => {
-			const media = (src, alt) => {
-				const url = `assets/media/${src}`;
-				if (/\.(mp4|webm)$/i.test(src)) {
-					const v = document.createElement('video');
-					v.src = url; v.muted = true; v.loop = true; v.playsInline = true; v.autoplay = !reduce;
-					v.setAttribute('aria-label', alt || '');
-					return v;
-				}
-				const img = new Image();
-				img.src = url; img.alt = alt || ''; img.loading = 'lazy'; img.decoding = 'async';
-				return img;
-			};
-			if (m.hero && stage) {
-				const el = media(m.hero, '');
-				const ready = () => { skyRunning = false; sky.hidden = true; };
-				el.addEventListener(el.tagName === 'VIDEO' ? 'loadeddata' : 'load', ready, { once: true });
-				$('#heroMedia').append(el);
-			}
-			const list = Array.isArray(m.gallery) ? m.gallery.filter(g => g && g.src) : [];
-			if (!list.length) return;
-			const holder = $('[data-gallery]');
-			list.forEach(g => {
-				const fig = document.createElement('figure');
-				fig.className = 'shot';
-				fig.append(media(g.src, g.caption));
-				if (g.caption) {
-					const cap = document.createElement('figcaption');
-					cap.textContent = g.caption;
-					fig.append(cap);
-				}
-				holder.append(fig);
+	// ---------------------------------------------------------------------------------------------- 5. the living pictures
+	/*
+	 * What moves in each picture. Everything is in per cent of the picture: x from its left edge, y from its top, sizes of its width.
+	 *   move:  [seconds, zoom, x, y, from x, from y]                        the slow drift of the whole picture: it grows to "zoom"
+	 *                                                                       out of the point "from" and slides by x, y
+	 *   glow:  [x, y, size, 'r,g,b', strength, seconds, kind, shape, turn]  a light; kind 'flicker' is a flame, any other breathes;
+	 *                                                                       shape = width / height, turn in degrees
+	 *   motes: [kind, count or [[x, y], ...], x0, y0, x1, y1, 'r,g,b', size, seconds]
+	 *                                                                       star | ember | spark | dust | fly | glint, spread over the
+	 *                                                                       box x0 y0 - x1 y1 (a glint: along the line between the two)
+	 *   band:  [y, height, 'r,g,b', strength, seconds]                      mist that slides
+	 *   fall:  [x, y, width, height, 'r,g,b', strength, seconds]            running water
+	 * The lights sit on what the picture shows (a lantern, a crystal): change a picture, and its numbers change with it.
+	 */
+	const WARM = '255,190,110', ORE = '70,255,215';
+	const SCENES = {
+		hero: {
+			move: [46, 1.08, .5, -.4, 16, 55],
+			glow: [[87.6, 73.6, 34, '255,170,120', .42, 9], [31.4, 79, 15, '150,235,255', .2, 6]],
+			motes: [['star', 20, 37, 3, 99, 34, '255,255,255', .2, 4], ['star', 7, 2, 2, 36, 24, '255,255,255', .2, 4]],
+			band: [[79, 22, '170,150,255', .16, 54], [86, 16, '255,160,205', .12, 38]],
+			fall: [[30.7, 52.4, 1.35, 28, '225,255,250', .5, 2.2]],
+		},
+		mines: {
+			move: [40, 1.09, 1, -.6],
+			glow: [
+				[44, 32, 7, WARM, .55, 3.1, 'flicker'], [60.6, 33, 7, WARM, .55, 2.7, 'flicker'], [82, 34.6, 7.5, WARM, .55, 3.4, 'flicker'],
+				[91.1, 43.5, 15, '255,180,100', .5, 2.9, 'flicker'], [35.1, 34.3, 4, WARM, .5, 3.3, 'flicker'], [27, 25.1, 3.5, WARM, .5, 2.6, 'flicker'],
+				[31.4, 16.8, 3.5, WARM, .5, 3.6, 'flicker'], [40.9, 14.8, 3.5, WARM, .5, 3, 'flicker'], [49.1, 20.6, 3, WARM, .5, 2.8, 'flicker'],
+				[65.2, 55.8, 3, WARM, .5, 3.2, 'flicker'], [73.1, 56.9, 3, WARM, .5, 2.5, 'flicker'],
+				[86.9, 82.5, 15, ORE, .3, 6], [93.3, 27.5, 10, ORE, .28, 7.5], [78.7, 67.1, 7, ORE, .3, 5.5], [39.2, 48.6, 7, ORE, .3, 6.5],
+				[88.5, 7.8, 6, ORE, .28, 7], [24, 12.4, 7, ORE, .28, 8], [38, 24.3, 6, ORE, .28, 6],
+				[77.5, 21, 24, '90,170,255', .22, 8],
+			],
+			motes: [['dust', 16, 44, 2, 64, 40, '200,225,255', .22, 16]],
+		},
+		hollows: {
+			move: [42, 1.08, -.9, .5],
+			glow: [
+				[12, 48, 30, '70,255,150', .3, 6.5], [34, 18, 22, '190,90,255', .32, 7.5], [42, 43, 12, '255,70,70', .34, 5.5],
+				[86.5, 37.5, 13, '255,190,60', .34, 6], [89, 62, 24, '70,150,255', .3, 7], [67.5, 90, 14, '255,90,40', .3, 4.5],
+				[69, 33, 20, '120,190,255', .2, 9],
+			],
+			motes: [
+				['spark', 5, 4, 30, 22, 60, '150,255,190', .22, 9], ['spark', 4, 28, 14, 40, 34, '215,150,255', .22, 10],
+				['spark', 3, 38, 38, 46, 48, '255,140,130', .2, 8], ['spark', 3, 83, 32, 90, 42, '255,215,130', .2, 9],
+				['spark', 5, 80, 50, 98, 72, '150,200,255', .22, 9],
+			],
+		},
+		fishing: {
+			move: [44, 1.08, -1, -.4],
+			glow: [[45, 61, 9, WARM, .6, 3, 'flicker'], [45.7, 79, 11, '255,150,70', .3, 3.6, 'flicker', 1.6], [60, 88, 70, '255,90,30', .22, 7, '', 3.2]],
+			motes: [
+				['ember', 20, 27, 66, 99, 97, '255,150,70', .24, 9],
+				['star', [[90.7, 4.7], [53.4, 5.8], [79.2, 12.2], [96.2, 18], [67.4, 4.6], [62.5, 13.6], [72.4, 15.9]], 0, 0, 0, 0, '255,255,255', .2, 4],
+			],
+		},
+		forest: {
+			move: [48, 1.07, .6, -.8],
+			glow: [
+				[51.7, 48, 5.5, '170,245,255', .34, 8, '', .24, 13.5], [49.3, 64.6, 16, '150,255,255', .3, 6, '', 3],
+				[28, 9, 30, '80,255,220', .16, 9], [70, 12, 30, '170,110,255', .16, 11],
+			],
+			motes: [['fly', 12, 22, 44, 82, 72, '255,244,200', .34, 13]],
+			band: [[57, 13, '170,200,255', .14, 60]],
+		},
+		garden: {
+			move: [44, 1.07, -.6, -.6],
+			glow: [[11.1, 41.1, 22, '255,225,150', .4, 8], [43.6, 44.3, 4.5, '255,235,150', .5, 3.4, 'flicker'], [60.8, 38.1, 4, '255,235,150', .5, 3.9, 'flicker']],
+			motes: [['glint', 6, 42.9, 54, 37.8, 70.5, '255,255,255', .5, 5], ['glint', 6, 60.2, 54.5, 67.8, 69, '255,255,255', .5, 5.6]],
+			band: [[84, 18, '255,170,220', .12, 56]],
+		},
+		desert: {
+			move: [46, 1.08, .8, -.5],
+			glow: [
+				[11.6, 33.8, 15, '255,205,110', .36, 6.5], [34.4, 29.6, 8, '255,200,120', .36, 7.5], [93.2, 41, 7, '255,200,120', .36, 6],
+				[89.8, 58.6, 12, '255,205,115', .36, 7], [81.7, 43.5, 9, '190,255,190', .4, 5], [50, 68, 26, '90,235,225', .14, 8, '', 2.4],
+			],
+			motes: [['glint', 7, 38, 66, 64, 74, '255,255,255', .5, 6], ['dust', 10, 5, 40, 95, 62, '255,235,210', .16, 18]],
+		},
+		glass: {
+			move: [14, 1.03, 0, -1.6],
+			glow: [[76.2, 55.3, 9, '255,255,255', .5, 3.2], [70, 50, 60, '120,170,255', .12, 7]],
+			motes: [['glint', [[76.2, 55.3], [72.4, 58.6], [79.5, 57.5]], 0, 0, 0, 0, '255,255,255', 1.1, 4.5]],
+		},
+	};
+	// how each kind of mote travels: [animation, sideways from-to, up or down from-to (per cent of the picture), strength from-to]
+	const MOTES = {
+		star: ['mote-twinkle', 0, 0, 0, 0, .5, 1],
+		glint: ['mote-glint', 0, 0, 0, 0, .7, 1],
+		ember: ['mote-rise', -3, 3, -22, -10, .5, .95],
+		spark: ['mote-rise', -1.5, 1.5, -9, -4, .4, .8],
+		dust: ['mote-rise', 1, 4, 2, 6, .25, .55],
+		fly: ['mote-wander', -5, 5, -6, 6, .7, 1],
+	};
+
+	function scene(el) {
+		const name = el.dataset.live, s = SCENES[name], fx = $('.live-fx', el), box = $('.live-move', el);
+		if (!s || !fx || !box) return;
+		const [seconds, zoom, tx, ty, ox = 50, oy = 50] = s.move;
+		box.style.setProperty('--drift', `${seconds}s`);
+		box.style.setProperty('--z', zoom);
+		box.style.setProperty('--tx', `${tx}%`);
+		box.style.setProperty('--ty', `${ty}%`);
+		box.style.setProperty('--ox', `${ox}%`);
+		box.style.setProperty('--oy', `${oy}%`);
+		const r = rng([...name].reduce((n, ch) => n * 31 + ch.charCodeAt(0), 7));
+		const between = (a, b) => a + (b - a) * r();
+		const add = (cls, vars) => {
+			const i = document.createElement('i');
+			i.className = cls;
+			for (const k in vars) i.style.setProperty(`--${k}`, vars[k]);
+			fx.append(i);
+		};
+		const late = t => `${(-r() * t).toFixed(2)}s`; // each one somewhere in its round already, so nothing starts together
+		for (const [x, y, size, rgb, o, t, kind, shape, turn] of s.glow || []) {
+			add(`glow${kind ? ` ${kind}` : ''}`, { x: `${x}%`, y: `${y}%`, s: `${size}%`, c: `rgb(${rgb})`, o, t: `${t}s`, dl: late(t), ga: shape || 1, r: `${turn || 0}deg` });
+		}
+		for (const [kind, count, x0, y0, x1, y1, rgb, size, t] of s.motes || []) {
+			const [anim, sx0, sx1, sy0, sy1, o0, o1] = MOTES[kind];
+			const spots = Array.isArray(count) ? count : Array.from({ length: count }, (_, n) => {
+				if (kind !== 'glint') return [between(x0, x1), between(y0, y1)];
+				const k = (n + r()) / count; // along the line, a little beside it
+				return [x0 + (x1 - x0) * k + between(-1, 1), y0 + (y1 - y0) * k + between(-.8, .8)];
 			});
-			$('#gallery').hidden = false;
-		})
-		.catch(() => { /* no pictures yet: the pixel sky stays */ });
+			for (const [x, y] of spots) {
+				const time = t * between(.7, 1.4);
+				add(`mote ${kind}`, { x: `${x.toFixed(2)}%`, y: `${y.toFixed(2)}%`, c: `rgb(${rgb})`, s: `${size}cqw`, a: anim, t: `${time.toFixed(2)}s`, dl: late(time), dx: between(sx0, sx1).toFixed(2), dy: between(sy0, sy1).toFixed(2), o: between(o0, o1).toFixed(2) });
+			}
+		}
+		for (const [y, h, rgb, o, t] of s.band || []) add('band', { y: `${y}%`, h: `${h}%`, c: `rgb(${rgb})`, o, t: `${t}s`, dl: late(t) });
+		for (const [x, y, w, h, rgb, o, t] of s.fall || []) add('fall', { x: `${x}%`, y: `${y}%`, s: `${w}%`, h: `${h}%`, c: `rgb(${rgb})`, o, t: `${t}s` });
+	}
+
+	// A picture only moves while it is on the screen. Its lights are built when it first comes near - and only once the picture itself
+	// is there: lights without their lanterns would hang in the dark.
+	function light(el) {
+		if (el.dataset.built) return;
+		const img = $('img', el);
+		if (img && !(img.complete && img.naturalWidth)) {
+			img.addEventListener('load', () => light(el), { once: true });
+			return;
+		}
+		el.dataset.built = '1';
+		scene(el);
+	}
+	const lives = $$('.live');
+	if ('IntersectionObserver' in window) {
+		const io = new IntersectionObserver(es => es.forEach(e => {
+			if (e.isIntersecting) light(e.target);
+			e.target.classList.toggle('playing', e.isIntersecting);
+		}), { rootMargin: '160px' });
+		lives.forEach(el => io.observe(el));
+	} else {
+		lives.forEach(el => { light(el); el.classList.add('playing'); });
+	}
 })();

@@ -14,6 +14,15 @@
 <meta property="og:image" content="https://noxtryn.github.io/SkyGlass/assets/og.png">
 <meta property="og:url" content="https://noxtryn.github.io/SkyGlass/">
 <meta name="twitter:card" content="summary_large_image">
+<script>
+	// Less motion when the system asks for it, or when the visitor paused the page (the round button on the picture): class "calm".
+	(function () {
+		var c = 'js', m = null;
+		try { m = localStorage.getItem('motion'); } catch (e) { m = null; }
+		if (m ? m === 'off' : matchMedia('(prefers-reduced-motion: reduce)').matches) c += ' calm';
+		document.documentElement.className = c;
+	})();
+</script>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -27,6 +36,7 @@
   <nav class="nav-links" aria-label="Sections">
     <a href="#look">Look</a>
     <a href="#features">Features</a>
+    <a href="#islands">Islands</a>
     <a href="#install">Install</a>
     <a href="#faq">Questions</a>
   </nav>
@@ -52,10 +62,16 @@
         <p class="meta" data-release-meta>Free and open source · Fabric · Java 25</p>
       </div>
 
-      <!-- the game view: a sky scene (canvas, or your own picture / loop from assets/media) with SkyGlass's cards over it -->
+      <!-- the game view: a picture that moves a little (assets/media, the lights and sparks come from app.js) with SkyGlass's cards over it -->
       <div class="stage" id="stage" aria-label="A preview of SkyGlass's cards over the game">
-        <canvas class="stage-sky" id="sky" width="320" height="200" aria-hidden="true"></canvas>
-        <div class="stage-media" id="heroMedia" aria-hidden="true"></div>
+        <div class="stage-world" aria-hidden="true">
+          <div class="live" data-live="hero">
+            <div class="live-move" style="--ar:1.6">
+              <img src="assets/media/hero.webp" width="2000" height="1250" alt="" fetchpriority="high">
+              <div class="live-fx"></div>
+            </div>
+          </div>
+        </div>
         <div class="stage-shade" aria-hidden="true"></div>
 
         <div class="hud hud-nav glass" data-depth="14">
@@ -90,6 +106,11 @@
           <div class="vital health glass"><i style="--v:100%"></i><span>2,480 / 2,480</span></div>
           <div class="vital mana glass"><i style="--v:86%" data-mana></i><span data-mana-text>1,205 / 1,400</span></div>
         </div>
+
+        <button class="motion" type="button" data-motion aria-label="Pause motion">
+          <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path class="i-pause" d="M4 3h3v10H4zM9 3h3v10H9z" fill="currentColor"/><path class="i-play" d="M4.5 2.5 13 8l-8.5 5.5Z" fill="currentColor"/></svg>
+          <span>Play motion</span>
+        </button>
       </div>
     </div>
   </section>
@@ -255,14 +276,59 @@
     </div>
   </section>
 
-  <!-- ================================================================ gallery: your own pictures and loops (assets/media/manifest.json) -->
-  <section class="section" id="gallery" hidden>
+  <!-- ================================================================ islands: six pictures that move a little (assets/media; what moves is in app.js, SCENES) -->
+  <section class="section" id="islands">
     <div class="wrap">
       <div class="section-head">
-        <p class="eyebrow">Worlds</p>
-        <h2>Every island, one look.</h2>
+        <p class="eyebrow">Islands</p>
+        <h2>At home on every island.</h2>
+        <p class="lede">Each island brings its own lines and its own helpers. They show while you are there, and they are gone when you leave.</p>
       </div>
-      <div class="gallery" data-gallery></div>
+      <div class="gallery">
+        <figure class="shot live" data-live="mines">
+          <div class="live-move" style="--ar:1.6">
+            <img src="assets/media/mines.webp" width="1920" height="1200" loading="lazy" decoding="async" alt="A mine hall of stone blocks with wooden bridges, lanterns and glowing ore">
+            <div class="live-fx"></div>
+          </div>
+          <figcaption><h3>Dwarven Mines</h3><p>Commissions with the way there, powder per hour, the forge on your scoreboard.</p></figcaption>
+        </figure>
+        <figure class="shot live" data-live="hollows">
+          <div class="live-move" style="--ar:1.599">
+            <img src="assets/media/hollows.webp" width="1586" height="992" loading="lazy" decoding="async" alt="A cavern with large glowing crystals in green, violet, red, amber and blue, and a stone bridge between them">
+            <div class="live-fx"></div>
+          </div>
+          <figcaption><h3>Crystal Hollows</h3><p>Your Nucleus crystals at a glance, a solver for the metal detector, worms counted on the board.</p></figcaption>
+        </figure>
+        <figure class="shot live" data-live="fishing">
+          <div class="live-move" style="--ar:1.599">
+            <img src="assets/media/fishing.webp" width="1586" height="992" loading="lazy" decoding="async" alt="A wooden pier with a lantern over a lake of glowing lava at night">
+            <div class="live-fx"></div>
+          </div>
+          <figcaption><h3>Crimson Isle</h3><p>The bite as a countdown, trophy fish with what each one needs, a title when the rare one comes.</p></figcaption>
+        </figure>
+        <figure class="shot live" data-live="forest">
+          <div class="live-move" style="--ar:1.599">
+            <img src="assets/media/forest.webp" width="1586" height="992" loading="lazy" decoding="async" alt="Giant trees with glowing mint and violet crowns over a misty marsh">
+            <div class="live-fx"></div>
+          </div>
+          <figcaption><h3>Galatea</h3><p>Tree progress, logs and whispers per hour, shards with every way to get them.</p></figcaption>
+        </figure>
+        <figure class="shot live" data-live="garden">
+          <div class="live-move" style="--ar:1.599">
+            <img src="assets/media/garden.webp" width="1586" height="992" loading="lazy" decoding="async" alt="A floating farm island at sunset with wheat, pumpkins, sugar cane, a barn and a windmill">
+            <div class="live-fx"></div>
+          </div>
+          <figcaption><h3>The Garden</h3><p>Visitors with what you already have, pests by plot, the composter's cheapest feed.</p></figcaption>
+        </figure>
+        <figure class="shot live" data-live="desert">
+          <div class="live-move" style="--ar:1.599">
+            <img src="assets/media/desert.webp" width="1586" height="992" loading="lazy" decoding="async" alt="A desert oasis at dusk with palms, a pond, giant glowing mushrooms and a cave">
+            <div class="live-fx"></div>
+          </div>
+          <figcaption><h3>Mushroom Desert</h3><p>Trevor's hunt: the way to your animal's area, from place to place.</p></figcaption>
+        </figure>
+      </div>
+      <p class="meta art-note">The pictures are illustrations, not screenshots.</p>
     </div>
   </section>
 
@@ -334,14 +400,22 @@
 
   <!-- ================================================================ closing -->
   <section class="closing">
-    <div class="wrap">
-      <img src="assets/logo.png" width="72" height="72" alt="">
-      <h2>Ready when you are.</h2>
-      <div class="cta">
-        <a class="btn btn-light" data-download href="https://github.com/Noxtryn/SkyGlass/releases/latest"><span data-download-label>Download SkyGlass</span></a>
-        <a class="btn btn-glass" href="https://github.com/Noxtryn/SkyGlass" rel="noopener">View on GitHub</a>
+    <div class="wrap closing-grid">
+      <div class="closing-copy">
+        <h2>Ready when you are.</h2>
+        <p class="lede">Free, open source, and it keeps itself up to date.</p>
+        <div class="cta">
+          <a class="btn btn-light" data-download href="https://github.com/Noxtryn/SkyGlass/releases/latest"><span data-download-label>Download SkyGlass</span></a>
+          <a class="btn btn-glass" href="https://github.com/Noxtryn/SkyGlass" rel="noopener">View on GitHub</a>
+        </div>
+        <p class="meta" data-release-meta>Free and open source · Fabric · Java 25</p>
       </div>
-      <p class="meta" data-release-meta>Free and open source · Fabric · Java 25</p>
+      <div class="closing-art live" data-live="glass" aria-hidden="true">
+        <div class="live-move" style="--ar:1.777">
+          <img src="assets/media/glass.webp" width="1672" height="941" loading="lazy" decoding="async" alt="">
+          <div class="live-fx"></div>
+        </div>
+      </div>
     </div>
   </section>
 </main>
