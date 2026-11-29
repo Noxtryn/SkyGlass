@@ -301,7 +301,7 @@
     brauchen sie; `gui/HudBars` ganz), 39 waren später überschrieben, 18 ganz neu geschriebene Dateien bleiben Runden-Stand.
   - Sicherung des Stands davor: `skyglass-src-backup-1.57.9-before-undo.zip` auf dem Desktop.
   - Damit wieder weg: try/catch um Chat-Handler (`ChatComponentMixin`, `Alerts`), sicheres Schreiben der Config, Board-Fixes,
-    Pathfinder-Zaun-Fix, „ein Klick = ein Menüklick“ bei Sets. **Die README-Abschnitte ab 1.56.29 beschreiben teils Fixes, die nicht
+    Pathfinder-Zaun-Fix, „ein Klick = ein Menüklick“ bei Sets. **Die Changelog-Abschnitte ab 1.56.29 beschreiben teils Fixes, die nicht
     mehr drin sind.**
   - Nächster Schritt: Debug-Mitschnitt (`/sg debug start`), der Besitzer spielt 2 h, danach Auswertung und gezielte Fixes.
 - Board-Dump vom 28.11. (Hypixel, Dwarven Mines, `config/skyglass/dumps/scoreboard-20261128-075624.txt`):
@@ -309,7 +309,7 @@
   - Die zweite Spielerspalte (Zeilen mit §-Codes) landet in `TabInfo` im letzten Widget („active effects“).
   - Namen im Tab tragen Zeichen aus dem privaten Bereich (``, ``) zwischen den Buchstaben.
   - Sidebar-Zeilen haben eingestreute Codes mitten im Wort („Dwarven V§s§billage“), der Parser kommt damit klar.
-- Alle Versionen und was sie enthalten: `README.md` (neueste oben). Feature-Abgleich mit Skyblocker/SkyHanni:
+- Alle Versionen und was sie enthalten: `CHANGELOG.md` (neueste oben; bis 29.11.2026 stand das in der `README.md`). Feature-Abgleich mit Skyblocker/SkyHanni:
   `docs/FEATURES-MAP.md`. Grobe Roadmap: `docs/ROADMAP.md`.
 - Alles wurde nur im **Dev-Client** getestet (Testwelt + nachgebaute Hypixel-Menüs/Chatzeilen/Scoreboards), **nicht auf
   Hypixel**. Der Nutzer testet live und meldet Fehler.
@@ -357,12 +357,48 @@ Entscheidung 27.11.; Rückfälle sind drin). Vor dem Launch: ESP-Hauptschalter, 
 - **Versionsnummer 1.59.24 (Besitzer, 28.11.2026):** Der Stand von 1.57.19 heißt jetzt 1.59.24, ohne inhaltliche Änderung. Ab hier
   wird weitergezählt (1.59.25 …). Die Nummern in `REDESIGN.md` §8 (1.58 Scoreboard, 1.59 Kern, 1.60 …) sind nur noch Namen der
   Schritte, keine Versionsnummern: Scoreboard + Tab und Kern sind noch nicht gebaut.
+- **Next (nach 2.0, noch nicht released; „Ja, einbauen“ des Besitzers am 29.11.2026): Aetherion kommt per Download.**
+  - Der Besitzer hat bestätigt, dass er alle Teile des Pakets weitergeben darf. Das Paket liegt als eigenes GitHub-Release
+    `aetherion-0.3.1` im SkyGlass-Repo (`Aetherion-0.3.1.zip` + `.sha256`), **nie als „latest“** (`--latest=false`): Updater und
+    Webseite lesen `releases/latest` und müssen dort die Mod finden. Ein Tag ohne `v` löst keinen Build aus.
+  - `tools/aetherion_pack.py <AETHERION.zip> <Ordner>` baut den Download: nur Pack-Dateien (PNG, JSON, mcmeta, properties, Schrift,
+    Texte in `texts/`); alles andere bleibt draußen und wird gelistet (bei 0.3.1: eine vergessene Notiz-Datei und `desktop.ini`),
+    Text, der privat aussieht, bricht ab. Reihenfolge, Ordner-Einträge und Daten bleiben wie im Original. Es druckt `VERSION`,
+    `SIZE`, `SHA256` für `packs/Aetherion` und den `gh release create`-Befehl (Ablauf in `docs/WORKFLOW.md`).
+  - `packs/Aetherion`: „Use Aetherion“ an und kein Paket da → `data/Download.fetch` (reines Java, eigener Thread, über `.part`, nur
+    genau diese Größe und dieser SHA-256) in den resourcepacks-Ordner, dann `repo.reload()` und einschalten. Von Hand abgelegte
+    Pakete (Name enthält „aetherion“) werden benutzt, wie sie sind. Wer einen älteren SkyGlass-Download hat (`Aetherion-<zahl>.zip`),
+    bekommt den Knopf „Update Aetherion“; die alte Datei geht 20 s nach dem Wechsel, wenn sie nicht mehr benutzt wird. Fehlt
+    Catharsis oder ETF, öffnet ein Knopf die Modrinth-Seite.
+  - **Geprüft:** der Download außerhalb des Spiels gegen die echte Adresse (Größe, SHA-256, falsche Datei und 404 abgelehnt, nichts
+    bleibt liegen). **Ungeprüft:** alles im Spiel (Schalter, Fortschritt, Einschalten nach dem Download, Update-Knopf).
+  - **Beim 2.1-Release mitnehmen:** Webseite (`site/index.html`): Aetherion in die Feature-Liste, und die Antwort auf „Does it send
+    anything about me?“ um den Paket-Download ergänzen.
+- **README neu (29.11.2026, Wunsch des Besitzers: übersichtlicher, mehr Design, Features als Karten mit Bildern, Banner mit
+  Links):** Die `README.md` ist nur noch die Startseite. Die 140 Versionsabschnitte und `## Next` stehen in `CHANGELOG.md`
+  (neueste oben; `build.yml` schneidet die Release-Notes jetzt dort heraus, lokal gegen 2.0 und 1.59.39 geprüft – gleicher Text
+  wie vorher), die alten Anleitungs-Abschnitte in `docs/GUIDE.md`. Bilder: `docs/readme/` aus `tools/readme/art.html` mit
+  `tools/site/render.mjs` (neu: Chrome über das DevTools-Protokoll, schreibt WebP); Ablauf in `docs/WORKFLOW.md`. Prompts für
+  eigene Hintergründe: `docs/brand/README-PROMPTS.md`. Slayer, Planner, Chat und Updates haben noch keine Karte (kein Bild) und
+  stehen unter „Also inside“.
 - **Webseite (29.11.2026, Wunsch des Besitzers):** `site/` (reines HTML/CSS/JS, kein Build) geht über `.github/workflows/pages.yml`
   nach GitHub Pages: https://noxtryn.github.io/SkyGlass/. Der Download-Knopf holt Version und Jar-Link der neuesten Release von der
-  GitHub-API. Hero: Pixel-Himmel aus Code (`app.js`), ersetzt durch eigene Bilder / Loops aus `site/assets/media/` (Namen in
-  `manifest.json`: `"hero"`, `"gallery": [{"src", "caption"}]`). Prompts dafür: `docs/brand/WEBSITE-PROMPTS.md`. Das Teilen-Bild
-  `site/assets/og.png` wird aus `tools/site/og.html` gerendert (Befehl steht in der Datei). Lokal ansehen:
-  `python -m http.server 4173 --directory site`. Eine Änderung nur an `site/` ist kein Release der Mod.
+  GitHub-API. Das Teilen-Bild `site/assets/og.png` wird aus `tools/site/og.html` gerendert (Befehl steht in der Datei). Lokal
+  ansehen: `python -m http.server 4173 --directory site`. Eine Änderung nur an `site/` ist kein Release der Mod.
+  - **Bilder (29.11.2026, vom Besitzer mit ChatGPT erzeugt):** acht WebP in `site/assets/media/` (hero, mines, hollows, fishing,
+    forest, garden, desert, glass), fest in `index.html` (Hero, Abschnitt „Islands“, Abschluss). Der Pixel-Himmel aus Code und
+    `manifest.json` sind weg. Drei fotorealistische Bilder passten nicht zum Würfel-Stil und sind nicht drin.
+  - **„Living pictures“:** jedes Bild ist ein `.live` mit `.live-move` (Bild + `.live-fx`). `app.js`, `SCENES`: je Bild das langsame
+    Gleiten und die Lichter (Laterne flackert, Kristall atmet), Funken, Nebel, Wasserfall – alle Stellen in Prozent des Bildes, am
+    Bild vermessen. Die Lichter werden erst gebaut, wenn das Bild geladen und nah am Bildschirm ist; außerhalb pausiert alles.
+    Das Bild behält seine Form (`--ar`) und deckt seinen Rahmen (`--px`/`--py` = was beim Beschneiden sichtbar bleibt), deshalb
+    sitzen die Lichter in jedem Rahmen richtig. Neues Bild = neue Zahlen in `SCENES`.
+  - **Weniger Bewegung (`html.calm`):** wenn das System es verlangt (`prefers-reduced-motion`) oder der Besucher den runden Knopf im
+    Hero drückt (in `localStorage` „motion“ gemerkt; `index.html` setzt die Klasse vor dem ersten Bild). Dann gleitet, fliegt und
+    poppt nichts; Lichter und Sterne leben weiter. **Auf dem PC des Besitzers sind die Windows-Animationen aus** – jeder Browser dort
+    meldet „weniger Bewegung“, auch Chrome im Hintergrund: für Prüf-Bilder `--force-prefers-no-reduced-motion` setzen.
+  - Video-Prompts für ChatGPT und der Stand je Bild: `docs/brand/WEBSITE-PROMPTS.md`. Ein Video (`hero.mp4` …) ersetzt später das
+    `<img>` in seinem `.live-move`; die Lichter aus `SCENES` fallen für dieses Bild dann weg.
 - **2.0 (29.11.2026, Wunsch des Besitzers, released):** Ab hier zählen die Versionen 2.0, 2.1, 2.2 … und nur auf sein Wort
   (CLAUDE.md „Versionen seit 2.0“).
   - **Soft-Cheats gesperrt** (`world/Soft`, `softCheats` in der Config, Standard aus): nichts leuchtet, keine ESP-Zeichnung, die
@@ -374,8 +410,7 @@ Entscheidung 27.11.; Rückfälle sind drin). Vor dem Launch: ESP-Hauptschalter, 
     „always on top“ (`mixin/GizmoInstanceMixin`).
   - **Mod Menu:** `ModMenuEntry` (Eintrag „modmenu“ in fabric.mod.json, API nur zum Kompilieren in `libs/`).
   - **Aetherion** (`packs/Aetherion`, eigene Seite): schaltet das Paket aus dem resourcepacks-Ordner an und aus, zeigt Catharsis / ETF.
-    **Das Paket ist nicht in der Jar** (38 MB, eigene Datei im resourcepacks-Ordner); ob und wie es mitgeliefert wird, entscheidet
-    der Besitzer.
+    **Das Paket ist nicht in der Jar** (38 MB, eigene Datei im resourcepacks-Ordner); seit „Next“ lädt SkyGlass es selbst (oben).
   - Behoben: Trevors Tier leuchtete in 1.59.39 nicht (die zweite Liste in `MinecraftMixin` kannte `PeltGuide` nicht).
   - **Ungeprüft auf Hypixel:** alles; der Streamer-Modus und die Sperre sind nie im Spiel gelaufen.
 - **1.59.36–1.59.39 (29.11.2026, Wünsche des Besitzers; mit 1.59.39 released):**

@@ -1,0 +1,110 @@
+<!doctype html>
+<!--
+  The README's pictures (docs/readme): the banner and the feature cards, made from the site's own styles and pictures.
+  One page, the picture is chosen with ?a=...; render with tools/site/render.mjs (corners stay see-through with --clear):
+
+    node tools/site/render.mjs "tools/readme/art.html?a=banner" docs/readme/banner.webp 1600 640 --clear --calm
+    node tools/site/render.mjs "tools/readme/art.html?a=mining" docs/readme/card-mining.webp 1200 750 --clear --calm
+
+  Cards: scoreboard, menus, mining, fishing, foraging, garden, look, keys. Projects (1200 x 520): skyattribute, aetherion.
+  A card is a picture from site/assets/media with one large glass card of SkyGlass on it - large, because the README shows it small.
+-->
+<html lang="en" class="calm">
+<head>
+<meta charset="utf-8">
+<title>SkyGlass - README art</title>
+<link rel="stylesheet" href="../../site/styles.css">
+<style>
+	html, body { background: transparent; width: 100%; height: 100%; overflow: hidden; }
+	.frame { position: absolute; inset: 0; border-radius: 40px; overflow: hidden; isolation: isolate; background: #0E0F14; }
+	.frame::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .12); pointer-events: none; }
+	.bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+	.sky { position: absolute; inset: 0; background:
+		radial-gradient(70% 80% at 12% 0%, rgba(100, 210, 255, .30), transparent 62%),
+		radial-gradient(60% 80% at 96% 10%, rgba(191, 90, 242, .30), transparent 60%),
+		radial-gradient(80% 60% at 50% 120%, rgba(99, 230, 226, .20), transparent 60%),
+		linear-gradient(180deg, #11131C, #0B0C11); }
+	.shade { position: absolute; inset: 0; }
+	.ui { position: absolute; zoom: 2.55; font-size: 14px; line-height: 1.35; }
+	.chip { border-radius: 15px; padding: 12px 14px 13px; display: grid; gap: 5px; width: 228px;
+		background: linear-gradient(180deg, rgba(255, 255, 255, .10), rgba(255, 255, 255, .02) 50%), rgba(14, 16, 28, .58);
+		border: 1px solid rgba(255, 255, 255, .16); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 16px 30px -12px rgba(0, 0, 0, .75);
+		-webkit-backdrop-filter: blur(9px) saturate(150%); backdrop-filter: blur(9px) saturate(150%); }
+	.chip header { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 2px; }
+	.chip .row b { font-weight: 600; }
+	.chip hr { border: 0; height: 1px; background: rgba(255, 255, 255, .10); margin: 3px 0; width: 100%; }
+
+	/* banner */
+	.banner .bg { object-position: 0 67%; }
+	.banner .shade { background: linear-gradient(90deg, transparent 30%, rgba(10, 12, 34, .5) 62%, rgba(10, 12, 34, .62)), linear-gradient(180deg, transparent 70%, rgba(10, 12, 34, .45)); }
+	.words { position: absolute; left: 700px; top: 50%; transform: translateY(-52%); display: grid; gap: 20px; justify-items: start; }
+	.words .brand { font-size: 46px; gap: 18px; letter-spacing: -.02em; }
+	.words .brand img { width: 76px; height: 76px; filter: drop-shadow(0 10px 24px rgba(120, 140, 255, .55)); }
+	.words h1 { font-size: 98px; line-height: 1; letter-spacing: -.04em; white-space: nowrap; text-shadow: 0 4px 30px rgba(8, 9, 30, .5); }
+	.words p { font-size: 29px; color: #DCDCE6; letter-spacing: -.005em; text-shadow: 0 2px 12px rgba(8, 9, 30, .7); }
+
+	/* cards */
+	.card .shade { background: linear-gradient(180deg, transparent 45%, rgba(8, 9, 20, .5)); }
+	.card .ui.left { left: 20px; bottom: 20px; }
+	.card .ui.rb { right: 20px; bottom: 20px; }
+	.card .ui.right { right: 20px; top: 50%; transform: translateY(-50%); }
+	.card .ui.mid { left: 50%; top: 50%; transform: translate(-50%, -50%); }
+	.slots { width: 330px; padding-bottom: 70px; }
+	.slot-tip { left: 26%; }
+	.themes { display: grid; grid-template-columns: repeat(3, 138px); gap: 11px; }
+	.themes .pv { padding: 12px 13px; font-size: 12.5px; gap: 6px; --pv-r: 12px; --pv-a: .72; }
+	.themes .pv-pill { font-size: 10px; justify-self: start; }
+	.themes .name { font-weight: 700; font-size: 13.5px; }
+	.look-bg { position: absolute; inset: 0; background:
+		radial-gradient(60% 70% at 18% 20%, rgba(255, 150, 110, .55), transparent 62%),
+		radial-gradient(55% 60% at 84% 28%, rgba(122, 92, 255, .6), transparent 64%),
+		radial-gradient(60% 70% at 55% 100%, rgba(60, 200, 190, .45), transparent 62%),
+		linear-gradient(160deg, #1b2452, #2a1e58 55%, #132a44); }
+	.keys { font-size: 15px; gap: 12px; }
+	.keys kbd { min-width: 50px; }
+
+	/* projects */
+	.project .tint { position: absolute; inset: 0; }
+	.project .words { left: 70px; gap: 14px; }
+	.project h1 { font-size: 92px; letter-spacing: -.035em; }
+	.project p { font-size: 34px; color: #D2D2DC; }
+	.project .mark { position: absolute; right: 90px; top: 50%; width: 230px; height: 230px; transform: translateY(-50%) rotate(45deg); border-radius: 34px; }
+	.project .mark::before, .project .mark::after { content: ""; position: absolute; border-radius: 26px; }
+</style>
+</head>
+<body>
+<header id="nav" hidden></header>
+<script>
+	const a = new URLSearchParams(location.search).get('a') || 'banner';
+	const media = n => `../../site/assets/media/${n}.webp`;
+	const bar = (name, v, done) => `<div class="bar"><i style="--v:${v}%"></i><span>${name}</span><em>${done || v + '%'}</em></div>`;
+	const row = (k, v, cls = '') => `<p class="row ${cls}"><span class="dim">${k}</span><b>${v}</b></p>`;
+	const chip = (head, body, w) => `<div class="chip"${w ? ` style="width:${w}px"` : ''}>${head ? `<header><span class="pill">${head[0]}</span><span class="dim">${head[1] || ''}</span></header>` : ''}${body}</div>`;
+	const card = (bg, pos, ui, where = 'left') => `<div class="frame card">${bg ? `<img class="bg" src="${media(bg)}" style="object-position:${pos || '50% 50%'}">` : '<div class="sky"></div>'}<div class="shade"></div><div class="ui ${where}">${ui}</div></div>`;
+	const ART = {
+		banner: () => `<div class="frame banner"><img class="bg" src="${media('hero')}"><div class="shade"></div>
+			<div class="words"><span class="brand"><img src="../../site/assets/logo.png" alt=""><span>SkyGlass</span></span>
+			<h1>SkyBlock, <span class="gem-text">refined.</span></h1><p>One mod for all of Hypixel SkyBlock · Minecraft 26.2 · Fabric</p></div></div>`,
+		scoreboard: () => card('hero', '0 60%', chip(['SKYBLOCK', 'mini22A'],
+			`<p class="row"><span>Late Autumn 14th</span><span class="dim">10:40pm</span></p><p class="row place"><span>⏣ Dwarven Mines</span></p><hr>${row('Purse', '12,480,210')}${row('Bits', '18,402')}<hr>${row('Commissions', '2 / 4')}${bar('Mithril Miner', 62)}${bar('Goblin Slayer', 35)}<hr>${row('Mithril Powder', '4,215,644')}`), 'right'),
+		menus: () => `<div class="frame card"><div class="sky"></div><div class="ui mid"><div class="slots">
+			<i class="r5"></i><i class="r4"></i><i></i><i class="r3"></i><i></i><i class="r6"></i><i></i><i class="r2"></i><i class="r5"></i><i></i><i class="r4"></i><i></i><i class="r3"></i><i></i><i></i><i class="r6"></i><i class="r2"></i><i></i>
+			<div class="slot-tip glass-inner"><strong>Enchanted Diamond</strong><span class="dim">Uncommon · 64 in this chest</span><p><span class="dim">Worth</span><b>81,920 coins</b></p></div></div></div></div>`,
+		mining: () => card('mines', '50% 40%', chip(['COMMISSIONS', '2 / 4'], bar('Mithril Miner', 62) + bar('Goblin Slayer', 35) + bar('Titanium Miner', 100, 'Done'))),
+		fishing: () => card('fishing', '50% 50%', chip(['FISHING', 'Crimson Isle'], row('Bite in', '1.8 s') + bar('Lord Jawbus', 45) + row('Trophy fish', '14 / 18')), 'rb'),
+		foraging: () => card('forest', '50% 40%', chip(['FORAGING', 'Galatea'], bar('Tree', 64) + row('Logs per hour', '1,240') + row('Whispers per hour', '3,410'))),
+		garden: () => card('garden', '50% 40%', chip(['GARDEN', 'Plot 3'], row('Visitors', '4 / 6') + row('Pests', '3 · Plots 3, 5') + bar('Wheat milestone 22', 54))),
+		look: () => `<div class="frame card"><div class="look-bg"></div><div class="ui mid"><div class="themes">${[['glassy', 'Glassy'], ['supra', 'SkySupra'], ['cupertino', 'Cupertino']].map(([t, n]) =>
+			`<div data-theme="${t}"><div class="pv"><span class="pv-pill">Theme</span><span class="name">${n}</span>${bar('Mithril', 62)}${bar('Titanium', 35)}</div></div>`).join('')}</div></div></div>`,
+		keys: () => `<div class="frame card"><div class="sky"></div><div class="ui mid"><div class="keys"><p><kbd>/h</kbd><span>sends</span><code>/hub</code></p><p><kbd>/d</kbd><span>sends</span><code>/warp dungeon_hub</code></p><p><kbd>J</kbd><span>sends</span><code>/wardrobe</code></p></div></div></div>`,
+		skyattribute: () => `<div class="frame project"><div class="tint" style="background:radial-gradient(70% 120% at 85% 50%, rgba(191,90,242,.5), transparent 62%), radial-gradient(60% 90% at 0% 0%, rgba(255,122,182,.22), transparent 60%), linear-gradient(180deg,#14121F,#0C0B12)"></div>
+			<div class="mark" style="background:linear-gradient(135deg,#FF8AD0,#BF5AF2 55%,#6E63E6);box-shadow:0 30px 80px -20px rgba(191,90,242,.8), inset 0 2px 0 rgba(255,255,255,.4)"></div>
+			<div class="words"><h1>SkyAttribute</h1><p>Shards, attributes and fusions</p></div></div>`,
+		aetherion: () => `<div class="frame project"><div class="tint" style="background:radial-gradient(70% 120% at 85% 50%, rgba(99,230,226,.42), transparent 62%), radial-gradient(60% 90% at 0% 0%, rgba(100,210,255,.2), transparent 60%), linear-gradient(180deg,#0F1A1E,#0A0F12)"></div>
+			<div class="mark" style="background:linear-gradient(135deg,#B9F7FF,#63E6E2 50%,#2E9BE8);box-shadow:0 30px 80px -20px rgba(99,230,226,.8), inset 0 2px 0 rgba(255,255,255,.5)"></div>
+			<div class="words"><h1>Aetherion</h1><p>The SkyBlock texture pack</p></div></div>`,
+	};
+	document.write((ART[a] || ART.banner)());
+</script>
+</body>
+</html>

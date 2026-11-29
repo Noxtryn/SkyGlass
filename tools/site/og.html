@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- The picture a shared link shows (site/assets/og.png, 1200 x 630). Made from the page's own styles and its hero picture, at rest:
-     chrome --headless=new --allow-file-access-from-files --window-size=1200,630 --virtual-time-budget=6000 --screenshot=site/assets/og.png tools/site/og.html -->
+     node tools/site/render.mjs tools/site/og.html site/assets/og.png 1200 630 --calm -->
 <html lang="en" class="calm">
 <head>
 <meta charset="utf-8">

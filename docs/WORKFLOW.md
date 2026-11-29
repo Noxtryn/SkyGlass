@@ -46,15 +46,41 @@
 
 ## Release-Checkliste
 1. `gradle.properties` Version erhöhen.
-2. Neuen Abschnitt oben in `README.md` (englisch, was neu ist, was man einstellen kann).
+2. `CHANGELOG.md`: aus `## Next` wird `## X.Y - Titel` (englisch, was neu ist, was man einstellen kann); darüber ein neues,
+   leeres `## Next` erst, wenn es wieder etwas gibt. Die `README.md` ist nur die Startseite (Banner, Karten) und bekommt keine
+   Versionsabschnitte; eine neue große Funktion bekommt dort höchstens eine Karte oder eine Zeile unter „Also inside“.
 3. `docs/FEATURES-MAP.md` / `docs/ROADMAP.md` aktualisieren, wenn ein Bereich weiter ist.
 4. Harness entfernen, `gradlew.bat clean build`, prüfen dass keine `DevHarness`-Klasse im Jar ist.
 5. Dem Nutzer kurz auf Deutsch: was neu ist, wo es eingestellt wird, was nur gebaut und nicht gestartet wurde. **Seit 27.11.2026
    keinen Dev-Client mehr starten** (Wunsch des Besitzers, er testet selbst) – der Harness oben ist nur noch Nachschlagewerk.
 6. Git: Commit (Nachricht = Version + Kurzfassung), dann `git tag -a vX.Y.Z -m "SkyGlass X.Y.Z"` (annotiert – ein einfacher Tag
    geht mit `--follow-tags` nicht mit) und `git push --follow-tags`. GitHub Actions baut,
-   prüft (kein Harness in `src` oder im Jar, Tag = `version=`) und legt das Release an: Notes = README-Abschnitt der Version
+   prüft (kein Harness in `src` oder im Jar, Tag = `version=`) und legt das Release an: Notes = Abschnitt der Version aus `CHANGELOG.md`
    mit ESP-Warnung davor, Jar angehängt. Tags mit `-` (z. B. `v2.0.0-rc.1`) werden Pre-Releases.
+
+## README und ihre Bilder
+Die `README.md` ist die Startseite auf GitHub: Banner, vier Knöpfe, die Features als Karten (HTML-Tabelle mit Bildern), Install,
+Fragen, „More by Freelocs“. Versionsabschnitte stehen in `CHANGELOG.md`, die alte Anleitung in `docs/GUIDE.md`.
+- Bilder liegen in `docs/readme/` und kommen aus **einer** Vorlage: `tools/readme/art.html?a=<name>` (Banner, `card-*`, `project-*`).
+  Eine Karte = ein Bild aus `site/assets/media/` + eine große Glas-Karte mit echten Zeilen. Rendern:
+  `node tools/site/render.mjs "tools/readme/art.html?a=mining" docs/readme/card-mining.webp 1200 750 --clear --calm`
+  (Banner: `?a=banner` … `banner.webp 1600 640`, Projekte: `?a=skyattribute` … `1200 520`). `render.mjs` braucht nur Node 22+ und
+  Chrome; es schreibt WebP, PNG oder JPEG und taugt auch zum Umwandeln eines Bildes.
+- Die Knöpfe sind SVG (`docs/readme/btn-*.svg`), von Hand geschrieben: dunkle Pille, ein Symbol, Text mit fester Breite.
+- Prompts für neue Hintergründe (ChatGPT): `docs/brand/README-PROMPTS.md`.
+- Vorschau wie auf GitHub: `gh api -X POST markdown -F text=@README.md -f mode=markdown` gibt das HTML.
+
+## Aetherion-Paket (neue Version hochladen)
+Das Texturpaket liegt nicht in der Jar: SkyGlass lädt es von einem eigenen GitHub-Release (`packs/Aetherion`).
+1. `python -I tools/aetherion_pack.py <AETHERION.zip> <ausgabe-ordner>` – baut `Aetherion-<version>.zip` + `.sha256` (Version aus
+   der `pack.mcmeta` des Pakets). Was es weglässt, listet es; bei privat aussehendem Text bricht es ab.
+2. Im Ausgabe-Ordner: `gh release create aetherion-<version> "Aetherion-<version>.zip" "Aetherion-<version>.zip.sha256" --repo
+   Noxtryn/SkyGlass --latest=false --target main --title "Aetherion <version>" --notes-file <notes.md>`. **Immer `--latest=false`:**
+   der Updater und die Webseite lesen `releases/latest`. Danach prüfen: `gh api repos/Noxtryn/SkyGlass/releases/latest --jq .tag_name`
+   zeigt weiter die Mod-Version.
+3. Die drei Zeilen, die das Tool druckt (`VERSION`, `SIZE`, `SHA256`), in `packs/Aetherion.java` einsetzen. Mit dem nächsten
+   Mod-Release bekommen alle den Knopf „Update Aetherion“.
+Nur hochladen, wenn der Besitzer es sagt.
 
 ## Item-Daten neu erzeugen
 - `items.json.gz` (alle Items + Rezepte für den Planer): NEU-REPO als Zip laden

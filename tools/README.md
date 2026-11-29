@@ -18,4 +18,7 @@
   `farming_graph.LICENSE.txt` daneben).
 - `neu_hotm.py` – rechnet die HotM-/HotF-Kostenformeln des NEU-REPO (MIT) in Tabellen um (`hotm_costs.json`).
   `python -I tools/neu_hotm.py <master.zip> src/main/resources/assets/skyglass/data` (Lizenz als `hotm_costs.LICENSE.txt` daneben).
+- `aetherion_pack.py` – baut aus dem Aetherion-Paket des Besitzers den öffentlichen Download (`Aetherion-<version>.zip` + `.sha256`),
+  den SkyGlass bei „Use Aetherion“ lädt, und druckt die Zeilen für `packs/Aetherion.java`.
+  `python -I tools/aetherion_pack.py <AETHERION.zip> <ausgabe-ordner>`; hochladen wie in `docs/WORKFLOW.md` beschrieben.
 - `data/forge_recipes.json` – Ergebnis (203 Items). Format in `docs/FORGE-PLANNER-SPEC.md`. Lizenz: `data/neu.LICENSE.txt`.

@@ -1,5 +1,5 @@
 # Builds every push. A pushed tag vX.Y (matching version= in gradle.properties; v2.0, v2.1 ...) also publishes a GitHub release:
-# notes = the README section "## X.Y.Z ..." with the ESP warning in front, the jar attached. Tags with "-" are pre-releases.
+# notes = the section "## X.Y ..." of CHANGELOG.md with the ESP warning in front, the jar attached. Tags with "-" are pre-releases.
 name: Build
 
 on:
@@ -76,6 +76,16 @@ jobs:
             "v$VERSION") ;;
             *) echo "::error::Tag $TAG does not match version=$VERSION in gradle.properties"; exit 1 ;;
           esac
+          # the version's section of CHANGELOG.md: from its heading "## 2.1 - ..." to the next "## "
+          awk -v v="$VERSION" '
+            /^## / {
+              if (p) exit
+              if ($0 == "## " v || index($0, "## " v " ") == 1 || index($0, "## " v ":") == 1) { p = 1; next }
+            }
+            p' CHANGELOG.md > section.md
+          if ! grep -q '[^[:space:]]' section.md; then
+            echo "::warning::CHANGELOG.md has no section '## $VERSION' (is it still called Next?) - the release has no notes"
+          fi
           {
             echo "For **Minecraft 26.2** with Fabric Loader 0.20.1+, Fabric API and Java 25."
             echo
@@ -83,12 +93,7 @@ jobs:
             echo "> SkyGlass contains ESP (mobs, blocks and secrets highlighted through walls). It is locked until you unlock it in"
             echo "> the settings. Hypixel does not allow it; using it can get your account banned. Use at your own risk."
             echo
-            awk -v v="$VERSION" '
-              /^## / {
-                if (p) exit
-                if ($0 == "## " v || index($0, "## " v " ") == 1 || index($0, "## " v ":") == 1) { p = 1; next }
-              }
-              p' README.md
+            cat section.md
           } > notes.md
           PRE=""
           case "$TAG" in *-*) PRE="--prerelease" ;; esac

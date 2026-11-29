@@ -44,6 +44,14 @@ in einem Mod, in einem eigenen, einheitlichen Stil:
   Zeichnungen in `mixin/LevelRendererMixin` in den ESP-Block, Leuchten über `world/Glows`.
 - **Veröffentlichung nur auf GitHub** (Repo `Noxtryn/skyglass`, Releases), nur **Minecraft 26.2** – kein Modrinth/CurseForge,
   kein Backport. Name bleibt SkyGlass.
+- **Webseite (seit 29.11.2026):** `site/` (reines HTML/CSS/JS, kein Build) geht über `.github/workflows/pages.yml` auf GitHub Pages:
+  https://noxtryn.github.io/SkyGlass/ (Groß-/Kleinschreibung zählt). Eine Änderung nur an `site/` ist kein Release der Mod (kein Tag,
+  Version bleibt). Bilder des Besitzers liegen in `site/assets/media/` und bewegen sich durch Code (`app.js`, `SCENES`: Lichter,
+  Funken, Nebel je Bild); Prompts und Stand in `docs/brand/WEBSITE-PROMPTS.md`, Eingang `brand-incoming/`. Auf seinem PC sind die
+  Windows-Animationen aus: Browser zeigen dort zuerst die ruhige Fassung (Knopf „Play motion“), Details in `docs/HANDOFF.md`.
+- **Aetherion** (Texturpaket des Besitzers, braucht Catharsis und ETF): nicht in der Jar. SkyGlass lädt es bei „Use Aetherion“ von
+  einem eigenen GitHub-Release (`aetherion-<version>`, **nie als „latest“** – Updater und Webseite lesen `releases/latest`).
+  Eine Stelle: `packs/Aetherion`; neue Paket-Version: `docs/WORKFLOW.md` („Aetherion-Paket“).
 - **Alles einstellbar und sortiert** in der Einstellungen-App (`/sg`): jede Einstellung steht genau einmal in
   `settings/Catalog` (Seite, Gruppe, Art des Bedienelements); `settings/SettingsScreen` zeichnet nur.
 - **Redesign „Außen einfach, innen viel wert“ (ab 1.47.0):** Plan, Design-System und Phasen bis 2.0 in `docs/REDESIGN.md` –
@@ -56,11 +64,13 @@ in einem Mod, in einem eigenen, einheitlichen Stil:
   wenn es eindeutig ist.
 - Er gibt oft mehrere Wünsche auf einmal und schiebt Nachrichten während der Arbeit nach → alles mitnehmen, Reihenfolge beachten
   („dannach“ = erst das aktuelle fertig machen).
-- Nach jedem fertigen Schritt: README schreiben, bauen, installieren, kurz auf Deutsch sagen was neu ist und **ehrlich**, was nicht
+- Nach jedem fertigen Schritt: `CHANGELOG.md` schreiben, bauen, installieren, kurz auf Deutsch sagen was neu ist und **ehrlich**, was nicht
   auf Hypixel getestet wurde.
 - **Versionen seit 2.0 (29.11.2026, sein Wunsch):** 2.0, 2.1, 2.2 … Die Version in `gradle.properties` bleibt, bis er sagt, dass
   hochgezählt wird. „Hochgehen“ heißt dann: nächste Nummer **und gleich releasen** (Commit, Tag `v2.1`, Push), ohne nochmal zu fragen.
-  Dazwischen sammeln sich die Änderungen im README unter `## Next` (beim Hochgehen wird daraus `## 2.1 - …`).
+  Dazwischen sammeln sich die Änderungen in `CHANGELOG.md` unter `## Next` (beim Hochgehen wird daraus `## 2.1 - …`; aus diesem
+  Abschnitt macht GitHub Actions die Release-Notes). Die `README.md` ist seit 29.11.2026 nur noch die Startseite (Banner, Knöpfe,
+  Feature-Karten aus `docs/readme/`, gebaut mit `tools/readme/art.html` + `tools/site/render.mjs`) – keine Versionsabschnitte dort.
 - **Nicht von selbst releasen** (seit 27.11.2026, sein Wunsch: „nicht immer releasen, nur wenn ich sage“): kein Commit, kein Tag, kein
   Push, bis er es sagt. Bis dahin nur lokal bauen und in den mods-Ordner installieren; die Änderungen sammeln sich im Arbeitsverzeichnis.
 - Er testet auf dem echten Server und meldet Fehler meist mit Screenshot.
