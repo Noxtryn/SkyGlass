@@ -96,6 +96,18 @@ final class QuadBatch implements GuiElementRenderState {
 		/** Any four-cornered shape, corners in order around it, each with its colour. */
 		void quad(float ax, float ay, int ac, float bx, float by, int bc, float cx, float cy, int cc, float dx, float dy, int dc) {
 			if (((ac | bc | cc | dc) >>> 24) == 0) return;
+			// 2.1: the GUI only draws shapes wound one way round - a shape given the other way is turned, so every shape shows
+			float area = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay) + (cx - ax) * (dy - ay) - (dx - ax) * (cy - ay);
+			if (area > 0) {
+				float tx = bx, ty = by;
+				int tc = bc;
+				bx = dx;
+				by = dy;
+				bc = dc;
+				dx = tx;
+				dy = ty;
+				dc = tc;
+			}
 			if ((count + 1) * 8 > xy.length) {
 				xy = java.util.Arrays.copyOf(xy, xy.length * 2);
 				col = java.util.Arrays.copyOf(col, col.length * 2);

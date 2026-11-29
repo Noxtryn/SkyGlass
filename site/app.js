@@ -2,7 +2,7 @@
  * SkyGlass - the page's behaviour. No library, no build step.
  *   1. the newest release from GitHub: the download buttons lead straight to the jar and say its version
  *   2. the hero: SkyGlass's cards living over the picture
- *   3. the studio: theme, accent, glass density and corners of the preview - the mod's real choices
+ *   3. the studio: accent, glass density and corners of the preview - the mod's real choices (one theme since 2.1: Glassy)
  *   4. the island chips and the arriving of sections
  *   5. the living pictures: what moves in each one (SCENES)
  */
@@ -152,11 +152,6 @@
 	const preview = $('#preview'), controls = $('#controls');
 	if (preview && controls) {
 		const ACCENTS = [['#62C4FF', 'Sky'], ['#0A84FF', 'Blue'], ['#B48CFF', 'Lavender'], ['#BF5AF2', 'Violet'], ['#FF7AB6', 'Pink'], ['#FF453A', 'Red'], ['#FFB454', 'Orange'], ['#FFD60A', 'Yellow'], ['#6BE88A', 'Green'], ['#8E8E93', 'Graphite']];
-		const HINTS = {
-			glassy: 'Frosted and see-through, with soft shadows and a sheen.',
-			supra: 'Royal and starry: night blue, a gold double frame, a gem beside each title.',
-			cupertino: 'Calm like a system app in dark mode. Colour only in titles and symbols.',
-		};
 		const swatches = $('[data-swatches]', controls);
 		ACCENTS.forEach(([c, name], i) => {
 			const b = document.createElement('button');
@@ -176,13 +171,9 @@
 		const density = $('#density'), radius = $('#radius');
 		const fill = el => el.style.setProperty('--fill', `${((el.value - el.min) / (el.max - el.min)) * 100}%`);
 		function apply() {
-			const theme = new FormData(controls).get('theme') || 'glassy';
-			preview.dataset.theme = theme;
-			$('[data-theme-hint]', controls).textContent = HINTS[theme];
-			density.disabled = theme !== 'glassy'; // the other two bring their own density
 			preview.style.setProperty('--pv-a', (density.value / 100).toFixed(2));
 			preview.style.setProperty('--pv-r', `${(radius.value * 2.2).toFixed(1)}px`);
-			$('[data-density-out]', controls).textContent = theme === 'glassy' ? `${density.value}%` : 'Set by the theme';
+			$('[data-density-out]', controls).textContent = `${density.value}%`;
 			$('[data-radius-out]', controls).textContent = radius.value;
 			fill(density); fill(radius);
 		}

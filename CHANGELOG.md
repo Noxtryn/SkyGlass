@@ -5,6 +5,25 @@ What changed in each version of SkyGlass, newest first. The section of a version
 
 ## Next
 
+## 2.1 - Sharp glass, a new commissions card, a straight line to the best vein
+
+- **Sharp glass everywhere.** Every card, menu, button, switch and tooltip of SkyGlass is drawn at your screen's own resolution now:
+  round corners are really round (no more steps at GUI scale 3 or 4), edges are soft and one screen pixel fine, outlines are thin lines,
+  shadows fade out smoothly and the light on the top edge of the glass is a fine line. Switches and sliders glide without jumping.
+- **One theme: Glassy.** SkySupra and Cupertino are gone; if you used one of them you get Glassy.
+- **Commissions card, new:** a calm glass card with SkyGlass's own icons for every commission of the Dwarven Mines, the Crystal Hollows
+  and the Glacite Tunnels (events too) - Mithril as Mithril ore, a Golden Goblin as a golden goblin, each gemstone in its colour. The
+  bars run from red over yellow to green, the percentage takes the same colour, a done one turns green with a tick.
+- **Dwarven Mines commissions: one straight line.** No more path with stops: a line on the ground leads straight to the best vein of the
+  commission's area. Mithril: the vein with the most blocks that break fast (grey wool). Titanium: where Titanium is - when none is
+  loaded, the best fast Mithril. It never leads out of the area; at the vein the line goes away until the vein is mined out.
+- **Voidgloom beacon:** a line from you to the beacon and its seconds over it (and in the middle of the screen) until it goes off.
+- **Slayer card only during a quest:** it is gone when no quest runs - also right after a failed or cancelled one.
+- **Rare drops: only the rare ones.** The drop that flies into your inventory (and its show) comes only for VERY RARE and rarer drops,
+  pet drops, Epic and better items or drops worth a million. Enchanted Ender Pearls, Enchanted Ice and the like stay a normal chat line.
+  Ghost grinding: only Sorrow, Ghostly Boots and the Bag of Cash fly in.
+- **HUD editor: only what is on screen.** It lists the cards you saw in the game just before - no more grey stand-ins everywhere.
+  "Show all" brings the others back to place them.
 - **Aetherion comes by itself:** turn on "Use Aetherion" (Settings > Aetherion) and SkyGlass downloads the pack from GitHub - 36 MB,
   once - checks it and turns it on. No file to move. A pack you put into the resource pack folder yourself is used as it is.
   When Catharsis or Entity Texture Features is missing, the page has a button that opens that mod's page on Modrinth.

@@ -21,12 +21,22 @@ public final class Controls {
 	/** A switch; {@code on} is its moving position 0..1 (from a spring). */
 	public static void toggle(GuiGraphicsExtractor g, int x, int y, float on, float alpha) {
 		int accent = Ui.accent();
-		int track = Glass.lerp(Ui.fade(0x4A8E8E96, alpha), Ui.argb(Math.round(255 * alpha), accent), on);
-		Glass.round(g, x, y, SWITCH_W, SWITCH_H, SWITCH_H / 2, track);
-		int k = SWITCH_H - 4;
-		int kx = Math.round(x + 2 + on * (SWITCH_W - 4 - k));
-		Glass.round(g, kx, y + 3, k, k, k / 2, Ui.fade(0x38000000, alpha)); // its shadow
-		Glass.round(g, kx, y + 2, k, k, k / 2, Ui.argb(Math.round(255 * alpha), 0xFFFFFF));
+		int off = Ui.fade(0x4A8E8E96, alpha), lit = Ui.argb(Math.round(255 * alpha), accent);
+		int track = Glass.lerp(off, lit, on);
+		Glass.begin();
+		try {
+			// 2.1: sharp at the screen's resolution, the knob glides without snapping to GUI pixels
+			Glass.round(g, x, y, SWITCH_W, SWITCH_H, SWITCH_H / 2, Glass.lerp(track, Glass.lerp(track, 0xFFFFFFFF, 0.12f), 0.5f), track);
+			Glass.outline(g, x, y, SWITCH_W, SWITCH_H, SWITCH_H / 2, Ui.fade(0x1EFFFFFF, alpha));
+			float k = SWITCH_H - 4f;
+			float kx = x + 2 + on * (SWITCH_W - 4 - k);
+			int sh = Ui.fade(0x40000000, alpha), white = Ui.argb(Math.round(255 * alpha), 0xFFFFFF), soft = Ui.argb(Math.round(255 * alpha), 0xE6E8EE);
+			Glass.shape(g, kx - 0.5f, y + 2.6f, k + 1f, k + 1f, (k + 1f) / 2f, (px, py) -> sh); // its shadow
+			float ky = y + 2;
+			Glass.shape(g, kx, ky, k, k, k / 2f, (px, py) -> Glass.lerp(white, soft, (py - ky) / k));
+		} finally {
+			Glass.end(g);
+		}
 	}
 
 	// ------------------------------------------------------------------------------------------------ segments
@@ -60,11 +70,19 @@ public final class Controls {
 		int cy = y + CONTROL_H / 2;
 		frac = Ui.clamp01(frac);
 		Glass.round(g, x, cy - 2, w, 4, 2, Ui.fade(0x508E8E96, alpha));
-		int fx = Math.round(x + frac * w);
-		if (fx - x >= 2) Glass.round(g, x, cy - 2, fx - x, 4, 2, Ui.argb(Math.round(255 * alpha), accent));
-		int k = 12 + Math.round(hover);
-		Glass.round(g, fx - k / 2, cy - k / 2 + 1, k, k, k / 2, Ui.fade(0x40000000, alpha));
-		Glass.round(g, fx - k / 2, cy - k / 2, k, k, k / 2, Ui.argb(Math.round(255 * alpha), 0xFFFFFF));
+		float fx = x + frac * w;
+		Glass.begin();
+		try {
+			int lit = Ui.argb(Math.round(255 * alpha), accent);
+			if (fx - x >= 2) Glass.shape(g, x, cy - 2, fx - x, 4, 2, (px, py) -> lit);
+			float k = 12 + hover;
+			int sh = Ui.fade(0x40000000, alpha), white = Ui.argb(Math.round(255 * alpha), 0xFFFFFF), soft = Ui.argb(Math.round(255 * alpha), 0xE6E8EE);
+			Glass.shape(g, fx - k / 2 - 0.5f, cy - k / 2 + 0.8f, k + 1, k + 1, (k + 1) / 2, (px, py) -> sh);
+			float ky = cy - k / 2;
+			Glass.shape(g, fx - k / 2, ky, k, k, k / 2, (px, py) -> Glass.lerp(white, soft, (py - ky) / k));
+		} finally {
+			Glass.end(g);
+		}
 	}
 
 	// ------------------------------------------------------------------------------------------------ stepper

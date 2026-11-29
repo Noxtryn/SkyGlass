@@ -134,11 +134,9 @@ public final class SettingsScreen extends Screen {
 		Glass.begin();
 		try {
 			Glass.shadow(g, x, y, w, h, Ui.R_WINDOW, 10, 0x90);
-			if (Theme.shaped()) Theme.surface(g, x, y, w, h, Ui.R_WINDOW, 1f, true);
-			else {
-				Glass.round(g, x, y, w, h, Ui.R_WINDOW, Ui.fade(top, 0.97f), Ui.fade(bottom, 0.98f));
-				Glass.outline(g, x, y, w, h, Ui.R_WINDOW, 0x24FFFFFF);
-			}
+			Glass.round(g, x, y, w, h, Ui.R_WINDOW, Ui.fade(top, 0.97f), Ui.fade(bottom, 0.98f));
+			Glass.outline(g, x, y, w, h, Ui.R_WINDOW, 0x2EFFFFFF);
+			Glass.sheenLine(g, x, y, w, Ui.R_WINDOW, 0x60FFFFFF);
 			float hh = Ui.hair();
 			int line = 0x1EFFFFFF;
 			Glass.quad(g, x + sw, y + 1, line, x + sw, y + h - 1, line, x + sw + hh, y + h - 1, line, x + sw + hh, y + 1, line);

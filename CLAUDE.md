@@ -24,8 +24,9 @@ in einem Mod, in einem eigenen, einheitlichen Stil:
   **Keine Karte für HotM / HotF** (erneut 27.11.): Werte auf dem Icon im Menü (freie Tokens als Zahl), Kosten im Tooltip. Alles
   einfacher: Oberfläche Apple-einfach (wenige Elemente, ein Akzent, kurze Wörter), Code sauber (ein Ort je Feature, je ItemStack
   gecacht). Die Liste der Daten-Features: `docs/DATA-FEATURES.md`.
-- **Themes:** `Appearance > Theme`: Glassy (Standard), SkySupra (eigene Formen) und Cupertino (das „Apple-Theme“, 1.51); die
-  anderen sind seit 1.48 raus. Neue Oberflächen immer über `Glass`/`GlassKit` zeichnen und Dichte/Farbe aus `gui/Theme` (`opacity()`,
+- **Theme:** seit 2.1 nur noch **Glassy** (SkySupra und Cupertino sind raus, sein Wunsch). Runde Formen und Ränder zeichnet `Glass`
+  seit 2.1 als Vektor in echter Bildschirm-Auflösung (`Glass.shape`/`stroke`, Kante 1 Bildschirmpixel weich, Linien 2 Bildschirmpixel);
+  Fortschritt rot → gelb → grün über `Glass.progressBar`/`Glass.progress`. Neue Oberflächen immer über `Glass`/`GlassKit` zeichnen und Dichte/Farbe aus `gui/Theme` (`opacity()`,
   `tint()`) holen, nie direkt `cfg.tint`/`cfg.glassOpacity` – dann greifen alle Themes. Farbige Karten über `Theme.colorCard`,
   Titel-Abzeichen über `Theme.titlePill`.
 - **Nur das Nötige an, alles am richtigen Ort (ab 1.48):** Jede Funktion ist im Katalog ein `feature(...)`; `.essential()` nur, wenn

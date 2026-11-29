@@ -109,6 +109,9 @@ public final class SlayerHelper {
 	private static final IntOpenHashSet ALERTED = new IntOpenHashSet();
 	private static long miniAt;
 	private static String miniName = "";
+	/** The last quest failed or was cancelled: no session card until a new one starts (2.1). */
+	private static boolean failed;
+	private static long failedAt;
 
 	public static void init() {
 		ClientTickEvents.END_CLIENT_TICK.register(SlayerHelper::tick);
@@ -402,6 +405,12 @@ public final class SlayerHelper {
 	public static void onChat(String t) {
 		BoardReader.slayerChat(t.strip());
 		if (t.strip().equals("SLAYER QUEST COMPLETE!")) SlayerGoal.onBoss();
+		// 2.1: a failed quest hides the session card until the next one starts (the board lags behind the chat)
+		if (t.strip().equals("SLAYER QUEST FAILED!") || t.strip().equals("Your Slayer Quest has been cancelled!")) {
+			failed = true;
+			failedAt = System.currentTimeMillis();
+			boss = null;
+		} else if (t.strip().equals("SLAYER QUEST STARTED!")) failed = false;
 		GlassConfig cfg = GlassConfig.get();
 		if (!cfg.slayerAlerts) return;
 		t = t.strip();
@@ -693,9 +702,14 @@ public final class SlayerHelper {
 
 	private static void sessionCard(GuiGraphicsExtractor g, Minecraft mc, GlassConfig cfg) {
 		long now = System.currentTimeMillis();
-		if (now - lastSlayAt > 15_000) return; // 1.57.18: only while a quest runs (a short while over the gap to the next one)
+		// 2.1 (asked for): only while a quest really runs - not after it failed, not once it is done and none follows
+		BoardState st = BoardReader.state();
+		if (st == null || st.slayerBoss == null || st.slayerBoss.isEmpty()) return;
+		// a new quest whose start line was missed: the board shows real progress a while after the failure
+		if (failed && now - failedAt > 5000 && st.slayerNeeded > 0 && !st.slayerStatus.startsWith("≈")) failed = false;
+		if (failed) return;
 		SlayerCalc.Info in = BoardTracker.slayer.info();
-		if (in == null || in.type() == null) return;
+		if (in == null || in.type() == null || in.phase() == SlayerCalc.Phase.NONE || in.phase() == SlayerCalc.Phase.SLAIN) return;
 		if (session == null || now - sessionAt > 500) {
 			sessionAt = now;
 			session = buildSession(mc.font, cfg, in, now);

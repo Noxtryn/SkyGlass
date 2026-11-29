@@ -1,62 +1,91 @@
 package dev.skyglass.mining;
 
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
 
 /**
- * The icon of a commission: the same motifs MiningQOL puts in front of its mineshaft commissions (a pickaxe for the explorer, a wolf
- * for the maniac, a gemstone block per gemstone, packed ice for glacite, ...), drawn by Minecraft itself from vanilla items, so no
- * picture is copied. Commissions MiningQOL has no icon for get one of the same kind.
+ * The icon of a commission (2.1): SkyGlass's own drawings, sharp at any GUI scale - Mithril and Titanium as their ore, a Golden Goblin
+ * as a golden goblin, each gemstone in its colour, an icon for every commission of the Dwarven Mines, the Crystal Hollows and the Glacite
+ * Tunnels (events too). One sheet, {@code textures/gui/commissions.png}, made from {@code tools/icons/commissions.html}: 8 columns of 128
+ * pixels, drawn smooth ({@code blur} in its .mcmeta).
  */
 public final class CommissionIcons {
 	private CommissionIcons() {
 	}
 
-	private static final Map<String, ItemStack> CACHE = new HashMap<>();
+	private static final Identifier SHEET = Identifier.fromNamespaceAndPath("skyglass", "textures/gui/commissions.png");
+	private static final int CELL = 128, COLS = 8, SHEET_W = 1024, SHEET_H = 640;
 
-	/** First match wins: lower-case part of the commission's name, then the item. */
-	private static Item pick(String name) {
+	// the cells of the sheet, in the order of tools/icons/commissions.html
+	private static final int MITHRIL = 0, TITANIUM = 1, GOLDEN_GOBLIN = 2, GOBLIN = 3, GLACITE_WALKER = 4, STAR_SENTRY = 5, TREASURE = 6,
+			GHAST = 7, RAFFLE = 8, RAID = 9, POWDER = 10, HARD_STONE = 11, RUBY = 12, AMBER = 13, SAPPHIRE = 14, JADE = 15, AMETHYST = 16,
+			TOPAZ = 17, ONYX = 18, AQUAMARINE = 19, CITRINE = 20, PERIDOT = 21, GLACITE = 22, UMBER = 23, TUNGSTEN = 24, CHEST = 25,
+			AUTOMATON = 26, TREASURITE = 27, YOG = 28, THYST = 29, SLUDGE = 30, CORLEONE = 31, CRYSTAL = 32, MINESHAFT = 33, CORPSE = 34,
+			SCRAP = 35, SLAYER = 36, WORM = 37, PICKAXE = 38;
+
+	private static final Map<String, Integer> CACHE = new HashMap<>();
+
+	/** First match wins: a lower-case part of the commission's name, then its cell. */
+	private static int pick(String name) {
 		String n = name.toLowerCase(Locale.ROOT);
-		// glacite mineshafts (the eleven icons of MiningQOL)
-		if (n.contains("mineshaft explorer")) return Items.DIAMOND_PICKAXE;
-		if (n.contains("maniac")) return Items.BONE;
-		if (n.contains("corpse")) return Items.LAPIS_BLOCK;
-		if (n.contains("scrap")) return Items.NETHERITE_SCRAP;
-		if (n.contains("glacite collector")) return Items.PACKED_ICE;
-		if (n.contains("tungsten")) return Items.SMOOTH_BASALT;
-		if (n.contains("umber")) return Items.TERRACOTTA;
-		if (n.contains("onyx")) return Items.STAINED_GLASS.black();
-		if (n.contains("aquamarine")) return Items.STAINED_GLASS.cyan();
-		if (n.contains("citrine")) return Items.STAINED_GLASS.orange();
-		if (n.contains("peridot")) return Items.STAINED_GLASS.lime();
-		// the gemstones of the Crystal Hollows and Dwarven Mines
-		if (n.contains("jade")) return Items.STAINED_GLASS.lime();
-		if (n.contains("amber")) return Items.STAINED_GLASS.orange();
-		if (n.contains("topaz")) return Items.STAINED_GLASS.yellow();
-		if (n.contains("sapphire")) return Items.STAINED_GLASS.lightBlue();
-		if (n.contains("amethyst")) return Items.STAINED_GLASS.purple();
-		if (n.contains("ruby")) return Items.STAINED_GLASS.red();
-		// the Dwarven Mines
-		if (n.contains("mithril powder")) return Items.PRISMARINE_SHARD;
-		if (n.contains("mithril")) return Items.PRISMARINE_CRYSTALS;
-		if (n.contains("titanium")) return Items.POLISHED_DIORITE;
-		if (n.contains("glacite walker")) return Items.SNOWBALL;
-		if (n.contains("star sentry")) return Items.IRON_BLOCK;
-		if (n.contains("treasure") || n.contains("chest")) return Items.CHEST;
-		if (n.contains("goblin")) return Items.EMERALD;
-		if (n.contains("raffle")) return Items.GOLD_NUGGET;
-		if (n.contains("hard stone")) return Items.STONE;
-		if (n.contains("crystal hunter")) return Items.AMETHYST_SHARD;
-		if (n.contains("slayer")) return Items.IRON_SWORD;
-		return Items.DIAMOND_PICKAXE;
+		// events and slayers first: their names hold other words ("Goblin Raid", "2x Mithril Powder")
+		if (n.contains("golden goblin")) return GOLDEN_GOBLIN;
+		if (n.contains("raid")) return RAID;
+		if (n.contains("raffle") || n.contains("lucky")) return RAFFLE;
+		if (n.contains("powder ghast")) return GHAST;
+		if (n.contains("2x") || n.contains("powder")) return POWDER;
+		if (n.contains("goblin")) return GOBLIN;
+		if (n.contains("glacite walker") || n.contains("ice walker")) return GLACITE_WALKER;
+		if (n.contains("star sentry") || n.contains("first event")) return STAR_SENTRY;
+		if (n.contains("treasure hoarder")) return TREASURE;
+		if (n.contains("automaton")) return AUTOMATON;
+		if (n.contains("treasurite")) return TREASURITE;
+		if (n.contains("yog")) return YOG;
+		if (n.contains("thyst")) return THYST;
+		if (n.contains("sludge")) return SLUDGE;
+		if (n.contains("corleone")) return CORLEONE;
+		if (n.contains("crystal hunter")) return CRYSTAL;
+		if (n.contains("worm") || n.contains("scatha")) return WORM;
+		// the Glacite Tunnels and mineshafts
+		if (n.contains("mineshaft")) return MINESHAFT;
+		if (n.contains("corpse")) return CORPSE;
+		if (n.contains("scrap")) return SCRAP;
+		if (n.contains("glacite")) return GLACITE;
+		if (n.contains("umber")) return UMBER;
+		if (n.contains("tungsten")) return TUNGSTEN;
+		// the gemstones
+		if (n.contains("ruby")) return RUBY;
+		if (n.contains("amber")) return AMBER;
+		if (n.contains("sapphire")) return SAPPHIRE;
+		if (n.contains("jade")) return JADE;
+		if (n.contains("amethyst")) return AMETHYST;
+		if (n.contains("topaz")) return TOPAZ;
+		if (n.contains("onyx")) return ONYX;
+		if (n.contains("aquamarine")) return AQUAMARINE;
+		if (n.contains("citrine")) return CITRINE;
+		if (n.contains("peridot")) return PERIDOT;
+		// the Dwarven Mines and the Crystal Hollows
+		if (n.contains("mithril")) return MITHRIL;
+		if (n.contains("titanium")) return TITANIUM;
+		if (n.contains("hard stone") || n.contains("hardstone")) return HARD_STONE;
+		if (n.contains("chest") || n.contains("treasure")) return CHEST;
+		if (n.contains("slayer") || n.contains("maniac") || n.contains("puncher")) return SLAYER;
+		return PICKAXE;
 	}
 
-	public static ItemStack of(String commission) {
-		return CACHE.computeIfAbsent(commission, k -> new ItemStack(pick(k)));
+	/** The cell of a commission's icon (worked out once per name). */
+	public static int cell(String commission) {
+		return CACHE.computeIfAbsent(commission, CommissionIcons::pick);
+	}
+
+	/** Draws the commission's icon, {@code size} GUI pixels square, at (x, y). */
+	public static void draw(GuiGraphicsExtractor g, String commission, int x, int y, int size, int argb) {
+		int c = cell(commission);
+		int u = (c % COLS) * CELL, v = (c / COLS) * CELL;
+		g.blit(RenderPipelines.GUI_TEXTURED, SHEET, x, y, u, v, size, size, CELL, CELL, SHEET_W, SHEET_H, argb);
 	}
 }

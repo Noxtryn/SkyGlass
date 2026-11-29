@@ -1,0 +1,185 @@
+<!doctype html>
+<!--
+  The commission icons of SkyGlass (2.1): one sheet, 8 columns of 64 x 64, drawn as vectors here and turned into
+  src/main/resources/assets/skyglass/textures/gui/commissions.png (128 px a cell) with:
+    node tools/site/render.mjs tools/icons/commissions.html src/main/resources/assets/skyglass/textures/gui/commissions.png 512 320 --scale 2 --clear --wait 300
+  The order of ICONS is the order mining/CommissionIcons.java reads them in. Own drawings, no picture of the game copied.
+-->
+<html><head><meta charset="utf-8"><style>
+html,body{margin:0;background:transparent;width:512px;height:320px;overflow:hidden}
+#g{display:grid;grid-template-columns:repeat(8,64px);grid-auto-rows:64px}
+svg{width:64px;height:64px;display:block}
+</style></head><body><div id="g"></div><script>
+let uid = 0;
+const id = p => p + (uid++);
+
+// a faceted gem: a hexagon cut with a table, light from the top left
+function gem(c1, c2, c3) {
+	const a = id('g'), b = id('h');
+	return `<defs><linearGradient id="${a}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset=".55" stop-color="${c2}"/><stop offset="1" stop-color="${c3}"/></linearGradient>
+	<radialGradient id="${b}" cx=".35" cy=".25" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+	<path d="M32 5 L55 18 L55 46 L32 59 L9 46 L9 18 Z" fill="url(#${a})" stroke="${c3}" stroke-width="2" stroke-linejoin="round"/>
+	<path d="M32 15 L46 23 L46 41 L32 49 L18 41 L18 23 Z" fill="${c1}" opacity=".55"/>
+	<path d="M9 18 L18 23 M55 18 L46 23 M55 46 L46 41 M9 46 L18 41 M32 5 L32 15 M32 59 L32 49" stroke="#fff" stroke-opacity=".35" stroke-width="1.5"/>
+	<path d="M32 15 L46 23 L32 31 L18 23 Z" fill="#fff" opacity=".28"/>
+	<ellipse cx="24" cy="17" rx="10" ry="6" fill="url(#${b})"/>`;
+}
+
+// an ore chunk: a rough rock with crystals of the ore in it
+function ore(rock1, rock2, c1, c2) {
+	const a = id('r'), b = id('o');
+	return `<defs><linearGradient id="${a}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${rock1}"/><stop offset="1" stop-color="${rock2}"/></linearGradient>
+	<linearGradient id="${b}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs>
+	<path d="M8 40 L14 20 L30 10 L48 14 L57 30 L52 50 L34 57 L15 53 Z" fill="url(#${a})" stroke="#000" stroke-opacity=".35" stroke-width="2" stroke-linejoin="round"/>
+	<path d="M20 38 L26 22 L33 34 Z" fill="url(#${b})"/><path d="M31 44 L40 20 L47 40 Z" fill="url(#${b})"/><path d="M14 46 L19 36 L24 47 Z" fill="url(#${b})"/>
+	<path d="M26 22 L29 29 L33 34" stroke="#fff" stroke-opacity=".7" stroke-width="1.4" fill="none"/><path d="M40 20 L43 30 L47 40" stroke="#fff" stroke-opacity=".7" stroke-width="1.4" fill="none"/>
+	<path d="M14 20 L30 10 L48 14" stroke="#fff" stroke-opacity=".25" stroke-width="2" fill="none"/>`;
+}
+
+// a goblin's head: big pointed ears, a broad nose, a grin
+function goblin(skin1, skin2, dark, extra = '') {
+	const a = id('s');
+	return `<defs><radialGradient id="${a}" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="${skin1}"/><stop offset="1" stop-color="${skin2}"/></radialGradient></defs>
+	<path d="M14 30 L2 18 L10 36 Z" fill="${skin2}" stroke="${dark}" stroke-width="1.5" stroke-linejoin="round"/>
+	<path d="M50 30 L62 18 L54 36 Z" fill="${skin2}" stroke="${dark}" stroke-width="1.5" stroke-linejoin="round"/>
+	<ellipse cx="32" cy="35" rx="20" ry="21" fill="url(#${a})" stroke="${dark}" stroke-width="2"/>
+	<ellipse cx="24" cy="31" rx="4.5" ry="5" fill="#fff"/><ellipse cx="40" cy="31" rx="4.5" ry="5" fill="#fff"/>
+	<circle cx="25" cy="32" r="2.4" fill="#16110a"/><circle cx="39" cy="32" r="2.4" fill="#16110a"/>
+	<path d="M18 24 L29 27 M46 24 L35 27" stroke="${dark}" stroke-width="2.4" stroke-linecap="round"/>
+	<path d="M29 36 Q32 43 35 36" fill="${skin2}" stroke="${dark}" stroke-width="1.5"/>
+	<path d="M22 45 Q32 52 42 45" fill="none" stroke="${dark}" stroke-width="2.2" stroke-linecap="round"/>
+	<path d="M27 47 L28 50 M37 47 L36 50" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>
+	<ellipse cx="25" cy="22" rx="9" ry="4" fill="#fff" opacity=".18"/>${extra}`;
+}
+
+function block(top, side, front, line) {
+	return `<path d="M32 8 L56 20 L32 32 L8 20 Z" fill="${top}"/><path d="M8 20 L32 32 L32 58 L8 46 Z" fill="${side}"/><path d="M56 20 L32 32 L32 58 L56 46 Z" fill="${front}"/>
+	<path d="M32 8 L56 20 L56 46 L32 58 L8 46 L8 20 Z" fill="none" stroke="${line}" stroke-width="2" stroke-linejoin="round"/><path d="M8 20 L32 32 L56 20 M32 32 L32 58" stroke="${line}" stroke-opacity=".6" stroke-width="1.5" fill="none"/>`;
+}
+
+const pickaxe = (head1, head2, handle, ph = id('ph')) => `<defs><linearGradient id="${ph}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${head1}"/><stop offset="1" stop-color="${head2}"/></linearGradient></defs>
+	<path d="M18 50 L42 22" stroke="#3a2513" stroke-width="9" stroke-linecap="round"/><path d="M18 50 L42 22" stroke="${handle}" stroke-width="5.5" stroke-linecap="round"/>
+	<path d="M10 22 Q30 2 54 14 Q44 12 38 16 L34 20 Q28 14 10 22 Z" fill="url(#${ph})" stroke="#1b2430" stroke-width="2" stroke-linejoin="round"/>
+	<path d="M16 18 Q30 8 46 12" stroke="#fff" stroke-opacity=".6" stroke-width="1.6" fill="none"/>`;
+
+const ICONS = [
+	// 0 mithril: teal-green ore in grey stone
+	ore('#7d8894', '#4b535e', '#7ff3d4', '#1fa78a'),
+	// 1 titanium: white-silver crystals in pale stone
+	ore('#c9ccd2', '#8e939c', '#ffffff', '#aab4c3'),
+	// 2 golden goblin
+	goblin('#ffe07a', '#d4a21c', '#7a5508', '<path d="M20 15 L24 7 L28 13 L32 5 L36 13 L40 7 L44 15 Z" fill="#ffd34d" stroke="#7a5508" stroke-width="1.5" stroke-linejoin="round"/><circle cx="32" cy="9" r="1.8" fill="#ff4d6d"/>'),
+	// 3 goblin
+	goblin('#9be36a', '#4f9a2c', '#24461a'),
+	// 4 glacite walker: an ice golem's face
+	`<defs><linearGradient id="gw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8fbff"/><stop offset="1" stop-color="#6fc4e8"/></linearGradient></defs>
+	<path d="M12 22 L20 8 L32 12 L44 8 L52 22 L54 44 L44 58 L20 58 L10 44 Z" fill="url(#gw)" stroke="#2c6f8f" stroke-width="2" stroke-linejoin="round"/>
+	<path d="M20 32 L28 30 L28 36 L20 37 Z M44 32 L36 30 L36 36 L44 37 Z" fill="#0d3550"/><circle cx="24" cy="33" r="1.6" fill="#7ff0ff"/><circle cx="40" cy="33" r="1.6" fill="#7ff0ff"/>
+	<path d="M24 46 L28 43 L32 46 L36 43 L40 46" stroke="#0d3550" stroke-width="2" fill="none" stroke-linejoin="round"/><path d="M20 8 L32 12 L44 8" stroke="#fff" stroke-width="1.6" fill="none"/>`,
+	// 5 star sentry
+	`<defs><radialGradient id="ss" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#fffbe0"/><stop offset=".6" stop-color="#ffd84a"/><stop offset="1" stop-color="#e59a12"/></radialGradient></defs>
+	<path d="M32 4 L39.5 22.5 L59 24 L44 37 L48.5 57 L32 46.5 L15.5 57 L20 37 L5 24 L24.5 22.5 Z" fill="url(#ss)" stroke="#8a5a00" stroke-width="2" stroke-linejoin="round"/>
+	<circle cx="27" cy="31" r="2.4" fill="#4a2c00"/><circle cx="37" cy="31" r="2.4" fill="#4a2c00"/><path d="M27 38 Q32 42 37 38" stroke="#4a2c00" stroke-width="2" fill="none" stroke-linecap="round"/>`,
+	// 6 treasure hoarder: a sack of gold
+	`<defs><radialGradient id="th" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#d8a86a"/><stop offset="1" stop-color="#8a5a2a"/></radialGradient></defs>
+	<path d="M22 20 Q12 34 14 46 Q16 58 32 58 Q48 58 50 46 Q52 34 42 20 Z" fill="url(#th)" stroke="#4a2c10" stroke-width="2"/>
+	<path d="M22 20 L18 10 L26 14 L32 8 L38 14 L46 10 L42 20 Z" fill="#b8844a" stroke="#4a2c10" stroke-width="2" stroke-linejoin="round"/><path d="M21 21 L43 21" stroke="#e0b030" stroke-width="3"/>
+	<circle cx="32" cy="41" r="8" fill="#ffd34d" stroke="#8a5a00" stroke-width="1.6"/><path d="M32 36 L32 46 M29 38 L35 38 L29 44 L35 44" stroke="#8a5a00" stroke-width="1.5" fill="none"/>`,
+	// 7 powder ghast
+	`<defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d7dce6"/></linearGradient></defs>
+	<rect x="12" y="8" width="40" height="36" rx="8" fill="url(#pg)" stroke="#6b7282" stroke-width="2"/>
+	<path d="M16 44 L16 56 M24 44 L24 60 M32 44 L32 54 M40 44 L40 60 M48 44 L48 55" stroke="#c9ceda" stroke-width="4" stroke-linecap="round"/>
+	<path d="M20 22 L28 22 M36 22 L44 22" stroke="#2a2f3a" stroke-width="3" stroke-linecap="round"/><path d="M26 32 Q32 28 38 32" stroke="#2a2f3a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+	<circle cx="50" cy="12" r="5" fill="#58e0a0" stroke="#1d7a52" stroke-width="1.5"/>`,
+	// 8 raffle ticket
+	`<defs><linearGradient id="rt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd76a"/><stop offset="1" stop-color="#f08a24"/></linearGradient></defs>
+	<path d="M8 20 L52 10 Q54 16 60 16 L60 44 Q54 44 52 50 L8 54 Q6 48 2 48 L2 26 Q6 26 8 20 Z" fill="url(#rt)" stroke="#8a4a08" stroke-width="2" stroke-linejoin="round" transform="rotate(-8 32 32)"/>
+	<path d="M40 16 L42 50" stroke="#8a4a08" stroke-width="1.6" stroke-dasharray="3 3" transform="rotate(-8 32 32)"/><path d="M14 30 L32 27 M14 38 L30 36" stroke="#8a4a08" stroke-width="2.4" stroke-linecap="round" transform="rotate(-8 32 32)"/>`,
+	// 9 raid: crossed swords
+	`<defs><linearGradient id="sw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#9aa6b8"/></linearGradient></defs>
+	<path d="M10 8 L14 6 L44 40 L40 44 Z" fill="url(#sw)" stroke="#3b4454" stroke-width="1.6"/><path d="M54 8 L50 6 L20 40 L24 44 Z" fill="url(#sw)" stroke="#3b4454" stroke-width="1.6"/>
+	<path d="M36 38 L46 48 M28 38 L18 48" stroke="#c0402a" stroke-width="5" stroke-linecap="round"/><path d="M45 47 L54 56 M19 47 L10 56" stroke="#6a3a1a" stroke-width="5" stroke-linecap="round"/>
+	<circle cx="55" cy="57" r="3.5" fill="#ffd34d"/><circle cx="9" cy="57" r="3.5" fill="#ffd34d"/>`,
+	// 10 powder (2x): a flask of green powder
+	`<defs><linearGradient id="pw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9bffcf"/><stop offset="1" stop-color="#1fb57a"/></linearGradient></defs>
+	<path d="M26 6 L38 6 L38 20 L52 46 Q55 58 44 58 L20 58 Q9 58 12 46 L26 20 Z" fill="#dfe8f3" fill-opacity=".35" stroke="#5a6b80" stroke-width="2" stroke-linejoin="round"/>
+	<path d="M19 36 L45 36 L52 47 Q54 56 44 56 L20 56 Q10 56 12 47 Z" fill="url(#pw)"/><rect x="24" y="3" width="16" height="6" rx="2" fill="#8a5a2a"/>
+	<path d="M24 24 L22 30" stroke="#fff" stroke-opacity=".8" stroke-width="2" stroke-linecap="round"/>
+	<text x="32" y="51" text-anchor="middle" font-family="Arial Black,Arial" font-weight="900" font-size="13" fill="#0b3d27">2x</text>`,
+	// 11 hard stone
+	block('#9aa0a8', '#6e747c', '#80868e', '#3a3f46'),
+	// 12-21 gemstones: ruby, amber, sapphire, jade, amethyst, topaz, onyx, aquamarine, citrine, peridot
+	gem('#ff8a8a', '#e8283c', '#7a0a1a'),
+	gem('#ffd08a', '#ff9a1c', '#8a4a00'),
+	gem('#a8e4ff', '#2c9cf0', '#0b3f7a'),
+	gem('#b8ff9a', '#3ed45a', '#106a24'),
+	gem('#e2b2ff', '#a24cf0', '#4a1480'),
+	gem('#fff3a0', '#ffd21c', '#8a6a00'),
+	gem('#8a8a96', '#2c2c36', '#0a0a10'),
+	gem('#9af0ff', '#18a4c8', '#06485a'),
+	gem('#ffe0a0', '#d88a2a', '#6a3a08'),
+	gem('#d8ff8a', '#7cc22a', '#355a08'),
+	// 22 glacite: an ice crystal
+	`<defs><linearGradient id="gi" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#b8ecff"/><stop offset="1" stop-color="#4aa8d8"/></linearGradient></defs>
+	<path d="M32 3 L42 22 L32 61 L22 22 Z" fill="url(#gi)" stroke="#2a6a8c" stroke-width="2" stroke-linejoin="round"/>
+	<path d="M14 18 L22 30 L18 52 L8 30 Z" fill="url(#gi)" stroke="#2a6a8c" stroke-width="1.8" stroke-linejoin="round"/><path d="M50 18 L56 30 L46 52 L42 30 Z" fill="url(#gi)" stroke="#2a6a8c" stroke-width="1.8" stroke-linejoin="round"/>
+	<path d="M32 3 L32 61 M22 22 L42 22" stroke="#fff" stroke-opacity=".6" stroke-width="1.2"/>`,
+	// 23 umber
+	ore('#a8704a', '#6a3e22', '#e8b080', '#b86a3a'),
+	// 24 tungsten: a dark ingot
+	`<defs><linearGradient id="tu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8bec8"/><stop offset="1" stop-color="#4a505a"/></linearGradient></defs>
+	<path d="M6 42 L16 24 L58 24 L48 42 Z" fill="#8a909a" stroke="#22262c" stroke-width="2" stroke-linejoin="round"/><path d="M6 42 L48 42 L48 52 L6 52 Z" fill="url(#tu)" stroke="#22262c" stroke-width="2"/>
+	<path d="M48 42 L58 24 L58 34 L48 52 Z" fill="#5a606a" stroke="#22262c" stroke-width="2" stroke-linejoin="round"/><path d="M18 27 L54 27" stroke="#fff" stroke-opacity=".5" stroke-width="1.6"/>
+	<path d="M10 20 L22 12 L50 12 L40 20" fill="#9aa0aa" stroke="#22262c" stroke-width="1.6" opacity=".8"/>`,
+	// 25 chest
+	`<defs><linearGradient id="ch" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c88a4a"/><stop offset="1" stop-color="#8a5228"/></linearGradient></defs>
+	<path d="M8 26 Q8 12 32 12 Q56 12 56 26 Z" fill="url(#ch)" stroke="#3a2010" stroke-width="2"/><rect x="8" y="26" width="48" height="28" rx="3" fill="url(#ch)" stroke="#3a2010" stroke-width="2"/>
+	<path d="M8 26 L56 26 M8 34 L56 34" stroke="#3a2010" stroke-width="2"/><rect x="27" y="28" width="10" height="12" rx="2" fill="#ffd34d" stroke="#7a5008" stroke-width="1.6"/>
+	<path d="M16 12 L16 54 M48 12 L48 54" stroke="#e0b060" stroke-width="2.4" opacity=".7"/>`,
+	// 26 automaton: a robot head
+	`<rect x="12" y="14" width="40" height="38" rx="7" fill="#c0c6d0" stroke="#3a404a" stroke-width="2"/><rect x="18" y="22" width="28" height="14" rx="4" fill="#1c222c"/>
+	<circle cx="25" cy="29" r="3.2" fill="#ff5a4a"/><circle cx="39" cy="29" r="3.2" fill="#ff5a4a"/><path d="M22 43 L42 43" stroke="#3a404a" stroke-width="3" stroke-linecap="round" stroke-dasharray="3 3"/>
+	<path d="M32 14 L32 6" stroke="#3a404a" stroke-width="2.5"/><circle cx="32" cy="5" r="3" fill="#ffd34d" stroke="#3a404a" stroke-width="1.5"/><rect x="6" y="26" width="6" height="12" rx="2" fill="#8a909a"/><rect x="52" y="26" width="6" height="12" rx="2" fill="#8a909a"/>`,
+	// 27 team treasurite: a miner's helmet
+	`<path d="M8 42 Q8 14 32 14 Q56 14 56 42 Z" fill="#e8b830" stroke="#6a4a08" stroke-width="2"/><rect x="4" y="40" width="56" height="8" rx="4" fill="#c89820" stroke="#6a4a08" stroke-width="2"/>
+	<circle cx="32" cy="28" r="7" fill="#fff9d0" stroke="#6a4a08" stroke-width="2"/><circle cx="32" cy="28" r="3.5" fill="#ffffff"/><path d="M16 26 Q22 18 30 17" stroke="#fff" stroke-opacity=".6" stroke-width="2" fill="none"/>`,
+	// 28 yog: a magma blob
+	`<defs><radialGradient id="yo" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#ffd23c"/><stop offset=".5" stop-color="#ff6a1c"/><stop offset="1" stop-color="#8a1a08"/></radialGradient></defs>
+	<path d="M10 46 Q6 24 22 16 Q32 8 44 16 Q58 24 54 46 Q50 58 32 58 Q14 58 10 46 Z" fill="url(#yo)" stroke="#4a0a04" stroke-width="2"/>
+	<path d="M22 32 L28 34 M42 32 L36 34" stroke="#2a0402" stroke-width="3.5" stroke-linecap="round"/><path d="M24 44 Q32 40 40 44" stroke="#2a0402" stroke-width="2.5" fill="none"/><path d="M18 24 Q22 18 28 18" stroke="#fff3a0" stroke-width="2" fill="none"/>`,
+	// 29 thyst: a purple crystal bug
+	`<ellipse cx="32" cy="36" rx="18" ry="15" fill="#a24cf0" stroke="#3a0a6a" stroke-width="2"/><path d="M20 30 L14 14 L26 26 Z M44 30 L50 14 L38 26 Z" fill="#e2b2ff" stroke="#3a0a6a" stroke-width="1.6" stroke-linejoin="round"/>
+	<path d="M14 40 L4 46 M14 46 L6 54 M50 40 L60 46 M50 46 L58 54" stroke="#3a0a6a" stroke-width="2.4" stroke-linecap="round"/><circle cx="26" cy="36" r="3" fill="#fff"/><circle cx="38" cy="36" r="3" fill="#fff"/><circle cx="26" cy="37" r="1.4" fill="#1a0430"/><circle cx="38" cy="37" r="1.4" fill="#1a0430"/>`,
+	// 30 sludge: a slime
+	`<defs><linearGradient id="sl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8ff7a"/><stop offset="1" stop-color="#3a9a1c"/></linearGradient></defs>
+	<path d="M8 52 Q6 22 32 18 Q58 22 56 52 Q50 48 46 54 Q40 48 34 55 Q28 48 22 54 Q16 48 8 52 Z" fill="url(#sl)" stroke="#1a4a08" stroke-width="2" stroke-linejoin="round" opacity=".95"/>
+	<circle cx="24" cy="34" r="4" fill="#0e2a04"/><circle cx="40" cy="34" r="4" fill="#0e2a04"/><circle cx="25" cy="33" r="1.4" fill="#fff"/><circle cx="41" cy="33" r="1.4" fill="#fff"/><ellipse cx="22" cy="25" rx="6" ry="3" fill="#fff" opacity=".35"/>`,
+	// 31 corleone: a fedora
+	`<ellipse cx="32" cy="44" rx="28" ry="9" fill="#2a2a32" stroke="#0a0a10" stroke-width="2"/><path d="M14 42 Q14 16 32 14 Q50 16 50 42 Z" fill="#3a3a44" stroke="#0a0a10" stroke-width="2"/>
+	<path d="M15 34 Q32 38 49 34 L50 41 Q32 45 14 41 Z" fill="#b8202c"/><path d="M26 16 Q32 22 38 16" stroke="#0a0a10" stroke-width="2" fill="none"/><path d="M18 26 Q22 18 28 17" stroke="#fff" stroke-opacity=".25" stroke-width="2" fill="none"/>`,
+	// 32 crystal hunter: a crystal shard, five colours
+	`<path d="M32 4 L44 26 L32 60 L20 26 Z" fill="#ff5a8a"/><path d="M32 4 L44 26 L32 32 Z" fill="#ffd84a"/><path d="M20 26 L32 32 L32 60 Z" fill="#4ad0ff"/><path d="M44 26 L32 32 L32 60 Z" fill="#a24cf0"/><path d="M32 4 L20 26 L32 32 Z" fill="#6aea6a"/>
+	<path d="M32 4 L44 26 L32 60 L20 26 Z" fill="none" stroke="#1a1a2a" stroke-width="2" stroke-linejoin="round"/><path d="M20 26 L32 32 L44 26 M32 32 L32 60" stroke="#fff" stroke-opacity=".55" stroke-width="1.3" fill="none"/>`,
+	// 33 mineshaft explorer: a pickaxe and a lantern
+	pickaxe('#bfe9ff', '#3aa0d8', '#a8743a') + `<rect x="40" y="38" width="16" height="20" rx="3" fill="#ffd86a" stroke="#4a3010" stroke-width="2"/><path d="M44 38 L44 33 Q48 29 52 33 L52 38" stroke="#4a3010" stroke-width="2" fill="none"/><circle cx="48" cy="48" r="4" fill="#fff8c0"/>`,
+	// 34 corpse: a skull
+	`<path d="M12 30 Q12 8 32 8 Q52 8 52 30 Q52 40 46 44 L46 54 L18 54 L18 44 Q12 40 12 30 Z" fill="#f0ece0" stroke="#4a463a" stroke-width="2"/>
+	<ellipse cx="24" cy="30" rx="6" ry="7" fill="#2a2620"/><ellipse cx="40" cy="30" rx="6" ry="7" fill="#2a2620"/><path d="M32 36 L29 42 L35 42 Z" fill="#2a2620"/><path d="M25 54 L25 47 M32 54 L32 47 M39 54 L39 47" stroke="#4a463a" stroke-width="2"/>
+	<path d="M18 18 Q24 12 32 12" stroke="#fff" stroke-width="2" fill="none"/>`,
+	// 35 scrap: a gear
+	`<defs><linearGradient id="gr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d8a070"/><stop offset="1" stop-color="#7a4a28"/></linearGradient></defs>
+	<path d="M28 4 L36 4 L37 12 Q42 13 45 16 L52 11 L57 17 L52 23 Q54 27 55 31 L62 32 L62 40 L55 41 Q54 46 51 49 L56 55 L50 61 L44 56 Q40 58 36 59 L35 64 L27 64 L26 59 Q21 58 18 55 L12 60 L6 54 L11 48 Q8 44 8 40 L2 39 L2 31 L9 30 Q10 25 13 22 L8 16 L14 10 L20 15 Q24 12 28 12 Z" fill="url(#gr)" stroke="#3a200a" stroke-width="2" stroke-linejoin="round" transform="translate(0 -2)"/>
+	<circle cx="32" cy="34" r="9" fill="#2a1a0a" stroke="#3a200a" stroke-width="2"/><path d="M16 22 Q22 14 32 13" stroke="#fff" stroke-opacity=".4" stroke-width="2" fill="none"/>`,
+	// 36 slayer: a sword
+	`<defs><linearGradient id="sb" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#8a96a8"/></linearGradient></defs>
+	<path d="M48 4 L58 6 L56 16 L24 46 L18 40 Z" fill="url(#sb)" stroke="#2a3240" stroke-width="2" stroke-linejoin="round"/><path d="M14 36 L28 50" stroke="#c89820" stroke-width="6" stroke-linecap="round"/>
+	<path d="M18 46 L8 56" stroke="#5a3418" stroke-width="6" stroke-linecap="round"/><circle cx="7" cy="57" r="4" fill="#ff4a5a" stroke="#5a0a10" stroke-width="1.5"/><path d="M50 8 L24 42" stroke="#fff" stroke-width="1.4" opacity=".8"/>`,
+	// 37 worm
+	`<path d="M8 46 Q14 30 26 38 Q38 46 44 30 Q48 18 58 22" stroke="#6a3a2a" stroke-width="13" fill="none" stroke-linecap="round"/><path d="M8 46 Q14 30 26 38 Q38 46 44 30 Q48 18 58 22" stroke="#e08a6a" stroke-width="9" fill="none" stroke-linecap="round"/>
+	<path d="M16 38 L18 43 M26 38 L25 44 M36 40 L39 45 M44 30 L49 33" stroke="#6a3a2a" stroke-width="1.6"/><circle cx="57" cy="20" r="1.8" fill="#1a0a04"/>`,
+	// 38 a pickaxe (any other commission)
+	pickaxe('#e0f0ff', '#7a9ab8', '#a8743a'),
+];
+const g = document.getElementById('g');
+for (const s of ICONS) g.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">${s}</svg>`);
+</script></body></html>

@@ -111,7 +111,22 @@ public final class Alerts {
 	 * left out of the chat. Not when the drops do not fly (the switch, or Effects: Off).
 	 */
 	public static boolean dropLineHidden(String plain) {
-		return GlassConfig.get().dropFly && !dev.skyglass.gui.Fx.none() && dropOf(plain) != null;
+		if (!GlassConfig.get().dropFly || dev.skyglass.gui.Fx.none()) return false;
+		String[] d = dropOf(plain);
+		return d != null && worthShowing(d[0], dev.skyglass.garden.Visitors.idOf(d[2]), Integer.parseInt(d[1]));
+	}
+
+	/**
+	 * (2.1, asked for) Whether a drop is rare enough for a show: everything above a plain "RARE DROP!" (VERY RARE, CRAZY RARE, PET,
+	 * RNGesus ...), and a plain one only when the item itself is Epic or better, or worth a million. Enchanted Ender Pearls, Enchanted Ice and
+	 * the like stay a normal chat line - they come far too often to be a moment.
+	 */
+	static boolean worthShowing(String kind, String id, int n) {
+		if (!kind.equals("RARE")) return true;
+		String tier = dev.skyglass.data.Icons.tier(id);
+		if (tier.equals("EPIC") || tier.equals("LEGENDARY") || tier.equals("MYTHIC") || tier.equals("DIVINE") || tier.equals("SPECIAL")
+				|| tier.equals("VERY_SPECIAL")) return true;
+		return !GlassConfig.get().ironman() && worth(id) * n >= 1_000_000;
 	}
 
 	/** The colour of a kind of drop, for an item whose rarity is not known. */
@@ -310,7 +325,10 @@ public final class Alerts {
 			// a sea creature's drop: after how many of it since the one before ("after 23 Jawbus", 1.57.2) - counted always, shown with its switch
 			String after = dev.skyglass.fishing.SeaCreatures.dropAfter(item);
 			if (!cfg.fishingSinceEach) after = null;
-			if (cfg.dropFly && !dev.skyglass.gui.Fx.none()) {
+			boolean show = worthShowing(kind, id, n); // 2.1: only the really rare ones get a show, the rest stays a chat line
+			if (!show) {
+				// nothing: a common drop
+			} else if (cfg.dropFly && !dev.skyglass.gui.Fx.none()) {
 				// the drop flies into the inventory with "+1 Foul Flesh" under it (1.56.10) - its chat line is left out, see dropLineHidden
 				int rgb = dev.skyglass.data.Rarity.rgbOf(dev.skyglass.data.Icons.tier(id), kindColor(kind)); // the item's rarity, else by the kind of drop
 				String sub = rarer ? kind + " DROP" : "";
@@ -430,6 +448,10 @@ public final class Alerts {
 			}
 			bossUp = up;
 		}
+		if (beacon != null) { // 2.1: the beacon's countdown stands in the middle while it is there
+			double left = beaconLeft();
+			Titles.hold("BEACON " + String.format(Locale.ROOT, "%.1fs", left), "break it", left < 2 ? 0xFF3030 : 0xFF7A3C);
+		}
 		if (ticks % 5 == 0) {
 			Int2IntOpenHashMap next = new Int2IntOpenHashMap();
 			Map<Integer, Vec3> seen = new HashMap<>();
@@ -490,15 +512,15 @@ public final class Alerts {
 			net.minecraft.core.BlockPos found = null;
 			if (cfg.slayerBeacon && bossUp && quest != null && quest.slayerBoss != null && quest.slayerBoss.contains("Voidgloom")) {
 				net.minecraft.core.BlockPos c = mc.player.blockPosition();
-				for (net.minecraft.core.BlockPos p : net.minecraft.core.BlockPos.betweenClosed(c.offset(-12, -6, -12), c.offset(12, 6, 12))) {
+				for (net.minecraft.core.BlockPos p : net.minecraft.core.BlockPos.betweenClosed(c.offset(-16, -6, -16), c.offset(16, 6, 16))) {
 					if (mc.level.getBlockState(p).is(net.minecraft.world.level.block.Blocks.BEACON)) {
 						found = p.immutable();
 						break;
 					}
 				}
 			}
-			if (found != null && beacon == null) {
-				Titles.show("BEACON", "Break it", 0xFF5555);
+			if (found != null && (beacon == null || !beacon.equals(found))) {
+				beaconAt = System.currentTimeMillis(); // 2.1: its clock starts when it lands
 				mc.player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 1f, 0.5f);
 			}
 			beacon = found;
@@ -515,6 +537,23 @@ public final class Alerts {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.level == null || !mc.level.getBlockState(b).is(net.minecraft.world.level.block.Blocks.BEACON)) return; // broken: gone this frame
 		net.minecraft.gizmos.Gizmos.cuboid(new net.minecraft.world.phys.AABB(b), net.minecraft.gizmos.GizmoStyle.strokeAndFill(0xFFFF4040, 4f, 0x50FF4040)).setAlwaysOnTop();
+		// 2.1 (asked for): a line from you to it and its seconds over it
+		Vec3 cam = mc.gameRenderer.mainCamera().position();
+		Vec3 from = cam.add(mc.player.getViewVector(1f).scale(0.6)).add(0, -0.08, 0);
+		Vec3 to = Vec3.atCenterOf(b);
+		double left = beaconLeft();
+		int c = left < 2 ? 0xFFFF3030 : 0xFFFF7A3C;
+		net.minecraft.gizmos.Gizmos.line(from, to, c, 3.5f).setAlwaysOnTop();
+		net.minecraft.gizmos.Gizmos.billboardText(String.format(Locale.ROOT, "%.1fs", left), to.add(0, 1.1, 0),
+				net.minecraft.gizmos.TextGizmo.Style.forColorAndCentered(c).withScale(0.45f)).setAlwaysOnTop();
+	}
+
+	/** The Yang Glyph goes off five seconds after it lands (wiki); when it landed is when the scan first saw it. */
+	private static final long BEACON_MS = 5000;
+	private static long beaconAt;
+
+	private static double beaconLeft() {
+		return Math.max(0, (BEACON_MS - (System.currentTimeMillis() - beaconAt)) / 1000.0);
 	}
 
 	/** The mob a name tag belongs to: the nearest living thing right under it. */

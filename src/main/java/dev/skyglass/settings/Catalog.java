@@ -477,11 +477,10 @@ public final class Catalog {
 		Opt preview = new Opt(Opt.Kind.PREVIEW, "Preview");
 		appearance
 				.group("", "", preview)
-				.group("Style", "Glassy is frosted glass in your tint. SkySupra brings night blue, gold frames and stars. Cupertino is calm and dark, like a system app: colour only in titles.",
-						menu("Theme", themeLabels(), c -> Theme.cur().ordinal(), (c, i) -> c.theme = Theme.values()[i].id).keywords("look style skin"),
+				.group("Style", "Frosted glass in your tint, drawn sharp at your screen's own resolution.",
 						swatches("Accent colour", ACCENTS, c -> c.accent, (c, v) -> c.accent = v).keywords("color"),
 						swatches("Glass tint", TINTS, c -> c.tint, (c, v) -> c.tint = v).keywords("color"))
-				.group("Glass", "Density counts for Glassy.",
+				.group("Glass", "",
 						slider("Glass density", 0.15, 0.95, 0.05, c -> c.glassOpacity, (c, v) -> c.glassOpacity = (float) v, PCT).keywords("opacity transparency"),
 						stepper("Corner radius", 2, 12, 1, c -> c.cornerRadius, (c, v) -> c.cornerRadius = (int) v, NUM),
 						sw("Background blur", c -> c.blur, (c, v) -> c.blur = v))
@@ -1012,7 +1011,7 @@ public final class Catalog {
 						feature("Boss mechanics", c -> c.slayerMechanics, (c, v) -> c.slayerMechanics = v).recommended().note("Chips, titles, pillar, egg sacs, heads"),
 						feature("Boss and miniboss glow", c -> c.slayerGlow, (c, v) -> c.slayerGlow = v).soft().recommended(),
 						feature("Boss ESP: box and health through walls", c -> c.slayerBossEsp, (c, v) -> c.slayerBossEsp = v).soft(),
-						feature("Voidgloom beacon: red box and title", c -> c.slayerBeacon, (c, v) -> c.slayerBeacon = v).recommended())
+						feature("Voidgloom beacon: box, line and timer", c -> c.slayerBeacon, (c, v) -> c.slayerBeacon = v).recommended())
 				.group("Combat", "",
 						screen("Custom Mob ESP", p -> new dev.skyglass.combat.MobEspScreen(p), () -> {
 							int n = dev.skyglass.combat.MobEsp.entries().size();
@@ -1309,14 +1308,19 @@ public final class Catalog {
 
 		// ---------------------------------------------------------------- Aetherion (2.0): the texture pack by Freelocs, and his other projects
 		Page aetherion = page("Aetherion", "The SkyBlock texture pack by Freelocs.", Symbols.GEM, Ui.TEAL)
-				.group("Texture pack", "Aetherion gives Hypixel SkyBlock its own look: items, mining and foraging blocks, cursors, skies. It needs two mods: Catharsis (Aetherion is a Catharsis pack) and Entity Texture Features (ETF). It is off until you turn it on. The pack is not inside SkyGlass: put AETHERION.zip into your resource pack folder.",
+				.group("Texture pack", "Aetherion gives Hypixel SkyBlock its own look: items, mining and foraging blocks, cursors, skies. It needs two mods: Catharsis (Aetherion is a Catharsis pack) and Entity Texture Features (ETF). It is off until you turn it on; the first time, SkyGlass downloads it from GitHub.",
 						info("Catharsis", dev.skyglass.packs.Aetherion::catharsis),
+						button("Get Catharsis", () -> net.minecraft.util.Util.getPlatform().openUri(dev.skyglass.packs.Aetherion.CATHARSIS_PAGE))
+								.when(c -> !dev.skyglass.packs.Aetherion.hasCatharsis()).note("Opens its page on Modrinth").keywords("catharsis mod download modrinth aetherion"),
 						info("Entity Texture Features (ETF)", dev.skyglass.packs.Aetherion::etf),
+						button("Get Entity Texture Features", () -> net.minecraft.util.Util.getPlatform().openUri(dev.skyglass.packs.Aetherion.ETF_PAGE))
+								.when(c -> !dev.skyglass.packs.Aetherion.hasEtf()).note("Opens its page on Modrinth").keywords("etf entity texture features mod download modrinth aetherion"),
 						info("Aetherion", dev.skyglass.packs.Aetherion::status),
-						sw("Use Aetherion", c -> dev.skyglass.packs.Aetherion.on(), (c, v) -> dev.skyglass.packs.Aetherion.set(v)).when(c -> dev.skyglass.packs.Aetherion.found())
-								.note("Loads the game's resources anew").keywords("aetherion texture resource pack catharsis etf entity texture features freelocs"),
-						button("Open the resource pack folder", dev.skyglass.packs.Aetherion::openFolder).keywords("aetherion texture resource pack folder install"),
-						button("Look for the pack again", dev.skyglass.packs.Aetherion::lookAgain).when(c -> !dev.skyglass.packs.Aetherion.found()))
+						sw("Use Aetherion", c -> dev.skyglass.packs.Aetherion.on() || dev.skyglass.packs.Aetherion.coming(), (c, v) -> dev.skyglass.packs.Aetherion.set(v))
+								.note("Loads the game's resources anew").keywords("aetherion texture resource pack catharsis etf entity texture features freelocs download"),
+						button("Update Aetherion", dev.skyglass.packs.Aetherion::update).when(c -> dev.skyglass.packs.Aetherion.outdated())
+								.keywords("aetherion texture resource pack update new version download"),
+						button("Open the resource pack folder", dev.skyglass.packs.Aetherion::openFolder).keywords("aetherion texture resource pack folder install"))
 				.group("More by Freelocs", "SkyAttribute: shards, attributes and fusions for Hypixel SkyBlock - a lexicon, a fusion calculator, a planner and an assistant. github.com/Noxtryn/SkyAttribute",
 						button("SkyAttribute on GitHub", () -> net.minecraft.util.Util.getPlatform().openUri(dev.skyglass.packs.Aetherion.SKYATTRIBUTE))
 								.keywords("skyattribute other projects freelocs github shards attributes fusion"));
@@ -1384,10 +1388,4 @@ public final class Catalog {
 		}
 	}
 
-	private static String[] themeLabels() {
-		Theme[] t = Theme.values();
-		String[] out = new String[t.length];
-		for (int i = 0; i < t.length; i++) out[i] = t[i].label;
-		return out;
-	}
 }

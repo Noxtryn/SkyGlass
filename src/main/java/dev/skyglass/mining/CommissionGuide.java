@@ -342,6 +342,10 @@ public final class CommissionGuide {
 	}
 
 	private static void resetArea() {
+		lineTo = null;
+		lineValue = 0;
+		linePass = -1;
+		ground = List.of();
 		arrived = false;
 		anchor = null;
 		goalArea = null;
@@ -387,6 +391,7 @@ public final class CommissionGuide {
 		ClientLevel level = mc.level;
 		Predicate<BlockState> want = task.blocks();
 		BlockPos start = block != null && want.test(level.getBlockState(block)) ? block : arrived ? anchorBlock(mc) : null;
+		if (start == null && lineTo != null && want.test(level.getBlockState(lineTo))) start = lineTo; // 2.1: the vein the line leads to
 		if (start == null) start = SCAN.nearest(mc.player.position(), level);
 		if (start == null) return List.of();
 		List<BlockPos> out = new ArrayList<>();
@@ -438,6 +443,7 @@ public final class CommissionGuide {
 			name = null;
 			task = null;
 			SCAN.reset(null);
+			MITHRIL_SCAN.reset(null);
 			clearHull();
 			return "Commission guide off.";
 		}
@@ -583,6 +589,10 @@ public final class CommissionGuide {
 			return;
 		}
 		SCAN.reset(task.blocks());
+		// a Titanium commission also looks at the Mithril of its area: where no Titanium is loaded, the line leads to the best Mithril
+		boolean titan = task.place() == Place.DWARVEN && task.what().equals("Titanium");
+		MITHRIL_SCAN.reset(titan ? MITHRIL_P : null);
+		if (titan) MITHRIL_SCAN.step(mc);
 		if (task.blocks() != null) {
 			SCAN.step(mc);
 			if (ticks % 4 == 0) { // often: a mined block leaves the outline at once, a respawned one joins it
@@ -605,6 +615,8 @@ public final class CommissionGuide {
 			}
 		}
 		aim(mc); // every tick: the path is there at once
+		if (task != null && task.place() == Place.DWARVEN && (ticks % 4 == 0 || ground.isEmpty())) groundLine(mc);
+		else if (!ground.isEmpty() && (task == null || task.place() != Place.DWARVEN)) ground = List.of();
 	}
 
 	/**
@@ -697,6 +709,11 @@ public final class CommissionGuide {
 		Navigator.Target cur = Navigator.target();
 		if (cur != null && cur != mine && !ownRoute(cur)) return; // another guide (waypoint, soul, ...) is running: wait for it
 		String label = name + " · " + task.what();
+		// 2.1 (asked for): in the Dwarven Mines no path with stops - one straight line on the ground to the best vein of the area
+		if (task.place() == Place.DWARVEN) {
+			dwarvenAim(mc);
+			return;
+		}
 		// a commission of one area (1.57.1): first into it, along the island's paths; once there the route has done its job
 		if (task.area() != null && task.place() != Place.TUNNELS) {
 			if (!inArea(task, mc)) {
@@ -955,6 +972,193 @@ public final class CommissionGuide {
 			if (v != null) return v;
 		}
 		return null;
+	}
+
+	// ------------------------------------------------------------------------ Dwarven Mines: one straight line (2.1) --
+
+	private static final Predicate<BlockState> MITHRIL_P = CommissionGuide::mithril;
+	private static final OreScan MITHRIL_SCAN = new OreScan();
+	/** The block of the best vein the line leads to, what that vein is worth, and the scan pass it was chosen in. */
+	private static BlockPos lineTo;
+	private static double lineValue;
+	private static int linePass = -1;
+	/** The line on the ground (worked out a few times a second). */
+	private static List<Vec3> ground = List.of();
+	/** Where the line ends when no block of the area is loaded yet: the area itself (null: none). */
+	private static Vec3 lineArea;
+
+	/**
+	 * How much a block counts for a vein: Titanium most (that is what a Titanium commission wants), then the Mithril that breaks fast -
+	 * grey wool and cyan terracotta - then prismarine, and light blue wool (the hardest) least.
+	 */
+	static double weight(BlockState s) {
+		if (s.is(Blocks.POLISHED_DIORITE)) return 20;
+		if (s.is(Blocks.WOOL.gray()) || s.is(Blocks.DYED_TERRACOTTA.cyan())) return 3;
+		if (s.is(Blocks.PRISMARINE) || s.is(Blocks.PRISMARINE_BRICKS) || s.is(Blocks.DARK_PRISMARINE)) return 1.2;
+		if (s.is(Blocks.WOOL.lightBlue())) return 0.6;
+		return 0;
+	}
+
+	/**
+	 * The Dwarven Mines (2.1, asked for): no path with stops along the way - a straight line on the ground to the best vein in the
+	 * commission's area. Mithril: the vein with the most fast blocks (grey wool) near you. Titanium: where Titanium is; without any loaded,
+	 * the best fast Mithril. Only blocks of the area count (its footprint), so the line never leads out of it. At the vein the line goes
+	 * away until it is mined out; then the next best one.
+	 */
+	private static void dwarvenAim(Minecraft mc) {
+		release(); // no navigator path in the Dwarven Mines
+		ClientLevel level = mc.level;
+		if (arrived) {
+			if (anchorBlock(mc) != null || anchor != null && weight(level.getBlockState(anchor)) > 0) {
+				ground = List.of();
+				return; // still mining this vein
+			}
+			arrived = false;
+			anchor = null;
+			lineTo = null;
+		}
+		boolean titan = task.what().equals("Titanium");
+		List<BlockPos> own = SCAN.current();
+		boolean useMithril = titan && own.isEmpty() && SCAN.passes > 0;
+		List<BlockPos> pool = useMithril ? MITHRIL_SCAN.current() : own;
+		int pass = useMithril ? -1000 - MITHRIL_SCAN.passes : SCAN.passes;
+		boolean gone = lineTo != null && weight(level.getBlockState(lineTo)) <= 0;
+		if (lineTo == null || gone || pass != linePass) {
+			linePass = pass;
+			BlockPos[] best = new BlockPos[1];
+			double v = bestVein(mc, pool, best);
+			// a new best only replaces the old one when it is clearly better (no flicker between two veins)
+			if (best[0] != null && (lineTo == null || gone || v > lineValue * 1.4 || lineTo.distSqr(best[0]) < 9)) {
+				lineTo = best[0];
+				lineValue = v;
+			} else if (best[0] == null) {
+				lineTo = null;
+				lineValue = 0;
+			}
+		}
+		lineArea = null;
+		if (lineTo == null) {
+			if (task.area() != null && !inArea(task, mc)) lineArea = Areas.find(task.area());
+			return;
+		}
+		Vec3 me = mc.player.position();
+		if (me.distanceTo(Vec3.atCenterOf(lineTo)) <= 6.5 && (weightAimed(mc)
+				|| Sight.sees(Sight.of(level), mc.player.getX(), mc.player.getEyeY(), mc.player.getZ(), lineTo))) {
+			arrived = true;
+			anchor = lineTo;
+			ground = List.of();
+		}
+	}
+
+	/** The crosshair is on a block that counts for the vein (for Titanium: on its Mithril too). */
+	private static boolean weightAimed(Minecraft mc) {
+		return mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult bh && bh.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK
+				&& weight(mc.level.getBlockState(bh.getBlockPos())) > 0;
+	}
+
+	/**
+	 * The best vein of the found blocks: they are summed up in 4-block cells by {@link #weight}, a cell counts with its neighbours (a
+	 * 12-block cube: one vein and what is right beside it), a little less the farther it is. Returns its value; {@code out[0]} the block to
+	 * lead to - the best block of that cell, of those the nearest.
+	 */
+	private static double bestVein(Minecraft mc, List<BlockPos> pool, BlockPos[] out) {
+		out[0] = null;
+		if (pool.isEmpty()) return 0;
+		ClientLevel level = mc.level;
+		it.unimi.dsi.fastutil.longs.Long2DoubleOpenHashMap cells = new it.unimi.dsi.fastutil.longs.Long2DoubleOpenHashMap();
+		it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<BlockPos> pick = new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
+		it.unimi.dsi.fastutil.longs.Long2DoubleOpenHashMap pickW = new it.unimi.dsi.fastutil.longs.Long2DoubleOpenHashMap();
+		Vec3 me = mc.player.position();
+		int n = 0;
+		for (BlockPos p : pool) {
+			if (++n > 6000) break;
+			double w = weight(level.getBlockState(p));
+			if (w <= 0) continue;
+			long key = BlockPos.asLong(p.getX() >> 2, p.getY() >> 2, p.getZ() >> 2);
+			cells.addTo(key, w);
+			BlockPos bp = pick.get(key);
+			double bw = pickW.get(key);
+			if (bp == null || w > bw || w == bw && cost(me, p) < cost(me, bp)) {
+				pick.put(key, p);
+				pickW.put(key, w);
+			}
+		}
+		double best = 0;
+		BlockPos at = null;
+		for (it.unimi.dsi.fastutil.longs.Long2DoubleMap.Entry e : cells.long2DoubleEntrySet()) {
+			long k = e.getLongKey();
+			int cx = BlockPos.getX(k), cy = BlockPos.getY(k), cz = BlockPos.getZ(k);
+			double sum = 0;
+			for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) {
+				sum += cells.get(BlockPos.asLong(cx + dx, cy + dy, cz + dz));
+			}
+			BlockPos p = pick.get(k);
+			double d = Math.sqrt(cost(me, p));
+			double v = sum / (1 + d / 40.0); // twice as far is worth it for a vein a good deal bigger
+			if (v > best) {
+				best = v;
+				at = p;
+			}
+		}
+		out[0] = at;
+		return best;
+	}
+
+	/** The line from your feet to the vein along the ground: a point a block, each on the floor under the straight line. */
+	private static void groundLine(Minecraft mc) {
+		Vec3 end = lineTo != null ? Vec3.atCenterOf(lineTo) : lineArea;
+		if (end == null || arrived) {
+			ground = List.of();
+			return;
+		}
+		ClientLevel level = mc.level;
+		Vec3 me = mc.player.position();
+		double dx = end.x - me.x, dz = end.z - me.z;
+		double len = Math.sqrt(dx * dx + dz * dz);
+		int steps = (int) Math.min(160, Math.ceil(len));
+		List<Vec3> pts = new ArrayList<>(steps + 2);
+		double y = me.y;
+		for (int i = 0; i <= steps; i++) {
+			double f = steps == 0 ? 1 : (double) i / steps;
+			double x = me.x + dx * f, z = me.z + dz * f;
+			double want = me.y + (end.y - 0.5 - me.y) * f; // the straight line's height here
+			y = floor(level, x, Math.max(y, want) + 0.5, z, want);
+			pts.add(new Vec3(x, y + 0.06, z));
+		}
+		if (lineTo != null) pts.add(end); // up (or down) to the block itself
+		ground = pts;
+	}
+
+	/** The top of the floor under (x, z): looked for from {@code from} down seven blocks; none found: the straight line's height. */
+	private static double floor(ClientLevel level, double x, double from, double z, double fallback) {
+		BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+		int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
+		int top = (int) Math.floor(from);
+		for (int up = 0; up < 3 && !level.getBlockState(m.set(bx, top, bz)).isAir(); up++) top++; // inside a wall: up to its top
+		for (int yy = top; yy > top - 7; yy--) {
+			if (!level.getBlockState(m.set(bx, yy, bz)).isAir() && level.getBlockState(m.set(bx, yy + 1, bz)).isAir()) return yy + 1;
+		}
+		return fallback;
+	}
+
+	/** Draws the line (in the gizmo collection of the frame, see mixin/LevelRendererMixin). */
+	public static void emit() {
+		List<Vec3> pts = ground;
+		if (!on || task == null || task.place() != Place.DWARVEN || pts.size() < 2) return;
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player == null) return;
+		int c = 0xFF000000 | dev.skyglass.gui.Glass.lighten(task.color(), 0.2f);
+		// the first point follows you every frame (the line itself was worked out a moment ago)
+		Vec3 cam = mc.gameRenderer.mainCamera().position();
+		Vec3 feet = new Vec3(cam.x, pts.get(0).y, cam.z);
+		net.minecraft.gizmos.Gizmos.line(feet, pts.get(1), c, 3.5f).setAlwaysOnTop();
+		for (int i = 1; i + 1 < pts.size(); i++) net.minecraft.gizmos.Gizmos.line(pts.get(i), pts.get(i + 1), c, 3.5f).setAlwaysOnTop();
+		Vec3 end = pts.get(pts.size() - 1);
+		net.minecraft.gizmos.Gizmos.circle(end.add(0, lineTo != null ? -0.45 : 0.1, 0), 0.7f, net.minecraft.gizmos.GizmoStyle.stroke(c, 3f)).setAlwaysOnTop();
+		String what = lineTo == null ? String.valueOf(task.area()) : task.what();
+		int dist = (int) Math.round(mc.player.position().distanceTo(end));
+		net.minecraft.gizmos.Gizmos.billboardText(what + "  " + dist + "m", end.add(0, 1.2, 0),
+				net.minecraft.gizmos.TextGizmo.Style.forColorAndCentered(c).withScale(0.4f)).setAlwaysOnTop();
 	}
 
 	// --------------------------------------------------------------------------------------------- world --

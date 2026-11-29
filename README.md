@@ -56,9 +56,9 @@
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/readme/card-look.webp" alt="The same card in the three themes Glassy, SkySupra and Cupertino">
+      <img src="docs/readme/card-look.webp" alt="The commissions card in glass, its bars from red over yellow to green">
       <h3>One look. Yours.</h3>
-      <p>Three themes - Glassy, SkySupra and Cupertino - and ten accent colours. Every card, menu and tooltip follows.</p>
+      <p>One look - frosted glass, drawn sharp at your screen's own resolution - and ten accent colours. Every card, menu and tooltip follows.</p>
     </td>
     <td width="50%" valign="top">
       <img src="docs/readme/card-keys.webp" alt="Short commands and keys that send long commands">

@@ -85,7 +85,9 @@ public final class HudLayout {
 	 */
 	public static void begin(GuiGraphicsExtractor g, String id, float x, float y, float w, float h) {
 		LAST.put(id, new Box(x, y, w, h));
-		SEEN.put(id, System.currentTimeMillis());
+		long now = System.currentTimeMillis();
+		SEEN.put(id, now);
+		if (net.minecraft.client.Minecraft.getInstance().gui.screen() == null) gameAt = now;
 		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.hud(id);
 		g.pose().pushMatrix();
 		net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
@@ -124,6 +126,18 @@ public final class HudLayout {
 	public static boolean visible(String id) {
 		Long t = SEEN.get(id);
 		return t != null && System.currentTimeMillis() - t < 400;
+	}
+
+	/** When the HUD was last drawn over the game itself (no menu open). */
+	private static long gameAt;
+
+	/**
+	 * Drawn in the last moments of play before a menu opened (2.1): the HUD editor lists only these - the cards stop drawing while a
+	 * menu such as the settings is open, so "now" would be nothing.
+	 */
+	public static boolean onScreenInGame(String id) {
+		Long t = SEEN.get(id);
+		return t != null && gameAt > 0 && t >= gameAt - 1500;
 	}
 
 	/** Where the element is on screen: where the player put it, else its own spot (the last one it was drawn at, or a guess). */

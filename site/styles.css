@@ -250,34 +250,8 @@ h3 { font-size: 1.24rem; line-height: 1.22; letter-spacing: -.012em; }
 	-webkit-backdrop-filter: blur(18px) saturate(150%); backdrop-filter: blur(18px) saturate(150%);
 }
 [data-theme="glassy"] .pv-pill { background: color-mix(in srgb, var(--accent) 28%, transparent); color: color-mix(in srgb, var(--accent) 75%, #fff); }
-/* SkySupra: night blue, a gold double frame with diamonds in the corners and a star on top */
-[data-theme="supra"] .pv {
-	background: linear-gradient(180deg, rgba(27, 39, 86, .9), rgba(9, 14, 38, .9));
-	border: 1px solid #E6C66E; outline: 1px solid rgba(140, 107, 46, .9); outline-offset: -5px;
-	box-shadow: inset 0 0 26px rgba(169, 220, 255, .10), 0 18px 34px -16px rgba(0, 0, 0, .7);
-	border-radius: calc(var(--pv-r) * .45);
-}
-[data-theme="supra"] .pv::before {
-	content: ""; position: absolute; inset: -5px; pointer-events: none;
-	background:
-		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 0 10 5 5 10 0 5Z' fill='%23E6C66E'/%3E%3C/svg%3E") left top / 9px 9px no-repeat,
-		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 0 10 5 5 10 0 5Z' fill='%23E6C66E'/%3E%3C/svg%3E") right top / 9px 9px no-repeat,
-		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 0 10 5 5 10 0 5Z' fill='%23E6C66E'/%3E%3C/svg%3E") left bottom / 9px 9px no-repeat,
-		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 0 10 5 5 10 0 5Z' fill='%23E6C66E'/%3E%3C/svg%3E") right bottom / 9px 9px no-repeat,
-		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 0 9.7 6.3 16 8 9.7 9.7 8 16 6.3 9.7 0 8 6.3 6.3Z' fill='%23F4DC98'/%3E%3C/svg%3E") center -3px / 15px 15px no-repeat;
-}
-[data-theme="supra"] .pv-pill { background: none; color: #F0D88E; padding-inline: 0; }
-[data-theme="supra"] .pv-pill::before { content: ""; display: inline-block; width: .62em; height: .62em; margin-right: .5em; background: var(--accent); transform: rotate(45deg); box-shadow: 0 0 8px var(--accent); }
-[data-theme="supra"] .pv strong { color: #F0D88E; }
-/* Cupertino: a system app in dark mode - neutral material, a hairline, rounder corners, a wide quiet shadow */
-[data-theme="cupertino"] .pv {
-	background: rgba(28, 28, 30, .92);
-	border: 1px solid rgba(255, 255, 255, .14);
-	box-shadow: 0 26px 50px -18px rgba(0, 0, 0, .65);
-	border-radius: calc(var(--pv-r) + 5px);
-}
-[data-theme="cupertino"] .pv-pill { background: none; color: var(--accent); padding-inline: 0; letter-spacing: .02em; text-transform: none; font-size: .9rem; font-weight: 700; }
-[data-theme="cupertino"] .bar { background: rgba(120, 120, 128, .2); }
+/* 2.1: a commission's bar runs from red over yellow to green, as in the mod */
+.pv-card .bar i { width: 100%; clip-path: inset(0 calc(100% - var(--v)) 0 0 round .5em); background: linear-gradient(90deg, rgba(255, 90, 78, .55), rgba(255, 216, 74, .5) 50%, rgba(91, 224, 122, .55)); transition: clip-path 1.2s var(--ease); }
 
 .studio-controls { padding: clamp(20px, 3vw, 34px); display: grid; gap: 24px; align-content: center; border-left: 1px solid var(--line); background: rgba(var(--glass-rgb), .35); }
 fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 10px; min-width: 0; }

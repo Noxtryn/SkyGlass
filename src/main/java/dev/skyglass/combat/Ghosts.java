@@ -330,7 +330,7 @@ public final class Ghosts {
 			double h = session.activeMs / 3_600_000.0;
 			sub = String.format(Locale.ROOT, "%.1f/h this session", session.drop(item) / h);
 		}
-		if (GlassConfig.get().dropFly) DropFly.show(pic, "+1 " + item, sub, rgb, big); // without a picture: the words alone
+		if (GlassConfig.get().dropFly && big) DropFly.show(pic, "+1 " + item, sub, rgb, big); // 2.1: only Sorrow and Ghostly Boots fly; without a picture: the words alone
 		GhostMoney.burst(dev.skyglass.track.Tracker.price(id), big, big ? 1000 : 600); // and bursts into coins that fly into the card
 		if (GhostMoney.on()) MONEY.hold((big ? 1000 : 600) + 700); // the number counts up as they arrive
 		return true;
@@ -359,7 +359,6 @@ public final class Ghosts {
 		int rgb = gemColor(m.group(2));
 		String gem = m.group(2).charAt(0) + m.group(2).substring(1).toLowerCase(Locale.ROOT);
 		GEM_LIT.put(gem, System.currentTimeMillis());
-		if (GlassConfig.get().dropFly) DropFly.show(pic, "+" + delta + " Fine " + gem, "Gemstone", rgb, false);
 		if (pic != null) {
 			GhostMoney.burst(dev.skyglass.track.Tracker.price(key) * delta, false, 600, pic, rgb);
 			if (GhostMoney.on()) MONEY.hold(600 + 700);
@@ -372,7 +371,6 @@ public final class Ghosts {
 		shardsSession += n;
 		shardLitAt = System.currentTimeMillis();
 		MONEY.gain(id, "Ghost Shard", n);
-		if (GlassConfig.get().dropFly) DropFly.show(icon, "+" + n + " Ghost Shard", "", 0x9FE7FF, false);
 		GhostMoney.burst(dev.skyglass.track.Tracker.price(id) * n, false, 600, icon, 0x9FE7FF);
 		if (GhostMoney.on()) MONEY.hold(600 + 700);
 		return true;

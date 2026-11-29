@@ -55,6 +55,8 @@
 	.themes .pv { padding: 12px 13px; font-size: 12.5px; gap: 6px; --pv-r: 12px; --pv-a: .72; }
 	.themes .pv-pill { font-size: 10px; justify-self: start; }
 	.themes .name { font-weight: 700; font-size: 13.5px; }
+	.themes.one { grid-template-columns: 330px; }
+	.themes.one .pv { font-size: 15px; gap: 9px; padding: 16px 18px; }
 	.look-bg { position: absolute; inset: 0; background:
 		radial-gradient(60% 70% at 18% 20%, rgba(255, 150, 110, .55), transparent 62%),
 		radial-gradient(55% 60% at 84% 28%, rgba(122, 92, 255, .6), transparent 64%),
@@ -94,8 +96,7 @@
 		fishing: () => card('fishing', '50% 50%', chip(['FISHING', 'Crimson Isle'], row('Bite in', '1.8 s') + bar('Lord Jawbus', 45) + row('Trophy fish', '14 / 18')), 'rb'),
 		foraging: () => card('forest', '50% 40%', chip(['FORAGING', 'Galatea'], bar('Tree', 64) + row('Logs per hour', '1,240') + row('Whispers per hour', '3,410'))),
 		garden: () => card('garden', '50% 40%', chip(['GARDEN', 'Plot 3'], row('Visitors', '4 / 6') + row('Pests', '3 · Plots 3, 5') + bar('Wheat milestone 22', 54))),
-		look: () => `<div class="frame card"><div class="look-bg"></div><div class="ui mid"><div class="themes">${[['glassy', 'Glassy'], ['supra', 'SkySupra'], ['cupertino', 'Cupertino']].map(([t, n]) =>
-			`<div data-theme="${t}"><div class="pv"><span class="pv-pill">Theme</span><span class="name">${n}</span>${bar('Mithril', 62)}${bar('Titanium', 35)}</div></div>`).join('')}</div></div></div>`,
+		look: () => `<div class="frame card"><div class="look-bg"></div><div class="ui mid"><div class="themes one" data-theme="glassy"><div class="pv pv-card"><header><span class="pv-pill">Commissions</span><span class="dim">1 / 3</span></header>${bar('Mithril Miner', 82)}${bar('Goblin Slayer', 46)}${bar('Ruby Gemstone Collector', 14)}</div></div></div></div>`,
 		keys: () => `<div class="frame card"><div class="sky"></div><div class="ui mid"><div class="keys"><p><kbd>/h</kbd><span>sends</span><code>/hub</code></p><p><kbd>/d</kbd><span>sends</span><code>/warp dungeon_hub</code></p><p><kbd>J</kbd><span>sends</span><code>/wardrobe</code></p></div></div></div>`,
 		skyattribute: () => `<div class="frame project"><div class="tint" style="background:radial-gradient(70% 120% at 85% 50%, rgba(191,90,242,.5), transparent 62%), radial-gradient(60% 90% at 0% 0%, rgba(255,122,182,.22), transparent 60%), linear-gradient(180deg,#14121F,#0C0B12)"></div>
 			<div class="mark" style="background:linear-gradient(135deg,#FF8AD0,#BF5AF2 55%,#6E63E6);box-shadow:0 30px 80px -20px rgba(191,90,242,.8), inset 0 2px 0 rgba(255,255,255,.4)"></div>

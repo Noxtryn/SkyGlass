@@ -14,8 +14,8 @@ import org.lwjgl.glfw.GLFW;
 /**
  * The HUD editor ({@code /skyglass hud}, or HUD > Move HUD elements): every HUD element as a frame over the game. Drag one anywhere (it snaps
  * to the screen edges, the middle and the other elements; hold Shift to place it freely), scroll over it to make it smaller or larger,
- * right-click it to put it back to its own spot. Arrow keys nudge the selected one (Shift: 10 at a time), R puts it back. Elements that are
- * not shown right now (no commissions, not in the Hollows, ...) appear as grey stand-ins and can be placed all the same.
+ * right-click it to put it back to its own spot. Arrow keys nudge the selected one (Shift: 10 at a time), R puts it back.
+ * 2.1 (asked for): only what is on screen right now is listed, so the editor stays clean; "Show all" brings the others as grey stand-ins.
  */
 public final class HudEditorScreen extends Screen {
 	private final Screen parent;
@@ -28,10 +28,31 @@ public final class HudEditorScreen extends Screen {
 	/** The two buttons of the help card: x, y, w, h, action (0 reset all, 1 done). */
 	private final List<int[]> buttons = new ArrayList<>();
 	private static final int SNAP = 5;
+	/** What was on screen when the editor opened (the HUD's own cards stop drawing while a screen is open). */
+	private final java.util.Set<String> onScreen = new java.util.HashSet<>();
+	private boolean showAll;
 
 	public HudEditorScreen(Screen parent) {
 		super(Component.literal("HUD editor"));
 		this.parent = parent;
+		for (HudLayout.Element e : HudLayout.ELEMENTS) if (HudLayout.onScreenInGame(e.id())) onScreen.add(e.id());
+	}
+
+	/** Whether the editor lists this element: it is (or was, when the editor opened) on screen - or "Show all" is on. */
+	private boolean listed(HudLayout.Element e) {
+		return showAll || onScreen.contains(e.id()) || HudLayout.visible(e.id());
+	}
+
+	/** The elements the editor lists. */
+	private List<HudLayout.Element> elements() {
+		List<HudLayout.Element> out = new ArrayList<>();
+		for (HudLayout.Element e : HudLayout.ELEMENTS) if (listed(e)) out.add(e);
+		return out;
+	}
+
+	/** Shown right now, or (with the editor open) shown when it opened. */
+	private boolean live(HudLayout.Element e) {
+		return onScreen.contains(e.id()) || HudLayout.visible(e.id());
 	}
 
 	@Override
@@ -57,14 +78,14 @@ public final class HudEditorScreen extends Screen {
 		for (HudLayout.Element e : order()) {
 			HudLayout.Box b = HudLayout.shown(e, width, height);
 			int x = Math.round(b.x()), y = Math.round(b.y()), w = Math.max(8, Math.round(b.w())), h = Math.max(8, Math.round(b.h()));
-			boolean shown = HudLayout.visible(e.id());
+			boolean shown = live(e);
 			boolean sel = e == selected;
 			boolean hov = e == hover;
 			if (!shown) {
 				// a stand-in; over a real element it stays faint and wordless, so the real one can still be read
 				boolean over = false;
-				for (HudLayout.Element o : HudLayout.ELEMENTS) {
-					if (o == e || !HudLayout.visible(o.id())) continue;
+				for (HudLayout.Element o : elements()) {
+					if (o == e || !live(o)) continue;
 					HudLayout.Box ob = HudLayout.shown(o, width, height);
 					if (ob.x() < x + w && ob.x() + ob.w() > x && ob.y() < y + h && ob.y() + ob.h() > y) over = true;
 				}
@@ -93,19 +114,19 @@ public final class HudEditorScreen extends Screen {
 	/** The two buttons at the bottom of the screen (nothing sits in the middle: that is where the fishing countdown lives). */
 	private void help(GuiGraphicsExtractor g, int mx, int my, int accent) {
 		buttons.clear();
-		String[] labels = {"Reset all", "Done"};
+		String[] labels = {"Reset all", showAll ? "On screen" : "Show all", "Done"};
 		int bw = 62, gap = 8, by = height - 22;
-		int w = bw * 2 + gap + 16 + 18, x = (width - w) / 2;
+		int w = bw * 3 + gap * 2 + 16 + 18, x = (width - w) / 2;
 		Glass.round(g, x, by - 5, w, 24, 7, 0xD01A1F29, 0xD00C0F15);
 		Glass.outline(g, x, by - 5, w, 24, 7, 0x50FFFFFF);
 		dev.skyglass.gui.Logo.draw(g, x + 6, by - 1, 16);
-		int bx = x + 18 + (w - 18 - (bw * 2 + gap)) / 2;
-		for (int i = 0; i < 2; i++) {
+		int bx = x + 18 + (w - 18 - (bw * 3 + gap * 2)) / 2;
+		for (int i = 0; i < 3; i++) {
 			int x0 = bx + i * (bw + gap);
 			boolean hov = mx >= x0 && my >= by && mx < x0 + bw && my < by + 14;
-			int fill = i == 1 ? Glass.argb(hov ? 0xF0 : 0xC0, accent) : (hov ? 0x50FFFFFF : 0x30FFFFFF);
-			Glass.round(g, x0, by, bw, 14, 4, fill);
-			g.text(font, labels[i], x0 + (bw - font.width(labels[i])) / 2, by + 3, i == 1 ? 0xFF0B0F14 : 0xFFFFFFFF, false);
+			int fill = i == 2 ? Glass.argb(hov ? 0xF0 : 0xC0, accent) : (hov ? 0x50FFFFFF : 0x30FFFFFF);
+			Glass.round(g, x0, by, bw, 14, 7, fill);
+			g.text(font, labels[i], x0 + (bw - font.width(labels[i])) / 2, by + 3, i == 2 ? 0xFF0B0F14 : 0xFFFFFFFF, false);
 			buttons.add(new int[] {x0, by, bw, 14, i});
 		}
 	}
@@ -113,9 +134,10 @@ public final class HudEditorScreen extends Screen {
 	/** Drawing order: stand-ins of hidden elements first, then the shown ones, the selected one last (on top). */
 	private List<HudLayout.Element> order() {
 		List<HudLayout.Element> out = new ArrayList<>();
-		for (HudLayout.Element e : HudLayout.ELEMENTS) if (!HudLayout.visible(e.id()) && e != selected) out.add(e);
-		for (HudLayout.Element e : HudLayout.ELEMENTS) if (HudLayout.visible(e.id()) && e != selected) out.add(e);
-		if (selected != null) out.add(selected);
+		List<HudLayout.Element> all = elements();
+		for (HudLayout.Element e : all) if (!live(e) && e != selected) out.add(e);
+		for (HudLayout.Element e : all) if (live(e) && e != selected) out.add(e);
+		if (selected != null && listed(selected)) out.add(selected);
 		return out;
 	}
 
@@ -134,6 +156,9 @@ public final class HudEditorScreen extends Screen {
 				GlassConfig.get().hudPos.clear(); // back to the default layout
 				GlassConfig.get().hudPos.putAll(GlassConfig.defaultHudPos());
 				GlassConfig.save();
+			} else if (b[4] == 1) {
+				showAll = !showAll;
+				if (selected != null && !listed(selected)) selected = null;
 			} else onClose();
 			return true;
 		}
@@ -218,7 +243,7 @@ public final class HudEditorScreen extends Screen {
 
 	private float snapX(HudLayout.Element el, float x, float w) {
 		List<Float> lines = new ArrayList<>(List.of(0f, 4f, width / 2f, width - 4f, (float) width));
-		for (HudLayout.Element o : HudLayout.ELEMENTS) {
+		for (HudLayout.Element o : elements()) {
 			if (o == el) continue;
 			HudLayout.Box b = HudLayout.shown(o, width, height);
 			lines.add(b.x());
@@ -232,7 +257,7 @@ public final class HudEditorScreen extends Screen {
 
 	private float snapY(HudLayout.Element el, float y, float h) {
 		List<Float> lines = new ArrayList<>(List.of(0f, 4f, height / 2f, height - 4f, (float) height));
-		for (HudLayout.Element o : HudLayout.ELEMENTS) {
+		for (HudLayout.Element o : elements()) {
 			if (o == el) continue;
 			HudLayout.Box b = HudLayout.shown(o, width, height);
 			lines.add(b.y());
