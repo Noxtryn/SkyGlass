@@ -357,6 +357,12 @@ Entscheidung 27.11.; Rückfälle sind drin). Vor dem Launch: ESP-Hauptschalter, 
 - **Versionsnummer 1.59.24 (Besitzer, 28.11.2026):** Der Stand von 1.57.19 heißt jetzt 1.59.24, ohne inhaltliche Änderung. Ab hier
   wird weitergezählt (1.59.25 …). Die Nummern in `REDESIGN.md` §8 (1.58 Scoreboard, 1.59 Kern, 1.60 …) sind nur noch Namen der
   Schritte, keine Versionsnummern: Scoreboard + Tab und Kern sind noch nicht gebaut.
+- **Webseite (29.11.2026, Wunsch des Besitzers):** `site/` (reines HTML/CSS/JS, kein Build) geht über `.github/workflows/pages.yml`
+  nach GitHub Pages: https://noxtryn.github.io/SkyGlass/. Der Download-Knopf holt Version und Jar-Link der neuesten Release von der
+  GitHub-API. Hero: Pixel-Himmel aus Code (`app.js`), ersetzt durch eigene Bilder / Loops aus `site/assets/media/` (Namen in
+  `manifest.json`: `"hero"`, `"gallery": [{"src", "caption"}]`). Prompts dafür: `docs/brand/WEBSITE-PROMPTS.md`. Das Teilen-Bild
+  `site/assets/og.png` wird aus `tools/site/og.html` gerendert (Befehl steht in der Datei). Lokal ansehen:
+  `python -m http.server 4173 --directory site`. Eine Änderung nur an `site/` ist kein Release der Mod.
 - **2.0 (29.11.2026, Wunsch des Besitzers, released):** Ab hier zählen die Versionen 2.0, 2.1, 2.2 … und nur auf sein Wort
   (CLAUDE.md „Versionen seit 2.0“).
   - **Soft-Cheats gesperrt** (`world/Soft`, `softCheats` in der Config, Standard aus): nichts leuchtet, keine ESP-Zeichnung, die

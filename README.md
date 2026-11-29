@@ -4,9 +4,12 @@ An all-in-one client mod for **Hypixel SkyBlock** on **Minecraft 26.2** (Fabric)
 overlays for storage, wardrobe and equipment, item prices, trackers and planners, and helpers for mining, fishing, slayer,
 farming and dungeons – in one calm glass design. *Simple outside. Rich inside.*
 
+**Website and download:** https://noxtryn.github.io/SkyGlass/
+
 > [!WARNING]
-> SkyGlass contains **ESP**: mobs, blocks and secrets highlighted through walls. Hypixel does not allow this, and using it
-> can get your account banned. Use at your own risk. Each of these features has its own switch in `/sg`.
+> SkyGlass contains **ESP**: mobs, blocks and secrets highlighted through walls. Since 2.0 it is locked until you unlock it
+> in the settings (see 2.0 below). Hypixel does not allow it, and using it can get your account banned. Use at your own risk.
+> Each of these features has its own switch in `/sg`.
 
 ## Install
 

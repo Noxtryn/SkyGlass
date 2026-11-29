@@ -1,0 +1,59 @@
+<!doctype html>
+<!-- The picture a shared link shows (site/assets/og.png, 1200 x 630). Made from the page's own styles and sky:
+     chrome --headless=new --window-size=1200,630 --virtual-time-budget=5000 --screenshot=site/assets/og.png tools/site/og.html -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SkyGlass</title>
+<link rel="stylesheet" href="../../site/styles.css">
+<style>
+	html, body { width: 1200px; height: 630px; overflow: hidden; }
+	.card { position: absolute; inset: 0; display: grid; grid-template-columns: 500px 1fr; align-items: center; gap: 40px; padding: 0 0 0 72px; }
+	.words { display: grid; gap: 22px; }
+	.words .brand { font-size: 34px; gap: 16px; }
+	.words .brand img { width: 62px; height: 62px; }
+	.words h1 { font-size: 86px; }
+	.words p { font-size: 27px; line-height: 1.35; color: #C9C9D2; }
+	.stage { width: 588px; animation: none; border-radius: 30px 0 0 30px; border-right: 0; }
+	.hero-copy > *, .stage { animation: none !important; }
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+<div class="card">
+	<div class="words">
+		<span class="brand"><img src="../../site/assets/logo.png" alt=""><span>SkyGlass</span></span>
+		<h1>SkyBlock, <span class="gem-text">refined.</span></h1>
+		<p>One free mod for the whole game, in one calm glass look. Minecraft 26.2 · Fabric</p>
+	</div>
+	<div class="stage" id="stage">
+		<canvas class="stage-sky" id="sky" width="320" height="200"></canvas>
+		<div class="stage-media" id="heroMedia"></div>
+		<div class="stage-shade"></div>
+		<div class="hud hud-title"><strong data-title>JADE 1</strong><span data-title-sub>Glacite Mineshaft</span></div>
+		<aside class="hud hud-board glass">
+			<header><span class="pill">SKYBLOCK</span><span class="dim">mini22A</span></header>
+			<p class="row"><span>Late Autumn 14th</span><span class="dim">10:40pm</span></p>
+			<p class="row place"><span>⏣ Dwarven Mines</span></p>
+			<hr>
+			<p class="row"><span class="dim">Purse</span><b data-count="purse">12,480,210</b></p>
+			<p class="row"><span class="dim">Bits</span><b>18,402</b></p>
+			<hr>
+			<p class="row"><span class="dim">Commissions</span><b>2 / 4</b></p>
+			<div class="bar"><i style="--v:62%"></i><span>Mithril Miner</span><em>62%</em></div>
+			<div class="bar"><i style="--v:35%"></i><span>Goblin Slayer</span><em>35%</em></div>
+			<hr>
+			<p class="row"><span class="dim">Mithril Powder</span><b data-count="powder">4,215,644</b></p>
+		</aside>
+		<ul class="hud hud-log" data-log></ul>
+		<div class="hud hud-bars">
+			<div class="vital health glass"><i style="--v:100%"></i><span>2,480 / 2,480</span></div>
+			<div class="vital mana glass"><i style="--v:86%" data-mana></i><span data-mana-text>1,205 / 1,400</span></div>
+		</div>
+		<div class="hud hud-nav glass" hidden><span></span><b data-nav-dist></b></div>
+	</div>
+</div>
+<header id="nav" hidden></header>
+<script src="../../site/app.js"></script>
+</body>
+</html>
