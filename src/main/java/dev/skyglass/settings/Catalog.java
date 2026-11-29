@@ -809,8 +809,8 @@ public final class Catalog {
 							dev.skyglass.planner.PlannerStore.get().autoStock = v;
 							dev.skyglass.planner.PlannerStore.changed();
 						}).note("Sacks, storage and inventory count as \"have\""))
-				.group("Profit tracker", "",
-						feature("Profit tracker", c -> c.profitTracker, (c, v) -> c.profitTracker = v),
+				.group("Profit tracker", "Per island, and on it per activity: mining, farming, foraging, fishing, combat, slayer. Only what fits what you do counts; crafts are followed by their recipe.",
+						feature("Profit tracker", c -> c.profitTracker, (c, v) -> c.profitTracker = v).keywords("profit tracker island skill grind coins per hour"),
 						seg("Shows", new String[] {"Session", "All time"}, c -> c.trackerAllTime ? 1 : 0, (c, i) -> c.trackerAllTime = i == 1).when(c -> c.profitTracker),
 						stepper("Items listed", 3, 15, 1, c -> c.profitItems, (c, v) -> c.profitItems = (int) v, NUM).when(c -> c.profitTracker))
 				.group("Item pickup log", "",

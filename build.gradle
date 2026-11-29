@@ -3,6 +3,7 @@ plugins {
 }
 
 repositories {
+	mavenCentral() // only for the tests (JUnit)
 }
 
 // 1.59.38: parts that are not in the public SkyGlass live in src/private (not in the repository, see .gitignore). Where that folder
@@ -34,6 +35,15 @@ dependencies {
 	// Mod Menu (MIT, libs/modmenu-20.0.3.LICENSE.txt): only to compile the entry that gives SkyGlass its settings button in Mod Menu's
 	// list (dev.skyglass.ModMenuEntry). Used when Mod Menu is installed; not packed into the jar.
 	compileOnly files("libs/modmenu-20.0.3.jar")
+	// 2.2: tests of the profit rules with real SkyBlock grinds (track/ProfitRulesTest); not in the jar
+	testImplementation platform("org.junit:junit-bom:5.11.4")
+	testImplementation "org.junit.jupiter:junit-jupiter"
+	testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+}
+
+test {
+	useJUnitPlatform()
+	testLogging { events "failed"; exceptionFormat "full" }
 }
 
 processResources {

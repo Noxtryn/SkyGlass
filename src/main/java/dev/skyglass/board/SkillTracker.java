@@ -21,6 +21,9 @@ public final class SkillTracker {
 	private record Sample(long t, double gain, double pct, double cur, double need) {
 	}
 
+	/** When each skill last gained XP (wall clock), whatever this tracker shows (2.2). */
+	public static final java.util.Map<String, Long> LAST_XP = new java.util.concurrent.ConcurrentHashMap<>();
+
 	private String skill = "";
 	private final ArrayList<Sample> samples = new ArrayList<>();
 	private long lastAt;
@@ -57,6 +60,7 @@ public final class SkillTracker {
 			if (!Double.isNaN(cur) && !Double.isNaN(need) && need > 0) pct = cur / need * 100.0;
 		} else return;
 		if (Double.isNaN(gain) || Double.isNaN(pct)) return;
+		LAST_XP.put(name, System.currentTimeMillis()); // 2.2: what you are doing right now, for the profit tracker
 		long now = Rates.now();
 		String key = name + "|" + gain + "|" + pct;
 		if (key.equals(lastKey) && now - lastKeyAt < 4000) {

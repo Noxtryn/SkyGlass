@@ -21,7 +21,11 @@ import net.minecraft.world.item.ItemStack;
  * the item pictures, then the text.
  */
 public final class Widget {
-	private static final int PAD = 8, ROW = 11, BAR_ROW = 15;
+	private static final int PAD = 8, ROW = 11, BAR_ROW = 15, BIG_ROW = 15, CHIP_H = 14, RULE_H = 7;
+
+	/** A pill of a {@link #chips} row (2.2): a picture, a word, a value; the chosen one in the accent colour. */
+	public record Chip(ItemStack icon, String label, String value, boolean active) {
+	}
 
 	/** One line of a widget. {@code frac} below 0: no bar. */
 	private static final class Row {
@@ -33,6 +37,13 @@ public final class Widget {
 		int valueColor = Ui.LABEL;
 		String labelFit = "";
 		int valueW, extraW;
+		/** 0 a line, 1 a row of chips, 2 a fine line across. */
+		int kind;
+		List<Chip> chips = List.of();
+		/** The chips laid out: x, y (from the row's top), width per chip; and the rows of chips. */
+		int[][] chipAt = new int[0][];
+		int chipLines = 1;
+		boolean big;
 
 		Row(ItemStack icon, String label, int labelColor, String value, String extra, float frac, int barColor) {
 			this.icon = icon;
@@ -45,7 +56,9 @@ public final class Widget {
 		}
 
 		int h() {
-			return frac >= 0 ? BAR_ROW : ROW;
+			if (kind == 1) return chipLines * (CHIP_H + 3) + 2;
+			if (kind == 2) return RULE_H;
+			return frac >= 0 ? BAR_ROW : big && icon != null ? BIG_ROW : ROW;
 		}
 	}
 
@@ -139,6 +152,36 @@ public final class Widget {
 		return bar(null, label, Ui.LABEL, value, "", frac, 0);
 	}
 
+	/**
+	 * (2.2) A line with a sharp item picture as big as the text is tall (12 pixels) in front of the label - for lists of items, where
+	 * the picture says what it is at a glance.
+	 */
+	public Widget item(ItemStack icon, String label, int labelColor, String value, String extra, int valueColor) {
+		Row r = new Row(icon, label, labelColor, value, extra, -1, 0);
+		r.valueColor = valueColor;
+		r.big = true;
+		rows.add(r);
+		return this;
+	}
+
+	/** (2.2) A row of pills (wraps when they do not fit). */
+	public Widget chips(List<Chip> c) {
+		if (c == null || c.isEmpty()) return this;
+		Row r = new Row(null, "", 0, "", "", -1, 0);
+		r.kind = 1;
+		r.chips = List.copyOf(c);
+		rows.add(r);
+		return this;
+	}
+
+	/** (2.2) A fine line across the card, between parts of it. */
+	public Widget rule() {
+		Row r = new Row(null, "", 0, "", "", -1, 0);
+		r.kind = 2;
+		rows.add(r);
+		return this;
+	}
+
 	/** A grey line at the foot (long ones wrap). */
 	public Widget foot(String line) {
 		if (line != null && !line.isEmpty()) foot.add(line);
@@ -168,9 +211,30 @@ public final class Widget {
 			h += 3;
 		}
 		for (Row r : rows) {
+			if (r.kind == 1) { // the pills, left to right, a new line when the next does not fit
+				r.chipAt = new int[r.chips.size()][];
+				int cx = 0, line = 0;
+				for (int i = 0; i < r.chips.size(); i++) {
+					Chip c = r.chips.get(i);
+					int cw = 4 + (c.icon() != null ? 12 : 0) + font.width(c.label()) + (c.value().isEmpty() ? 0 : 4 + font.width(c.value())) + 5;
+					if (cx > 0 && cx + cw > inner) {
+						cx = 0;
+						line++;
+					}
+					r.chipAt[i] = new int[] {cx, line * (CHIP_H + 3), Math.min(cw, inner)};
+					cx += cw + 3;
+				}
+				r.chipLines = line + 1;
+				h += r.h();
+				continue;
+			}
+			if (r.kind == 2) {
+				h += r.h();
+				continue;
+			}
 			r.valueW = r.value.isEmpty() ? 0 : font.width(r.value);
 			r.extraW = r.extra.isEmpty() ? 0 : font.width(r.extra);
-			int room = inner - (r.icon != null ? 11 : 0) - (r.valueW > 0 ? r.valueW + 6 : 0) - (r.extraW > 0 ? r.extraW + 6 : 0);
+			int room = inner - (r.icon != null ? r.big ? 15 : 11 : 0) - (r.valueW > 0 ? r.valueW + 6 : 0) - (r.extraW > 0 ? r.extraW + 6 : 0);
 			r.labelFit = Texts.fit(font, r.label, Math.max(12, room));
 			h += r.h();
 		}
@@ -227,6 +291,19 @@ public final class Widget {
 			Symbols.draw(g, symbol, x + PAD, y + 6, head);
 			int ry = rowsY;
 			for (Row r : rows) {
+				if (r.kind == 1) {
+					int accent = Ui.accent();
+					for (int i = 0; i < r.chips.size(); i++) {
+						int[] at = r.chipAt[i];
+						boolean on = r.chips.get(i).active();
+						Glass.round(g, x + PAD + at[0], ry + at[1], at[2], CHIP_H, CHIP_H / 2, on ? Ui.argb(0x52, accent) : 0x16FFFFFF, on ? Ui.argb(0x30, accent) : 0x0CFFFFFF);
+						Glass.outline(g, x + PAD + at[0], ry + at[1], at[2], CHIP_H, CHIP_H / 2, on ? Ui.argb(0xC8, accent) : 0x22FFFFFF);
+					}
+				} else if (r.kind == 2) {
+					float hair = Ui.hair();
+					int line = 0x1EFFFFFF, cy = ry + RULE_H / 2;
+					Glass.quad(g, x + PAD, cy, line, x + PAD, cy + hair, line, x + w - PAD, cy + hair, line, x + w - PAD, cy, line);
+				}
 				if (r.frac >= 0) { // a thin track and its fill under the line
 					int bx = x + PAD + (r.icon != null ? 11 : 0), bw = x + w - PAD - bx;
 					Glass.round(g, bx, ry + 10, bw, 2, 1, 0x26FFFFFF);
@@ -245,7 +322,24 @@ public final class Widget {
 		}
 		int ry = rowsY;
 		for (Row r : rows) { // the item pictures after the glass, before the text
-			if (r.icon != null) {
+			if (r.kind == 1) {
+				for (int i = 0; i < r.chips.size(); i++) {
+					ItemStack ic = r.chips.get(i).icon();
+					if (ic == null) continue;
+					int[] at = r.chipAt[i];
+					g.pose().pushMatrix();
+					g.pose().translate(x + PAD + at[0] + 4, ry + at[1] + 2);
+					g.pose().scale(0.625f, 0.625f);
+					g.item(ic, 0, 0);
+					g.pose().popMatrix();
+				}
+			} else if (r.icon != null && r.big) {
+				g.pose().pushMatrix();
+				g.pose().translate(x + PAD - 1, ry);
+				g.pose().scale(0.75f, 0.75f);
+				g.item(r.icon, 0, 0);
+				g.pose().popMatrix();
+			} else if (r.icon != null) {
 				g.pose().pushMatrix();
 				g.pose().translate(x + PAD - 1, ry - 1);
 				g.pose().scale(0.5f, 0.5f);
@@ -267,11 +361,27 @@ public final class Widget {
 		}
 		ry = rowsY;
 		for (Row r : rows) {
-			int lx = x + PAD + (r.icon != null ? 11 : 0);
-			g.text(font, r.labelFit, lx, ry, r.labelColor, false);
+			if (r.kind == 1) {
+				for (int i = 0; i < r.chips.size(); i++) {
+					Chip c = r.chips.get(i);
+					int[] at = r.chipAt[i];
+					int tx = x + PAD + at[0] + 4 + (c.icon() != null ? 12 : 0), ty = ry + at[1] + 3;
+					g.text(font, c.label(), tx, ty, c.active() ? Ui.LABEL : 0xFFD6D9E0, false);
+					if (!c.value().isEmpty()) g.text(font, c.value(), tx + font.width(c.label()) + 4, ty, Ui.SECONDARY, false);
+				}
+				ry += r.h();
+				continue;
+			}
+			if (r.kind == 2) {
+				ry += r.h();
+				continue;
+			}
+			int ty = r.big && r.icon != null ? ry + 2 : ry;
+			int lx = x + PAD + (r.icon != null ? r.big ? 15 : 11 : 0);
+			g.text(font, r.labelFit, lx, ty, r.labelColor, false);
 			int vx = x + w - PAD - r.valueW;
-			if (r.valueW > 0) g.text(font, r.value, vx, ry, r.valueColor, false);
-			if (r.extraW > 0) g.text(font, r.extra, vx - (r.valueW > 0 ? 6 : 0) - r.extraW, ry, Ui.SECONDARY, false);
+			if (r.valueW > 0) g.text(font, r.value, vx, ty, r.valueColor, false);
+			if (r.extraW > 0) g.text(font, r.extra, vx - (r.valueW > 0 ? 6 : 0) - r.extraW, ty, Ui.SECONDARY, false);
 			ry += r.h();
 		}
 		for (int i = 0; i < footFit.size(); i++) g.text(font, footFit.get(i), x + PAD, ry + 5 + i * 10, Ui.SECONDARY, false);

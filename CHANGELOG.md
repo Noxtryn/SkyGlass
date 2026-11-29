@@ -5,6 +5,22 @@ What changed in each version of SkyGlass, newest first. The section of a version
 
 ## Next
 
+## 2.2 - Profit tracker per island and activity
+
+- **Profit tracker, rebuilt.** It now tracks per island, and on each island per activity - Mining, Farming, Foraging, Fishing,
+  Combat, Slayer. What you are doing comes from the skill XP in the action bar (plus a running slayer quest, your fishing rod, and
+  farming on the Garden). With nothing going on, nothing counts.
+- **Only what fits counts.** Mining counts Mithril, Titanium, gemstones, Glacite, Umber, Tungsten, their enchanted and refined forms and
+  the real mining drops (Treasurite, Goblin Eggs, Robotron parts, fossils, keys …). Farming counts crops, pest drops and Cropie/Squash/
+  Fermento. Foraging counts logs, saplings and apples. Fishing counts what a catch brought, never bait. Combat and slayer count mob drops,
+  but never other skills' materials. Gear, minions, sacks, potions, travel scrolls and bait never count. This is checked by automatic
+  tests with real grinds (Dwarven Mines, Crystal Hollows, Glacite Tunnels, Garden with pests, Park/Galatea, fishing, End and the slayers).
+- **Crafting is counted right.** A craft or compactor is recognised by its recipe: the materials that went in come off and what came out
+  counts, including materials taken from your sacks. An item with no market price is worth what its recipe is made of. On an Ironman
+  profile it is the NPC price.
+- **New card:** the island's total with coins per hour, a pill for each activity on the island (the current one in your accent colour),
+  then the items, each with its picture and a clear white name, the count and the value.
+
 ## 2.1 - Sharp glass, a new commissions card, a straight line to the best vein
 
 - **Sharp glass everywhere.** Every card, menu, button, switch and tooltip of SkyGlass is drawn at your screen's own resolution now:

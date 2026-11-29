@@ -37,9 +37,12 @@ import net.minecraft.world.item.ItemStack;
  * <li><b>Item pickup log</b> - what just went into or out of your inventory and your sacks ("+64 Enchanted Diamond  +82k"), each line for a
  * few seconds. Read from the inventory itself (not while a chest menu is open, so moving items is not counted) and from the hover text of
  * SkyBlock's "[Sacks] +123 items" message.</li>
- * <li><b>Profit tracker</b> - everything gained this session with its value (Bazaar instant sell, else lowest BIN, else NPC price): the most
- * valuable items, the total, coins per hour, how long you have been at it; slayer quest costs are taken off, powder chests and their powder
- * are listed while there are any. Every scenario (slayer, fishing, powder mining, Garden, each island ...) has its own session. The clock stops after two minutes without a gain. {@code /skyglass profit reset} starts over.</li>
+ * <li><b>Profit tracker</b> (2.2, rebuilt) - per island and on it per activity ("Dwarven Mines · Mining", "Hub · Combat", "Garden ·
+ * Farming"): what you are doing comes from the skill XP in the action bar (and a slayer quest, the fishing rod, the Garden). Only items
+ * that fit that activity count ({@link ProfitRules}, tested with real grinds) - no moved gear, no bait, no other skill's materials.
+ * Crafting is followed by its recipe: the materials that went in come off, what came out counts. An item without a market price is worth
+ * what its recipe is ({@link #price}). The card shows the island's total, a pill per activity on it, and the items of the current one
+ * with their picture and a white name. The clock stops after two minutes without a gain. {@code /skyglass profit reset} starts over.</li>
  * </ul>
  * The "[Sacks]" chat line also gets the value of what it added.
  */
@@ -93,13 +96,18 @@ public final class Tracker {
 	private static boolean dirty;
 	private static long hookWetSince;
 
+	/** The tracker of what you do now; a quiet one (never shown) while you do nothing that is tracked. */
 	private static Session cur() {
-		return SESSIONS.computeIfAbsent(scenario(), k -> new Session());
+		String s = scenario();
+		return s == null ? IDLE : SESSIONS.computeIfAbsent(s, k -> new Session());
 	}
 
 	private static Session total() {
-		return TOTALS.computeIfAbsent(scenario(), k -> new Session());
+		String s = scenario();
+		return s == null ? IDLE_TOTAL : TOTALS.computeIfAbsent(s, k -> new Session());
 	}
+
+	private static final Session IDLE = new Session(), IDLE_TOTAL = new Session();
 
 	/** What is written to tracker.json for one scenario. */
 	private static final class Saved {
@@ -163,15 +171,26 @@ public final class Tracker {
 		save();
 	}
 
+	/** The rules: which items fit which activity (made on first use; the Bazaar list is asked live). */
+	private static ProfitRules rules;
+
+	static ProfitRules rules() {
+		if (rules == null) rules = new ProfitRules(id -> Prices.bazaar(id) != null);
+		return rules;
+	}
+
+	/** The skills whose XP in the action bar says what you are doing (in this order when two came in the same moment). */
+	private static final String[] SKILLS = {"Mining", "Farming", "Foraging", "Combat"};
+	private static final long SKILL_MS = 60_000;
+
 	/**
-	 * What you are doing right now, each with its own tracker: "Slayer" while a slayer quest runs, "Fishing" while your bobber really lay in
-	 * water or lava for a few seconds in the last two minutes (a rod thrown to click something is not fishing), "Powder mining" in the Crystal Hollows while you opened a powder chest in the last five, "Glacite Tunnels" /
-	 * "Mineshaft" / "Dwarven Mines" / "Crystal Hollows", "Garden", "Dungeon", "Kuudra" - else the island you are on.
+	 * What you are doing right now (2.2): a slayer quest; fishing (the bobber lay in water or lava a few seconds in the last two minutes, or
+	 * a catch); farming on the Garden; else the skill that last got XP in the action bar within a minute; in the mines and on Galatea
+	 * mining / foraging as long as nothing else did. Null: nothing - nothing counts as profit then.
 	 */
-	public static String scenario() {
+	public static ProfitRules.Activity activity() {
 		long now = System.currentTimeMillis();
 		Minecraft mc = Minecraft.getInstance();
-		// fishing: the bobber has been out for a few seconds (in water, in lava, wherever), or something was just caught
 		boolean out = mc.player != null && mc.player.fishing != null;
 		if (!out) {
 			if (hookWetSince != 0 && now - hookWetSince > 1500) fishEventAt = now; // reeled in: what comes now was caught
@@ -179,44 +198,58 @@ public final class Tracker {
 		} else if (hookWetSince == 0) hookWetSince = now;
 		else if (now - hookWetSince > 3000) fishingAt = now;
 		if (now - fishEventAt < 20_000) fishingAt = Math.max(fishingAt, fishEventAt);
+		dev.skyglass.board.Island is = dev.skyglass.board.BoardReader.island();
 		// on the Crimson Isle a rod in the hand means fishing (in the mines a rod is also used to claim commissions, so not there)
-		if (mc.player != null && dev.skyglass.board.BoardReader.island() == dev.skyglass.board.Island.CRIMSON
-				&& mc.player.getMainHandItem().getItem() instanceof net.minecraft.world.item.FishingRodItem) fishingAt = now;
+		if (mc.player != null && is == dev.skyglass.board.Island.CRIMSON && mc.player.getMainHandItem().getItem() instanceof net.minecraft.world.item.FishingRodItem) fishingAt = now;
 		if (PowderChests.opened != chestsSeen) {
 			chestsSeen = PowderChests.opened;
 			if (chestsSeen > 0) chestAt = now;
 		}
-		dev.skyglass.board.Island is = dev.skyglass.board.BoardReader.island();
-		if (BoardTracker.slayer.active()) return "Slayer";
-		if (now - fishingAt < 120_000) return "Fishing";
-		switch (is) {
-			case HOLLOWS -> {
-				return now - chestAt < 300_000 ? "Powder mining" : "Crystal Hollows";
-			}
-			case DWARVEN -> {
-				dev.skyglass.board.BoardState st = dev.skyglass.board.BoardReader.state();
-				String loc = st == null || st.location == null ? "" : st.location.toLowerCase(Locale.ROOT);
-				return loc.contains("glacite") || loc.contains("tunnel") || loc.contains("base camp") ? "Glacite Tunnels" : "Dwarven Mines";
-			}
-			case CATACOMBS -> {
-				return "Dungeon";
-			}
-			default -> {
-				return is.display.isEmpty() ? "Session" : is.display;
+		if (is == dev.skyglass.board.Island.CATACOMBS || is == dev.skyglass.board.Island.KUUDRA) return null; // their own chests and cards
+		if (BoardTracker.slayer.active()) return ProfitRules.Activity.SLAYER;
+		if (now - fishingAt < 120_000) return ProfitRules.Activity.FISHING;
+		if (is == dev.skyglass.board.Island.GARDEN) return ProfitRules.Activity.FARMING; // crops and pests: both are farming there
+		String best = null;
+		long bestAt = now - SKILL_MS;
+		for (String sk : SKILLS) {
+			Long t = dev.skyglass.board.SkillTracker.LAST_XP.get(sk);
+			if (t != null && t > bestAt) {
+				bestAt = t;
+				best = sk;
 			}
 		}
+		if (best != null) return switch (best) {
+			case "Mining" -> ProfitRules.Activity.MINING;
+			case "Farming" -> ProfitRules.Activity.FARMING;
+			case "Foraging" -> ProfitRules.Activity.FORAGING;
+			default -> ProfitRules.Activity.COMBAT;
+		};
+		return switch (is) { // where one thing is done: it, until the action bar says otherwise (a corpse or a chest gives no XP)
+			case DWARVEN, HOLLOWS, MINESHAFT -> ProfitRules.Activity.MINING;
+			case GALATEA, PARK -> ProfitRules.Activity.FORAGING;
+			default -> null;
+		};
 	}
-	private static final java.util.regex.Pattern MINING = java.util.regex.Pattern.compile(
-			"mithril|titanium|glacite|umber|tungsten|gemstone|_gem$|(rough|flawed|fine|flawless|perfect) |ruby|amber|amethyst|jade|sapphire|topaz|jasper|opal|onyx|aquamarine|citrine|peridot"
-					+ "|hard.?stone|cobblestone|stone|ore$| ore|coal|iron|gold|diamond|emerald|lapis|redstone|quartz|obsidian|glowstone|gravel|sand|flint|ice|snow"
-					+ "|powder|sludge|treasurite|oil.?barrel|goblin|starfall|bob.?omb|biofuel|volta|fossil|scrap|suspicious|plasma|refined|bejeweled|drill|pickonimbus|prehistoric"
-					+ "|control.?switch|electron.?transmitter|ftx|robotron|superlite|synthetic.?heart|yoggie|wishing.?compass|ascension.?rope|jungle.?heart|worm.?membrane|magma.?core|dwarven|shattered|frozen|corpse|key$| key|tunnel",
-			java.util.regex.Pattern.CASE_INSENSITIVE);
 
-	/**
-	 * Whether an item belongs to what you are doing. While you mine, only things mining gives count - a bait you moved, a rod you swapped
-	 * or whatever else changes in the inventory is not mining profit. Other scenarios take everything.
-	 */
+	/** The island (the Dwarven Mines and the Glacite Tunnels apart), as the card's title says it. */
+	public static String place() {
+		dev.skyglass.board.Island is = dev.skyglass.board.BoardReader.island();
+		if (is == dev.skyglass.board.Island.DWARVEN) {
+			dev.skyglass.board.BoardState st = dev.skyglass.board.BoardReader.state();
+			String loc = st == null || st.location == null ? "" : st.location.toLowerCase(Locale.ROOT);
+			return loc.contains("glacite") || loc.contains("tunnel") || loc.contains("base camp") ? "Glacite Tunnels" : "Dwarven Mines";
+		}
+		return is.display.isEmpty() ? "SkyBlock" : is.display;
+	}
+
+	/** The tracker of what you are doing where: "Dwarven Mines · Mining"; null when you are doing nothing that is tracked. */
+	public static String scenario() {
+		ProfitRules.Activity a = activity();
+		return a == null ? null : place() + SEP + a.label;
+	}
+
+	static final String SEP = " \u00b7 ";
+
 	/** A catch, or a fished creature around you: for a moment after it what enters the inventory counts as fishing profit. */
 	public static void fishEvent() {
 		fishEventAt = System.currentTimeMillis();
@@ -225,18 +258,18 @@ public final class Tracker {
 	private static long fishEventAt;
 
 	static boolean fits(String scenario, String key, String name) {
-		// bait is never profit, wherever you are: it is something you carry and use up
-		if (((key == null ? "" : key) + " " + (name == null ? "" : name)).toLowerCase(Locale.ROOT).contains("bait")) return false;
-		if (scenario.equals("Fishing")) {
-			// only what the rod brought: no bait (you had that already), nothing that turns up without a catch or a fished creature
-			String n = ((key == null ? "" : key) + " " + (name == null ? "" : name)).toLowerCase(Locale.ROOT);
-			return !n.contains("bait");
-		}
-		boolean mining = scenario.equals("Powder mining") || scenario.equals("Crystal Hollows") || scenario.equals("Glacite Tunnels") || scenario.equals("Dwarven Mines")
-				|| scenario.toLowerCase(Locale.ROOT).contains("mineshaft");
-		if (!mining) return true;
-		// the mining world's materials by the item data (all forge recipes down to their raw materials: Divan fragments, Corleonite, ...), else by the name
-		return dev.skyglass.planner.ForgeData.mining(key) || (key != null && MINING.matcher(key).find()) || (name != null && MINING.matcher(name).find());
+		ProfitRules.Activity a = activityOf(scenario);
+		return a != null && rules().fits(a, key);
+	}
+
+	/** The activity of a tracker's name ("Hub · Combat" -> COMBAT); null for one saved before 2.2. */
+	static ProfitRules.Activity activityOf(String scenario) {
+		if (scenario == null) return null;
+		int i = scenario.lastIndexOf(SEP);
+		if (i < 0) return null;
+		String label = scenario.substring(i + SEP.length());
+		for (ProfitRules.Activity a : ProfitRules.Activity.values()) if (a.label.equals(label)) return a;
+		return null;
 	}
 
 	private static Map<String, long[]> lastInv; // key -> {count}
@@ -269,6 +302,8 @@ public final class Tracker {
 
 	public static void reset() {
 		SESSIONS.clear();
+		MADE_OF.clear();
+		PENDING.clear();
 		RECENT.clear();
 		forgetOwned();
 		PowderChests.resetCounters();
@@ -381,15 +416,10 @@ public final class Tracker {
 			for (Map.Entry<String, long[]> e : lastInv.entrySet()) {
 				if (!inv.containsKey(e.getKey())) deltas.add(new Object[] {e.getKey(), lastNames.getOrDefault(e.getKey(), e.getKey()), -e.getValue()[0]});
 			}
-			// Something leaving the inventory is no loss by itself (dropped, used, put away, moved to a sack or a bag). It only counts
-			// when something else came in at the same moment and is worth about as much - a compactor or a craft turning items into others.
-			double gain = 0, loss = 0;
-			for (Object[] d : deltas) {
-				double v = price((String) d[0]) * (Long) d[2];
-				if (v > 0) gain += v;
-				else loss -= v;
-			}
-			boolean conversion = gain > 0 && loss > 0 && loss >= gain * 0.4 && loss <= gain * 2.5;
+			// Something leaving the inventory is no loss by itself (dropped, used, put away, moved to a sack or a bag, sold). 2.2: only a
+			// craft takes materials off - found by its recipe: the product came in and its ingredients went out in the same moment (a
+			// compactor, the crafting table), or out of the sacks a moment later (crafting takes from the sacks).
+			java.util.Set<String> crafted = crafts(deltas, now);
 			// An item that only comes back (it vanished for a moment, was worn, put away and taken out again) is no gain: a gain counts only
 			// above the most you held of it in the last five minutes.
 			for (Object[] d : deltas) {
@@ -401,7 +431,8 @@ public final class Tracker {
 					long before = held - d2;
 					d2 = Math.max(0, held - Math.max(before, peak[0]));
 				}
-				if (d2 != 0 || (Long) d[2] < 0) change(key, (String) d[1], d2 != 0 ? d2 : (Long) d[2], ((Long) d[2] > 0 && d2 > 0) || (conversion && (Long) d[2] < 0));
+				if (crafted.contains(key)) continue; // a craft's ingredient: taken off in crafts()
+				if (d2 != 0 || (Long) d[2] < 0) change(key, (String) d[1], d2 != 0 ? d2 : (Long) d[2], (Long) d[2] > 0 && d2 > 0);
 			}
 		}
 		for (Map.Entry<String, long[]> e : inv.entrySet()) {
@@ -441,8 +472,13 @@ public final class Tracker {
 		if (r.delta != 0) RECENT.put(key, r);
 		dev.skyglass.combat.Ghosts.onItem(key, name, delta); // gemstones while you grind ghosts (1.56.17)
 		dev.skyglass.foraging.Foraging.onItem(name, delta); // logs per hour on the Foraging card
-		if (!counts || scenario().equals("Dungeon") || !fits(scenario(), key, name)) return;
-		if (scenario().equals("Fishing") && (delta < 0 || now - fishEventAt > 15_000)) return; // not from a catch
+		if (delta < 0 && PENDING.containsKey(ProfitRules.norm(key))) { // a craft took it out of the sacks: off the session now
+			takeOff(key, name, -delta, PENDING.get(ProfitRules.norm(key)));
+			return;
+		}
+		String scen = scenario();
+		if (!counts || scen == null || !fits(scen, key, name)) return;
+		if (activityOf(scen) == ProfitRules.Activity.FISHING && (delta < 0 || now - fishEventAt > 15_000)) return; // not from a catch
 		Session ses = cur();
 		for (Session target : new Session[] {ses, total()}) {
 			Entry e = target.items.computeIfAbsent(key, k -> new Entry(k, name));
@@ -457,14 +493,91 @@ public final class Tracker {
 		}
 	}
 
-	/** Coins for one of it: Bazaar instant sell, else lowest BIN, else NPC. 0 when unknown. */
+	/**
+	 * Coins for one of it: Bazaar instant sell, else lowest BIN, else NPC (on an Ironman profile only what the NPC pays, 1.57.0). 2.2: an
+	 * item without any price is worth what its recipe is made of (a crafted item nobody trades), three steps down at most. 0 when unknown.
+	 */
 	public static double price(String key) {
-		double[] bz = Prices.bazaar(key);
-		if (bz != null && bz[1] > 0) return bz[1];
-		Double bin = Prices.bin(key);
-		if (bin != null && bin > 0) return bin;
+		return price(key, 0);
+	}
+
+	private static final Map<String, Double> MADE_OF = new HashMap<>();
+
+	private static double price(String key, int depth) {
+		if (key == null) return 0;
+		boolean ironman = GlassConfig.get().ironman();
+		if (!ironman) {
+			double[] bz = Prices.bazaar(key);
+			if (bz != null && bz[1] > 0) return bz[1];
+			Double bin = Prices.bin(key);
+			if (bin != null && bin > 0) return bin;
+		}
 		Double npc = Prices.npc(key);
-		return npc == null ? 0 : npc;
+		if (npc != null && npc > 0) return npc;
+		if (depth >= 3) return 0;
+		Double made = MADE_OF.get(key);
+		if (made != null) return made;
+		double v = 0;
+		dev.skyglass.planner.ForgeData.Recipe r = dev.skyglass.planner.ForgeData.recipe(ProfitRules.norm(key));
+		if (r != null && !r.npc()) {
+			for (dev.skyglass.planner.ForgeData.Ing i : r.inputs()) {
+				if (dev.skyglass.planner.ForgeData.COINS.equals(i.id())) continue;
+				v += price(i.id().replace('-', ':'), depth + 1) * i.amount();
+			}
+			v /= Math.max(1, r.count());
+		}
+		if (MADE_OF.size() > 4096) MADE_OF.clear();
+		MADE_OF.put(key, v); // prices change slowly; a reset forgets these
+		return v;
+	}
+
+	// ------------------------------------------------------------------------------------------------ crafting (2.2) --
+
+	/** Ingredients a craft took from the sacks, not yet seen leaving them: normalised id -> {amount left, until}. */
+	private static final Map<String, long[]> PENDING = new HashMap<>();
+
+	/**
+	 * The crafts in one look at the inventory: every item that came in whose recipe's ingredients went out with it (the whole of them, for
+	 * as many as came in). The product counts as a gain as any other; what went into it comes off the session (only as much as the session
+	 * had, see {@link #takeOff}). Ingredients that were not in the inventory came from the sacks: they come off when the sacks' line says
+	 * so (within ten seconds). Returns the inventory ingredients handled here.
+	 */
+	private static java.util.Set<String> crafts(List<Object[]> deltas, long now) {
+		PENDING.values().removeIf(p -> p[1] < now);
+		Map<String, Long> byId = new HashMap<>();
+		Map<String, Object[]> rows = new HashMap<>();
+		for (Object[] d : deltas) {
+			String n = ProfitRules.norm((String) d[0]);
+			byId.merge(n, (Long) d[2], Long::sum);
+			rows.put(n, d);
+		}
+		ProfitRules.Crafts c = ProfitRules.crafts(byId);
+		java.util.Set<String> used = new java.util.HashSet<>();
+		for (Map.Entry<String, Long> e : c.fromInventory().entrySet()) {
+			Object[] d = rows.get(e.getKey());
+			used.add((String) d[0]);
+			takeOff((String) d[0], (String) d[1], e.getValue(), null);
+		}
+		for (Map.Entry<String, Long> e : c.fromSacks().entrySet()) {
+			PENDING.merge(e.getKey(), new long[] {e.getValue(), now + 10_000}, (x, y) -> new long[] {x[0] + y[0], y[1]});
+		}
+		return used;
+	}
+
+	/** {@code n} of an item went into a craft: off the session's count (never below what the session gained of it). */
+	private static void takeOff(String key, String name, long n, long[] pending) {
+		if (pending != null) {
+			long take = Math.min(n, pending[0]);
+			pending[0] -= take;
+			if (pending[0] <= 0) PENDING.remove(ProfitRules.norm(key));
+			n = take;
+		}
+		if (n <= 0) return;
+		for (Session target : new Session[] {cur(), total()}) {
+			Entry e = target.items.get(key);
+			if (e != null) e.count = Math.max(0, e.count - n);
+		}
+		dirty = true;
 	}
 
 	/** "[Sacks] +123 items. (Last 5s.)": the items are in the hover text of its parts. */
@@ -561,24 +674,31 @@ public final class Tracker {
 	private static Session profitSes;
 	private static String profitScen = "";
 
-	/** The profit card: what this session brought (big), per hour and time under it, then the most valuable items. */
+	/**
+	 * The profit card (2.2): the island's total (big) with its pace and time, a pill per activity tracked on this island (the current one
+	 * in the accent colour), then the items of the current activity - picture, white name, how many, what they are worth - and its own
+	 * rows (slayer quests, pests, corpses, powder chests, commissions).
+	 */
 	private static void profit(GuiGraphicsExtractor g, Minecraft mc, GlassConfig cfg) {
 		long now = System.currentTimeMillis();
 		boolean inv = mc.gui.screen() instanceof InventoryScreen;
 		String scen = scenario();
-		if (scen.equals("Dungeon")) return; // no profit card in a dungeon: what moves through the inventory there is not profit
+		if (scen == null) {
+			if (!inv || lastScen == null) return; // doing nothing tracked: the card of the last activity only in the inventory
+			scen = lastScen;
+		}
 		if (dev.skyglass.combat.Ghosts.tracking()) return; // in the Mist the Ghosts card is the tracker: one card, not two over each other
 		if (dev.skyglass.mining.PowderLoot.active()) return; // 1.59.35: the same with the powder card while chests are being opened
 		boolean all = cfg.trackerAllTime;
-		Session live = cur();
-		Session ses = all ? total() : live;
-		long lastGainAt = live.lastGainAt;
-		if (ses.items.isEmpty() || (!inv && (lastGainAt == 0 || now - lastGainAt > 180_000))) return;
+		Session live = SESSIONS.computeIfAbsent(scen, k -> new Session());
+		Session ses = all ? TOTALS.computeIfAbsent(scen, k -> new Session()) : live;
+		if (ses.items.isEmpty() || (!inv && (live.lastGainAt == 0 || now - live.lastGainAt > 180_000))) return;
+		lastScen = scen;
 		if (profitCard == null || now - profitAt >= 500 || profitSes != ses || !scen.equals(profitScen)) { // twice a second, not every frame
 			profitAt = now;
 			profitSes = ses;
 			profitScen = scen;
-			profitCard = buildProfit(mc.font, cfg, ses, scen, all, now, lastGainAt);
+			profitCard = buildProfit(mc.font, cfg, scen, all, now, live.lastGainAt);
 		}
 		if (profitCard == null) return;
 		int y = Math.round(g.guiHeight() * 0.62f);
@@ -586,7 +706,47 @@ public final class Tracker {
 		profitCard.show(g, mc.font, 6, y);
 	}
 
-	private static dev.skyglass.ui.Widget buildProfit(Font font, GlassConfig cfg, Session ses, String scen, boolean all, long now, long lastGainAt) {
+	private static String lastScen;
+	private static final Map<ProfitRules.Activity, ItemStack> TOOL = new java.util.EnumMap<>(ProfitRules.Activity.class);
+
+	/** The picture of an activity's pill (made on first use: no item may be made while the game starts). */
+	private static ItemStack tool(ProfitRules.Activity a) {
+		return TOOL.computeIfAbsent(a, k -> new ItemStack(switch (k) {
+			case MINING -> net.minecraft.world.item.Items.DIAMOND_PICKAXE;
+			case FARMING -> net.minecraft.world.item.Items.GOLDEN_HOE;
+			case FORAGING -> net.minecraft.world.item.Items.IRON_AXE;
+			case FISHING -> net.minecraft.world.item.Items.FISHING_ROD;
+			case COMBAT -> net.minecraft.world.item.Items.IRON_SWORD;
+			case SLAYER -> net.minecraft.world.item.Items.NETHERITE_SWORD;
+		}));
+	}
+
+	/** What a tracker's items are worth (only those that fit it - an item saved before a rule changed drops out). */
+	private static double worth(Session s, String scen) {
+		double t = 0;
+		for (Entry e : s.items.values()) if (e.count != 0 && fits(scen, e.id, e.name)) t += price(e.id) * e.count;
+		return t;
+	}
+
+	private static dev.skyglass.ui.Widget buildProfit(Font font, GlassConfig cfg, String scen, boolean all, long now, long lastGainAt) {
+		String place = scen.substring(0, scen.lastIndexOf(SEP));
+		ProfitRules.Activity act = activityOf(scen);
+		Map<String, Session> src = all ? TOTALS : SESSIONS;
+		Session ses = src.get(scen);
+		if (ses == null) return null;
+		// the island: every activity tracked on it, with what it brought
+		List<dev.skyglass.ui.Widget.Chip> chips = new ArrayList<>();
+		double islandTotal = 0;
+		long islandMs = 0;
+		for (ProfitRules.Activity a : ProfitRules.Activity.values()) {
+			String k = place + SEP + a.label;
+			Session s = src.get(k);
+			if (s == null || s.items.isEmpty()) continue;
+			double v = worth(s, k) - extraCosts(k, a, all);
+			islandTotal += v;
+			islandMs += s.activeMs;
+			chips.add(new dev.skyglass.ui.Widget.Chip(tool(a), a.label, Prices.fmt(v), a == act));
+		}
 		List<Object[]> valued = new ArrayList<>(); // each price looked up once, not in every comparison
 		double total = 0;
 		for (Entry e : ses.items.values()) {
@@ -595,82 +755,63 @@ public final class Tracker {
 			total += v;
 			valued.add(new Object[] {e, v});
 		}
-		if (valued.isEmpty()) return null;
 		valued.sort((a, b) -> Double.compare(Math.abs((Double) b[1]), Math.abs((Double) a[1])));
-		long activeMs = ses.activeMs;
-		dev.skyglass.ui.Widget w = dev.skyglass.ui.Widget.of("profit", dev.skyglass.ui.Symbols.CHART, dev.skyglass.ui.Ui.GREEN, "Profit", 170)
-				.trailing(scen + (all ? " \u00b7 all time" : ""));
+		double hours = islandMs / 3_600_000.0;
+		long sec = islandMs / 1000;
+		String time = (sec >= 3600 ? sec / 3600 + "h " : "") + (sec / 60 % 60) + "m" + (now - lastGainAt > AFK_MS ? " \u00b7 paused" : "");
+		dev.skyglass.ui.Widget w = dev.skyglass.ui.Widget.of("profit", dev.skyglass.ui.Symbols.CHART, dev.skyglass.ui.Ui.GREEN, place, 196)
+				.trailing(all ? "all time" : time);
+		w.hero(Prices.fmt(islandTotal), "coins").caption(hours > 0.008 ? Prices.fmt(islandTotal / hours) + " per hour" : "just started");
+		if (chips.size() > 1 || chips.size() == 1 && !chips.get(0).active()) w.chips(chips);
+		else if (act != null) w.chips(List.of(new dev.skyglass.ui.Widget.Chip(tool(act), act.label, "", true)));
+		w.rule();
 		int shown = Math.min(cfg.profitItems, valued.size());
 		for (int i = 0; i < shown; i++) {
 			Entry e = (Entry) valued.get(i)[0];
 			double v = (Double) valued.get(i)[1];
-			int color = 0xFF000000 | Integer.parseInt(now - e.changedAt < 4000 ? "6BE68A" : nameColor(e.id), 16);
-			w.row(dev.skyglass.data.Icons.of(e.id), e.name, color, Math.abs(v) >= 1 ? Prices.fmt(v) : "-", String.format(Locale.ROOT, "%,d\u00d7", e.count));
+			boolean fresh = now - e.changedAt < 4000;
+			// the name always in clear white (asked for); a fresh gain shows in its value, green for a moment
+			w.item(dev.skyglass.data.Icons.of(e.id), e.name, dev.skyglass.ui.Ui.LABEL, Math.abs(v) >= 1 ? Prices.fmt(v) : "-",
+					String.format(Locale.ROOT, "%,d\u00d7", e.count), fresh ? 0xFF6BE68A : 0xFFE4EAF4);
 		}
 		if (valued.size() > shown) w.row(null, "+ " + (valued.size() - shown) + " more", dev.skyglass.ui.Ui.SECONDARY, "", "");
-		SlayerCalc.Info si = BoardTracker.slayer.info();
-		long slayerCost = all || si == null || !scen.equals("Slayer") ? 0 : si.coinsSpent(); // session numbers only
-		if (slayerCost > 0) {
-			total -= slayerCost;
-			w.row("Slayer quests (" + si.bosses() + ")", "-" + Prices.fmt(slayerCost));
-		}
-		if (scen.equals("Garden") && BoardTracker.counter("pests") > 0) {
-			w.row("Pests killed", String.valueOf(BoardTracker.counter("pests")));
-			// 1.58: by kind, what their drops were worth (session numbers; the drops are in the list above already)
-			if (!all && cfg.pestProfit && dev.skyglass.garden.PestProfit.any()) dev.skyglass.garden.PestProfit.rows(w);
-		}
-		if ((scen.contains("Mines") || scen.contains("Hollows") || scen.contains("Tunnels") || scen.equals("Powder mining")) && BoardTracker.counter("commissions") > 0)
-			w.row("Commissions", String.valueOf(BoardTracker.counter("commissions")));
-		// the corpses of this session by kind (1.57.1, one row each: how many, what their keys cost, what their loot was worth). The loot is
-		// in the list above already, so only the keys come off the total (before: one "Corpse keys" row)
-		if (!all && (scen.equals("Glacite Tunnels") || scen.toLowerCase(Locale.ROOT).contains("mineshaft")) && dev.skyglass.mining.CorpseProfit.looted() > 0) {
-			dev.skyglass.mining.CorpseProfit.rows(w);
-			total -= dev.skyglass.mining.CorpseProfit.keysSpent;
-		}
-		if (!all && scen.equals("Powder mining") && PowderChests.opened > 0) {
-			w.row("Powder chests", String.valueOf(PowderChests.opened));
-			if (PowderChests.gemstone > 0) w.row("Gemstone powder", "+" + Prices.fmt(PowderChests.gemstone));
-			if (PowderChests.mithril > 0) w.row("Mithril powder", "+" + Prices.fmt(PowderChests.mithril));
-		}
-		double hours = activeMs / 3_600_000.0;
-		if (scen.equals("The End")) { // summoning eyes: how many, and how many an hour at this pace
-			Entry eye = ses.items.get("SUMMONING_EYE");
-			if (eye != null && eye.count > 0) w.row("Summoning Eyes", String.valueOf(eye.count), hours > 0.008 ? String.format(Locale.ROOT, "%.1f/h", eye.count / hours) : "");
-		}
-		long sec = activeMs / 1000;
-		String time = (sec >= 3600 ? sec / 3600 + "h " : "") + (sec / 60 % 60) + "m" + (now - lastGainAt > AFK_MS ? " \u00b7 paused" : "");
-		w.hero(Prices.fmt(total), "coins").caption((hours > 0.008 ? Prices.fmt(total / hours) + "/h \u00b7 " : "") + time);
+		activityRows(w, cfg, scen, act, all, ses, hours);
 		return w.layout(font);
 	}
 
-	/** The colour an item's name is written in: its rarity colour when the item was seen, else by what it is. */
-	private static String nameColor(String id) {
-		net.minecraft.world.item.ItemStack s = ICONS.get(id);
-		if (s != null) {
-			int c = dev.skyglass.data.Rarity.colorOf(s);
-			if (c >= 0) return String.format("%06X", dev.skyglass.gui.Glass.lighten(c & 0xFFFFFF, 0.25f));
+	/** What an activity cost that is no item: the slayer quests of this session. */
+	private static double extraCosts(String scen, ProfitRules.Activity a, boolean all) {
+		if (all || a != ProfitRules.Activity.SLAYER) return 0;
+		SlayerCalc.Info si = BoardTracker.slayer.info();
+		double c = si == null ? 0 : si.coinsSpent();
+		if (scen.startsWith("Glacite Tunnels") || scen.startsWith("Mineshaft")) c += dev.skyglass.mining.CorpseProfit.keysSpent;
+		return c;
+	}
+
+	/** The rows of the current activity that are no items (the items are in the list above). */
+	private static void activityRows(dev.skyglass.ui.Widget w, GlassConfig cfg, String scen, ProfitRules.Activity act, boolean all, Session ses, double hours) {
+		if (act == ProfitRules.Activity.SLAYER && !all) {
+			SlayerCalc.Info si = BoardTracker.slayer.info();
+			if (si != null && si.coinsSpent() > 0) w.row("Slayer quests (" + si.bosses() + ")", "-" + Prices.fmt(si.coinsSpent()));
 		}
-		int tc = switch (dev.skyglass.data.Icons.tier(id)) { // not seen: the rarity the item list gives it
-			case "COMMON" -> 0xFFFFFF;
-			case "UNCOMMON" -> 0x55FF55;
-			case "RARE" -> 0x5555FF;
-			case "EPIC" -> 0xAA00AA;
-			case "LEGENDARY" -> 0xFFAA00;
-			case "MYTHIC" -> 0xFF55FF;
-			case "DIVINE" -> 0x55FFFF;
-			case "SPECIAL", "VERY_SPECIAL" -> 0xFF5555;
-			default -> -1;
-		};
-		if (tc >= 0) return String.format("%06X", dev.skyglass.gui.Glass.lighten(tc, 0.25f));
-		String k = id.toUpperCase(Locale.ROOT);
-		if (k.contains("RUBY")) return "FF6B6B";
-		if (k.contains("AMBER") || k.contains("UMBER") || k.contains("CITRINE")) return "FFB454";
-		if (k.contains("JADE") || k.contains("PERIDOT")) return "6BE68A";
-		if (k.contains("SAPPHIRE") || k.contains("AQUAMARINE") || k.contains("GLACITE")) return "76D8FF";
-		if (k.contains("AMETHYST") || k.contains("JASPER")) return "E08CFF";
-		if (k.contains("TOPAZ") || k.contains("GOLD")) return "FFE066";
-		if (k.contains("MITHRIL")) return "7FE9D0";
-		if (k.contains("TITANIUM") || k.contains("TUNGSTEN") || k.contains("ONYX")) return "C8D2E0";
-		return "E4EAF4";
+		if (scen.startsWith("Garden") && BoardTracker.counter("pests") > 0) {
+			w.row("Pests killed", String.valueOf(BoardTracker.counter("pests")));
+			if (!all && cfg.pestProfit && dev.skyglass.garden.PestProfit.any()) dev.skyglass.garden.PestProfit.rows(w);
+		}
+		if (act == ProfitRules.Activity.MINING) {
+			if (BoardTracker.counter("commissions") > 0) w.row("Commissions", String.valueOf(BoardTracker.counter("commissions")));
+			if (!all && (scen.startsWith("Glacite Tunnels") || scen.startsWith("Mineshaft")) && dev.skyglass.mining.CorpseProfit.looted() > 0) {
+				dev.skyglass.mining.CorpseProfit.rows(w); // the corpses by kind; their keys come off the total (extraCosts)
+			}
+			if (!all && scen.startsWith("Crystal Hollows") && PowderChests.opened > 0 && System.currentTimeMillis() - chestAt < 300_000) {
+				w.row("Powder chests", String.valueOf(PowderChests.opened));
+				if (PowderChests.gemstone > 0) w.row("Gemstone powder", "+" + Prices.fmt(PowderChests.gemstone));
+				if (PowderChests.mithril > 0) w.row("Mithril powder", "+" + Prices.fmt(PowderChests.mithril));
+			}
+		}
+		if (scen.startsWith("The End")) { // summoning eyes: how many, and how many an hour at this pace
+			Entry eye = ses.items.get("SUMMONING_EYE");
+			if (eye != null && eye.count > 0) w.row("Summoning Eyes", String.valueOf(eye.count), hours > 0.008 ? String.format(Locale.ROOT, "%.1f/h", eye.count / hours) : "");
+		}
 	}
 }
