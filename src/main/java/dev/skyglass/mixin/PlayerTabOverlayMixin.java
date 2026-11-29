@@ -61,6 +61,17 @@ public abstract class PlayerTabOverlayMixin implements GlassTab.Access {
 		extractPingIcon(graphics, width, x, y, info);
 	}
 
+	/** Your effects stand in the footer: read whenever it comes, for the board's effects row (board/Effects). */
+	@Inject(method = "setFooter", at = @At("HEAD"), require = 0)
+	private void skyglass$footer(Component footer, CallbackInfo ci) {
+		try {
+			dev.skyglass.board.Effects.onFooter(footer);
+		} catch (RuntimeException dbgEx) {
+			dev.skyglass.debug.DebugLog.error("mixin.PlayerTabOverlayMixin:69", dbgEx);
+			// a strange footer must never break the tab list
+		}
+	}
+
 	@Inject(method = "setVisible", at = @At("HEAD"))
 	private void skyglass$shown(boolean show, CallbackInfo ci) {
 		if (show && !visible) GlassTab.opened();

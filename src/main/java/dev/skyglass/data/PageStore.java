@@ -79,10 +79,6 @@ public final class PageStore {
 		stash = null;
 	}
 
-	public boolean inDemo() {
-		return stash != null;
-	}
-
 	public void clear() {
 		pages.clear();
 		if (stash == null) {

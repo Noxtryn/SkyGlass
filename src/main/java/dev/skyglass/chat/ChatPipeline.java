@@ -1,6 +1,7 @@
 package dev.skyglass.chat;
 
 import dev.skyglass.config.GlassConfig;
+import dev.skyglass.util.Rx;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -24,6 +25,7 @@ import net.minecraft.network.chat.Style;
  * ({@link ChatBlocks});</li>
  * <li>a line that is the same as one shown in the last minute replaces it and gets a counter: "Mining Speed Boost is now available! (3)".</li>
  * </ol>
+ * Before the filter, catch lines (fishing/FishingChat) and shard and contest lines (foraging/HuntingChat) are shown in their short form.
  */
 public final class ChatPipeline {
 	private ChatPipeline() {
@@ -61,6 +63,15 @@ public final class ChatPipeline {
 	private static final java.util.regex.Pattern STASH_REST = java.util.regex.Pattern.compile("^\\s*(\\(This totals .* stashed!\\)|>>> CLICK HERE to pick (them|it) up! <<<)\\s*$");
 	private static long stashAt;
 	private static boolean splitting;
+	/** The last powder chest line (1.59.35): a chest without a drop takes its place with the amounts added up. */
+	private static GuiMessage powderLine;
+
+	/** Whether the last powder chest line is still in the chat. */
+	static boolean powderLineShown() {
+		if (powderLine == null || chat == null) return false;
+		for (GuiMessage m : chat.skyglass$all()) if (m == powderLine) return true;
+		return false;
+	}
 
 	/** The lines of a message, each with the styles its text had. */
 	static List<Component> splitLines(Component c) {
@@ -81,6 +92,14 @@ public final class ChatPipeline {
 		return out;
 	}
 
+	/**
+	 * What a line says: its text without the § colour codes Hypixel writes into the text itself and without the blanks around it. Every
+	 * step reads lines this one way, so keys and headings match (1.56.29: some steps kept the codes).
+	 */
+	static String plain(Component c) {
+		return Rx.noCodes(c.getString()).strip();
+	}
+
 	public static boolean isSeparator(String plain) {
 		String s = plain.strip();
 		if (s.length() < 12) return false;
@@ -95,44 +114,59 @@ public final class ChatPipeline {
 	public static boolean onAdd(Access access, Component c, MessageSignature sig, GuiMessageSource src, GuiMessageTag tag) {
 		if (replaying) return false;
 		chat = access;
-		GlassConfig cfg = GlassConfig.get();
-		// Hypixel often writes colours as old § codes inside the text itself: they are no part of what a line says
-		String plain = c.getString().replaceAll("\u00a7.", "").strip();
-		// a tree gift (one message of many lines) as one line; hovering it shows the whole message. The foraging card and the moments
-		// still read every line of it
-		if (!splitting && cfg.compactGift && plain.contains("TREE GIFT") && plain.contains("You helped cut")) {
-			Component gift = dev.skyglass.foraging.Foraging.compactGift(plain, c);
-			if (gift != null) {
-				dev.skyglass.foraging.Foraging.onChat(plain);
-				add(access, new Pending(gift, sig, src, tag));
-				return true;
-			}
-		}
-		// Hypixel sends some blocks (the stash reminder, level-ups) as one message with line breaks: each line is handled like a message
-		// of its own, so they can be hidden, compacted and folded like the others
-		if (!splitting && c.getString().indexOf('\n') >= 0) {
-			List<Component> parts = splitLines(c);
-			if (parts.size() > 1) {
-				splitting = true;
-				try {
-					for (Component part : parts) {
-						if (!onAdd(access, part, sig, src, tag)) add(access, new Pending(part, sig, src, tag));
-					}
-				} finally {
-					splitting = false;
-				}
-				return true;
-			}
-		}
+		// this runs inside vanilla's addMessage while a chat packet is handled: nothing may escape from here (1.56.29: the tree gift and the
+		// splitting of a message were outside the guard)
 		try {
+			GlassConfig cfg = GlassConfig.get();
+			String raw = c.getString();
+			// Hypixel often writes colours as old § codes inside the text itself: they are no part of what a line says
+			String plain = c.getString().replaceAll("§.", "").strip();
+			// a tree gift (one message of many lines) as one line; hovering it shows the whole message. The foraging card and the moments
+			// still read every line of it
+			if (!splitting && cfg.compactGift && plain.contains("TREE GIFT") && plain.contains("You helped cut")) {
+				Component gift = dev.skyglass.foraging.Foraging.compactGift(plain, c);
+				if (gift != null) {
+					dev.skyglass.foraging.Foraging.onChat(plain);
+					add(access, new Pending(gift, sig, src, tag));
+					return took("pipeline.treeGift", plain);
+				}
+			}
+			// Hypixel sends some blocks (the stash reminder, level-ups) as one message with line breaks: each line is handled like a message
+			// of its own, so they can be hidden, compacted and folded like the others
+			if (!splitting && raw.indexOf('\n') >= 0) {
+				List<Component> parts = splitLines(c);
+				if (parts.size() > 1) {
+					splitting = true;
+					if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.hit("chat.pipeline.split");
+					try {
+						for (Component part : parts) {
+							if (!onAdd(access, part, sig, src, tag)) add(access, new Pending(part, sig, src, tag));
+						}
+					} finally {
+						splitting = false;
+					}
+					return true;
+				}
+			}
 			Component fishLine = dev.skyglass.fishing.FishingChat.rewrite(plain, c);
-			if (fishLine == dev.skyglass.fishing.FishingChat.HIDE) return true;
+			if (fishLine == dev.skyglass.fishing.FishingChat.HIDE) return took("FishingChat.hide", plain);
 			if (fishLine != null) {
 				add(access, new Pending(fishLine, sig, src, tag));
-				return true;
+				return took("FishingChat.rewrite", plain);
 			}
-			if (dev.skyglass.foraging.Foraging.onChat(plain)) return true;
-			if (ChatFilter.hidden(plain)) return true;
+			if (dev.skyglass.foraging.Foraging.onChat(plain)) return took("Foraging.onChat", plain);
+			// shard lines short and a contest's result in one line: a repeat or the next line of the result takes the earlier line's place
+			dev.skyglass.foraging.HuntingChat.Out hunt = dev.skyglass.foraging.HuntingChat.rewrite(plain, c);
+			if (hunt != null) {
+				Dup before = hunt.replace() ? RECENT.get(hunt.key()) : null;
+				if (before != null) remove(access, before.msg());
+				add(access, new Pending(hunt.line(), sig, src, tag));
+				List<GuiMessage> all = access.skyglass$all();
+				RECENT.put(hunt.key(), new Dup(all.isEmpty() ? null : all.get(0), 1, System.currentTimeMillis()));
+				return took("HuntingChat.rewrite", plain);
+			}
+			if (ChatFilter.hidden(plain)) return took("ChatFilter.hidden", plain);
+			if (dev.skyglass.combat.Alerts.dropLineHidden(plain)) return took("Alerts.dropLineHidden", plain); // the drop flies into the inventory instead (1.56.10)
 			if (cfg.chatCompactStash) {
 				// "You have 156 materials stashed away!" + two more lines -> one line with a button
 				java.util.regex.Matcher st = STASH.matcher(plain);
@@ -151,19 +185,30 @@ public final class ChatPipeline {
 					add(access, new Pending(line, sig, src, tag));
 					List<GuiMessage> all = access.skyglass$all();
 					RECENT.put("stash", new Dup(all.isEmpty() ? null : all.get(0), 1, System.currentTimeMillis()));
-					return true;
+					return took("pipeline.stash", plain);
 				}
-				if (System.currentTimeMillis() - stashAt < 1500 && (plain.isEmpty() || STASH_REST.matcher(plain).matches())) return true;
+				if (System.currentTimeMillis() - stashAt < 1500 && (plain.isEmpty() || STASH_REST.matcher(plain).matches())) return took("pipeline.stash", plain);
 			}
 			Component shortLine = dev.skyglass.gui.Titles.onChat(plain);
 			if (shortLine != null) {
 				add(access, new Pending(shortLine, sig, src, tag));
-				return true;
+				return took("Titles.onChat", plain);
+			}
+			// an empty line on its own (Hypixel frames many messages with them): left out when chosen; inside a held block it stays
+			if (cfg.chatHideEmpty && plain.isEmpty() && block == null) return took("pipeline.emptyLine", plain);
+			// a player's line without the brackets around the level and without the rank (1.58): from here on the tidy line is the line
+			boolean tidied = false;
+			Component tidy = PlayerLine.clean(plain, c);
+			if (tidy != null) {
+				c = tidy;
+				plain = plain(tidy);
+				tidied = true;
+				if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.hit("chat.PlayerLine.clean");
 			}
 			Component go = dev.skyglass.nav.Waypoints.withGoButton(c);
 			if (go != null) {
 				add(access, new Pending(go, sig, src, tag));
-				return true;
+				return took("Waypoints.goButton", plain);
 			}
 			Pending p = new Pending(c, sig, src, tag);
 			if (block != null) {
@@ -173,14 +218,14 @@ public final class ChatPipeline {
 					heading = plain;
 					if (!ChatBlocks.wants(heading)) flushBlock();
 				} else if (block.size() > 30) flushBlock();
-				return true;
+				return took("pipeline.block", plain);
 			}
 			if (cfg.chatCompactBlocks && isSeparator(plain)) {
 				block = new ArrayList<>();
 				block.add(p);
 				blockStart = System.currentTimeMillis();
 				heading = null;
-				return true;
+				return took("pipeline.block", plain);
 			}
 			if (cfg.chatCompact && countable(plain)) {
 				Dup d = RECENT.get(plain);
@@ -191,13 +236,28 @@ public final class ChatPipeline {
 					add(access, new Pending(counted, sig, src, tag));
 					List<GuiMessage> all = access.skyglass$all();
 					RECENT.put(plain, new Dup(all.isEmpty() ? null : all.get(0), n, now));
-					return true;
+					return took("pipeline.counter", plain + "  (" + n + ")");
 				}
 			}
+			if (tidied) { // vanilla would add the line as it came: the tidy one is added here, and remembered for the counter
+				add(access, new Pending(c, sig, src, tag));
+				if (cfg.chatCompact && countable(plain)) {
+					List<GuiMessage> all = access.skyglass$all();
+					if (!all.isEmpty()) RECENT.put(plain, new Dup(all.get(0), 1, System.currentTimeMillis()));
+				}
+				return true;
+			}
 		} catch (RuntimeException e) {
+			dev.skyglass.debug.DebugLog.error("chat.ChatPipeline:239", e);
 			block = null; // whatever went wrong, the line still shows
 		}
 		return false;
+	}
+
+	/** The line was taken (hidden, replaced or held back); the debug recording notes which step did it. */
+	private static boolean took(String step, String plain) {
+		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.chat(step, plain);
+		return true;
 	}
 
 	/** After vanilla added a line: remember it for the counter. */
@@ -241,12 +301,15 @@ public final class ChatPipeline {
 		block = null;
 		List<Component> lines = new ArrayList<>();
 		for (int i = 1; i < b.size() - 1; i++) lines.add(b.get(i).c());
+		boolean chest = heading != null && heading.toUpperCase(java.util.Locale.ROOT).contains("CHEST LOCKPICKED");
 		Component compact = ChatBlocks.compact(heading, lines);
+		boolean join = chest && dev.skyglass.mining.PowderLoot.takeMerged();
 		heading = null;
 		if (compact == null) {
 			for (Pending p : b) add(chat, p);
 			return;
 		}
+		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.chat("ChatBlocks.compact", b.size() + " lines -> " + compact.getString());
 		MutableComponent full = Component.empty();
 		for (int i = 0; i < b.size(); i++) {
 			if (i > 0) full.append("\n");
@@ -254,7 +317,12 @@ public final class ChatPipeline {
 		}
 		Pending first = b.get(1 < b.size() ? 1 : 0);
 		MutableComponent line = compact.copy().withStyle(Style.EMPTY.withHoverEvent(new net.minecraft.network.chat.HoverEvent.ShowText(full)));
+		if (join) remove(chat, powderLine); // the chest joined the last powder chest line: the new line stands for both
 		add(chat, new Pending(line, null, first.src(), first.tag()));
+		if (chest) {
+			List<GuiMessage> all = chat.skyglass$all();
+			powderLine = all.isEmpty() ? null : all.get(0);
+		}
 	}
 
 	private static void flushBlock() {
@@ -271,6 +339,7 @@ public final class ChatPipeline {
 
 	public static void reset() {
 		RECENT.clear();
+		powderLine = null;
 		block = null;
 		heading = null;
 	}

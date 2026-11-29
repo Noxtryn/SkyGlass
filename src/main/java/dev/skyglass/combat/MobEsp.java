@@ -1,6 +1,7 @@
 package dev.skyglass.combat;
 
 import dev.skyglass.config.GlassConfig;
+import dev.skyglass.debug.DebugLog;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import java.util.ArrayList;
 import java.util.List;
@@ -74,14 +75,25 @@ public final class MobEsp {
 		List<Entry> list = new ArrayList<>();
 		for (Entry e : entries()) if (e.on() && !e.name().isBlank()) list.add(e);
 		Int2IntOpenHashMap next = new Int2IntOpenHashMap();
+		// the debug recording, once a second: the list, what was looked at, every match and the body under its tag - or why nothing glows
+		StringBuilder dbg = DebugLog.on && DebugLog.due("mobesp") ? new StringBuilder() : null;
+		int dbgSeen = 0, dbgTags = 0, dbgLiving = 0, dbgMatches = 0, dbgNoBody = 0;
+		if (DebugLog.on) DebugLog.hit("combat.MobEsp.scan");
 		if (!list.isEmpty()) {
 			for (Entity e : mc.level.entitiesForRendering()) {
 				if (e == mc.player || e.distanceToSqr(mc.player) > 96 * 96) continue;
+				dbgSeen++;
 				if (e instanceof ArmorStand && e.hasCustomName()) {
+					dbgTags++;
 					String tag = dev.skyglass.world.NameCache.plain(e).toLowerCase(Locale.ROOT);
 					for (Entry en : list) {
 						if (!tag.contains(en.name().toLowerCase(Locale.ROOT))) continue;
 						Entity body = under(mc, e);
+						if (DebugLog.on) DebugLog.hit("combat.MobEsp.match");
+						if (dbg != null && dbgMatches++ < 12) dbg.append(String.format(Locale.ROOT, "%n  tag \"%s\" #%d %.1fm matches \"%s\" -> body %s", tag, e.getId(), Math.sqrt(e.distanceToSqr(mc.player)), en.name(),
+								body == null ? "NONE (no living entity within 1.5 blocks sideways / 4 up and down of the tag): nothing glows"
+										: net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(body.getType()).getPath() + " #" + body.getId() + debugGlow(mc, body)));
+						if (body == null) dbgNoBody++;
 						if (body != null) {
 							next.put(body.getId(), en.color());
 							spotted(en, body);
@@ -90,11 +102,15 @@ public final class MobEsp {
 					}
 				} else if (e instanceof LivingEntity && !next.containsKey(e.getId())) {
 					if (e instanceof Player pl && mc.getConnection() != null && mc.getConnection().getPlayerInfo(pl.getUUID()) != null && pl.getUUID().version() == 4) continue;
+					dbgLiving++;
 					String kind = KIND.computeIfAbsent(e.getType(), t -> t.getDescription().getString().toLowerCase(Locale.ROOT));
 					String own = e.hasCustomName() ? dev.skyglass.world.NameCache.plain(e).toLowerCase(Locale.ROOT) : "";
 					for (Entry en : list) {
 						String n = en.name().toLowerCase(Locale.ROOT);
 						if (kind.equals(n) || !own.isEmpty() && own.contains(n)) { // its kind, or its own name (a mob named directly)
+							if (DebugLog.on) DebugLog.hit("combat.MobEsp.match");
+							if (dbg != null && dbgMatches++ < 12) dbg.append(String.format(Locale.ROOT, "%n  mob %s \"%s\" #%d %.1fm matches \"%s\" by its %s%s", kind, own, e.getId(), Math.sqrt(e.distanceToSqr(mc.player)),
+									en.name(), kind.equals(n) ? "kind" : "own name", debugGlow(mc, e)));
 							next.put(e.getId(), en.color());
 							spotted(en, e);
 							break;
@@ -104,6 +120,40 @@ public final class MobEsp {
 			}
 		}
 		glow = next;
+		if (dbg != null) {
+			StringBuilder head = new StringBuilder("list=" + GlassConfig.get().mobEsp + " active=" + list.size() + " espRange=" + GlassConfig.get().espRange + " (scan reaches 96, an outline shows only within espRange)"
+					+ " looked at: entities=" + dbgSeen + " nameTags=" + dbgTags + " otherLiving=" + dbgLiving + " matches=" + dbgMatches + " tagsWithoutBody=" + dbgNoBody + " glowing=" + next.size());
+			if (list.isEmpty()) head.append("  NOTHING TO DO: no entry is switched on");
+			else if (dbgMatches == 0 && dbgTags > 0 && dbgRound++ % 10 == 0) { // nothing matched: a few of the tags that were there, to compare with the list
+				int n = 0;
+				for (Entity e : mc.level.entitiesForRendering()) {
+					if (!(e instanceof ArmorStand) || !e.hasCustomName() || e.distanceToSqr(mc.player) > 40 * 40) continue;
+					if (n++ >= 10) break;
+					head.append(String.format(Locale.ROOT, "%n  no match: tag \"%s\" %.1fm", dev.skyglass.world.NameCache.plain(e), Math.sqrt(e.distanceToSqr(mc.player))));
+				}
+			}
+			String text = head.append(dbg).toString();
+			long now = System.currentTimeMillis();
+			if (!text.equals(dbgLast) || now - dbgLastAt > 10_000) { // the same picture again: only every ten seconds
+				dbgLast = text;
+				dbgLastAt = now;
+				DebugLog.log("mesp", text);
+			}
+		}
+	}
+
+	private static String dbgLast = "";
+	private static long dbgLastAt;
+	private static int dbgRound;
+
+	/** For the debug recording: whether the body really shows an outline, and if not, what stops it. */
+	private static String debugGlow(Minecraft mc, Entity body) {
+		double d = Math.sqrt(body.distanceToSqr(mc.player));
+		int range = GlassConfig.get().espRange;
+		if (dev.skyglass.world.EspLive.gone(body)) return " - NO outline: EspLive.gone (dead, removed or health <= 0: health=" + (body instanceof LivingEntity le ? le.getHealth() : -1) + ")";
+		if (d > range) return String.format(Locale.ROOT, " - NO outline: %.1fm away, espRange is %d", d, range);
+		if (body.isInvisible()) return " - outline asked for, but the body is invisible";
+		return " - outline asked for";
 	}
 
 	public static int glowColor(Entity e) {

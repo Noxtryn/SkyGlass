@@ -17,6 +17,8 @@ public final class TabInfo {
 	/** Lines the reader marked as headings (bold / underlined in the tab list) start with this. */
 	public static final char HEADING = '\u0001';
 	private static final Pattern KV = Pattern.compile("^([^:]{1,32}):\\s*(.*)$");
+	/** A player line of the list: SkyBlock level in brackets, then the name ("[441] _hakimi ✯"). */
+	private static final Pattern PLAYER = Pattern.compile("^\\[\\d{1,4}] [A-Za-z0-9_]{2,16}\\b");
 
 	/** One tab widget: lower-case title without the colon, the text behind the colon on the title line, and its indented lines. */
 	public record Widget(String name, String value, List<String> lines) {
@@ -135,6 +137,14 @@ public final class TabInfo {
 				continue;
 			}
 			if (line.startsWith("[")) { // "[Lvl 100] Golden Dragon", "[MVP+] Steve": a value line, never a title or a pair
+				// "[441] _hakimi": a player of the list's next column - the widget above has ended (1.57.0: Hypixel's second column of
+				// players was read as lines of the last widget, "Active Effects", in the board dump of 28.11.)
+				if (curW != null && PLAYER.matcher(line).find() && !curW.name().startsWith("players") && !curW.name().startsWith("party")) {
+					cur = null;
+					curW = null;
+					prevBlank = false;
+					continue;
+				}
 				if (cur != null) cur.add(line);
 				if (curW != null) curW.lines().add(line);
 				prevBlank = false;

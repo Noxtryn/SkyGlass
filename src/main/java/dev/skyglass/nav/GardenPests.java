@@ -35,6 +35,7 @@ public final class GardenPests {
 	private static final int[] LAYOUT = {21, 13, 9, 14, 22, 15, 5, 1, 6, 16, 10, 2, 0, 3, 11, 17, 7, 4, 8, 18, 23, 19, 12, 20, 24};
 	private static final Map<Integer, Integer> LEARNED = new HashMap<>();
 	private static final Pattern PLOT = Pattern.compile("Plot\\s*-\\s*(\\d+)");
+	private static final Pattern NON_DIGITS = Pattern.compile("[^0-9]+");
 	private static List<Vec3> pests = List.of();
 	/** The pests' tags and bodies as last found: drawn where they are now, and not at all once gone. */
 	private static List<Entity[]> pestLive = List.of();
@@ -83,13 +84,7 @@ public final class GardenPests {
 				if (col >= 0 && col < 5 && row >= 0 && row < 5) LEARNED.put(Integer.parseInt(m.group(1)), row * 5 + col);
 			}
 		}
-		List<Integer> plots = new ArrayList<>();
-		TabInfo tab = BoardReader.tab();
-		if (tab != null) {
-			String p = tab.pairs("pests").get("Plots");
-			if (p != null) for (String s : p.split("[^0-9]+")) if (!s.isEmpty()) plots.add(Integer.parseInt(s));
-		}
-		infested = plots;
+		infested = tabPlots();
 		List<Vec3> out = new ArrayList<>();
 		it.unimi.dsi.fastutil.ints.IntOpenHashSet glowing = new it.unimi.dsi.fastutil.ints.IntOpenHashSet();
 		List<Entity[]> live = new ArrayList<>();
@@ -120,6 +115,59 @@ public final class GardenPests {
 			}
 			if (bedrockY == null) bedrockY = mc.level.getMinY();
 		}
+	}
+
+	/** The infested plots as the tab list's "Pests" widget names them ("Plots: 4, 12"), in its order. */
+	private static List<Integer> tabPlots() {
+		List<Integer> plots = new ArrayList<>();
+		TabInfo tab = BoardReader.tab();
+		if (tab != null) {
+			String p = tab.pairs("pests").get("Plots");
+			if (p != null) for (String s : NON_DIGITS.split(p)) if (!s.isEmpty() && s.length() < 4) plots.add(Integer.parseInt(s));
+		}
+		return plots;
+	}
+
+	private static long plotKeyAt;
+
+	/**
+	 * The pest plot key (1.58, Settings > Farming): one press sends one {@code /plottp} to an infested plot - the first the tab list
+	 * names that is not the plot you stand in. Nothing else is done: no walking, no aiming. Answers with a short line.
+	 */
+	public static void plotKey() {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player == null) return;
+		if (!inGarden()) {
+			dev.skyglass.gui.LuckShow.say("Pest plot: only in the Garden", 0xFFC94A);
+			return;
+		}
+		long now = System.currentTimeMillis();
+		if (now - plotKeyAt < 1000) return; // one command a second at most
+		List<Integer> plots = tabPlots(); // read now: it also works with the pest ESP switched off
+		int here = -1;
+		BoardState st = BoardReader.state();
+		if (st != null && st.location != null) {
+			Matcher m = PLOT.matcher(st.location);
+			if (m.find()) here = Integer.parseInt(m.group(1));
+		}
+		if (plots.isEmpty()) {
+			dev.skyglass.gui.LuckShow.say("No infested plot", 0x6BE68A);
+			return;
+		}
+		int go = -1;
+		for (int p : plots) {
+			if (p != here) {
+				go = p;
+				break;
+			}
+		}
+		if (go < 0) {
+			dev.skyglass.gui.LuckShow.say("The pests are on this plot", RED);
+			return;
+		}
+		plotKeyAt = now;
+		mc.player.connection.sendCommand("plottp " + go);
+		dev.skyglass.gui.LuckShow.say("Plot " + go, RED);
 	}
 
 	/** Pests glow through walls in red. */
@@ -239,7 +287,7 @@ public final class GardenPests {
 			if (pe[0].isRemoved() || pe[1] != null && dev.skyglass.world.EspLive.gone(pe[1])) continue; // killed: gone this frame
 			Vec3 p = pe[0].position();
 			AABB box = new AABB(p.x - 0.45, p.y - 1.1, p.z - 0.45, p.x + 0.45, p.y + 0.2, p.z + 0.45);
-			Gizmos.cuboid(box, GizmoStyle.strokeAndFill(0xF0000000 | dev.skyglass.mining.Colors.border(RED), 2.6f, 0x45000000 | RED)).setAlwaysOnTop();
+			if (dev.skyglass.config.GlassConfig.get().espBoxes) Gizmos.cuboid(box, GizmoStyle.strokeAndFill(0xF0000000 | dev.skyglass.mining.Colors.border(RED), 2.6f, 0x45000000 | RED)).setAlwaysOnTop();
 			// a beam over each pest, seen across the plot
 			Gizmos.line(new Vec3(p.x, p.y + 0.3, p.z), new Vec3(p.x, p.y + 25, p.z), ((int) (0xC0 * pulse) << 24) | RED, 3f).setAlwaysOnTop();
 		}

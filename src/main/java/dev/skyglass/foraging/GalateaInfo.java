@@ -127,18 +127,22 @@ public final class GalateaInfo {
 		Matcher b = BRACKET.matcher(s);
 		if (b.find()) {
 			String bracket = b.group(2).toUpperCase(Locale.ROOT);
-			int c = switch (bracket) {
-				case "DIAMOND" -> 0x55FFFF;
-				case "PLATINUM" -> 0x8FE3D6;
-				case "GOLD" -> 0xFFC93C;
-				case "SILVER" -> 0xDDE3EC;
-				default -> 0xE08A50;
-			};
-			LuckShow.flash(bracket + " BRACKET", b.group(1) + "'s contest", c);
+			LuckShow.flash(bracket + " BRACKET", b.group(1) + "'s contest", bracketColor(bracket));
 			return;
 		}
 		Matcher p = POINTS.matcher(s);
 		if (p.find()) LuckShow.pop("+" + p.group(2) + " contest points", 0xFFC93C, null);
+	}
+
+	/** The colour of a contest bracket ("GOLD"); bronze for anything else. */
+	static int bracketColor(String upper) {
+		return switch (upper) {
+			case "DIAMOND" -> 0x55FFFF;
+			case "PLATINUM" -> 0x8FE3D6;
+			case "GOLD" -> 0xFFC93C;
+			case "SILVER" -> 0xDDE3EC;
+			default -> 0xE08A50;
+		};
 	}
 
 	private static String key(BlockPos p) {

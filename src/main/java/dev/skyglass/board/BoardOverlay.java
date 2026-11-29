@@ -68,6 +68,7 @@ public final class BoardOverlay {
 			draw(g, mc.font, cfg, rowsCache);
 			return true;
 		} catch (Throwable t) {
+			dev.skyglass.debug.DebugLog.error("board.BoardOverlay:70", t);
 			if (!warned) {
 				warned = true;
 				SkyGlass.LOGGER.warn("Glass scoreboard failed, falling back to vanilla", t);

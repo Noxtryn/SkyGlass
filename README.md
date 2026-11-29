@@ -291,6 +291,730 @@ SkyBlock calendar maths (1 SkyBlock day = 20 minutes from 2019-06-11 17:55 UTC) 
   water or lava for a few seconds - throwing a rod to click something is not fishing.
 * The three-line "You have 156 materials stashed away!" message becomes one line: "◆ Stash: 156 materials [Pick up]" (click = /pickupstash).
 
+## 1.59.39 - Mushroom Desert, your own keys and shortcuts
+
+The first release since 1.56.9: everything from 1.56.10 on is new for you - each version has its section below. From this version on
+SkyGlass updates itself (see 1.59.38).
+
+**Mushroom Desert** (new page in the settings, with its own main switch)
+
+- **Glowing mushrooms:** in the Glowing Mushroom Cave the mushrooms that give Glowing Mushrooms - the ones with particles - get an
+  outline through walls, red ones red and brown ones tan. Plain mushrooms stay as they are. Picked means gone, in the same frame.
+- **Trevor's hunt, the way:** when Trevor says where your animal is ("... near the Oasis."), SkyGlass leads you there along the island's
+  paths, from place to place of that area until the animal is seen - then straight to the animal, also while it runs. After the kill
+  (or when it got away) the way leads back to Trevor for the next one. `/sg goto stop` ends the guiding for this hunt.
+- **Trevor's hunt, the animal:** your animal glows through walls in its rarity's colour (Trackable white, Untrackable green,
+  Undetected blue, Endangered purple, Elusive gold). It only shows: nothing walks, aims or hits for you.
+- The paths are the SkyHanni-REPO's map of the Farming Islands (MIT, licence beside the data).
+
+**Keys and shortcuts in the app** (Settings > Keys)
+
+- **Your keys:** "Add a key" - type the command, press its key. Each of your keys is a row like SkyGlass's own: click to change it,
+  Esc removes it.
+- **Shortcuts:** a short word for a long command. Two to start with: `/h` sends `/hub`, `/d` sends `/warp dungeon_hub`. "Add a
+  shortcut" makes your own; a click on one changes or removes it. What you type after the short word is kept.
+- `/sg bind`, `/sg alias` and `/sg binds` still work.
+
+## 1.59.38 - SkyGlass updates itself
+
+- **Updates by itself:** once a minute SkyGlass asks GitHub for the newest release. A new one is downloaded at once in the background
+  and checked (its SHA-256 from the release, and that it really is SkyGlass in that version).
+- **Then a title:** "PLEASE RESTART" with "New update: SkyGlass 1.60.0" - right away, and again every 30 minutes until you restart.
+- **It goes in on its own:** when you close Minecraft, a small helper waits until the game is gone, moves the old jar out of mods (into
+  `config/skyglass/update/old`) and puts the new one in. Never two SkyGlass jars: the new one goes in only once the old one is out. The
+  next start is the new version - no download from GitHub by hand. What it did is in `config/skyglass/update/update.log`.
+- Switch and state: Settings > About > Updates ("Update by itself"). Nothing about you is sent - only the question for the newest
+  release.
+
+## 1.59.37 - The Heart of the Forest on the board
+
+- **HotF tier on the board:** on Galatea and in the Torrhus Canyon the board shows the Heart of the Forest like the mountain's: the
+  tier with its bar ("HotF V → VI 42%"), the XP to the next tier and to tier VIII. Open the Heart of the Forest once: its "Tier" items
+  say where you are; after that the number grows with the board's own "HOTF:" line. Own switch (Board > Activities > "Heart of the
+  Forest"), so it shows even with the foraging part of the board off.
+- **Both trees read right:** the tier and XP of a tree are on its "Tier N" items ("Progress: 48.9%", "195,598/400k"). SkyGlass looked
+  at the "Heart of the Mountain" item before, which does not say it - so the mountain's board row now fills from the menu too.
+
+## 1.59.36 - Which mineshaft, and the Heart of the Forest's costs
+
+- **Which mineshaft:** right when you enter a Glacite Mineshaft, a title names it in its gem's colour: "JADE 1", "ONYX 2",
+  "RUBY CRYSTAL", "VANGUARD", "LITTLEFOOT'S DEN". Under it what is special about it: the biggest veins (variant 2), a Gemstone Crystal
+  (the crystal variant), the Vanguard Corpse and a Fairy Soul, Littlefoot. SkyGlass reads the code Hypixel puts on the scoreboard
+  (JADE_1, RUBY_C, FAIR_1 ...). Once per mineshaft. Switch: Mining > Glacite Mineshaft > "Title: which mineshaft it is".
+- **The Heart of the Forest like the Heart of the Mountain:** every perk's tooltip says what the next 10 levels cost, what is left to
+  max, what it took so far and how many levels your Forest or Desert Whispers buy. A perk's level number turns green when your whispers
+  pay its next level, and the item that shows your whispers says what all the perks seen still need. The free tokens on the icon were
+  there already.
+- The forest's prices come from the wiki's formulas. A perk only gets lines once its formula gives exactly the price the menu itself
+  shows for the next level - otherwise it gets none, never a wrong number. Where the wiki contradicts itself (Luck of the Forest,
+  Forest Fisher), both are tried and the menu decides.
+
+## 1.59.35 - The powder chest round
+
+- **The chests glow:** powder chests in the Crystal Hollows get the game's own outline through walls instead of a box, in the opposite
+  of your accent colour (or a colour you pick). The seconds they have left stay over them, and the point where to aim for the lock too.
+- **A line, chest after chest:** a line in your accent colour (width 4) runs to the chest with the least time left. When that one is
+  open, it goes on to the next. While you stand at the chest or aim at it, the line steps aside so it does not cover the lock.
+- **How many wait:** just the number, small over the crosshair, without a background.
+- **Title at 25 seconds:** when a chest has 25 seconds left, a title "OPEN CHESTS" with a soft chime. After that, 30 seconds of quiet,
+  even if the next chest reaches 25 seconds: that is the time to open them all and start over.
+- Only your own new chests count: a chest that stood there before (another player's) is not taken for yours.
+- **Powder card:** only what the chests gave. On top, big and pink: gemstone powder per hour (with the total and the time under it).
+  Under it the drops, most valuable first, as many lines as the profit tracker shows; the rest as one grey line at the very bottom
+  ("+ 4 others" with what they are worth together), however much that is. It shows in the Crystal Hollows while you open chests, where
+  your profit tracker is; the profit tracker steps aside meanwhile.
+- **One chat line for many chests:** a chest without a real drop (only powder, rough or flawed gemstones, essence) no longer writes a
+  new line. It joins the last powder chest line: the amounts add up and "(2x)" at the end counts the chests. A chest with a drop
+  gets a line of its own.
+- **Every reward in its colour,** in the chat and on the card: gemstone powder pink, gemstones in their gem's colour, Gold Essence
+  gold, Diamond Essence diamond blue, goblin eggs in their egg's colour, Sludge Juice green, precursor parts blue and grey letter by
+  letter.
+- Switches: *Mining › Crystal Hollows*, all on.
+
+## 1.59.34 - Frozen treasures in the Glacial Cave
+
+- **Every frozen treasure outlined (ESP):** in the Glacial Cave on Jerry's Workshop, one to four treasures freeze into the ice every
+  ten seconds. SkyGlass outlines each one through the ice and writes its name over it - **gold** for the rare ones (Red Gift, Glacial
+  Talisman, Frozen Bait, Glowy Chum Bait, Enchanted Packed Ice, Einary's Red Hoodie), green and white for the gifts, aqua for Glacial
+  Fragments, light blue for the rest (Packed Ice, Enchanted Ice, Ice Bait). Break the ice around one to get it.
+- Found at the 47 places the treasures freeze into (and any other item in ice), out to the ESP range; the outline goes the moment the
+  treasure is taken. Penguins and the NPCs are left alone.
+- Switch: *Events › Jerry's Workshop › Frozen treasures in the Glacial Cave (ESP)*, on.
+
+## 1.59.33 - Lootshare for the Yeti
+
+- **A Yeti calls your party in:** a moment after its party line, SkyGlass also sends "Lootshare!" - the word Feesh uses, so Feesh
+  rings for it on your party's side.
+- **"Lootshare!" from your party:** someone in your party sends it, and SkyGlass shows a green "LOOTSHARE!" title with their name.
+- Both come with the two party switches under *Fishing › Alerts*; nothing new to turn on.
+
+## 1.59.32 - Rare catches for your party, with the way there
+
+- **Your rare catch tells your party where:** whenever SkyGlass shows the title of a rare catch (the Yeti on Jerry's island like
+  every other one on the list, and the Vanquisher), your party gets one short line with your coordinates:
+  `--> A YETI has spawned x: -12, y: 77, z: 104 <--`. It is Feesh's own party line with the coordinates inside, so Feesh shows its
+  title for it, and SkyHanni, Skyblocker and SkyGlass's [Go] see the coordinates. A double hook says "Two YETIs".
+- **Their rare catch shows for you:** such a line from someone in your party (Feesh's form or SkyHanni's "I caught a Yeti!") gives
+  the title in the creature's colour with their name and the distance, and the path leads to them - only when no other path is
+  shown and they are less than 400 blocks away.
+- Only while you are in a party; SkyGlass learns it from the party's own lines. If it is not known yet, the first line goes out and
+  Hypixel's "You are not in a party." is hidden.
+- Two switches under *Fishing › Alerts*: *Rare catch: tell your party where* and *Party's rare catches: title and way*.
+
+## 1.59.31 - Rare catch titles like Feesh
+
+- **The same rare catches as Feesh:** the sea creatures that get a title when you catch them are now the 24 of Feesh's rare catch
+  alert, each in the colour of its rarity there - mythic pink, legendary gold, rare blue, uncommon green. The Vanquisher keeps its
+  own title (spawning nearby, purple).
+- **New:** the Bloated Mithril Grubber gets a title (green). The Grim Reaper is pink now (mythic, with the big entrance), Thunder gold
+  (legendary).
+- The list and the rarities come from Feesh (Apache-2.0, credited next to the data).
+
+## 1.59.30 - Ready to play from the first start
+
+- **New players start with a hand-picked setup:** which features are on and off, where the cards sit and which keys do what come
+  from the author's own settings. Nothing of one player is in it (pets, slayer bests, learned mob names, search history).
+- **No setup sheet any more:** the first `/sg` opens the settings straight away - no "What do you play?", no Ironman question.
+  Islands and skills keep their main switch on their page, and Ironman keeps its switch with the prices.
+- **Reset settings** goes back to this setup; your favourites stay.
+- The one title on your first SkyBlock join now reads "/sg › settings".
+
+## 1.59.29 - Efficiency V on an axe is maxed
+
+Silex cannot be put on an axe, so Efficiency V is the highest level there. On every axe it now gets the rainbow (or pink) like any
+other maxed enchantment, instead of the colour of a level that could still go up. Pickaxes, drills and shovels are as before.
+
+Not tested on Hypixel.
+
+## 1.59.28 - Paths over jumps, Heavy Pearls found, the Hypixel Mod API
+
+- **The path finder can jump.** Where a place is crossed by parkour, a path may now lead from an edge over a gap: up to three blocks
+  on the level, two when the far side is one block higher, four when it is lower, straight, diagonal or in between, with free air
+  on the way. It also goes up and down ladders and vines. Jumps are used for the Heavy Pearls only; every other guide walks as before.
+- **Heavy Pearls, built again** (1.59.27 showed no path at all - it looked for something named "Heavy Pearl", and nothing in there
+  is called that):
+  - A pile of pearls is found by its slime (the thing you hit) or its "COLLECT!" tag, anywhere in the stomach under the Matriarch.
+    Every pile gets a box and its number.
+  - The path leads to the next pile, on foot and over jumps. The round goes upwards, because the acid rises: going back down
+    counts as a long way.
+  - With no pile left, or when the game says "Find a way to reach the top of the stomach!", the path leads to where you stand to
+    punch the hanging pigs - that is the way out. `/sg pearl exit` sets another spot, `/sg pearl exit clear` takes the known ones.
+  - Where the stomach is and where the pigs hang comes from the SkyHanni-REPO's map of the Crimson Isle (MIT) and the wiki.
+- **Hypixel Mod API** (optional, MIT): with the official mod installed, SkyGlass hears from the server itself which island you are
+  on - right on arrival, before the tab list is there, and with the "Area" widget switched off. `/sg status` shows what it said.
+  SkyGlass runs the same without the mod. The API tells the place, your party, your rank and your ping; nothing of your SkyBlock
+  profile (skills, slayers, items) - that still comes from what the game shows.
+
+Not tested on Hypixel.
+
+## 1.59.27 - Heavy Pearls: the shortest round and the way out
+
+Crimson Isle, in the Belly of the Beast (Events > Crimson Isle, on with the page):
+
+- **The path leads to the next Heavy Pearl**, in the order of the shortest round over all pearls and on to the way out. Always on
+  foot along the ground - the teleport ways of the navigator are not used here.
+- **The rest of the round is drawn too**: thin lines from pearl to pearl and to the way out, each pearl with its number.
+- **After three pearls, or when none is left, the path leads out.**
+- **The way out is learned** the first time you leave into the Matriarch's Lair. `/sg pearl exit` sets it to where you stand,
+  `/sg pearl exit clear` forgets it. Until it is known only the pearls get a path.
+
+It only shows the way. Not tested on Hypixel: what a pearl is in the world (a name tag, an item or an armor stand with "Heavy
+Pearl"), the limit of three a day and the place name "Belly of the Beast" are assumptions. If no path shows up in there, run
+`/sg dump nearby` inside once.
+
+## 1.59.26 - Drill fuel only once
+
+Hypixel's own "23,424/25k Drill Fuel" in the line above the bars is gone while the fuel card beside the hotbar is on: the fuel stood
+there twice. With the side cards switched off (HUD > Cards beside the hotbar) the line shows it as before.
+
+Not tested on Hypixel.
+
+## 1.59.25 - No drill READY, the path goes round the wall
+
+- **The READY title of the drill is gone.** No blue READY when the pickaxe ability is back, no "… ready" pop for a drill, pickaxe or
+  gauntlet, no ring around the crosshair. "Mining Speed Boost is now available!" is Hypixel's own chat line again. The DONE title of
+  a commission stays, and so does the "ready" pop of other items.
+- **The commission guide no longer ends at a wall.** A vein within a few blocks counted as reached even with rock in between, so the
+  path to Peridot ended at 115 127 379 instead of going in at 92 122 398. Now the block has to be in sight from where the path ends
+  (or under your crosshair), so the search goes on round to the open side. The search may look at twice as many spots for that.
+- **Peridot entrance known.** When the search still finds no way to a Peridot vein in the Glacite Tunnels, the path leads through
+  the entrance at 92 122 398 first.
+
+Not tested on Hypixel. The sight rule applies to every commission vein (Dwarven Mines and Crystal Hollows too).
+
+## 1.59.24 - New version number
+
+The same mod as 1.57.19, nothing else changed. The number moves up to 1.59.24 and counts on from here.
+
+## 1.57.19 - Status and a dump of your own inventory
+
+- **`/sg status`** answers with what SkyGlass reads right now: Hypixel, the SkyBlock board with island and place, the slayer quest,
+  the tab widgets, the loaded prices and their age, the item list, the mayor and the debug recording. When a feature shows nothing,
+  look here first: a missing tab widget is the usual reason.
+- **Ctrl+Shift+D in your own inventory** writes every item with its lore and data to `config/skyglass/dumps`, as it already did in
+  chest menus. Items that have no chest to lie in can now be checked too.
+
+Not tested on Hypixel. `/sg status` does not yet show when each chat pattern matched last.
+
+## 1.57.18 - No slayer card without a quest
+
+- **Fixed: slayer card and board rows stayed forever.** The tab list's Slayer widget ends with the slayer level's XP
+  ("101,805/400k"); that line was read as a quest's progress, so a quest was "running" all the time - and a real quest showed the
+  level XP instead of its kills. Now only the quest's own line counts ("4/39 Kills", "(0/5k) Combat XP"), the boss must be a real
+  boss name, and a widget that names no quest means: there is none.
+- The session card goes 15 seconds after the quest ends (was two minutes).
+- Not tested in game.
+
+## 1.57.17 - Slayer goals: bosses and cost, for every slayer
+
+- **Bosses to go and quest cost:** under the goal's steps the card works out how many bosses the missing material takes (Wolf
+  Tooth, Revenant Flesh, Tarantula Web, Null Sphere, Derelict Ashe), what their quests cost in total, how long that is at your pace
+  and how many of the material one boss gives. The drop per boss is your own average once three bosses are slain this session
+  (from the "[Sacks]" messages); until then the middle of SkyBlock's range for the tier, marked "~". The Vampire has no table: its
+  numbers come only once measured.
+- **A goal for every slayer:** Combat & Slayer > Goals has one menu per slayer with everything made of its material (about 25
+  items each, minions and sacks left out) and "None". `/sg goal <item>` still works for anything else (a plain drop, too).
+- The settings menu fits long lists now (tighter rows, moved to fit the screen).
+- Not tested in game. The tier is the one of your running quest; rare drops (RNG) are not part of the boss count.
+
+## 1.57.16 - Slayer card with a goal
+
+- **Slayer card, compact:** the quest bar, then three facts (bosses with the rate, XP and bosses to the next level, RNG meter).
+  Average quest, best kill, session XP, drops and spent coins are gone from the card.
+- **Goal with its steps (Ironman):** one item per slayer, shown in the card with a bar: what its recipe asks for, then the raw
+  materials still missing - each with how many you have (sacks, storage, inventory) and how many it takes; green with a tick when
+  enough. Sven starts with the Overflux Power Orb (Golden Tooth, Overflux Capacitor, Enchanted Redstone Block, Mana Flux Power Orb,
+  then Wolf Tooth and the rest). `/sg goal <item name>` sets another one for the slayer you are on, `/sg goal off` removes it.
+  Recipes are the planner's (NotEnoughUpdates-REPO, MIT). Nothing is ever bought.
+- **The big show on the drop:** when a rare piece of your goal drops (the goal itself, or a part it takes one or two of, like the
+  Overflux Capacitor), the full show plays - bold, rings, rainbow, sound - also with Moments off; only Effects: Off keeps it away.
+- Switch: Combat & Slayer > Slayer > "Goal in the card". Not tested in game; the sack numbers need each sack opened once.
+
+## 1.57.15 - Boss title from the chat line
+
+- **BOSS title:** it now comes from the chat line "SLAYER BOSS! The … spawned!". Before, it waited for "Slay the boss!" on the
+  board or the tab list, or for the boss's name tag - a boss that dies within two seconds was over before any of them showed.
+- **Mini-boss chat line:** the line reads "SLAYER MINIBOSS! The … spawned!"; the old check looked for another wording and never
+  matched. Outside the Park the title now also comes from this line (in the Park the tags already say it).
+- Not tested in game. "SLAIN + time" is still a moment and stays hidden while Moments are off.
+
+## 1.57.14 - Slayer everywhere
+
+- **The quest is always known:** where the sidebar does not show the slayer quest (Spirit Cave, Howling Cave with an objective), it is
+  read from the tab list's Slayer widget - boss, "12/55 Kills", "Slay the boss!". Without that widget it is counted on from the last
+  real number and marked "≈". The board's slayer rows, the boss card, the session card, the titles and the tracker work there now.
+- **The slayer cards are on again** (boss card and session card; they were switched off with the other cards in 1.56.8).
+  *Combat > Slayer*.
+
+## 1.57.13 - Fixes from the first debug recording
+
+- **Slayer in the Spirit Cave and Howling Cave:** there the sidebar shows the Campfire Trials objective instead of the slayer quest, so
+  SkyGlass lost the quest - no boss card, no titles, "SLAIN Other". The quest is kept now until the chat says it ended.
+- **Charges:** Hypixel writes used charges as another symbol behind the ready ones. Two ready and three used read as "three ready".
+- **Health:** when no fresh line from SkyBlock is there, the bar shows the health on SkyBlock's scale, never Minecraft's small number.
+
+## 1.57.12 - Minibosses in the Park
+
+- **Every miniboss until you hit it once** (the Park: Howling Cave and its other areas): each slayer miniboss near you, whoever spawned
+  it, gets a one-second "MINI-BOSS" title and glows through walls. Your first hit plays a bright note and its glow goes; a second hit on
+  the same one plays a low note. Only what is around you counts. *Combat > Slayer > Park: every miniboss until you hit it once*.
+- **Sven:** a "PUPS SOON" title a little before your Packmaster reaches half health.
+
+## 1.57.11 - Debug recording
+
+- `/sg debug start` records everything a developer needs to find what does not work, `/sg debug stop` ends it and names the file,
+  `/sg debug mark <text>` sets a marker ("here it broke"). The file is `config/skyglass/debug/session-<time>.log` on your PC - nothing
+  is sent anywhere. It holds chat lines (other players' too), the scoreboard and tab list, opened menus with their items, what is
+  around you and which ESP claims it, which SkyGlass features fired and which never did, errors, and FPS.
+- Switched off it costs nothing.
+
+## 1.57.10 - The fix round of 1.56.29 taken back
+
+- Asked for by the owner: the big clean-up of 1.56.29 broke things, so its changes are taken back - 516 of its 608 edits; everything
+  built before and after it stays. Still the clean-up's version: 18 files it rewrote whole (chest value, Diana, commission guide and
+  card, metal detector, mineshaft ESP, shaft portal, visitors, navigator, sea creature card, Hollows map ...) and the places later
+  features were built on.
+- Back with it: its crash guards around chat handling and its safer config writing are gone again.
+
+## 1.57.9 - Debug page for testers
+
+- **About > Turn everything off:** one button, and every feature and every ESP of SkyGlass is off.
+- **About > Debug:** a page for testing and bug reports. One switch per part - the islands and skills (Mining, Combat, Fishing,
+  Farming, Foraging, Dungeons, The End, Events) and the general parts (HUD, scoreboard, tab list, chat, items, storage, navigation,
+  trackers ...). Off remembers what was on, on brings it back; "Bring everything back" does that for all parts at once.
+
+## 1.57.8 - Farming and Garden
+
+- **Visitor stock:** the "Accept Offer" tooltip shows what you have of every item a visitor asks for - have / need, stacks,
+  "craftable" - from sacks, storage and inventory, never the Bazaar. On Ironman it replaces the cost card.
+  *Farming > Visitors > Your stock on Accept Offer*.
+- **Rare visitor rewards:** an offer with a rare reward gets a gold frame and "Refuse Offer" takes no click; hold Ctrl to refuse anyway.
+  *Farming > Visitors*.
+- **Pest plot key:** one press sends one `/plottp` to an infested plot. *Farming > Pests > Teleport to an infested plot*.
+- **Pests by kind:** the profit card on the Garden lists each pest kind you killed and what its drops were worth. *Farming > Pests*.
+- **Coins per hour:** the farming card shows what your crops per hour are worth - at the NPC on Ironman.
+- **Mouse lock:** a key keeps the camera still while you farm; it lets go after a minute without farming or when you leave the Garden.
+  *Farming > Mouse lock off / on*.
+- **Calmer Garden chat:** hide your visitors' talk (Beth, Maeve and Spaceman stay) and the vacuum's "no pests" line. Both start off.
+  *Farming > Chat*.
+
+## 1.57.7 - General
+
+- **Update hint:** a newer SkyGlass on GitHub shows under *About > Updates* and as a dot beside About. Nothing is downloaded. Switch:
+  *About > Look for a newer version*.
+- **Cleaner screen, more frames:** hide far entities (your outlines stay), empty armor stands, pet name tags and lightning; a steady hand
+  when your item only updates. All start off. *General > Cleaner screen*.
+- **Particles by kind:** explosions, smoke and flames, hits, potion swirls. *General > Cleaner screen > Particles*.
+- **Anvil:** with a book in the anvil, matching books are green and the same enchantment at another level is red.
+- **Books:** the enchantment's short name in the corner, ultimate ones pink with a star. *Inventory & Items > Menus*.
+- **Your XP:** "Your XP: 213 levels" under every cost in levels (anvil, enchanting table, Hex). *Inventory & Items > In every menu*.
+- **Item list:** where an item lies (sacks, inventory, each backpack and Ender Chest page), and "Can make" (or Tab) lists only what you
+  can craft right now. `/sg items`.
+- **Sacks:** the "[Sacks]" line can stay out while the pickup log shows the same items. *Chat > Hidden Messages*.
+- **God Potion:** one title when it is about to run out. *Notifications > Reminders*.
+- **Players' chat lines:** "312 Steve: hi" instead of "[312] [MVP+] Steve: hi", with the Ironman or Bingo sign from the tab list.
+  Starts off. *Chat > Players' lines without brackets and rank*.
+- **More hidden messages:** other players' deaths, /show, the welcome line, Fire Sale announcements, empty lines. *Chat > Hidden Messages*.
+- **Long tooltips scroll** with the mouse wheel. *Inventory & Items > Menus*.
+- **The mouse stays** where it was when one menu closes and the next opens. *Inventory & Items > In every menu*.
+
+## 1.57.4 - The real health on the bar
+
+- The first "current/max" of Hypixel's action bar is always your health - whatever colour it has (orange with absorption) and whatever
+  heart a resource pack's font draws. The bar no longer falls back to vanilla's small number.
+
+## 1.57.3 - Cards beside the hotbar, your pack's item icons, foraging
+
+**Beside the hotbar** (*Look > HUD > Cards beside the hotbar*)
+
+- **Right:** three single cards, each movable in the HUD layout - the vitality at the bottom, your weapon's charges above it, the fuel
+  of the drill in your hand above that. A card that has nothing to show is gone and the ones above it move down.
+  - **Charges** are circles in your accent colour (55 %). A used one turns grey, from the right; they come back from the left.
+  - **Drill fuel** is a green bar with a rounded end: 2k of 10k fills a fifth, with "2k/10k" on it.
+- **Left:** your arrows while you hold a bow, or your bait while you hold a rod - the item's own icon, its name and how many. The
+  defense bar is gone.
+- **Health with absorption:** Hypixel writes it in orange then. It is on the health bar again instead of as text above the bars.
+
+**Item icons from your resource pack**
+
+- Every item picture SkyGlass draws (item list, recipes, tracker, cards) takes the model your active resource packs give that item, when
+  one of them has it. Packs for the Catharsis mod work as they are, whichever you use; enchanted books too.
+
+**Foraging and hunting**
+
+- **Floor drops on Galatea and in Torrhus Canyon:** a pink box and a beam through walls, found the way the Safari's are
+  (*Foraging & Hunting > Hunting > Floor drops through walls*).
+- **Short shard lines:** captures, charms and loot shares become "◆ Birries Shard"; the same shard again within a minute counts up in
+  one line ("×5"). Hover it for Hypixel's line (*Foraging & Hunting > Shards > Short shard lines in chat*).
+- **Contest result in one line:** Agatha's or Miria's bracket, points, personal best and where to claim, as one chat line
+  (*Foraging & Hunting > Tree gifts in chat*).
+- **Logs per hour:** the Foraging card has a row for the logs you gain, with the total and the rate ("Fig Log 12.4k 3.1k/h").
+- **Huntrap misclick guard:** in the Hunting Toolkit a click on an empty Huntrap is not sent and the trap gets a red frame; hold Ctrl to
+  click it anyway. It only stops your own click (*Foraging & Hunting > Hunting*).
+- **AIR title without a rod:** the "almost out of air" title also comes when you dive without fishing.
+- **Quiet phantoms in the Safari:** *Mute the phantoms* now also covers the Critter Safari.
+
+## 1.57.2 - Fishing
+
+- **Fishing rows on the scoreboard:** while you fish, the board's Fishing part shows what SkyGlass reads anyway: "Nearby 7/10 · 4:12",
+  rare health ("Lord Jawbus 45%"), "Totem 2:41", "Golden Fish 6:12", "Festival 52:10 · Sharks 14", "Spirit Mask 0:24" and
+  "Last kill 23.4 s". Each row only while it has a value, and the part stays while you fight your catches.
+  *Fishing > Scoreboard > Rows while you fish*.
+- **Hypixel settings:** the Fishing page says which Hypixel settings must stay on: Fishing Status Holograms (bite timer, !!!) and Sea
+  Creature Chat (catch lines).
+- **Repeat trophies hidden:** Hypixel's "TROPHY FISH!" line for a bronze tier you already have is left out. A new tier, gold and diamond
+  always show. *Fishing > Chat and session > Hide repeat trophies* (Off / Bronze / Both).
+- **Bobber timer:** the seconds your own bobber has been in water or lava, small beside it. It turns green from 20 s in lava, when the
+  Slugfish can bite. *Fishing > Bite > Bobber timer*.
+- **Since the last one of each:** a rare catch counts since the last one of the same creature ("★ LORD JAWBUS #4 after 312"). A sea
+  creature's rare drop says after how many it came ("Radioactive Vial · after 23 Jawbus"), also under a flying drop.
+  *Fishing > Chat and session*.
+- **What a trophy fish needs:** hover a trophy line to see its condition, e.g. Slugfish "bobber in lava for 20 s or more".
+- **Fishing Festival:** with Marina's perk (mayor or minister) you get a reminder a minute before it starts
+  (*Events > Reminders > Which Events*), and a board row with the time left and your sharks while it runs.
+- **Totem warning:** a title 30 seconds before the Totem of Corruption runs out, so you can place a new one. *Fishing > Rings*.
+- **Spirit Mask:** after it saved you, its cooldown counts down on the board. The time comes from the mask's own lore.
+
+## 1.57.1 - Mining
+
+**Mining**
+
+- **Corpses on the profit card:** in the Glacite Tunnels and mineshafts each kind (Lapis, Tungsten, Umber, Vanguard) gets one row - how
+  many, what their keys cost and what their loot was worth (on Ironman at NPC prices). Only the keys come off the total; the loot is in
+  the item list already.
+- **Loot in one chat line:** a corpse's loot becomes "◆ Umber corpse · 7 items · +412k" (loot minus key, with Corpse profit on), the
+  Crystal Nucleus bundle "◆ Nucleus loot · 12 items · +1.2M". Hover shows the whole message.
+- **Glacite Tunnels:**
+  - The mineshaft portal you found counts its 30 seconds down at its outline ("Mineshaft 14m · 22s", red for the last ten).
+  - The cold warning comes where you set it (*Mining > Glacite Tunnels > Warn at*, -50 unless changed) and says to use an Ascension Rope.
+  - The board's pity says when it is about full ("1,640/2,000 · ≈ 6 min", from your own pace).
+- **Crystal Hollows:** a "Worms" row on the board while you farm Scathas or fish worms ("5 · next in 12s · Scatha 2"), so the worm card can
+  stay off.
+- **FORGE READY:** a title with the item when a forge slot finishes, on every island (*Mining > More*).
+- **HotM:** a perk's level number turns green when your powder pays its next level (red for a disabled perk still wins).
+- **Commissions:**
+  - The mobs an open commission asks for glow (Goblins, Glacite Walkers, Treasure Hoarders, Automatons …) in the Dwarven Mines and the
+    Crystal Hollows.
+  - The commission guide works there too: Mithril and Titanium (along the island's paths into the named area first) and the gemstone
+    collectors, with the tunnels' rules.
+- **From the sacks (Ironman):** pick a key under *Keys* ("Missing ingredient from the sacks"). Over an ingredient in the recipe panel (R) or
+  in a recipe menu it sends one `/gfs <item> <missing>`: what one craft needs minus your inventory, at most what your sacks hold.
+
+## 1.57.0 - Fixes from the big comparison
+
+The comparison of every island, grind and skill with the other mods (`docs/AUDIT.md`) found these, all fixed:
+
+- **Ironman:** corpse loot and keys, visitor costs, drop values and the museum list no longer use Bazaar or AH prices, only what the NPC
+  pays. On Ironman the museum list shows what you have first (donate it), then the most XP, and a click opens the recipe instead of
+  searching the Bazaar or the auction house.
+- **Vampire slayer (Rift):** its quests cost Motes, so they are no longer taken off the coin profit, and the board's "Cost" says motes.
+- **Trophy fishing:** "FIRST" only shows when the catch made the tier new. A tier known from Odger's menu showed FIRST again.
+- **Diana:** bare coordinates from the party are a "Shared spot", not an Inquisitor. Waypoint and title name the mob the line names.
+- **Zealots:** your kills come from the tab list's bestiary widget when it shows Zealots, so kills of other players next to you no
+  longer count.
+- **No Kuudra left:** the prestige line in tooltips and the Kuudra warps in the tab completion are gone.
+- **Golden and Diamond Goblins** get a title again (kill it), with the goblin glow's switch. Before, they only came as an archived
+  moment.
+- **Board:**
+  - The fishing lines now also show on Galatea and in the Crystal Hollows.
+  - Today's Sky Mall buff shows with the mining lines. It was tied to the HotM lines, which start off.
+- **Effects** are also read from the tab list's "Active Effects (36)" widget, where Hypixel puts them. The second column of players no
+  longer ends up in that widget.
+
+## 1.56.32 - Vitality on the card, finer charges
+
+- **Vitality** now really lands on the card. Hypixel writes it as "124/124" followed by a mark that SkyGlass took for the
+  overflow-mana mark, so it stayed in the line above the bars. Now any red current/max with a mark other than a heart counts as
+  vitality.
+- **Charges** look finer (asked for):
+  - Every pip is a socket sunk into the glass.
+  - A charge fills it as a glassy capsule: light on top, its colour below, a soft shine on its upper third.
+  - A charge grows out of the middle when it comes back and shrinks away when it is used.
+  - *Effects: Full* adds a faint halo round the lit ones; *Off* has no motion.
+
+## 1.56.31 - The whip as a real band, charges and vitality on the right
+
+- **Soul Whip / Flaming Flay** (asked for, after a look at 1.56.28): the beam now replaces the lash's particles one to one.
+  - It stays where the particles were and no longer swings round with the camera. Its first piece used to start at your hand and
+    follow your view, so turning bent the whole beam.
+  - It is a thick band in the world, as wide as the particles' cloud, no longer a thin line of a few pixels. It always faces you, and
+    walls hide it as they hid the particles.
+  - It grows as the particles come, in their small arc up and down onto the target, smoothed between their points. Each piece fades
+    after about a particle's life, so the lash flows out and its tail goes first.
+  - *Effects: Minimal* draws the band with a brighter core. *Full* adds a soft glow around it and the sparks off a mob that is hit.
+- **Charges and vitality** (asked for): the card now sits **right** of the hotbar, rounded glass in the SkyGlass style.
+  - Vitality is at the bottom as a red bar with "124/124" on it.
+  - The charges are above it as round pips, lit in the colour Hypixel gives them and empty once used. SkyGlass now reads them as
+    Hypixel writes them in the action bar - a row of symbols such as "ⓩⓩⓩⓩⓩ" - so they no longer stay in the line above the bars.
+  - More than ten charges become a bar with a number.
+  - The card has a new place in the HUD editor ("Charges and vitality"). The defense stays as a slim bar left of the hotbar.
+
+## 1.56.30 - Big catches make an entrance
+
+- **Big entrance for mythic catches** (asked for): Lord Jawbus, Thunder, Ragnarok, Titanoboa, Wiki Tiki, Nessie, Frog Prince, Giant
+  Isopod, Plhlegblast and Reindrake no longer come with a plain title. Their name builds up letter by letter, each letter popping in and
+  flowing from white into the rarity colour; then a light runs across it once and "RARE CATCH · MYTHIC" ("DOUBLE HOOK" when there are
+  two) slides up under it, with a sound. It sits in the upper third, so the crosshair stays free. With *Effects: Full* the edges of the
+  screen also beat in the colour and two shock waves run out. It plays although the moments are archived - a fight starts - under its
+  own switch: *Fishing > Alerts > Big entrance for mythic catches* (on). With *Effects: Off* it is the plain title.
+- Every other rare sea creature (Yeti, Water Hydra, Grim Reaper, Great White Shark ...) keeps its title "NAME · RARE CATCH · LEGENDARY".
+- The sea creature cap no longer puts a second big "SEA CREATURE CAP" text on top of the KILL title. With *Effects: Full* the red
+  pulse at the edges stays, now drawn as one element instead of about seventy.
+
+## 1.56.29 - The big clean-up
+
+The whole code (about 51,000 lines) was checked area by area and cleaned up. What you notice:
+
+- **Charges and vitality** (asked for): left of the hotbar a glass card - your weapon's charges on top (amber), the vitality below
+  (red), each with its value. Charges come from the action bar ("Charges: 3/5", e.g. Felthorn Reaper), else from the held weapon's
+  lore; they no longer appear in the line above the bars. Movable in the HUD editor; *Defense, charges and vitality* switches it.
+- **Safer:** a chat line from another player (coordinates, "GOOD CATCH", a pasted trophy line) could throw an error inside the chat
+  packet - on current Minecraft that disconnects. All chat handling is guarded now, and pasted lines no longer count as your trophies,
+  dragons, zealots or golden fish. A config.json that cannot be read is kept as config-broken-<time>.json instead of being replaced by
+  the defaults; the config is written in one step. "Reset All Settings" keeps what SkyGlass learned (accessory bag, slayer records,
+  friends, warps ...).
+- **Memory:** every chest menu ever opened stayed in memory with its items; the previous world stayed referenced after a server switch
+  in several places. Fixed.
+- **Fixes:**
+  - Chat: the ad filter no longer hides NPC dialogue or plain questions.
+  - Board: the Forge card no longer disappears when a forge is ready, and rows land in the right card. Profile switches no longer
+    count as coins gained. HotM tier 8 needs 557k.
+  - Mining: the Emissary path after finished commissions shows again. Metal Detector marks stay in the Mines of Divan. Corpses are not
+    "looted" by a click.
+  - Navigation: areas.json is really saved. Paths end on an island change and no longer cross fences. `/sg wp del` deletes one waypoint.
+  - Items: Ironman uses NPC prices everywhere. Hatcessories count for Accessory Power. A click on the Reforge or Museum card can no
+    longer throw the item on your cursor. Museum "donated" works for starred items.
+  - Slayer: the boss timer no longer restarts on a missed tag (no false records), and the mechanic titles stop blinking.
+  - Overlays: after resizing the window, clicks reach the glass overlay again.
+  - Keys: several bindings on one key all work. "Sets per row" works. "Pause between commands" cannot go below 250 ms.
+- **No automation:** a click on a set on another page used to send a chain of page clicks and then equip it - now one click is one
+  menu click (the first flips and marks the set, the second equips). SkyGlass writes no info chat lines any more (Diana's [Share]
+  line is gone; the title says it).
+- **Smoother:** many things that were worked out every frame or tick are cached now (tab list, board, tooltips, chest value, slot
+  marks, item lock, damage numbers, sea creature card, navigation path), many small GUI elements are drawn as one, and files are no
+  longer written while you play.
+
+## 1.56.28 - Rare catch title, whip as a beam
+
+- **Rare sea creature title:** a rare, legendary or mythic sea creature you catch gets its name as a big title over "RARE CATCH ·
+  LEGENDARY" ("DOUBLE HOOK · ..." with two) and a sound. It was there before but almost never seen: the titles had one place, and the
+  bite countdown, renewed every tick, wiped the catch title out at once. Titles now have two places - what is renewed every tick (the
+  countdown, the bite, a boss warning) in the middle, single events in the upper third; a warning in the upper third still goes first.
+- Catch lines are matched by their letters and digits only, so a different apostrophe or dash does not stop it (the Puddle Jumper's
+  line never matched before).
+- **Whip as a beam** (Combat & Slayer > Combat): when you use a Soul Whip or a Flaming Flay, the lash's particles are left out and a
+  line in your colour (8 to choose from) takes their place - through exactly the points the particles came at, so it grows as fast and
+  as far as they did and is gone when they are. A mob the beam reaches flashes in its colour; with Effects: Full sparks fly off it.
+  Minimal: one line and the flash.
+
+## 1.56.27 - The bobber flies again
+
+- Found with the bobber recorder (20 casts on Galatea): right after every cast Hypixel tells the client that your bobber is hooked
+  into an entity that was born with it at the same spot - a companion that flies along, not a mob. Minecraft then glues the bobber
+  to that companion and stops moving it by itself: it stood still for a few ticks, jumped in three steps to the companion's next
+  position, stood still again, and ended where the companion ended - "it stops, throws strangely and hangs in the ground".
+- **Smooth bobber** (Fishing > Bite, on): such a companion is not taken as hooked - the bobber flies with Minecraft's own physics and
+  Hypixel's positions correct it like any thrown thing. A real mob you hook stays hooked. Only what your client shows changes.
+- The recorder (`/skyglass debug hook`) now also writes what the server hooked the bobber into and when SkyGlass left it out.
+
+## 1.56.26 - A recorder for your bobber
+
+- **`/skyglass debug hook`** records your own bobber, cast by cast, into `config/skyglass/hooklog` (the last 20 casts): one line per
+  tick with where your client has it, its speed, ground / water / wall, where the server pulls it to and how far apart the two are,
+  and how long the tick took (stutters are marked). A summary on top says where your client saw it land and where the server put it.
+  It only watches - SkyGlass never moves the bobber. Off after a restart.
+
+## 1.56.25 - The bite timer is Hypixel's
+
+- The big yellow number in the middle of the screen while fishing ("19", "100") came from an old bite title that showed **every**
+  number near your bobber - damage tags and other players' timers too. It is gone; the bite title, the bell and the ring now live in
+  one place and take only Hypixel's own countdown over your own bobber, which always has one decimal ("1.5"), plus "!!!" on the bite.
+- One sound on a bite (the bell), not two.
+
+## 1.56.24 - Fishing cleaned up
+
+- **Your cast is never hidden:** "hide other players' hooks" only hides a hook whose owner is known and is someone else - right after
+  a cast your own hook did not know its owner yet and vanished for a moment, so the cast looked strange.
+- **Less work while fishing:** the bite ring looks for the tag over your bobber 20 times a second in the client tick instead of every
+  frame; the damage-number check near bobbers runs once per tag name instead of every frame; the sea creature helpers (rare creatures,
+  totem, cap) share one search of the tags around you instead of three. Next to many players this was the cause of stutter that made
+  the bobber look stuck.
+- The bite ring keeps to the tag over your own bobber (see 1.56.23) and shows Hypixel's number as it is.
+
+## 1.56.23 - Your own fishing timer, next to other players
+
+- With other players fishing right next to you, the bite ring could read *their* timer: it now takes only a tag that came up after
+  your own cast and then keeps to that one tag until it is gone. Other players' bobber timers are kept out of the damage numbers in a
+  wider area too.
+
+## 1.56.22 - Fishing timer fixed, ESP glows
+
+- **Fishing:** the timer Hypixel puts over a bobber ("19") was taken for a damage number and drawn big and yellow - over your bobber
+  and over everyone else's. A tag right above any fishing hook is never damage now. The bite ring reads only the tag right above
+  *your* bobber, shows Hypixel's number as it is, keeps it through a short lag instead of blinking, and no longer counts its own
+  seconds.
+- **ESP glows:** ghosts, your slayer boss and its minis, pests and Safari critters are outlined with a glow through walls instead of a
+  box around their hitbox. Boxes come back with *ESP > Boxes instead of glow*.
+
+## 1.56.21 - Less on items
+
+- The level numbers on items no longer show a Kuudra key's tier or the speed set on Rancher's Boots - SkyGlass leaves Kuudra and
+  Rancher's Boots out from now on.
+
+## 1.56.20 - Charges back, potion timer, ghost size
+
+- **Action bar rest:** while the glass bars hide SkyBlock's action bar, everything in it that no bar shows - the charges of a
+  Felthorn Reaper or another weapon, an ability's cost, counters - stands as one line in its own colours above the bars (above the
+  skill XP bar when that shows). It fades when the server stops sending it. The inventory panel sits a few pixels higher for it.
+- **God Potion and effects** on the board (Scoreboard > Cookie buff's group): "God Potion 11h 32m", orange in the last ten minutes,
+  or "Effects 12" - read from the tab footer whenever the server sends it, counting down in between.
+- **Ghosts:** a size slider (Money Making Methods > Ghosts > Ghost size, 100-160 %, default 115 %); with Effects: Full a ghost
+  bursts into a small puff of dust in its look's colour when it dies.
+
+## 1.56.19 - Ghosts as one wide figure
+
+- A ghost with a look is no longer a painted creeper: the creeper stays invisible and its **charge shell** (a little bigger and wider
+  than a creeper) is drawn solid and fully lit in the look's colour instead of Hypixel's swirl - one wide figure of one colour.
+- **Pink** (default): magenta, **cyan once you have hit it** - you see at once which ghost you are on. Every other look has its own
+  "hit" colour too. Drawn 1.15 times as big.
+
+## 1.56.18 - Bigger ghosts without the creeper face
+
+- Ghosts drawn in full (Money Making Methods > Ghosts > Ghosts look like) are **1.3 times the size** of a creeper and no longer carry
+  the creeper's face or pattern: one figure of one colour, lighter at the top, with a lighter hem at the legs.
+- New look **Pink** (an even magenta) replaces "Creeper" and is the default; Black, Smoke, Aurora, Ember, Gold and Your accent stay.
+
+## 1.56.17 - Gemstones and Ghost Shards on the ghost card
+
+- **Gemstones count:** with the Gemstone Gauntlet ghosts drop gemstones. In the Mist every gemstone that comes in - into the
+  inventory or the sacks - is part of the ghost session: one row per kind (Ruby, Jade …) with what all of it is worth and how many
+  Fine ones you have, in the gem's colour. Gemstones that your sack compacts (Rough and Flawed out, Fine in) are counted as what
+  they became, not twice.
+- **Fine gemstones get a show:** a Fine one - dropped, or made by the sack's auto-compacting - turns in the middle of the screen with
+  "+1 Fine Ruby", then splinters into small gems of its colour that fly into the money; its row lights up. Rough and Flawed come in
+  quietly.
+- **Ghost Shards:** a Ghost Shard you get in the Mist (Black Hole, Charm) is on the card too - count, worth, per hour - and flies in
+  the same way, in ice blue.
+
+## 1.56.16 - Ghost drops burst into coins
+
+Only for ghosts (*Money Making Methods › Ghosts › Drops burst into coins*, on):
+
+- When a drop has turned in the middle of the screen, it **bursts into coins**: they spray out, hang for a moment and rush into the
+  money number on the Ghosts card. Each one lands with a small clink that climbs higher - and the number waits for them and counts
+  up as they arrive, with the green "+120k" beside it.
+- **The worth decides the shower:** a Volta a handful of coins, a Plasma more, a Sorrow a real shower.
+- **Rare ones glow:** a Sorrow, Ghostly Boots or a Bag of Cash also lets a warm gold glow breathe in from the top and bottom edge of
+  the screen for a moment.
+- Light on the frame rate: with Effects Minimal at most eight coins, with Full up to thirty (most of them sparkles), with Effects Off
+  nothing - the number then counts up at once.
+
+## 1.56.15 - Ghosts look like ghosts, and a profit card that feels like money
+
+- **A real ghost:** the looks no longer paint a coloured creeper. A ghost now has a pale, smoky body that is lighter at the top, a
+  face with two dark eyes and a round mouth, and legs that fade into dark wisps. *Black* keeps its glowing ice-blue eyes; Smoke,
+  Aurora, Ember, Gold and Your accent are lighter, ghostly versions of their colours.
+- **The money card** (every money making method gets it; Ghosts is the first): the coins you made as a big number that counts up
+  when a drop pays in, the last gain in green beside it, your pace per hour - green near your best hour, gold above it - and a bar
+  to the next goal (250k, 500k, 1M, 2.5M … 1B). Reaching a goal lights the card gold with a rising chime; your best session and best
+  hour are records (kept in `config/skyglass/mmm.json`) and beating one stands as a gold line on the card for a minute.
+- **Ghost rows:** every drop with what it brought in coins and per hour; a row lights up in the drop's colour when one comes in.
+  "Since Sorrow" turns gold - "Sorrow is due" - once you are past your usual distance.
+- *Money Making Methods › Goals, records and the running number* switches the goals, records and counting off (a plain card).
+
+## 1.56.14 - Ghosts you can see, and Money Making Methods
+
+- **Ghosts in full** (*Money Making Methods › Ghosts › Ghosts look like*): a ghost of the Mist is an invisible creeper - you only see
+  its swirl. Now it is drawn whole, not invisible and not see-through, in the look you choose:
+  **Creeper** (the plain one), **Black** (black, its face glows ice blue), **Smoke** (blue and pink - the default), **Aurora** (teal
+  and violet), **Ember** (dark with fire), **Gold** and **Your accent**. The smoke looks drift over the creeper in two colours with
+  light wisps, never the same twice, and every ghost breathes a little at its own pace; the creeper's own pattern and face stay.
+  "As Hypixel shows them" switches it off. Cheap: one small texture repainted ten times a second while ghosts are on screen; with
+  Effects: Off it stands still. Only in the Mist - every other creeper stays as it is.
+- **Line to the nearest ghost** (off): a thin line through walls to the ghost closest to you.
+- **Crosshair marks a ghost in reach** (on): four short green strokes around the crosshair while a ghost is under it and close
+  enough - a click would hit. You still click.
+- **Money Making Methods** - a new page in the settings (`/sg`), with a dollar sign. Every method is one row that opens and closes
+  with a click (the chevron points down while it is open). The first one is **Ghosts**: the card, the look, the outline, the line,
+  the crosshair mark and the low health warning live there now, no longer on the Mining page. A search still finds them.
+
+## 1.56.13 - Data in place II: tokens on the icon, Accessory Power in the bag, less clutter
+
+Again without a single new card - numbers on the items you already look at.
+
+- **Heart of the Mountain / Forest:** the tokens you have left to spend stand as a purple number on the tree's own icon in its
+  menu (grey at 0). No card for it. (Perk costs stay in the perk's tooltip, the level on the perk.)
+- **Accessory Bag:** every accessory shows the Accessory Power it counts with - a grey 0 on one that does not count because you own
+  a better one of its family.
+- **SkyBlock Menu:** your SkyBlock level as a number on the levelling item.
+- **Pets menu:** a pet that holds an item shows that item small in its corner (XP Share, Tier Boost …).
+- **Sky Mall on the board:** today's buff ("Sky Mall: +100 Mining Speed") as a row under the HotM rows, instead of the chat line
+  that is hidden. It stays for one SkyBlock day.
+- **Enchantment levels as numbers** (*Item Info & Prices › Enchantments › Levels as numbers*, off): "Sharpness 7" instead of
+  "Sharpness VII".
+- **No empty tooltips:** a menu's filler panes (no name, no text) no longer show an empty tooltip box.
+
+## 1.56.12 - Settings: the search starts when you click its field
+
+- **No more search by accident:** a key pressed in the settings (`/sg`) no longer starts a search. Click the search field (or press
+  Ctrl+F) first: its frame turns to the accent colour, a caret blinks and it says "Type to search" - then you are in it.
+- **Copy and paste:** Ctrl+V pastes into the field, Ctrl+C copies its text, Ctrl+X cuts it; Ctrl+Backspace or Delete empties it.
+- **Leaving it:** Enter or a click anywhere else leaves the field and keeps what it found; Esc leaves it and clears the search; the
+  field's × clears it and keeps you in.
+
+## 1.56.11 - Data in place I: numbers on items, craft and accessory line, active pet
+
+From the list in `docs/DATA-FEATURES.md` - everything that needs no menu dump. No new cards: numbers on slots, one line in a tooltip.
+
+- **More numbers on items** (*Inventory & Items › Level numbers on items*): a potion's level, a New Year Cake's year, a Kuudra key's
+  tier (1-5), the speed set on Rancher's Boots and the blocks walked with a Prehistoric Egg ("12k") - read from the item's own data,
+  in every menu. *Stars as a number on items* (off) adds an item's stars, master stars in red.
+- **Perk switched off:** in the Heart of the Mountain / Forest the level number of a perk whose lore says DISABLED is red.
+- **Craft line** (*Item Info & Prices › Craft line*): "Craft: 160 Enchanted Diamond + 32 Stick · can make 2" - what an item is made
+  of in one line, green what you have enough of (sacks, storage, inventory), red what is missing. "Forge:" for forge recipes. Not on
+  items you carry and not for what an NPC sells; more than four ingredients end in "+ 2 more".
+- **Accessory line:** every accessory's tooltip says what it is to your bag - "missing · +12 AP", "upgrade of your Speed Ring · +3
+  AP", "you own a better one", "in your bag". Needs the bag's pages opened once (as the Accessory Power panel does).
+- **Pets:** the XP line ends with "· candy 7/10" for a pet that was fed Pet Candy (red at 10). In the Pets menu the pet that is out
+  has a green frame (*Inventory & Items › Pets menu: your active pet framed*).
+- **Menu dump with item data:** Ctrl+Shift+D now also writes each item's own data (the "#" line). The rest of the list - Heart of
+  the Forest, Bestiary, essence shops, Garden upgrades, RNG meter … - needs such dumps before it can be built right.
+
+## 1.56.10 - Small wishes: item pictures as Hypixel draws them, flying drops, one card in the Mist, less noise
+
+- **Item pictures:** Hypixel now draws about 1,350 items with models of its own resource pack - every gemstone, Plasma, the Galatea
+  and Safari items. SkyGlass showed those as paper, as an old head or not at all; they now get Hypixel's model and look as they do in
+  your inventory (while the pack is loaded - without it they keep the look they had). Also: banners, doors, stairs and a few more
+  that had no picture, enchanted books, pets and potions in the tracker's saved lines, and Ghostly Boots (looked up under a wrong id).
+- **Gemstones from the sack:** their name comes with a glyph of Hypixel's font in front; with it the profit card and the pickup log
+  found neither the picture nor the price and showed a broken name. The glyph is dropped; lines saved that way are repaired.
+- **Rare drops fly into your inventory** (*Notifications › Rare drops*, on): every "RARE DROP!" - and the rarer kinds, pets, the
+  ghosts' drops - pops up as its item, turns once and flies into the inventory with "+1 Foul Flesh" under it (no background; a rarer
+  kind says so in a second line). The drop's chat line is left out. Off, or with Effects: Off, the chat line stays.
+- **The Mist: one card.** While the Ghosts card shows, the profit card stays away (they lay on top of each other); the Ghosts card
+  has a "Profit" line instead - every drop at its price plus the bags' coins, and per hour.
+- **Low health in the Mist** (*Mining › The Mist: ghosts*): "LOW HEALTH" with your percentage stands while you are at 15% or less,
+  with one ping when it starts. Only in the Mist.
+- **Server restart:** Hypixel's own chat lines ("[Important] This server will restart soon", "You have 60 seconds to warp out!") are
+  left out while *Title when the server closes* is on; the SERVER CLOSING title also comes from that line at once.
+- **Gemstone slots in the tooltip, short:** one short line per locked slot instead of a line across the whole screen - "Jade slot:
+  100k + 20 Fine Jade", "Universal slot: 250k + 20 Fine: Jade Amber Topaz Ruby Amethyst". A gemstone you have enough of is green,
+  one you still need is red; "Unlock", "coins", "Gemstone" and "(have 12)" are gone.
+- **Charges on the item:** an item whose lore says "Charges: 3/5" shows them as a thin cyan bar at the bottom of its slot - in menus
+  and in the hotbar, like the drill's fuel bar (which the hotbar has had since 1.53).
+- **Etherwarp only:** the box that showed where Instant Transmission would put you is gone. For the Etherwarp the block you look at
+  gets an outline - green when you can warp onto it, red when there is no room - without a fill.
+- **Moments and drops without a background:** the dark pill behind the small lines, the stamp, the flying drop's "+1 Plasma", "RARE
+  CATCH" and the mining loot list is gone; the words stand free with their shadow.
+- **Tooltips, shorter:** the Museum line only says whether the item is donated - green "Museum: donated", red "Museum: not donated" -
+  without the category. The estimated value is one line ("Est. value: 584M"); the list of what it is made of comes back with
+  *Item Info & Prices › Estimated value: also what it is made of*.
+- **Stats Tuning:** every stat in the Stats Tuning menu shows the number of points on it, in the corner of its item (like a stack
+  size). A stat without points shows none. Part of *Inventory & Items › Level numbers on items*.
+- **Booster Cookie:** the title no longer comes. It is off for everyone and no longer one of the essentials (*Notifications ›
+  Reminders › Booster Cookie running out* brings it back). It also came by mistake at every travel to some islands, where another line
+  stands in that place of the tab list: now only a real cookie line counts ("not active" or a time).
+
 ## 1.56.9 - Lasso: the bar only once
 
 - **Lasso:** while SkyGlass shows the lasso bar (and "REEL") under the crosshair, Hypixel's own bar over the mob is no longer drawn -

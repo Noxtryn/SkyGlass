@@ -37,7 +37,6 @@ public final class Catalog {
 
 	private static List<Entry> sidebar;
 	private static List<Opt> all;
-	private static List<Page> areas;
 
 	public static List<Entry> sidebar() {
 		if (sidebar == null) build();
@@ -50,19 +49,8 @@ public final class Catalog {
 		return all;
 	}
 
-	/** The pages of the islands and skills, each with its main switch (for "What do you play?"). */
-	public static List<Page> areas() {
-		if (areas == null) build();
-		return areas;
-	}
-
+	/** "Ironman: NPC prices only", in the Prices group. */
 	private static Opt ironman;
-
-	/** "Ironman: NPC prices only" (also asked in "What do you play?"). */
-	static Opt ironman() {
-		if (ironman == null) build();
-		return ironman;
-	}
 
 	// ------------------------------------------------------------------------------------------------ features
 
@@ -104,6 +92,40 @@ public final class Catalog {
 		if (!any) for (Opt f : fs) f.setOn.accept(c, true);
 	}
 
+	/** Debug (1.57.9): one switch for a whole page - its features off (remembered) and on again. */
+	private static Opt part(Page p) {
+		return sw(p.title, c -> areaOn(p, c), (c, v) -> {
+			setArea(p, c, v);
+			Opt.dirty = true;
+		}).keywords("debug part " + p.title);
+	}
+
+	/** The general parts of the Debug page, and a switch for each page of an extra part (1.59.38). */
+	private static Opt[] generalParts(List<Page> extra, Opt... base) {
+		List<Opt> out = new ArrayList<>(List.of(base));
+		for (Page p : extra) out.add(part(p));
+		return out.toArray(new Opt[0]);
+	}
+
+	/** Every feature of every page off - ESP included; what was on is remembered per page. */
+	private static void allOff() {
+		GlassConfig c = GlassConfig.get();
+		for (Entry e : sidebar()) setArea(e.page(), c, false);
+		for (Opt o : all()) if (o.feature) o.setOn.accept(c, false); // sub pages too
+		Opt.dirty = true;
+		GlassConfig.save();
+		dev.skyglass.gui.LuckShow.say("Everything is off", 0xFF453A);
+	}
+
+	/** Every page back as it was before it was switched off (pages never switched off stay as they are). */
+	private static void allBack() {
+		GlassConfig c = GlassConfig.get();
+		for (Entry e : sidebar()) if (c.areaMemory.containsKey(e.page().title)) setArea(e.page(), c, true);
+		Opt.dirty = true;
+		GlassConfig.save();
+		dev.skyglass.gui.LuckShow.say("Everything is back", 0x30D158);
+	}
+
 	static boolean areaOn(Page p, GlassConfig c) {
 		for (Opt f : p.features()) if (f.isOn.test(c)) return true;
 		return false;
@@ -114,6 +136,9 @@ public final class Catalog {
 	private static final DoubleFunction<String> PCT = v -> Math.round(v * 100) + "%";
 	private static final DoubleFunction<String> NUM = v -> String.valueOf(Math.round(v));
 	private static final int[] ACCENTS = {0x62C4FF, 0x0A84FF, 0xB48CFF, 0xBF5AF2, 0xFF7AB6, 0xFF453A, 0xFFB454, 0xFFD60A, 0x6BE88A, 0x8E8E93};
+	/** The whip beam: soul cyan, flame, red, violet, pink, gold, green, white. */
+	private static final int[] WHIP_COLORS = {0x62E6FF, 0xFF7A2E, 0xFF453A, 0xBF5AF2, 0xFF7AB6, 0xFFD60A, 0x6BE88A, 0xFFFFFF};
+	private static final int[] CHEST_COLORS = {0xFF9D62, 0xFFD60A, 0xFF7AB6, 0xBF5AF2, 0x6BE88A, 0x62E6FF, 0xFF453A, 0xFFFFFF};
 	private static final int[] TINTS = {0x0C1424, 0x120C1C, 0x0C1C16, 0x1C1410, 0x101010, 0x1A2234};
 	private static final String[] POSITIONS = {"Right middle", "Right top", "Left middle", "Left top"};
 
@@ -127,7 +152,44 @@ public final class Catalog {
 	private static int builtFrom;
 
 	private static int dynamic() {
-		return GlassConfig.get().huntMobs.keySet().hashCode();
+		GlassConfig c = GlassConfig.get();
+		// 1.59.39: your own keys and shortcuts are rows of the Keys page
+		return (c.huntMobs.keySet().hashCode() * 31 + (c.aliases == null ? 0 : c.aliases.hashCode())) * 31 + ownKeys(c).hashCode();
+	}
+
+	/** The commands of the keys list that have a row of their own on the Keys page. */
+	private static final java.util.Set<String> FIXED_KEYS = java.util.Set.of("warp torrhus", "loadout", "stats", "eq", "wardrobe");
+
+	/** Your own keys (1.59.39): every command with a key that is not one of SkyGlass's own ("@...") or of the fixed rows, sorted. */
+	private static List<String> ownKeys(GlassConfig c) {
+		List<String> out = new ArrayList<>();
+		if (c.keybinds != null) for (String k : c.keybinds.keySet()) if (k != null && !k.startsWith("@") && !FIXED_KEYS.contains(k)) out.add(k);
+		out.sort(String::compareTo);
+		return out;
+	}
+
+	private static Opt[] ownKeyRows() {
+		List<Opt> out = new ArrayList<>();
+		for (String cmd : ownKeys(GlassConfig.get())) out.add(key("/" + cmd, cmd).keywords("own key bind command " + cmd));
+		out.add(screen("Add a key", p -> new ShortcutScreen(p, ShortcutScreen.Mode.KEY, null), () -> "Add").note("Type the command, then press its key")
+				.keywords("own key bind keybind hotkey command add new custom"));
+		return out.toArray(new Opt[0]);
+	}
+
+	private static Opt[] shortcutRows() {
+		List<Opt> out = new ArrayList<>();
+		java.util.Map<String, String> a = GlassConfig.get().aliases;
+		if (a != null) {
+			List<String> words = new ArrayList<>(a.keySet());
+			words.sort(String::compareTo);
+			for (String w : words) {
+				out.add(screen("/" + w, p -> new ShortcutScreen(p, ShortcutScreen.Mode.SHORTCUT, w), () -> "/" + GlassConfig.get().aliases.getOrDefault(w, ""))
+						.keywords("shortcut alias short command " + w + " " + a.get(w)));
+			}
+		}
+		out.add(screen("Add a shortcut", p -> new ShortcutScreen(p, ShortcutScreen.Mode.SHORTCUT, null), () -> "Add").note("/h for /hub, /d for /warp dungeon_hub")
+				.keywords("shortcut alias short command add new custom hub warp"));
+		return out.toArray(new Opt[0]);
 	}
 
 	/** Lists that grew since the catalog was built (1.56.7). */
@@ -139,7 +201,6 @@ public final class Catalog {
 	static void rebuild() {
 		sidebar = null;
 		all = null;
-		areas = null;
 		ironman = null;
 		build();
 	}
@@ -230,6 +291,19 @@ public final class Catalog {
 		return choice(Opt.Kind.MENU, title, options, get, set);
 	}
 
+	/** The goal of one slayer: "None", then everything that is made of its material (combat/SlayerGoal). */
+	private static Opt goalMenu(String title, dev.skyglass.combat.SlayerHelper.Kind k) {
+		return menuLazy(title, () -> dev.skyglass.combat.SlayerGoal.names(k), c -> dev.skyglass.combat.SlayerGoal.index(k), (c, i) -> dev.skyglass.combat.SlayerGoal.pick(k, i))
+				.when(c -> c.slayerSessionCard && c.slayerGoalRows).keywords("goal ironman recipe slayer item bosses cost");
+	}
+
+	/** A pop-up menu whose choices are worked out when the row is first drawn (1.57.17). */
+	static Opt menuLazy(String title, Supplier<String[]> options, ToIntFunction<GlassConfig> get, ObjIntConsumer<GlassConfig> set) {
+		Opt o = choice(Opt.Kind.MENU, title, null, get, set);
+		o.lazyOptions = options;
+		return o;
+	}
+
 	private static Opt choice(Opt.Kind kind, String title, String[] options, ToIntFunction<GlassConfig> get, ObjIntConsumer<GlassConfig> set) {
 		Opt o = new Opt(kind, title);
 		o.options = options;
@@ -308,6 +382,26 @@ public final class Catalog {
 		return o;
 	}
 
+	/**
+	 * A row that opens and closes the rows under it (1.56.14): a chevron that points down while it is open. The rows it holds ask for
+	 * it with {@code when}; whether it is open is only kept while the game runs.
+	 */
+	static Opt fold(String title, java.util.function.BooleanSupplier open, Runnable toggle) {
+		Opt o = new Opt(Opt.Kind.FOLD, title);
+		o.isOn = c -> open.getAsBoolean();
+		o.action = toggle;
+		return o;
+	}
+
+	/** Whether "Ghosts" under Money Making Methods is open. */
+	private static boolean ghostsOpen;
+	/** Set by the settings screen while a search runs: a search finds what a closed section holds, so sections count as open then. */
+	static boolean searching;
+
+	private static boolean ghosts() {
+		return ghostsOpen || searching;
+	}
+
 	static Page page(String title, String blurb, Symbols.Glyph symbol, int color) {
 		return new Page(title, blurb, symbol, color);
 	}
@@ -328,14 +422,21 @@ public final class Catalog {
 		List<Entry> side = new ArrayList<>();
 
 		// ---------------------------------------------------------------- General
+		Page particles = page("Particles", "Kinds of particles that are not drawn. What reads them still works.", Symbols.GEAR, Ui.GRAY)
+				.group("Hide", "Block break particles have their switch under Cleaner screen.",
+						feature("Explosions", c -> c.hideExplosionParticles, (c, v) -> c.hideExplosionParticles = v).keywords("explosion poof particles fps"),
+						feature("Smoke, flames, lava", c -> c.hideSmokeParticles, (c, v) -> c.hideSmokeParticles = v).keywords("smoke flame fire lava ash particles fps"),
+						feature("Hits and crits", c -> c.hideHitParticles, (c, v) -> c.hideHitParticles = v).note("Diana's burrows show with these - leave them on for her")
+								.keywords("crit enchanted hit damage sweep particles fps"),
+						feature("Potion swirls", c -> c.hideEffectParticles, (c, v) -> c.hideEffectParticles = v).keywords("potion effect swirl witch particles fps"));
 		Page general = page("General", "How SkyGlass behaves everywhere.", Symbols.GEAR, Ui.GRAY)
-				.group("", "Choose your islands and skills: SkyGlass turns on what helps there, and shows it only there.",
-						button("What do you play?", SettingsScreen::askWhatYouPlay).keywords("setup islands skills welcome"))
 				.group("Motion", "Minimal keeps every animation short and cheap. Full adds glows, sparkles and rings. Off shows everything at once.",
 						seg("Effects", new String[] {"Off", "Minimal", "Full"}, c -> Math.max(0, Math.min(2, c.effects)), (c, i) -> c.effects = i)
 								.keywords("animation particles fps"))
 				.group("Outlines", "How far outlines through walls reach. A shorter range costs less.",
-						slider("ESP range", 16, 160, 16, c -> c.espRange, (c, v) -> c.espRange = (int) v, unit(" blocks")).keywords("esp outline glow"))
+						slider("ESP range", 16, 160, 16, c -> c.espRange, (c, v) -> c.espRange = (int) v, unit(" blocks")).keywords("esp outline glow"),
+						sw("Boxes instead of glow", c -> c.espBoxes, (c, v) -> c.espBoxes = v).note("Off: mobs glow with an outline")
+								.keywords("esp box hitbox outline glow"))
 				.group("See more", "Only on your screen - nothing is sent. A key for it: Keys.",
 						feature("Fullbright: everything bright", c -> c.fullbright, (c, v) -> c.fullbright = v).note("Night, caves, the Safari's dark corners")
 								.keywords("fullbright gamma night vision bright dark cave"))
@@ -346,7 +447,18 @@ public final class Catalog {
 						feature("Hide dying mobs at once", c -> c.hideDeadMobs, (c, v) -> c.hideDeadMobs = v).keywords("dead entities fps"),
 						feature("Hide block break particles", c -> c.hideBreakParticles, (c, v) -> c.hideBreakParticles = v).keywords("crumbs mining fps"),
 						feature("Hide other players", c -> c.hidePlayers, (c, v) -> c.hidePlayers = v).note("NPCs stay").keywords("crowded hub fps"),
-						feature("Hide experience orbs", c -> c.hideXpOrbs, (c, v) -> c.hideXpOrbs = v).keywords("xp fps"))
+						feature("Hide experience orbs", c -> c.hideXpOrbs, (c, v) -> c.hideXpOrbs = v).keywords("xp fps"),
+						feature("Hide far entities", c -> c.hideFarEntities, (c, v) -> c.hideFarEntities = v).note("What SkyGlass outlines stays")
+								.keywords("entities distance far mobs players armor stands fps"),
+						slider("Entities up to", 16, 128, 8, c -> c.farEntityRange, (c, v) -> c.farEntityRange = (int) v, unit(" blocks")).when(c -> c.hideFarEntities),
+						feature("Hide empty armor stands", c -> c.hideEmptyStands, (c, v) -> c.hideEmptyStands = v).note("Invisible, no name, nothing on them")
+								.keywords("armor stand useless invisible fps"),
+						feature("Hide pet name tags", c -> c.hidePetTags, (c, v) -> c.hidePetTags = v).keywords("pets nametag lvl fps"),
+						feature("Hide lightning", c -> c.hideLightning, (c, v) -> c.hideLightning = v).note("The bolt and the sky's flicker")
+								.keywords("lightning thunder storm flash moonglade"),
+						feature("Steady hand", c -> c.steadyHand, (c, v) -> c.steadyHand = v).note("No dip when your item only updates: drill fuel, cooldowns")
+								.keywords("hand bob swap animation item update drill reequip"),
+						link("Particles", particles).keywords("particles explosion smoke crit potion fps"))
 				.group("Advanced", "",
 						sw("Keep the item list and prices between starts", c -> c.persistCache, (c, v) -> c.persistCache = v),
 						stepper("Path search budget", 500, 10000, 500, c -> c.navBudget, (c, v) -> c.navBudget = (int) v, NUM),
@@ -392,14 +504,20 @@ public final class Catalog {
 						feature("Big show on a SkyBlock level up", c -> c.skyblockLevelShow, (c, v) -> c.skyblockLevelShow = v).essential().when(c -> c.moments),
 						sw("Sounds of the moments", c -> c.luckSounds, (c, v) -> c.luckSounds = v).when(c -> c.moments))
 				.group("Rare drops", "",
+						feature("Rare drops fly into your inventory", c -> c.dropFly, (c, v) -> c.dropFly = v).essential()
+								.note("+1 Plasma - the drop's chat line is left out").keywords("rare drop fly animation chat hide rng ghost plasma sorrow"),
 						feature("Title for a very rare drop", c -> c.rareDropTitles, (c, v) -> c.rareDropTitles = v).essential()
-								.note("VERY RARE and rarer; a moment instead when Moments is on").keywords("rare drop title rng"))
+								.note("VERY RARE and rarer, when the drops do not fly").keywords("rare drop title rng").when(c -> !c.dropFly))
 				.group("Servers", "",
-						feature("Title when the server closes", c -> c.serverCloseTitle, (c, v) -> c.serverCloseTitle = v).essential(),
+						feature("Title when the server closes", c -> c.serverCloseTitle, (c, v) -> c.serverCloseTitle = v).essential()
+								.note("Hypixel's own chat lines about the restart are left out").keywords("reboot restart server closing warp out"),
 						feature("Note when you were on a server lately", c -> c.lastServers, (c, v) -> c.lastServers = v),
 						feature("Title when you may rejoin after a kick", c -> c.kickTimer, (c, v) -> c.kickTimer = v).essential())
 				.group("Reminders", "/sg remind 20m Compost sets your own reminder.",
-						feature("Booster Cookie running out", c -> c.cookieReminder, (c, v) -> c.cookieReminder = v).essential(),
+						feature("Booster Cookie running out", c -> c.cookieReminder, (c, v) -> c.cookieReminder = v).note("Once under a day, once when it is gone"),
+						feature("God Potion running out", c -> c.effectAlert, (c, v) -> c.effectAlert = v).note("One title; the time comes from the tab list")
+								.keywords("god potion effects expire timer alchemy"),
+						stepper("God Potion: minutes before", 1, 30, 1, c -> c.effectAlertMinutes, (c, v) -> c.effectAlertMinutes = (int) v, unit(" min")).when(c -> c.effectAlert),
 						feature("Bazaar order filled, auction sold", c -> c.tradeTitles, (c, v) -> c.tradeTitles = v).essential(),
 						feature("Broodmother has spawned", c -> c.broodmotherAlert, (c, v) -> c.broodmotherAlert = v));
 
@@ -410,7 +528,8 @@ public final class Catalog {
 				.group("Status bars", "",
 						feature("Health, mana and XP bars", c -> c.hudBars, (c, v) -> c.hudBars = v).essential(),
 						sw("Numbers on the bars", c -> c.hudBarText, (c, v) -> c.hudBarText = v).when(c -> c.hudBars),
-						sw("Defense and vitality bars", c -> c.hudSideBars, (c, v) -> c.hudSideBars = v).when(c -> c.hudBars),
+						sw("Cards beside the hotbar", c -> c.hudSideBars, (c, v) -> c.hudSideBars = v).when(c -> c.hudBars)
+								.note("Right: vitality, charges, drill fuel - left: arrows or bait").keywords("charge charges vitality drill fuel arrows quiver bait side bars felthorn"),
 						sw("Skill XP bar", c -> c.hudSkillBar, (c, v) -> c.hudSkillBar = v).when(c -> c.hudBars),
 						sw("Hide SkyBlock's action bar", c -> c.hudHideActionBar, (c, v) -> c.hudHideActionBar = v).when(c -> c.hudBars),
 						sw("Only on SkyBlock", c -> c.hudBarsOnlySkyblock, (c, v) -> c.hudBarsOnlySkyblock = v).when(c -> c.hudBars))
@@ -419,7 +538,7 @@ public final class Catalog {
 						feature("Inventory panel (27 slots)", c -> c.hudInventory, (c, v) -> c.hudInventory = v),
 						feature("Pet tile with level ring", c -> c.petHud, (c, v) -> c.petHud = v))
 				.group("Top of the screen", "",
-						feature("FPS · Ping · TPS", c -> c.statsHud, (c, v) -> c.statsHud = v),
+						feature("FPS · Ping · TPS · CPS", c -> c.statsHud, (c, v) -> c.statsHud = v).note("Ping measured, TPS from the server where it tells it"),
 						feature("Boss bars and event banner", c -> c.bossGlass, (c, v) -> c.bossGlass = v).essential())
 				.group("Minecraft", "",
 						sw("Hide status effect icons", c -> c.hideEffects, (c, v) -> c.hideEffects = v));
@@ -434,6 +553,7 @@ public final class Catalog {
 				.group("Account", "",
 						seg("Mayor", new String[] {"Hidden", "Name", "Perks"}, c -> c.boardMayor, (c, i) -> c.boardMayor = i),
 						sw("Cookie buff", c -> c.boardCookie, (c, v) -> c.boardCookie = v),
+						sw("God Potion and effects", c -> c.boardEffects, (c, v) -> c.boardEffects = v).keywords("potion timer god pot effects"),
 						sw("Power and tuning", c -> c.boardMaxwell, (c, v) -> c.boardMaxwell = v),
 						sw("Tab list info", c -> c.boardTabInfo, (c, v) -> c.boardTabInfo = v),
 						sw("Party", c -> c.boardParty, (c, v) -> c.boardParty = v),
@@ -445,12 +565,15 @@ public final class Catalog {
 						sw("Powder", c -> c.boardPowder, (c, v) -> c.boardPowder = v),
 						sw("Heart of the Mountain", c -> c.boardHotm, (c, v) -> c.boardHotm = v),
 						sw("Forge, pickaxe ability", c -> c.boardCommissions, (c, v) -> c.boardCommissions = v),
-						sw("Events, cold, mineshaft", c -> c.boardMineExtra, (c, v) -> c.boardMineExtra = v))
+						sw("Events, cold, mineshaft", c -> c.boardMineExtra, (c, v) -> c.boardMineExtra = v)
+								.note("Also the pity's time left and the worms").keywords("pity mineshaft eta worms scatha"))
 				.group("Activities", "",
 						sw("Slayer quest", c -> c.boardSlayer, (c, v) -> c.boardSlayer = v),
 						sw("Slayer maths", c -> c.boardSlayerMath, (c, v) -> c.boardSlayerMath = v),
 						sw("Garden and farming", c -> c.boardGarden, (c, v) -> c.boardGarden = v),
 						sw("Foraging, hunting", c -> c.boardForaging, (c, v) -> c.boardForaging = v),
+						sw("Heart of the Forest", c -> c.boardHotf, (c, v) -> c.boardHotf = v).note("On Galatea: tier, bar, XP to the next tier")
+								.keywords("hotf heart of the forest tier xp board galatea"),
 						sw("Fishing", c -> c.boardFishing, (c, v) -> c.boardFishing = v),
 						sw("End, Crimson, Dungeons", c -> c.boardCombat, (c, v) -> c.boardCombat = v),
 						sw("Rift", c -> c.boardRift, (c, v) -> c.boardRift = v))
@@ -502,7 +625,14 @@ public final class Catalog {
 						sw("Teleport pads", c -> c.chatHideTeleportPad, (c, v) -> c.chatHideTeleportPad = v),
 						sw("Sky Mall / Lottery / Beekeeper buffs", c -> c.chatHideDailyBuff, (c, v) -> c.chatHideDailyBuff = v),
 						sw("Dungeon Breaker refusals", c -> c.chatHideBreaker, (c, v) -> c.chatHideBreaker = v),
-						sw("Trade adverts in all chat", c -> c.chatHideAds, (c, v) -> c.chatHideAds = v));
+						sw("Trade adverts in all chat", c -> c.chatHideAds, (c, v) -> c.chatHideAds = v),
+						sw("[Sacks] lines while the pickup log runs", c -> c.chatHideSacks, (c, v) -> c.chatHideSacks = v).when(c -> c.pickupLog && c.pickupLogSacks)
+								.keywords("sacks items last 5s pickup log"),
+						sw("Other players' deaths", c -> c.chatHideDeaths, (c, v) -> c.chatHideDeaths = v).keywords("death killed skull"),
+						sw("Items shown with /show", c -> c.chatHideShow, (c, v) -> c.chatHideShow = v).keywords("show holding wearing"),
+						sw("Welcome line and profile ID", c -> c.chatHideWelcome, (c, v) -> c.chatHideWelcome = v).keywords("welcome profile id join"),
+						sw("Fire Sale announcements", c -> c.chatHideFireSale, (c, v) -> c.chatHideFireSale = v).keywords("fire sale community shop"),
+						sw("Empty lines", c -> c.chatHideEmpty, (c, v) -> c.chatHideEmpty = v).keywords("blank empty lines"));
 		Page chat = page("Chat", "A calmer chat: compact, sorted, with channels.", Symbols.BUBBLE, Ui.GREEN)
 				.group("", "",
 						feature("Glass chat", c -> c.chatOverlay, (c, v) -> c.chatOverlay = v).essential(),
@@ -511,7 +641,11 @@ public final class Catalog {
 						feature("Tab suggestions (/warp, /joininstance …)", c -> c.chatSuggest, (c, v) -> c.chatSuggest = v).essential(),
 						sw("Tabs switch channel", c -> c.chatSwitchChannel, (c, v) -> c.chatSwitchChannel = v),
 						feature("Ctrl+click a line: copy it", c -> c.chatCopy, (c, v) -> c.chatCopy = v).essential().when(c -> c.chatOverlay)
-								.note("The whole message, without colours").keywords("copy chat line clipboard ctrl click"))
+								.note("The whole message, without colours").keywords("copy chat line clipboard ctrl click"),
+						feature("Players' lines without brackets and rank", c -> c.chatCleanNames, (c, v) -> c.chatCleanNames = v)
+								.note("[312] [MVP+] Steve: hi becomes 312 Steve: hi").keywords("player chat level rank brackets clean compact name"),
+						sw("Ironman and Bingo sign beside the level", c -> c.chatModeIcons, (c, v) -> c.chatModeIcons = v).when(c -> c.chatCleanNames)
+								.note("From the tab list: only players in your lobby").keywords("ironman bingo stranded icon symbol"))
 				.group("Compacting", "Repeated lines get a counter instead of filling the chat.",
 						feature("Repeated lines with counter", c -> c.chatCompact, (c, v) -> c.chatCompact = v).essential(),
 						sw("Reward blocks in one line", c -> c.chatCompactBlocks, (c, v) -> c.chatCompactBlocks = v),
@@ -537,25 +671,35 @@ public final class Catalog {
 						sw("Average BIN (1 / 3 days)", c -> c.priceAvg, (c, v) -> c.priceAvg = v).when(c -> c.prices),
 						sw("Motes price (Rift)", c -> c.priceMotes, (c, v) -> c.priceMotes = v).when(c -> c.prices),
 						feature("Estimated value (upgrades)", c -> c.itemEstValue, (c, v) -> c.itemEstValue = v),
+						sw("Estimated value: also what it is made of", c -> c.itemEstParts, (c, v) -> c.itemEstParts = v).when(c -> c.itemEstValue),
 						feature("Stars: next one and all, salvage", c -> c.itemStars, (c, v) -> c.itemStars = v).essential()
 								.note("From Hypixel's item list").keywords("star essence upgrade salvage dungeon"),
-						feature("Locked gemstone slots and Kuudra prestige: the cost", c -> c.itemGemSlots, (c, v) -> c.itemGemSlots = v).essential()
-								.note("From Hypixel's item list, with what you hold").keywords("gemstone slot unlock cost kuudra prestige crimson essence"),
+						feature("Locked gemstone slots: the cost", c -> c.itemGemSlots, (c, v) -> c.itemGemSlots = v).essential()
+								.note("From Hypixel's item list, with what you hold").keywords("gemstone slot unlock cost"),
+						feature("Craft line: what it is made of", c -> c.itemCraft, (c, v) -> c.itemCraft = v).essential()
+								.note("Green what you have, red what is missing - not on items you carry").keywords("craft recipe ingredients forge can make ironman"),
 						feature("Chest value", c -> c.chestValue, (c, v) -> c.chestValue = v))
 				.group("Details", "",
-						sw("Museum category", c -> c.itemMuseum, (c, v) -> c.itemMuseum = v),
+						sw("Museum: donated (green) or not (red)", c -> c.itemMuseum, (c, v) -> c.itemMuseum = v).keywords("museum donated category"),
 						sw("Obtained date", c -> c.itemObtained, (c, v) -> c.itemObtained = v),
 						sw("Stacking enchant progress", c -> c.itemStacking, (c, v) -> c.itemStacking = v),
 						sw("SkyBlock item ID", c -> c.priceShowId, (c, v) -> c.priceShowId = v))
 				.group("Enchantments", "",
 						sw("Colour by level", c -> c.enchantColors, (c, v) -> c.enchantColors = v),
 						sw("Max level in rainbow colours", c -> c.enchantChroma, (c, v) -> c.enchantChroma = v),
+						sw("Levels as numbers (Sharpness 7)", c -> c.enchantNumbers, (c, v) -> c.enchantNumbers = v).when(c -> c.enchantColors).keywords("roman numerals numbers level"),
 						sw("Hide enchantment descriptions", c -> c.enchantHideDesc, (c, v) -> c.enchantHideDesc = v));
 		Page inventory = page("Inventory & Items", "Your inventory, menus and what items are worth.", Symbols.BAG, Ui.ORANGE)
 				.group("Menus", "",
 						feature("Glass inventory and menus", c -> c.glassInventory, (c, v) -> c.glassInventory = v).essential(),
 						feature("Item tooltips in the theme", c -> c.glassTooltips, (c, v) -> c.glassTooltips = v).essential().note("Off: Minecraft's own"),
-						feature("Level numbers on items", c -> c.slotText, (c, v) -> c.slotText = v).essential(),
+						feature("Level numbers on items", c -> c.slotText, (c, v) -> c.slotText = v).essential()
+								.note("Pets, books, minions, potions, cakes, perks …").keywords("slot number level potion cake year"),
+						sw("Stars as a number on items", c -> c.slotStars, (c, v) -> c.slotStars = v).when(c -> c.slotText).keywords("stars number dungeon master crimson"),
+						sw("Books: short name in the corner", c -> c.bookShort, (c, v) -> c.bookShort = v).when(c -> c.slotText)
+								.note("Sha for Sharpness; ultimate enchantments pink with a star").keywords("enchanted book abbreviation ultimate name"),
+						feature("Long tooltips scroll with the mouse wheel", c -> c.tooltipScroll, (c, v) -> c.tooltipScroll = v).essential()
+								.note("Only a tooltip taller than the screen").keywords("tooltip scroll long wheel"),
 						feature("Item lock", c -> c.itemLock, (c, v) -> c.itemLock = v).essential().note("L over an item: it cannot be dropped"),
 						link("Item Info & Prices", itemInfo).keywords("tooltip price bin bazaar npc"))
 				.group("Rarity", "",
@@ -571,17 +715,25 @@ public final class Catalog {
 				.group("In every menu", "",
 						feature("Search a menu with Ctrl+F", c -> c.menuSearch, (c, v) -> c.menuSearch = v).essential().note("The other items dim"),
 						feature("Mouse wheel turns the pages", c -> c.pageFlip, (c, v) -> c.pageFlip = v).essential().note("Presses Next Page / Previous Page"),
-						feature("Drill fuel as a bar on the item", c -> c.fuelBar, (c, v) -> c.fuelBar = v).essential(),
-						feature("Anvil: books that combine get a frame", c -> c.anvilHelper, (c, v) -> c.anvilHelper = v).essential(),
+						feature("Drill fuel as a bar on the item", c -> c.fuelBar, (c, v) -> c.fuelBar = v).essential().note("In the hotbar too"),
+						feature("Charges as a bar on the item", c -> c.chargeBar, (c, v) -> c.chargeBar = v).essential()
+								.note("Charges: 3/5 - cyan, in the hotbar too").keywords("charges weapon bar hotbar chisel"),
+						feature("Anvil: books that combine get a frame", c -> c.anvilHelper, (c, v) -> c.anvilHelper = v).essential()
+								.note("Green: it combines. Red: same enchantment, another level").keywords("anvil books combine level mismatch"),
+						feature("Your XP levels under a cost in levels", c -> c.xpCostLine, (c, v) -> c.xpCostLine = v).essential()
+								.note("Anvil, enchanting table, Hex: green when you have enough").keywords("xp experience levels cost anvil enchant hex"),
+						feature("The mouse stays between menus", c -> c.keepCursor, (c, v) -> c.keepCursor = v).essential()
+								.note("When a menu closes and the next one opens at once").keywords("mouse cursor position reset center menu"),
 						feature("Minion: next tier and what you have", c -> c.minionCard, (c, v) -> c.minionCard = v).essential(),
 						feature("Shops: coins per Bit, Copper, Mote …", c -> c.shopValue, (c, v) -> c.shopValue = v).essential()
 								.note("In the item's tooltip; NPC prices on Ironman").keywords("bits shop calculator copper motes north stars pelts essence coins per"),
 						sw("Shops: card with the best offers", c -> c.shopValueCard, (c, v) -> c.shopValueCard = v).when(c -> c.shopValue).keywords("shop value card best"))
 				.group("Accessories and pets", "Open each page of your Accessory Bag once - SkyGlass remembers them. Accessory Power was called Magical Power.",
 						feature("Accessory Power beside the bag", c -> c.accessoryHelper, (c, v) -> c.accessoryHelper = v).essential()
-								.note("Missing, upgrades, recombobulator").keywords("magical power mp accessory bag talisman ring artifact"),
-						feature("Pet XP in tooltips", c -> c.petXpTooltip, (c, v) -> c.petXpTooltip = v).essential().note("Total XP and how far to the last level")
-								.keywords("pet xp experience level"))
+								.note("Missing, upgrades, recombobulator - and a line in every accessory's tooltip").keywords("magical power mp accessory bag talisman ring artifact"),
+						feature("Pet XP in tooltips", c -> c.petXpTooltip, (c, v) -> c.petXpTooltip = v).essential().note("Total XP, how far to the last level, candy used")
+								.keywords("pet xp experience level candy"),
+						feature("Pets menu: your active pet framed", c -> c.petActiveFrame, (c, v) -> c.petActiveFrame = v).essential().keywords("pets menu active pet frame despawn"))
 				.group("Keys in menus", "The wiki key is F4 unless you change it under Keys.",
 						feature("Shortcuts above the inventory", c -> c.quickNav, (c, v) -> c.quickNav = v).essential().note("Storage, wardrobe, pets, crafting … one click"),
 						feature("Wiki key over an item", c -> c.wikiLookup, (c, v) -> c.wikiLookup = v).essential().note("Opens the item on the community wiki").keywords("wiki f4"),
@@ -638,7 +790,8 @@ public final class Catalog {
 						feature("[Go] on coordinates in chat", c -> c.chatCoords, (c, v) -> c.chatCoords = v).essential(),
 						feature("Fairy souls", c -> c.fairySouls, (c, v) -> c.fairySouls = v).note("/sg souls"))
 				.group("Teleport", "",
-						feature("Teleport preview", c -> c.tpPreview, (c, v) -> c.tpPreview = v).essential(),
+						feature("Etherwarp: outline of the block you would land on", c -> c.tpPreview, (c, v) -> c.tpPreview = v).essential()
+								.note("Green when it works, red when there is no room").keywords("etherwarp ether transmission teleport preview block outline"),
 						feature("Smooth teleport camera", c -> c.tpSmooth, (c, v) -> c.tpSmooth = v),
 						slider("Glide length", 80, 500, 20, c -> c.tpSmoothMs, (c, v) -> c.tpSmoothMs = (int) v, unit(" ms")).when(c -> c.tpSmooth));
 
@@ -663,14 +816,19 @@ public final class Catalog {
 						sw("Sack items in the log", c -> c.pickupLogSacks, (c, v) -> c.pickupLogSacks = v).when(c -> c.pickupLog),
 						stepper("A line stays", 2, 20, 1, c -> c.pickupLogSeconds, (c, v) -> c.pickupLogSeconds = (int) v, unit(" s")).when(c -> c.pickupLog));
 
+		// ---------------------------------------------------------------- pages of extra parts (1.59.38: a build of its own; none in the public one)
+		List<Page> extra = new ArrayList<>();
+		for (Object o : dev.skyglass.Addons.pages()) if (o instanceof Page p) extra.add(p);
+
 		// ---------------------------------------------------------------- Keys
 		Page keys = page("Keys", "Keys for SkyGlass and for commands.", Symbols.KEYBOARD, Ui.GRAY)
-				.group("Commands", "Click a key, then press the new one. Esc removes it. Your own: /sg bind j warp hub (a key) and /sg alias d warp dungeon_hub (a short command); /sg binds lists them.",
+				.group("Commands", "Click a key, then press the new one. Esc removes it.",
 						key("Dashboard", "@dashboard"),
 						key("Item list", "@items"),
 						key("Wiki page of an item (in menus)", "@wiki"),
 						key("Recipe of an item (in menus)", "@recipe"),
 						key("What an item is used in (in menus)", "@uses"),
+						key("Missing ingredient from the sacks (in menus)", "@gfs").keywords("gfs sack getfromsacks ingredient forge recipe ironman"),
 						key("Safari guide off / on", "@safariGuide"),
 						key("Hideonleaf / Hideonsun route off / on", "@hideouts"),
 						key("Fullbright off / on", "@fullbright"),
@@ -678,7 +836,9 @@ public final class Catalog {
 						key("/loadout", "loadout"),
 						key("/stats", "stats"),
 						key("/eq", "eq"),
-						key("/wardrobe", "wardrobe"));
+						key("/wardrobe", "wardrobe"))
+				.group("Your keys", "A key that sends a command of your choice. Click its key to change it; Esc removes it.", ownKeyRows())
+				.group("Shortcuts", "A short word for a long command: type /h and /hub is sent. What you type after it is kept.", shortcutRows());
 
 		// ---------------------------------------------------------------- Mining (+ effects)
 		Page miningFx = page("Effects & Moments", "How mining feels.", Symbols.PICKAXE, Ui.MINT)
@@ -690,8 +850,7 @@ public final class Catalog {
 						sw("Luck shows: Mineshaft, Goblins, stamps", c -> c.miningLuckFx, (c, v) -> c.miningLuckFx = v).when(c -> c.miningFx),
 						sw("Mining event banner", c -> c.miningEventBanner, (c, v) -> c.miningEventBanner = v).when(c -> c.miningFx),
 						sw("Confetti on a finished commission", c -> c.miningConfetti, (c, v) -> c.miningConfetti = v).when(c -> c.miningFx),
-						sw("Powder chest loot fan", c -> c.miningChestFan, (c, v) -> c.miningChestFan = v).when(c -> c.miningFx),
-						sw("Ring when a pickaxe ability is ready", c -> c.miningAbilityRing, (c, v) -> c.miningAbilityRing = v).when(c -> c.miningFx));
+						sw("Powder chest loot fan", c -> c.miningChestFan, (c, v) -> c.miningChestFan = v).when(c -> c.miningFx));
 		// the ore & gemstone ESP has a switch per kind: a page of its own, one level down (1.56.8)
 		Page oreEsp = page("Ore & gemstone ESP", "Through walls, each kind in its colour, gone the moment you mine it. A kind only shows on its island.", Symbols.EYE, Ui.MINT)
 				.group("", "A soft cheat, openly marked. A longer reach costs frames.",
@@ -702,6 +861,30 @@ public final class Catalog {
 				.group("Glacite Tunnels and mineshafts", "", espKinds(dev.skyglass.mining.OreEsp.TUNNELS))
 				.group("Dwarven Mines", "Mithril and Titanium - in the Crystal Hollows too.", espKinds(dev.skyglass.mining.OreEsp.DWARVEN))
 				.group("Deep Caverns", "", espKinds(dev.skyglass.mining.OreEsp.DEEP));
+		// ---------------------------------------------------------------- Money Making Methods (MMM, 1.56.14)
+		// Every method is one row that opens: its settings stay out of the way until you want them.
+		Page mmm = page("Money Making Methods", "MMM: what you grind for coins. Every method opens with a click.", Symbols.DOLLAR, Ui.GREEN)
+				.group("", "",
+						sw("Goals, records and the running number", c -> c.mmmGoals, (c, v) -> c.mmmGoals = v).note("On every method's card: 250k, 500k, 1M … and your best hour")
+								.keywords("mmm goals records money profit milestone"),
+						fold("Ghosts", () -> ghostsOpen, () -> ghostsOpen = !ghostsOpen).note("The Mist in the Dwarven Mines")
+								.keywords("mmm money making ghost ghosts mist sorrow plasma volta"),
+						feature("Ghost card", c -> c.ghostCard, (c, v) -> c.ghostCard = v).note("Kills, drops per hour, profit - instead of the profit card")
+								.when(c -> ghosts()).keywords("ghost tracker card"),
+						menu("Ghosts look like", dev.skyglass.combat.GhostLook.NAMES, c -> dev.skyglass.combat.GhostLook.preset(), (c, i) -> c.ghostLook = i)
+								.note("Drawn in full instead of invisible").when(c -> ghosts())
+								.keywords("ghost visible invisible texture look preset smoke black pink creeper aurora ember gold esp"),
+						slider("Ghost size", 1.0, 1.6, 0.05, c -> c.ghostSize, (c, v) -> c.ghostSize = (float) v, v -> Math.round(v * 100) + "%")
+								.when(c -> ghosts() && c.ghostLook != 0).keywords("ghost size bigger scale wide"),
+						feature("Drops burst into coins", c -> c.ghostCoins, (c, v) -> c.ghostCoins = v).note("They fly into your money - gold glow on a Sorrow")
+								.when(c -> ghosts()).keywords("ghost coins money particles drop effect"),
+						feature("Outline through walls", c -> c.ghostEsp, (c, v) -> c.ghostEsp = v).when(c -> ghosts()).keywords("ghost esp box outline"),
+						feature("Line to the nearest ghost", c -> c.ghostTracer, (c, v) -> c.ghostTracer = v).when(c -> ghosts()).keywords("ghost tracer line esp"),
+						feature("Crosshair marks a ghost in reach", c -> c.ghostReach, (c, v) -> c.ghostReach = v).note("Green strokes: a click would hit")
+								.when(c -> ghosts()).keywords("ghost reach crosshair hit range"),
+						feature("Low health warning at 15%", c -> c.ghostLowHealth, (c, v) -> c.ghostLowHealth = v).note("A title while you are that low")
+								.when(c -> ghosts()).keywords("low health hp warning ghost"));
+
 		Page mining = area(page("Mining", "Commissions, the mines, the Crystal Hollows and the Glacite Tunnels.", Symbols.PICKAXE, Ui.MINT)
 				.group("Commissions", "The guide leads you to the next block of your commission; where it led you, you stay until the area is mined out.",
 						feature("Commission HUD", c -> c.mineCommHud, (c, v) -> c.mineCommHud = v).recommended(),
@@ -709,10 +892,13 @@ public final class Catalog {
 							c.commGuide = v;
 							net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
 							if (c == GlassConfig.get() && mc != null && mc.player != null) dev.skyglass.mining.CommissionGuide.setOn(v); // not while the settings load
-						}).note("Path and outline to the next block").keywords("pathfinder"),
+						}).note("Path and outline to the next block: tunnels, mines, Hollows").keywords("pathfinder mithril titanium gemstone collector lava springs royal mines"),
 						feature("Outline its blocks", c -> c.commHighlight, (c, v) -> c.commHighlight = v),
 						sw("Outline in the block's own colour", c -> c.commGlowBlockColor, (c, v) -> c.commGlowBlockColor = v),
-						feature("READY / DONE titles", c -> c.miningTitles, (c, v) -> c.miningTitles = v).recommended(),
+						feature("Commission mobs glow", c -> c.commMobGlow, (c, v) -> c.commMobGlow = v).recommended()
+								.note("Goblins, Glacite Walkers, Treasure Hoarders … while it is open")
+								.keywords("commission mob glow esp goblin slayer glacite ice walker treasure hoarder automaton yog sludge thyst star sentry team treasurite corleone"),
+						feature("DONE title when a commission is complete", c -> c.miningTitles, (c, v) -> c.miningTitles = v).recommended(),
 						feature("Finished commissions framed in the menu", c -> c.commMenuDone, (c, v) -> c.commMenuDone = v).recommended()
 								.keywords("commission claim completed menu royal pigeon emissary"),
 						sw("Short title for a Glacite commission", c -> c.commGlaciteTitle, (c, v) -> c.commGlaciteTitle = v),
@@ -727,8 +913,9 @@ public final class Catalog {
 						stepper("Extra lead", 0, 150, 10, c -> c.breakTimerLead, (c, v) -> c.breakTimerLead = (int) v, unit(" ms")).when(c -> c.breakTimer),
 						sw("A soft tick when it turns green", c -> c.breakTimerSound, (c, v) -> c.breakTimerSound = v).when(c -> c.breakTimer),
 						feature("Titanium next to you: a pop", c -> c.titaniumAlert, (c, v) -> c.titaniumAlert = v).recommended().keywords("titanium alert"),
-						feature("HotM perk costs in the tooltip", c -> c.hotmCalc, (c, v) -> c.hotmCalc = v).recommended()
-								.note("Next 10 levels, to max, spent, what your powder buys").keywords("hotm heart of the mountain powder token perk cost max calculator hotf"),
+						feature("HotM and HotF perk costs in the tooltip", c -> c.hotmCalc, (c, v) -> c.hotmCalc = v).recommended()
+								.note("Next 10 levels, to max, spent; a green level: your powder or whispers pay the next")
+								.keywords("hotm heart of the mountain powder token perk cost max calculator hotf heart of the forest whispers afford green"),
 						link("Ore & gemstone ESP", oreEsp).note("Through walls, a switch per kind").keywords("esp ore gemstone xray vein glass"))
 				.group("Dwarven Mines", "",
 						feature("Fetchur: what he wants, in plain words", c -> c.fetchurHelper, (c, v) -> c.fetchurHelper = v).recommended()
@@ -736,14 +923,23 @@ public final class Catalog {
 						feature("Puzzler: the block to mine, boxed", c -> c.puzzlerSolver, (c, v) -> c.puzzlerSolver = v).recommended()
 								.keywords("puzzler arrows solver mithril powder"),
 						feature("Golden / Diamond Goblins glow", c -> c.goblinGlow, (c, v) -> c.goblinGlow = v))
-				.group("The Mist: ghosts", "",
-						feature("Ghost card", c -> c.ghostCard, (c, v) -> c.ghostCard = v).recommended().note("Kills, Sorrow, Plasma … per hour"),
-						feature("Drops fly into the inventory", c -> c.ghostFly, (c, v) -> c.ghostFly = v).recommended().note("+1 Sorrow").when(c -> c.moments),
-						feature("Outline the ghosts", c -> c.ghostEsp, (c, v) -> c.ghostEsp = v).keywords("esp"))
 				.group("Crystal Hollows", "",
 						feature("Map", c -> c.hollowsMap, (c, v) -> c.hollowsMap = v).recommended().note("Areas, structures, you"),
 						feature("Structures: dot with name", c -> c.hollowsStructEsp, (c, v) -> c.hollowsStructEsp = v).recommended(),
-						feature("Powder chests: box, timer, lock", c -> c.powderChests, (c, v) -> c.powderChests = v).recommended(),
+						feature("Powder chests: glow, seconds, lock", c -> c.powderChests, (c, v) -> c.powderChests = v).recommended()
+								.note("They glow through walls; a point shows where to aim").keywords("powder chest treasure lockpick glow esp timer"),
+						sw("Line to the chest with the least time", c -> c.powderChestLine, (c, v) -> c.powderChestLine = v).when(c -> c.powderChests)
+								.note("In your accent colour, chest after chest").keywords("powder chest line tracer route"),
+						sw("How many wait, over the crosshair", c -> c.powderChestCount, (c, v) -> c.powderChestCount = v).when(c -> c.powderChests)
+								.keywords("powder chest count number crosshair"),
+						sw("Title at 25 s left, then 30 s quiet", c -> c.powderChestAlert, (c, v) -> c.powderChestAlert = v).when(c -> c.powderChests)
+								.note("With a soft chime: time to open them all").keywords("powder chest alert title sound despawn"),
+						sw("Glow: opposite of the accent colour", c -> c.powderChestAutoColor, (c, v) -> c.powderChestAutoColor = v).when(c -> c.powderChests)
+								.keywords("powder chest glow color colour"),
+						swatches("Glow colour", CHEST_COLORS, c -> c.powderChestColor, (c, v) -> c.powderChestColor = v).when(c -> c.powderChests && !c.powderChestAutoColor)
+								.keywords("powder chest glow color colour"),
+						feature("Powder card: powder per hour and chest drops", c -> c.powderCard, (c, v) -> c.powderCard = v).recommended()
+								.note("Only what the chests gave, most valuable first").keywords("powder card tracker gemstone powder per hour drops chest profit"),
 						feature("Metal detector solver", c -> c.metalDetector, (c, v) -> c.metalDetector = v).recommended(),
 						feature("Wishing compass solver", c -> c.wishingCompass, (c, v) -> c.wishingCompass = v).recommended(),
 						feature("Area border walls", c -> c.hollowsWalls, (c, v) -> c.hollowsWalls = v))
@@ -760,24 +956,30 @@ public final class Catalog {
 						sw("Card: worms, Scathas, next spawn", c -> c.wormCard, (c, v) -> c.wormCard = v).when(c -> c.wormTracker || c.wormFishing).keywords("scatha worm card hud"))
 				.group("Glacite Tunnels", "",
 						feature("Cold: time left, titles, frost at the edges", c -> c.coldMeter, (c, v) -> c.coldMeter = v).recommended()
-								.note("-45 · 2:10 on the board; titles at -50 and -75").keywords("cold freeze glacite tunnels warm"),
+								.note("-45 · 2:10 on the board; a title at your cold").keywords("cold freeze glacite tunnels warm"),
+						stepper("Warn at", 20, 95, 5, c -> c.coldWarnAt, (c, v) -> c.coldWarnAt = (int) v, v -> "-" + Math.round(v)).when(c -> c.coldMeter)
+								.note("The title says to use an Ascension Rope").keywords("cold warning threshold ascension rope"),
 						feature("Entrance outline in the tunnels", c -> c.shaftPortal, (c, v) -> c.shaftPortal = v).recommended(),
 						feature("Fossil solver", c -> c.fossilSolver, (c, v) -> c.fossilSolver = v).recommended()
 								.note("In the Fossil Excavator: the one best tile framed green").keywords("fossil excavator solver chisel suspicious scrap tusk webbed clubbed spine footprint ugly"),
 						sw("Card with the possible fossils", c -> c.fossilCard, (c, v) -> c.fossilCard = v).when(c -> c.fossilSolver).keywords("fossil card chance"))
 				.group("Glacite Mineshaft", "",
+						feature("Title: which mineshaft it is", c -> c.shaftTitle, (c, v) -> c.shaftTitle = v).recommended()
+								.note("Right when you enter: JADE 1, RUBY CRYSTAL, VANGUARD").keywords("mineshaft type variant crystal vanguard littlefoot title which"),
 						feature("Mobs (pink glow)", c -> c.mineEspMobs, (c, v) -> c.mineEspMobs = v).recommended(),
 						feature("Fossils", c -> c.mineEspFossils, (c, v) -> c.mineEspFossils = v).recommended(),
 						feature("Frozen corpses", c -> c.mineEspCorpses, (c, v) -> c.mineEspCorpses = v).recommended(),
 						sw("Over each corpse: the key it needs, and yours", c -> c.corpseKeys, (c, v) -> c.corpseKeys = v).when(c -> c.mineEspCorpses)
 								.keywords("corpse key umber tungsten skeleton vanguard lapis"),
 						feature("Entrance (green)", c -> c.mineEspEntrance, (c, v) -> c.mineEspEntrance = v).recommended(),
-						feature("Corpse profit in chat", c -> c.corpseProfit, (c, v) -> c.corpseProfit = v).note("Loot minus the key"))
+						feature("Corpse profit", c -> c.corpseProfit, (c, v) -> c.corpseProfit = v).note("Loot minus the key"))
 				.group("Deep Caverns", "",
 						feature("Deep Caverns: the Lift Operator of your layer", c -> c.deepLift, (c, v) -> c.deepLift = v).recommended()
 								.note("/sg lift shows the way").keywords("deep caverns lift operator layer gunpowder lapis slimehill diamond obsidian"))
 				.group("More", "",
 						link("Effects & Moments", miningFx).when(c -> c.moments),
+						feature("FORGE READY title", c -> c.forgeReadyTitle, (c, v) -> c.forgeReadyTitle = v).recommended()
+								.note("With the item, once - on every island").keywords("forge ready title claim slot done"),
 						screen("Forge Planner", p -> {
 							GlassConfig.save();
 							return new dev.skyglass.planner.DashboardScreen(p);
@@ -787,10 +989,20 @@ public final class Catalog {
 		Page combat = area(page("Combat & Slayer", "Bosses, mobs and damage.", Symbols.SWORD, Ui.RED)
 				.group("Slayer", "",
 						feature("Titles: boss, slain + time, failed", c -> c.slayerAlerts, (c, v) -> c.slayerAlerts = v).recommended(),
+						feature("Park: every miniboss until you hit it once", c -> c.miniTag, (c, v) -> c.miniTag = v).recommended()
+								.note("A title, a glow through walls; first hit bright note, second low").keywords("miniboss mini boss park howling cave wolf sven tag hit loot"),
+						feature("Sven: title before the pups come", c -> c.svenPups, (c, v) -> c.svenPups = v).recommended()
+								.note("At a little over half health").keywords("sven wolf slayer pups packmaster"),
 						feature("BOSS SOON when the quest is 90% full", c -> c.slayerSoon, (c, v) -> c.slayerSoon = v).recommended(),
 						feature("Boss card: health, hits, time left", c -> c.slayerBossCard, (c, v) -> c.slayerBossCard = v).recommended(),
-						feature("Slayer session card", c -> c.slayerSessionCard, (c, v) -> c.slayerSessionCard = v).note("Kills, times, XP, RNG"),
+						feature("Slayer session card", c -> c.slayerSessionCard, (c, v) -> c.slayerSessionCard = v).note("Quest, bosses, level, RNG"),
+						feature("Goal in the card: recipe steps, big show on the drop", c -> c.slayerGoalRows, (c, v) -> c.slayerGoalRows = v).recommended()
+								.when(c -> c.slayerSessionCard).note("/sg goal <item> sets it, /sg goal off removes it").keywords("goal ironman recipe overflux capacitor golden tooth wolf sack"),
 						feature("Drops as moments", c -> c.luckDrops, (c, v) -> c.luckDrops = v).recommended().when(c -> c.moments))
+				.group("Goals", "What you slay for. The card shows the steps, the bosses it takes and what the quests cost.",
+						goalMenu("Zombie", dev.skyglass.combat.SlayerHelper.Kind.REVENANT), goalMenu("Spider", dev.skyglass.combat.SlayerHelper.Kind.TARANTULA),
+						goalMenu("Wolf", dev.skyglass.combat.SlayerHelper.Kind.SVEN), goalMenu("Enderman", dev.skyglass.combat.SlayerHelper.Kind.VOID),
+						goalMenu("Blaze", dev.skyglass.combat.SlayerHelper.Kind.INFERNO), goalMenu("Vampire", dev.skyglass.combat.SlayerHelper.Kind.VAMPIRE))
 				.group("Your boss", "",
 						feature("Line to your boss", c -> c.slayerTracer, (c, v) -> c.slayerTracer = v),
 						feature("Hide other players' bosses", c -> c.slayerHideOthers, (c, v) -> c.slayerHideOthers = v).recommended(),
@@ -803,7 +1015,11 @@ public final class Catalog {
 							int n = dev.skyglass.combat.MobEsp.entries().size();
 							return n == 0 ? "None" : n + (n == 1 ? " mob" : " mobs");
 						}).keywords("glow outline"),
-						feature("Power orb card", c -> c.deployableHud, (c, v) -> c.deployableHud = v).recommended())
+						feature("Power orb card", c -> c.deployableHud, (c, v) -> c.deployableHud = v).recommended(),
+						feature("Whip as a beam", c -> c.whipBeam, (c, v) -> c.whipBeam = v).note("Soul Whip, Flaming Flay: a line instead of particles")
+								.keywords("whip flay soul flaming beam line particles"),
+						swatches("Beam colour", WHIP_COLORS, c -> c.whipColor, (c, v) -> c.whipColor = v).when(c -> c.whipBeam).keywords("whip beam color"),
+						sw("Mobs it hits flash", c -> c.whipHitFlash, (c, v) -> c.whipHitFlash = v).when(c -> c.whipBeam).keywords("whip hit flash damage"))
 				.group("Damage numbers", "",
 						feature("Own damage numbers", c -> c.damageNumbers, (c, v) -> c.damageNumbers = v).note("Bold, crits glow"),
 						sw("Short damage numbers (1.23M)", c -> c.damageShort, (c, v) -> c.damageShort = v),
@@ -814,25 +1030,46 @@ public final class Catalog {
 		Page fishing = area(page("Fishing", "Bites, sea creatures and trophy fish.", Symbols.FISH, Ui.TEAL)
 				.group("Alerts", "",
 						feature("Bite alert, timer, rare creatures", c -> c.fishingAlerts, (c, v) -> c.fishingAlerts = v).recommended(),
+						feature("Big entrance for mythic catches", c -> c.fishingCinematic, (c, v) -> c.fishingCinematic = v).recommended()
+								.note("Lord Jawbus, Thunder and the other mythic ones").when(c -> c.fishingAlerts)
+								.keywords("jawbus thunder mythic rare catch animation cinematic entrance title"),
 						feature("Catches as moments", c -> c.fishingMoments, (c, v) -> c.fishingMoments = v).recommended().when(c -> c.moments),
 						feature("Good / great / outstanding catches", c -> c.fishingTreasureTitles, (c, v) -> c.fishingTreasureTitles = v),
 						feature("Vanquisher alert", c -> c.vanquisherAlert, (c, v) -> c.vanquisherAlert = v).recommended(),
+						feature("Rare catch: tell your party where", c -> c.partyCatchShare, (c, v) -> c.partyCatchShare = v).recommended()
+								.note("One short party line with your coordinates - Feesh and SkyHanni understand it. A Yeti adds \"Lootshare!\"")
+								.when(c -> c.fishingAlerts)
+								.keywords("party share chat coordinates waypoint yeti jerry reindrake jawbus rare catch feesh"),
+						feature("Party's rare catches: title and way", c -> c.partyCatchShow, (c, v) -> c.partyCatchShow = v).recommended()
+								.note("Their title with their name, and the path to them when nothing else is shown")
+								.keywords("party rare catch title waypoint path coordinates feesh skyhanni"),
 						feature("Kill alert: cap reached or 5 minutes", c -> c.fishingCapAlert, (c, v) -> c.fishingCapAlert = v).recommended(),
 						stepper("Sea creature cap", 5, 60, 1, c -> c.fishingCap, (c, v) -> c.fishingCap = (int) v, NUM).when(c -> c.fishingCapAlert),
-						feature("Running out of air", c -> c.fishingAirAlert, (c, v) -> c.fishingAirAlert = v),
+						feature("Running out of air", c -> c.fishingAirAlert, (c, v) -> c.fishingAirAlert = v)
+								.note("Also when you dive without a rod").keywords("air breath bubbles dive diving underwater drown galatea sea lumies"),
 						feature("Hotspot near you / gone", c -> c.fishingHotspots, (c, v) -> c.fishingHotspots = v),
-						feature("Golden fish timer", c -> c.fishingGoldenTimer, (c, v) -> c.fishingGoldenTimer = v))
+						feature("Golden fish timer", c -> c.fishingGoldenTimer, (c, v) -> c.fishingGoldenTimer = v).recommended()
+								.note("Lava fishing time on the Crimson Isle").keywords("golden fish timer lava crimson"))
 				.group("Bite", "",
 						feature("Bell sound on a bite", c -> c.fishingBiteSound, (c, v) -> c.fishingBiteSound = v).recommended(),
 						feature("Ring around the crosshair", c -> c.fishingBiteRing, (c, v) -> c.fishingBiteRing = v),
-						sw("Hide the timer over the bobber", c -> c.fishingHideTag, (c, v) -> c.fishingHideTag = v))
+						feature("Bobber timer", c -> c.fishingBobberTimer, (c, v) -> c.fishingBobberTimer = v).recommended()
+								.note("Seconds in water or lava beside it; green from 20 s in lava (Slugfish)")
+								.keywords("bobber timer seconds hook water lava slugfish trophy wait"),
+						sw("Hide the timer over the bobber", c -> c.fishingHideTag, (c, v) -> c.fishingHideTag = v),
+						sw("Smooth bobber", c -> c.fishingSmoothBobber, (c, v) -> c.fishingSmoothBobber = v)
+								.note("It flies by itself, no stops or hanging").keywords("bobber hook stuck stops hangs cast throw smooth"))
 				.group("Sea creatures", "",
 						feature("Sea creature card", c -> c.fishingTracker, (c, v) -> c.fishingTracker = v),
 						seg("Card shows", new String[] {"Session", "All time"}, c -> c.fishingTrackerTotal ? 1 : 0, (c, i) -> c.fishingTrackerTotal = i == 1).when(c -> c.fishingTracker),
 						stepper("Creatures listed", 3, 15, 1, c -> c.fishingTrackerRows, (c, v) -> c.fishingTrackerRows = (int) v, NUM).when(c -> c.fishingTracker),
 						feature("Rare creatures nearby: health and glow", c -> c.fishingNearby, (c, v) -> c.fishingNearby = v).recommended(),
-						feature("Rare catch cinematic", c -> c.fishingCinematic, (c, v) -> c.fishingCinematic = v).when(c -> c.moments),
-						feature("Rare creature slain: stamp with the time", c -> c.fishingKillTime, (c, v) -> c.fishingKillTime = v))
+						feature("Rare creature slain: stamp with the time", c -> c.fishingKillTime, (c, v) -> c.fishingKillTime = v).recommended()
+								.note("Last kill on the scoreboard; the stamp only with Moments").keywords("kill time fight slain jawbus thunder"))
+				.group("Scoreboard", "In the scoreboard's Fishing part while you fish, each row only while it has a value. Golden fish, totem, cap, health and kill time come from their own switches.",
+						feature("Rows while you fish", c -> c.fishingBoardRows, (c, v) -> c.fishingBoardRows = v).recommended()
+								.note("Nearby 7/10 · 4:12, Lord Jawbus 45%, Totem, Festival, Spirit Mask")
+								.keywords("scoreboard board rows sidebar golden fish totem nearby cap despawn clock jawbus thunder health last kill festival marina sharks spirit mask cooldown"))
 				.group("Trophy fish", "",
 						feature("Trophy show", c -> c.trophyShow, (c, v) -> c.trophyShow = v).recommended().note("Minimal effects: gold and diamond only").when(c -> c.moments),
 						sw("Title for bronze too", c -> c.fishingTrophyBronze, (c, v) -> c.fishingTrophyBronze = v),
@@ -841,32 +1078,69 @@ public final class Catalog {
 						sw("Hide geyser smoke", c -> c.geyserHideParticles, (c, v) -> c.geyserHideParticles = v))
 				.group("Rings", "",
 						feature("Lootshare ring around rare creatures", c -> c.fishingLootshareRing, (c, v) -> c.fishingLootshareRing = v).recommended(),
-						feature("Totem of Corruption: time left", c -> c.fishingTotem, (c, v) -> c.fishingTotem = v),
+						feature("Totem of Corruption: time left", c -> c.fishingTotem, (c, v) -> c.fishingTotem = v).recommended()
+								.note("On the scoreboard; a title when it has run out").keywords("totem corruption time left remaining"),
+						feature("Totem: title 30 s before it ends", c -> c.fishingTotemWarn, (c, v) -> c.fishingTotemWarn = v).recommended().when(c -> c.fishingTotem)
+								.note("Place a new one").keywords("totem corruption warning runs out place new title"),
 						feature("Totem of Corruption range", c -> c.fishingTotemRing, (c, v) -> c.fishingTotemRing = v))
 				.group("Hide", "",
 						feature("Other players' chum buckets", c -> c.fishingHideChum, (c, v) -> c.fishingHideChum = v),
 						feature("Players close to your bobber", c -> c.fishingHidePlayersNearBobber, (c, v) -> c.fishingHidePlayersNearBobber = v),
 						feature("Other players' hooks", c -> c.fishingHideHooks, (c, v) -> c.fishingHideHooks = v).recommended())
 				.group("Chat and session", "",
-						feature("Compact catch lines in chat", c -> c.fishingCompactChat, (c, v) -> c.fishingCompactChat = v).recommended(),
+						feature("Compact catch lines in chat", c -> c.fishingCompactChat, (c, v) -> c.fishingCompactChat = v).recommended()
+								.note("Hover: Hypixel's line, what a trophy fish needs").keywords("chat catch line compact trophy condition requirement needs hover slugfish"),
+						seg("Hide repeat trophies", new String[] {"Off", "Bronze", "Both"}, c -> c.fishingTrophyHide, (c, i) -> c.fishingTrophyHide = i)
+								.when(c -> c.fishingCompactChat && c.fishingAlerts).note("Bronze, or bronze and silver you have - never a new tier")
+								.keywords("trophy fish duplicate repeat bronze silver hide chat spam lava"),
+						feature("Since the last one of each", c -> c.fishingSinceEach, (c, v) -> c.fishingSinceEach = v).recommended()
+								.note("LORD JAWBUS · after 312, Radioactive Vial · after 23 Jawbus")
+								.keywords("since last jawbus thunder rare catch drop radioactive vial after count"),
 						feature("Session recap when you stop fishing", c -> c.fishingRecap, (c, v) -> c.fishingRecap = v)),
-				"Fishing", "Everything for fishing. It shows while your rod is out.");
+				"Fishing", "Everything for fishing. It shows while your rod is out. Keep two Hypixel settings on: Fishing Status Holograms (bite timer, !!!) and Sea Creature Chat (catch lines).");
 
 		// ---------------------------------------------------------------- Farming
 		Page farming = area(page("Farming", "The Garden: pests, plots and visitors.", Symbols.LEAF, Ui.YELLOW)
 				.group("", "",
-						feature("Farming card", c -> c.farmingHud, (c, v) -> c.farmingHud = v).recommended().note("Blocks per second, crops per hour, yaw / pitch"))
+						feature("Farming card", c -> c.farmingHud, (c, v) -> c.farmingHud = v).recommended().note("Blocks per second, crops per hour, yaw / pitch"),
+						sw("Coins per hour on the card", c -> c.farmingCoins, (c, v) -> c.farmingCoins = v).note("What your crops are worth - on Ironman at the NPC")
+								.when(c -> c.farmingHud).keywords("coins per hour profit npc crops farming money"),
+						key("Mouse lock off / on", "@mouseLock").note("The camera stays while you farm; lets go after a minute without farming")
+								.keywords("mouse lock camera angle yaw pitch sensitivity farming"))
 				.group("Pests", "",
 						feature("Pest ESP and infested plots", c -> c.gardenPests, (c, v) -> c.gardenPests = v).recommended(),
+						key("Teleport to an infested plot", "@pestPlot").note("One /plottp per press").keywords("pest plot teleport plottp key warp infested"),
+						feature("Pests by kind on the profit card", c -> c.pestProfit, (c, v) -> c.pestProfit = v).recommended()
+								.note("How many of each, what their drops were worth").keywords("pest profit kind slug rat drops tracker"),
 						feature("Plot borders", c -> c.gardenPlotBorders, (c, v) -> c.gardenPlotBorders = v),
 						stepper("Build limit", 59, 200, 1, c -> c.gardenBuildTop <= 0 ? 59 : c.gardenBuildTop, (c, v) -> c.gardenBuildTop = v <= 59 ? 0 : (int) v,
 								v -> v <= 59 ? "Auto" : "y " + Math.round(v)).when(c -> c.gardenPlotBorders))
 				.group("Visitors", "",
-						feature("Arrival title, offer cost card", c -> c.visitorHelper, (c, v) -> c.visitorHelper = v).recommended())
+						feature("Arrival title, offer cost card", c -> c.visitorHelper, (c, v) -> c.visitorHelper = v).recommended(),
+						feature("Your stock on Accept Offer", c -> c.visitorStock, (c, v) -> c.visitorStock = v).recommended()
+								.note("Tooltip: have / need, stacks, craftable - sacks, storage, inventory").keywords("visitor stock have need items required sacks ironman craftable stacks"),
+						feature("Rare reward: gold frame, Refuse locked", c -> c.visitorRareGuard, (c, v) -> c.visitorRareGuard = v).recommended()
+								.note("Hold Ctrl to refuse anyway").keywords("visitor rare reward refuse lock bouquet bandana dedication overgrown grass"))
 				.group("Composter", "",
 						feature("Card: what to feed it (organic matter, fuel)", c -> c.composterCard, (c, v) -> c.composterCard = v)
-								.note("The cheapest per 1,000 - on Ironman what you hold").keywords("composter organic matter fuel compost cheapest")),
+								.note("The cheapest per 1,000 - on Ironman what you hold").keywords("composter organic matter fuel compost cheapest"))
+				.group("Chat", "Hide lines on the Garden.",
+						sw("Visitors' talk", c -> c.chatHideVisitorTalk, (c, v) -> c.chatHideVisitorTalk = v).note("Not Beth, Maeve and Spaceman")
+								.keywords("chat hide visitor npc talk dialogue garden"),
+						sw("\"No pests\" line of the vacuum", c -> c.chatHideNoPests, (c, v) -> c.chatHideNoPests = v).keywords("chat hide pests vacuum not any")),
 				"Farming", "Everything for the Garden. It only shows there.");
+
+		// ---------------------------------------------------------------- Mushroom Desert (1.59.39)
+		Page desert = area(page("Mushroom Desert", "Glowing mushrooms and Trevor's hunt.", Symbols.MUSHROOM, Ui.ORANGE)
+				.group("Glowing Mushroom Cave", "Only the mushrooms with particles give Glowing Mushrooms. A soft cheat, openly marked.",
+						feature("Glowing mushrooms (ESP)", c -> c.glowingMushrooms, (c, v) -> c.glowingMushrooms = v).recommended()
+								.note("Outlined through walls, gone the moment you pick them").keywords("glowing mushroom cave highlight esp moby chum shears red brown"))
+				.group("Trevor the Trapper", "Trevor names the area. SkyGlass leads there, finds the animal and leads you back for the next one.",
+						feature("Way to your animal and back to Trevor", c -> c.peltGuide, (c, v) -> c.peltGuide = v).recommended()
+								.note("/sg goto stop ends it for this hunt").keywords("trevor trapper pelt pelts animal hunt path pathfinder way route oasis gorge settlement"),
+						feature("Your animal glows (ESP)", c -> c.peltEsp, (c, v) -> c.peltEsp = v).recommended()
+								.note("Through walls, in its rarity's colour").keywords("trevor trapper pelt animal esp glow trackable untrackable undetected endangered elusive")),
+				"Mushroom Desert", "Everything for the Mushroom Desert. It only shows there.");
 
 		// ---------------------------------------------------------------- Foraging & Hunting
 		Page huntMobsPage = page("Hunting ESP: which mobs", "Galatea and Torrhus Canyon: only the mobs switched on here glow. A mob joins the list when you meet it; the Critter Safari always shows every critter.", Symbols.EYE, Ui.GREEN)
@@ -875,7 +1149,8 @@ public final class Catalog {
 		Page foraging = area(page("Foraging & Hunting", "Trees, shards and the hunt.", Symbols.TREE, Ui.GREEN)
 				.group("Trees", "Cutting trees on Galatea and in the Park.",
 						feature("Foraging card", c -> c.foragingHud, (c, v) -> c.foragingHud = v).recommended()
-								.note("Tree, sweep, toughness, gifts, whispers / h, lottery, weather, hives, traps"),
+								.note("Tree, sweep, toughness, gifts, logs / h, whispers / h, lottery, weather, hives, traps")
+								.keywords("foraging card tree sweep logs per hour fig mangrove rate whispers"),
 						feature("Plain tree breaking: no turning logs", c -> c.plainTrees, (c, v) -> c.plainTrees = v).recommended()
 								.note("Hypixel's log animation is left out").keywords("fig log turn rotate spin animation tree break"),
 						feature("Trees being cut: progress through walls", c -> c.foragingTrees, (c, v) -> c.foragingTrees = v).recommended()
@@ -884,7 +1159,8 @@ public final class Catalog {
 								.note("Beige first, then red - the wrong order halves the logs").keywords("helix order stripped birch mangrove"),
 						feature("A mob that fell from a tree glows", c -> c.fallenGlow, (c, v) -> c.fallenGlow = v).recommended()
 								.keywords("phantom fell tree mob glow esp"),
-						sw("Mute the phantoms", c -> c.mutePhantoms, (c, v) -> c.mutePhantoms = v))
+						sw("Mute the phantoms", c -> c.mutePhantoms, (c, v) -> c.mutePhantoms = v)
+								.note("On the foraging islands and in the Safari").keywords("phantom sound mute silent quiet safari galatea"))
 				.group("Tree titles", "Whether they show, how big and where is yours to choose.",
 						feature("Tree gift title: your share of the tree", c -> c.treeGiftTitle, (c, v) -> c.treeGiftTitle = v).recommended()
 								.note("TREE GIFT - you cut 62% of the Fig Tree").keywords("tree gift title share cut percent"),
@@ -900,7 +1176,9 @@ public final class Catalog {
 								.note("Hover it for the whole message").keywords("tree gift compact chat"),
 						feature("Hide the Sweep Details chat lines", c -> c.foragingHideSweepChat, (c, v) -> c.foragingHideSweepChat = v).recommended(),
 						feature("Tree gift, bonus gifts, Queen Bee moments", c -> c.foragingMoments, (c, v) -> c.foragingMoments = v).recommended()
-								.note("And the bracket of a Starlyn contest").when(c -> c.moments))
+								.note("And the bracket of a Starlyn contest").when(c -> c.moments),
+						feature("Contest result in one chat line", c -> c.contestOneLine, (c, v) -> c.contestOneLine = v).recommended()
+								.note("Bracket, points, where to claim - hover it for every line").keywords("starlyn contest agatha miria result bracket points personal best chat compact"))
 				.group("Galatea", "Moonglade's weather, honeyhives, beacons and what grows there.",
 						feature("Moonfall and Thunderstorm times", c -> c.weatherTimer, (c, v) -> c.weatherTimer = v).recommended()
 								.note("On the card before it starts, a title when it does").keywords("weather moonfall thunderstorm fortune moonglade"),
@@ -920,15 +1198,21 @@ public final class Catalog {
 								.note("So it is not there twice").keywords("lasso bar tag double hide reel"),
 						feature("Mob ESP: every critter", c -> c.huntingEsp, (c, v) -> c.huntingEsp = v).recommended()
 								.note("Torrhus, Moonglade, the Safari - colour by kind or rarity").keywords("critter safari esp glow hideonleaf blue jay birries"),
-						sw("Thick box around every critter", c -> c.critterBoxes, (c, v) -> c.critterBoxes = v).when(c -> c.huntingEsp),
+						sw("Thick box around every critter", c -> c.critterBoxes, (c, v) -> c.critterBoxes = v).when(c -> c.huntingEsp && c.espBoxes),
 						link("Which mobs glow", huntMobsPage).when(c -> c.huntingEsp).note("Galatea and Torrhus: a switch per mob you met").keywords("esp mobs choose galatea torrhus"),
 						feature("Huntrap full: a title", c -> c.huntrapAlert, (c, v) -> c.huntrapAlert = v).recommended()
 								.keywords("huntrap trap hunting full"),
+						feature("Empty Huntrap: no click in the toolkit", c -> c.huntrapGuard, (c, v) -> c.huntrapGuard = v).recommended()
+								.note("Red frame; hold Ctrl to click it anyway").keywords("huntrap trap misclick guard lock protect toolkit empty click"),
+						feature("Floor drops through walls", c -> c.huntFloorDrops, (c, v) -> c.huntFloorDrops = v).recommended()
+								.note("Galatea and Torrhus: a box and a beam, like in the Safari").keywords("floor drop shard ground esp box beam moonglade galatea torrhus"),
 						button("Hideonleaf / Hideonsun route off / on", dev.skyglass.foraging.ForagingSpots::togglePop)
 								.note("From spot to spot, the nearest next - also /sg hideonleaf or a key (Keys)").keywords("hideonleaf hideonsun route spots shulker"),
 						stepper("ESP line width", 2, 12, 1, c -> c.espLineWidth, (c, v) -> c.espLineWidth = (int) v, NUM).keywords("esp thick thicker line"))
 				.group("Shards", "",
 						feature("Each shard pops up with its value", c -> c.shardMoments, (c, v) -> c.shardMoments = v).recommended().when(c -> c.moments),
+						feature("Short shard lines in chat", c -> c.huntingCompactChat, (c, v) -> c.huntingCompactChat = v).recommended()
+								.note("Capture, charm, loot share; repeats count up. Hover: Hypixel's line").keywords("shard capture charm loot share chat compact short spam hunting repeat fold"),
 						feature("Shards card", c -> c.shardCard, (c, v) -> c.shardCard = v).note("What came, per hour, worth"),
 						feature("Hunting Box: card with what your shards are worth", c -> c.huntingBox, (c, v) -> c.huntingBox = v)
 								.note("And what the next level costs").keywords("hunting box shards value attribute level syphon"))
@@ -978,7 +1262,9 @@ public final class Catalog {
 		List<Opt> each = new ArrayList<>();
 		for (dev.skyglass.events.SbEvents.Event e : dev.skyglass.events.SbEvents.ALL) {
 			String name = e.name();
-			each.add(sw(name, c -> dev.skyglass.events.EventReminders.on(c, name), (c, v) -> c.eventRemind.put(name, v)));
+			Opt o = sw(name, c -> dev.skyglass.events.EventReminders.on(c, name), (c, v) -> c.eventRemind.put(name, v));
+			if (e == dev.skyglass.events.SbEvents.FISHING_FESTIVAL) o.note("While Marina's perk runs (mayor or minister)").keywords("fishing festival marina sharks");
+			each.add(o);
 		}
 		reminders.group("Events", "Jacob's contest and the Dark Auction come every hour, so they start off.", each.toArray(new Opt[0]));
 		Page events = area(page("Events", "Diana, Hoppity, the Chocolate Factory and more.", Symbols.STAR, Ui.ORANGE)
@@ -986,7 +1272,7 @@ public final class Catalog {
 						feature("Remind me a minute before events", c -> c.eventReminders, (c, v) -> c.eventReminders = v).recommended(),
 						link("Which Events", reminders).when(c -> c.eventReminders))
 				.group("Diana", "",
-						feature("Diana card, rare mob titles, [Share]", c -> c.diana, (c, v) -> c.diana = v).recommended().note("In the Hub, while you dig"),
+						feature("Diana card and rare mob titles", c -> c.diana, (c, v) -> c.diana = v).recommended().note("In the Hub, while you dig"),
 						feature("Waypoint for Inquisitors your party shares", c -> c.dianaShared, (c, v) -> c.dianaShared = v).recommended())
 				.group("Hoppity's Hunt", "",
 						feature("Eggs, new rabbits, duplicates, barn full", c -> c.hoppity, (c, v) -> c.hoppity = v).recommended(),
@@ -995,17 +1281,46 @@ public final class Catalog {
 						feature("Card beside the menu, best upgrade framed", c -> c.chocolateHelper, (c, v) -> c.chocolateHelper = v).recommended(),
 						feature("Stray rabbits framed, with sound and title", c -> c.chocolateStray, (c, v) -> c.chocolateStray = v).recommended())
 				.group("Crimson Isle", "",
-						feature("Miniboss spawning / down, Pablo's flower", c -> c.crimsonAlerts, (c, v) -> c.crimsonAlerts = v).recommended())
+						feature("Miniboss spawning / down, Pablo's flower", c -> c.crimsonAlerts, (c, v) -> c.crimsonAlerts = v).recommended(),
+						feature("Heavy Pearls: the shortest round and the way out", c -> c.heavyPearls, (c, v) -> c.heavyPearls = v).recommended()
+								.note("In the Belly of the Beast: on foot and over jumps, upwards, then to the pigs")
+								.keywords("heavy pearl pearls matriarch belly beast route path exit balls crimson"))
 				.group("Rift", "",
-						feature("Title when the Rift time runs low", c -> c.riftTimeWarnings, (c, v) -> c.riftTimeWarnings = v).recommended()),
+						feature("Title when the Rift time runs low", c -> c.riftTimeWarnings, (c, v) -> c.riftTimeWarnings = v).recommended())
+				.group("Jerry's Workshop", "",
+						feature("Frozen treasures in the Glacial Cave (ESP)", c -> c.frozenTreasureEsp, (c, v) -> c.frozenTreasureEsp = v).recommended()
+								.note("Through the ice, with their name - gold for the rare ones (Red Gift, Talisman, Frozen Bait)")
+								.keywords("jerry workshop winter glacial cave frozen treasure gift bait ice talisman esp highlight")),
 				"Events", "Events, the Crimson Isle and the Rift. Each shows only where and while it runs.");
+
+		// ---------------------------------------------------------------- Debug (1.57.9, for testers: whole parts off and on)
+		Page debug = page("Debug", "For testing and bug reports: switch whole parts of SkyGlass off and on.", Symbols.INFO, Ui.GRAY)
+				.group("Everything", "Off turns every feature and every ESP off - nothing of SkyGlass runs. Back brings each part back as it was.",
+						button("Turn everything off", Catalog::allOff).keywords("debug disable all features esp off test bug"),
+						button("Bring everything back", Catalog::allBack).keywords("debug enable all features restore"))
+				.group("Islands and skills", "One switch per page. Off remembers what was on; on brings that back.",
+						part(mining), part(combat), part(fishing), part(farming), part(desert), part(foraging), part(dungeons), part(end), part(events))
+				.group("General", "",
+						generalParts(extra, part(hud), part(board), part(tab), part(chat), part(inventory), part(storage), part(nav), part(trackers),
+								part(mmm), part(notifications), part(general)));
 
 		// ---------------------------------------------------------------- About
 		Page about = page("About", "SkyGlass for Hypixel SkyBlock.", Symbols.INFO, Ui.GRAY)
 				.group("", "SkyGlass is open source under the MIT license. Item data comes from the NotEnoughUpdates-REPO, the SkyHanni-REPO and SkyblockRepo (all MIT).",
 						info("Version", dev.skyglass.SkyGlass::version),
 						info("Minecraft", () -> "26.2 · Fabric"),
-						info("License", () -> "MIT"));
+						info("License", () -> "MIT"))
+				.group("Testing", "Found a bug? Switch parts off until it is gone, and report which part it was.",
+						button("Turn everything off", Catalog::allOff).keywords("disable all features esp off"),
+						link("Debug", debug).keywords("debug test bug report parts categories"))
+				.group("Updates", "SkyGlass updates itself: a new version on GitHub is downloaded in the background and goes in when you close Minecraft. Until then a title asks you to restart, every 30 minutes.",
+						sw("Update by itself", c -> c.updateCheck, (c, v) -> {
+							c.updateCheck = v;
+							if (v) dev.skyglass.data.UpdateCheck.ask();
+						}).keywords("update auto updater new version release github check download install restart"),
+						info("Now", dev.skyglass.data.UpdateCheck::status),
+						button("Open the Release Page", () -> net.minecraft.util.Util.getPlatform().openUri(dev.skyglass.data.UpdateCheck.PAGE))
+								.when(c -> dev.skyglass.data.UpdateCheck.available()).keywords("download update release"));
 
 		side.add(new Entry(null, general));
 		side.add(new Entry(null, appearance));
@@ -1018,18 +1333,20 @@ public final class Catalog {
 		side.add(new Entry(null, storage));
 		side.add(new Entry("Play", nav));
 		side.add(new Entry(null, trackers));
+		side.add(new Entry(null, mmm));
 		side.add(new Entry(null, keys));
+		for (Page p : extra) side.add(new Entry(null, p));
 		side.add(new Entry("Islands & Skills", mining));
 		side.add(new Entry(null, combat));
 		side.add(new Entry(null, fishing));
 		side.add(new Entry(null, farming));
+		side.add(new Entry(null, desert));
 		side.add(new Entry(null, foraging));
 		side.add(new Entry(null, dungeons));
 		side.add(new Entry(null, end));
 		side.add(new Entry(null, events));
 		side.add(new Entry("", about));
 		sidebar = List.copyOf(side);
-		areas = List.of(mining, combat, fishing, farming, foraging, dungeons, end, events);
 
 		List<Opt> list = new ArrayList<>();
 		for (Entry e : side) collect(e.page(), list);

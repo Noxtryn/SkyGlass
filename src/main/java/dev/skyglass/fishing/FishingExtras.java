@@ -15,7 +15,7 @@ import net.minecraft.world.entity.player.Player;
 
 /**
  * The smaller fishing helpers: titles for great and outstanding treasure catches, a charged bottle of thunder, the Spirit Mask saving you,
- * a new hotspot near you and the one you fish in going away, running out of air while fishing, and - if chosen - other players standing
+ * a new hotspot near you and the one you fish in going away, running out of air under water (with or without a rod), and - if chosen - other players standing
  * close to your bobber are not drawn.
  */
 public final class FishingExtras {
@@ -41,6 +41,34 @@ public final class FishingExtras {
 	private static java.util.UUID mine;
 	private static boolean airWarned;
 	private static int ticks;
+	private static final String SPIRIT_SAVED = "Second Wind Activated! Your Spirit Mask saved your life!";
+	/** A cooldown line of an item's lore, as the ability cooldowns read it ("Cooldown: 30s"). */
+	private static final Pattern COOLDOWN = Pattern.compile("^Cooldown: (\\d{1,4})s$");
+	/** Until when the Spirit Mask's Second Wind is on cooldown (0: not running, or its cooldown was not in the mask's lore). */
+	private static long spiritUntil;
+
+	/**
+	 * The Spirit Mask saved you (1.57.2): its cooldown is taken from the mask you wear - the "Cooldown: 30s" line of its own lore - so the
+	 * board's fishing rows can count it down. No number of SkyGlass's own: a mask whose lore has no such line gives no row.
+	 */
+	private static void spiritMask() {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player == null) return;
+		net.minecraft.world.item.ItemStack head = mc.player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD);
+		if (head.isEmpty() || !dev.skyglass.util.Rx.noCodes(head.getHoverName().getString()).contains("Spirit Mask")) return;
+		for (String line : dev.skyglass.data.ItemUtil.lore(head)) {
+			Matcher m = COOLDOWN.matcher(dev.skyglass.util.Rx.noCodes(line).strip());
+			if (m.matches()) {
+				spiritUntil = System.currentTimeMillis() + Long.parseLong(m.group(1)) * 1000L;
+				return;
+			}
+		}
+	}
+
+	/** How long the Spirit Mask's cooldown still runs, in milliseconds (0 when it does not). */
+	static long spiritMaskLeft(long now) {
+		return Math.max(0, spiritUntil - now);
+	}
 
 	public static void init() {
 		ClientTickEvents.END_CLIENT_TICK.register(FishingExtras::tick);
@@ -48,6 +76,7 @@ public final class FishingExtras {
 
 	public static void onChat(String t) {
 		GlassConfig cfg = GlassConfig.get();
+		if (t.equals(SPIRIT_SAVED) && cfg.fishingBoardRows) spiritMask();
 		if (!cfg.fishingAlerts) return;
 		Matcher coins = COINS.matcher(t);
 		if (coins.matches() && cfg.fishingTreasureTitles) {
@@ -84,7 +113,7 @@ public final class FishingExtras {
 			dev.skyglass.gui.LuckShow.pop("+ " + item, 0x9FE7FF, dev.skyglass.data.Icons.byName(item));
 		}
 		if (t.equals("> Your bottle of thunder has fully charged!")) Titles.showInstant("THUNDER", "bottle fully charged", 0x55FFFF);
-		if (t.equals("Second Wind Activated! Your Spirit Mask saved your life!")) Titles.showInstant("SPIRIT MASK", "saved your life", 0xAAAAFF);
+		if (t.equals(SPIRIT_SAVED)) Titles.showInstant("SPIRIT MASK", "saved your life", 0xAAAAFF);
 		if (t.equals("Automatically picked up the Chum Bucket you left back there!")) Titles.showInstant("CHUM BUCKET", "picked up", 0xC9D3E3);
 	}
 
@@ -92,8 +121,10 @@ public final class FishingExtras {
 		if (mc.player == null || mc.level == null || ++ticks % 10 != 0) return;
 		GlassConfig cfg = GlassConfig.get();
 		boolean fishing = mc.player.fishing != null;
-		// air: a title once when the bubbles run low while you fish under water
-		if (cfg.fishingAirAlert && fishing && mc.player.getAirSupply() < 90 && mc.player.isUnderWater()) {
+		// air: a title once when the bubbles run low under water - while you fish, and on a SkyBlock island also without a rod (diving
+		// for Sea Lumies on Galatea). The island is only asked once the air is low
+		if (cfg.fishingAirAlert && mc.player.getAirSupply() < 90 && mc.player.isUnderWater()
+				&& (fishing || dev.skyglass.board.BoardReader.island() != dev.skyglass.board.Island.UNKNOWN)) {
 			if (!airWarned) Titles.showInstant("AIR", "almost out of air", 0x55AAFF);
 			airWarned = true;
 		} else if (mc.player.getAirSupply() >= mc.player.getMaxAirSupply()) airWarned = false;

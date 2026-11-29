@@ -40,6 +40,9 @@ public final class UnderTooltip {
 			ScreenEvents.afterExtract(screen).register((s, g, mx, my, pt) -> {
 				if (!hooked) run(s, g, mx, my, pt); // only when the mixin did not apply
 			});
+			// gone with the screen (1.56.29): the drawers hold their screen, so the weak map alone never let a closed menu go - every
+			// chest ever opened stayed in memory with its items
+			ScreenEvents.remove(screen).register(BY_SCREEN::remove);
 		}
 		list.add(draw);
 	}
@@ -53,6 +56,7 @@ public final class UnderTooltip {
 	private static void run(Screen screen, GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
 		List<Draw> list = BY_SCREEN.get(screen);
 		if (list == null) return;
+		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.hit("menu.UnderTooltip.card");
 		for (int i = 0; i < list.size(); i++) list.get(i).draw(screen, g, mouseX, mouseY, partialTick);
 	}
 }

@@ -121,6 +121,7 @@ public final class TrophyShow {
 		}
 		int w = g.guiWidth(), h = g.guiHeight();
 		float cx = w / 2f, cy = h * 0.48f;
+		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.hit("hud.TrophyShow.render");
 		Tier t = tier;
 		// the path: jump, hold (gold and diamond turn once here), drop into the inventory
 		boolean small = !t.spin;

@@ -5,6 +5,17 @@ plugins {
 repositories {
 }
 
+// 1.59.38: parts that are not in the public SkyGlass live in src/private (not in the repository, see .gitignore). Where that folder
+// is there - the owner's own builds - they are built in; GitHub has no such folder, so its jar and every release are without them.
+if (file("src/private").isDirectory()) {
+	sourceSets {
+		main {
+			java { srcDir "src/private/java" }
+			resources { srcDir "src/private/resources" }
+		}
+	}
+}
+
 loom {
 	mods {
 		"skyglass" {
@@ -17,6 +28,9 @@ dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	// The official Hypixel Mod API (MIT, libs/mod-api-1.0.2.LICENSE.txt): only to compile against. SkyGlass uses it when the mod
+	// "hypixel-mod-api" is installed and runs without it; it is not packed into the jar.
+	compileOnly files("libs/mod-api-1.0.2.jar")
 }
 
 processResources {

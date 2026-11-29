@@ -1,8 +1,8 @@
-# Übergabe: Stand des Projekts (27.11.2026, Version 1.56.9)
+# Übergabe: Stand des Projekts (28.11.2026, Version 1.59.24 – neuester Stand unter „Offene Aufgaben“ Punkt 3)
 
 ## Kurzfassung
 
-- ~42.000 Zeilen Java in `src/main/java/dev/skyglass`, 26 Mixins, Version **1.56.9**.
+- ~42.000 Zeilen Java in `src/main/java/dev/skyglass`, 26 Mixins, Version **1.56.14** (lokal; letzter Release: v1.56.9).
 - **Git + GitHub** seit 27.11.2026: Repo `Noxtryn/skyglass`, **privat bis zum Launch** (26.12.), Branch `main`. GitHub Actions
   baut jeden Push; ein Tag `vX.Y.Z` legt das Release an (`docs/WORKFLOW.md`).
 - **Redesign läuft** („Außen einfach, innen viel wert“, Plan bis 2.0 in `docs/REDESIGN.md`): 1.47 Einstellungen-App, 1.48
@@ -139,6 +139,176 @@
   (standardmäßig aus), `GalateaInfo.emit` parst Hive-Schlüssel je Frame; genaue Daten-Feature-Liste (`docs/DATA-FEATURES.md`).
 - 1.56.9: `LassoHud.hides` (über `EntityRenderDispatcherMixin.shouldRender`): Hypixels Lasso-Tag über dem Mob wird nicht gezeichnet,
   solange das HUD ihn zeigt (`lassoHideTag`). Ungeprüft: ob der Balken und „REEL“ derselbe Rüstungsständer sind.
+- 1.56.10 (lokal gebaut, **nicht released** - der Besitzer will Releases nur noch auf Zuruf): `cookieReminder` aus (rev 9, nicht mehr
+  essential), `ServerAlerts` wertet nur noch echte Cookie-Zeilen (`COOKIE_DAYS`/`COOKIE_SHORT`), und nur wenn die Zeile sich ändert.
+  Dazu: `SlotText` Modus 3 = Stats Tuning (Punkte je Stat über `MenuData.tuningPointsOf`: „Stat has: N points“, sonst Bonus aus
+  „You have: X + B ✎“ / `perPoint`), `PriceTooltip` Museum nur grün/rot (`Museum.known()`), Est. value ohne Teile (`itemEstParts`).
+  `SlotMarks.charges` (Lore „Charges: a/b“ als cyan Leiste, auch Hotbar über `HudMixin`, `chargeBar`), `TeleportPreview` nur noch
+  Etherwarp (Block-Umriss grün/rot, keine Füllung, Instant-Transmission-Box weg), keine Hintergründe mehr hinter Moment- und
+  Drop-Texten (`LuckShow` Stempel/Pops, `DropFly`, `RareCatchFx`, `MiningFx` Loot-Liste).
+  **Item-Bilder:** Hypixels Item-Liste hat seit dem Server-Resourcepack bei ~1.350 Items `material: PAPER` + `item_model`
+  (`hypixel_skyblock:item/...` oder `minecraft:...`). `Prices` reicht `item_model` an `Icons.learn` weiter; `Icons.build` setzt
+  `DataComponents.ITEM_MODEL`, wenn das Modell geladen ist (`hasModel`: Vergleich mit dem „missing“-Modell), sonst das alte Aussehen
+  (Kopf mit Skin). `packCheck` leert `BUILT` nach einem Resource-Reload (einmal pro Sekunde geprüft). `Icons.clean(name)` nimmt
+  Farbcodes und führende Symbole/Glyphen weg (Sack-Zeilen: „ Fine Onyx Gemstone“) - benutzt in `Icons.idOf`, `Visitors.idOf`,
+  `Tracker.onSacks`; alte Glyphen-Schlüssel in `tracker.json`/`sacks.json` werden beim Laden zusammengeführt. `Icons.keyed` für
+  Preis-Schlüssel (ENCHANTMENT_…, LVL_…, …_POTION_…). Prüf-Skripte dazu lagen nur im Scratchpad (Abgleich Tabelle ↔ 26.2-Items).
+  **Drops:** `dropFly` (ersetzt `ghostFly`): `Alerts.dropOf` → `DropFly.show` (ohne Bild: `LuckShow.say`), `Alerts.dropLineHidden`
+  blendet die Chatzeile in `ChatPipeline` aus. **Mist:** `Ghosts.tracking()` → `Tracker.profit` zeigt dann nichts, die Ghost-Karte
+  hat eine „Profit“-Zeile; `Ghosts.lowHealth` (15 %, `Titles.holdTop`, `ghostLowHealth`). **Reboot:** `ChatFilter.REBOOT` (an
+  `serverCloseTitle` gebunden), `ServerAlerts.WARP_OUT` löst den Titel auch aus der Chatzeile aus.
+- 1.56.11 (lokal, nicht released) - Daten-Features I aus `docs/DATA-FEATURES.md`, alles ohne Dump: `gui/SlotText` mit Farbe je Zahl
+  (`entry()` → {name, data, mode, label, lore, colour}; `fromData`: `potion_level`, `new_years_cake`, `blocks_walked`,
+  (Kuudra-Keys und Rancher-Speed seit 1.56.21 raus); Sterne nur mit `slotStars`; Perk mit Lore-Zeile „DISABLED“ rot), `PriceTooltip.craft` (`itemCraft`, eine Zeile, nicht
+  auf Items im eigenen Inventar), `Accessories.status` (Tooltip-Zeile, `cachedBest`/`cachedAll` aus `summary()`), `PetXp` Candy
+  (`petInfo.candyUsed`), `SlotMarks.activePet` („Click to despawn!“, `petActiveFrame`), `Dump.current` schreibt die Item-Daten mit.
+  **Ungeprüft:** alle NBT-Schlüssel und die Texte „DISABLED“ / „Click to despawn!“ - mit den neuen Dumps prüfen.
+- 1.56.12 (lokal): `settings/SettingsScreen` - die Suche tippt nur noch mit Fokus (`searchFocus`; Klick auf das Feld = `H_SEARCH`,
+  oder Strg+F). Im Feld: Strg+V (`paste`), Strg+C / Strg+X (ganzer Text), Enter raus, Esc raus + leeren; das × im Feld (`H_CLEAR`
+  mit Index 1) behält den Fokus. `Controls.search` bekommt `searchFocus` als „focused“ (Akzent-Rahmen, Cursor).
+- 1.56.13 (lokal) - Daten-Features II, wieder ohne Dump: `gui/SlotText` Modi 5 (Accessory Bag: `Accessories.powerOf`, 0 = zählt
+  nicht) und 6 (SkyBlock Menu: „SkyBlock Level: [N]“), im Perk-Modus die freien Tokens auf dem Baum-Icon (`TOKENS`: „Token of the
+  Mountain/Forest: N“, lila); `SlotMarks.activePet` zeichnet das gehaltene Pet-Item klein in die Ecke (`PetXp.heldItem`),
+  `SlotMarks.blank` + `AbstractContainerScreenMixin.skyglass$tipStart` (jetzt cancellable) lassen leere Füll-Tooltips weg,
+  `board/DailyBuff` (Chat „New day! Your Sky Mall buff changed!“ + „New buff: …“) → Board-Zeile `hotm:skymall`,
+  `EnchantColors` mit `enchantNumbers`. **Wunsch des Besitzers (27.11., erneut):** keine Karte für HotM/HotF, Werte auf dem Icon;
+  alles einfacher; Oberfläche Apple-einfach, Code sauber.
+- 1.56.14 (lokal) - **Ghosts sichtbar + Seite „Money Making Methods“ (MMM):** `combat/GhostLook` (8 Looks, `ghostLook`, Standard 3 =
+  Smoke): `mixin/CreeperRendererMixin` setzt beim Füllen des Render-States `isInvisible`/`isInvisibleToPlayer`/`isPowered` auf false
+  und gibt in `getTextureLocation` die eigene Textur zurück; `mixin/CreeperRenderStateMixin` (Duck `combat/GhostState`) merkt „ist
+  Ghost“; `mixin/LivingEntityRendererMixin.getModelTint` lässt jeden Ghost leicht atmen. Alle drei Injects mit `require = 0`. Die
+  Rauch-Textur (Creeper-Textur als Helligkeits-Maske + Rauschen) wird 10×/s neu gemalt, solange Ghosts gezeichnet werden.
+  `Ghosts.emit` Linie zum nächsten (`ghostTracer`), `Ghosts.reach` grüne Striche am Fadenkreuz (`ghostReach`, über `mc.hitResult`).
+  Einstellungen: neue Zeilen-Art `Opt.Kind.FOLD` (`Catalog.fold`, Chevron `Symbols.CHEVRON_DOWN`); Seite `mmm` mit `Symbols.DOLLAR`,
+  Ghost-Zeilen mit `.when(c -> ghosts())` (offen oder Suche aktiv: `Catalog.searching`). Die Mist-Gruppe ist von der Mining-Seite weg.
+  Weitere Methoden kommen als eigene `fold`-Zeile auf dieselbe Seite. **Ungeprüft im Spiel** (Aussehen der Looks, Sichtbarkeit).
+- 1.56.15–1.56.28 (lokal): MMM-Gerüst (`mmm/MoneySession`, `MoneyCard`, `MoneyRecords`), Ghost-Münzen (`combat/GhostMoney`), Gems/Shards
+  im Ghost-Tracker; Ghost-Looks malen seit 1.56.19 die **Aufladungs-Hülle** (`mixin/EnergySwirlLayerMixin`, Creeper unsichtbar,
+  Größe `ghostSize`); Fishing: `fishing/BiteRing` (einziger Ort für Biss-Titel/-Ton/-Ring, nur Hypixels Countdown „1.5“ über dem
+  eigenen Köder), `fishing/HookLog` (`/skyglass debug hook`, Würfe nach `config/skyglass/hooklog`), `fishing/HookFix` +
+  `mixin/FishingHookMixin` („Smooth bobber“: Hypixel hängt den Köder an ein mitgeflogenes Begleit-Entity - per Recorder belegt);
+  Seltene Fänge: `Alerts.rareTitle`, Fangzeilen über `Alerts.lineKey` (nur Buchstaben/Ziffern); Whip-Strahl `combat/WhipBeam`
+  (blendet die Peitschen-Partikel aus, Linie durch genau ihre Punkte); ESP standardmäßig Glow (`espBoxes` für Boxen); Board-Zeile
+  Effekte `board/Effects` (Tab-Footer); Action-Bar-Rest über den Leisten (`HudBars.keepRest`).
+- 1.56.29 (lokal) - **großes Aufräumen** (7 Bereiche geprüft, Fixes je Bereich) plus Vitality/Charge-Karte links (`HudBars.sideBars`,
+  HUD-Id `sidebars`). Neue gemeinsame Bausteine, bitte benutzen statt neu zu schreiben:
+  - `gui/Titles` hat **zwei Plätze**: `hold/holdTop` (jeden Tick erneuert, 130 ms) und `show/showInstant/showMiddle` (Ereignisse). Wer
+    hält, muss jeden Tick halten.
+  - `data/SbKey.uuidOf(stack)` (wie `idOf`, ohne NBT-Kopie); `GlassConfig.get().ironman()` ist die eine Ironman-Abfrage; `Rx.noCodes`
+    statt `replaceAll("§.", "")` in heißen Pfaden; `ItemUtil.title` für Titel-Schreibweise; `Anim.backOut`; `Fx.band` (Ring als ein
+    Element); `GlassKit.pane(g, x, y, w, h, r, alpha)`; `ChatPipeline.plain(c)`; `BoardLayout.heading(id, label)` (Karten über feste Ids).
+  - `gui/UnderTooltip` räumt beim Schließen des Screens auf (vorher blieb jedes Menü im Speicher).
+  - `GlassConfig.load`: nur eine *fehlende* Datei ist frisch; eine kaputte wird als `config-broken-<Zeit>.json` behalten; `save()`
+    schreibt atomar. `readBackup` liest auf die Startwerte des Katalogs. **Neue Felder bekommen bei bestehenden Configs ihren
+    Java-Startwert** (gewollt: so kommen neu gewünschte Funktionen beim Besitzer an).
+  - Ein Klick = eine Menü-Aktion (SetsOverlay blättert nicht mehr automatisch); keine Info-Chatzeilen (Diana-[Share] entfernt).
+  - Bewusst offen: Daten pro SkyBlock-Profil trennen (PageStore, Sacks, Museum, Accessory Bag), PageStore-Kodierung im Hintergrund,
+    Karten neben Menüs (Produktentscheidung), Chat-Optimierung über `trimmedMessages` (braucht Mixin-Accessor).
+- 1.56.30–1.56.31 (lokal, Wünsche vom 28.11.):
+  - `fishing/RareCatchFx` ist der Auftritt **mythischer** Fänge (Jawbus, Thunder …). Er ist kein Moment, hat den eigenen Schalter
+    `fishingCinematic` („Big entrance for mythic catches“) und braucht `fishingAlerts`. Minimal: Buchstaben, Farbe und ein Licht; Full
+    zusätzlich Ränder, Ringe und Glow. Alle anderen seltenen Fänge bekommen `Alerts.rareTitle`. Die Cap-Warnung pulsiert nur noch bei
+    Full und ohne zweite Schrift.
+  - `combat/WhipBeam` neu:
+    - Die Partikel werden in Scheiben von 0,3 Blöcken entlang des Hiebs gesammelt. Mitte und Streuung einer Scheibe ergeben die Breite
+      des Bands.
+    - Zwischen den Scheiben glättet Catmull-Rom. Gezeichnet wird ein Band aus `Gizmos.rect`, zur Kamera gedreht und fest in der Welt.
+      Debug-Filled hat keinen Cull und schreibt keine Tiefe.
+    - Jede Scheibe lebt 700 ms und blendet in den letzten 300 ms aus.
+  - `HudBars`:
+    - Charges als Zeichenreihe (`pips`: ≥ 3 gleiche Symbole, grau = verbraucht, Farbe der leuchtenden übernommen).
+    - Vitality auch an „♨“ und „ⓥ“ erkannt.
+    - Die Karte sitzt rechts der Hotbar, mit neuer HUD-Id `sidecard`.
+  - **Ungeprüft:** die echten Zeichen der Charges und der Vitality, die Lebensdauer der Peitschen-Partikel und ob Hypixel sie mit
+    Streuung (count > 0) oder einzeln schickt.
+- 1.56.32: Vitality wird erkannt, auch wenn ihr Zeichen dem Overflow-Mana-Zeichen gleicht (`HudBars.kindOf`: rote Paare mit einem
+  Zeichen ohne Herz = Vitality). Charges als Mulden mit gläserner Füllung und Animation (`HudBars.drawPips`).
+- 1.57.0 **Paket 0** aus `docs/AUDIT.md`, behoben:
+  - F1–F3: `data/ItemValue.unit(id)` ist die eine Stelle für „was ist es dir wert“ (Ironman = NPC). Genutzt von
+    `garden/Visitors.price`, `mining/CorpseProfit` (Schlüssel), `data/Museum`; `combat/Alerts.worth` auf Ironman NPC. Museum auf
+    Ironman: Liste „deine zuerst, dann meiste XP“, Klick = `RecipePanel.open`.
+  - F4: `SlayerCalc.Type.motes()`.
+  - F5: `FishingChat` – FIRST über `Trophies.sinceNew`.
+  - F6: `events/Diana` – „Shared spot“, statt jede Party-Koordinate als INQUISITOR zu melden.
+  - F7: `board/BestiaryWatch` (Kills einer Familie aus dem Tab-Widget), genutzt für Zealots.
+  - F8: Prestige-Daten und -Zeile entfernt, Kuudra-Warps raus.
+  - F9 (Teil): Goblin-Titel über `LuckShow.alert`.
+  - F11: `Island.fishing()` mit GALATEA, HOLLOWS.
+  - F12: Sky Mall ohne `boardHotm`.
+  - Effekte aus dem Tab-Widget (`Effects.readTab`). `TabInfo`: eine Spielerzeile „[441] Name“ beendet ein fremdes Widget.
+  - Offen: F10 (Rift-Ender-Chest, braucht Dump), Rest von F9 (in den Wellen).
+- 1.57.1 **Welle 1 Mining** (aus `docs/AUDIT.md`):
+  - Leichen je Art auf der Profit-Karte (`CorpseProfit`).
+  - Chatzeile mit Wert für Leichen und das Nucleus-Bundle (`ChatBlocks`).
+  - Restzeit des Mineshaft-Portals (`ShaftPortal`).
+  - Board-Zeile „Worms“ (`WormTracker`, `BoardModules`).
+  - Titel FORGE READY (`MiningFx`), HotM-Stufe grün (`HotmCalc`, `SlotText`).
+  - Commission-Mobs leuchten (`mining/CommissionMobs`).
+  - Kälte-Schwelle `coldWarnAt` (`ColdMeter`).
+  - Pity-Schätzung (`BoardTracker`).
+  - Taste „Aus dem Sack“ `@gfs` (`inventory/SackFetch`, nur in Menüs).
+  - Commission-Weg in Dwarven Mines und Crystal Hollows (`CommissionGuide`, `IslandGraph`).
+  - Weggelassen, weil die Texte nicht sicher bekannt sind: Excavation-Zeile, Fossil Muncher.
+  - Ungeprüft: Rahmen der Leichen- und Nucleus-Blöcke, Tab-Formate (Pity, Forges), Commission-Namen und Gebietsgrenzen (geschätzt).
+- 1.57.2 **Welle 1 Fishing** (aus `docs/AUDIT.md`):
+  - Board-Zeilen aus `SeaCreatures.tick` (Nearby, Leben seltener SC, Totem, Golden Fish, Festival, Spirit Mask, Last kill), Schalter
+    `fishingBoardRows`. Der Fishing-Teil bleibt 5 min nach einem Fang stehen. In den Hollows ersetzt die Wurm-Zeile „Nearby“.
+  - `fishing/BobberTimer` (Welt-Label am eigenen Köder, grün ab 20 s in Lava), `fishing/FishingFestival` (Haie, Board-Zeile).
+  - `FishingChat`: doppelte Bronze/Silber-Trophies aus (`fishingTrophyHide`), Zähler je Kreatur (`fishingSinceEach`, in fishing.json),
+    Fangbedingung im Hover für 7 Fische.
+  - Drop je Kreatur für 4 sichere Paare (Vial→Jawbus, Baby Yeti→Yeti, Megalodon→Great White Shark, Titanoboa Shed→Titanoboa).
+  - Totem-Titel 30 s vorher (`fishingTotemWarn`). Spirit-Mask-Cooldown aus der Lore der getragenen Maske.
+  - **Netz:** `Mayor.hasPerk` ruft die Wahl auf Hypixel auch ab, wenn die Mayor-Zeile aus ist (gleicher Endpoint, 20 min Cache) –
+    gehört in die Netzwerk-Liste.
+  - Weggelassen (nicht sicher bekannt): übrige Drop-Paare, Bedingungen von 10 Trophy-Fischen, Menüpfad der Hypixel-Einstellungen.
+  - Ungeprüft: Totem-Tag „Remaining:“, Lore „Cooldown: Xs“, Drop-Zeilen (PET DROP), Perk-Name und Festival-Regel (Tag 1–3 je Monat),
+    `isInLava()` am Köder, Breite der Board-Zeilen.
+- 1.57.3:
+  - `gui/HudBars`: einzelne Karten neben der Hotbar (HUD-Ids `vitality`, `charges`, `fuel` rechts; `arrows`, `bait` links), sie
+    rutschen nach unten nach. Charges als Kreise in der Akzentfarbe. Fuel aus der Lore „Fuel: a/b“ des gehaltenen Drills. Pfeile und
+    Köder aus dem letzten Hotbar-Slot (ungeprüft, vor allem der Köder). Defense-Leiste entfernt. Goldene HP (Absorption) = Leben.
+  - `data/Icons.packModel`: hat ein geladenes Pack das Modell `skyblock:<id>` (Catharsis-Layout `assets/skyblock/items/`), bekommt das
+    Icon dieses Modell und die ID in `custom_data`. Bücher über `skyblock:enchantments/<name>`. Pets fehlen (Ordner unbekannt).
+  - Nicht gebaut, wartet auf den Besitzer: Server-Pack blocken wie Detexturify (falsche Meldung an den Server, „Paket-Manipulation“),
+    Hypixel+ laden (CC-BY-NC-ND, nicht mitlieferbar).
+  - **Welle 1 Foraging:** `foraging/HuntingChat` (kurze Shard-Zeilen, Contest in einer Zeile), `foraging/HuntrapGuard`, Floor Drops
+    außerhalb des Safaris (`SafariEsp`), Logs/h auf der Foraging-Karte, AIR-Titel ohne Angel, Phantome im Safari stumm.
+  - Ungeprüft: Huntrap-Lore und Menütitel sind geraten (braucht Dump in `/huntingtoolkit`), Form der Floor Drops auf Galatea,
+    Contest-Zeilenfolge, Shard-Muster, Enchanted Log = 160.
+- 1.57.4–1.57.6: HP = erstes „a/b“ der Action Bar (`HudBars.parse`); Charges als feste Reihe (`pipCap`, Hypixel schreibt nur die
+  übrigen); Pfeil/Köder ohne Karte.
+- W3-Rohdaten (Ok des Besitzers 28.11.): 27 MIT-Dateien aus SkyHanni-REPO und NEU-REPO liegen in `tools/data/raw/` (in `.gitignore`,
+  mit beiden Lizenztexten). Daraus werden Tabellen gebaut, die Rohdateien kommen nicht in die Jar.
+- 1.57.7 **Welle 1 Allgemein:**
+  - Neu: `data/UpdateCheck` (**Netz:** GitHub-Releases-API, einmal je Start, `updateCheck` an – in die Netzwerk-Liste),
+    `world/Clean` (ferne Entities, leere Rüstungsständer, Pet-Schilder, Blitze, Partikel je Art, ruhige Hand – alle aus),
+    `chat/PlayerLine`, `inventory/XpLine`, `inventory/CursorKeep`, `gui/TipScroll`.
+  - Neue Mixins: `ParticleEngineMixin`, `ItemInHandRendererMixin`, `DefaultTooltipPositionerMixin`, `MouseHandlerAccessor`.
+  - Erweitert: Amboss-Marken und Buch-Kürzel (`SlotMarks`, `SlotText`), „wo liegt es“ und „Can make“ (`planner/Stock`,
+    `RecipeView`, `ItemBrowserScreen`), Chat-Filter, God-Potion-Titel (`board/Effects`).
+  - Ungeprüft: alle Chat-Texte der neuen Filter, Spieler-Zeilen-Formate, Lore „N Exp Levels“, Pet-Schild-Format, Partikel-Namen,
+    Tooltip-Scroll mit Glas-Tooltips, Maus zurücksetzen.
+- 1.57.8 **Welle 1 Farming:** Bestand am „Accept Offer“ und Sperre von „Refuse Offer“ bei seltener Belohnung (`garden/Visitors`,
+  `SlotMarks`), Taste `@pestPlot` (ein `/plottp`, `nav/GardenPests`), `garden/PestProfit`, Coins/h und Maus-Sperre `@mouseLock`
+  (`garden/FarmingHud`, neues Inject `Entity.turn` in `EntityMixin` – sperrt nur die eigene Maus), zwei Chat-Filter.
+  - Ungeprüft: Knopf „Refuse Offer“, Liste seltener Belohnungen (aus dem Gedächtnis), `/plottp <n>`, Tool-ID → Crop-ID, Kill-Zeile der
+    Pests, Besucher-Dialog-Format. Weggelassen: Kontest-, Angebots- und Pest-Spawn-Zeilen (brauchen Chat-Mitschnitt).
+- 1.57.9: About > „Turn everything off“ und Seite „Debug“ (`Catalog.part/allOff/allBack`, ein Schalter je Seite über `setArea`).
+- 1.57.10 **Fix-Runde 1.56.29 zurückgenommen** (Wunsch des Besitzers 28.11.: sie hat vieles kaputt gemacht, u. a. Scatha-Anzeige und
+  Mob-ESP):
+  - Kein Stand von vorher vorhanden; die Edits der Runde wurden aus den Sitzungsprotokollen gelesen und rückwärts angewendet
+    (`scratchpad/fixround-edits.json`, `reverse-edits.ps1`). 516 von 608 Edits sind zurück, 25 mussten wieder rein (spätere Features
+    brauchen sie; `gui/HudBars` ganz), 39 waren später überschrieben, 18 ganz neu geschriebene Dateien bleiben Runden-Stand.
+  - Sicherung des Stands davor: `skyglass-src-backup-1.57.9-before-undo.zip` auf dem Desktop.
+  - Damit wieder weg: try/catch um Chat-Handler (`ChatComponentMixin`, `Alerts`), sicheres Schreiben der Config, Board-Fixes,
+    Pathfinder-Zaun-Fix, „ein Klick = ein Menüklick“ bei Sets. **Die README-Abschnitte ab 1.56.29 beschreiben teils Fixes, die nicht
+    mehr drin sind.**
+  - Nächster Schritt: Debug-Mitschnitt (`/sg debug start`), der Besitzer spielt 2 h, danach Auswertung und gezielte Fixes.
+- Board-Dump vom 28.11. (Hypixel, Dwarven Mines, `config/skyglass/dumps/scoreboard-20261128-075624.txt`):
+  - Die Effekte stehen als Tab-Widget „Active Effects: (36)“ mit „Cookie Buff: 4M“ – `board/Effects` liest bisher nur den Footer.
+  - Die zweite Spielerspalte (Zeilen mit §-Codes) landet in `TabInfo` im letzten Widget („active effects“).
+  - Namen im Tab tragen Zeichen aus dem privaten Bereich (``, ``) zwischen den Buchstaben.
+  - Sidebar-Zeilen haben eingestreute Codes mitten im Wort („Dwarven V§s§billage“), der Parser kommt damit klar.
 - Alle Versionen und was sie enthalten: `README.md` (neueste oben). Feature-Abgleich mit Skyblocker/SkyHanni:
   `docs/FEATURES-MAP.md`. Grobe Roadmap: `docs/ROADMAP.md`.
 - Alles wurde nur im **Dev-Client** getestet (Testwelt + nachgebaute Hypixel-Menüs/Chatzeilen/Scoreboards), **nicht auf
@@ -179,14 +349,67 @@ Bezahlung (Abzeichen über `roles.json`), noch nicht bestätigt. Preise bleiben 
 Entscheidung 27.11.; Rückfälle sind drin). Vor dem Launch: ESP-Hauptschalter, persönliche Notizen aus CLAUDE.md vor dem
 Öffentlich-Schalten in eine lokale Datei.
 
-### 3. Als Nächstes: Redesign (docs/REDESIGN.md)
-- Phase 2 (1.48.0): **Insel** – `Titles`/`LuckShow`/`DropFly` zeichnen über eine Pille oben in der Mitte (kompakt ↔ groß,
-  Warteschlange mit Priorität), Live-Aktivitäten (Forge fertig in …, Boss-Leben, Commission-Fortschritt, Timer); Seite
-  *Notifications* steuert sie. Die ~100 Aufrufe bleiben, nur die Zeichnung wandert.
-- Phase 3–6: Widgets (eine Vorlage für alle 27 HUD-Karten, Smart Stack, Bearbeiten-Modus), Scoreboard/Tab-Liste, Overlays +
-  Suche überall, Kern (Events/Context/Module, Leistungs-Seite).
-- Phase 7 (2.0): Garden (Crop-Milestone-ETA, Rancher's-Boots-Speed-Presets), Carnival, Kuudra, Dungeon-Karte, Rift-Enigma-Souls,
-  Hoppity-Ei-Ortung.
+### 3. Als Nächstes: Plan bis 2.0 (docs/REDESIGN.md §8, Stand 28.11.)
+- Regeln für jedes neue Feature in §8.1: an Ort und Stelle, eine Klasse, gecacht, eine Katalog-Zeile, per Dump belegt, Ironman-tauglich.
+- Reihenfolge: **1.56.30 Prüfen** (Dump-Runde des Besitzers, Liste in §8.4) → 1.57 Insel → 1.58 Scoreboard + Tab (mit Garden-ETA)
+  → 1.59 Kern (Context, Performance, ESP-Hauptschalter, Daten je Profil, Update-Hinweis) → 1.60 Menü-Daten → 1.61 Item- und Chat-Daten
+  → 1.62 Menü-Karten an Ort und Stelle → Freeze 17.12. → `v2.0.0-rc.1` 20.12. → 2.0.0 am 26.12.
+- **Versionsnummer 1.59.24 (Besitzer, 28.11.2026):** Der Stand von 1.57.19 heißt jetzt 1.59.24, ohne inhaltliche Änderung. Ab hier
+  wird weitergezählt (1.59.25 …). Die Nummern in `REDESIGN.md` §8 (1.58 Scoreboard, 1.59 Kern, 1.60 …) sind nur noch Namen der
+  Schritte, keine Versionsnummern: Scoreboard + Tab und Kern sind noch nicht gebaut.
+- **1.59.36–1.59.39 (29.11.2026, Wünsche des Besitzers; mit 1.59.39 released):**
+  - 1.59.36 `mining/ShaftType`: Titel beim Betreten eines Mineshafts aus dem Scoreboard-Code (`JADE_1`, `RUBY_C`, `FAIR_1`; Wiki).
+    `mining/HotmCalc`: Heart of the Forest wie HotM (Tooltip-Kosten, grüne Stufenzahl, Summe). Preise = Wiki-Formeln in `FOREST`; ein
+    Perk bekommt nur Zeilen, wenn die Formel den Preis trifft, den das Menü selbst zeigt.
+  - 1.59.37 Board-Zeile HotF (`BoardModules.hotf`, Schalter `boardHotf`). Beide Bäume lesen Stufe und XP von den „Tier N“-Items
+    (`board/HotmCalc.fromTiers`, echte Lore aus einem Log: „Progress: 48.9%“, „195,598/400k“); HotF zählt mit der Board-Zeile „HOTF:“ weiter.
+  - 1.59.38 `data/UpdateCheck` + `update/Swap`: Auto-Updater. Fragt jede Minute `releases/latest` (Redirect, kein API-Limit), lädt Jar
+    und `.sha256` aus dem Release, prüft beides, Titel „PLEASE RESTART“ alle 30 min, tauscht die Jar beim Schließen (eigener Java-
+    Prozess, nie zwei Jars). **Jedes Release braucht die `.sha256` (macht `build.yml`).** Builds mit `src/private` und der Dev-Client
+    werden nie ersetzt.
+  - 1.59.39 Seite **Mushroom Desert**: `desert/GlowingMushrooms` (Pilze mit Partikeln in der Glowing Mushroom Cave über `BlockGlow`),
+    `desert/PeltGuide` (Trevor: Weg über `IslandGraph.goPoint` und `farming_graph.json.gz`, Tier-Glow, Rückweg). Keys-Seite: eigene Tasten
+    und Kurzbefehle als Zeilen (`settings/ShortcutScreen`), Start-Kurzbefehle `/h`, `/d` (`rev` 15).
+  - **Ungeprüft auf Hypixel:** alles davon. Besonders: Form des Mineshaft-Codes, Preis- und Whisper-Zeilen im HotF-Menü, ob „HOTF:“
+    mit der EXP wächst, welche Partikel die Glowing Mushrooms schicken (jede Art zählt, zweimal im Abstand), Trevors Zeilen ohne
+    Farben und das Namensschild seines Tiers (Rarity-Wort + ❤ oder Tierart).
+- **1.59.28:** (a) `nav/Pathfinder` kann springen (`jumps`: Lücken bis 3 eben, 2 bei +1, 4 abwärts, beliebige Richtung, nur von
+  Kanten aus; `LEAPS`, `leap`, `flight`) und klettern (`CLIMB`, Leitern und Ranken). Sprünge nur für Ziele mit `Navigator.jumps(t)`
+  (bisher nur Heavy Pearls). (b) **Hypixel Mod API** als optionale Anbindung (Wunsch des Besitzers): `libs/mod-api-1.0.2.jar` (MIT,
+  nur `compileOnly`, Lizenz daneben), `board/ModApi` + `board/ModApiBridge` (nur die Bridge nennt API-Klassen, geladen wenn die Mod
+  `hypixel-mod-api` da ist, Anmeldung bei `CLIENT_STARTED`), Location-Paket → `BoardReader.island()` nimmt es als Rückfall, wenn Tab
+  und Board nichts sagen; `/sg status` zeigt es. Die API liefert nur Ort, Party, Rang, Ping – **keine Profil-Daten**. (c) Heavy
+  Pearls: auch bei Ortszeile „Matriarch's Lair“, Rein/Raus an einem Sprung der Position erkannt. Alles ungeprüft auf Hypixel.
+- **1.59.27:** `events/HeavyPearls` (Wunsch des Besitzers): im Belly of the Beast der kürzeste Rundweg über alle Heavy Pearls und
+  zum Ausgang, zu Fuß (`Navigator.walk` erzwingt die Geh-Regeln), Linien und Nummern für den Rest der Runde. Ausgang wird gelernt
+  (`cfg.pearlExit`, beim Verlassen in die Matriarch's Lair) oder mit `/sg pearl exit` gesetzt. **Alles ungeprüft:** woran eine Perle
+  erkannt wird (Name „Heavy Pearl“ an Namensschild, Item oder Armor Stand), die Grenze von drei am Tag, der Ortsname. Bei Fehlern
+  `/sg dump nearby` im Belly.
+- **1.59.26:** Hypixels „Drill Fuel“ aus der Rest-Zeile über den Balken genommen, solange die Fuel-Karte an ist (`gui/HudBars.parse`).
+- **1.59.25:** READY-Titel der Pickaxe-Fähigkeit ganz entfernt (`gui/Titles`, Ring in `MiningFx`, „ready“-Pop in
+  `combat/Cooldowns` für Drill / Pickaxe / Gauntlet), Wunsch des Besitzers. Pfadfinder: ein Block-Ziel muss vom Pfad-Ende aus sichtbar
+  sein (`nav/Sight`, `Navigator.sight`, `Pathfinder` mit `see`), `MAX_NODES` 120 000, `Navigator.failed`. `CommissionGuide`: Ankunft nur
+  mit Sicht oder Material unter dem Fadenkreuz, Tabelle `GATES` mit bekannten Eingängen (Peridot in den Glacite Tunnels: 92 122 398;
+  der Pfad endete vorher an der Wand bei 115 127 379). Ungeprüft auf Hypixel.
+- **Stand 28.11. abends, Version 1.59.24 (vorher 1.57.19; lokal, nicht committet; letzter Release v1.56.9):** Die Nummern 1.56.30 bis 1.57.18 sind
+  für Wünsche des Besitzers verbraucht worden (Fishing, Vergleichsrunde, Slayer), nicht für die Planschritte. Der Plan
+  gilt in der Reihenfolge weiter, die Nummern verschieben sich.
+  - 1.57.9–1.57.11 Debug: Seite für Tester, `/sg debug start|stop|mark` (`debug/DebugLog`, `DebugProbe`) schreibt Chat, Board, Tab,
+    Menüs und Welt nach `config/skyglass/debug`. Fehler zuerst damit belegen.
+  - 1.57.12–1.57.18 Slayer: Boss- und Miniboss-Titel aus den Chatzeilen („SLAYER BOSS! The … spawned!“), Quest aus dem Tab-Widget
+    „Slayer:“ (`BoardReader.fromTab`; die Level-XP-Zeile ist kein Fortschritt), Karte nur mit Quest. `combat/SlayerGoal`: Ziel-Item je
+    Slayer (`cfg.slayerGoals`, Menü auf Combat & Slayer, `/sg goal`), Schritte aus dem Rezept, Bosse und Quest-Kosten bis zum Ziel,
+    `LuckShow.goal` beim Ziel-Drop (Ausnahme zu „keine Moments“, Wunsch des Besitzers). Ungeprüft: Drop-Tabelle je Boss in
+    `SlayerGoal.tableDrop` (aus dem Gedächtnis), Tab-Widget ohne Quest, Chatzeile des Capacitor-Drops.
+  - 1.57.19 aus dem Schritt „Prüfen“: `/sg status` (`debug/Status`) und Strg+Shift+D im eigenen Inventar (`Dump.current`). Offen aus
+    „Prüfen“: die Dump-Runde des Besitzers (§8.4) und „wann passte welches Muster zuletzt“ in `/sg status`.
+  - Offene Fehler ohne Beleg: Mob-ESP und Scatha-Anzeige (längerer Mitschnitt in den Crystal Hollows nötig), „SLAIN + Zeit“ ist mit
+    archivierten Moments unsichtbar (Frage an den Besitzer offen).
+  - `src/private`: Teile des Besitzers, die nicht öffentlich sind (in `.gitignore`; nie committen, nie löschen, nie `git clean -x` -
+    es ist die einzige Kopie). `build.gradle` baut den Ordner mit, wenn er da ist; GitHub hat ihn nicht, also sind Jar und Releases
+    ohne. Der öffentliche Code spricht nur über `dev.skyglass.Addons` mit ihm. Die CI bricht ab, wenn er im Repo oder ein Teil davon
+    im Jar ist.
+- Offene Fragen an den Besitzer: §8.6. Nach 2.0 oder gestrichen: §8.5 (Dungeons, Spotlight, Rollen, Carnival, Diana-Burrows …).
 
 ## Auf Hypixel noch unbestätigt (bei Fehlermeldungen hier zuerst schauen)
 

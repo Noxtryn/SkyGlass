@@ -6,6 +6,7 @@ import dev.skyglass.board.Island;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.nav.Areas;
 import dev.skyglass.nav.Navigator;
+import dev.skyglass.nav.Sight;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -21,7 +22,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.level.block.Block;
@@ -33,16 +33,24 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The commission guide ({@code /skyglass comm}, on until switched off): picks one of your commissions and draws the path straight to what it
- * needs - the nearest exposed block of its ore, metal or gemstone, the nearest of its mobs, a treasure chest, a frozen corpse, or its
- * area while none of that is in sight. Once there, the area is yours: no path until fewer than {@link #AREA_MIN} blocks of the material
- * are left within {@link #AREA_R} of you - then on to a new area, not to another vein of this one (1.55.4).
+ * The commission guide ({@code /skyglass comm}, on until switched off) of the Glacite Tunnels (since 1.57.1 also of the Dwarven Mines and the
+ * Crystal Hollows, see below; nowhere else is a path drawn): it picks one of
+ * your Umber, Tungsten or tunnel gemstone commissions (Onyx, Aquamarine, Citrine, Peridot) and draws the path straight to the nearest
+ * exposed block of it. Once there, the area is yours: no path until fewer than {@link #AREA_MIN} blocks of the material are left within
+ * {@link #AREA_R} of you - then on to a new area, not to another vein of this one (1.55.4).
  * <p>
  * Which commission: the one it already follows stays until it is done. Then the new commission in the same slot is taken (the slot gets it when
- * you claim), else the next one that can be done where you are. A commission that can only be done somewhere else is skipped - "Corpse
- * Looter" and "Mineshaft Explorer" only count inside a Glacite Mineshaft, so in the Glacite Tunnels the guide takes an Umber, Tungsten
- * or gemstone commission instead (Glacite Collector is left out: glacite is everywhere); Crystal Hollows commissions only count there, Dwarven ones only in the Dwarven Mines. When every
- * commission that counts here is done, it leads to an Emissary in sight to claim them.
+ * you claim), else the next one that counts in the tunnels. Everything else is skipped: Glacite Collector (glacite is everywhere - it only
+ * gets a short title), "Corpse Looter" and "Mineshaft Explorer" (they only count inside a Glacite Mineshaft, where the guide rests), event
+ * commissions and (in the tunnels) the ones of the Dwarven Mines. When every commission that counts here is done, it leads to an Emissary in
+ * sight to claim them.
+ * <p>
+ * 1.57.1: the Dwarven Mines and the Crystal Hollows too, with the same rules. In the Dwarven Mines Mithril and Titanium - anywhere in
+ * the five mining areas ("Mithril Miner") or in the one the commission names ("Lava Springs Mithril"): first along the island's paths
+ * into that area, then to its blocks; where an area's blocks are is worked out from its places in the island graph (SkyHanni-REPO, MIT).
+ * In the Crystal Hollows the gemstone collectors - each gemstone in its area (Amber in the Goblin Holdout, Sapphire in the Precursor
+ * Remnants, Jade in the Mithril Deposits, Amethyst in the Jungle, Topaz in the Magma Fields), Ruby anywhere but the Nucleus. Hard Stone
+ * (everywhere) and the mob commissions get no path.
  * <p>
  * It only shows the way: it never moves, aims or mines for you.
  */
@@ -50,66 +58,68 @@ public final class CommissionGuide {
 	private CommissionGuide() {
 	}
 
-	/** Where a commission counts. */
+	/** Where a commission counts: in the Glacite Tunnels, the Dwarven Mines or the Crystal Hollows (1.57.1), or only with an event (never followed). */
 	enum Place {
-		MINES, TUNNELS, MINESHAFT, HOLLOWS, EVENT
+		TUNNELS, DWARVEN, HOLLOWS, EVENT
 	}
 
-	/** One kind of commission: its name pattern, where it counts, and what to lead to. */
-	record Task(String what, Pattern name, Place place, Predicate<BlockState> blocks, String[] mobs, String area, int color) {
+	/**
+	 * One kind of commission: its name pattern, where it counts, its blocks and its colour - and (1.57.1) the area of the island it
+	 * belongs to ("Lava Springs", "Goblin Holdout"; null: anywhere it counts).
+	 */
+	record Task(String what, Pattern name, Place place, Predicate<BlockState> blocks, int color, String area) {
+		Task(String what, Pattern name, Place place, Predicate<BlockState> blocks, int color) {
+			this(what, name, place, blocks, color, null);
+		}
+
 		boolean isEvent() {
 			return place == Place.EVENT;
 		}
 	}
 
-	private static final String[] NO_MOBS = {};
-	private static final String MINES_AREAS = "lava springs|royal mines|cliffside veins|rampart's quarry|upper mines";
-
 	static final List<Task> TASKS = new ArrayList<>();
+	/** (1.57.1) The five areas of the Dwarven Mines that commissions name, as the scoreboard and the island graph write them. */
+	static final String[] DWARVEN_AREAS = {"Lava Springs", "Royal Mines", "Cliffside Veins", "Rampart's Quarry", "Upper Mines"};
+	/** The ore ESP's colours of Mithril and Titanium. */
+	private static final int MITHRIL = 0x3FD08A, TITANIUM = 0xE8ECF0;
 
 	static {
-		// Dwarven Mines
-		TASKS.add(new Task("Mithril", Pattern.compile("(?:(" + MINES_AREAS + ") )?mithril(?! powder)"), Place.MINES, CommissionGuide::mithril, NO_MOBS, null, 0x3FD08A));
-		TASKS.add(new Task("Titanium", Pattern.compile("(?:(" + MINES_AREAS + ") )?titanium"), Place.MINES, s -> s.is(Blocks.POLISHED_DIORITE), NO_MOBS, null, 0xE8ECF0));
-		TASKS.add(new Task("Goblins", Pattern.compile("^goblin slayer"), Place.MINES, null, new String[] {"Goblin", "Weakling"}, "Goblin Burrows", 0x6BE68A));
-		TASKS.add(new Task("Glacite Walkers", Pattern.compile("(glacite|ice) walker"), Place.MINES, null, new String[] {"Glacite Walker", "Ice Walker"}, "Great Ice Wall", 0x7FD8FF));
-		TASKS.add(new Task("Treasure Hoarders", Pattern.compile("treasure hoarder"), Place.MINES, null, new String[] {"Treasure Hoarder"}, "Upper Mines", 0xFFD76B));
-		TASKS.add(new Task("Star Sentries", Pattern.compile("star sentry"), Place.MINES, null, new String[] {"Crystal Sentry", "Star Sentry"}, "Royal Mines", 0x9FD3FF));
-		TASKS.add(new Task("Golden Goblin", Pattern.compile("golden goblin"), Place.MINES, null, new String[] {"Golden Goblin"}, null, 0xFFC94A));
-		TASKS.add(new Task("Event", Pattern.compile("raid|raffle|powder ghast|2x .* powder|first event|lucky|mineshaft explorer"), Place.EVENT, null, NO_MOBS, null, 0xAAAAAA));
+		// only with an event, or inside a Glacite Mineshaft ("Mineshaft Explorer"): never followed
+		TASKS.add(new Task("Event", Pattern.compile("raid|raffle|powder ghast|2x .* powder|first event|lucky|mineshaft explorer"), Place.EVENT, null, 0xAAAAAA));
 		// Glacite Tunnels (count in the tunnels and in a mineshaft)
 		// "Glacite Collector" is left out: glacite is everywhere in the tunnels (no guide needed), and outlining thousands of its blocks lagged
-		TASKS.add(new Task("Umber", Pattern.compile("umber"), Place.TUNNELS, CommissionGuide::umber, NO_MOBS, null, 0xC9824A));
-		TASKS.add(new Task("Tungsten", Pattern.compile("tungsten"), Place.TUNNELS, CommissionGuide::tungsten, NO_MOBS, null, 0xA0A8B4));
-		TASKS.add(gem("Onyx", Blocks.STAINED_GLASS.black(), Blocks.STAINED_GLASS_PANE.black(), Place.TUNNELS, 0x5A5A66));
-		TASKS.add(gem("Aquamarine", Blocks.STAINED_GLASS.blue(), Blocks.STAINED_GLASS_PANE.blue(), Place.TUNNELS, 0x4E7BFF));
-		TASKS.add(gem("Citrine", Blocks.STAINED_GLASS.brown(), Blocks.STAINED_GLASS_PANE.brown(), Place.TUNNELS, 0xB5793E));
-		TASKS.add(gem("Peridot", Blocks.STAINED_GLASS.green(), Blocks.STAINED_GLASS_PANE.green(), Place.TUNNELS, 0x6BA83A));
-		// only inside a Glacite Mineshaft
-		TASKS.add(new Task("Corpses", Pattern.compile("corpse"), Place.MINESHAFT, null, NO_MOBS, null, 0x5AA8FF));
-		TASKS.add(new Task("Metal for scrap", Pattern.compile("scrap"), Place.MINESHAFT, s -> umber(s) || tungsten(s) || s.is(Blocks.PACKED_ICE), NO_MOBS, null, 0x7FD8FF));
-		// Crystal Hollows
-		TASKS.add(gem("Ruby", Blocks.STAINED_GLASS.red(), Blocks.STAINED_GLASS_PANE.red(), Place.HOLLOWS, 0xFF4D4D));
-		TASKS.add(gem("Amber", Blocks.STAINED_GLASS.orange(), Blocks.STAINED_GLASS_PANE.orange(), Place.HOLLOWS, 0xFFA43C));
-		TASKS.add(gem("Amethyst", Blocks.STAINED_GLASS.purple(), Blocks.STAINED_GLASS_PANE.purple(), Place.HOLLOWS, 0xB56BFF));
-		TASKS.add(gem("Jade", Blocks.STAINED_GLASS.lime(), Blocks.STAINED_GLASS_PANE.lime(), Place.HOLLOWS, 0x5BEA6A));
-		TASKS.add(gem("Sapphire", Blocks.STAINED_GLASS.lightBlue(), Blocks.STAINED_GLASS_PANE.lightBlue(), Place.HOLLOWS, 0x5AC8FF));
-		TASKS.add(gem("Topaz", Blocks.STAINED_GLASS.yellow(), Blocks.STAINED_GLASS_PANE.yellow(), Place.HOLLOWS, 0xFFE14D));
-		TASKS.add(gem("Jasper", Blocks.STAINED_GLASS.magenta(), Blocks.STAINED_GLASS_PANE.magenta(), Place.HOLLOWS, 0xFF6BD8));
-		TASKS.add(new Task("Hard Stone", Pattern.compile("hard stone"), Place.HOLLOWS, s -> s.is(Blocks.STONE), NO_MOBS, null, 0xB0B0B0));
-		TASKS.add(new Task("Treasure chests", Pattern.compile("chest looter|chest"), Place.HOLLOWS, null, NO_MOBS, null, 0xFFC94A));
-		TASKS.add(new Task("Goblins", Pattern.compile("^goblin slayer"), Place.HOLLOWS, null, new String[] {"Goblin", "Weakling"}, "Goblin Holdout", 0x6BE68A));
-		TASKS.add(new Task("Automatons", Pattern.compile("automaton"), Place.HOLLOWS, null, new String[] {"Automaton"}, "Precursor Remnants", 0x90A4AE));
-		TASKS.add(new Task("Team Treasurite", Pattern.compile("treasurite"), Place.HOLLOWS, null, new String[] {"Team Treasurite"}, "Mithril Deposits", 0x26C6DA));
-		TASKS.add(new Task("Yogs", Pattern.compile("^yog"), Place.HOLLOWS, null, new String[] {"Yog"}, "Magma Fields", 0xFF7A3C));
-		TASKS.add(new Task("Thysts", Pattern.compile("thyst"), Place.HOLLOWS, null, new String[] {"Thyst"}, "Jungle", 0xB56BFF));
-		TASKS.add(new Task("Sludges", Pattern.compile("sludge"), Place.HOLLOWS, null, new String[] {"Sludge"}, "Jungle", 0x8BE36B));
-		TASKS.add(new Task("Boss Corleone", Pattern.compile("corleone"), Place.HOLLOWS, null, new String[] {"Boss Corleone"}, "Mithril Deposits", 0xFF5A5A));
+		TASKS.add(new Task("Umber", Pattern.compile("umber"), Place.TUNNELS, CommissionGuide::umber, 0xC9824A));
+		TASKS.add(new Task("Tungsten", Pattern.compile("tungsten"), Place.TUNNELS, CommissionGuide::tungsten, 0xA0A8B4));
+		TASKS.add(gem("Onyx", Blocks.STAINED_GLASS.black(), Blocks.STAINED_GLASS_PANE.black(), 0x5A5A66));
+		TASKS.add(gem("Aquamarine", Blocks.STAINED_GLASS.blue(), Blocks.STAINED_GLASS_PANE.blue(), 0x4E7BFF));
+		TASKS.add(gem("Citrine", Blocks.STAINED_GLASS.brown(), Blocks.STAINED_GLASS_PANE.brown(), 0xB5793E));
+		TASKS.add(gem("Peridot", Blocks.STAINED_GLASS.green(), Blocks.STAINED_GLASS_PANE.green(), 0x6BA83A));
+		// Dwarven Mines (1.57.1): "<area> Mithril" / "<area> Titanium" in that area, "Mithril Miner" / "Titanium Miner" in any of the five
+		for (String a : DWARVEN_AREAS) {
+			String q = Pattern.quote(a.toLowerCase(Locale.ROOT));
+			TASKS.add(new Task("Mithril", Pattern.compile(q + " mithril"), Place.DWARVEN, CommissionGuide::mithril, MITHRIL, a));
+			TASKS.add(new Task("Titanium", Pattern.compile(q + " titanium"), Place.DWARVEN, CommissionGuide::titanium, TITANIUM, a));
+		}
+		TASKS.add(new Task("Mithril", Pattern.compile("mithril miner"), Place.DWARVEN, CommissionGuide::mithril, MITHRIL));
+		TASKS.add(new Task("Titanium", Pattern.compile("titanium miner"), Place.DWARVEN, CommissionGuide::titanium, TITANIUM));
+		// Crystal Hollows (1.57.1): "<gem> Gemstone Collector" - each gemstone grows in one area, Ruby everywhere
+		TASKS.add(hollowsGem("Ruby", Blocks.STAINED_GLASS.red(), Blocks.STAINED_GLASS_PANE.red(), 0xFF4D4D, null));
+		TASKS.add(hollowsGem("Amber", Blocks.STAINED_GLASS.orange(), Blocks.STAINED_GLASS_PANE.orange(), 0xFFA43C, "Goblin Holdout"));
+		TASKS.add(hollowsGem("Sapphire", Blocks.STAINED_GLASS.lightBlue(), Blocks.STAINED_GLASS_PANE.lightBlue(), 0x5AC8FF, "Precursor Remnants"));
+		TASKS.add(hollowsGem("Jade", Blocks.STAINED_GLASS.lime(), Blocks.STAINED_GLASS_PANE.lime(), 0x5BEA6A, "Mithril Deposits"));
+		TASKS.add(hollowsGem("Amethyst", Blocks.STAINED_GLASS.purple(), Blocks.STAINED_GLASS_PANE.purple(), 0xB56BFF, "Jungle"));
+		TASKS.add(hollowsGem("Topaz", Blocks.STAINED_GLASS.yellow(), Blocks.STAINED_GLASS_PANE.yellow(), 0xFFE14D, "Magma Fields"));
 	}
 
-	private static Task gem(String name, Block glass, Block pane, Place place, int color) {
+	private static Task gem(String name, Block glass, Block pane, int color) {
 		int pack = GemColors.ofGem(name);
-		return new Task(name, Pattern.compile(name.toLowerCase(Locale.ROOT) + " gemstone"), place, s -> s.is(glass) || s.is(pane), NO_MOBS, null, pack >= 0 ? pack : color);
+		return new Task(name, Pattern.compile(name.toLowerCase(Locale.ROOT) + " gemstone"), Place.TUNNELS, s -> s.is(glass) || s.is(pane), pack >= 0 ? pack : color);
+	}
+
+	/** (1.57.1) A gemstone collector of the Crystal Hollows: the gemstone's glass and panes, in its area (null: everywhere). */
+	private static Task hollowsGem(String name, Block glass, Block pane, int color, String area) {
+		int pack = GemColors.ofGem(name);
+		return new Task(name, Pattern.compile(name.toLowerCase(Locale.ROOT) + " gemstone"), Place.HOLLOWS, s -> s.is(glass) || s.is(pane), pack >= 0 ? pack : color, area);
 	}
 
 	/**
@@ -133,6 +143,123 @@ public final class CommissionGuide {
 		return s.is(Blocks.COBBLESTONE) || s.is(Blocks.COBBLESTONE_SLAB) || s.is(Blocks.COBBLESTONE_STAIRS) || s.is(Blocks.CLAY);
 	}
 
+	/** Titanium is polished diorite (as the ore ESP knows it). */
+	static boolean titanium(BlockState s) {
+		return s.is(Blocks.POLISHED_DIORITE);
+	}
+
+	// ------------------------------------------------------------------------------------------------- areas (1.57.1) --
+
+	/**
+	 * Where an area of the Dwarven Mines is: the 8-block columns within {@link #FOOT_R} of one of its places in the island graph, each with
+	 * the heights of those places ({@link #FOOT_Y} more above and below). What lies outside is not that area's - the guide never leads out
+	 * of the area a commission names. {@code cells} null: the graph does not know the area, everything counts.
+	 */
+	private record Footprint(it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<int[]> cells) {
+		boolean contains(int x, int y, int z) {
+			if (cells == null) return true;
+			int[] h = cells.get(column(x >> 3, z >> 3));
+			return h != null && y >= h[0] - FOOT_Y && y <= h[1] + FOOT_Y;
+		}
+
+		/** The spot or one of the four around it, {@code d} blocks away (for you: standing at the edge counts as in). */
+		boolean near(int x, int y, int z, int d) {
+			return contains(x, y, z) || contains(x + d, y, z) || contains(x - d, y, z) || contains(x, y, z + d) || contains(x, y, z - d);
+		}
+	}
+
+	private static final int FOOT_R = 24, FOOT_Y = 20;
+	private static final Map<String, Footprint> FOOTPRINTS = new HashMap<>();
+
+	private static long column(int cx, int cz) {
+		return ((long) cx << 32) ^ (cz & 0xFFFFFFFFL);
+	}
+
+	/** The footprint of the followed commission, kept with it: the scan asks for every block it finds (no lookup by name each time). */
+	private static Task footFor;
+	private static Footprint foot;
+
+	private static Footprint taskFootprint() {
+		if (footFor != task) {
+			footFor = task;
+			foot = task == null ? new Footprint(null) : footprint(task.area());
+		}
+		return foot;
+	}
+
+	/** The footprint of one area, or (null) of the five mining areas together; worked out once. */
+	private static Footprint footprint(String area) {
+		return FOOTPRINTS.computeIfAbsent(area == null ? "" : area, k -> {
+			it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<int[]> cells = new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
+			for (String a : area == null ? DWARVEN_AREAS : new String[] {area}) {
+				for (int[] n : dev.skyglass.nav.IslandGraph.all(Island.DWARVEN, a)) {
+					for (int cx = (n[0] - FOOT_R) >> 3; cx <= (n[0] + FOOT_R) >> 3; cx++) {
+						for (int cz = (n[2] - FOOT_R) >> 3; cz <= (n[2] + FOOT_R) >> 3; cz++) {
+							double dx = (cx << 3) + 4 - n[0], dz = (cz << 3) + 4 - n[2];
+							if (dx * dx + dz * dz > (FOOT_R + 4) * (FOOT_R + 4)) continue;
+							long key = column(cx, cz);
+							int[] h = cells.get(key);
+							if (h == null) cells.put(key, new int[] {n[1], n[1]});
+							else {
+								h[0] = Math.min(h[0], n[1]);
+								h[1] = Math.max(h[1], n[1]);
+							}
+						}
+					}
+				}
+			}
+			return new Footprint(cells.isEmpty() ? null : cells);
+		});
+	}
+
+	/**
+	 * The area of the Crystal Hollows a spot is in, by its quarter and height as the map draws them: the Magma Fields below y 64, the
+	 * Crystal Nucleus in the middle, around it the Jungle (north-west), the Mithril Deposits (north-east), the Goblin Holdout (south-west)
+	 * and the Precursor Remnants (south-east).
+	 */
+	static String hollowsArea(double x, double y, double z) {
+		if (y < 64) return "Magma Fields";
+		if (Math.abs(x - 513) < 38 && Math.abs(z - 513) < 38) return "Crystal Nucleus";
+		boolean east = x >= HollowsMap.MID, south = z >= HollowsMap.MID;
+		return east ? (south ? "Precursor Remnants" : "Mithril Deposits") : (south ? "Goblin Holdout" : "Jungle");
+	}
+
+	/** Whether a gemstone block counts for a Crystal Hollows commission: in its area (any for Ruby), never in the Nucleus itself. */
+	private static boolean inHollowsArea(Task t, BlockPos p) {
+		String a = hollowsArea(p.getX() + 0.5, p.getY(), p.getZ() + 0.5);
+		return !a.equals("Crystal Nucleus") && (t.area() == null || t.area().equals(a));
+	}
+
+	/** You and the spots a dozen blocks around you (above and below too: the Magma Fields start at y 64), for {@link #inArea}. */
+	private static final int[][] NEAR_BORDER = {{0, 0, 0}, {12, 0, 0}, {-12, 0, 0}, {0, 0, 12}, {0, 0, -12}, {0, -12, 0}, {0, 12, 0}};
+
+	/** Letters only, in lower case: "⏣ Rampart's Quarry" and "Rampart's Quarry" are the same place. */
+	private static String letters(String s) {
+		StringBuilder b = new StringBuilder(s.length());
+		for (int i = 0; i < s.length(); i++) {
+			char c = Character.toLowerCase(s.charAt(i));
+			if (c >= 'a' && c <= 'z') b.append(c);
+		}
+		return b.toString();
+	}
+
+	/**
+	 * Whether you are in the area the followed commission names: the scoreboard says it, or (so that mining at its edge does not send you
+	 * back in again and again) you stand at its blocks' edge - in the Dwarven Mines inside its footprint, in the Crystal Hollows a dozen
+	 * blocks from its border.
+	 */
+	private static boolean inArea(Task t, Minecraft mc) {
+		if (t.area() == null) return true;
+		int x = mc.player.getBlockX(), y = mc.player.getBlockY(), z = mc.player.getBlockZ();
+		if (t.place() == Place.HOLLOWS) {
+			for (int[] d : NEAR_BORDER) {
+				if (t.area().equals(hollowsArea(x + 0.5 + d[0], y + d[1], z + 0.5 + d[2]))) return true;
+			}
+			return false;
+		}
+		return letters(location()).equals(letters(t.area())) || (t == task ? taskFootprint() : footprint(t.area())).near(x, y, z, 8);
+	}
+
 	/** Places of the Dwarven Mines island that belong to the Glacite Tunnels. */
 	private static final String[] TUNNEL_AREAS = {"glacite", "tunnels", "dwarven base camp", "fossil research", "great glacite lake"};
 
@@ -146,6 +273,11 @@ public final class CommissionGuide {
 	/** The block / mob / spot the path goes to, and the target given to the navigator. */
 	private static BlockPos block;
 	private static Navigator.Target mine;
+	/**
+	 * The path leads to an Emissary to claim the commissions (all that count here are done): it stays while no commission is followed
+	 * (1.56.29: it was let go again in the tick it was made, so it never showed).
+	 */
+	private static boolean claiming;
 	private static String lastNote = "";
 	private static int ticks;
 	/** When the followed commission turned done: its slot is kept a few seconds for the new one (claimed with a Royal Pigeon). */
@@ -170,11 +302,18 @@ public final class CommissionGuide {
 
 	/**
 	 * Where blocks of the commission can really be mined. In the Glacite Tunnels that is from z 250 on: what stands before that (the Dwarven
-	 * Base Camp at the spawn) is decoration and cannot be mined.
+	 * Base Camp at the spawn) is decoration and cannot be mined. 1.57.1: in the Dwarven Mines (before the tunnels) only in the area the
+	 * commission names - or in the five mining areas, not the decoration of the village or the palace; in the Crystal Hollows only in the
+	 * gemstone's area, never in the Nucleus.
 	 */
 	static boolean mineable(BlockPos p) {
-		if (task != null && task.place() == Place.TUNNELS && BoardReader.island() == Island.DWARVEN) return p.getZ() >= TUNNELS_MIN_Z;
-		return true;
+		if (task == null) return true;
+		return switch (task.place()) {
+			case TUNNELS -> BoardReader.island() != Island.DWARVEN || p.getZ() >= TUNNELS_MIN_Z;
+			case DWARVEN -> p.getZ() < TUNNELS_MIN_Z && taskFootprint().contains(p.getX(), p.getY(), p.getZ());
+			case HOLLOWS -> inHollowsArea(task, p);
+			default -> true;
+		};
 	}
 
 	static final int TUNNELS_MIN_Z = 250;
@@ -207,6 +346,9 @@ public final class CommissionGuide {
 		anchor = null;
 		goalArea = null;
 		searchedPass = -1;
+		gate = null;
+		gateFor = null;
+		gatePassed = null;
 	}
 
 	/**
@@ -275,10 +417,6 @@ public final class CommissionGuide {
 
 	private static long refreshUntil;
 
-	public static boolean active() {
-		return on;
-	}
-
 	/** The commission the guide follows (null when none). */
 	public static String following() {
 		return on ? name : null;
@@ -311,13 +449,54 @@ public final class CommissionGuide {
 	private static void clearHull() {
 		shown = List.of();
 		othersCache = null;
-		BlockGlow.clear();
+		BlockGlow.clear("commissions");
 	}
 
 	private static void release() {
 		if (mine != null && Navigator.target() == mine) Navigator.stop();
 		mine = null;
 		block = null;
+		claiming = false;
+		stopAreaRoute();
+	}
+
+	/**
+	 * (1.57.1) The route along the island's paths into the followed commission's area, while it runs: the name the island graph gave it
+	 * (the navigator's target is called so). Null: none of ours.
+	 */
+	private static String areaRoute;
+
+	/** Whether the navigator's target is the route into the area this guide started. */
+	private static boolean ownRoute(Navigator.Target t) {
+		return t != null && areaRoute != null && t.name().equals(areaRoute);
+	}
+
+	private static void stopAreaRoute() {
+		if (areaRoute == null) return;
+		if (ownRoute(Navigator.target())) Navigator.stop();
+		areaRoute = null;
+	}
+
+	/**
+	 * (1.57.1) You are not in the area the followed commission names: the way there along the island's paths (the island graph), else
+	 * straight to where you were in it before (areas.json). Its blocks stay outlined as they come in sight.
+	 */
+	private static void toArea(String label) {
+		Navigator.Target cur = Navigator.target();
+		String straight = label + " (" + task.area() + ")";
+		if (ownRoute(cur) || cur != null && cur == mine && mine.name().equals(straight)) return; // on the way
+		release();
+		if (dev.skyglass.nav.IslandGraph.go(task.area(), task.color()) != null) {
+			Navigator.Target t = Navigator.target();
+			areaRoute = t == null ? null : t.name();
+			return;
+		}
+		Vec3 a = Areas.find(task.area());
+		if (a != null) {
+			go(straight, a, task.color(), 10);
+			return;
+		}
+		note("Commission guide: " + name + " counts in " + task.area() + " - walk in once, then the guide knows the way.");
 	}
 
 	private static int hintTicks;
@@ -332,12 +511,12 @@ public final class CommissionGuide {
 	private static void glaciteHint() {
 		if (!GlassConfig.get().commGlaciteTitle) return;
 		Island is = BoardReader.island();
-		boolean tunnels = is == Island.MINESHAFT || is == Island.DWARVEN && !placesHere().isEmpty();
+		boolean tunnels = is == Island.MINESHAFT || placesHere().contains(Place.TUNNELS); // 1.57.1: the Dwarven Mines count as a place of their own now
 		if (!tunnels) {
 			TITLED.clear();
 			return;
 		}
-		List<CommissionHud.Entry> list = CommissionHud.read(BoardReader.tab());
+		List<CommissionHud.Entry> list = CommissionHud.current();
 		if (list.isEmpty()) return; // the tab list was not readable this time: nothing changes
 		boolean otherInTunnels = false;
 		for (CommissionHud.Entry e : list) {
@@ -363,13 +542,16 @@ public final class CommissionGuide {
 		return low.contains("glacite") && !low.contains("walker");
 	}
 
-	/** Where you are: which commissions count here. */
+	/**
+	 * Where you are: which commissions count here - the Glacite Tunnels, else (1.57.1) the Dwarven Mines themselves, or the Crystal
+	 * Hollows. Nowhere else is a path drawn (and in a mineshaft the guide rests).
+	 */
 	static Set<Place> placesHere() {
 		Island is = BoardReader.island();
-		Set<Place> out = new HashSet<>();
-		// the guide only works in the Glacite Tunnels: nowhere else is a path drawn
+		Set<Place> out = java.util.EnumSet.noneOf(Place.class);
 		Minecraft mc = Minecraft.getInstance();
-		if (is == Island.DWARVEN && (inTunnels(location()) || mc.player != null && mc.player.getZ() >= TUNNELS_MIN_Z)) out.add(Place.TUNNELS);
+		if (is == Island.DWARVEN) out.add(inTunnels(location()) || mc.player != null && mc.player.getZ() >= TUNNELS_MIN_Z ? Place.TUNNELS : Place.DWARVEN);
+		else if (is == Island.HOLLOWS) out.add(Place.HOLLOWS);
 		return out;
 	}
 
@@ -382,13 +564,6 @@ public final class CommissionGuide {
 			if (t.name().matcher(low).find()) return t;
 		}
 		return null;
-	}
-
-	/** Not doable anywhere around here (event-only or counts on another island / only in a mineshaft). */
-	static boolean known(String commission) {
-		String low = commission.toLowerCase(Locale.ROOT);
-		for (Task t : TASKS) if (t.name().matcher(low).find()) return true;
-		return false;
 	}
 
 	private static void tick(Minecraft mc) {
@@ -404,7 +579,7 @@ public final class CommissionGuide {
 		boolean fresh = System.currentTimeMillis() < refreshUntil;
 		if (ticks % 4 == 0 || fresh) choose(here);
 		if (task == null) {
-			release();
+			if (!claiming) release(); // the way to an Emissary stays (it is made by choose, right above)
 			return;
 		}
 		SCAN.reset(task.blocks());
@@ -433,25 +608,19 @@ public final class CommissionGuide {
 	}
 
 	/**
-	 * Keeps the followed commission while it is not done; else the same slot's new one; else the first one that counts here. "Here" first
-	 * means where you stand: in the Glacite Tunnels a tunnel commission comes before a Dwarven Mines one, in a mineshaft a mineshaft one.
+	 * Keeps the followed commission while it is not done; else the same slot's new one; else the first one that counts here (every
+	 * commission the guide follows counts in the Glacite Tunnels).
 	 */
 	private static void choose(Set<Place> here) {
-		List<CommissionHud.Entry> list = CommissionHud.read(BoardReader.tab());
+		List<CommissionHud.Entry> list = CommissionHud.current();
 		if (list.isEmpty()) {
 			follow(-1, null, null, "No commissions in the tab list (switch the Commissions widget on in /tab).");
 			return;
 		}
-		Set<Place> pref = preferred(here);
-		boolean anyPreferred = false;
-		for (CommissionHud.Entry e : list) {
-			Task t = e.done() ? null : taskFor(e.name(), here);
-			if (t != null && pref.contains(t.place())) anyPreferred = true;
-		}
 		if (slot >= 0 && slot < list.size()) {
 			CommissionHud.Entry e = list.get(slot);
 			Task t = e.done() ? null : taskFor(e.name(), here);
-			if (t != null && (pref.contains(t.place()) || !anyPreferred)) { // still running, or the slot's new one after claiming
+			if (t != null) { // still running, or the slot's new one after claiming
 				doneAt = 0;
 				follow(slot, e.name(), t, null);
 				return;
@@ -467,38 +636,22 @@ public final class CommissionGuide {
 			}
 		}
 		doneAt = 0;
-		for (int pass = 0; pass < 2; pass++) {
-			for (int i = 0; i < list.size(); i++) {
-				CommissionHud.Entry e = list.get(i);
-				if (e.done()) continue;
-				Task t = taskFor(e.name(), here);
-				if (t == null) continue; // only counts somewhere else (a mineshaft, another island) or comes with an event
-				if (pass == 0 && !pref.contains(t.place())) continue;
-				follow(i, e.name(), t, null);
-				return;
-			}
+		for (int i = 0; i < list.size(); i++) {
+			CommissionHud.Entry e = list.get(i);
+			if (e.done()) continue;
+			Task t = taskFor(e.name(), here);
+			if (t == null) continue; // only counts somewhere else (a mineshaft, another island) or comes with an event
+			follow(i, e.name(), t, null);
+			return;
 		}
 		boolean anyDone = list.stream().anyMatch(CommissionHud.Entry::done);
 		follow(-1, null, null, anyDone ? "Commissions done here - claim them (Emissary or Royal Pigeon)." : "None of your commissions counts here (event, other island or only in a Glacite Mineshaft).");
 	}
 
-	/** The commissions that belong where you stand right now. */
-	static Set<Place> preferred(Set<Place> here) {
-		Set<Place> out = new HashSet<>();
-		Island is = BoardReader.island();
-		if (is == Island.MINESHAFT) {
-			out.add(Place.MINESHAFT);
-			out.add(Place.TUNNELS);
-		} else if (is == Island.DWARVEN) {
-			out.add(inTunnels(location()) ? Place.TUNNELS : Place.MINES);
-		} else {
-			out.addAll(here);
-		}
-		return out;
-	}
-
 	private static void follow(int s, String n, Task t, String note) {
 		boolean changed = t != task || (n == null ? name != null : !n.equals(name));
+		// another task scans afresh (1.57.1): the five area tasks of a material share its blocks, but each counts only those of its area
+		if (t != task) SCAN.reset(null);
 		slot = s;
 		name = n;
 		task = t;
@@ -512,12 +665,15 @@ public final class CommissionGuide {
 			lastNote = note; // no chat line: the guide speaks through its path and outline only (asked for)
 		}
 		if (t == null && note != null && note.startsWith("Commissions done")) claim();
+		else if (claiming && note != null && note.startsWith("None")) release(); // claimed, and none of the new ones counts here: the way goes
 	}
 
 	/** Every commission that counts here is done: an Emissary in sight to claim them. */
 	private static void claim() {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.level == null || mc.player == null) return;
+		Navigator.Target cur = Navigator.target();
+		if (cur != null && cur != mine) return; // another guide (waypoint, soul, ...) is running: it is not taken over
 		Vec3 best = null;
 		double bd = Double.MAX_VALUE;
 		for (Entity e : mc.level.entitiesForRendering()) {
@@ -530,26 +686,27 @@ public final class CommissionGuide {
 				best = e.position().add(0, -2, 0);
 			}
 		}
-		if (best != null) go("Claim: Emissary", best, 0xFFD76B, 3);
+		if (best != null) {
+			go("Claim: Emissary", best, 0xFFD76B, 3);
+			claiming = true;
+		}
 	}
 
 	/** Picks what to walk to for the followed commission and hands it to the navigator. */
 	private static void aim(Minecraft mc) {
 		Navigator.Target cur = Navigator.target();
-		if (cur != null && cur != mine) return; // another guide (waypoint, soul, ...) is running: wait for it
-		Vec3 me = mc.player.position();
+		if (cur != null && cur != mine && !ownRoute(cur)) return; // another guide (waypoint, soul, ...) is running: wait for it
 		String label = name + " · " + task.what();
-		// a named area first when you are not in it ("Royal Mines Mithril"), and the tunnels for tunnel commissions
-		String area = areaOf(name);
-		String loc = location();
-		if (area != null && !loc.equalsIgnoreCase(area)) {
-			Vec3 a = Areas.find(area);
-			if (a != null) {
-				go(label + " (" + area + ")", a, task.color(), 12);
+		// a commission of one area (1.57.1): first into it, along the island's paths; once there the route has done its job
+		if (task.area() != null && task.place() != Place.TUNNELS) {
+			if (!inArea(task, mc)) {
+				toArea(label);
 				return;
 			}
+			stopAreaRoute();
 		}
-		if (task.place() == Place.TUNNELS && BoardReader.island() == Island.DWARVEN && !inTunnels(loc)) {
+		// in the Dwarven Mines outside the tunnels: to the tunnels first
+		if (task.place() == Place.TUNNELS && BoardReader.island() == Island.DWARVEN && !inTunnels(location())) {
 			Vec3 a = firstKnown("Dwarven Base Camp", "Glacite Tunnels", "Great Glacite Lake");
 			if (a != null) {
 				go(label + " (Glacite Tunnels)", a, task.color(), 10);
@@ -558,27 +715,11 @@ public final class CommissionGuide {
 			note("Commission guide: " + name + " counts in the Glacite Tunnels - walk in once, then the guide knows the way.");
 			return;
 		}
-		if (task.blocks() != null) {
-			aimBlock(mc, label);
+		if (task.blocks() == null) { // (every commission the guide follows is a block)
+			release();
 			return;
 		}
-		Vec3 t = null;
-		if (task.mobs().length > 0) t = nearestMob(mc, task.mobs());
-		else if (task.what().equals("Treasure chests")) t = nearest(me, PowderChests.chests().stream().map(Vec3::atCenterOf).toList());
-		else if (task.what().equals("Corpses")) t = nearest(me, MineshaftEsp.corpses());
-		if (t != null) {
-			go(label, t, task.color(), 2.5);
-			return;
-		}
-		if (task.area() != null) {
-			Vec3 a = Areas.find(task.area());
-			if (a != null) {
-				go(label + " (" + task.area() + ")", a, task.color(), 12);
-				return;
-			}
-		}
-		release();
-		note("Commission guide: " + name + " - nothing of it in sight" + (task.area() != null ? ", and " + task.area() + " is not known yet" : "") + ".");
+		aimBlock(mc, label);
 	}
 
 	private static void aimBlock(Minecraft mc, String label) {
@@ -630,12 +771,61 @@ public final class CommissionGuide {
 			if (SCAN.passes > 0) note("Commission guide: " + name + " - no " + task.what() + " in the loaded area, walk on.");
 			return;
 		}
-		if (me.distanceTo(Vec3.atCenterOf(block)) <= 6.5) { // there (a few blocks away counts): path and label go away, the vein stays outlined
+		// there (a few blocks away counts): path and label go away, the vein stays outlined. 1.59.25: only with the block in sight or the
+		// material under your crosshair - a vein behind a wall counted as reached, and the path ended on the wrong side of it
+		if (me.distanceTo(Vec3.atCenterOf(block)) <= 6.5 && (aimedAtMaterial(mc)
+				|| Sight.sees(Sight.of(level), mc.player.getX(), mc.player.getEyeY(), mc.player.getZ(), block))) {
 			arriveAt(block);
 			return;
 		}
+		if (throughGate(me, label)) return;
 		go(label, new Vec3(block.getX() + 0.5, block.getY(), block.getZ() + 0.5), task.color(), 4.5); // mining reach: a block over your head counts too
 		Navigator.plain(mine); // the vein has its own outline: no box around the block the path ends at
+		Navigator.sight(mine, block); // the path ends where the block lies open, not at the nearest spot behind a wall
+	}
+
+	/** Your crosshair is on a block of the commission's material: you are at a vein, whatever stands in between elsewhere. */
+	private static boolean aimedAtMaterial(Minecraft mc) {
+		return mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult bh && bh.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK
+				&& task.blocks().test(mc.level.getBlockState(bh.getBlockPos()));
+	}
+
+	/**
+	 * A known way in (1.59.25, from the owner's own play): where the search does not find the way to a vein, the path leads through its
+	 * entrance first. {@code within}: how far from the entrance its veins lie at most.
+	 */
+	private record Gate(String what, BlockPos at, int within) {
+	}
+
+	/** Glacite Tunnels: the Peridot cave is entered at 92 122 398 (the search ended at the wall at 115 127 379). */
+	private static final Gate[] GATES = {new Gate("Peridot", new BlockPos(92, 122, 398), 80)};
+	/** The entrance the path leads through right now, the block it was taken for, and the block whose entrance you came through already. */
+	private static BlockPos gate, gateFor, gatePassed;
+
+	/** Leads through a known entrance when the straight search for the block failed; false: no entrance in play, go for the block. */
+	private static boolean throughGate(Vec3 me, String label) {
+		if (gate != null && (gateFor == null || gateFor.distSqr(block) > 30 * 30)) gate = null; // another vein by now
+		if (gate != null && me.distanceTo(new Vec3(gate.getX() + 0.5, gate.getY(), gate.getZ() + 0.5)) <= 3.5) {
+			gatePassed = block; // through: from here the search finds the vein
+			gate = null;
+		}
+		if (gate == null) {
+			if (task.place() != Place.TUNNELS || mine == null || !Navigator.failed(mine)) return false;
+			if (mine.pos().distanceToSqr(block.getX() + 0.5, block.getY(), block.getZ() + 0.5) > 1) return false; // the failed search was for another spot
+			if (gatePassed != null && gatePassed.distSqr(block) <= 30 * 30) return false; // you came through it already
+			for (Gate g : GATES) {
+				double toVein = Math.sqrt(g.at().distSqr(block));
+				if (!g.what().equals(task.what()) || toVein > g.within()) continue;
+				if (me.distanceTo(Vec3.atCenterOf(block)) < toVein - 4) continue; // nearer to the vein than its entrance is: you are in already
+				gate = g.at();
+				gateFor = block;
+				break;
+			}
+			if (gate == null) return false;
+		}
+		go(label, new Vec3(gate.getX() + 0.5, gate.getY(), gate.getZ() + 0.5), task.color(), 2.5);
+		Navigator.plain(mine);
+		return true;
 	}
 
 	/**
@@ -728,21 +918,29 @@ public final class CommissionGuide {
 		return dx * dx + dz * dz + 4 * dy * dy;
 	}
 
-	private static String areaOf(String commission) {
-		java.util.regex.Matcher m = Pattern.compile("^(" + MINES_AREAS + ") (mithril|titanium)").matcher(commission.toLowerCase(Locale.ROOT));
-		if (!m.find()) return null;
-		String a = m.group(1);
-		StringBuilder b = new StringBuilder();
-		for (String w : a.split(" ")) {
-			if (!b.isEmpty()) b.append(' ');
-			b.append(Character.toUpperCase(w.charAt(0))).append(w.substring(1));
+	/** The scoreboard's place as last seen, and that place without the symbol in front of it. */
+	private static String locRaw, locClean = "";
+
+	/**
+	 * The place on the scoreboard without the symbol in front of it ("⏣ Glacite Tunnels" -> "Glacite Tunnels"), "" without a board. Worked
+	 * out once per text (1.56.29: a regular expression every tick before); HollowsStructures asks here too.
+	 */
+	static String location() {
+		BoardState st = BoardReader.state();
+		String raw = st == null ? null : st.location;
+		if (raw == null) return "";
+		if (!raw.equals(locRaw)) {
+			int i = 0;
+			while (i < raw.length() && !isLetter(raw.charAt(i))) i++;
+			locClean = raw.substring(i).strip();
+			locRaw = raw;
 		}
-		return b.toString();
+		return locClean;
 	}
 
-	private static String location() {
-		BoardState st = BoardReader.state();
-		return st == null || st.location == null ? "" : st.location.replaceAll("^[^A-Za-z]+", "").strip();
+	/** A to Z or a to z (what the old pattern "^[^A-Za-z]+" stopped at). */
+	private static boolean isLetter(char c) {
+		return c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z';
 	}
 
 	static boolean inTunnels(String loc) {
@@ -759,40 +957,6 @@ public final class CommissionGuide {
 		return null;
 	}
 
-	private static Vec3 nearest(Vec3 me, List<Vec3> pts) {
-		Vec3 best = null;
-		double bd = Double.MAX_VALUE;
-		for (Vec3 p : pts) {
-			double d = p.distanceToSqr(me);
-			if (d < bd) {
-				bd = d;
-				best = p;
-			}
-		}
-		return best;
-	}
-
-	/** The nearest mob whose name tag (one with health) has one of the names. */
-	private static Vec3 nearestMob(Minecraft mc, String[] names) {
-		Vec3 me = mc.player.position();
-		Vec3 best = null;
-		double bd = 140 * 140;
-		for (Entity e : mc.level.entitiesForRendering()) {
-			if (!(e instanceof ArmorStand) || !e.hasCustomName()) continue;
-			String n = dev.skyglass.world.NameCache.plain(e);
-			if (!n.contains("❤")) continue;
-			boolean hit = false;
-			for (String want : names) hit |= n.contains(want);
-			if (!hit || n.contains("Golden Goblin") && !names[0].equals("Golden Goblin")) continue;
-			double d = e.position().distanceToSqr(me);
-			if (d < bd) {
-				bd = d;
-				best = e.position().add(0, -2, 0);
-			}
-		}
-		return best;
-	}
-
 	// --------------------------------------------------------------------------------------------- world --
 
 	/**
@@ -803,7 +967,7 @@ public final class CommissionGuide {
 	private static void outline(Minecraft mc, List<BlockPos> vein, List<BlockPos> others) {
 		GlassConfig cfg = GlassConfig.get();
 		if (!cfg.commHighlight) {
-			BlockGlow.clear();
+			BlockGlow.clear("commissions");
 			return;
 		}
 		Set<BlockPos> all = new HashSet<>(vein);
@@ -835,7 +999,7 @@ public final class CommissionGuide {
 				want.put(p, dev.skyglass.gui.Glass.lighten(c, 0.25f));
 			}
 		}
-		BlockGlow.show(want);
+		BlockGlow.show("commissions", want);
 	}
 
 	// ------------------------------------------------------------------------------------------- ore search --
@@ -985,12 +1149,6 @@ public final class CommissionGuide {
 			}
 			nearCache = best;
 			return best;
-		}
-
-		List<BlockPos> closest(Vec3 me, int n) {
-			List<BlockPos> all = new ArrayList<>(current());
-			all.sort((a, b) -> Double.compare(cost(me, a), cost(me, b)));
-			return all.subList(0, Math.min(n, all.size()));
 		}
 	}
 }

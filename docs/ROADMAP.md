@@ -31,8 +31,14 @@ Each step is tested in the dev client and shipped on its own.
 | R5d | 1.54.0 | Accessory Power panel beside the Accessory Bag (missing families, upgrades, recombobulator, recipes), pet XP in tooltips | done |
 | R5e | 1.55.0–1.55.2 | Data features: shop value (coins per Bit, Copper, Mote …), clean enchantment lists, tuning points, star costs, Hunting Box, protected trees, Hideonleaf route, every honeyhive, composter | part |
 | R5f | 1.56.0 | Mining II: ore & gemstone ESP, break timer with ping offset, cold, corpse keys, Scatha / worm fishing, Crystal Nucleus card | done |
-| R6 | 1.57.0 | The "island": one place at the top for titles, moments and drops; live activities; short reminders | next |
-| R7 | 1.58.0 | Scoreboard and tab list in the new style; core (context, features sleep outside their island), performance page, ESP main switch | next |
-| R8 | 2.0.0 | Gaps: Garden (crop milestone ETA, Rancher's Boots speed presets), Carnival, Kuudra, dungeon map, item list / recipes, sign maths + polish | next |
+| R5g | 1.56.1–1.56.29 | Ghost looks, fishing (bite timer, smooth bobber), whip beam, board effects, the big clean-up, charge / vitality card | done |
+| R5h | 1.56.30 | Check: read the owner's menu / board dumps, fix everything still unconfirmed, dump in the own inventory, `/sg status` | next |
+| R6 | 1.57.0 | The "island": one pill at the top for every title and reminder, queued by priority; no new information | next |
+| R7 | 1.58.0 | Scoreboard and tab list in the new style, plus the missing lines (garden milestone ETA, pests, bits, quiver colour …) | next |
+| R7b | 1.59.0 | Core: context (features sleep outside their island), performance page, ESP main switch, data per SkyBlock profile, update notice | next |
+| R7c | 1.60.0 | Menu data: numbers, frames and one tooltip line per menu (Heart of the Forest, Bestiary, Garden, RNG meter, minions, NPC shops …) | next |
+| R7d | 1.61.0 | Item and chat data: evolving items, Kat, compactor, backpack preview; tidier player lines, pet drops, short coins | next |
+| R7e | 1.62.0 | Cards beside menus move into the menu itself (owner's decision); feature freeze on 17 Dec | next |
+| R8 | 2.0.0 | Bug rounds, `v2.0.0-rc.1` on 20 Dec, README with pictures, launch on 26 Dec | next |
 
 Sources of the feature lists: Skyblocker's README feature list and SkyHanni's `docs/FEATURES.md` (read for what exists, not how it is coded).

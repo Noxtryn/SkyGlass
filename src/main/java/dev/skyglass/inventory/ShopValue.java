@@ -109,6 +109,7 @@ public final class ShopValue {
 			Offer o = BY_STACK.get(stack);
 			if (o == null) return;
 			if (o.value() <= 0 && !o.unit().equals("Bit")) return;
+			if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.hit("tip.inventory.ShopValue");
 			lines.add(Component.empty());
 			if (o.value() > 0) lines.add(Component.literal("≈ " + Prices.fmt(o.per()) + " coins per " + o.unit()).withStyle(ChatFormatting.GOLD)
 					.append(Component.literal(ironman() ? "  (NPC)" : "").withStyle(ChatFormatting.DARK_GRAY)));
@@ -118,12 +119,6 @@ public final class ShopValue {
 						cookies == 1 ? "" : "s")).withStyle(ChatFormatting.AQUA).append(Component.literal(fameRank.isEmpty() ? "" : "  (" + fameRank + ")").withStyle(ChatFormatting.DARK_GRAY)));
 			}
 		});
-	}
-
-	/** An Ironman profile: only NPC prices count (the Bazaar and the auctions are closed to it). */
-	private static boolean ironman() {
-		GlassConfig c = GlassConfig.get();
-		return !c.priceBazaar && !c.priceBin && !c.priceAvg;
 	}
 
 	/** The menu's offers; a card when at least two items cost the same currency, else null. */
@@ -208,5 +203,11 @@ public final class ShopValue {
 			case "Gems" -> "Gem";
 			default -> unit;
 		};
+	}
+
+	/** An Ironman profile: only NPC prices count (the Bazaar and the auctions are closed to it). */
+	private static boolean ironman() {
+		GlassConfig c = GlassConfig.get();
+		return !c.priceBazaar && !c.priceBin && !c.priceAvg;
 	}
 }

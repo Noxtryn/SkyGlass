@@ -107,6 +107,7 @@ public final class ItemLock {
 
 	/** The mark: a small cut diamond in the upper right corner of the slot (x, y are the slot's corner): dark rim, light crown, deeper point. */
 	public static void mark(GuiGraphicsExtractor g, int x, int y) {
+		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.hit("slot.ItemLock.mark");
 		int ox = x + 9, oy = y;
 		int[][] rows = {{1, 5}, {0, 6}, {1, 5}, {2, 4}, {3, 3}}; // from column .. to column, per line
 		for (int i = 0; i < rows.length; i++) g.fill(ox + rows[i][0] - 1, oy + i - 1, ox + rows[i][1] + 2, oy + i + 2, 0xE0061C2A); // rim

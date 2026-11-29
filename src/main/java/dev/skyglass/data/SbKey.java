@@ -45,6 +45,29 @@ public record SbKey(String id, String bazaar, String auction, String note, Strin
 		return id;
 	}
 
+	/** Item uuids by the item data they were read from, like {@link #IDS} ("" for an item without one). */
+	private static final java.util.IdentityHashMap<CustomData, String> UUIDS = new java.util.IdentityHashMap<>();
+
+	/**
+	 * The item's own uuid ("" when it has none), read once per item data instead of copying the whole data every time (1.56.29: item
+	 * lock, tracker and others did that for every slot, every frame or tick).
+	 */
+	public static String uuidOf(ItemStack s) {
+		if (s == null || s.isEmpty()) return "";
+		CustomData d = s.get(DataComponents.CUSTOM_DATA);
+		if (d == null) return "";
+		synchronized (UUIDS) {
+			String u = UUIDS.get(d);
+			if (u != null) return u;
+		}
+		String u = d.copyTag().getStringOr("uuid", "");
+		synchronized (UUIDS) {
+			if (UUIDS.size() > 8192) UUIDS.clear();
+			UUIDS.put(d, u);
+		}
+		return u;
+	}
+
 	/** Keys by stack, kept while the stack's data and name stay the same object. */
 	private static final java.util.Map<ItemStack, Object[]> KEYS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
 

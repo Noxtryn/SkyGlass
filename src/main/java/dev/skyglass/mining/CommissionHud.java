@@ -10,6 +10,8 @@ import dev.skyglass.gui.GlassKit;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -36,13 +38,37 @@ public final class CommissionHud {
 	private static long seenSince;
 	private static long last = System.nanoTime();
 
+	/**
+	 * The menu {@link #doneInMenu} was last asked for and whether it is the Commissions menu (a screen's title does not change), and the
+	 * answer per item with the lore it was read from: it is asked for every slot in every frame (1.56.29: the title and every lore line were
+	 * read again each time).
+	 */
+	private static java.lang.ref.WeakReference<Object> menuOf = new java.lang.ref.WeakReference<>(null);
+	private static boolean commissionMenu;
+	private static final Map<ItemStack, Object[]> DONE = new java.util.WeakHashMap<>();
+
 	/** In the Commissions menu (Royal Pigeon, King, Emissary): the item of a commission that is complete ("COMPLETED" in its lore). */
-	public static boolean doneInMenu(net.minecraft.world.item.ItemStack s) {
+	public static boolean doneInMenu(ItemStack s) {
 		if (s == null || s.isEmpty()) return false;
-		var screen = net.minecraft.client.Minecraft.getInstance().gui.screen();
-		if (screen == null || !screen.getTitle().getString().toLowerCase(Locale.ROOT).contains("commission")) return false;
-		for (String l : dev.skyglass.data.ItemUtil.lore(s)) if (l.toUpperCase(Locale.ROOT).contains("COMPLETED")) return true;
-		return false;
+		var screen = Minecraft.getInstance().gui.screen();
+		if (screen == null) return false;
+		if (menuOf.get() != screen) {
+			menuOf = new java.lang.ref.WeakReference<>(screen);
+			commissionMenu = screen.getTitle().getString().toLowerCase(Locale.ROOT).contains("commission");
+		}
+		if (!commissionMenu) return false;
+		Object lore = s.get(DataComponents.LORE);
+		Object[] c = DONE.get(s);
+		if (c != null && c[0] == lore) return (Boolean) c[1];
+		boolean done = false;
+		for (String l : dev.skyglass.data.ItemUtil.lore(s)) {
+			if (l.toUpperCase(Locale.ROOT).contains("COMPLETED")) {
+				done = true;
+				break;
+			}
+		}
+		DONE.put(s, new Object[] {lore, done});
+		return done;
 	}
 
 	/** The green tile behind a completed commission. */
@@ -70,6 +96,19 @@ public final class CommissionHud {
 		return out;
 	}
 
+	/**
+	 * The commissions of the current tab list, read again only when the tab list is a new one (four times a second at most) - for the HUD
+	 * in every frame and for the commission guide (1.56.29: the guide read the tab list again every few ticks).
+	 */
+	static List<Entry> current() {
+		TabInfo tab = BoardReader.tab();
+		if (tab != readTab) {
+			readTab = tab;
+			readList = read(tab);
+		}
+		return readList;
+	}
+
 	/** Draws the HUD; nothing happens when it is off, not on SkyBlock or the tab list has no commissions. */
 	public static void render(GuiGraphicsExtractor g) {
 		GlassConfig cfg = GlassConfig.get();
@@ -82,19 +121,15 @@ public final class CommissionHud {
 				seenSince = 0;
 				return;
 			}
-			TabInfo tab = BoardReader.tab();
-			if (tab != readTab) { // a new tab list four times a second at most: read it then, not every frame
-				readTab = tab;
-				readList = read(tab);
-			}
-			List<Entry> list = readList;
+			List<Entry> list = current(); // a new tab list four times a second at most: read it then, not every frame
 			if (list.isEmpty()) {
 				seenSince = 0;
 				SHOWN.clear();
 				return;
 			}
 			draw(g, mc.font, cfg, list);
-		} catch (Throwable ignored) {
+		} catch (Throwable dbgEx) {
+			dev.skyglass.debug.DebugLog.error("mining.CommissionHud:131", dbgEx);
 			// a strange tab list must never break the HUD
 		}
 	}
@@ -144,17 +179,25 @@ public final class CommissionHud {
 			card(g, w, h, rgb, open);
 			// the header like every widget: the pickaxe and the title in mint, the count flush right
 			int head = Glass.mulAlpha(0xFF000000 | dev.skyglass.gui.Theme.titleColor(dev.skyglass.ui.Ui.MINT), open);
+			int top = PAD + 13 + 3;
+			// the pickaxe and every row's shapes (accent, tile, bar) as one element, the items and texts after it (1.56.29: some forty
+			// elements for a full list before)
 			Glass.begin();
 			try {
 				dev.skyglass.ui.Symbols.draw(g, dev.skyglass.ui.Symbols.PICKAXE, PAD, PAD - 1, head);
+				int ry = top;
+				for (Entry e : list) {
+					rowShapes(g, e, ry, w, textX, icons, rgb, dt, open);
+					ry += ROW_H;
+				}
 			} finally {
 				Glass.end(g);
 			}
 			Glass.text(g, font, title, PAD + 13, PAD, head);
 			Glass.text(g, font, count, w - PAD - font.width(count), PAD, Glass.mulAlpha(Glass.argb(0xFF, done == list.size() ? 0x6BE68A : 0xE4EAF4), open));
-			int ry = PAD + 13 + 3;
+			int ry = top;
 			for (Entry e : list) {
-				row(g, font, e, ry, w, textX, nameW, icons, rgb, dt, open);
+				rowContent(g, font, e, ry, w, textX, nameW, icons, open);
 				ry += ROW_H;
 			}
 		} finally {
@@ -174,7 +217,8 @@ public final class CommissionHud {
 		dev.skyglass.gui.Theme.colorCard(g, 0, 0, w, h, r, rgb, open, Math.round(255 * a)); // as the theme draws a coloured card
 	}
 
-	private static void row(GuiGraphicsExtractor g, Font font, Entry e, int y, int w, int textX, int nameW, boolean icons, int rgb, float dt, float open) {
+	/** The shapes of a row, into the open batch: the guide's accent, the icon's tile and the slim bar that glides to the value. */
+	private static void rowShapes(GuiGraphicsExtractor g, Entry e, int y, int w, int textX, boolean icons, int rgb, float dt, float open) {
 		float shown = SHOWN.merge(e.name(), e.frac(), (old, target) -> old + (target - old) * Math.min(1f, dt * 8f));
 		int accent = e.done() ? 0x6BE68A : rgb;
 		if (e.name().equals(CommissionGuide.following())) { // the commission the guide follows: a soft accent behind the row and a marker
@@ -184,6 +228,19 @@ public final class CommissionHud {
 		if (icons) {
 			GlassKit.tile(g, PAD - 1, y, ICON + 2, ICON + 2, 4);
 			if (e.done()) Glass.outline(g, PAD - 1, y, ICON + 2, ICON + 2, 4, Glass.argb(Math.round(0xB0 * open), accent));
+		}
+		// the slim bar under the name
+		int bx = textX;
+		int bw = w - PAD - textX;
+		int by = y + 12;
+		Glass.round(g, bx, by, bw, 3, 1, Glass.mulAlpha(0x2EFFFFFF, open));
+		int fw = Math.round(bw * Math.max(0f, Math.min(1f, shown)));
+		if (fw > 0) Glass.round(g, bx, by, Math.max(2, fw), 3, 1, Glass.argb(Math.round(0xF0 * open), Glass.lighten(accent, 0.2f)), Glass.argb(Math.round(0xF0 * open), accent));
+	}
+
+	/** The item and the texts of a row, over its shapes. */
+	private static void rowContent(GuiGraphicsExtractor g, Font font, Entry e, int y, int w, int textX, int nameW, boolean icons, float open) {
+		if (icons) {
 			g.pose().pushMatrix();
 			g.pose().translate(PAD, y + 1);
 			g.pose().scale(ICON / 16f, ICON / 16f);
@@ -195,12 +252,5 @@ public final class CommissionHud {
 		String val = shortValue(e);
 		int vc = e.done() ? 0x6BE68A : 0xE4EAF4;
 		Glass.text(g, font, val, w - PAD - font.width(val), y + 1, Glass.mulAlpha(Glass.argb(0xFF, vc), open));
-		// the slim bar under the name
-		int bx = textX;
-		int bw = w - PAD - textX;
-		int by = y + 12;
-		Glass.round(g, bx, by, bw, 3, 1, Glass.mulAlpha(0x2EFFFFFF, open));
-		int fw = Math.round(bw * Math.max(0f, Math.min(1f, shown)));
-		if (fw > 0) Glass.round(g, bx, by, Math.max(2, fw), 3, 1, Glass.argb(Math.round(0xF0 * open), Glass.lighten(accent, 0.2f)), Glass.argb(Math.round(0xF0 * open), accent));
 	}
 }

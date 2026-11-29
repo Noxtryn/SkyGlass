@@ -48,6 +48,18 @@ public final class Mayor {
 		return info;
 	}
 
+	/**
+	 * Whether the mayor or the minister has this perk now, by its name as the election endpoint writes it ("Fishing Festival"); false while
+	 * the election is not known (1.57.2). Looked up on Hypixel only, with the same cache as the board's mayor line.
+	 */
+	public static boolean hasPerk(String perk) {
+		Info i = get(BoardReader.onHypixel());
+		if (i == null) return false;
+		if (perk.equalsIgnoreCase(i.ministerPerk())) return true;
+		for (String p : i.perks()) if (perk.equalsIgnoreCase(p)) return true;
+		return false;
+	}
+
 	private static void fetch() {
 		try {
 			HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build();

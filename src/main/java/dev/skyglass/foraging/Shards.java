@@ -25,14 +25,15 @@ public final class Shards {
 	private Shards() {
 	}
 
-	private static final Pattern CAPTURE = Pattern.compile("^CAPTURE! You (?:caught an?|found) .+ and (?:gained|as a reward (?:he|she|they|it) gave you) (?:an?|(\\d+)x) (.+) Shard!$");
+	// CAPTURE, CAUGHT, CHARM and SHARE are read by HuntingChat too (the short chat lines): the amount is group 1, the shard group 2
+	static final Pattern CAPTURE = Pattern.compile("^CAPTURE! You (?:caught an?|found) .+ and (?:gained|as a reward (?:he|she|they|it) gave you) (?:an?|(\\d+)x) (.+) Shard!$");
 	private static final Pattern FISHED = Pattern.compile("^.*?CATCH! You caught(?: an?)? (.+) Shard(?: x(\\d+))?!$");
-	private static final Pattern CAUGHT = Pattern.compile("^You caught(?: an?)?(?: x(\\d+))? (.+) Shards?!$");
-	private static final Pattern CHARM = Pattern.compile("^CHARM! You charmed the .+ and received (\\d+) (.+) Shards?!$");
+	static final Pattern CAUGHT = Pattern.compile("^You caught(?: an?)?(?: x(\\d+))? (.+) Shards?!$");
+	static final Pattern CHARM = Pattern.compile("^CHARM! You charmed the .+ and received (\\d+) (.+) Shards?!$");
 	private static final Pattern FLOOR = Pattern.compile("^FLOOR DROP! You found (.+) Shard on the ground!$");
 	private static final Pattern FUSION = Pattern.compile("^FUSION! You obtained(?: an?)? (.+) Shard(?: x(\\d+))?!( NEW!)?$");
 	private static final Pattern BOSS = Pattern.compile("^SHARD! Your contribution earned you the (.+) Shard!$");
-	private static final Pattern SHARE = Pattern.compile("^LOOT SHARE!? You received (?:an?|(\\d+)x?) (.+) Shards? (?:for assisting .*|from .*)!$");
+	static final Pattern SHARE = Pattern.compile("^LOOT SHARE!? You received (?:an?|(\\d+)x?) (.+) Shards? (?:for assisting .*|from .*)!$");
 	private static final Pattern ATTR = Pattern.compile("^\\+(\\d+) (.+) Attribute \\(Level (\\d+)\\)(?: - (\\d+) more to upgrade!| MAXED)$");
 
 	private static final Map<String, int[]> GOT = new LinkedHashMap<>();
@@ -68,12 +69,17 @@ public final class Shards {
 		return false;
 	}
 
-	private static int n(String s) {
+	static int n(String s) {
 		try {
 			return s == null ? 1 : Math.max(1, Integer.parseInt(s));
 		} catch (NumberFormatException e) {
 			return 1;
 		}
+	}
+
+	/** The id of a shard by its name, for other parts of SkyGlass. */
+	public static String idOfShard(String name) {
+		return idOf(name);
 	}
 
 	/** The id of a shard by its name ("Littlefoot" -> SHARD_LITTLEFOOT). */
@@ -109,6 +115,7 @@ public final class Shards {
 		total += n;
 		double v = worth(name) * n;
 		value += v;
+		if (dev.skyglass.combat.Ghosts.onShard(name, n, idOf(name), icon(name))) return true; // a Ghost Shard in the Mist: the ghost card shows it
 		if (!cfg.shardMoments) return true;
 		String vs = v >= 1 ? "  " + Prices.fmt(v) : "";
 		switch (how) {

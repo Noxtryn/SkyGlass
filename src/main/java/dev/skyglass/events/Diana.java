@@ -5,18 +5,13 @@ import dev.skyglass.gui.Titles;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.network.chat.ClickEvent;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.HoverEvent;
 
 /**
  * Diana's Mythological Ritual: a card with the burrows you dug (and per hour), the mobs, Inquisitors and mobs since the last one, coins and
- * feathers; a title for every rare mob you dig out (with a [Share] button that sends its spot to your party), and a waypoint for an
- * Inquisitor a party member shares.
+ * feathers; a title for every rare mob you dig out (an Inquisitor's says after how many mobs it came), and a waypoint for an Inquisitor a
+ * party member shares.
  */
 public final class Diana {
 	private Diana() {
@@ -24,8 +19,9 @@ public final class Diana {
 
 	private static final Pattern BURROW = Pattern.compile("^You (?:dug out a Griffin Burrow!|finished the Griffin burrow chain!)(?: \\((\\d+)/(\\d+)\\))?");
 	private static final Pattern MOB = Pattern.compile("^(?:Oh|Uh oh|Yikes|Oi|Good Grief|Danger|Woah)! You dug out (?:a )?([\\w\\s]+)!$");
-	private static final Pattern COINS = Pattern.compile("^Wow! You dug out ([\\d,.]+) coins!$");
-	private static final Pattern SHARE = Pattern.compile("^Party > (?:\\[[^\\]]+] )?(\\w{2,16}): x: (-?[\\d.]+),? y: (-?[\\d.]+),? z: (-?[\\d.]+)(.*)$");
+	private static final Pattern COINS = Pattern.compile("^Wow! You dug out (\\d[\\d,]*(?:\\.\\d+)?) coins!$");
+	// 1.56.29: a number is digits with at most one decimal point ("1.2.3" made Double.parseDouble throw out of the chat handler)
+	private static final Pattern SHARE = Pattern.compile("^Party > (?:\\[[^\\]]+] )?(\\w{2,16}): x: (-?\\d+(?:\\.\\d+)?),? y: (-?\\d+(?:\\.\\d+)?),? z: (-?\\d+(?:\\.\\d+)?)(.*)$");
 	private static final Pattern SHARE2 = Pattern.compile("^Party > (?:\\[[^\\]]+] )?(\\w{2,16}): A MINOS INQUISITOR has spawned near \\[(.*)] at Coords (-?\\d+) (-?\\d+) (-?\\d+)");
 	private static final String[] RARE = {"Minos Inquisitor", "Sphinx", "Manticore", "King Minos"};
 
@@ -48,23 +44,25 @@ public final class Diana {
 			String mob = m.group(1).strip();
 			boolean rare = false;
 			for (String r : RARE) if (mob.equals(r)) rare = true;
+			int after = -1;
 			if (mob.equals("Minos Inquisitor")) {
 				inquisitors++;
-				say(Component.literal("Inquisitor after " + sinceInq + " mobs. ").withStyle(ChatFormatting.GOLD).append(shareButton(mob)));
+				after = sinceInq;
 				sinceInq = 0;
 			} else sinceInq++;
 			if (rare) {
-				Titles.show(mob.toUpperCase(Locale.ROOT), "dug out", 0xFFAA00);
+				// 1.56.29: no chat line with a [Share] button any more (SkyGlass writes no info lines) - the title says it
+				Titles.show(mob.toUpperCase(Locale.ROOT), after >= 0 ? "dug out after " + after + " mobs" : "dug out", 0xFFAA00);
 				Minecraft mc = Minecraft.getInstance();
 				if (mc.player != null) mc.player.playSound(net.minecraft.sounds.SoundEvents.EXPERIENCE_ORB_PICKUP, 1f, 0.6f);
-				if (!mob.equals("Minos Inquisitor")) say(shareButton(mob));
 			}
 			return;
 		}
 		Matcher c = COINS.matcher(t);
 		if (c.matches()) {
 			touch(now);
-			coins += (long) Double.parseDouble(c.group(1).replace(",", ""));
+			double v = number(c.group(1).replace(",", ""));
+			if (v > 0) coins += (long) v;
 			return;
 		}
 		if (t.equals("RARE DROP! You dug out a Griffin Feather!")) {
@@ -80,38 +78,55 @@ public final class Diana {
 		int x = 0, y = 0, z = 0;
 		if (s.matches() && (s.group(5).contains("Inquisitor") || s.group(5).contains("Sphinx") || s.group(5).contains("Manticore") || s.group(5).contains("King Minos")
 				|| now - lastAt < 600_000)) {
-			who = s.group(1);
-			x = (int) Math.floor(Double.parseDouble(s.group(2)));
-			y = (int) Math.floor(Double.parseDouble(s.group(3)));
-			z = (int) Math.floor(Double.parseDouble(s.group(4)));
+			Integer cx = coord(s.group(2)), cy = coord(s.group(3)), cz = coord(s.group(4));
+			if (cx != null && cy != null && cz != null) {
+				who = s.group(1);
+				x = cx;
+				y = cy;
+				z = cz;
+			}
 		} else if (s2.find()) {
-			who = s2.group(1);
-			x = Integer.parseInt(s2.group(3));
-			y = Integer.parseInt(s2.group(4));
-			z = Integer.parseInt(s2.group(5));
+			Integer cx = coord(s2.group(3)), cy = coord(s2.group(4)), cz = coord(s2.group(5));
+			if (cx != null && cy != null && cz != null) {
+				who = s2.group(1);
+				x = cx;
+				y = cy;
+				z = cz;
+			}
 		}
 		if (who != null && mc.player != null && !who.equals(mc.player.getGameProfile().name()) && cfg.dianaShared) {
-			dev.skyglass.nav.Waypoints.add("Inquisitor (" + who + ")", x, y, z);
-			Titles.show("INQUISITOR", who + " - " + x + " " + y + " " + z, 0xFFAA00);
+			// named by the mob the line names; a line with bare coordinates (shared while digging) is a "shared spot", not an
+			// Inquisitor (1.57.0: every party coordinate in the ten minutes after digging was called INQUISITOR)
+			String label = "Shared spot";
+			for (String r : RARE) {
+				if (t.contains(r) || r.equals("Minos Inquisitor") && t.contains("Inquisitor")) {
+					label = r;
+					break;
+				}
+			}
+			dev.skyglass.nav.Waypoints.add(label + " (" + who + ")", x, y, z);
+			Titles.show(label.toUpperCase(Locale.ROOT), who + " - " + x + " " + y + " " + z, 0xFFAA00);
 		}
+	}
+
+	/** A number from a chat line; NaN when it is none (never an exception in the chat handler, 1.56.29). */
+	private static double number(String s) {
+		try {
+			return Double.parseDouble(s);
+		} catch (NumberFormatException e) {
+			return Double.NaN;
+		}
+	}
+
+	/** A shared coordinate, rounded down; null when it is no number or outside the world (a typo in a party message). */
+	private static Integer coord(String s) {
+		double v = number(s);
+		return Double.isNaN(v) || Math.abs(v) > 30_000_000 ? null : (int) Math.floor(v);
 	}
 
 	private static void touch(long now) {
 		if (startedAt == 0) startedAt = now;
 		lastAt = now;
-	}
-
-	private static Component shareButton(String mob) {
-		Minecraft mc = Minecraft.getInstance();
-		if (mc.player == null) return Component.empty();
-		String cmd = String.format(Locale.ROOT, "/pc x: %d, y: %d, z: %d | %s", mc.player.getBlockX(), mc.player.getBlockY(), mc.player.getBlockZ(), mob);
-		return Component.literal("[Share]").withStyle(s -> s.withColor(ChatFormatting.AQUA).withBold(true)
-				.withClickEvent(new ClickEvent.RunCommand(cmd)).withHoverEvent(new HoverEvent.ShowText(Component.literal(cmd.substring(1)))));
-	}
-
-	private static void say(Component c) {
-		Minecraft mc = Minecraft.getInstance();
-		if (mc.player != null) mc.player.sendSystemMessage(c);
 	}
 
 	public static void render(GuiGraphicsExtractor g) {

@@ -13,7 +13,13 @@ public final class Keybinds {
 	private Keybinds() {
 	}
 
-	private static final Set<Integer> DOWN = new HashSet<>();
+	/**
+	 * The bindings whose key is held, by name (1.56.29: it was by key, so of two bindings on one key only the first ever fired - and
+	 * a key also used by a menu-only binding did nothing in the world).
+	 */
+	private static final Set<String> DOWN = new HashSet<>();
+	/** Bindings for item menus (wiki, recipe, uses, from the sacks - 1.57.1): the screens read them, here they are left alone. */
+	private static final Set<String> MENU_ONLY = Set.of("@wiki", "@recipe", "@uses", "@gfs");
 
 	public static void init() {
 		ClientTickEvents.END_CLIENT_TICK.register(Keybinds::tick);
@@ -24,14 +30,15 @@ public final class Keybinds {
 		if (binds == null || binds.isEmpty() || mc.player == null) return;
 		boolean free = mc.gui.screen() == null; // not while typing in the chat or with a menu open
 		for (Map.Entry<String, Integer> e : binds.entrySet()) {
+			String name = e.getKey();
 			Integer key = e.getValue();
-			if (key == null || key < 0) continue;
+			if (name == null || key == null || key < 0 || MENU_ONLY.contains(name)) continue;
 			boolean down = InputConstants.isKeyDown(mc.getWindow(), key);
-			if (down && DOWN.add(key) && free) {
-				if (e.getKey().startsWith("@")) action(mc, e.getKey()); // our own screens, not a command for the server
-				else mc.player.connection.sendCommand(e.getKey());
+			if (down && DOWN.add(name) && free) {
+				if (name.startsWith("@")) action(mc, name); // our own screens, not a command for the server
+				else mc.player.connection.sendCommand(name);
 			}
-			if (!down) DOWN.remove(key);
+			if (!down) DOWN.remove(name);
 		}
 	}
 
@@ -40,6 +47,9 @@ public final class Keybinds {
 		if (name.equals("@items")) mc.gui.setScreen(new dev.skyglass.inventory.ItemBrowserScreen(null, ""));
 		if (name.equals("@safariGuide")) dev.skyglass.foraging.SafariGuide.toggle();
 		if (name.equals("@hideouts")) dev.skyglass.foraging.ForagingSpots.togglePop(); // the Hideonleaf / Hideonsun route (a pop, no chat line)
+		if (dev.skyglass.Addons.key(name)) return; // an extra part's own key (1.59.38: none in the public build)
+		if (name.equals("@pestPlot")) dev.skyglass.nav.GardenPests.plotKey(); // one /plottp to an infested plot
+		if (name.equals("@mouseLock")) dev.skyglass.garden.FarmingHud.toggleLock();
 		if (name.equals("@fullbright")) {
 			GlassConfig c = GlassConfig.get();
 			c.fullbright = !c.fullbright;

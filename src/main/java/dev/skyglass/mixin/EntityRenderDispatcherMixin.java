@@ -14,15 +14,22 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /** What is not drawn while fishing: Hypixel's small countdown tag over your bobber, and - if chosen - other players' hooks. */
 @Mixin(EntityRenderDispatcher.class)
 public abstract class EntityRenderDispatcherMixin {
-	private static final java.util.regex.Pattern DAMAGE = java.util.regex.Pattern.compile("^[\u2727\u272f\u2694+\u2741\u2742]*[\\d,.]+[kKmMbB]?[\u2727\u272f\u2694\u2764\u265e\u2604\u2737\u2741\u2742\ufb17\u262c]*$");
+	private static final java.util.regex.Pattern DAMAGE = java.util.regex.Pattern.compile("^[✧✯⚔+❁❂]*[\\d,.]+[kKmMbB]?[✧✯⚔❤♞☄✷❁❂ﬗ☬]*$");
+	private static final java.util.regex.Pattern TIMER = java.util.regex.Pattern.compile("\\d{1,2}\\.\\d"); // Hypixel's countdown, always "1.5"
+
 	@Inject(method = "shouldRender", at = @At("HEAD"), cancellable = true)
 	private <E extends Entity> void skyglass$hideHooks(E entity, Frustum frustum, double x, double y, double z, CallbackInfoReturnable<Boolean> cir) {
+		// the cleaner screen: far entities, armor stands that show nothing, pet name tags, lightning (each off unless chosen)
+		if (dev.skyglass.world.Clean.hides(entity)) {
+			cir.setReturnValue(false);
+			return;
+		}
 		// Hypixel's own small countdown over the bobber ("1.2", "!!!"): SkyGlass shows it as a title, so the tag is left out
 		if (entity instanceof net.minecraft.world.entity.decoration.ArmorStand stand && stand.hasCustomName() && GlassConfig.get().fishingAlerts && GlassConfig.get().fishingHideTag) {
 			Minecraft mc = Minecraft.getInstance();
 			if (mc.player != null && mc.player.fishing != null && stand.distanceToSqr(mc.player.fishing) < 16) {
 				String tag = dev.skyglass.world.NameCache.plain(stand).trim();
-				if (tag.equals("!!!") || tag.matches("\\d+(\\.\\d+)?")) {
+				if (tag.equals("!!!") || TIMER.matcher(tag).matches()) {
 					cir.setReturnValue(false);
 					return;
 				}
@@ -78,7 +85,10 @@ public abstract class EntityRenderDispatcherMixin {
 		}
 		if (entity instanceof FishingHook hook && GlassConfig.get().fishingHideHooks) {
 			Minecraft mc = Minecraft.getInstance();
-			if (mc.player != null && hook.getPlayerOwner() != mc.player) cir.setReturnValue(false);
+			// only a hook that surely is someone else's: right after your cast your own hook may not know its owner yet (1.56.24 - it was
+			// hidden for a moment then, the cast looked strange)
+			net.minecraft.world.entity.player.Player owner = hook.getPlayerOwner();
+			if (mc.player != null && owner != null && owner != mc.player && hook != mc.player.fishing) cir.setReturnValue(false);
 		}
 	}
 }

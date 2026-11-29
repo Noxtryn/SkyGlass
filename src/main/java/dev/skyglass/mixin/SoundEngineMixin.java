@@ -15,11 +15,12 @@ public abstract class SoundEngineMixin {
 	private void skyglass$mute(SoundInstance sound, CallbackInfoReturnable<SoundEngine.PlayResult> cir) {
 		if (sound == null) return;
 		String path = sound.getIdentifier().getPath();
+		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.sound(path);
 		if (GlassConfig.get().muteEndermanDeath && path.equals("entity.enderman.death")) cir.setReturnValue(SoundEngine.PlayResult.NOT_STARTED);
-		// the phantoms that fall out of trees on Galatea
+		// the phantoms that fall out of trees on Galatea, and the ones of the Critter Safari
 		if (GlassConfig.get().mutePhantoms && path.startsWith("entity.phantom.")) {
 			dev.skyglass.board.Island is = dev.skyglass.board.BoardReader.island();
-			if (is != null && is.foraging()) cir.setReturnValue(SoundEngine.PlayResult.NOT_STARTED);
+			if (is != null && is.foraging() || dev.skyglass.foraging.HuntingEsp.inSafari()) cir.setReturnValue(SoundEngine.PlayResult.NOT_STARTED);
 		}
 	}
 }

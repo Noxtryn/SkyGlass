@@ -24,7 +24,7 @@ public final class PageFlip {
 	public static void init() {
 		ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
 			if (!(screen instanceof ContainerScreen)) return;
-			ScreenMouseEvents.allowMouseScroll(screen).register((s, mx, my, sx, sy) -> !flip(s, mx, my, sy));
+			ScreenMouseEvents.allowMouseScroll(screen).register((s, mx, my, sx, sy) -> !(dev.skyglass.gui.TipScroll.wheel(sy) || flip(s, mx, my, sy))); // a tooltip taller than the screen takes the wheel first
 		});
 	}
 

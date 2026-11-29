@@ -35,8 +35,10 @@ public final class EnchantColors {
 			GlassConfig cfg = GlassConfig.get();
 			if (!(cfg.enchantColors || cfg.enchantHideDesc) || !Enchants.loaded() || PriceTooltip.untouched()) return;
 			try {
-				apply(lines, cfg.enchantColors, cfg.enchantHideDesc);
-			} catch (RuntimeException ignored) {
+				apply(lines, cfg.enchantColors, cfg.enchantHideDesc, isAxe(stack));
+				if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.hit("tip.data.EnchantColors");
+			} catch (RuntimeException dbgEx) {
+				dev.skyglass.debug.DebugLog.error("data.EnchantColors:39", dbgEx);
 				// a strange line must never break the tooltip
 			}
 		});
@@ -47,10 +49,35 @@ public final class EnchantColors {
 	}
 
 	public static void apply(List<Component> lines, boolean colors, boolean hideDesc) {
+		apply(lines, colors, hideDesc, false);
+	}
+
+	/**
+	 * An axe (1.59.29): Efficiency stops at V there - Silex, which takes it higher, cannot be put on an axe - so V is the highest level
+	 * and gets the rainbow like every other maxed enchantment. Told by the item itself or by the tooltip's last line ("LEGENDARY AXE").
+	 */
+	private static final Pattern AXE_LINE = Pattern.compile("\\b(?:COMMON|UNCOMMON|RARE|EPIC|LEGENDARY|MYTHIC|DIVINE|SPECIAL)\\b.*\\bAXE\\b");
+
+	static boolean isAxe(net.minecraft.world.item.ItemStack stack) {
+		if (stack == null || stack.isEmpty()) return false;
+		if (stack.is(net.minecraft.tags.ItemTags.AXES)) return true;
+		String id = SbKey.idOf(stack);
+		return id.equals("AXE") || id.endsWith("_AXE") || id.startsWith("AXE_") || id.contains("_AXE_");
+	}
+
+	private static boolean axeLine(List<Component> lines) {
+		for (int i = lines.size() - 1; i >= Math.max(1, lines.size() - 4); i--) { // the rarity line stands at the very end
+			if (AXE_LINE.matcher(lines.get(i).getString()).find()) return true;
+		}
+		return false;
+	}
+
+	public static void apply(List<Component> lines, boolean colors, boolean hideDesc, boolean axe) {
+		axe = axe || axeLine(lines);
 		// 0 = other line, 1 = a line with exactly one enchantment, 2 = a list of enchantments
 		int[] kind = new int[lines.size()];
 		for (int i = 1; i < lines.size(); i++) {
-			Recolored r = parse(lines.get(i));
+			Recolored r = parse(lines.get(i), axe);
 			if (r == null) continue;
 			kind[i] = r.count() == 1 ? 1 : 2;
 			if (colors) lines.set(i, r.line());
@@ -107,6 +134,10 @@ public final class EnchantColors {
 	}
 
 	static Recolored parse(Component line) {
+		return parse(line, false);
+	}
+
+	static Recolored parse(Component line, boolean axe) {
 		String plain = line.getString();
 		if (plain.isBlank() || plain.length() > 220) return null;
 		int first = firstColor(line);
@@ -122,7 +153,8 @@ public final class EnchantColors {
 			Enchants.Ench e = Enchants.byName(m.group(1));
 			int lvl = level(m.group(2));
 			if (e == null || lvl <= 0) return null;
-			toks.add(new Tok(part.strip(), e, lvl));
+			// 1.56.13: the level as a number where asked for ("Sharpness 7" instead of "Sharpness VII")
+			toks.add(new Tok(GlassConfig.get().enchantNumbers ? m.group(1) + " " + lvl : part.strip(), e, lvl));
 		}
 		if (toks.isEmpty()) return null;
 		boolean chroma = GlassConfig.get().enchantChroma;
@@ -132,6 +164,7 @@ public final class EnchantColors {
 			Tok t = toks.get(k);
 			String text = t.text() + (k < toks.size() - 1 || comma ? "," : "");
 			int tier = tier(t.ench(), t.level());
+			if (axe && t.level() >= 5 && "efficiency".equalsIgnoreCase(t.ench().name())) tier = 3; // on an axe V is the highest there is
 			if (t.ench().kind() == Enchants.Kind.ULTIMATE) out.append(Component.literal(text).withStyle(Style.EMPTY.withColor(PINK).withBold(true).withItalic(false)));
 			else if (tier == 3 && chroma) out.append(rainbow(text, at));
 			else out.append(Component.literal(text).withStyle(Style.EMPTY.withColor(color(tier)).withItalic(false)));

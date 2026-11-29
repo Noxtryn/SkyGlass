@@ -21,13 +21,20 @@ in einem Mod, in einem eigenen, einheitlichen Stil:
   **Moments sind archiviert** (`Notifications > Moments`, aus): keine neuen Moments bauen; nur `LuckShow.alert` (der Spieler muss
   handeln) und `LuckShow.say` (Antwort auf eigene Taste) sind erlaubt. **Keine Dungeon-Features** bis auf Weiteres. Erst sortieren und
   prüfen, dann Neues.
+  **Keine Karte für HotM / HotF** (erneut 27.11.): Werte auf dem Icon im Menü (freie Tokens als Zahl), Kosten im Tooltip. Alles
+  einfacher: Oberfläche Apple-einfach (wenige Elemente, ein Akzent, kurze Wörter), Code sauber (ein Ort je Feature, je ItemStack
+  gecacht). Die Liste der Daten-Features: `docs/DATA-FEATURES.md`.
 - **Themes:** `Appearance > Theme`: Glassy (Standard), SkySupra (eigene Formen) und Cupertino (das „Apple-Theme“, 1.51); die
   anderen sind seit 1.48 raus. Neue Oberflächen immer über `Glass`/`GlassKit` zeichnen und Dichte/Farbe aus `gui/Theme` (`opacity()`,
   `tint()`) holen, nie direkt `cfg.tint`/`cfg.glassOpacity` – dann greifen alle Themes. Farbige Karten über `Theme.colorCard`,
   Titel-Abzeichen über `Theme.titlePill`.
 - **Nur das Nötige an, alles am richtigen Ort (ab 1.48):** Jede Funktion ist im Katalog ein `feature(...)`; `.essential()` nur, wenn
-  sie überall gebraucht wird (Standard an), Insel-/Skill-Funktionen `.recommended()` (kommen mit dem Haupt-Schalter der Seite bzw.
-  „What do you play?“), alles andere startet aus. HUD-Karten zeigen sich nur auf ihrer Insel / bei ihrer Tätigkeit.
+  sie überall gebraucht wird (Standard an), Insel-/Skill-Funktionen `.recommended()` (kommen mit dem Haupt-Schalter der Seite),
+  alles andere startet aus. HUD-Karten zeigen sich nur auf ihrer Insel / bei ihrer Tätigkeit.
+- **Start-Einstellungen = die des Besitzers (seit 1.59.30, sein Wunsch):** Neue Spieler starten mit
+  `assets/skyglass/default-config.json` (aus seiner Config, ohne Spielerdaten); was dort fehlt, setzt der Katalog
+  (`essential()`). Keine Startfrage mehr („What do you play?“ und die Ironman-Frage sind weg). Neue Funktion: in der Datei mit dem Wert
+  eintragen, den der Besitzer will, sonst gilt der Katalog.
 - **ESP ist gewollt und bleibt drin** – auch in der veröffentlichten Version (Soft-Cheat, offen gekennzeichnet): Mob-/Block-
   Umrisse, Boxen durch Wände usw. Reichweite begrenzt (`espRange`), jede ESP einzeln schaltbar. Nie: Makros, Automatisierung,
   Paket-Manipulation, Kampf-Cheats.
@@ -45,8 +52,10 @@ in einem Mod, in einem eigenen, einheitlichen Stil:
   wenn es eindeutig ist.
 - Er gibt oft mehrere Wünsche auf einmal und schiebt Nachrichten während der Arbeit nach → alles mitnehmen, Reihenfolge beachten
   („dannach“ = erst das aktuelle fertig machen).
-- Nach jedem fertigen Schritt: Version erhöhen, README-Abschnitt schreiben, bauen, kurz auf Deutsch sagen was neu ist und
-  **ehrlich**, was nur im Dev-Client und nicht auf Hypixel getestet wurde.
+- Nach jedem fertigen Schritt: Version erhöhen, README-Abschnitt schreiben, bauen, installieren, kurz auf Deutsch sagen was neu ist
+  und **ehrlich**, was nicht auf Hypixel getestet wurde.
+- **Nicht von selbst releasen** (seit 27.11.2026, sein Wunsch: „nicht immer releasen, nur wenn ich sage“): kein Commit, kein Tag, kein
+  Push, bis er es sagt. Bis dahin nur lokal bauen und in den mods-Ordner installieren; die Änderungen sammeln sich im Arbeitsverzeichnis.
 - Er testet auf dem echten Server und meldet Fehler meist mit Screenshot.
 - **Kein Minecraft starten** (seit 27.11.2026, sein Wunsch): kein `runClient`, kein Dev-Harness – nur bauen, installieren, pushen
   und ehrlich sagen, dass nichts gestartet wurde. Er testet alles selbst.
@@ -56,7 +65,9 @@ in einem Mod, in einem eigenen, einheitlichen Stil:
 1. **Eigener Code, MIT-Lizenz.** Nichts aus Skyblocker (LGPL) oder SkyHanni (LGPL) kopieren. Deren Feature-Listen darf man
    lesen („was gibt es“), aber nicht „wie es programmiert ist“. **Keine Mod-Jars dekompilieren.**
 2. **Daten nur aus MIT-Quellen, Lizenztext mitliefern** (`src/main/resources/assets/skyglass/data/*.LICENSE.txt`):
-   SkyHanni-REPO (Regex-/Daten-JSONs, MIT), NotEnoughUpdates-REPO (MIT), SkyblockRepo (MIT). Fakten über das Spiel (Texte von
+   SkyHanni-REPO (Regex-/Daten-JSONs, MIT), NotEnoughUpdates-REPO (MIT), SkyblockRepo (MIT). Ausnahme auf Wunsch des Besitzers
+   (29.11.2026): `data/rare_catches.json` (welche Seekreaturen beim Fang einen Titel bekommen, in welcher Farbe) aus Feesh
+   (Apache-2.0, Lizenztext daneben) – nur Daten, kein Code. Fakten über das Spiel (Texte von
    Chatnachrichten, Zahlen) sind ok.
 3. **FPS zuerst.** Keine Arbeit pro Frame, die man cachen kann (Regex vorkompilieren, `Rx.p`, `NameCache`, Caches pro
    ItemStack). GUI: **viele kleine Elemente sind teuer** (Minecraft 26.2 prüft jedes neue GUI-Element gegen alle vorherigen):
@@ -89,10 +100,12 @@ in einem Mod, in einem eigenen, einheitlichen Stil:
    Erinnerungen, sauberer Bildschirm), 1.53 Extras (Item-Liste, Strg+F, Mausrad-Blättern, Fuel, Amboss, Minion-Karte, Handel-
    Titel, Aliase/Tasten), 1.54 Accessory Power (früher Magical Power) neben der Accessory Bag + Pet-XP im Tooltip (NEU-REPO-
    Daten, `tools/neu_accessories.py`), 1.54.1–1.54.3 Critter Safari (ESP ohne HP-Tag, Orte durch Wände, Safari-Karte, Guide,
-   Vorhalte-Punkt – **kein Makro**, der Besitzer spielt selbst) – fertig. Offen: Trank-Timer; 1.55 Daten-Features (Shop-Wert, Tuning, Spots, Composter, Gem-Slots, Chatzeile kopieren …); 1.56 Mining II (ESP, Abbau-Timer, Kälte, Scatha, Nucleus) – fertig; dann 1.57 Insel,
-   1.58 Scoreboard/Tab + Kern.
+   Vorhalte-Punkt – **kein Makro**, der Besitzer spielt selbst) – fertig. 1.55 Daten-Features (Shop-Wert, Tuning, Spots, Composter, Gem-Slots, Chatzeile kopieren …); 1.56 Mining II (ESP, Abbau-Timer, Kälte, Scatha, Nucleus) – fertig; Trank-Timer = Board-Zeile `board/Effects` (1.56.20) – fertig.
+   **Plan ab 28.11. bis 2.0: `docs/REDESIGN.md` §8** (Regeln für saubere Features in §8.1, Dump-Runde in §8.4): 1.56.30 Prüfen →
+   1.57 Insel → 1.58 Scoreboard/Tab → 1.59 Kern → 1.60 Menü-Daten → 1.61 Item-/Chat-Daten → 1.62 Menü-Karten an Ort und Stelle → 2.0.
 4. **Regel beim Bauen:** Kein `new ItemStack(...)` in statischen Feldern/Initialisierern – beim Mod-Start sind die Item-Daten noch
    nicht da („Components not bound yet“ = Absturz beim Start). Icons erst beim ersten Zeichnen erzeugen.
    Karten und Knöpfe neben Menüs über `gui/UnderTooltip.register(screen, …)` zeichnen, nicht über `ScreenEvents.afterExtract`
    (das läuft nach dem Tooltip, die Karte läge dann darüber).
-3. Danach (Phase 7): Garden (Crop-Milestone-ETA, Rancher's-Boots-Speed-Presets), Carnival, Kuudra.
+3. Garden-ETA ist jetzt eine Board-Zeile in 1.58; Carnival nur, wenn vor dem Freeze (17.12.) Zeit bleibt. **Gestrichen (28.11.2026,
+   Besitzer):** Kuudra (kommt nicht) und alles zu Rancher's Boots (benutzt man nicht mehr) – auch nicht als Slot-Zahl oder Preset.

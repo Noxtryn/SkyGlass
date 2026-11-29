@@ -1,7 +1,7 @@
 # Masterplan: SkyGlass 2.0 – von A bis Z, Launch in 30 Tagen
 
-Stand 27.11.2026. Ziel: **SkyGlass 2.0 am Samstag, 26.12.2026 (Tag 30) auf GitHub.** Design-System und Umbau-Phasen:
-`docs/REDESIGN.md`. Bilder mit ChatGPT: `docs/brand/CHATGPT-PROMPTS.md`.
+Stand 27.11.2026, Zeitplan neu am 28.11. Ziel: **SkyGlass 2.0 am Samstag, 26.12.2026 (Tag 30) auf GitHub.** Design-System,
+Umbau-Phasen und der Feature-Plan bis 2.0: `docs/REDESIGN.md` (§8). Bilder mit ChatGPT: `docs/brand/CHATGPT-PROMPTS.md`.
 
 > Keine Rechtsberatung. Sobald Geld fließt (auch Spenden), Abschnitt 5 von einem Steuerberater prüfen lassen.
 
@@ -16,7 +16,7 @@ Stand 27.11.2026. Ziel: **SkyGlass 2.0 am Samstag, 26.12.2026 (Tag 30) auf GitHu
 | Lizenz | MIT, Quellcode offen (bleibt so) |
 | Launch | 26.12.2026 (bleibt so) |
 | Preise | bleiben bei **hysky.de** (Preis-Dienst von Skyblocker) – keine Umstellung auf die Hypixel-API |
-| Rollen | geplant **ohne Bezahlung** wie in Abschnitt 4 (noch unbestätigt; gebaut wird in Woche 3) |
+| Rollen | geplant **ohne Bezahlung** wie in Abschnitt 4 (noch unbestätigt; Vorschlag vom 28.11.: erst nach 2.0) |
 | Repo | **privat** (`Noxtryn/skyglass`) bis zum Launch, am 26.12. öffentlich |
 
 Damit fallen weg: Umbenennung, Config-Umzug, Editions-Schalter (public/personal), Hypixel-Audit, Modrinth-Seite,
@@ -52,16 +52,16 @@ eigener Server für Login/Zahlungen.
 |---|---|---|
 | Oberfläche | Design-System, neue Einstellungen | Insel, Widgets, Scoreboard, Tab-Liste, Overlays, Tooltips im Design-System (REDESIGN.md Phasen 2–6) |
 | Onboarding | – | Willkommens-Blatt beim ersten Start: Look, Effekte, was spielst du → passende Standards |
-| Suche | Einstellungen | „Spotlight“: eine Taste – Einstellungen, Befehle, Warps, Items/Rezepte |
+| Suche | Einstellungen | Item-Liste und Strg+F gibt es seit 1.53; „Spotlight“ erst nach 2.0 (Plan vom 28.11.) |
 | Items und Preise | Preise, Wert, Museum, Rarity, Item-Lock | Preisverlauf |
 | Tracker und Planer | Profit, Pickup, Forge-/Ironman-Planer, Todos | Session-Archiv mit Diagrammen |
 | Mining | Commissions + Guide, Hollows, Mineshaft, Ghosts | Fossil-Solver, Mineshaft-Pity |
 | Fishing, Slayer, Foraging | Dashboards, Mechaniken, Karten | – |
-| Farming / Garden | Pests, Visitors, Farming-Karte | Crop-Milestone-ETA, Rancher's-Boots-Speed-Presets, Jacob's Contest |
-| Dungeons | Secrets, Keys, Chest-Profit | Dungeon-Karte |
-| Events | Diana, Hoppity, Chocolate, Crimson, Rift | Carnival, Kuudra-Grundlagen, Rift-Enigma-Souls |
+| Farming / Garden | Pests, Visitors, Farming-Karte | Crop-Milestone-ETA, Jacob's Contest |
+| Dungeons | Secrets, Keys, Chest-Profit | – (keine Dungeon-Features, Wunsch vom 27.11.) |
+| Events | Diana, Hoppity, Chocolate, Crimson, Rift | Carnival, Rift-Enigma-Souls (Kuudra gestrichen 28.11.) |
 | ESP | einzeln schaltbar, Reichweite `espRange` | **ESP-Hauptschalter** (alles aus mit einem Klick, z. B. für Videos) |
-| Rollen | – | Abzeichen über `roles.json` im Repo (siehe 4) |
+| Rollen | – | Abzeichen über `roles.json` im Repo (siehe 4), Vorschlag: Januar |
 
 **Die Linie (was nie reinkommt):** Makros, Automatisierung (Auto-Klick, Auto-Laufen, Auto-Fischen), Paket-Manipulation,
 Kampf-Cheats, Konto-Zugriffe. ESP, Hervorhebungen und Löser bleiben – das ist der „Soft-Cheat“.
@@ -110,8 +110,10 @@ Gegenleistung außer dem Abzeichen.
 ## 6. Technik
 
 ### 6.1 Mod
-- Umbau nach REDESIGN.md Phasen 2–6 (Insel, Widgets, Scoreboard/Tab, Overlays + Spotlight, Kern + Leistungs-Seite).
-- Neu bis 2.0: ESP-Hauptschalter, Onboarding-Blatt, Rollen-Abzeichen (`roles.json`).
+- Umbau und Features nach `REDESIGN.md` §8 (Plan vom 28.11.): Prüfen, Insel, Scoreboard/Tab, Kern mit Leistungs-Seite, Menü-Daten,
+  Item- und Chat-Daten, Menü-Karten an Ort und Stelle.
+- Neu bis 2.0: ESP-Hauptschalter, Update-Hinweis (das Onboarding-Blatt „What do you play?“ gibt es seit 1.48; Rollen-Abzeichen
+  nach 2.0).
 - Im README eine Liste aller Netzwerk-Abrufe (Preise, Item-Liste, Mayor, SkyHanni-Daten, später `roles.json`) – schafft
   Vertrauen. Keine Telemetrie.
 
@@ -144,43 +146,28 @@ Echte Spiel-Screenshots kommen aus dem Spiel. Keine fremden Logos in Bildern.
 
 Tag 1 = Freitag 27.11.2026, Launch = Samstag 26.12.2026. **C** = Claude baut, **D** = du.
 
-**Woche 1 – Fundament und Insel (27.11.–03.12.)**
+**Erledigt bis Tag 2 (27.–28.11.):** 1.48 bis 1.56.29 (Aufräumen, Widgets, Sacks-Panel, Cupertino, Basis-Features, Extras,
+Accessory Power, Daten-Features I/II, Mining II, Ghosts, Fishing, großes Aufräumen). Das ist weiter als der ursprüngliche Plan.
+Neu geplant am 28.11. (Inhalt je Version: `REDESIGN.md` §8). Releases jeweils nur auf Wort des Besitzers.
 
-| Tag | C | D |
+| Tage | C | D |
 |---|---|---|
-| 1 · Fr 27.11. | Plan umstellen; Git, CI, Release-Ablauf, README-Warnung; privates Repo; **1.48 Aufräumen** (Themes, nur Nötiges an, Haupt-Schalter, „What do you play?“, Karten am Ort) | entscheiden; ChatGPT-Prompts laufen lassen |
-| 2–4 · Sa–Mo | 1.49: neues Layout aller HUD-Karten (Widget-Vorlage, Bearbeiten-Modus) | auf Hypixel testen |
-| 5–6 · Di–Mi | 1.50: Sacks groß mit Scrollen + Suche, Overlays ruhig; Logo und Icon einbauen | Bilder auswählen |
-| 7 · Do 03.12. | Fehler beheben | Rückmeldung |
+| Sa 28.11.–So 29.11. | 1.56.30 Prüfen: Dumps auswerten, „ungeprüft“ richten | Dump-Runde (`REDESIGN.md` §8.4) |
+| Mo 30.11.–Mi 02.12. | 1.57 Insel | testen |
+| Do 03.12.–Sa 05.12. | 1.58 Scoreboard + Tab-Liste (mit Garden-ETA) | Board-Dumps, testen |
+| So 06.12.–Di 08.12. | 1.59 Kern: Context, Leistungs-Seite, ESP-Hauptschalter, Daten je Profil, Update-Hinweis | Discord aufsetzen, 10–20 Tester einladen |
+| Mi 09.12.–Fr 11.12. | 1.60 Menü-Daten | testen |
+| Sa 12.12.–Mo 14.12. | 1.61 Item- und Chat-Daten | Clips aufnehmen |
+| Di 15.12.–Do 17.12. | 1.62 Menü-Karten an Ort und Stelle; **Feature-Freeze** | Tester-/Supporter-Liste |
+| Fr 18.12.–Sa 19.12. | Fehlerrunde | Beta mit Testern |
+| So 20.12. | `v2.0.0-rc.1` als Pre-Release | Beta |
+| Mo 21.12.–Do 24.12. | README mit Bildern, Netzwerk-Liste, Social-Preview, Topics; Lizenz- und Privat-Prüfung; Fehler | Screenshots, Trailer |
+| Fr 25.12. | Launch-Checkliste, Repo fürs Öffentlich-Schalten aufräumen, Ankündigung vorbereiten | Weihnachten, nur Abnahme |
+| Sa 26.12. | **Repo öffentlich + Release 2.0.0** | Discord, Clips posten |
 
-**Woche 2 – Apple-Theme, Insel, Scoreboard (04.12.–10.12.)**
-
-| Tag | C | D |
-|---|---|---|
-| 8–10 | 1.51: Apple-Theme (eigener Name) | täglich testen |
-| 11–12 | 1.52: Insel + Live-Aktivitäten + kurze Erinnerungen | testen |
-| 13–14 | 1.53: Scoreboard + Tab-Liste im neuen Stil | Discord-Server aufsetzen, 10–20 Tester einladen |
-
-**Woche 3 – Suche, Kern, Rollen (11.12.–17.12.)**
-
-| Tag | C | D |
-|---|---|---|
-| 15–17 | Spotlight-Suche; Kern + Leistungs-Seite | Clips aufnehmen |
-| 18–19 | Item-Liste/Rezepte, Schild-Mathe, Fähigkeit-bereit-Titel | testen |
-| 20–21 | ESP-Hauptschalter, Rollen-Abzeichen (`roles.json`); **Feature-Freeze** | Tester-/Supporter-Liste |
-
-**Woche 4 – Lücken, Beta, Launch (18.12.–26.12.)**
-
-| Tag | C | D |
-|---|---|---|
-| 22–24 | Lücken-Features: Garden-ETA + Speed-Presets, Kuudra-Grundlagen, Carnival (so weit es reicht) | Beta mit Testern |
-| 25–26 | README mit Bildern, Netzwerk-Liste, Social-Preview, Topics; optional GitHub Pages | Screenshots und Clips im Spiel |
-| 27–28 | `v2.0.0-rc.1` als Pre-Release, Fehlerrunden, Lizenz- und Privat-Prüfung | Trailer schneiden (Storyboard von mir) |
-| 29 · Fr 25.12. | Launch-Checkliste, Repo fürs Öffentlich-Schalten aufräumen, Ankündigung vorbereiten | Weihnachten – nur Abnahme |
-| 30 · Sa 26.12. | **Repo öffentlich + Release 2.0.0** | Discord, Clips posten |
-
-**Wenn es eng wird, fällt in dieser Reihenfolge weg:** Carnival → Kuudra → Spotlight für Items (nur Einstellungen + Befehle)
-→ Rollen-Abzeichen (Januar) → GitHub Pages.
+**Wenn es eng wird, fällt in dieser Reihenfolge weg:** 1.62 (die Karten bleiben, wie sie sind) → SkyBlock Guide und Power Stones
+aus den Menü-Daten → Sortierung der Tab-Liste. Carnival nur, wenn vor dem Freeze Zeit bleibt; Spotlight, Rollen-Abzeichen und
+GitHub Pages kommen nach 2.0.
 
 ## 9. Launch und Marketing
 
@@ -210,7 +197,8 @@ Tag 1 = Freitag 27.11.2026, Launch = Samstag 26.12.2026. **C** = Claude baut, **
 
 ## 12. Noch offen
 
-- **Rollen:** geplant ohne Bezahlung (Abschnitt 4), noch nicht bestätigt – vor Woche 3 kurz fragen.
+- **Rollen:** geplant ohne Bezahlung (Abschnitt 4), noch nicht bestätigt; Vorschlag: nach 2.0.
+- **Plan vom 28.11.:** die drei Fragen in `REDESIGN.md` §8.6 (Menü-Karten, große Titel in der Mitte, was nach 2.0 kommt).
 
 ## Quellen (Stand 26.11.2026)
 

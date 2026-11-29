@@ -7,7 +7,8 @@ import java.util.regex.Pattern;
 
 /**
  * Heart of the Mountain maths. The game shows HotM tier and XP nowhere on the board, so the tracker keeps the total XP itself
- * (learned from the HotM menu, from chat, or typed in with a command) and works out what is left until tier 10.
+ * (learned from the HotM menu, from chat, or typed in with a command) and works out what is left until tier 10. Since 1.59.36 the same
+ * for the Heart of the Forest ({@link #FOREST_CUM}), and both menus are read from their "Tier N" items ({@link #fromTiers}).
  */
 public final class HotmCalc {
 	private HotmCalc() {
@@ -19,26 +20,99 @@ public final class HotmCalc {
 	/** HotM XP of one commission from tier 3 on (wiki, patch 0.19.3); the first four of a day give +900 on top. */
 	public static final int COMMISSION_XP = 400;
 
+	/**
+	 * The Heart of the Forest (1.59.36): total HotF EXP needed to reach a tier (index = tier; wiki "Heart of the Forest", its Tiers table,
+	 * read 29.11.2026 - tier 8 is the top since July 2026).
+	 */
+	public static final long[] FOREST_CUM = {0, 0, 3_000, 12_000, 37_000, 97_000, 197_000, 347_000, 547_000};
+
 	public static int tierFor(double totalXp) {
+		return tierFor(totalXp, CUM);
+	}
+
+	/** The tier of a total in a tree whose cumulative XP is {@code cum} ({@link #CUM}, {@link #FOREST_CUM}). */
+	public static int tierFor(double totalXp, long[] cum) {
 		int t = 1;
-		for (int i = 2; i <= MAX_TIER; i++) if (totalXp >= CUM[i]) t = i;
+		for (int i = 2; i < cum.length; i++) if (totalXp >= cum[i]) t = i;
 		return t;
 	}
 
 	/** Progress inside the current tier, 0..1 (1 at the top tier). */
 	public static double fraction(double totalXp) {
-		int t = tierFor(totalXp);
-		if (t >= MAX_TIER) return 1;
-		return (totalXp - CUM[t]) / (double) (CUM[t + 1] - CUM[t]);
+		return fraction(totalXp, CUM);
+	}
+
+	public static double fraction(double totalXp, long[] cum) {
+		int t = tierFor(totalXp, cum);
+		if (t >= cum.length - 1) return 1;
+		return (totalXp - cum[t]) / (double) (cum[t + 1] - cum[t]);
 	}
 
 	public static double xpToNext(double totalXp) {
-		int t = tierFor(totalXp);
-		return t >= MAX_TIER ? 0 : CUM[t + 1] - totalXp;
+		return xpToNext(totalXp, CUM);
+	}
+
+	public static double xpToNext(double totalXp, long[] cum) {
+		int t = tierFor(totalXp, cum);
+		return t >= cum.length - 1 ? 0 : cum[t + 1] - totalXp;
 	}
 
 	public static double xpToMax(double totalXp) {
-		return Math.max(0, CUM[MAX_TIER] - totalXp);
+		return xpToMax(totalXp, CUM);
+	}
+
+	public static double xpToMax(double totalXp, long[] cum) {
+		return Math.max(0, cum[cum.length - 1] - totalXp);
+	}
+
+	private static final Pattern TIER_ITEM = Pattern.compile("^Tier (\\d{1,2})$");
+	private static final Pattern TIER_PROGRESS = Pattern.compile("^Progress: ([\\d.]+)%");
+	private static final Pattern TIER_PAIR = Pattern.compile("^([\\d,.]+[kKmM]?)\\s*/\\s*([\\d,.]+[kKmM]?)$");
+
+	/** The number of a tree's tier item ("Tier 7" → 7), 0 for any other name. */
+	public static int tierItem(String name) {
+		Matcher m = TIER_ITEM.matcher(BoardParser.clean(name).strip());
+		return m.matches() ? Integer.parseInt(m.group(1)) : 0;
+	}
+
+	/**
+	 * The total XP of a tree from the "Tier N" items of its menu (1.59.36). The game's own lore: the tier being worked on says
+	 * "Progress: 48.9%" and "195,598/400k" (XP into that tier / what it takes), a done tier "UNLOCKED". The lowest tier in progress gives
+	 * the total - only when the tier under it is seen done or it has XP in it (a later tier at 0 says nothing); the top tier done is the
+	 * maximum. NaN when the visible tiers do not say it for sure (scroll to the tier in progress).
+	 */
+	public static double fromTiers(long[] cum, java.util.Map<Integer, List<String>> tiers) {
+		int max = cum.length - 1, top = 0, prog = 0;
+		for (java.util.Map.Entry<Integer, List<String>> e : tiers.entrySet()) {
+			int n = e.getKey();
+			if (n < 1 || n > max) continue;
+			if (has(e.getValue(), "UNLOCKED")) top = Math.max(top, n);
+			else if (n >= 2 && (prog == 0 || n < prog) && progressLine(e.getValue())) prog = n;
+		}
+		if (top >= max) return cum[max];
+		if (prog == 0) return Double.NaN;
+		double pct = Double.NaN, have = Double.NaN;
+		for (String raw : tiers.get(prog)) {
+			String l = BoardParser.clean(raw).strip();
+			Matcher p = TIER_PROGRESS.matcher(l);
+			if (p.find()) pct = BoardParser.number(p.group(1)) / 100.0;
+			Matcher x = TIER_PAIR.matcher(l);
+			if (x.find()) have = BoardParser.number(x.group(1));
+		}
+		double span = cum[prog] - cum[prog - 1];
+		double into = !Double.isNaN(have) ? have : !Double.isNaN(pct) ? pct * span : Double.NaN;
+		if (Double.isNaN(into) || (into <= 0 && prog - 1 > top)) return Double.NaN;
+		return cum[prog - 1] + Math.max(0, Math.min(into, span - 1));
+	}
+
+	private static boolean has(List<String> lore, String line) {
+		for (String l : lore) if (BoardParser.clean(l).strip().equals(line)) return true;
+		return false;
+	}
+
+	private static boolean progressLine(List<String> lore) {
+		for (String l : lore) if (TIER_PROGRESS.matcher(BoardParser.clean(l).strip()).find()) return true;
+		return false;
 	}
 
 	public static double totalFor(int tier, double fraction) {

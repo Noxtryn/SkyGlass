@@ -86,6 +86,8 @@ public final class GlassConfig {
 	public boolean boardSlayerMath = true;
 	public boolean boardGarden = true;
 	public boolean boardForaging = true;
+	/** 1.59.36: the Heart of the Forest's tier, bar and XP to the next tier on Galatea (own switch, shows with the foraging part off too). */
+	public boolean boardHotf = true;
 	public boolean boardFishing = true;
 	/** The End, Crimson Isle, Spider's Den, Dungeons, Kuudra. */
 	public boolean boardCombat = true;
@@ -99,6 +101,8 @@ public final class GlassConfig {
 	public boolean boardQuiver = true;
 	public boolean boardParty = true;
 	public boolean boardCookie = false;
+	/** God Potion time / number of effects as a board row (1.56.20). */
+	public boolean boardEffects = true;
 	/** The "www.hypixel.net" line. */
 	public boolean boardFooter = false;
 
@@ -210,6 +214,14 @@ public final class GlassConfig {
 	public boolean priceBin = true;
 	/** Average lowest BIN of the last day and the last three days. */
 	public boolean priceAvg = false;
+
+	/**
+	 * An Ironman profile ("Ironman: NPC prices only"): no Bazaar and no auction prices, only what the NPCs pay. The one place this is
+	 * worked out (1.56.29: it was written out in four places, and the item values and the profit tracker did not follow it at all).
+	 */
+	public boolean ironman() {
+		return !priceBazaar && !priceBin && !priceAvg;
+	}
 	/** Motes sell price, only in the Rift. */
 	public boolean priceMotes = true;
 	public boolean priceShowId = false;
@@ -225,14 +237,22 @@ public final class GlassConfig {
 	public boolean enchantChroma = true;
 	/** Drop the gray description lines under enchantments listed one per line. */
 	public boolean enchantHideDesc = true;
+	/** Enchantment levels as numbers ("Sharpness 7" instead of "Sharpness VII"); needs the colours (1.56.13, starts off). */
+	public boolean enchantNumbers = false;
 	/** Auction / Bazaar search suggestions and the amount calculator on SkyBlock's sign inputs. */
 	public boolean signHelper = true;
 	/** The last Auction / Bazaar searches (newest first). */
 	public java.util.List<String> searchHistory = new java.util.ArrayList<>();
 	/** Museum menus: the not-yet-donated items, cheapest first. */
 	public boolean museumHelper = true;
-	/** Level numbers on pets, books, minions, skill and collection items. */
+	/** Level numbers on pets, books, minions, skill and collection items - and potions, cakes (1.56.11). */
 	public boolean slotText = true;
+	/** An item's stars as a number on it (master stars in red); part of the level numbers (1.56.11, starts off). */
+	public boolean slotStars = false;
+	/** Tooltip: what an item is made of, in one line, with what you have of it (1.56.11). */
+	public boolean itemCraft = true;
+	/** Pets menu: the pet that is out gets a green frame (1.56.11). */
+	public boolean petActiveFrame = true;
 	/** The SkyBlock event calendar (in your computer's time) next to the inventory. */
 	public boolean eventPanel = true;
 	/** Crystal Hollows: the map card (areas, structures, you) and the area walls. */
@@ -242,6 +262,10 @@ public final class GlassConfig {
 	public boolean hollowsStructEsp = true;
 	/** Estimated value of an item with its upgrades, in its tooltip. */
 	public boolean itemEstValue = true;
+	/** 1.56.10: under the estimated value, what it is made of (the biggest upgrades) - off: the value alone. */
+	public boolean itemEstParts = false;
+	/** 1.56.10: an item's charges ("Charges: 3/5") as a thin cyan bar on it, in menus and the hotbar. */
+	public boolean chargeBar = true;
 	/** The value of a chest's contents at the top of the screen. */
 	public boolean chestValue = true;
 	/** Metal detector (Mines of Divan): works out where the treasure is from the distances it shows. */
@@ -265,10 +289,14 @@ public final class GlassConfig {
 	public boolean navAir = true;
 	/** The "Alerts" card on the scoreboard (commission to claim, goblin spawned, ...). */
 	public boolean boardAlerts = false;
-	/** Big READY / DONE titles (pickaxe ability available, commission complete) and their short chat lines. */
+	/** The big DONE title (commission complete) and its short chat line. Until 1.59.24 also READY for the pickaxe ability (taken out, asked for). */
 	public boolean miningTitles = true;
 	/** Slayer: titles for boss spawn, slain (with the time) and failed. */
 	public boolean slayerAlerts = true;
+	/** 1.57.12: in the Park every slayer miniboss near you gets a title and glows until you hit it once (combat/MiniTag). */
+	public boolean miniTag = true;
+	/** 1.57.12: a title shortly before a Sven Packmaster calls its pups (at half health). */
+	public boolean svenPups = true;
 	/** Slayer: your boss glows red, minibosses orange. */
 	public boolean slayerGlow = true;
 	/** Voidgloom: the beacon in a red box and a title. */
@@ -287,6 +315,12 @@ public final class GlassConfig {
 	public boolean fishingCapAlert = true;
 	public boolean fishingTotem = true;
 	public boolean vanquisherAlert = true;
+	/** 1.59.32: a rare catch of yours (its title) - one party line with your coordinates, in Feesh's form (fishing/PartyCatch). */
+	public boolean partyCatchShare = true;
+	/** 1.59.32: a party member's rare catch line - the title with their name, and the path to their coordinates. */
+	public boolean partyCatchShow = true;
+	/** 1.59.34: frozen treasures in the Glacial Cave (Jerry's Workshop) outlined through the ice, with their name (events/FrozenTreasure). */
+	public boolean frozenTreasureEsp = true;
 	public boolean abilityCooldowns = true;
 	public boolean deployableHud = true;
 	public boolean hideDamageSplash = true;
@@ -296,6 +330,10 @@ public final class GlassConfig {
 	public boolean petLevelTitle = true;
 	public boolean experimentSolver = true;
 	public boolean farmingHud = true;
+	/** 1.58: a row on the farming card - the coins per hour your crops are worth (on Ironman what the NPC pays). */
+	public boolean farmingCoins = true;
+	/** 1.58: the profit card on the Garden lists the pests you killed by kind, with what their drops were worth. */
+	public boolean pestProfit = true;
 	public boolean foragingHud = true;
 	public boolean lassoHud = true;
 	public boolean huntingEsp = true;
@@ -321,6 +359,10 @@ public final class GlassConfig {
 	public boolean diana = true;
 	public boolean dianaShared = true;
 	public boolean crimsonAlerts = true;
+	/** 1.59.27: Heavy Pearls in the Belly of the Beast - the path to every pearl in the shortest order, then to the way out. */
+	public boolean heavyPearls = true;
+	/** Another way out of the Belly of the Beast {x, y, z}, set with /sg pearl exit. Null: the known spots under the towers of pigs. */
+	public int[] pearlExit;
 	public boolean huntingTrajectory = true;
 	/** The Critter Capsule's throw: speed in hundredths of a block per tick, gravity in thousandths (to fit it to the real flight). */
 	public int capsuleSpeed = 150;
@@ -358,6 +400,14 @@ public final class GlassConfig {
 	public boolean veilshroomTimer = true;
 	/** 1.54.6: a title when a huntrap is full, and which ones on the Foraging card. */
 	public boolean huntrapAlert = true;
+	/** Foraging W1: floor drops (a shard on the ground) boxed through walls on Galatea and in Torrhus Canyon, found the way the Safari's are. */
+	public boolean huntFloorDrops = true;
+	/** Foraging W1: capture, charm and loot share lines short, repeats of one shard in one line (hover: Hypixel's line). */
+	public boolean huntingCompactChat = true;
+	/** Foraging W1: in the Hunting Toolkit a click on a Huntrap whose text says it is empty is not sent (Ctrl clicks it anyway). */
+	public boolean huntrapGuard = true;
+	/** Foraging W1: the lines of a Starlyn contest's result (Agatha, Miria) as one chat line (hover: all of them). */
+	public boolean contestOneLine = true;
 	/** 1.54.7: Hypixel's tree gift message as one chat line (hover: the whole message). */
 	public boolean compactGift = true;
 	/** 1.54.7: a title when the Moonglade / Torrhus beacon has no stacks left. */
@@ -384,6 +434,11 @@ public final class GlassConfig {
 	public int oreEspRange = 48;
 	/** 1.56.0: the Glacite cold - time until -100 on the board, titles at -50/-75/-90, frost at the screen's edges. */
 	public boolean coldMeter = true;
+	/**
+	 * 1.57.1: the cold (20 to 95) at which the title says to use an Ascension Rope; one more comes at -75 when that is colder still.
+	 * 50 is where the first title always was, so nothing changes until you pick another.
+	 */
+	public int coldWarnAt = 50;
 	/** 1.56.0: the break timer under the crosshair - green ("NEXT") once the block is as good as broken (its time minus your ping). */
 	public boolean breakTimer = true;
 	public int breakTimerLead = 0;
@@ -447,12 +502,10 @@ public final class GlassConfig {
 	public boolean rewardChestProfit = true;
 	public boolean noMenuBlurInGame = true;
 	/** Settings changes for configs saved by older versions (see sanitize). */
-	public int rev = 8;
+	public int rev = 13;
 	/** Per area page (Mining, Fishing …): which of its features were on when its main switch was turned off, to bring them back. */
 	public java.util.Map<String, java.util.List<String>> areaMemory = new java.util.HashMap<>();
-	/** The "What do you play?" sheet was shown (0 = not yet: it opens with the settings). */
-	public int welcomed = 0;
-	/** A one-time hint on the first SkyBlock join that /sg sets SkyGlass up (0 = not shown yet). */
+	/** A one-time title on the first SkyBlock join: /sg opens the settings (0 = not shown yet). */
 	public int hinted = 0;
 	/** 1.52: a pop with the item when an ability cooldown of ten seconds or more has run out. */
 	public boolean abilityReady = true;
@@ -488,6 +541,53 @@ public final class GlassConfig {
 	public boolean hidePlayers = false;
 	/** 1.53: experience orbs are not drawn. */
 	public boolean hideXpOrbs = false;
+	// ---- General, wave 1 of docs/AUDIT.md part 8 ----
+	/** Entities farther away than {@link #farEntityRange} blocks are not drawn (what SkyGlass outlines stays). */
+	public boolean hideFarEntities = false;
+	public int farEntityRange = 48;
+	/** Invisible armor stands without a name tag and without anything on them are not drawn. */
+	public boolean hideEmptyStands = false;
+	/** The name tags over pets ("[Lv100] Steve's Bee") are not drawn. */
+	public boolean hidePetTags = false;
+	/** No lightning bolts and no flicker of the sky. */
+	public boolean hideLightning = false;
+	/** Particles left out by kind (world/Clean). */
+	public boolean hideExplosionParticles = false;
+	public boolean hideSmokeParticles = false;
+	public boolean hideHitParticles = false;
+	public boolean hideEffectParticles = false;
+	/** The item in your hand does not dip when only its data changes (drill fuel, cooldowns, counters). */
+	public boolean steadyHand = false;
+	/** An enchanted book's short name in the slot's top left corner ("Sha"), ultimate ones with a star. */
+	public boolean bookShort = true;
+	/** Under a cost in experience levels: how many levels you have. */
+	public boolean xpCostLine = true;
+	public boolean chatHideSacks = false;
+	public boolean chatHideDeaths = false;
+	public boolean chatHideShow = false;
+	public boolean chatHideWelcome = false;
+	public boolean chatHideFireSale = false;
+	/** 1.58, Garden: your visitors' "[NPC] Name: ..." lines (not Beth, Maeve, Spaceman). */
+	public boolean chatHideVisitorTalk = false;
+	/** 1.58, Garden: the vacuum's "There are not any Pests on your Garden right now!" line. */
+	public boolean chatHideNoPests = false;
+	public boolean chatHideEmpty = false;
+	/** A title when your God Potion has {@link #effectAlertMinutes} minutes left. */
+	public boolean effectAlert = false;
+	public int effectAlertMinutes = 5;
+	/** Players' chat lines without the brackets around the level and without the rank. */
+	public boolean chatCleanNames = false;
+	/** With {@link #chatCleanNames}: the game mode sign from the tab list (Ironman, Bingo) beside the name. */
+	public boolean chatModeIcons = true;
+	/** The mouse wheel moves a tooltip that is taller than the screen. */
+	public boolean tooltipScroll = true;
+	/** The mouse stays where it was when a menu closes and the next one opens right after. */
+	public boolean keepCursor = true;
+	/**
+	 * SkyGlass updates itself (1.59.38; until then it only asked once per start): a new release on GitHub is downloaded, a title asks you
+	 * to restart every 30 minutes, and it goes in when Minecraft closes (data/UpdateCheck).
+	 */
+	public boolean updateCheck = true;
 	/** 1.53: own short commands, "d" -> "warp dungeon_hub" (see chat/Aliases). */
 	public java.util.Map<String, String> aliases = new java.util.HashMap<>();
 	/** 1.54: beside the Accessory Bag, its Accessory Power, what is missing, upgrades and recombobulator gains. */
@@ -518,6 +618,8 @@ public final class GlassConfig {
 	public boolean riftTimeWarnings = true;
 	/** Mobs and blocks glow (outline ESP) up to this many blocks away; farther ones are left out (the outline pass costs per glowing model). */
 	public int espRange = 16;
+	/** Mobs as boxes (their hitbox) instead of a glowing outline - off: everything glows (1.56.22, asked for). */
+	public boolean espBoxes = false;
 	public boolean geyserHideParticles = true;
 	public boolean menuMoments = false;
 	public boolean shardCard = false;
@@ -549,10 +651,13 @@ public final class GlassConfig {
 	public boolean slayerSessionCard = true;
 	/** The best kill time (ms) per boss kind and tier ("REVENANT_4"). */
 	public java.util.Map<String, Long> slayerBest = new java.util.HashMap<>();
+	/** (1.57.16) What you slay for, per boss kind ("SVEN" -> item id; "" = none), and whether the card shows it with its steps. */
+	public java.util.Map<String, String> slayerGoals = new java.util.HashMap<>();
+	public boolean slayerGoalRows = true;
 	/** The slayer level last seen per kind ("Zombie"), to notice a level up. */
 	public java.util.Map<String, Integer> slayerLevels = new java.util.HashMap<>();
 	public boolean broodmotherAlert = true;
-	public boolean cookieReminder = true;
+	public boolean cookieReminder = false;
 	public boolean fishingTreasureTitles = true;
 	public boolean fishingAirAlert = true;
 	public boolean fishingHotspots = true;
@@ -562,12 +667,35 @@ public final class GlassConfig {
 	public boolean fishingHideHooks = true;
 	/** Hypixel's small countdown tag over the bobber is not drawn (the title shows it). */
 	public boolean fishingHideTag = true;
+	/** 1.56.27: the bobber keeps flying by itself instead of being glued to the companion entity Hypixel hooks it into (fishing/HookFix). */
+	public boolean fishingSmoothBobber = true;
+	/*
+	 * 1.57.2, fishing without a card: what SkyGlass reads anyway goes where you look. On for configs that existed before (a fresh one gets
+	 * them with the Fishing page, like every fishing feature).
+	 */
+	/** Rows in the board's fishing part: Golden Fish, totem, sea creatures around you with their clock, rare ones' health, last kill, festival, Spirit Mask. */
+	public boolean fishingBoardRows = true;
+	/** The seconds your own bobber has been in water or lava, small beside it - green from 20 s in lava (Slugfish). */
+	public boolean fishingBobberTimer = true;
+	/** Hypixel's TROPHY FISH line for a tier you already had is left out: 0 none, 1 bronze, 2 bronze and silver (never a new tier, gold or diamond). */
+	public int fishingTrophyHide = 1;
+	/** The rare catch line counts since the last one of that creature; a rare drop says after how many of its creature it came. */
+	public boolean fishingSinceEach = true;
+	/** A title 30 seconds before the Totem of Corruption near you runs out (place a new one). */
+	public boolean fishingTotemWarn = true;
+	/** 1.56.28: Soul Whip / Flaming Flay - the lash's particles become a beam in {@link #whipColor} (combat/WhipBeam). */
+	public boolean whipBeam = true;
+	public int whipColor = 0x62E6FF;
+	/** A mob the whip's beam reaches flashes in the beam's colour. */
+	public boolean whipHitFlash = true;
 	/** Tab suggestions for /warp, /joininstance and other Hypixel commands. */
 	public boolean chatSuggest = true;
 	/** The three lines of the stash reminder become one. */
 	public boolean chatCompactStash = true;
 	/** A title for VERY RARE, CRAZY RARE and INSANE drops. */
 	public boolean rareDropTitles = true;
+	/** Rare drops (and the ghosts' drops) fly into the inventory with "+1 Plasma"; their chat line is left out (1.56.10). */
+	public boolean dropFly = true;
 	/** The End: zealots glow in a slow rainbow, special ones in gold. */
 	public boolean zealotGlow = true;
 	/** The End: a gold title when a special zealot spawns. */
@@ -582,24 +710,68 @@ public final class GlassConfig {
 	public boolean fishingTrophyBronze = true;
 	/** Garden: visitor arrival title and the cost card in a visitor's menu. */
 	public boolean visitorHelper = true;
+	/** 1.58: the "Accept Offer" tooltip says what you have of every item a visitor asks for (sacks, storage, inventory). */
+	public boolean visitorStock = true;
+	/** 1.58: a visitor's offer with a rare reward gets a gold frame; its "Refuse Offer" takes no click unless Ctrl is held. */
+	public boolean visitorRareGuard = true;
 	/** Hide "You have unspent Tokens of the Mountain! Use /hotm to assign them!". */
 	public boolean chatHideHotmTokens = true;
 	/** Outline the entrance of a Glacite Mineshaft that spawned in the tunnels. */
 	public boolean shaftPortal = true;
+	/** 1.59.36: a title with the mineshaft's type right when you enter one ("JADE 1", "RUBY CRYSTAL", "VANGUARD"). */
+	public boolean shaftTitle = true;
+	/** 1.59.39, the Mushroom Desert: the glowing mushrooms of the Glowing Mushroom Cave outlined through walls (desert/GlowingMushrooms). */
+	public boolean glowingMushrooms = true;
+	/** 1.59.39: Trevor's hunt - the way to your animal's area, to the animal and back to Trevor; and the animal's glow (desert/PeltGuide). */
+	public boolean peltGuide = true;
+	public boolean peltEsp = true;
 	/** The commission guide is on (/skyglass comm); kept between starts. */
 	public boolean commGuide = true;
 	/** The "Today" card: the next three todos of the dashboard (own ones anywhere, the mining ones on the mining islands). */
 	public boolean todayHud = true;
 	/** Ghost grinding (the Mist): the card with kills and drops per hour, drops that fly into the inventory, ghosts outlined. */
 	public boolean ghostCard = true;
-	public boolean ghostFly = true;
+	/** In the Mist: a "LOW HEALTH" title while you are at 15% of your health or less (1.56.10). */
+	public boolean ghostLowHealth = true;
 	public boolean ghostEsp = true;
+	/** How ghosts are drawn (combat/GhostLook): 0 = as Hypixel shows them, 1 creeper, 2 black, 3 smoke, 4 aurora, 5 ember, 6 gold, 7 accent. */
+	public int ghostLook = 1;
+	/** How big a ghost with a look is drawn (1.56.20: a slider, 1.0 - 1.6). */
+	public float ghostSize = 1.15f;
+	/** A line to the nearest ghost; green strokes at the crosshair while a ghost is in reach (1.56.14). */
+	public boolean ghostTracer = false;
+	public boolean ghostReach = true;
+	/** Money Making Methods: goals, records and the running number on the card (1.56.15). */
+	public boolean mmmGoals = true;
+	/** Ghosts: a drop bursts into coins that fly into the money number (1.56.16). */
+	public boolean ghostCoins = true;
 	/** Light boxes on the next blocks of the followed commission (only ones in sight). */
 	public boolean commHighlight = false;
 	/** The outline of the commission's blocks takes the colour of the block itself instead of the accent colour. */
 	public boolean commGlowBlockColor = true;
-	/** Crystal Hollows treasure chests: box, timer and the lock to aim at. */
+	/**
+	 * 1.57.1: the mobs an open commission asks for glow (Goblins, Glacite Walkers, Treasure Hoarders, Automatons ...) - in the Dwarven
+	 * Mines and the Crystal Hollows, within the ESP range. On for configs that existed before: it comes with the Mining page anyway.
+	 */
+	public boolean commMobGlow = true;
+	/**
+	 * 1.57.1: a "FORGE READY" title with the item when a forge slot finishes - on any island, once per slot. On for configs that existed
+	 * before (a fresh one gets it with the Mining page, like every mining feature).
+	 */
+	public boolean forgeReadyTitle = true;
+	/** Crystal Hollows treasure chests: they glow (1.59.35, before: a box), the seconds they have left and the lock to aim at. */
 	public boolean powderChests = true;
+	/** 1.59.35: a line in the accent colour (width 4) to the chest with the least time left, chest after chest. */
+	public boolean powderChestLine = true;
+	/** 1.59.35: how many chests wait, small over the crosshair. */
+	public boolean powderChestCount = true;
+	/** 1.59.35: a title with a soft chime when a chest has 25 s left - then 30 s quiet (the round is on). */
+	public boolean powderChestAlert = true;
+	/** 1.59.35: the chests glow in the opposite of the accent colour, else in {@link #powderChestColor}. */
+	public boolean powderChestAutoColor = true;
+	public int powderChestColor = 0xFF9D62;
+	/** 1.59.35: the powder card - gemstone powder per hour, then what the chests gave, most valuable first. */
+	public boolean powderCard = true;
 	/** Navigation: the path line on the ground, the capsule at the top, pathfinding steps per tick. */
 	public boolean navPath = true;
 	public boolean navHud = true;
@@ -637,7 +809,7 @@ public final class GlassConfig {
 	public boolean hudInventory = true;
 	/** Hides SkyBlock's own action bar (the numbers are on the bars). */
 	public boolean hudHideActionBar = true;
-	/** Small defense and vitality bars beside the hotbar. */
+	/** The small cards beside the hotbar: vitality, charges and drill fuel on the right, arrows or bait on the left (1.57.3). */
 	public boolean hudSideBars = true;
 	/** The skill XP gain bar above health and mana. */
 	public boolean hudSkillBar = true;
@@ -711,6 +883,7 @@ public final class GlassConfig {
 		pos(m, "hollows_map", 0.9834123f, 0.006329114f, 1.0f);
 		pos(m, "commissions", 0.012772585f, 0.084017195f, 1.05f);
 		pos(m, "profit", 0.012121212f, 0.40989944f, 0.9f);
+		pos(m, "powder", 0.012121212f, 0.40989944f, 0.9f); // where the profit card is: it steps aside while the powder card shows
 		pos(m, "today", 0.012121212f, 0.62f, 1.0f);
 		pos(m, "ghosts", 0.215f, 0.084f, 1.0f);
 		pos(m, "end", 0.9830918f, 0.07377049f, 1.0f);
@@ -775,20 +948,38 @@ public final class GlassConfig {
 				SkyGlass.LOGGER.warn("Could not read config, using defaults", e);
 			}
 		}
-		if (fresh) essentials.accept(instance);
+		if (fresh) instance = startSettings();
 		instance.sanitize();
 		save();
 	}
 
 	/** Back to the factory look and behaviour; favourites are kept. */
 	public static void resetSettings() {
-		GlassConfig fresh = new GlassConfig();
+		GlassConfig fresh = startSettings();
 		fresh.favoritePages = instance.favoritePages;
 		fresh.favoriteSets = instance.favoriteSets;
-		essentials.accept(fresh);
 		fresh.sanitize();
 		instance = fresh;
 		save();
+	}
+
+	/**
+	 * The settings a new player starts with (1.59.30, asked for): the owner's own choice of what is on and off, where the cards sit and
+	 * which keys do what - {@code assets/skyglass/default-config.json}, made from his config without what belongs to one player (pets,
+	 * slayer bests, learned names). What a later version adds and the file does not name yet starts as the catalog's essentials say.
+	 */
+	private static GlassConfig startSettings() {
+		GlassConfig base = new GlassConfig();
+		essentials.accept(base);
+		try (java.io.InputStream in = GlassConfig.class.getResourceAsStream("/assets/skyglass/default-config.json")) {
+			if (in == null) return base;
+			Gson onto = new GsonBuilder().registerTypeAdapter(GlassConfig.class, (com.google.gson.InstanceCreator<GlassConfig>) t -> base).create();
+			GlassConfig start = onto.fromJson(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8), GlassConfig.class);
+			return start != null ? start : base;
+		} catch (Exception e) {
+			SkyGlass.LOGGER.warn("Could not read the start settings, using the essentials", e);
+			return base;
+		}
 	}
 
 	private static Path backupFile() {
@@ -819,6 +1010,7 @@ public final class GlassConfig {
 		} catch (IOException e) {
 			SkyGlass.LOGGER.warn("Could not save config", e);
 		}
+		dev.skyglass.Addons.save(); // extra parts keep their own settings (1.59.38)
 	}
 
 	private void sanitize() {
@@ -872,8 +1064,35 @@ public final class GlassConfig {
 			composterCard = false;
 			rev = 8;
 		}
+		if (rev < 9) { // 1.56.10 (asked for): the Booster Cookie title never comes unless switched on again
+			cookieReminder = false;
+			rev = 9;
+		}
+		if (keybinds == null) keybinds = new java.util.HashMap<>();
+		if (rev < 12) rev = 12; // 11 and 12 were keys of a part that is not in the public SkyGlass (1.59.38)
+		if (rev < 13) { // 1.57.14 (asked for): the slayer cards on again - they were switched off with the other cards in 1.56.8
+			slayerBossCard = true;
+			slayerSessionCard = true;
+			rev = 13;
+		}
+		if (rev < 14) { // 1.59.35: the powder card starts where the profit card is (that one steps aside while the powder card shows)
+			HudPos profit = hudPos == null ? null : hudPos.get("profit");
+			if (profit != null && !hudPos.containsKey("powder")) {
+				HudPos p = new HudPos();
+				p.fx = profit.fx;
+				p.fy = profit.fy;
+				p.scale = profit.scale;
+				hudPos.put("powder", p);
+			}
+			rev = 14;
+		}
 		if (eventRemind == null) eventRemind = new java.util.HashMap<>();
 		if (aliases == null) aliases = new java.util.HashMap<>();
+		if (rev < 15) { // 1.59.39 (asked for): two shortcuts to start with, where those short words are free - Settings > Keys changes them
+			aliases.putIfAbsent("h", "hub");
+			aliases.putIfAbsent("d", "warp dungeon_hub");
+			rev = 15;
+		}
 		if (accessoryBag == null) accessoryBag = new java.util.HashMap<>();
 		if (honeyhives == null) honeyhives = new java.util.HashMap<>();
 		if (oreEsp == null) oreEsp = new java.util.HashSet<>();
@@ -882,6 +1101,9 @@ public final class GlassConfig {
 		breakTimerLead = Math.max(0, Math.min(150, breakTimerLead));
 		treeTitleSize = treeTitleSize <= 0 ? 100 : Math.max(50, Math.min(250, treeTitleSize));
 		wormCap = wormCap <= 0 ? 10 : Math.max(3, Math.min(60, wormCap));
+		coldWarnAt = coldWarnAt <= 0 ? 50 : Math.max(20, Math.min(95, coldWarnAt)); // 1.57.1
+		fishingTrophyHide = Math.max(0, Math.min(2, fishingTrophyHide)); // 1.57.2
+		fishingCap = fishingCap <= 0 ? 10 : Math.max(5, Math.min(60, fishingCap)); // the board's "Nearby 7/10" divides by it (1.57.2)
 		oreEspRange = oreEspRange <= 0 ? 48 : Math.max(16, Math.min(96, oreEspRange));
 		honeyhives.values().removeIf(java.util.Objects::isNull);
 		capsuleLineWidth = capsuleLineWidth <= 0 ? 7 : Math.min(12, capsuleLineWidth);
@@ -889,9 +1111,12 @@ public final class GlassConfig {
 		accessoryBag.values().removeIf(java.util.Objects::isNull);
 		effects = Math.max(0, Math.min(2, effects));
 		espRange = Math.max(16, Math.min(160, espRange));
+		farEntityRange = farEntityRange <= 0 ? 48 : Math.max(16, Math.min(128, farEntityRange));
+		effectAlertMinutes = effectAlertMinutes <= 0 ? 5 : Math.max(1, Math.min(30, effectAlertMinutes));
 		if (reforgeTargets == null) reforgeTargets = new java.util.LinkedHashMap<>();
 		if (hudPos == null) hudPos = new java.util.HashMap<>();
 		if (slayerBest == null) slayerBest = new java.util.HashMap<>();
+		if (slayerGoals == null) slayerGoals = new java.util.HashMap<>();
 		if (slayerLevels == null) slayerLevels = new java.util.HashMap<>();
 		if (keybinds == null) keybinds = new java.util.HashMap<>();
 		if (petItems == null) petItems = new java.util.HashMap<>();

@@ -113,10 +113,15 @@ HUDs nur auf ihrer Insel; Sacks größer mit Scrollen; danach ein Apple-Theme“
 | 5b | 1.52.0 | **Basis-Features** (Recherche „was haben Skyblocker/SkyHanni, was fehlt“): Rezept-Panel R/U mit Bestand, Schnellleiste über dem Inventar, Wiki-Taste F4, „Fähigkeit bereit“, Event-Erinnerungen, `/sg remind`, sauberer Bildschirm (Feuer, sterbende Mobs, Bruch-Partikel) | ✓ (nächste Kandidaten: Minion-Helfer, Accessoires/MP, eigene Befehls-Tasten + Aliase, Trank-Timer, Pet-XP) |
 | 5c | 1.53.0 | **Alle Extras** (Wunsch des Besitzers): Item-Liste mit Suche (`ItemBrowserScreen` + `RecipeView`), Menü-Suche Strg+F, Mausrad blättert Seiten, Fuel-Leiste, Amboss-Paare, Minion-Karte, Bazaar/AH-Titel, `/sg alias` + `/sg bind`, andere Spieler / XP-Kugeln ausblenden | ✓ |
 | 5d | 1.54.0 | **Accessory Power + Pets**: Panel neben der Accessory Bag (`inventory/Accessories` + `AccessoryPanel`, so groß wie das Menü, links): Gesamtwert, Missing / Upgrades / Recomb, Klick zeigt das Rezept rechts; Pet-XP im Tooltip (`data/PetXp`). Daten: NEU-REPO (`tools/neu_accessories.py`) | ✓ (offen: Trank-Timer, Chatzeile kopieren) |
-| 5f | 1.56.0 | **Mining II** (Wunsch des Besitzers vom 27.11., vor der Insel): ESP, Abbau-Timer, Kälte, Leichen, Scatha, Nucleus | `mining/*` |
-| 6 | 1.57.0 | **Insel**: Pille oben für Titel, Momente, Drops; Live-Aktivitäten; Erinnerungen (Kontest, Kompost, Minion voll) als kurze Hinweise | alle `Titles`/`LuckShow`-Aufrufe laufen über die Insel |
-| 7 | 1.58.0 | **Scoreboard + Tab-Liste** im neuen Stil; **Kern** (`Context`, Features schlafen außerhalb), Seite „Performance“; ESP-Hauptschalter | alle Board-Module neu gezeichnet, Messung sichtbar |
-| 8 | 2.0.0 | **Lücken schließen** (siehe `FEATURES-MAP.md`): Garden (Milestone-ETA, Speed-Presets), Carnival, Kuudra, Dungeon-Karte, Item-Liste/Rezepte, Schild-Mathe … + Feinschliff | Feature-Map ohne „next“ |
+| 5f | 1.56.0 | **Mining II** (Wunsch des Besitzers vom 27.11., vor der Insel): ESP, Abbau-Timer, Kälte, Leichen, Scatha, Nucleus | ✓ (bis 1.56.29 dazu Ghosts, Fishing, Whip-Strahl, großes Aufräumen) |
+| 5g | 1.56.30 | **Prüfen** („erst sortieren und prüfen, dann Neues“): Dump-Runde des Besitzers auswerten, alle „ungeprüft“-Stellen richten, Dump im Inventar, `/sg status` (§8.3) | jede „ungeprüft“-Zeile in `HANDOFF.md` bestätigt oder gerichtet |
+| 6 | 1.57.0 | **Insel**: eine Pille oben für alle Titel und Erinnerungen, Warteschlange mit Vorrang; keine neuen Infos (§8.3) | alle `Titles`/`LuckShow`-Aufrufe laufen über die Insel |
+| 7 | 1.58.0 | **Scoreboard + Tab-Liste** im neuen Stil, dazu die fehlenden Zeilen (Garden-Milestone-ETA, Pests, Bits, Quiver …) | alle Board-Module neu gezeichnet |
+| 7b | 1.59.0 | **Kern**: `Context` (Features schlafen außerhalb), Seite „Performance“, ESP-Hauptschalter, Daten je Profil, Update-Hinweis | Messung sichtbar, ESP mit einem Klick aus |
+| 7c | 1.60.0 | **Menü-Daten**: Zahlen, Rahmen, eine Tooltip-Zeile je Menü (Bestiary, Garden, RNG Meter, Minion, NPC-Shops …) | Paket A in §8.3 fertig |
+| 7d | 1.61.0 | **Item- und Chat-Daten**: Evolving Items, Kat, Compactor, Backpack-Vorschau; Spieler-Zeilen, Pet-Drops, Coins kurz | Paket B in §8.3 fertig |
+| 7e | 1.62.0 | **Karten neben Menüs an Ort und Stelle** (nur nach Entscheidung, §8.6) – **Feature-Freeze 17.12.** | nur noch die gewollten Panels |
+| 8 | 2.0.0 | Fehlerrunden, `v2.0.0-rc.1` am 20.12., README mit Bildern, Launch am 26.12. (`MASTERPLAN.md` §8) | keine bekannten Abstürze |
 
 ## 6. Was gleich bleibt
 
@@ -138,10 +143,165 @@ Feesh (nur Listen, kein Code). Reddit war nicht erreichbar. Kern-Aussagen:
   Garden (Besucher, Pests, Farming-Karte), Galatea/Park, Dungeon-Secrets/Keys/Truhen-Profit, Diana nur im Hub (und wenn Diana
   Mayor ist), Hoppity während der Jagd, Rift/Crimson/Kuudra nur dort.
 - **Nische (N, aus):** FPS/Ping, Verzauberungsfarben, Kanäle, sanfte Teleport-Kamera, Pity, Linie zum Boss, Fischerei-Tracker und
-  Rückblick, Rancher's-Boots-Presets, Kapsel-Flugbahn, Enigma Souls.
+  Rückblick, Kapsel-Flugbahn, Enigma Souls.
 - **Ironman:** NPC-Preise statt Bazaar/AH, Profit/Sacks in NPC-Werten, „was fehlt mir zum Craften“, Suche über Sacks/Storage/Forge.
 - **Kleine, beliebte Extras (später):** Fähigkeit-bereit-Titel + Ton, scrollbare lange Tooltips, Chat-Suche mit Zeitstempel,
   Schild-Mathe („64x8“), kurze Erinnerungen (Minion voll, Kompost leer, Kontest bald), Item-Liste/Rezepte (Lücke!).
 
 Umsetzung 1.48: E = `essential()`, C = `recommended()` auf der Insel-/Skill-Seite (kommt mit deren Haupt-Schalter bzw. „What do you
 play?“), N = `feature(...)` ohne Markierung (aus).
+
+## 8. Plan ab 1.56.29: saubere Features bis 2.0 (Stand 28.11.2026)
+
+Grundlage: der Kurs des Besitzers vom 27./28.11. (Aufräumen statt mehr, Daten an Ort und Stelle, keine neuen HUD-Karten, Moments
+archiviert, keine Dungeons, kein Kuudra, keine Rancher's Boots), die Lücken aus `DATA-FEATURES.md` und `GAP-LIST.md` und der Code-Stand
+1.56.29. Es fehlen dort noch: Insel, Kern (`Context`), Performance-Seite, ESP-Hauptschalter, Update-Hinweis, Daten je Profil und die
+meisten Menü-Daten.
+
+### 8.1 Was „sauber“ heißt (gilt für jedes neue Feature)
+
+1. **Ort:** dort, wo man ohnehin hinschaut: Zahl oder Rahmen auf dem Slot, **eine** Tooltip-Zeile, eine Board-/Tab-Zeile. Ein Titel
+   nur, wenn der Spieler handeln muss (`LuckShow.alert`, `Titles.hold`). Keine neue HUD-Karte, keine Karte neben dem Menü, keine Chatzeile.
+2. **Ein Ort im Code:** eine Klasse (oder ein Eintrag in einer Tabelle) je Feature. Gelesen wird über die vorhandenen Quellen
+   (`board/MenuData`, `BoardReader`, `TabInfo`, `data/SbKey`, `Prices`, `planner/Stock`), nichts wird doppelt geparst.
+3. **Gecacht:** Menü einmal je Screen erkannt, Ergebnis je ItemStack gemerkt, Board/Tab nur bei Änderung. Nichts pro Frame, was sich
+   merken lässt.
+4. **Eine Zeile im Katalog:** Seite und Gruppe, Standard nach E/C/N (§7), eine kurze Fußnote.
+5. **Belegt:** Menütitel, Lore-Texte und NBT-Schlüssel stammen aus einem Dump des Besitzers (§8.4). Ohne Dump steht das Feature unter
+   „ungeprüft“ in `HANDOFF.md`.
+6. **Ironman:** nie Bazaar/AH voraussetzen (NPC-Wert, Bestand aus Sacks/Storage/Inventar).
+7. **Fertig:** Version, README-Abschnitt, Build, Installation, ehrliche Liste „nicht auf Hypixel getestet“. Release nur auf Zuruf.
+
+### 8.2 Reihenfolge und Termine
+
+Feature-Freeze Do 17.12., `v2.0.0-rc.1` So 20.12., Launch Sa 26.12. (`MASTERPLAN.md` §8). Releases jeweils nur auf Wort des Besitzers.
+
+| Version | Wann | Inhalt | Vom Besitzer |
+|---|---|---|---|
+| 1.56.30 Prüfen | Sa 28.11.–So 29.11. | Dumps auswerten, „ungeprüft“ richten, Dump im Inventar, `/sg status` | Dump-Runde (§8.4) |
+| 1.57 Insel | Mo 30.11.–Mi 02.12. | eine Pille für alle Titel | testen |
+| 1.58 Scoreboard + Tab | Do 03.12.–Sa 05.12. | neuer Stil + fehlende Zeilen | Board-Dumps (§8.4) |
+| 1.59 Kern | So 06.12.–Di 08.12. | `Context`, Performance, ESP-Hauptschalter, Profile, Update-Hinweis | testen |
+| 1.60 Menü-Daten | Mi 09.12.–Fr 11.12. | Paket A | – (Dumps aus §8.4) |
+| 1.61 Item- und Chat-Daten | Sa 12.12.–Mo 14.12. | Paket B | testen |
+| 1.62 Menü-Karten | Di 15.12.–Do 17.12. | Karten an Ort und Stelle, danach Freeze | Entscheidung (§8.6) |
+| 2.0.0 | Fr 18.12.–Sa 26.12. | Fehler, rc.1, README mit Bildern, Netzwerk-Liste, Launch | Beta-Tester, Bilder |
+
+Wird es eng, fällt in dieser Reihenfolge weg: 1.62 (die Karten bleiben, wie sie sind) → SkyBlock Guide und Power Stones aus Paket A →
+Sortierung der Tab-Liste. Carnival kommt nur dazu, wenn vor dem Freeze Zeit bleibt.
+
+### 8.3 Inhalt je Version
+
+**1.56.30 Prüfen**
+- Dumps auswerten und jede „ungeprüft“-Stelle aus `HANDOFF.md` bestätigen oder richten. Vor allem die NBT-Schlüssel
+  (`potion_level`, `new_years_cake`, `blocks_walked`, `petInfo.candyUsed`, `petInfo.heldItem`), die Texte („DISABLED“, „Click to
+  despawn!“, „Token of the Mountain/Forest“, „SkyBlock Level“), die Menütitel (Accessory Bag, Stats Tuning, HotM/HotF) und den
+  Effekt-Teil des Tab-Footers (`board/Effects` liest ihn bisher nachsichtig).
+- Strg+Shift+D auch im eigenen Inventar (heute nur in Truhen-Menüs, `overlay/OverlayManager`).
+- `/sg status`: welche Quellen SkyGlass gerade liest (Board, Tab-Widgets, Footer, Action Bar, Preise mit Alter, Item-Liste, Mayor)
+  und wann jedes Chat-/Action-Bar-Muster zuletzt passte. Das ist eine Antwort auf den eigenen Befehl und damit erlaubt.
+
+**1.57 Insel** (Paket `island`)
+- Eine Pille oben in der Mitte, kurz (Symbol und ein Wort oder eine Zahl) oder groß (Titel und Untertitel, 2,5 s). Warteschlange mit
+  Vorrang: *handeln* (`alert`) vor *gehalten* (Countdown, jeden Tick erneuert) vor *Ereignis*.
+- `Titles`, `LuckShow.alert/say`, `EventReminders` und `Reminders` zeichnen dort. Die alten Titel-Positionen werden ein HUD-Element
+  „island“, die API bleibt gleich.
+- Biss „!!!“ und seltene Seekreatur bleiben groß in der Mitte (Schalter „Big alerts in the middle“, an).
+- Keine neuen Infos, keine Live-Karten. Effects Aus = springt, Minimal = Feder in der Breite und Einblenden, Voll = dazu ein weicher
+  Rand (keine Partikel).
+
+**1.58 Scoreboard + Tab-Liste**
+- Neu gezeichnet über `ui` (Schrift, Farben, ein Batch je Karte), standardmäßig weniger Zeilen. „Lines“ bleibt die Unterseite.
+- Fehlende Werte als Zeilen (`DATA-FEATURES.md` §5):
+  - Garden: Milestone-ETA „Wheat 28 · 62% · 1h 12m“ (B8, das „Garden-ETA“ der alten Phase 8), Pest-Cooldown und Composter-Zeit (B10),
+    Pest Traps voll (B11).
+  - Bits verfügbar (B12), Skill-ETA mit Überlauf (B7), RNG Meter „62% · 34 bosses“ (B18), Rift-Zeit in % (B17).
+  - Quiver gelb unter 256 und rot unter 64 Pfeilen (GAP 5, die Zahl liest `BoardTracker` schon).
+- Tab-Liste: Fire-Sale-Werbung weg (B15), Party und Freunde zuerst (B14).
+
+**1.59 Kern**
+- `core/Context` (Insel, Gebiet, Tätigkeit: Rute oder Bohrer in der Hand, Slayer-Quest, im Mist …) wird einmal pro Tick gebildet.
+  Features fragen nur noch dort nach und schlafen außerhalb (Tick und Zeichnen kehren sofort zurück).
+- Seite „Performance“ unter About: Kosten je Feature (µs pro Frame/Tick, die teuersten zuerst) und der Status aus `/sg status`.
+- **ESP-Hauptschalter** auf der Seite General, mit Taste: alles ESP mit einem Klick aus, z. B. für Videos (`MASTERPLAN.md`).
+- **Daten je SkyBlock-Profil:** Storage-Seiten, Sacks, Museum und Accessory Bag nach Profil getrennt (Profil aus der Tab-Liste). Beim
+  ersten Start gehören die alten Daten dem ersten gesehenen Profil, vorher wird gesichert.
+- Update-Hinweis in About („2.0.1 is available“ und ein Punkt in der Seitenleiste, ein Abruf pro Start, steht in der Netzwerk-Liste).
+  Er wirkt erst, wenn das Repo öffentlich ist.
+
+**1.60 Menü-Daten (Paket A)**: je Menü Zahl auf dem Slot, Rahmen und eine Tooltip-Zeile. Dafür gibt es eine Tabelle „Menütitel →
+Leser“ (`inventory/MenuReaders`), die `gui/SlotText` und `inventory/SlotMarks` nutzen, je ItemStack gecacht.
+
+| Menü | Was | `DATA-FEATURES.md` |
+|---|---|---|
+| Heart of the Forest | Kosten wie bei HotM für alle Perks („Next 10 levels“, „To max“, „+4 levels“) | T11 |
+| Bestiary | Stufe je Familie, „Next tier: 1,240 kills · Max: 48,760“, fertige Familien gold | S15, T20, M12 |
+| Crop Milestones | Stufe, „Next: 12,400 · To max: 3.2M“ | S16, M28 |
+| Crop / Composter Upgrades | Stufe, „Next: 2,400 Wheat + 8 Copper (have 12k / 31)“, bezahlbare gerahmt | S17, T30, M27 |
+| RNG Meter | gewähltes Item gerahmt, „412,000 XP left ≈ 34 bosses“, rote Marke ohne Auswahl | M13 |
+| Slayer, Jacob's Contests | nicht Abgeholtes gerahmt, Contest in der Medaillenfarbe | M14, M15, S34 |
+| Stats Tuning, Thaumaturgy | freie Punkte auf dem Tuning-Item, gewählte Vorlage und Power gerahmt | S7, M3, M4 |
+| Power Stones Guide | gelernt ✔ / fehlt ✖ | S24, M10 |
+| Minion | Hopper „≈ 48k coins per day (NPC) · emptied 2d 4h ago“ | M7 |
+| NPC-Shops | bezahlbar gerahmt, „Cost 5,000 · you have 12 · a stack: 320,000“ | M19, T32 |
+| Attribute Menu, Hunting Box | Stufe als Zahl, genug zum Syphon gerahmt | S23, T25, M8 |
+| SkyBlock Guide | Fortschritt „62“, offene Aufgaben gerahmt | S22, M11 |
+
+**1.61 Item- und Chat-Daten (Paket B)**
+- Tooltip, je eine Zeile mit eigenem Schalter unter *Item Info & Prices*:
+  - Evolving Items „Held 212 h of 300 h · ready in 3d 16h“, dazu die Stunden als Slot-Zahl (T15, S13).
+  - Kat-Upgrade „Kat → Legendary: 15M + 8 Enchanted Gold Block (have 3) · 12 days“ (T17, NEU-Rezepte `katgrade`).
+  - George-Preis (T16), nur mit MIT-Quelle.
+  - Personal Compactor/Deletor als kleine Reihe (T37), Backpack-Inhalt bei Shift aus `PageStore` (T38).
+  - Sterne kompakt „✪5“ (T23), Trophy-Fillets (T27), römische Zahlen auch außerhalb der Enchants („Mining 40“, T21).
+- Chat, nur vorhandene Zeilen, keine neuen:
+  - Spieler-Zeilen aufgeräumt „312 ♲ Name: hi“ (C5, C7).
+  - Pet-Drop mit Seltenheit (C8), Coins gekürzt (C10), Trank-Zeilen kompakt (C12).
+  - Mehr Lärm weg (C13–C17), je eine Gruppe in „Hidden Messages“.
+
+**1.62 Menü-Karten an Ort und Stelle**, nur nach Entscheidung (§8.6):
+- **Bleiben**, weil der Besitzer sie gewollt hat oder weil sie Werkzeuge sind: Sacks-Panel, Accessory Power, Rezept R/U,
+  Storage/Wardrobe/Equipment, Reforge-Helper, Strg+F, Schnellleiste.
+- **Wandern an Ort und Stelle:**
+  - Minion-Karte → Zeilen am Upgrade- und Hopper-Slot.
+  - Composter-Karte → Zahlen und Tooltip.
+  - Besucher-Karte → „have 1,240 / 800 ✔“ an jedem verlangten Item.
+  - Hunting Box → Zahlen (Paket A).
+  - Shop-Wert-Karte → nur die Tooltip-Zeile und ein Rahmen ums beste Angebot.
+  - Truhen-Wert → im Menütitel („Large Chest · 1.2M“).
+  - Chocolate Factory → Rahmen und „pays back in 3h“.
+  - Fossil-Karte → nur die Markierung.
+  - Trophy-Karte → Zahlen auf den Slots.
+  - Museum → Zahl der fehlenden Items auf jeder Kategorie.
+
+### 8.4 Dump-Runde (einmal, etwa 15 Minuten)
+
+Im offenen Menü **Strg+Shift+D** drücken (schreibt nach `config/skyglass/dumps`), das Board mit `/sg board dump`. Danach reicht
+„fertig“, die Dateien liest Claude selbst.
+
+- **Überall:** SkyBlock Menu · Pets (mit aktivem Pet und Pet-Item) · Accessory Bag (Seite 1) · Accessory Bag Thaumaturgy · Stats Tuning
+  · Power Stones Guide · Bestiary (Übersicht und eine Insel) · SkyBlock Guide (und eine Kategorie) · Heart of the Mountain · Heart of the
+  Forest (je mit einem ausgeschalteten Perk) · Slayer-Menü · RNG Meter · Attribute Menu · Hunting Box · Quiver
+- **Garden:** Crop Milestones · Crop Upgrades · Composter · Composter Upgrades · Jacob's Farming Contests · `/sg board dump`
+- **Privatinsel:** ein Minion mit Hopper
+- **Hub:** ein NPC-Shop
+- **Items:** einen Trank, einen New Year Cake, ein Evolving Item, ein Pet mit Candy und einen Personal Compactor in eine Truhe oder
+  Storage-Seite legen und dort dumpen (ab 1.56.30 geht es auch im Inventar)
+- **Board:** `/sg board dump` mit aktivem God Potion, einmal während einer Slayer-Quest, einmal im Rift (wenn du dort bist)
+
+### 8.5 Bewusst nicht
+
+- Dungeon-Features, auch die Essence-Shops (sie sind dungeon-nah).
+- Kuudra, Rancher's Boots.
+- Neue Moments, neue HUD-Karten, Chatzeilen von SkyGlass.
+- Alles, was nur mit Bazaar/AH Sinn hat.
+- Makros und Automatisierung (die Linie aus `MASTERPLAN.md` §3). Der Release-Stand wird vor dem 26.12. darauf geprüft.
+
+**Nach 2.0 oder auf Wunsch:** Spotlight-Suche, Rollen-Abzeichen (Januar), Diana-Burrows, Hoppity-Ei-Ortung, Rift-Enigma-Souls,
+Fishing-Reste (Thunder Sparks, Köder), Crimson-Dailies, Party-Helfer, eigene Chat-Regeln, Chat-Suche mit Zeitstempel, Carnival.
+
+### 8.6 Entscheidungen des Besitzers
+
+1. Menü-Karten (1.62): die Liste „bleiben / wandern“ so übernehmen?
+2. Insel: Biss und seltene Fänge groß in der Mitte lassen (Vorschlag: ja)?
+3. Spotlight, Rollen und Carnival nach 2.0 (Vorschlag: ja, Aufräumen statt mehr)?

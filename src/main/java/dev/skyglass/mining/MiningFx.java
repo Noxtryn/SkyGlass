@@ -78,7 +78,7 @@ public final class MiningFx {
 	// banner, ability ring
 	private static String banner, bannerSub;
 	private static int bannerColor;
-	private static long bannerAt, ringAt;
+	private static long bannerAt;
 	// powder chest loot
 	private static long chestAt;
 	private static final List<String[]> CHEST = new ArrayList<>();
@@ -119,7 +119,17 @@ public final class MiningFx {
 	public static void onChat(String t) {
 		// a mineshaft portal is something to act on, not a moment: it shows with the entrance outline's switch, archived or not
 		if (GlassConfig.get().shaftPortal && t.equals("WOW! You found a Glacite Mineshaft portal!")) {
+			ShaftPortal.found(); // its 30 seconds count down at the outline (1.57.1)
 			dev.skyglass.gui.LuckShow.alert("MINESHAFT", "a Glacite Mineshaft portal!", 0x55E6FF);
+			return;
+		}
+		// a Golden or Diamond Goblin is something to act on too - kill it before it runs - so a title comes with the goblin glow's switch,
+		// archived moments or not (1.57.0: it was only a moment); with the moments on it keeps its bigger show
+		boolean golden = t.equals("A Golden Goblin has spawned!"), diamond = t.equals("A Diamond Goblin has spawned!");
+		if ((golden || diamond) && GlassConfig.get().goblinGlow) {
+			int c = golden ? 0xFFC93A : 0x6FF2FF;
+			if (on() && GlassConfig.get().miningLuckFx) luck(golden ? "GOLDEN GOBLIN" : "DIAMOND GOBLIN", "has spawned near you", c, false);
+			else dev.skyglass.gui.LuckShow.alert(golden ? "GOLDEN GOBLIN" : "DIAMOND GOBLIN", "has spawned near you", c);
 			return;
 		}
 		if (!on()) return;
@@ -179,11 +189,6 @@ public final class MiningFx {
 			Matcher l = LOOT.matcher(t);
 			if (l.matches()) CHEST.add(new String[] {l.group(1).strip(), l.group(2) == null ? "1" : l.group(2)});
 		}
-	}
-
-	/** From the READY title: a pickaxe ability can be used again. */
-	public static void abilityReady() {
-		if (on() && GlassConfig.get().miningAbilityRing && Fx.full()) ringAt = System.currentTimeMillis();
 	}
 
 	/** From the DONE title: a commission is complete. */
@@ -404,15 +409,6 @@ public final class MiningFx {
 		long now = System.currentTimeMillis();
 		int w = g.guiWidth(), h = g.guiHeight();
 		float cx = w / 2f, cy = h / 2f;
-		// the ability ring: a bright ring that widens and fades around the crosshair
-		long re = now - ringAt;
-		if (ringAt > 0 && re < 900) {
-			float q = re / 900f;
-			int accent = GlassConfig.get().accent & 0xFFFFFF;
-			Fx.sprite(g, Fx.RING, cx, cy, 40 + q * 140, 0x6CB8FF, 0.9f * (1 - q));
-			Fx.sprite(g, Fx.RING, cx, cy, 30 + q * 70, accent, 0.7f * (1 - q));
-			Fx.sprite(g, Fx.GLOW, cx, cy, 60, 0x6CB8FF, 0.5f * (1 - q));
-		}
 		renderBanner(g, font, now, w);
 		// particles: sparkles (stars) and confetti
 		for (int i = BITS.size() - 1; i >= 0; i--) {
@@ -456,10 +452,6 @@ public final class MiningFx {
 			float a = age > 0.75f ? (1 - age) / 0.25f : 1f;
 			float sc = age < 0.12f ? backOut(age / 0.12f) : 1f;
 			int tw = font.width(p.text()) + (p.icon() != null ? 12 : 0);
-			if (p.centred()) {
-				// a glass strip behind each line of the loot list
-				Glass.round(g, Math.round(x - tw / 2f - 5), Math.round(y - 7), tw + 10, 13, 5, Glass.mulAlpha(0xB01A1F29, a), Glass.mulAlpha(0xB00C0F15, a));
-			}
 			g.pose().pushMatrix();
 			g.pose().translate(p.centred() ? x - tw / 2f : x, y);
 			g.pose().scale(sc, sc);

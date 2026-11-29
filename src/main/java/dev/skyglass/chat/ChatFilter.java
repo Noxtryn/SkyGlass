@@ -17,6 +17,8 @@ public final class ChatFilter {
 	private static final Pattern WARPING = Pattern.compile("^(?:Warping\\.\\.\\.|Warping you to .+|Sending to server .+|Request join for .+|Evacuating to Hub\\.\\.\\.)$");
 	private static final Pattern ABILITY = Pattern.compile("^(?:This ability is on cooldown for \\d+s\\.|This ability is currently on cooldown for \\d+ more seconds?\\.|There are blocks in the way!|You do not have enough mana to do this!|Your (?:Implosion|Molten Wave|Spirit Sceptre|Giant's Sword) hit .+|Used .+! \\(\\d+ Mana\\))$");
 	private static final Pattern COMBO = Pattern.compile("^(?:\\+\\d+ Kill Combo.*|Your Kill Combo has expired!.*)$");
+	/** Hypixel's own lines about a server restart; SkyGlass shows its title instead (1.56.10). */
+	private static final Pattern REBOOT = Pattern.compile("^(?:\\[Important] This server will restart soon:.*|You have \\d+ (?:seconds?|minutes?) to warp out!.*)$");
 	private static final Pattern FRIEND_GUILD = Pattern.compile("^(?:Friend|Guild) > \\w{1,16} (?:joined|left)\\.$");
 
 	private static final String NUM = "-?[\\d,]+(?:\\.\\d+)?";
@@ -26,21 +28,52 @@ public final class ChatFilter {
 	private static final Pattern DAILY_BUFF = Pattern.compile("^(?:New day! Your (?:Sky Mall|Lottery|Beekeeper) buff changed!|New buff: .+|You can disable this messaging by toggling (?:Sky Mall|Lottery|BeeKeeper) in your /hot[mf]!)$");
 	private static final Pattern BREAKER = Pattern.compile("^(?:A mystical force prevents you (?:from digging that block|digging in this room|digging there)|You don't have enough charges to break this block right now)!$");
 	private static final Pattern ADS = Pattern.compile("(?i)(?:^|\\W)(?:(?:i(?:m|'m| am)? |any(?: ?one|1) )?(?:buy|sell|lowball|trade?)(?:ing)?(?:\\W|$)|(?:on|in|check|at) my (?:ah|bin)(?:\\W|$)|visit me|/visit)");
-	private static final Pattern ALL_CHAT = Pattern.compile("^(?:\\[\\d+] )?(?:\\S+ )?(?:\\[[^\\]]+] )?\\w{2,16}(?: \\S+)?: (.*)$");
+	/**
+	 * A question is an ad only when it plainly offers or looks for something: "anyone selling a drill?", "buying wheat?", a /visit, "my ah".
+	 * "where do i buy a drill?" asks how and stays (1.56.29: every question with buy / sell / trade in it was hidden).
+	 */
+	private static final Pattern ASKED_AD = Pattern.compile("(?i)(?:^|\\W)(?:any(?: ?one|1) (?:buy|sell|lowball|trade?)(?:ing)?(?:\\W|$)|(?:buy|sell|lowball|trad)ing(?:\\W|$)|(?:on|in|check|at) my (?:ah|bin)(?:\\W|$)|visit me|/visit)");
+	/**
+	 * A player's public chat: "[312] [MVP+] Steve: msg". The SkyBlock level in front is always there in SkyBlock's public chat (see
+	 * ChatClassifier); 1.56.29: it was optional, so "[NPC] Farm Merchant: You can buy and sell ..." counted as a player's ad.
+	 */
+	private static final Pattern ALL_CHAT = Pattern.compile("^\\[\\d+] (?:\\S+ )?(?:\\[[^\\]]+] )?\\w{2,16}(?: \\S+)?: (.*)$");
+
+	// 1.58, each with its own switch and off unless chosen
+	/** Someone else's death (" ☠ Steve was killed by a Zombie."); your own ("☠ You ...") stays. */
+	private static final Pattern DEATH = Pattern.compile("^☠ (?!You\\b)\\w{1,16} .{3,120}$");
+	/** /show: "[MVP+] Steve is holding [Hyperion]", "... is wearing [...]", "... is friends with a [...]", "... has [...]". */
+	private static final Pattern SHOW = Pattern.compile("^(?:\\[\\d+] )?(?:\\S{1,2} )?(?:\\[[^\\]]{2,16}] )?\\w{1,16}(?: \\S{1,2})? (?:is holding|is wearing|is friends with an?|has) \\[.+]$");
+	private static final Pattern WELCOME = Pattern.compile("^(?:Welcome to Hypixel SkyBlock!|Profile ID: [0-9a-f-]{32,36})$");
+	/** The Fire Sale announcements: their heading and the lines that start with the hot springs sign. */
+	private static final Pattern FIRE_SALE = Pattern.compile("^(?:(?:\\S )?FIRE SALE(?: \\S)?|♨ .+)$");
+
+	// 1.58, the Garden (Settings > Farming > Chat), each with its own switch and off unless chosen
+	/** An NPC's line: "[NPC] Jerry: ...". Hidden only for a visitor of yours on the Garden (garden/Visitors.talk). */
+	private static final Pattern NPC_LINE = Pattern.compile("^\\[NPC] ([^:]{2,40}): .+$");
+	/** The vacuum's answer when no pest is alive. */
+	private static final Pattern NO_PESTS = Pattern.compile("^There are(?: not any|n't any| no) Pests on your Garden right now!.*$");
 
 	private static long buffAt;
 
 	/** "New buff: ..." only right after a "New day!" line (other "New buff" lines are left alone). */
-	private static boolean buffDay(String plain) {
+	private static boolean buffDay() {
 		return System.currentTimeMillis() - buffAt < 3000;
+	}
+
+	/** Buying, selling, trading, a /visit; a question only when it plainly offers or looks for something ({@link #ASKED_AD}). */
+	private static boolean ad(String msg) {
+		return ADS.matcher(msg).find() && (!msg.endsWith("?") || ASKED_AD.matcher(msg).find());
 	}
 
 	/** Whether this line (its plain text, already stripped) is hidden. */
 	public static boolean hidden(String plain) {
 		GlassConfig c = GlassConfig.get();
 		if (plain.isEmpty()) return false;
+		if (dev.skyglass.fishing.PartyCatch.hideReply(plain)) return true; // "not in a party" after SkyGlass's rare catch line (1.59.32)
 		if (plain.startsWith("New day! Your")) buffAt = System.currentTimeMillis();
 		if (c.chatHideLobby && LOBBY.matcher(plain).matches()) return true;
+		if (c.serverCloseTitle && REBOOT.matcher(plain).matches()) return true;
 		if (c.chatHideWatchdog && WATCHDOG.matcher(plain).matches()) return true;
 		if (c.chatHideHotmTokens && plain.startsWith("You have unspent Tokens of the Mountain!")) return true;
 		if (c.chatHideWarping && WARPING.matcher(plain).matches()) return true;
@@ -49,12 +82,24 @@ public final class ChatFilter {
 		if (c.chatHideHeal && HEAL.matcher(plain).matches()) return true;
 		if (c.chatHideAutopet && AUTOPET.matcher(plain).matches()) return true;
 		if (c.chatHideTeleportPad && TELEPORT_PAD.matcher(plain).matches()) return true;
-		if (c.chatHideDailyBuff && DAILY_BUFF.matcher(plain).matches() && (!plain.startsWith("New buff:") || buffDay(plain))) return true;
+		if (c.chatHideDailyBuff && DAILY_BUFF.matcher(plain).matches() && (!plain.startsWith("New buff:") || buffDay())) return true;
 		if (c.chatHideBreaker && BREAKER.matcher(plain).matches()) return true;
-		if (c.chatHideAds && !plain.startsWith("Party >") && !plain.startsWith("Guild >") && !plain.startsWith("From ") && !plain.startsWith("To ")) {
-			java.util.regex.Matcher m = ALL_CHAT.matcher(plain);
-			if (m.matches() && ADS.matcher(m.group(1)).find()) return true;
+		// "[Sacks] +131 items. (Last 5s.)": the pickup log shows the same items while it runs (the tracker read the line before this)
+		if (c.chatHideSacks && c.pickupLog && c.pickupLogSacks && plain.startsWith("[Sacks] ")) return true;
+		if (c.chatHideDeaths && plain.charAt(0) == '☠' && DEATH.matcher(plain).matches()) return true;
+		if (c.chatHideShow && plain.endsWith("]") && SHOW.matcher(plain).matches()) return true;
+		if (c.chatHideWelcome && WELCOME.matcher(plain).matches()) return true;
+		if (c.chatHideFireSale && FIRE_SALE.matcher(plain).matches()) return true;
+		if (c.chatHideNoPests && plain.startsWith("There are") && NO_PESTS.matcher(plain).matches()) return true;
+		if (c.chatHideVisitorTalk && plain.startsWith("[NPC] ") && dev.skyglass.board.BoardReader.island() == dev.skyglass.board.Island.GARDEN) {
+			java.util.regex.Matcher v = NPC_LINE.matcher(plain);
+			if (v.matches() && dev.skyglass.garden.Visitors.talk(v.group(1))) return true;
 		}
-				return c.chatHideFriendGuild && FRIEND_GUILD.matcher(plain).matches();
+		// only players' public chat: party, guild, private messages, co-op and NPC lines never count as ads
+		if (c.chatHideAds && !ChatClassifier.NOT_PUBLIC.matcher(plain).find()) {
+			java.util.regex.Matcher m = ALL_CHAT.matcher(plain);
+			if (m.matches() && ad(m.group(1))) return true;
+		}
+		return c.chatHideFriendGuild && FRIEND_GUILD.matcher(plain).matches();
 	}
 }

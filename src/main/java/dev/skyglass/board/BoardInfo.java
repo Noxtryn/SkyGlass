@@ -99,6 +99,10 @@ final class BoardInfo {
 				out.add(BoardLayout.kv("tab:cookie", "Cookie", c, off ? DIM : WARN, ""));
 			}
 		}
+		if (cfg.boardEffects) { // God Potion time or the number of effects, from the tab footer (1.56.20)
+			String v = Effects.value();
+			if (v != null) out.add(BoardLayout.kv("effects", Effects.label(), v, Effects.low() ? 0xFF9F0A : 0xC48BFF, ""));
+		}
 		if (cfg.boardQuiver && BoardTracker.arrowType() != null && !BoardTracker.arrowType().isEmpty()) {
 			int n = BoardTracker.arrowAmount();
 			out.add(BoardLayout.kv("quiver", "Quiver", BoardTracker.arrowType() + (n >= 0 ? "  " + String.format(Locale.ROOT, "%,d", n) : ""), 0xB6E3A0, ""));

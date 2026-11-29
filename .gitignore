@@ -30,3 +30,9 @@ brand-incoming/*
 # Local, personal files
 .claude/settings.local.json
 CLAUDE.local.md
+
+# raw downloads from the MIT repos (SkyHanni-REPO, NEU-REPO); the tools turn them into the bundled tables
+tools/data/raw/
+
+# Parts that are not in the public SkyGlass (the owner's own builds only, see build.gradle) - never into the repository
+src/private/

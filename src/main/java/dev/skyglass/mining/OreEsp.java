@@ -104,6 +104,11 @@ public final class OreEsp {
 		return k.area() != TUNNELS || is != Island.DWARVEN || z >= CommissionGuide.TUNNELS_MIN_Z;
 	}
 
+	/** Whether a block of this kind at this z is mined here (its island, tunnel blocks past the Base Camp; 1.57.1). */
+	public static boolean belongs(Kind k, Island is, int z) {
+		return here(k, is) && counts(k, is, z);
+	}
+
 	private static void tick(Minecraft mc) {
 		ClientLevel level = mc.level;
 		GlassConfig cfg = GlassConfig.get();

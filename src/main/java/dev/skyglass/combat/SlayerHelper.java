@@ -96,7 +96,7 @@ public final class SlayerHelper {
 	/** The minibosses near you (for their box). */
 	private static List<Entity> MINIS = List.of();
 	private static Int2IntOpenHashMap glow = new Int2IntOpenHashMap();
-	private static boolean soonShown;
+	private static boolean soonShown, pupsWarned;
 	private static int ticks;
 	private static final Fx.Smooth BAR = new Fx.Smooth(), TRAIL = new Fx.Smooth();
 	private static float trail = 1f;
@@ -166,6 +166,15 @@ public final class SlayerHelper {
 			soonShown = false;
 		}
 		if (++ticks % 4 != 0) return;
+		// a Sven Packmaster calls its pups at half health: one title a little before (1.57.12)
+		if (boss == null) pupsWarned = false;
+		else if (cfg.svenPups && kind == Kind.SVEN && maxHp > 0 && hp > 0 && !pupsWarned) {
+			double f = hp / maxHp;
+			if (f <= 0.58 && f > 0.5) {
+				pupsWarned = true;
+				LuckShow.alert("PUPS SOON", "at half health", 0xFFFFFF);
+			}
+		}
 		if (quest || boss != null || cfg.slayerHideOthers) {
 			scan(mc, cfg, quest);
 		} else if (!others.isEmpty() || !MINIS.isEmpty()) {
@@ -372,7 +381,7 @@ public final class SlayerHelper {
 		else if (tnt) Titles.hold("TNT!", "step away", 0xFF5555);
 	}
 
-	private static double value(String num, String unit) {
+	public static double value(String num, String unit) {
 		double v;
 		try {
 			v = Double.parseDouble(num.replace(",", ""));
@@ -391,10 +400,17 @@ public final class SlayerHelper {
 
 	/** A chat line (plain, colour codes gone). */
 	public static void onChat(String t) {
+		BoardReader.slayerChat(t.strip());
+		if (t.strip().equals("SLAYER QUEST COMPLETE!")) SlayerGoal.onBoss();
 		GlassConfig cfg = GlassConfig.get();
 		if (!cfg.slayerAlerts) return;
-		if (t.startsWith("SLAYER MINI-BOSS") && t.endsWith("has spawned!")) {
-			miniboss(t.substring(16, t.length() - 12).strip());
+		t = t.strip();
+		// "SLAYER BOSS! The Sven Packmaster IV spawned!" (seen in a recording of 28.11.): the surest sign, a fast kill ends before the
+		// board or the tab list shows "Slay the boss!" (1.57.15)
+		if (t.startsWith("SLAYER BOSS!") && t.endsWith("spawned!")) {
+			bossUp(spawnedName(t, 12));
+		} else if (t.startsWith("SLAYER MINIBOSS!") && t.endsWith("spawned!")) {
+			if (!(cfg.miniTag && BoardReader.island() == dev.skyglass.board.Island.PARK)) miniboss(spawnedName(t, 16)); // the Park's tags say it already
 		} else if (t.equals("SLAYER QUEST COMPLETE!")) {
 			slain();
 		} else if (t.equals("SLAYER QUEST FAILED!")) {
@@ -458,6 +474,12 @@ public final class SlayerHelper {
 		LuckShow.alert("BOSS", bossName != null && !bossName.isEmpty() ? bossName : "your boss", k.color);
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player != null && GlassConfig.get().luckSounds) mc.player.playSound(SoundEvents.NOTE_BLOCK_PLING.value(), 0.8f, 0.8f);
+	}
+
+	/** The name in "SLAYER BOSS! The Sven Packmaster IV spawned!". */
+	private static String spawnedName(String t, int from) {
+		String n = t.substring(from, t.length() - 8).strip();
+		return n.startsWith("The ") ? n.substring(4).strip() : n;
 	}
 
 	private static void miniboss(String n) {
@@ -527,7 +549,14 @@ public final class SlayerHelper {
 
 	/** The glow of pups and of an attuned Demonlord (-1: none from here). */
 	public static int glowColor(Entity e) {
-		return glow.isEmpty() ? -1 : glow.getOrDefault(e.getId(), -1);
+		int c = glow.isEmpty() ? -1 : glow.getOrDefault(e.getId(), -1);
+		if (c >= 0) return c;
+		GlassConfig cfg = GlassConfig.get();
+		if (!cfg.slayerBossEsp || cfg.espBoxes) return -1; // 1.56.22: your boss and its minis glow; a box only when asked for
+		Entity b = boss;
+		if (b != null && b == e) return kind == Kind.INFERNO && attune != null ? attuneColor(attune) : kind.color;
+		for (Entity m : MINIS) if (m == e) return 0xFFA030;
+		return -1;
 	}
 
 	/** The line to your boss, through walls; the fire pillar, egg sacs and heads marked. */
@@ -538,7 +567,7 @@ public final class SlayerHelper {
 		if (mc.player == null) return;
 		if (b == null || !b.isAlive()) {
 			if (cfg.slayerBossEsp) for (Entity m : MINIS) {
-				if (!dev.skyglass.world.EspLive.gone(m)) Gizmos.cuboid(m.getBoundingBox().inflate(0.06), GizmoStyle.strokeAndFill(0xFFFFA030, 2.5f, 0x22FFA030)).setAlwaysOnTop();
+				if (cfg.espBoxes && !dev.skyglass.world.EspLive.gone(m)) Gizmos.cuboid(m.getBoundingBox().inflate(0.06), GizmoStyle.strokeAndFill(0xFFFFA030, 2.5f, 0x22FFA030)).setAlwaysOnTop();
 			}
 			return;
 		}
@@ -553,13 +582,13 @@ public final class SlayerHelper {
 		if (cfg.slayerBossEsp) {
 			int c = kind == Kind.INFERNO && attune != null ? attuneColor(attune) : kind.color;
 			if (!dev.skyglass.world.EspLive.gone(b)) {
-				Gizmos.cuboid(b.getBoundingBox().inflate(0.08), GizmoStyle.strokeAndFill(0xFF000000 | c, 3f, 0x26000000 | c)).setAlwaysOnTop();
+				if (cfg.espBoxes) Gizmos.cuboid(b.getBoundingBox().inflate(0.08), GizmoStyle.strokeAndFill(0xFF000000 | c, 3f, 0x26000000 | c)).setAlwaysOnTop();
 				String label = (hits >= 0 ? hits + " hits" : hp >= 0 ? short_(hp) + " ❤" : "") + (secsLeft >= 0 ? "   " + secsLeft / 60 + ":" + String.format(Locale.ROOT, "%02d", secsLeft % 60) : "");
 				if (!label.isBlank()) Gizmos.billboardText(label.strip(), b.position().add(0, b.getBbHeight() + 0.9, 0),
 						net.minecraft.gizmos.TextGizmo.Style.forColorAndCentered(0xFF000000 | Glass.lighten(c, 0.3f)).withScale(0.32f)).setAlwaysOnTop();
 			}
 			for (Entity m : MINIS) {
-				if (dev.skyglass.world.EspLive.gone(m)) continue; // dead: gone this frame
+				if (!cfg.espBoxes || dev.skyglass.world.EspLive.gone(m)) continue; // dead: gone this frame
 				Gizmos.cuboid(m.getBoundingBox().inflate(0.06), GizmoStyle.strokeAndFill(0xFFFFA030, 2.5f, 0x22FFA030)).setAlwaysOnTop();
 			}
 		}
@@ -664,7 +693,7 @@ public final class SlayerHelper {
 
 	private static void sessionCard(GuiGraphicsExtractor g, Minecraft mc, GlassConfig cfg) {
 		long now = System.currentTimeMillis();
-		if (now - lastSlayAt > 120_000) return;
+		if (now - lastSlayAt > 15_000) return; // 1.57.18: only while a quest runs (a short while over the gap to the next one)
 		SlayerCalc.Info in = BoardTracker.slayer.info();
 		if (in == null || in.type() == null) return;
 		if (session == null || now - sessionAt > 500) {
@@ -689,21 +718,38 @@ public final class SlayerHelper {
 		};
 		String right = in.phase() == SlayerCalc.Phase.BOSS && in.fightMs() >= 0 ? in.fightMs() / 1000 + "s" : grind && in.etaMs() > 0 ? "~" + clock(in.etaMs()) : "";
 		w.bar(null, left, dev.skyglass.ui.Ui.LABEL, right, "", grind ? qf : 1f, in.phase() == SlayerCalc.Phase.BOSS ? 0xFF5555 : 0);
+		// 1.57.16: compact - three facts, then the goal with its steps
 		w.row("Bosses", String.valueOf(in.bosses()), Double.isNaN(in.bossesPerHour()) ? "" : Math.round(in.bossesPerHour()) + "/h");
-		if (in.avgQuestMs() > 0) w.row("Avg. quest", clock(in.avgQuestMs()));
-		Long best = cfg.slayerBest.get(k.name() + (in.tier() > 0 ? "_" + in.tier() : ""));
-		if (best != null) w.row("Best kill", String.format(Locale.ROOT, "%.1fs", best / 1000.0));
-		if (in.sessionXp() > 0) w.row("Slayer XP", "+" + Prices.fmt(in.sessionXp()), Double.isNaN(in.xpPerHour()) ? "" : Prices.fmt(in.xpPerHour()) + "/h");
-		if (!in.maxed() && in.level() >= 0 && !Double.isNaN(in.xpToNext())) w.row("To LVL " + (in.level() + 1), Prices.fmt(in.xpToNext()) + " XP");
+		if (!in.maxed() && in.level() >= 0 && !Double.isNaN(in.xpToNext()))
+			w.row("To LVL " + (in.level() + 1), Prices.fmt(in.xpToNext()) + " XP", in.bossesToNext() > 0 ? in.bossesToNext() + " bosses" : "");
 		if (!rngXp.isEmpty()) w.row("RNG meter", rngXp + " XP");
-		if (dropsValue > 0) w.row("Drops", Prices.fmt(dropsValue));
-		long spent = in.coinsSpent() + Math.round(autoSpent);
-		if (spent > 0) w.row("Spent", Prices.fmt(spent));
+		SlayerGoal.View goal = cfg.slayerGoalRows ? SlayerGoal.view(k) : null;
+		if (goal != null) {
+			boolean all = goal.frac() >= 1f;
+			w.bar(dev.skyglass.data.Icons.of(goal.id()), goal.name(), all ? 0xFF5BEA6A : 0xFFFFC93A, all ? "READY" : Math.round(goal.frac() * 100) + "%", "", goal.frac(), all ? 0x5BEA6A : 0xFFC93A);
+			for (SlayerGoal.Step s : goal.steps()) {
+				int c = s.done() ? 0xFF5BEA6A : dev.skyglass.ui.Ui.LABEL;
+				w.bar(dev.skyglass.data.Icons.of(s.id()), s.name(), c, s.done() ? "✔" : Prices.fmt(s.have()) + "/" + Prices.fmt(s.need()), "", s.frac(), s.done() ? 0x5BEA6A : 0);
+			}
+			// 1.57.17: how many bosses the missing material takes, what their quests cost and how long that is at your pace
+			double[] per = goal.missing() > 0 && in.tier() > 0 ? SlayerGoal.perBoss(k, in.tier()) : new double[] {0, 0};
+			if (per[0] > 0) {
+				long bosses = (long) Math.ceil(goal.missing() / per[0]);
+				String pace = Double.isNaN(in.bossesPerHour()) || in.bossesPerHour() <= 0 ? "" : "~" + hours(bosses / in.bossesPerHour());
+				w.row("Bosses to go", (per[1] > 0 ? "" : "~") + Prices.fmt(bosses), pace);
+				long cost = bosses * in.type().spawnCost(in.tier());
+				if (cost > 0) w.row("Quest cost", Prices.fmt(cost) + (in.type().motes() ? " Motes" : ""), String.format(Locale.ROOT, "%.0f/boss", per[0]));
+			}
+		}
 		if (!lastDrop.isEmpty() && now - lastDropAt < 10 * 60_000) {
 			float pop = Math.max(0f, 1f - (now - lastDropAt) / 600f);
 			w.row(lastDropIcon, lastDrop, 0xFF000000 | Glass.lerp(0xFF7AD9, 0xFFFFFF, pop), "", "");
 		}
 		return w.layout(font);
+	}
+
+	private static String hours(double h) {
+		return h >= 10 ? Math.round(h) + "h" : h >= 1 ? String.format(Locale.ROOT, "%.1fh", h) : Math.max(1, Math.round(h * 60)) + "m";
 	}
 
 	private static String clock(long ms) {

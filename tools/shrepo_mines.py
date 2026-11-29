@@ -6,6 +6,10 @@ Usage (paths to the downloaded REPO files; nothing is fetched here):
 
 Per island: "nodes" [[x, y, z], ...], "edges" [[neighbour index, ...], ...] and "named" [[index, name, tag], ...] for the nodes worth
 going to (NPCs, places, areas, warps, emissaries). Copy the REPO's LICENSE next to it as mining_graphs.LICENSE.txt.
+
+The Farming Islands (1.59.39, Trevor's animals in the Mushroom Desert) are a file of their own, in the same form:
+    python -I tools/shrepo_mines.py --farming <THE_FARMING_ISLANDS.json> <out dir>
+writes farming_graph.json.gz (key "farming"); the LICENSE goes next to it as farming_graph.LICENSE.txt.
 """
 import gzip
 import json
@@ -33,6 +37,14 @@ def graph(path):
 
 
 def main():
+    if sys.argv[1] == "--farming":
+        farming, out = sys.argv[2:4]
+        data = {"farming": graph(farming)}
+        with gzip.open(out + "/farming_graph.json.gz", "wt", encoding="utf-8") as f:
+            json.dump(data, f, separators=(",", ":"))
+        v = data["farming"]
+        print("farming", len(v["nodes"]), "nodes,", sum(len(e) for e in v["edges"]), "edges,", len(v["named"]), "named")
+        return
     deep, dwarven, hollows, out = sys.argv[1:5]
     data = {"deep": graph(deep), "dwarven": graph(dwarven), "hollows": graph(hollows)}
     with gzip.open(out + "/mining_graphs.json.gz", "wt", encoding="utf-8") as f:

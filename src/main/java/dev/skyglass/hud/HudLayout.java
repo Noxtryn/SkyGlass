@@ -20,17 +20,25 @@ public final class HudLayout {
 	public record Element(String id, String name, int w, int h) {
 	}
 
-	public static final List<Element> ELEMENTS = List.of(
+	/** Every place of the HUD editor. Extra parts of a build of their own add theirs at start ({@link #add}; 1.59.38). */
+	public static volatile List<Element> ELEMENTS = List.of(
 			new Element("board", "Scoreboard", 148, 180),
 			new Element("commissions", "Commissions", 150, 84),
-			new Element("stats", "FPS / Ping / TPS", 190, 17),
+			new Element("stats", "FPS / Ping / TPS / CPS", 240, 17),
 			new Element("hollows_map", "Crystal Hollows map", 116, 126),
 			new Element("nav", "Navigation", 150, 20),
 			new Element("boss", "Boss bars", 182, 22),
 			new Element("bars", "Health, mana, XP", 182, 30),
+			new Element("vitality", "Vitality", 74, 14),
+			new Element("charges", "Charges", 74, 14),
+			new Element("fuel", "Drill fuel", 74, 14),
+			new Element("arrows", "Arrows", 74, 14),
+			new Element("bait", "Bait", 74, 14),
 			new Element("inventory", "Inventory panel", 182, 62),
 			new Element("pickup", "Item pickup log", 150, 37),
 			new Element("profit", "Profit tracker", 150, 92),
+			new Element("powder", "Powder card", 170, 110),
+			new Element("chestcount", "Powder chests waiting", 9, 9),
 			new Element("end", "Final Destination kills", 132, 51),
 			new Element("pet", "Pet", 120, 36),
 			new Element("deploy", "Power orb", 96, 16),
@@ -54,6 +62,14 @@ public final class HudLayout {
 			new Element("worms", "Worms / Scatha", 150, 90),
 			new Element("nucleus", "Crystal Nucleus", 160, 110));
 
+	/** A place of an extra part (at start, once per id). */
+	public static synchronized void add(Element e) {
+		for (Element o : ELEMENTS) if (o.id().equals(e.id())) return;
+		List<Element> l = new java.util.ArrayList<>(ELEMENTS);
+		l.add(e);
+		ELEMENTS = List.copyOf(l);
+	}
+
 	public record Box(float x, float y, float w, float h) {
 		public boolean contains(double px, double py) {
 			return px >= x && py >= y && px < x + w && py < y + h;
@@ -70,6 +86,7 @@ public final class HudLayout {
 	public static void begin(GuiGraphicsExtractor g, String id, float x, float y, float w, float h) {
 		LAST.put(id, new Box(x, y, w, h));
 		SEEN.put(id, System.currentTimeMillis());
+		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.hud(id);
 		g.pose().pushMatrix();
 		net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
 		if (GlassConfig.get().hudHideOnTab && mc.gui.screen() == null && mc.options.keyPlayerList.isDown()) {
@@ -147,9 +164,15 @@ public final class HudLayout {
 			case "nav" -> new Box((sw - w) / 2, 33, w, h);
 			case "boss" -> new Box((sw - w) / 2, 5, w, h);
 			case "bars" -> new Box((sw - w) / 2, sh - 25 - h, w, h);
+			// beside the hotbar (1.57.3: single cards): right of it vitality, charges and drill fuel from the bottom, left of it arrows / bait
+			case "vitality" -> new Box(sw / 2 + 91 + 6, sh - h - 1, w, h);
+			case "charges" -> new Box(sw / 2 + 91 + 6, sh - h - 17, w, h);
+			case "fuel" -> new Box(sw / 2 + 91 + 6, sh - h - 33, w, h);
+			case "arrows", "bait" -> new Box(sw / 2 - 91 - 6 - w, sh - h - 1, w, h);
 			case "inventory" -> new Box((sw - w) / 2, sh - 25 - 30 - 22 - h, w, h);
 			case "pickup" -> new Box(sw / 2 + 100, sh - 28 - h, w, h);
-			case "profit" -> new Box(6, Math.min(sh * 0.62f, sh - 4 - h), w, h);
+			case "profit", "powder" -> new Box(6, Math.min(sh * 0.62f, sh - 4 - h), w, h);
+			case "chestcount" -> new Box((sw - w) / 2, sh / 2 - 18, w, h);
 			default -> new Box((sw - w) / 2, (sh - h) / 2, w, h);
 		};
 	}

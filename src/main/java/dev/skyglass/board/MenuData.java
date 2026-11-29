@@ -11,7 +11,7 @@ import java.util.regex.Pattern;
  * Reads the few things the board can only get from menus or chat: Maxwell's power and tuning, the magical power, the quiver.
  * Pure text in, values out (no Minecraft classes); the formats follow what Hypixel writes (colour codes already removed).
  */
-final class MenuData {
+public final class MenuData {
 	private MenuData() {
 	}
 
@@ -149,6 +149,24 @@ final class MenuData {
 			if (tp[1] >= 0) totals[1] = tp[1];
 			if (has != null && !name.isEmpty()) pointsOut.put(name, has);
 		}
+	}
+
+	/**
+	 * The tuning points on one stat of the Stats Tuning page, from its item (1.56.10: the number on the slot): "Stat has: 34 points" when
+	 * the lore says so, else worked out from "You have: 1,347 + 34 ❁" (the bonus divided by what one point gives). -1 when it is no stat.
+	 */
+	public static int tuningPointsOf(String itemName, List<String> lore) {
+		String stat = itemName.replaceAll("^[^A-Za-z]+", "").trim();
+		double bonus = Double.NaN;
+		for (String raw : lore) {
+			String l = raw.trim();
+			Matcher m = STAT_HAS.matcher(l);
+			if (m.find()) return (int) BoardParser.number(m.group(1));
+			String amount = statsTuningAmount(l);
+			if (amount != null) bonus = BoardParser.number(amount);
+		}
+		double per = perPoint(stat);
+		return Double.isNaN(bonus) || per <= 0 ? -1 : (int) Math.round(bonus / per);
 	}
 
 	/** What one tuning point gives a stat (Hypixel's Stats Tuning page), 0 when unknown - for points from "+34❁ Strength". */

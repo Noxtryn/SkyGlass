@@ -32,11 +32,39 @@ public final class PriceTooltip {
 		ItemTooltipCallback.EVENT.register((stack, ctx, flag, lines) -> {
 			try {
 				if (untouched()) return; // the Loadouts menu: its tooltips stay as Hypixel writes them
-				add(stack, lines);
-			} catch (RuntimeException ignored) {
+				int dbgSize = lines.size();
+				lines.addAll(block(stack));
+				dev.skyglass.inventory.XpLine.add(stack, lines); // "Your XP: 213 levels" under a cost in levels
+				if (dev.skyglass.debug.DebugLog.on && lines.size() != dbgSize) dev.skyglass.debug.DebugLog.hit("tip.data.PriceTooltip");
+			} catch (RuntimeException dbgEx) {
+				dev.skyglass.debug.DebugLog.error("data.PriceTooltip:37", dbgEx);
 				// a strange item must never break its tooltip
 			}
 		});
+	}
+
+	/** The lines added to an item's tooltip as last built, and what they were built for. */
+	private record Built(List<Component> lines, long at, int count, Object data, int screen) {
+	}
+
+	/**
+	 * Built lines by stack (1.56.29: the whole block was built again in every frame of a tooltip - two copies of the item data, number
+	 * formatting, lookups). Built again after half a second (prices, what you have), when the count or the data of the stack changes and
+	 * in another menu. Synchronized: a tooltip can also be asked for off the render thread (the creative search).
+	 */
+	private static final java.util.Map<ItemStack, Built> BUILT = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+	private static List<Component> block(ItemStack stack) {
+		long now = System.currentTimeMillis();
+		Object data = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+		int count = stack.getCount();
+		Built b = BUILT.get(stack);
+		if (b != null && now - b.at() < 500 && b.count() == count && b.data() == data && b.screen() == screenGen) return b.lines();
+		List<Component> out = new ArrayList<>();
+		add(stack, out);
+		List<Component> lines = List.copyOf(out);
+		BUILT.put(stack, new Built(lines, now, count, data, screenGen)); // nothing in it points back at the stack (the map holds it weakly)
+		return lines;
 	}
 
 	/**
@@ -47,13 +75,51 @@ public final class PriceTooltip {
 		net.minecraft.client.gui.screens.Screen s = net.minecraft.client.Minecraft.getInstance().gui.screen();
 		if (s != untouchedFor) { // once per screen, not in every frame of a tooltip
 			untouchedFor = s;
-			untouchedNow = s != null && s.getTitle().getString().toLowerCase(Locale.ROOT).contains("loadout");
+			screenGen++; // the built tooltip lines are built again in another menu (the accessory line depends on it)
+			String title = s == null ? "" : s.getTitle().getString().toLowerCase(Locale.ROOT);
+			untouchedNow = title.contains("loadout");
+			bagNow = title.contains("accessory bag");
 		}
 		return untouchedNow;
 	}
 
+	/** Whether the open menu is the Accessory Bag (asked once per screen). */
+	private static boolean inAccessoryBag() {
+		untouched();
+		return bagNow;
+	}
+
 	private static net.minecraft.client.gui.screens.Screen untouchedFor;
-	private static boolean untouchedNow;
+	private static boolean untouchedNow, bagNow;
+	/** Counts the screens {@link #untouched} has seen. */
+	private static int screenGen;
+
+	/**
+	 * "Craft: 160 Enchanted Diamond + 32 Stick · can make 2" (1.56.11): what the item is made of, in one line - green what you have
+	 * enough of (sacks, storage, inventory), red what is missing. Not for an item you carry (you have it) and not for what an NPC sells.
+	 * The recipes are the NotEnoughUpdates-REPO's (via ForgeData).
+	 */
+	static void craft(ItemStack stack, String id, List<Component> out) {
+		dev.skyglass.planner.ForgeData.Recipe r = dev.skyglass.planner.ForgeData.recipe(id);
+		if (r == null || r.npc() || r.inputs().isEmpty()) return;
+		net.minecraft.client.player.LocalPlayer me = net.minecraft.client.Minecraft.getInstance().player;
+		if (me != null) for (int i = 0; i < 36; i++) if (me.getInventory().getItem(i) == stack) return;
+		MutableComponent l = label(r.forge() ? "Forge: " : "Craft: ");
+		long can = Long.MAX_VALUE;
+		int shown = 0;
+		for (dev.skyglass.planner.ForgeData.Ing in : r.inputs()) {
+			boolean coins = dev.skyglass.planner.ForgeData.COINS.equals(in.id());
+			long have = coins ? 0 : dev.skyglass.planner.Stock.seen(in.id());
+			if (!coins) can = Math.min(can, have / Math.max(1, in.amount()));
+			if (shown >= 4) continue;
+			if (shown++ > 0) l.append(dim(" + "));
+			String text = coins ? Prices.fmt(in.amount()) + " coins" : String.format(Locale.ROOT, "%,d ", in.amount()) + shortGem(dev.skyglass.planner.ForgeData.name(in.id()));
+			l.append(Component.literal(text).withStyle(coins ? ChatFormatting.GOLD : have >= in.amount() ? ChatFormatting.GREEN : ChatFormatting.RED));
+		}
+		if (r.inputs().size() > 4) l.append(dim(" + " + (r.inputs().size() - 4) + " more"));
+		if (can != Long.MAX_VALUE && can >= 1) l.append(dim("  ·  ")).append(Component.literal("can make " + can * Math.max(1, r.count())).withStyle(ChatFormatting.GREEN));
+		out.add(l);
+	}
 
 	private static MutableComponent label(String s) {
 		return Component.literal(s).withStyle(ChatFormatting.GRAY);
@@ -116,11 +182,12 @@ public final class PriceTooltip {
 		CompoundTag data = SbKey.data(stack);
 		if (cfg.itemMuseum) {
 			Prices.MuseumItem m = Prices.museum().get(key.id());
-			if (m != null && !m.category().isBlank()) {
-				MutableComponent l = label("Museum: ").append(Component.literal(title(m.category())).withStyle(ChatFormatting.AQUA));
-				if (!m.set().isBlank()) l.append(dim(" (" + title(m.set()) + " set)"));
-				if (Museum.donated(stack.getHoverName().getString())) l.append(Component.literal("  ✔ donated").withStyle(ChatFormatting.GREEN));
-				out.add(l);
+			if (m != null) { // 1.56.10 (asked for): only whether it is donated - green or red, no category
+				// by the item list's name, armor as its set, like the museum list (1.56.29: the shown name - "Heroic Hyperion ✪✪✪✪✪", one
+				// piece of a set - never matched, so donated items said "not donated")
+				if (Museum.donatedId(key.id())) out.add(Component.literal("Museum: donated").withStyle(ChatFormatting.GREEN));
+				else if (Museum.known()) out.add(Component.literal("Museum: not donated").withStyle(ChatFormatting.RED));
+				else out.add(dim("Museum: open your Museum once"));
 			}
 		}
 		if (cfg.itemObtained && data != null) {
@@ -130,16 +197,24 @@ public final class PriceTooltip {
 		if (cfg.itemStacking && data != null) stacking(data, out);
 		if (cfg.itemStars) stars(key.id(), data, out);
 		if (cfg.itemGemSlots) gemSlots(key.id(), data, out);
+		if (cfg.itemCraft) craft(stack, key.id(), out);
+		if (cfg.accessoryHelper) {
+			dev.skyglass.inventory.Accessories.Status acc = dev.skyglass.inventory.Accessories.status(key.id(), inAccessoryBag());
+			if (acc != null) out.add(label("Accessory: ").append(Component.literal(acc.text())
+					.withStyle(acc.kind() == 0 ? ChatFormatting.GREEN : acc.kind() == 1 ? ChatFormatting.GOLD : ChatFormatting.DARK_GRAY)));
+		}
 		PetXp.lines(stack, out);
 		if (cfg.prices && cfg.itemEstValue) {
 			ItemValue.Result r = ItemValue.of(stack);
 			if (r != null && !r.parts().isEmpty() && r.total() > 0) {
 				out.add(label("Est. value: ").append(value(r.total())));
-				for (int i = 0; i < Math.min(3, r.parts().size()); i++) {
-					ItemValue.Part p = r.parts().get(i);
-					out.add(dim("  + " + p.name() + " ").append(Component.literal(Prices.fmt(p.coins())).withStyle(ChatFormatting.YELLOW)));
+				if (cfg.itemEstParts) { // what it is made of: only when asked for (1.56.10: the value alone)
+					for (int i = 0; i < Math.min(3, r.parts().size()); i++) {
+						ItemValue.Part p = r.parts().get(i);
+						out.add(dim("  + " + p.name() + " ").append(Component.literal(Prices.fmt(p.coins())).withStyle(ChatFormatting.YELLOW)));
+					}
+					if (r.parts().size() > 3) out.add(dim("  + " + (r.parts().size() - 3) + " more"));
 				}
-				if (r.parts().size() > 3) out.add(dim("  + " + (r.parts().size() - 3) + " more"));
 			}
 		}
 		if (cfg.priceShowId) out.add(dim("ID: " + key.id()));
@@ -176,9 +251,9 @@ public final class PriceTooltip {
 	}
 
 	/**
-	 * From Hypixel's item list (1.55.3): what each gemstone slot still locked on this item costs to unlock ("Unlock Amber slot: 50,000
-	 * coins + 1 Flawless Amber Gemstone (have 3)" - the item's own data says which are open), and what a Kuudra armor piece's next
-	 * prestige costs.
+	 * From Hypixel's item list (1.55.3): what each gemstone slot still locked on this item costs to unlock, one short line per slot
+	 * ("Jade slot: 100k + 20 Fine Jade", "Universal slot: 250k + 20 Fine: Jade Amber Topaz" - green what you have, red what you
+	 * need; the item's own data says which slots are open).
 	 */
 	static void gemSlots(String id, CompoundTag data, List<Component> out) {
 		List<Prices.GemSlot> slots = Prices.gemSlots(id);
@@ -194,27 +269,63 @@ public final class PriceTooltip {
 				int n = index.merge(s.type(), 1, Integer::sum) - 1; // AMBER_0, AMBER_1 …: the n-th slot of its kind
 				if (s.free() || open.contains(s.type() + "_" + n)) continue;
 				if (++locked > 3) continue;
-				MutableComponent l = label("Unlock " + title(s.type()) + " slot: ");
+				// one short line per slot (1.56.10, asked for: the lines ran across the whole screen): "Universal slot: 250k + 20 Fine: Jade
+				// Amber Topaz" - a gemstone you have enough of is green, one you still need red
+				MutableComponent l = label(title(s.type()) + " slot: ");
 				boolean first = true;
 				if (s.coins() > 0) {
-					l.append(Component.literal(Prices.fmt(s.coins()) + " coins").withStyle(ChatFormatting.GOLD));
+					l.append(Component.literal(Prices.fmt(s.coins())).withStyle(ChatFormatting.GOLD));
 					first = false;
 				}
-				for (Prices.Cost c : s.costs()) {
+				String shared = sharedGems(s.costs()); // "20 Fine" when every cost is that many gemstones of one quality
+				if (shared != null) {
 					if (!first) l.append(dim(" + "));
-					first = false;
-					String what = c.essence() != null ? title(c.essence()) + " Essence" : dev.skyglass.planner.ForgeData.name(c.item());
-					l.append(Component.literal(String.format(Locale.ROOT, "%,d ", c.amount()) + what).withStyle(ChatFormatting.LIGHT_PURPLE));
-					long have = c.item() != null ? dev.skyglass.planner.Stock.seen(c.item()) : 0;
-					if (have > 0) l.append(dim(" (have " + Prices.fmt(have) + ")"));
+					l.append(Component.literal(shared + ":").withStyle(ChatFormatting.LIGHT_PURPLE));
+					for (Prices.Cost c : s.costs()) l.append(Component.literal(" " + gemWords(c)[1]).withStyle(enough(c) ? ChatFormatting.GREEN : ChatFormatting.RED));
+				} else {
+					for (Prices.Cost c : s.costs()) {
+						if (!first) l.append(dim(" + "));
+						first = false;
+						String what = c.essence() != null ? title(c.essence()) + " Essence" : shortGem(dev.skyglass.planner.ForgeData.name(c.item()));
+						l.append(Component.literal(String.format(Locale.ROOT, "%,d ", c.amount()) + what)
+								.withStyle(c.item() == null ? ChatFormatting.LIGHT_PURPLE : enough(c) ? ChatFormatting.GREEN : ChatFormatting.RED));
+					}
 				}
 				out.add(l);
 			}
 			if (locked > 3) out.add(dim("  + " + (locked - 3) + " more locked slots"));
 		}
-		Prices.Prestige p = Prices.prestige(id);
-		if (p != null && !p.costs().isEmpty())
-			out.add(label("Prestige to " + dev.skyglass.planner.ForgeData.name(p.next()) + ": ").append(Component.literal(costs(p.costs())).withStyle(ChatFormatting.LIGHT_PURPLE)));
+		// (1.57.0: the line for a Kuudra armor piece's next prestige is gone - no Kuudra in SkyGlass, the owner's wish of 28.11.)
+	}
+
+	/** Whether you have what a cost asks for, by what was seen of it (sacks, inventory, storage). */
+	private static boolean enough(Prices.Cost c) {
+		return c.item() != null && dev.skyglass.planner.Stock.seen(c.item()) >= c.amount();
+	}
+
+	/** "Fine Jade Gemstone" -> "Fine Jade"; any other name stays. */
+	private static String shortGem(String name) {
+		String n = Icons.clean(name);
+		return n.endsWith(" Gemstone") ? n.substring(0, n.length() - 9) : n.endsWith(" Gem") ? n.substring(0, n.length() - 4) : n;
+	}
+
+	/** A gemstone cost's {quality, gem} ("Fine", "Jade"), or null when the cost is not a gemstone. */
+	private static String[] gemWords(Prices.Cost c) {
+		if (c.item() == null || !c.item().endsWith("_GEM")) return null;
+		String[] w = shortGem(dev.skyglass.planner.ForgeData.name(c.item())).split(" ");
+		return w.length == 2 ? w : null;
+	}
+
+	/** "20 Fine" when there are several costs and each is that many gemstones of that quality; else null. */
+	private static String sharedGems(List<Prices.Cost> costs) {
+		if (costs.size() < 2) return null;
+		String quality = null;
+		for (Prices.Cost c : costs) {
+			String[] w = gemWords(c);
+			if (w == null || c.amount() != costs.get(0).amount() || (quality != null && !quality.equals(w[0]))) return null;
+			quality = w[0];
+		}
+		return String.format(Locale.ROOT, "%,d ", costs.get(0).amount()) + quality;
 	}
 
 	/** "300 Wither Essence + 1 First Master Star". */
@@ -288,7 +399,6 @@ public final class PriceTooltip {
 		}
 		return b.toString();
 	}
-
 	private static MutableComponent withStack(MutableComponent line, double each, int n) {
 		if (n > 1) line.append(dim("  (x" + n + ": ")).append(Component.literal(Prices.fmt(each * n)).withStyle(ChatFormatting.YELLOW)).append(dim(")"));
 		return line;

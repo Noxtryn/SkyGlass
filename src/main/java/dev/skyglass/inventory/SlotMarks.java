@@ -3,6 +3,8 @@ package dev.skyglass.inventory;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.data.ItemUtil;
 import dev.skyglass.data.SbKey;
+import dev.skyglass.gui.Glass;
+import dev.skyglass.util.Rx;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -40,7 +42,11 @@ public final class SlotMarks {
 		if (!slot.hasItem()) return;
 		anvil(g, s, slot);
 		commissionDone(g, s, slot);
+		dev.skyglass.foraging.HuntrapGuard.paint(g, s, slot); // an empty Huntrap in the Hunting Toolkit: a red frame
+		dev.skyglass.garden.Visitors.paint(g, s, slot); // a visitor's offer with a rare reward: gold frame, Refuse red
+		activePet(g, s, slot);
 		fuel(g, slot.getItem(), slot.x, slot.y);
+		charges(g, slot.getItem(), slot.x, slot.y);
 	}
 
 	// ------------------------------------------------------------------------------------------------ commissions
@@ -79,6 +85,67 @@ public final class SlotMarks {
 		g.fill(slot.x + 16, slot.y, slot.x + 17, slot.y + 16, c);
 	}
 
+	// ------------------------------------------------------------------------------------------------ fillers
+
+	private static final Map<ItemStack, Boolean> BLANK_CACHE = new WeakHashMap<>();
+
+	/** A menu's filler: an item without a name and without text (a glass pane named " "). Its empty tooltip box is left out (1.56.13). */
+	public static boolean blank(ItemStack st) {
+		Boolean b = BLANK_CACHE.get(st);
+		if (b == null) {
+			b = st.getHoverName().getString().isBlank() && ItemUtil.lore(st).isEmpty();
+			BLANK_CACHE.put(st, b);
+		}
+		return b;
+	}
+
+	// ------------------------------------------------------------------------------------------------ pets
+
+	/**
+	 * In the Pets menu: the pet that is out ("Click to despawn!") gets a green frame (1.56.11), and a pet that holds an item shows
+	 * that item small in its corner (1.56.13: XP Share, Tier Boost ... seen without hovering). Worked out once per item: {out, held}.
+	 */
+	private static final Map<ItemStack, Object[]> PET_CACHE = new WeakHashMap<>();
+	private static Screen petScreen;
+	private static boolean petMenu;
+
+	private static void activePet(GuiGraphicsExtractor g, Screen s, Slot slot) {
+		if (!GlassConfig.get().petActiveFrame || slot.container instanceof net.minecraft.world.entity.player.Inventory) return;
+		if (s != petScreen) { // asked once per screen
+			petScreen = s;
+			String title = s.getTitle().getString().strip();
+			petMenu = title.equals("Pets") || title.endsWith(") Pets");
+		}
+		if (!petMenu) return;
+		ItemStack st = slot.getItem();
+		Object[] pet = PET_CACHE.get(st);
+		if (pet == null) {
+			boolean out = false;
+			for (String l : ItemUtil.lore(st)) {
+				if (l.strip().equals("Click to despawn!")) {
+					out = true;
+					break;
+				}
+			}
+			String held = dev.skyglass.data.PetXp.heldItem(st);
+			pet = new Object[] {out, held == null ? null : dev.skyglass.data.Icons.of(held)};
+			PET_CACHE.put(st, pet);
+		}
+		if (pet[1] != null) { // the held item, half size, in the top left corner
+			g.pose().pushMatrix();
+			g.pose().translate(slot.x - 1, slot.y - 1);
+			g.pose().scale(0.5f, 0.5f);
+			g.item((ItemStack) pet[1], 0, 0);
+			g.pose().popMatrix();
+		}
+		if (!(Boolean) pet[0]) return;
+		int c = 0xFF6BE68A, x = slot.x - 1, y = slot.y - 1;
+		g.fill(x, y, x + 18, y + 1, c);
+		g.fill(x, y + 17, x + 18, y + 18, c);
+		g.fill(x, y + 1, x + 1, y + 17, c);
+		g.fill(x + 17, y + 1, x + 18, y + 17, c);
+	}
+
 	// ------------------------------------------------------------------------------------------------ fuel
 
 	public static void fuel(GuiGraphicsExtractor g, ItemStack stack, int x, int y) {
@@ -96,7 +163,40 @@ public final class SlotMarks {
 			FUEL_CACHE.put(stack, f);
 		}
 		if (f < 0) return;
+		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.hit("slot.SlotMarks.fuel");
 		int w = Math.round(13 * f), rgb = f > 0.5f ? 0x6BE68A : f > 0.2f ? 0xFFC94A : 0xFF5A4E;
+		g.fill(x + 2, y + 13, x + 15, y + 15, 0xFF000000);
+		if (w > 0) g.fill(x + 2, y + 13, x + 2 + w, y + 14, 0xFF000000 | rgb);
+	}
+
+	// ------------------------------------------------------------------------------------------------ charges
+
+	/** "Charges: 3/5", "Chisel Charges: 12/20", "Charge: 12,345/50,000" in an item's lore. */
+	private static final Pattern CHARGES = Pattern.compile("^(?:[A-Za-z' ]{1,24} )?Charges?: ([\\d,]+)\\s*/\\s*([\\d,]+)");
+	/** A stack's share of charges, or -1 when it has no such line. */
+	private static final Map<ItemStack, Float> CHARGE_CACHE = new WeakHashMap<>();
+
+	/**
+	 * An item's charges as a thin bar at the bottom of its slot, like the fuel bar but in cyan (1.56.10) - in menus and the hotbar, so a
+	 * weapon's charges are seen without opening its tooltip. Worked out once per item.
+	 */
+	public static void charges(GuiGraphicsExtractor g, ItemStack stack, int x, int y) {
+		if (stack.isEmpty() || !GlassConfig.get().chargeBar) return;
+		Float f = CHARGE_CACHE.get(stack);
+		if (f == null) {
+			f = -1f;
+			for (String l : ItemUtil.lore(stack)) {
+				Matcher m = CHARGES.matcher(l.strip());
+				if (!m.find()) continue;
+				double have = Double.parseDouble(m.group(1).replace(",", "")), max = Double.parseDouble(m.group(2).replace(",", ""));
+				if (max > 0) f = (float) Math.max(0, Math.min(1, have / max));
+				break;
+			}
+			CHARGE_CACHE.put(stack, f);
+		}
+		if (f < 0) return;
+		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.hit("slot.SlotMarks.charges");
+		int w = Math.round(13 * f), rgb = f > 0.34f ? 0x55E6FF : f > 0f ? 0xFFC94A : 0xFF5A4E;
 		g.fill(x + 2, y + 13, x + 15, y + 15, 0xFF000000);
 		if (w > 0) g.fill(x + 2, y + 13, x + 2 + w, y + 14, 0xFF000000 | rgb);
 	}
@@ -104,31 +204,83 @@ public final class SlotMarks {
 	// ------------------------------------------------------------------------------------------------ anvil
 
 	private static Screen anvilScreen;
+	private static boolean anvilMenu;
 	private static int anvilState = -1;
-	private static final Set<Integer> PAIRS = new HashSet<>();
+	/** Slots with a green frame (books that combine) and with a red one (the same enchantment at another level: the lower one is lost). */
+	private static final Set<Integer> PAIRS = new HashSet<>(), WRONG = new HashSet<>();
+	/** The anvil's preview of the result: not a book you put in. */
+	private static final int ANVIL_RESULT = 13;
 
+	/** A book with exactly one enchantment as {"ENCHANTMENT_SHARPNESS", "5"} (from its cached key), else null. */
+	private static String[] book(ItemStack st) {
+		SbKey k = SbKey.of(st);
+		if (k == null || !"ENCHANTED_BOOK".equals(k.id()) || k.bazaar() == null) return null; // "ENCHANTMENT_SHARPNESS_5"
+		int cut = k.bazaar().lastIndexOf('_');
+		return cut <= 0 ? null : new String[] {k.bazaar().substring(0, cut), k.bazaar().substring(cut + 1)};
+	}
+
+	/**
+	 * SkyBlock's anvil. Nothing in it yet: the books in your inventory that combine (same enchantment, same level) are green. A book in
+	 * it (1.58): the books that go with it are green, the same enchantment at another level is red - and two such books in the anvil
+	 * itself are red too. Worked out once per change of the menu.
+	 */
 	private static void anvil(GuiGraphicsExtractor g, Screen s, Slot slot) {
-		if (!GlassConfig.get().anvilHelper || !(s instanceof ContainerScreen cs) || !s.getTitle().getString().replaceAll("§.", "").strip().equals("Anvil")) return;
-		int state = cs.getMenu().getStateId();
-		if (s != anvilScreen || state != anvilState) { // which inventory books pair up, once per change of the menu
+		if (!GlassConfig.get().anvilHelper || !(s instanceof ContainerScreen cs)) return;
+		if (s != anvilScreen) { // asked once per screen (1.56.29: the title was cleaned with a regular expression for every slot in every frame)
 			anvilScreen = s;
+			anvilMenu = Rx.noCodes(s.getTitle().getString()).strip().equals("Anvil");
+			anvilState = Integer.MIN_VALUE;
+			PAIRS.clear();
+			WRONG.clear();
+		}
+		if (!anvilMenu) return;
+		int state = cs.getMenu().getStateId();
+		if (state != anvilState) {
 			anvilState = state;
 			PAIRS.clear();
+			WRONG.clear();
 			Map<String, java.util.List<Integer>> byKey = new HashMap<>();
+			java.util.List<Object[]> mine = new java.util.ArrayList<>(), placed = new java.util.ArrayList<>(); // {slot, enchantment, level}
 			Minecraft mc = Minecraft.getInstance();
 			for (Slot sl : cs.getMenu().slots) {
-				if (sl.container != mc.player.getInventory() || !sl.hasItem()) continue;
-				SbKey k = SbKey.of(sl.getItem());
-				if (k == null || !"ENCHANTED_BOOK".equals(k.id()) || k.bazaar() == null) continue; // a book with one enchantment: "ENCHANTMENT_SHARPNESS_5"
-				byKey.computeIfAbsent(k.bazaar(), x -> new java.util.ArrayList<>()).add(sl.index);
+				if (!sl.hasItem()) continue;
+				String[] b = book(sl.getItem());
+				if (b == null) continue;
+				if (sl.container == mc.player.getInventory()) {
+					mine.add(new Object[] {sl.index, b[0], b[1]});
+					byKey.computeIfAbsent(b[0] + "_" + b[1], x -> new java.util.ArrayList<>()).add(sl.index);
+				} else if (sl.index != ANVIL_RESULT) placed.add(new Object[] {sl.index, b[0], b[1]});
 			}
-			for (java.util.List<Integer> l : byKey.values()) if (l.size() >= 2) PAIRS.addAll(l);
+			if (placed.isEmpty()) {
+				for (java.util.List<Integer> l : byKey.values()) if (l.size() >= 2) PAIRS.addAll(l);
+			} else {
+				for (Object[] m : mine) {
+					boolean same = false, other = false;
+					for (Object[] p : placed) {
+						if (!p[1].equals(m[1])) continue;
+						if (p[2].equals(m[2])) same = true;
+						else other = true;
+					}
+					if (same) PAIRS.add((Integer) m[0]);
+					else if (other) WRONG.add((Integer) m[0]);
+				}
+				for (Object[] a : placed) for (Object[] b : placed) if (a != b && a[1].equals(b[1]) && !a[2].equals(b[2])) WRONG.add((Integer) a[0]);
+			}
 		}
-		if (!PAIRS.contains(slot.index)) return;
-		int c = 0xFF6BE68A, x = slot.x - 1, y = slot.y - 1;
-		g.fill(x, y, x + 18, y + 1, c);
-		g.fill(x, y + 17, x + 18, y + 18, c);
-		g.fill(x, y + 1, x + 1, y + 17, c);
-		g.fill(x + 17, y + 1, x + 18, y + 17, c);
+		if (PAIRS.contains(slot.index)) frame(g, slot.x - 1, slot.y - 1, 0xFF6BE68A);
+		else if (WRONG.contains(slot.index)) frame(g, slot.x - 1, slot.y - 1, 0xFFFF5A4E);
+	}
+
+	/** A one pixel frame around an 18 x 18 box, as one element. */
+	private static void frame(GuiGraphicsExtractor g, int x, int y, int c) {
+		Glass.begin();
+		try {
+			Glass.rect(g, x, y, x + 18, y + 1, c);
+			Glass.rect(g, x, y + 17, x + 18, y + 18, c);
+			Glass.rect(g, x, y + 1, x + 1, y + 17, c);
+			Glass.rect(g, x + 17, y + 1, x + 18, y + 17, c);
+		} finally {
+			Glass.end(g);
+		}
 	}
 }

@@ -12,12 +12,18 @@ public class SkyGlass implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		GlassConfig.essentials = dev.skyglass.settings.Catalog::applyEssentials; // fresh settings and the 1.48 step: only what players need
+		Addons.load(); // 1.59.38: extra parts of a build of its own (none in the public jar) read their settings before SkyGlass's
 		GlassConfig.load();
 		dev.skyglass.gui.UnderTooltip.init(); // menu cards and buttons under the tooltip
 		dev.skyglass.overlay.OverlayManager.init();
 		SkyGlassCommands.init();
+		dev.skyglass.debug.DebugLog.init(); // /sg debug start | stop | mark: the session recorder
 		dev.skyglass.board.BoardHooks.init();
 		dev.skyglass.mining.MineshaftEsp.init();
+		dev.skyglass.mining.ShaftType.init();
+		dev.skyglass.events.FrozenTreasure.init(); // 1.59.34: frozen treasures in the Glacial Cave
+		dev.skyglass.desert.GlowingMushrooms.init(); // 1.59.39: the Mushroom Desert
+		dev.skyglass.desert.PeltGuide.init();
 		dev.skyglass.fishing.SeaCreatures.init();
 		dev.skyglass.fishing.Trophies.init();
 		dev.skyglass.chat.ChatSuggest.init();
@@ -34,6 +40,11 @@ public class SkyGlass implements ClientModInitializer {
 		dev.skyglass.world.LavaTint.init();
 		dev.skyglass.combat.Cooldowns.init();
 		dev.skyglass.fishing.FishingExtras.init();
+		dev.skyglass.fishing.BiteRing.init();
+		dev.skyglass.fishing.BobberTimer.init(); // 1.57.2: seconds in water / lava beside your bobber
+		Addons.init();
+		dev.skyglass.fishing.HookLog.init();
+		dev.skyglass.combat.WhipBeam.init();
 		dev.skyglass.inventory.ReforgeHelper.init();
 		dev.skyglass.events.ChocolateFactory.init();
 		dev.skyglass.events.RiftTime.init();
@@ -41,6 +52,7 @@ public class SkyGlass implements ClientModInitializer {
 		dev.skyglass.garden.FarmingHud.init();
 		dev.skyglass.dungeon.DungeonEsp.init();
 		dev.skyglass.combat.SlayerHelper.init();
+		dev.skyglass.combat.MiniTag.init(); // 1.57.12: every miniboss in the Park, until you hit it once
 		dev.skyglass.foraging.Foraging.init();
 		dev.skyglass.foraging.HuntingEsp.init();
 		dev.skyglass.foraging.SafariEsp.init();
@@ -54,8 +66,10 @@ public class SkyGlass implements ClientModInitializer {
 		dev.skyglass.data.Sacks.init();
 		dev.skyglass.dungeon.RewardChest.init();
 		dev.skyglass.mining.MiningFx.init();
+		dev.skyglass.mining.CommissionMobs.init(); // 1.57.1: the mobs of open commissions glow
 		dev.skyglass.combat.DamageNumbers.init();
 		dev.skyglass.mining.PowderChests.init();
+		dev.skyglass.mining.PowderLoot.init(); // 1.59.35: the powder card and one chat line for many chests
 		dev.skyglass.data.Enchants.init();
 		dev.skyglass.data.Prices.init();
 		dev.skyglass.data.EnchantColors.init();
@@ -69,6 +83,8 @@ public class SkyGlass implements ClientModInitializer {
 		dev.skyglass.nav.GardenPests.init();
 		dev.skyglass.nav.Areas.init();
 		dev.skyglass.nav.IslandGraph.init();
+		dev.skyglass.events.HeavyPearls.init();
+		dev.skyglass.board.ModApi.init();
 		dev.skyglass.mining.HollowsMap.init();
 		dev.skyglass.mining.CommissionGuide.init();
 		dev.skyglass.mining.FossilSolver.init();
@@ -95,6 +111,11 @@ public class SkyGlass implements ClientModInitializer {
 		dev.skyglass.chat.Aliases.init();
 		dev.skyglass.events.EventReminders.init();
 		dev.skyglass.events.Reminders.init();
+		// 1.58, general: God Potion title, long tooltips scroll, the mouse stays between menus, is there a newer SkyGlass
+		dev.skyglass.board.Effects.init();
+		dev.skyglass.gui.TipScroll.init();
+		dev.skyglass.inventory.CursorKeep.init();
+		dev.skyglass.data.UpdateCheck.init();
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> dev.skyglass.chat.ChatPipeline.tick());
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(DemoScreens::tick);
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(SkyGlass::welcomeHint);
@@ -103,10 +124,10 @@ public class SkyGlass implements ClientModInitializer {
 
 	private static int skyblockTicks;
 
-	/** Once, five seconds into SkyBlock: a title that /sg asks what you play (only until that was answered). */
+	/** Once, five seconds into SkyBlock: a title that /sg opens the settings. */
 	private static void welcomeHint(net.minecraft.client.Minecraft mc) {
 		GlassConfig c = GlassConfig.get();
-		if (c.hinted > 0 || c.welcomed > 0 || mc.player == null) return;
+		if (c.hinted > 0 || mc.player == null) return;
 		dev.skyglass.board.BoardState st = dev.skyglass.board.BoardReader.state();
 		if (st == null || !st.skyblock) {
 			skyblockTicks = 0;
@@ -115,7 +136,7 @@ public class SkyGlass implements ClientModInitializer {
 		if (++skyblockTicks < 100) return;
 		c.hinted = 1;
 		GlassConfig.save();
-		dev.skyglass.gui.Titles.show("SkyGlass is ready", "/sg  ›  What do you play?", c.accent);
+		dev.skyglass.gui.Titles.show("SkyGlass is ready", "/sg  ›  settings", c.accent);
 	}
 
 	/** The version of the jar that is actually running (shown in the settings, so a stale copy in mods/ is easy to spot). */

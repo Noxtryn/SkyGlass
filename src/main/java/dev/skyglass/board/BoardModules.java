@@ -159,6 +159,10 @@ final class BoardModules {
 		rows.add(BoardLayout.sep("Mining"));
 		if (cfg.boardPowder && adv) powder(rows, st, tab, cfg, false);
 		if (cfg.boardHotm && adv) hotm(rows, cfg);
+		// today's Sky Mall buff, instead of its hidden chat line (1.56.13) - with the mining card, not behind the HotM rows, which start off
+		// (1.57.0: so it never showed)
+		String mall = DailyBuff.of("Sky Mall");
+		if (mall != null) rows.add(BoardLayout.text("hotm:skymall", "Sky Mall: " + mall, 0xB48EFF));
 		if (cfg.boardCommissions && adv && tab != null) {
 			if (cfg.mineCommOnBoard || !cfg.mineCommHud) commissions(rows, tab); // the commission HUD shows them otherwise
 			pickaxe(rows, tab);
@@ -185,6 +189,28 @@ final class BoardModules {
 		double max = HotmCalc.xpToMax(xp);
 		rows.add(BoardLayout.kv("hotm:next", "To tier " + roman(tier + 1), Rates.compact(next) + " XP", TEXT, "≈ " + num(HotmCalc.commissionsFor(next)) + " comm."));
 		if (tier + 1 < HotmCalc.MAX_TIER) rows.add(BoardLayout.kv("hotm:max", "To tier X", Rates.compact(max) + " XP", 0xC9D3E3, "≈ " + num(HotmCalc.commissionsFor(max)) + " comm."));
+	}
+
+	/**
+	 * The Heart of the Forest like the mountain's (1.59.36, asked for): tier with its bar, what is left to the next tier and to tier VIII. The
+	 * total comes from the tree's menu (open it once) and grows with the board's "HOTF:" number.
+	 */
+	private static void hotf(List<Row> rows) {
+		double xp = BoardTracker.hotfXp();
+		if (Double.isNaN(xp)) {
+			rows.add(BoardLayout.text("hotf:unknown", "HotF: open the Heart of the Forest once", DIM));
+			return;
+		}
+		long[] cum = HotmCalc.FOREST_CUM;
+		int top = cum.length - 1, tier = HotmCalc.tierFor(xp, cum);
+		if (tier >= top) {
+			rows.add(BoardLayout.kv("hotf:max", "HotF", "Tier " + roman(tier) + " – MAX", WARN, ""));
+			return;
+		}
+		double f = HotmCalc.fraction(xp, cum);
+		rows.add(BoardLayout.bar("hotf:bar", "HotF " + roman(tier) + " → " + roman(tier + 1), pct(f), (float) f, 0x8EE07C));
+		rows.add(BoardLayout.kv("hotf:next", "To tier " + roman(tier + 1), Rates.compact(HotmCalc.xpToNext(xp, cum)) + " XP", TEXT, ""));
+		if (tier + 1 < top) rows.add(BoardLayout.kv("hotf:top", "To tier " + roman(top), Rates.compact(HotmCalc.xpToMax(xp, cum)) + " XP", 0xC9D3E3, ""));
 	}
 
 	private static void commissions(List<Row> rows, TabInfo tab) {
@@ -263,6 +289,12 @@ final class BoardModules {
 			if (Double.isNaN(h)) rows.add(BoardLayout.kv("heat", "Heat", hot.value(), GOOD, ""));
 			else rows.add(BoardLayout.bar("heat", "Heat", String.valueOf(Math.round(h)), (float) Math.min(1, h / 100.0), h >= 70 ? BAD : h >= 40 ? WARN : 0x7FD8FF));
 		}
+		// worms and Scathas in the Crystal Hollows (1.57.1): one row while you farm or fish them - the worm card starts off
+		if (isl == Island.HOLLOWS) {
+			String worms = dev.skyglass.mining.WormTracker.boardLine();
+			if (worms != null && dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.hit("board.row.worms");
+			if (worms != null) rows.add(BoardLayout.kv("worms", "Worms", worms, 0xFF9BE8, ""));
+		}
 		if (tab != null) {
 			String ev = tab.get("mining event");
 			boolean sidebarEvent = false;
@@ -271,15 +303,12 @@ final class BoardModules {
 				String ends = tab.get("ends in");
 				rows.add(BoardLayout.kv("mevent", "Event", ev, 0xFF9BE8, ends == null ? "" : ends));
 			}
-			String pity = tab.pairs("pity").get("Glacite Mineshafts");
-			if (pity == null) pity = tab.get("glacite mineshafts");
+			double[] pity = BoardTracker.pity(tab, true);
 			if (pity != null) {
-				Matcher m = dev.skyglass.util.Rx.p("([\\d,]+)\\s*/\\s*([\\d,]+)").matcher(pity);
-				if (m.find()) {
-					double a = BoardParser.number(m.group(1));
-					double b = BoardParser.number(m.group(2));
-					rows.add(BoardLayout.bar("pity", "Mineshaft pity", m.group(1) + "/" + m.group(2), (float) (a / b), 0x76D8FF));
-				}
+				// with your own rate of the last ten minutes: about when it is full (1.57.1) - without a rate nothing, and the label gets
+				// shorter so the value keeps its room
+				String eta = pityEta(pity);
+				rows.add(BoardLayout.bar("pity", eta.isEmpty() ? "Mineshaft pity" : "Pity", num(pity[0]) + "/" + num(pity[1]) + eta, (float) (pity[0] / pity[1]), 0x76D8FF));
 			}
 			List<String> corpses = tab.lines("frozen corpses");
 			if (!corpses.isEmpty()) {
@@ -290,6 +319,20 @@ final class BoardModules {
 			String scrap = tab.get("scrap");
 			if (scrap != null) rows.add(BoardLayout.kv("scrap", "Scrap", scrap, TEXT, ""));
 		}
+	}
+
+	/**
+	 * (1.57.1) " · ≈ 6 min" until the mineshaft pity is full, from how fast it grew in the last ten minutes of this session; "" while
+	 * there is no rate yet (the first 20 seconds, or it does not grow), when it is full, or when it would take more than a day.
+	 */
+	private static String pityEta(double[] pity) {
+		Rates.Series s = BoardTracker.seriesIfAny("pity");
+		double perHour = s == null ? Double.NaN : s.perHour(WINDOW);
+		double left = pity[1] - pity[0];
+		if (Double.isNaN(perHour) || perHour <= 0 || left <= 0) return "";
+		long min = (long) Math.ceil(left / perHour * 60);
+		if (min > 24 * 60) return "";
+		return " · ≈ " + (min < 60 ? min + " min" : min / 60 + "h " + min % 60 + "m");
 	}
 
 	// -------------------------------------------------------------------------------------------- slayer ---
@@ -337,7 +380,7 @@ final class BoardModules {
 			rows.add(BoardLayout.bar("sl:lvl", in.type().shortName + " " + in.level() + " → " + (in.level() + 1), pct(f), (float) f, 0xFFB347));
 			if (in.bossesToNext() >= 0) {
 				rows.add(BoardLayout.kv("sl:next", "To LVL " + (in.level() + 1), num(in.bossesToNext()) + " bosses", TEXT, ""));
-				if (in.coinsToNext() > 0) rows.add(BoardLayout.kv("sl:cost", "Cost", Rates.compact(in.coinsToNext()), 0xFFB347, ""));
+				if (in.coinsToNext() > 0) rows.add(BoardLayout.kv("sl:cost", "Cost", Rates.compact(in.coinsToNext()) + (in.type().motes() ? " motes" : ""), 0xFFB347, ""));
 			}
 		} else if (in.level() < 0 && in.type() != null) {
 			rows.add(BoardLayout.text("sl:unknown", "LVL unknown: finish one quest", DIM));
@@ -418,8 +461,12 @@ final class BoardModules {
 	// ------------------------------------------------------------------------------------------ foraging ---
 
 	static void foraging(List<Row> rows, Set<String> used, BoardState st, TabInfo tab, Island isl, GlassConfig cfg) {
-		if (!cfg.boardForaging || !isl.foraging()) return;
+		// 1.59.36: the Heart of the Forest's tier on Galatea and in the Torrhus Canyon, with its own switch (also with the rest off)
+		boolean hotf = cfg.boardHotf && (isl == Island.GALATEA || isl == Island.TORRHUS);
+		if (!isl.foraging() || !(cfg.boardForaging || hotf)) return;
 		rows.add(BoardLayout.sep("Foraging"));
+		if (hotf) hotf(rows);
+		if (!cfg.boardForaging) return;
 		String[] tree = BoardTracker.tree();
 		if (tree != null) rows.add(BoardLayout.bar("f:tree", cap(tree[0].toLowerCase(Locale.ROOT)) + " Tree", tree[1] + "%", Integer.parseInt(tree[1]) / 100f, 0x4FAF6B));
 		if (tab != null) {
@@ -456,14 +503,22 @@ final class BoardModules {
 	static void fishing(List<Row> rows, TabInfo tab, Island isl, GlassConfig cfg) {
 		if (!cfg.boardFishing) return;
 		SkillTracker.Info si = BoardTracker.skill.info();
-		boolean fishingNow = si != null && si.active() && si.skill().equals("Fishing");
+		// 1.57.2: or a sea creature caught in the last five minutes - their kills give Combat XP, so the part stays while you fight them
+		boolean fishingNow = si != null && si.active() && si.skill().equals("Fishing") || dev.skyglass.fishing.SeaCreatures.fishingActive();
 		boolean dedicated = isl == Island.BAYOU || isl == Island.LOTUS || isl == Island.WINTER;
 		if (!(dedicated || (isl.fishing() && fishingNow))) return;
 		rows.add(BoardLayout.sep("Fishing"));
+		String closes = tab == null ? null : tab.get("island closes in");
+		if (closes != null) rows.add(BoardLayout.kv("fi:close", "Island closes", closes, WARN, ""));
+		// what SkyGlass reads while you fish, without the card (1.57.2): made in SeaCreatures' tick, the ones to act on first - "Nearby 7/10 ·
+		// 4:12", "Lord Jawbus 45%", "Totem 2:41", "Golden Fish 6:12", "Festival 52:10 · Sharks 14", "Spirit Mask 0:24", "Last kill 23.4 s"
+		if (cfg.fishingBoardRows) {
+			for (dev.skyglass.fishing.SeaCreatures.BoardRow r : dev.skyglass.fishing.SeaCreatures.boardRows()) {
+				rows.add(BoardLayout.kv(r.key(), r.label(), r.value(), r.color(), r.hint()));
+			}
+		}
 		stats(rows, cfg, tab, 3, "Sea Creature Chance", "Fishing Speed", "Double Hook Chance", "Treasure Chance", "Trophy Chance");
 		if (tab != null) {
-			String closes = tab.get("island closes in");
-			if (closes != null) rows.add(BoardLayout.kv("fi:close", "Island closes", closes, WARN, ""));
 			List<String> trophy = tab.lines("trophy fish");
 			if (!trophy.isEmpty()) rows.add(BoardLayout.kv("fi:trophy", "Trophy fish", trophy.size() + " listed", 0xC9D3E3, ""));
 		}

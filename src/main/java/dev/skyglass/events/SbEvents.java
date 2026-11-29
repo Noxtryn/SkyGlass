@@ -11,7 +11,8 @@ import net.minecraft.world.item.Items;
  * Early Summer and Early Winter 1st-3rd, Spooky Festival Autumn 29th-31st, Jerry's Workshop all of Late Winter, Season of Jerry Late Winter
  * 24th-26th, New Year Celebration Late Winter 29th-31st, Hoppity's Hunt all of spring, the election opens Late Summer 27th and the new mayor
  * takes office Late Spring 27th, bank interest at the start of every season. Every third SkyBlock day: the Dark Auction (midnight, real
- * :55) and Jacob's Farming Contest (the next day, real :15 to :35).
+ * :55) and Jacob's Farming Contest (the next day, real :15 to :35). While the mayor or the minister has Marina's perk "Fishing Festival":
+ * the festival on the first three days of every month (1.57.2).
  */
 public final class SbEvents {
 	private SbEvents() {
@@ -62,6 +63,25 @@ public final class SbEvents {
 		};
 	}
 
+	/** Every SkyBlock month: from its {@code day} for {@code days} SkyBlock days (1.57.2). */
+	static Rule monthly(int day, int days) {
+		return (now, count) -> {
+			List<Slot> out = new ArrayList<>();
+			long month = SbTime.EPOCH_MS + Math.floorDiv(now - SbTime.EPOCH_MS, SbTime.MONTH_MS) * SbTime.MONTH_MS; // this month's first day
+			for (int k = 0; out.size() < count && k < count + 2; k++) {
+				long s = month + k * SbTime.MONTH_MS + (day - 1) * SbTime.DAY_MS;
+				long e = s + Math.max(0, days) * SbTime.DAY_MS;
+				if (e > now) out.add(new Slot(s, e));
+			}
+			return out;
+		};
+	}
+
+	/** A rule that only holds while {@code on} says so (a mayor's perk): no occurrences otherwise (1.57.2). */
+	static Rule onlyIf(java.util.function.BooleanSupplier on, Rule rule) {
+		return (now, count) -> on.getAsBoolean() ? rule.next(now, count) : List.of();
+	}
+
 	/** Several yearly rules merged in time order. */
 	static Rule any(Rule... rules) {
 		return (now, count) -> {
@@ -71,6 +91,10 @@ public final class SbEvents {
 			return all.size() > count ? all.subList(0, count) : all;
 		};
 	}
+
+	/** Marina's perk (as mayor or minister): the first three days of every month (1.57.2; the board's fishing rows read it too). */
+	public static final Event FISHING_FESTIVAL = new Event("Fishing Festival", Items.TROPICAL_FISH, 0x4FC3F7,
+			onlyIf(() -> dev.skyglass.board.Mayor.hasPerk("Fishing Festival"), monthly(1, 3)));
 
 	public static final List<Event> ALL = List.of(
 			new Event("Dark Auction", Items.ENDER_EYE, 0xB98CFF, cycle(3, 0, 0)),
@@ -83,5 +107,6 @@ public final class SbEvents {
 			new Event("New Year Celebration", Items.CAKE, 0xFF7AD9, yearly(12, 29, 3)),
 			new Event("Hoppity's Hunt", Items.EGG, 0xFFE9A8, yearly(1, 1, 93)),
 			new Event("Election opens", Items.WRITABLE_BOOK, 0x9FD3FF, yearly(6, 27, 0)),
-			new Event("New Mayor", Items.GOLDEN_HELMET, 0xFFD76B, yearly(3, 27, 0)));
+			new Event("New Mayor", Items.GOLDEN_HELMET, 0xFFD76B, yearly(3, 27, 0)),
+			FISHING_FESTIVAL);
 }

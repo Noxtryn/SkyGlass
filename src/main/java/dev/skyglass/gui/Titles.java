@@ -12,62 +12,77 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 
 /**
- * Short big bold titles in the middle of the screen, each with a shadow in its own colour: a blue <b>READY</b> when your pickaxe ability is available again
- * ("Mining Speed Boost is now available!"), a pink <b>DONE</b> when a commission is complete. The same two chat messages are replaced by one short
- * line each ("◆ Mining Speed Boost READY", "◆ Mithril Miner DONE").
+ * Short big bold titles in the middle of the screen, each with a shadow in its own colour: a pink <b>DONE</b> when a commission is
+ * complete; its chat message is replaced by one short line ("◆ Mithril Miner DONE"). The blue READY of the pickaxe ability went in
+ * 1.59.25 (asked for).
  */
 public final class Titles {
 	private Titles() {
 	}
 
-	private static final Pattern READY = Pattern.compile("^(.{3,40}?) is now available!$");
 	private static final Pattern DONE = Pattern.compile("^(.{3,60}?) Commission Complete!.*$");
-	private static String title = "";
-	private static String sub = "";
-	private static long shownAt;
-	private static int color = 0x6CB8FF;
 	public static final int BLUE = 0x6CB8FF, PINK = 0xFF7AD9;
-	private static final long LIFE = 2200;
-	private static long life = LIFE;
-	private static boolean instant;
+	private static final long LIFE = 2200, HOLD_LIFE = 130;
+
+	/** One title: its text, colour, where it sits, when it came and how long it stays. */
+	private static final class Slot {
+		String title = "", sub = "";
+		int color = BLUE;
+		long shownAt, life;
+		boolean middle, instant;
+
+		void set(String t, String s, int rgb, boolean mid, boolean inst, long lifeMs) {
+			title = t;
+			sub = s == null ? "" : s;
+			color = rgb;
+			middle = mid;
+			instant = inst;
+			life = lifeMs;
+			shownAt = System.currentTimeMillis();
+		}
+
+		boolean visible(long now) {
+			return !title.isEmpty() && now - shownAt <= life;
+		}
+	}
+
+	/**
+	 * Two places (1.56.28): what is renewed every tick while its cause lasts (the fishing countdown, the bite, a boss warning) and the
+	 * titles of single events (a rare catch, a dragon, READY). Before, both shared one place and a countdown renewed in the next tick
+	 * wiped out a title that had just come - a rare sea creature's title never stayed when it came during the bite.
+	 */
+	private static final Slot HELD = new Slot(), SHOWN = new Slot();
 
 	/** A title that is simply there and simply gone: no pop when it comes, no fading when it goes. */
 	public static void showInstant(String t, String s, int rgb) {
-		show(t, s, rgb);
-		instant = true;
+		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.show("Titles.showInstant", t, s, false);
+		SHOWN.set(t, s, rgb, false, true, LIFE);
 	}
-
-	/** Whether the title sits in the exact middle of the screen (the fishing countdown) instead of the upper third. */
-	private static boolean middle;
 
 	/**
 	 * A title that is updated while it stands (a countdown): the text changes in place, without the pop of a new title, exactly in the
-	 * middle of the screen.
+	 * middle of the screen. It is gone the moment it is not renewed any more.
 	 */
 	public static void hold(String t, String s, int rgb) {
-		color = rgb;
-		title = t;
-		sub = s == null ? "" : s;
-		shownAt = System.currentTimeMillis();
-		middle = true;
-		life = 130; // it is renewed while its cause lasts and is gone the moment that ends
-		instant = true;
+		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.show("Titles.hold", t, s, false);
+		HELD.set(t, s, rgb, true, true, HOLD_LIFE);
+	}
+
+	/** Like {@link #hold}, in the upper third: a warning that stands while its cause lasts and does not cover the crosshair. */
+	public static void holdTop(String t, String s, int rgb) {
+		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.show("Titles.holdTop", t, s, false);
+		HELD.set(t, s, rgb, false, true, HOLD_LIFE);
 	}
 
 	/** Like {@link #show}, in the exact middle of the screen. */
 	public static void showMiddle(String t, String s, int rgb) {
-		show(t, s, rgb);
-		middle = true;
+		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.show("Titles.showMiddle", t, s, false);
+		SHOWN.set(t, s, rgb, true, false, LIFE);
 	}
 
 	public static void show(String t, String s, int rgb) {
-		middle = false;
-		instant = false;
-		life = LIFE;
-		color = rgb;
-		title = t;
-		sub = s == null ? "" : s;
-		shownAt = System.currentTimeMillis();
+		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.show("Titles.show", t, s, false);
+		SHOWN.set(t, s, rgb, false, false, LIFE);
 	}
 
 	/**
@@ -78,12 +93,7 @@ public final class Titles {
 		GlassConfig cfg = GlassConfig.get();
 		if (!cfg.miningTitles) return null;
 		String p = plain.strip();
-		Matcher r = READY.matcher(p);
-		if (r.matches()) {
-			show("READY", r.group(1), BLUE);
-			dev.skyglass.mining.MiningFx.abilityReady();
-			return shortLine(r.group(1), "READY", BLUE);
-		}
+		// 1.59.25: the READY title of the pickaxe ability is gone (asked for) - "... is now available!" stays Hypixel's own chat line
 		Matcher d = DONE.matcher(p);
 		if (d.matches()) {
 			show("DONE", d.group(1), PINK);
@@ -101,29 +111,43 @@ public final class Titles {
 	}
 
 	public static void render(GuiGraphicsExtractor g) {
-		long age = System.currentTimeMillis() - shownAt;
-		if (title.isEmpty() || age > life) return;
-		Minecraft mc = Minecraft.getInstance();
-		Font font = mc.font;
-		float in = instant ? 1f : Math.min(1f, age / 120f);
-		float out = instant ? 1f : Math.min(1f, (life - age) / 400f);
+		long now = System.currentTimeMillis();
+		boolean held = HELD.visible(now), shown = SHOWN.visible(now);
+		if (!held && !shown) return;
+		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.hit("hud.Titles.render");
+		Font font = Minecraft.getInstance().font;
+		// both at once: they sit apart (the held one in the middle, the event title in the upper third); where they would share a place
+		// the held one wins - a warning or a countdown is what you have to act on now - and the event title waits behind it
+		if (shown && !(held && HELD.middle == SHOWN.middle)) draw(g, font, SHOWN, now);
+		if (held) draw(g, font, HELD, now);
+	}
+
+	private static final int[][] HALO = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+
+	private static void draw(GuiGraphicsExtractor g, Font font, Slot s, long now) {
+		long age = now - s.shownAt;
+		float in = s.instant ? 1f : Math.min(1f, age / 120f);
+		float out = s.instant ? 1f : Math.min(1f, (s.life - age) / 400f);
 		float a = Math.min(in, out);
 		float scale = 4f + (1f - in) * 1.2f; // a small pop when it appears
-		int cx = g.guiWidth() / 2, cy = middle ? g.guiHeight() / 2 : Math.round(g.guiHeight() * 0.3f);
+		int cx = g.guiWidth() / 2, cy = s.middle ? g.guiHeight() / 2 : Math.round(g.guiHeight() * 0.3f);
 		// the fishing countdown and bite can be moved in the HUD editor (their own spot is the exact middle)
-		if (middle) dev.skyglass.hud.HudLayout.begin(g, "bite", g.guiWidth() / 2f - 55, g.guiHeight() / 2f - 20, 110, 40);
-		Component bold = Component.literal(title).withStyle(Style.EMPTY.withBold(true));
-		int w = font.width(bold);
-		g.pose().pushMatrix();
-		g.pose().translate(g.guiWidth() / 2f - (w % 2) * scale / 2f, middle ? g.guiHeight() / 2f : cy); // odd widths: half a text pixel, so it is centred exactly
-		g.pose().scale(scale, scale);
-		// a shadow in the title's own colour: a soft halo around it and a darker copy below right
-		int halo = Glass.mulAlpha(0x38000000 | color, a);
-		for (int[] o : new int[][] {{-1, 0}, {1, 0}, {0, -1}, {0, 1}}) g.text(font, bold, -w / 2 + o[0], -4 + o[1], halo, false);
-		g.text(font, bold, -w / 2 + 1, -3, Glass.mulAlpha(0xFF000000 | Glass.lerp(color, 0x000000, 0.55f), a), false);
-		g.text(font, bold, -w / 2, -4, Glass.mulAlpha(0xFF000000 | color, a), false);
-		g.pose().popMatrix();
-		if (!sub.isEmpty()) g.text(font, sub, cx - font.width(sub) / 2, cy + 22, Glass.mulAlpha(0xFFE4EAF4, a), true);
-		if (middle) dev.skyglass.hud.HudLayout.end(g);
+		if (s.middle) dev.skyglass.hud.HudLayout.begin(g, "bite", g.guiWidth() / 2f - 55, g.guiHeight() / 2f - 20, 110, 40);
+		try {
+			Component bold = Component.literal(s.title).withStyle(Style.EMPTY.withBold(true));
+			int w = font.width(bold);
+			g.pose().pushMatrix();
+			g.pose().translate(g.guiWidth() / 2f - (w % 2) * scale / 2f, cy); // odd widths: half a text pixel, so it is centred exactly
+			g.pose().scale(scale, scale);
+			// a shadow in the title's own colour: a soft halo around it and a darker copy below right
+			int halo = Glass.mulAlpha(0x38000000 | s.color, a);
+			for (int[] o : HALO) g.text(font, bold, -w / 2 + o[0], -4 + o[1], halo, false);
+			g.text(font, bold, -w / 2 + 1, -3, Glass.mulAlpha(0xFF000000 | Glass.lerp(s.color, 0x000000, 0.55f), a), false);
+			g.text(font, bold, -w / 2, -4, Glass.mulAlpha(0xFF000000 | s.color, a), false);
+			g.pose().popMatrix();
+			if (!s.sub.isEmpty()) g.text(font, s.sub, cx - font.width(s.sub) / 2, cy + 22, Glass.mulAlpha(0xFFE4EAF4, a), true);
+		} finally {
+			if (s.middle) dev.skyglass.hud.HudLayout.end(g);
+		}
 	}
 }

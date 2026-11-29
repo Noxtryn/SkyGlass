@@ -37,9 +37,13 @@ public enum Island {
 		return this == PARK || this == GALATEA || this == TORRHUS;
 	}
 
-	/** Islands where fishing is a real activity (hotspots, trophy fish, sea creatures). */
+	/**
+	 * Islands where fishing is a real activity (hotspots, trophy fish, sea creatures) - Galatea (Moonglade Marsh) and the Crystal Hollows
+	 * (lava, worms) as well since 1.57.0: the fishing lines of the board stayed empty there.
+	 */
 	public boolean fishing() {
-		return this == BAYOU || this == LOTUS || this == CRIMSON || this == SPIDER || this == PARK || this == WINTER || this == TORRHUS || this == HUB;
+		return this == BAYOU || this == LOTUS || this == CRIMSON || this == SPIDER || this == PARK || this == WINTER || this == TORRHUS || this == HUB
+				|| this == GALATEA || this == HOLLOWS;
 	}
 
 	public boolean farming() {

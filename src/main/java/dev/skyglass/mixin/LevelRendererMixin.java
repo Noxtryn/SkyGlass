@@ -17,33 +17,70 @@ public abstract class LevelRendererMixin {
 	/** The ESP boxes are gizmos of this frame: they are added right before vanilla turns the collected gizmos into draw calls (always on top = through walls). */
 	@Inject(method = "finalizeGizmoCollection", at = @At("HEAD"))
 	private void skyglass$esp(CallbackInfo ci) {
+		boolean rec = dev.skyglass.debug.DebugLog.on; // the debug recording: which feature draws
 		try (Gizmos.TemporaryCollection ignored = collectPerFrameRenderThreadGizmos()) {
+			if (rec) dev.skyglass.debug.DebugLog.scope("esp.mining.MineshaftEsp");
 			MineshaftEsp.emit();
+			if (rec) dev.skyglass.debug.DebugLog.scope("esp.events.FrozenTreasure");
+			dev.skyglass.events.FrozenTreasure.emit();
+			if (rec) dev.skyglass.debug.DebugLog.scope("esp.mining.OreEsp");
 			dev.skyglass.mining.OreEsp.emit();
+			if (rec) dev.skyglass.debug.DebugLog.scope("esp.mining.DwarvenHelpers");
 			dev.skyglass.mining.DwarvenHelpers.emit();
+			if (rec) dev.skyglass.debug.DebugLog.scope("esp.dungeon.Weirdos");
 			dev.skyglass.dungeon.Weirdos.emit();
+			if (rec) dev.skyglass.debug.DebugLog.scope("esp.teleport.TeleportPreview");
 			dev.skyglass.teleport.TeleportPreview.emit();
+			if (rec) dev.skyglass.debug.DebugLog.scope("esp.mining.PowderChests");
 			dev.skyglass.mining.PowderChests.emit();
+			if (rec) dev.skyglass.debug.DebugLog.scope("esp.nav.Navigator");
 			dev.skyglass.nav.Navigator.emit();
+			if (rec) dev.skyglass.debug.DebugLog.scope("esp.events.HeavyPearls");
+			dev.skyglass.events.HeavyPearls.emit();
+			if (rec) dev.skyglass.debug.DebugLog.scope("esp.nav.Waypoints");
 			dev.skyglass.nav.Waypoints.emit();
+			if (rec) dev.skyglass.debug.DebugLog.scope("esp.nav.FairySouls");
 			dev.skyglass.nav.FairySouls.emit();
+			if (rec) dev.skyglass.debug.DebugLog.scope("esp.nav.GardenPests");
 			dev.skyglass.nav.GardenPests.emit();
+			if (rec) dev.skyglass.debug.DebugLog.scope("esp.mining.HollowsMap");
 			dev.skyglass.mining.HollowsMap.emit();
+			if (rec) dev.skyglass.debug.DebugLog.scope("esp.mining.HollowsStructures");
 			dev.skyglass.mining.HollowsStructures.emit();
+			if (rec) dev.skyglass.debug.DebugLog.scope("esp.combat.Alerts");
 			dev.skyglass.combat.Alerts.emit();
+			if (rec) dev.skyglass.debug.DebugLog.scope("esp.dungeon.DungeonEsp");
 			dev.skyglass.dungeon.DungeonEsp.emit();
+			if (rec) dev.skyglass.debug.DebugLog.scope("esp.combat.SlayerHelper");
 			dev.skyglass.combat.SlayerHelper.emit();
+			if (rec) dev.skyglass.debug.DebugLog.scope("esp.combat.Ghosts");
 			dev.skyglass.combat.Ghosts.emit();
+			if (rec) dev.skyglass.debug.DebugLog.scope("esp.combat.WhipBeam");
+			dev.skyglass.combat.WhipBeam.emit();
+			if (rec) dev.skyglass.debug.DebugLog.scope("esp.foraging.Foraging");
 			dev.skyglass.foraging.Foraging.emit();
+			if (rec) dev.skyglass.debug.DebugLog.scope("esp.foraging.HuntingEsp");
 			dev.skyglass.foraging.HuntingEsp.emit();
+			if (rec) dev.skyglass.debug.DebugLog.scope("esp.foraging.SafariEsp");
 			dev.skyglass.foraging.SafariEsp.emit();
+			if (rec) dev.skyglass.debug.DebugLog.scope("esp.foraging.GalateaInfo");
 			dev.skyglass.foraging.GalateaInfo.emit();
+			if (rec) dev.skyglass.debug.DebugLog.scope("esp.mining.MetalDetector");
 			dev.skyglass.mining.MetalDetector.emit();
+			if (rec) dev.skyglass.debug.DebugLog.scope("esp.fishing.SeaCreatures");
 			dev.skyglass.fishing.SeaCreatures.emit();
+			if (rec) dev.skyglass.debug.DebugLog.scope("esp.fishing.FishingExtras");
 			dev.skyglass.fishing.FishingExtras.emit();
+			if (rec) dev.skyglass.debug.DebugLog.scope("esp.fishing.Geysers");
 			dev.skyglass.fishing.Geysers.emit();
+			if (rec) dev.skyglass.debug.DebugLog.scope("esp.fishing.BobberTimer");
+			dev.skyglass.fishing.BobberTimer.emit();
+			if (rec) dev.skyglass.debug.DebugLog.scope("esp.mining.HollowsSolvers");
 			dev.skyglass.mining.HollowsSolvers.emit();
+			if (rec) dev.skyglass.debug.DebugLog.scope("esp.mining.ShaftPortal");
 			dev.skyglass.mining.ShaftPortal.emit();
+		} finally {
+			if (rec) dev.skyglass.debug.DebugLog.scope(null);
 		}
 	}
 }

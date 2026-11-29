@@ -54,9 +54,14 @@ public final class SlayerCalc {
 			return tier >= 1 && tier <= xp.length ? xp[tier - 1] : 0;
 		}
 
-		/** Coins the quest of this tier costs (0 if unknown). */
+		/** What the quest of this tier costs (0 if unknown): coins, or Motes for the Rift's Bloodfiend (see {@link #motes}). */
 		public long spawnCost(int tier) {
 			return tier >= 1 && tier <= cost.length ? cost[tier - 1] : 0;
+		}
+
+		/** The quest is paid in Motes (the Rift), not in coins (1.57.0: it was taken off the coin profit). */
+		public boolean motes() {
+			return this == VAMPIRE;
 		}
 
 		/** Level for a total XP: 0 .. maxLevel. */
@@ -235,7 +240,7 @@ public final class SlayerCalc {
 			if (type != null) {
 				int xp = type.bossXp(tier);
 				sessionXp += xp;
-				coinsSpent += type.spawnCost(tier);
+				if (!type.motes()) coinsSpent += type.spawnCost(tier); // Motes are no coins: not off the coin profit
 				Double k = known.get(type);
 				if (k != null && xp > 0) {
 					known.put(type, k + xp);

@@ -62,12 +62,14 @@ public final class DamageNumbers {
 			Matcher m = DAMAGE.matcher(dev.skyglass.world.NameCache.plain(st));
 			// "1.5" with nothing after it is a countdown (the fishing bobber), never damage: damage is whole, or shortened with k / M / B
 			boolean dmg = m.matches() && !(m.group(2).contains(".") && m.group(3).isEmpty());
+			// the timer over a bobber - yours or anyone's - is a bare number too ("19"): a tag by a fishing hook is never damage. Looked
+			// at once per name with the rest (1.56.24), not every frame
+			Minecraft mc = Minecraft.getInstance();
+			if (dmg && mc.level != null && !mc.level.getEntitiesOfClass(net.minecraft.world.entity.projectile.FishingHook.class, st.getBoundingBox().inflate(2.5, 4, 2.5)).isEmpty()) dmg = false;
 			known = dmg ? (byte) 1 : (byte) 2;
 			dev.skyglass.world.NameCache.flag(st, known);
 		}
-		if (known != 1) return false;
-		Minecraft mc = Minecraft.getInstance();
-		return mc.player == null || mc.player.fishing == null || st.distanceToSqr(mc.player.fishing) > 9;
+		return known == 1;
 	}
 
 	private static void tick(Minecraft mc) {
@@ -151,6 +153,7 @@ public final class DamageNumbers {
 		Font font = mc.font;
 		long now = System.currentTimeMillis();
 		int w = g.guiWidth(), h = g.guiHeight();
+		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.hit("hud.DamageNumbers.render");
 		for (int i = HITS.size() - 1; i >= 0; i--) {
 			Hit hit = HITS.get(i);
 			long el = now - hit.born();

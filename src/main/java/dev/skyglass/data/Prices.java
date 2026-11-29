@@ -77,19 +77,10 @@ public final class Prices {
 		}
 	}
 
-	/** Kuudra armor (1.55.3): the piece the next prestige turns it into and what that costs. */
-	public record Prestige(String next, List<Cost> costs) {
-	}
-
 	private static volatile Map<String, List<GemSlot>> gemSlots = Map.of();
-	private static volatile Map<String, Prestige> prestiges = Map.of();
 
 	public static List<GemSlot> gemSlots(String id) {
 		return id == null ? null : gemSlots.get(id);
-	}
-
-	public static Prestige prestige(String id) {
-		return id == null ? null : prestiges.get(id);
 	}
 
 	private static void cost(JsonElement ce, List<Cost> out) {
@@ -138,6 +129,20 @@ public final class Prices {
 		ClientTickEvents.END_CLIENT_TICK.register(Prices::tick);
 	}
 
+	/** For {@code /sg status}: how many prices are loaded and how old the saved file is. */
+	public static String status() {
+		String age = "no file";
+		try {
+			if (cache != null && java.nio.file.Files.exists(cache)) {
+				long min = (System.currentTimeMillis() - java.nio.file.Files.getLastModifiedTime(cache).toMillis()) / 60_000;
+				age = min < 60 ? min + " min old" : min / 60 + " h old";
+			}
+		} catch (java.io.IOException ignored) {
+			age = "file unreadable";
+		}
+		return "Bazaar " + bazaar.size() + ", BIN " + bin.size() + ", NPC " + npc.size() + " (" + age + ")";
+	}
+
 	public static double[] bazaar(String id) {
 		return id == null ? null : bazaar.get(id);
 	}
@@ -165,10 +170,6 @@ public final class Prices {
 
 	public static Map<String, MuseumItem> museum() {
 		return museum;
-	}
-
-	public static boolean loaded() {
-		return !bazaar.isEmpty() || !bin.isEmpty() || !npc.isEmpty();
 	}
 
 	private static boolean onHypixel(Minecraft mc) {
@@ -259,7 +260,6 @@ public final class Prices {
 		Map<String, List<List<Cost>>> st = new HashMap<>();
 		Map<String, List<Cost>> sv = new HashMap<>();
 		Map<String, List<GemSlot>> gs = new HashMap<>();
-		Map<String, Prestige> pr = new HashMap<>();
 		for (JsonElement el : json.getAsJsonObject().getAsJsonArray("items")) {
 			JsonObject o = el.getAsJsonObject();
 			if (!o.has("id")) continue;
@@ -280,7 +280,7 @@ public final class Prices {
 				for (JsonElement ce : o.getAsJsonArray("salvages")) cost(ce, cs);
 				if (!cs.isEmpty()) sv.put(id, List.copyOf(cs));
 			}
-			// gemstone slots and what unlocking them costs (coins and gemstones), Kuudra armor's next prestige
+			// gemstone slots and what unlocking them costs (coins and gemstones)
 			if (o.has("gemstone_slots") && o.get("gemstone_slots").isJsonArray()) {
 				List<GemSlot> slots = new java.util.ArrayList<>();
 				for (JsonElement se : o.getAsJsonArray("gemstone_slots")) {
@@ -298,12 +298,6 @@ public final class Prices {
 				}
 				if (!slots.isEmpty()) gs.put(id, List.copyOf(slots));
 			}
-			if (o.has("prestige") && o.get("prestige").isJsonObject() && o.getAsJsonObject("prestige").has("item_id")) {
-				JsonObject po = o.getAsJsonObject("prestige");
-				List<Cost> cs = new java.util.ArrayList<>();
-				if (po.has("costs") && po.get("costs").isJsonArray()) for (JsonElement ce : po.getAsJsonArray("costs")) cost(ce, cs);
-				pr.put(id, new Prestige(po.get("item_id").getAsString(), List.copyOf(cs)));
-			}
 			if (o.has("npc_sell_price")) np.put(id, o.get("npc_sell_price").getAsDouble());
 			// accessories and their rarity: new ones join the accessory helper's table
 			if (o.has("category") && "ACCESSORY".equals(o.get("category").getAsString()) && o.has("tier")) acc.put(id, o.get("tier").getAsString());
@@ -314,7 +308,8 @@ public final class Prices {
 			else if (o.has("skin") && o.get("skin").isJsonPrimitive()) skin = o.get("skin").getAsString();
 			if (!mat.isEmpty()) {
 				Icons.learn(id, mat, o.has("durability") ? o.get("durability").getAsInt() : 0, skin, o.has("glowing") && o.get("glowing").getAsBoolean(),
-						o.has("color") ? o.get("color").getAsString() : null, o.has("tier") ? o.get("tier").getAsString() : "", o.has("name") ? o.get("name").getAsString().replaceAll("\u00a7.", "") : "");
+						o.has("color") ? o.get("color").getAsString() : null, o.has("tier") ? o.get("tier").getAsString() : "", o.has("name") ? o.get("name").getAsString().replaceAll("\u00a7.", "") : "",
+						o.has("item_model") && o.get("item_model").isJsonPrimitive() ? o.get("item_model").getAsString() : null);
 			}
 			if (o.has("name")) nm.put(id, o.get("name").getAsString().replaceAll("§.", ""));
 			if (o.has("museum_data") && o.get("museum_data").isJsonObject()) {
@@ -338,7 +333,6 @@ public final class Prices {
 		if (!st.isEmpty()) stars = st;
 		if (!sv.isEmpty()) salvages = sv;
 		if (!gs.isEmpty()) gemSlots = gs;
-		if (!pr.isEmpty()) prestiges = pr;
 		dev.skyglass.inventory.Accessories.learn(acc);
 	}
 
@@ -371,21 +365,6 @@ public final class Prices {
 		} catch (Exception e) {
 			SkyGlass.LOGGER.warn("Could not read the price cache: {}", e.toString());
 		}
-	}
-
-	/** For the dev harness: feed the readers the documented response formats. */
-	public static void debugLoad(String bazaarJson, String binJson, String itemsJson) {
-		readBazaar(JsonParser.parseString(bazaarJson));
-		bin = flat(JsonParser.parseString(binJson), bin);
-		readItems(JsonParser.parseString(itemsJson));
-	}
-
-	/** For the dev harness: averages, NPC and motes prices in hysky.de's format. */
-	public static void debugMore(String avg1Json, String avg3Json, String npcJson, String motesJson) {
-		avg1 = flat(JsonParser.parseString(avg1Json), avg1);
-		avg3 = flat(JsonParser.parseString(avg3Json), avg3);
-		npc = merge(flat(JsonParser.parseString(npcJson), Map.of()), npc);
-		motes = flat(JsonParser.parseString(motesJson), motes);
 	}
 
 	/** 1,234 / 12.3k / 4.56M / 1.2B. */

@@ -67,6 +67,60 @@ public final class SkyGlassCommands {
 							c.getSource().getClient().execute(() -> c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.foraging.ForagingSpots.toggleRoute())));
 							return 1;
 						}))
+						// /sg debug start | stop | mark <text>: the session recorder (debug/DebugLog) - everything the game sends and what SkyGlass
+						// made of it, into config/skyglass/debug/session-<time>.log; /sg debug alone says whether it runs
+						// /sg goal <item> | off: what you slay for, shown in the slayer card with its recipe steps (combat/SlayerGoal, 1.57.16)
+						.then(ClientCommands.literal("goal")
+								.executes(c -> {
+									c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.combat.SlayerGoal.command("")));
+									return 1;
+								})
+								.then(ClientCommands.argument("item", StringArgumentType.greedyString()).executes(c -> {
+									c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.combat.SlayerGoal.command(StringArgumentType.getString(c, "item"))));
+									return 1;
+								})))
+						.then(ClientCommands.literal("pearl").then(ClientCommands.literal("exit") // Heavy Pearls: the way out of the Belly of the Beast (1.59.27)
+								.executes(c -> {
+									c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.events.HeavyPearls.setExit(false)));
+									return 1;
+								})
+								.then(ClientCommands.literal("clear").executes(c -> {
+									c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.events.HeavyPearls.setExit(true)));
+									return 1;
+								}))))
+						.then(ClientCommands.literal("status").executes(c -> { // what SkyGlass reads right now (1.57.19)
+							c.getSource().getClient().execute(() -> {
+								for (String l : dev.skyglass.debug.Status.lines()) c.getSource().sendFeedback(Component.literal("[SkyGlass] " + l));
+							});
+							return 1;
+						}))
+						.then(ClientCommands.literal("debug")
+								.executes(c -> {
+									c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.debug.DebugLog.status()));
+									return 1;
+								})
+								.then(ClientCommands.literal("start").executes(c -> {
+									c.getSource().getClient().execute(() -> c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.debug.DebugLog.start())));
+									return 1;
+								}))
+								.then(ClientCommands.literal("stop").executes(c -> {
+									c.getSource().getClient().execute(() -> c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.debug.DebugLog.stop("/sg debug stop"))));
+									return 1;
+								}))
+								.then(ClientCommands.literal("mark")
+										.executes(c -> {
+											c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.debug.DebugLog.mark("mark")));
+											return 1;
+										})
+										.then(ClientCommands.argument("text", StringArgumentType.greedyString()).executes(c -> {
+											c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.debug.DebugLog.mark(StringArgumentType.getString(c, "text"))));
+											return 1;
+										})))
+								// 1.56.26: records your own bobber, cast by cast (fishing/HookLog)
+								.then(ClientCommands.literal("hook").executes(c -> {
+									c.getSource().getClient().execute(() -> c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.fishing.HookLog.toggle())));
+									return 1;
+								})))
 						.then(ClientCommands.literal("dump")
 								.then(ClientCommands.literal("nearby").executes(c -> { // what Hypixel builds a place of: entities and rare blocks around you
 									c.getSource().getClient().execute(() -> {

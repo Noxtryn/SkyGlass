@@ -30,7 +30,8 @@ public final class OverlayManager {
 
 	public static void init() {
 		ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
-			if (!(screen instanceof ContainerScreen cs)) return;
+			boolean own = screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen;
+			if (!own && !(screen instanceof ContainerScreen)) return;
 			if (DUMP_HOOKED.put(screen, Boolean.TRUE) == null) {
 				// Ctrl+Shift+D on any chest-like menu writes its title and slots to config/skyglass/dumps
 				ScreenKeyboardEvents.allowKeyPress(screen).register((s, e) -> {
@@ -41,6 +42,7 @@ public final class OverlayManager {
 					return true;
 				});
 			}
+			if (!(screen instanceof ContainerScreen cs)) return; // the own inventory only gets the dump key
 			if (ACTIVE.containsKey(screen)) return; // re-init after a resize
 			Overlay overlay = create(cs);
 			if (overlay == null) return;
@@ -66,6 +68,7 @@ public final class OverlayManager {
 					try {
 						o.tick();
 					} catch (Throwable t) {
+						dev.skyglass.debug.DebugLog.error("overlay.OverlayManager:68", t);
 						o.broken = true;
 						SkyGlass.LOGGER.error("Overlay tick failed", t);
 					}
@@ -97,6 +100,7 @@ public final class OverlayManager {
 		try {
 			return action.getAsBoolean();
 		} catch (Throwable t) {
+			dev.skyglass.debug.DebugLog.error("overlay.OverlayManager:99", t);
 			o.broken = true;
 			SkyGlass.LOGGER.error("Overlay input failed", t);
 			return false;
@@ -112,9 +116,11 @@ public final class OverlayManager {
 		if (o.vanilla) return false;
 		try {
 			o.extract(g, mx, my);
+			if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.hit("menu.overlay.render");
 			dev.skyglass.gui.Sparkles.render(g);
 			return true;
 		} catch (Throwable t) {
+			dev.skyglass.debug.DebugLog.error("overlay.OverlayManager:117", t);
 			o.broken = true;
 			SkyGlass.LOGGER.error("Overlay render failed", t);
 			return false;

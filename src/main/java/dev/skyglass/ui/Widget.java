@@ -29,6 +29,8 @@ public final class Widget {
 		final String label, value, extra;
 		final int labelColor, barColor;
 		final float frac;
+		/** The value's colour (1.59.35: a grey "+ 4 others"). */
+		int valueColor = Ui.LABEL;
 		String labelFit = "";
 		int valueW, extraW;
 
@@ -53,7 +55,7 @@ public final class Widget {
 	public final String title;
 	public final int width;
 	private String trailing = "", hero = "", unit = "", caption = "";
-	private int trailingColor = Ui.SECONDARY;
+	private int trailingColor = Ui.SECONDARY, heroColor = Ui.LABEL;
 	private final List<Row> rows = new ArrayList<>();
 	private final List<String> foot = new ArrayList<>();
 	private List<String> footFit = List.of();
@@ -93,6 +95,12 @@ public final class Widget {
 		return this;
 	}
 
+	/** The big number in a colour of its own (1.59.35: the powder card's pink); white without it. */
+	public Widget heroColor(int argb) {
+		heroColor = argb;
+		return this;
+	}
+
 	/** A grey line under the big number. */
 	public Widget caption(String s) {
 		caption = s == null ? "" : s;
@@ -110,6 +118,14 @@ public final class Widget {
 	/** A line: an item picture (or null), the label in its colour, the value on the right and a grey extra left of the value. */
 	public Widget row(ItemStack icon, String label, int labelColor, String value, String extra) {
 		rows.add(new Row(icon, label, labelColor, value, extra, -1, 0));
+		return this;
+	}
+
+	/** The same line with the value in its own colour (1.59.35: the grey "+ 4 others" at the foot of a list). */
+	public Widget row(ItemStack icon, String label, int labelColor, String value, String extra, int valueColor) {
+		Row r = new Row(icon, label, labelColor, value, extra, -1, 0);
+		r.valueColor = valueColor;
+		rows.add(r);
 		return this;
 	}
 
@@ -244,7 +260,7 @@ public final class Widget {
 			g.pose().pushMatrix();
 			g.pose().translate(x + PAD, heroY);
 			g.pose().scale(2f, 2f);
-			g.text(font, heroFit, 0, 0, Ui.LABEL, false);
+			g.text(font, heroFit, 0, 0, heroColor, false);
 			g.pose().popMatrix();
 			if (!unit.isEmpty()) g.text(font, unit, x + PAD + heroW + 3, heroY + 8, Ui.SECONDARY, false);
 			if (!captionFit.isEmpty()) g.text(font, captionFit, x + PAD, heroY + 19, Ui.SECONDARY, false);
@@ -254,7 +270,7 @@ public final class Widget {
 			int lx = x + PAD + (r.icon != null ? 11 : 0);
 			g.text(font, r.labelFit, lx, ry, r.labelColor, false);
 			int vx = x + w - PAD - r.valueW;
-			if (r.valueW > 0) g.text(font, r.value, vx, ry, Ui.LABEL, false);
+			if (r.valueW > 0) g.text(font, r.value, vx, ry, r.valueColor, false);
 			if (r.extraW > 0) g.text(font, r.extra, vx - (r.valueW > 0 ? 6 : 0) - r.extraW, ry, Ui.SECONDARY, false);
 			ry += r.h();
 		}

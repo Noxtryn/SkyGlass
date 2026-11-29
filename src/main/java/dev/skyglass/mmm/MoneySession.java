@@ -1,0 +1,246 @@
+package dev.skyglass.mmm;
+
+import dev.skyglass.config.GlassConfig;
+import dev.skyglass.data.Prices;
+import dev.skyglass.track.Tracker;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import net.minecraft.client.Minecraft;
+import net.minecraft.sounds.SoundEvents;
+
+/**
+ * One session of a money making method (1.56.15) - what every method under Money Making Methods shares, so each one feels the same:
+ * <ul>
+ * <li><b>the money</b>: every item it brought at its price plus plain coins, and coins per hour of active time;</li>
+ * <li><b>goals</b>: a ladder (250k, 500k, 1M, 2.5M ... 1B) - there is always a next one close by, and reaching it is a small event
+ * on the card itself (it lights up gold, a rising tone), not a pop-up in the middle of the screen;</li>
+ * <li><b>records</b>: your best hour and best session of this method ({@link MoneyRecords}); beating one puts a gold line on the card;</li>
+ * <li><b>the count</b>: the number on the card counts up to what you made, with the last gain beside it.</li>
+ * </ul>
+ * A method feeds it ({@link #gain}, {@link #coins}), calls {@link #update} once a second and draws it with {@link MoneyCard}.
+ */
+public final class MoneySession {
+	/** One thing the method brought: how many, what they are worth now, when the last one came. */
+	public record Line(String id, String name, long count, double value, long changedAt) {
+	}
+
+	static final double[] GOALS = {250e3, 500e3, 1e6, 2.5e6, 5e6, 10e6, 25e6, 50e6, 100e6, 250e6, 500e6, 1e9};
+
+	public final String name;
+	public final int tint;
+	private final Map<String, long[]> items = new LinkedHashMap<>(); // id -> {count, when the last one came}
+	private final Map<String, String> names = new HashMap<>();
+	private double plainCoins;
+
+	// worked out once a second by update()
+	private double profit, perHour;
+	private long activeMs;
+	private List<Line> lines = List.of();
+	private String paceText = "", bestText = "";
+	private int paceKind; // 0 below your best, 1 near it, 2 above it
+
+	// the events on the card
+	int goal;
+	long milestoneAt;
+	double delta;
+	long deltaAt;
+	String badge = "";
+	long badgeAt;
+	private boolean sessionRecordSaid;
+	private long paceRecordAt;
+	/** Your records as they were when this session began: what it is measured against. */
+	private double bestHourBefore = -1, bestSessionBefore;
+
+	// the number that counts up, per frame
+	private double shown;
+	private long shownFrame;
+	/** Until then the number stands still: the coins of a drop are still on their way to it (GhostMoney). */
+	private long holdUntil;
+	private long shownRounded = -1;
+	private String shownText = "0";
+
+	public MoneySession(String name, int tint) {
+		this.name = name;
+		this.tint = tint & 0xFFFFFF;
+	}
+
+	/**
+	 * {@code n} of an item came in - or went out, when negative: gemstones a sack compacts (Flawed out, Fine in) count as what they
+	 * became, not twice. Never below nothing.
+	 */
+	public void gain(String id, String itemName, long n) {
+		if (n == 0) return;
+		long now = System.currentTimeMillis();
+		long[] it = items.get(id);
+		if (n < 0) {
+			if (it != null) it[0] = Math.max(0, it[0] + n);
+			return;
+		}
+		if (it == null) items.put(id, it = new long[2]);
+		it[0] += n;
+		it[1] = now;
+		names.putIfAbsent(id, itemName);
+		bump(Tracker.price(id) * n, now);
+	}
+
+	/** Plain coins came in (a Bag of Cash). */
+	public void coins(double c) {
+		if (c <= 0) return;
+		plainCoins += c;
+		bump(c, System.currentTimeMillis());
+	}
+
+	/** The last gain, shown beside the number for a moment (gains shortly after each other add up). */
+	private void bump(double value, long now) {
+		if (value < 1) return;
+		delta = now - deltaAt < 2500 ? delta + value : value;
+		deltaAt = now;
+	}
+
+	/** The number waits {@code ms} before it counts up - and the green gain shows when it does - so it meets the flying coins. */
+	public void hold(long ms) {
+		long now = System.currentTimeMillis();
+		holdUntil = now + ms;
+		deltaAt = now + ms;
+	}
+
+	/** A new session: the goals start again, the records stay. */
+	public void reset() {
+		items.clear();
+		names.clear();
+		plainCoins = profit = perHour = shown = delta = 0;
+		lines = List.of();
+		goal = 0;
+		milestoneAt = deltaAt = badgeAt = paceRecordAt = 0;
+		badge = "";
+		sessionRecordSaid = false;
+		bestHourBefore = -1;
+		shownRounded = -1;
+	}
+
+	/** Once a second: prices, the total, the pace - and whether a goal or a record was reached. */
+	public void update(long active) {
+		long now = System.currentTimeMillis();
+		MoneyRecords.Rec rec = MoneyRecords.of(name);
+		if (bestHourBefore < 0) {
+			bestHourBefore = rec.bestHour;
+			bestSessionBefore = rec.bestSession;
+		}
+		double total = plainCoins;
+		List<Line> out = new ArrayList<>(items.size());
+		for (Map.Entry<String, long[]> e : items.entrySet()) {
+			double v = Tracker.price(e.getKey()) * e.getValue()[0];
+			total += v;
+			out.add(new Line(e.getKey(), names.getOrDefault(e.getKey(), e.getKey()), e.getValue()[0], v, e.getValue()[1]));
+		}
+		out.sort((a, b) -> Double.compare(b.value(), a.value()));
+		lines = out;
+		profit = total;
+		activeMs = active;
+		perHour = active >= 60_000 ? profit / (active / 3_600_000.0) : 0;
+		paceKind = bestHourBefore <= 0 || perHour <= 0 ? 1 : perHour >= bestHourBefore ? 2 : perHour >= bestHourBefore * 0.7 ? 1 : 0;
+		paceText = perHour > 0 ? Prices.fmt(perHour) + "/h" : "";
+		bestText = bestHourBefore > 0 ? "best " + Prices.fmt(bestHourBefore) + "/h" : "";
+		if (!GlassConfig.get().mmmGoals) return;
+		boolean reached = false;
+		while (goal < GOALS.length && profit >= GOALS[goal]) {
+			goal++;
+			reached = true;
+		}
+		if (reached) {
+			milestoneAt = now;
+			sound(0.9f + 0.09f * goal, true);
+		}
+		if (profit > rec.bestSession) {
+			if (bestSessionBefore > 0 && profit > bestSessionBefore && !sessionRecordSaid) {
+				sessionRecordSaid = true;
+				badge("Best " + name.toLowerCase(Locale.ROOT) + " session ever", now);
+			}
+			rec.bestSession = profit;
+			MoneyRecords.changed();
+		}
+		if (active >= 10 * 60_000 && perHour > rec.bestHour) { // ten minutes at least, or a lucky first drop would be the record
+			if (bestHourBefore > 0 && perHour > bestHourBefore && now - paceRecordAt > 5 * 60_000) {
+				paceRecordAt = now;
+				badge("Record pace: " + Prices.fmt(perHour) + "/h", now);
+			}
+			rec.bestHour = perHour;
+			MoneyRecords.changed();
+		}
+	}
+
+	private void badge(String text, long now) {
+		badge = text;
+		badgeAt = now;
+		sound(1.25f, false);
+	}
+
+	private static void sound(float pitch, boolean chime) {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player == null || !GlassConfig.get().luckSounds) return;
+		if (chime) mc.player.playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 0.7f, Math.min(2f, pitch));
+		mc.player.playSound(chime ? SoundEvents.EXPERIENCE_ORB_PICKUP : SoundEvents.PLAYER_LEVELUP, chime ? 0.45f : 0.3f, Math.min(2f, pitch));
+	}
+
+	// ------------------------------------------------------------------------------------------------ read by the card
+
+	public double profit() {
+		return profit;
+	}
+
+	public double perHour() {
+		return perHour;
+	}
+
+	public long activeMs() {
+		return activeMs;
+	}
+
+	/** What the method brought, the most valuable first. */
+	public List<Line> lines() {
+		return lines;
+	}
+
+	String paceText() {
+		return paceText;
+	}
+
+	String bestText() {
+		return bestText;
+	}
+
+	int paceKind() {
+		return paceKind;
+	}
+
+	/** The goal you are working towards (the last one once all are reached) and the one before it. */
+	double nextGoal() {
+		return GOALS[Math.min(goal, GOALS.length - 1)];
+	}
+
+	double lastGoal() {
+		return goal == 0 ? 0 : GOALS[Math.min(goal, GOALS.length) - 1];
+	}
+
+	/**
+	 * The number as it stands this frame: it runs towards the profit instead of jumping there, so a drop is seen to pay in. The text
+	 * is made anew only when the number changed.
+	 */
+	String shownText(long now) {
+		float dt = shownFrame == 0 ? 0f : Math.min(0.1f, (now - shownFrame) / 1000f);
+		shownFrame = now;
+		if (now < holdUntil) return shownText;
+		double gap = profit - shown;
+		shown = Math.abs(gap) < 1 ? profit : shown + gap * Math.min(1f, dt * 5f);
+		long r = Math.round(shown);
+		if (r != shownRounded) {
+			shownRounded = r;
+			shownText = r >= 100_000_000L ? Prices.fmt(shown) : String.format(Locale.ROOT, "%,d", r);
+		}
+		return shownText;
+	}
+}

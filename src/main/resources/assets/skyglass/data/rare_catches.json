@@ -1,0 +1,29 @@
+{
+  "_about": "Sea creatures that get a title when you catch them, with the rarity whose colour the title takes: the list the owner uses in Feesh (its rare catch alert), the rarities from Feesh's sea creature table. Feesh: https://github.com/Sleepy-Panda/Feesh, Apache License 2.0 (rare_catches.LICENSE.txt). The Vanquisher is not a catch line; it has its own title (vanquisherAlert).",
+  "rare_catches": {
+    "Abyssal Miner": "LEGENDARY",
+    "Alligator": "LEGENDARY",
+    "Bloated Mithril Grubber": "UNCOMMON",
+    "Blue Ringed Octopus": "LEGENDARY",
+    "Carrot King": "RARE",
+    "Fiery Scuttler": "LEGENDARY",
+    "Frog Prince": "MYTHIC",
+    "Giant Isopod": "MYTHIC",
+    "Great White Shark": "LEGENDARY",
+    "Grim Reaper": "MYTHIC",
+    "Lord Jawbus": "MYTHIC",
+    "Nessie": "MYTHIC",
+    "Phantom Fisher": "LEGENDARY",
+    "Plhlegblast": "MYTHIC",
+    "Puddle Jumper": "LEGENDARY",
+    "Ragnarok": "MYTHIC",
+    "Reindrake": "MYTHIC",
+    "Silkbreeze": "LEGENDARY",
+    "The Loch Emperor": "LEGENDARY",
+    "Thunder": "LEGENDARY",
+    "Titanoboa": "MYTHIC",
+    "Water Hydra": "LEGENDARY",
+    "Wiki Tiki": "MYTHIC",
+    "Yeti": "LEGENDARY"
+  }
+}

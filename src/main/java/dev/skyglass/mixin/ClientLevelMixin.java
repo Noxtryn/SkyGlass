@@ -23,7 +23,8 @@ public abstract class ClientLevelMixin {
 	private void skyglass$plainLog(BlockPos pos, BlockState state, int flags, CallbackInfo ci) {
 		try {
 			if (dev.skyglass.foraging.Foraging.keepLog(((ClientLevel) (Object) this).getBlockState(pos), state)) ci.cancel();
-		} catch (RuntimeException ignored) {
+		} catch (RuntimeException dbgEx) {
+			dev.skyglass.debug.DebugLog.error("mixin.ClientLevelMixin:26", dbgEx);
 			// a block update must never fail because of this
 		}
 	}
@@ -40,12 +41,21 @@ public abstract class ClientLevelMixin {
 		if (dev.skyglass.config.GlassConfig.get().hideBreakParticles) ci.cancel();
 	}
 
+	/** The sky's flicker when lightning strikes (Moonglade's storms): left out when chosen. */
+	@Inject(method = "setSkyFlashTime", at = @At("HEAD"), cancellable = true)
+	private void skyglass$noSkyFlash(int time, CallbackInfo ci) {
+		if (dev.skyglass.config.GlassConfig.get().hideLightning) ci.cancel();
+	}
+
 	private static void changed(BlockPos pos, BlockState state) {
 		try {
 			dev.skyglass.mining.BlockEsp.changed(pos, state);
 			dev.skyglass.mining.OreEsp.changed(pos, state);
 			dev.skyglass.mining.BreakTimer.changed(pos, state);
-		} catch (RuntimeException ignored) {
+			dev.skyglass.mining.PowderChests.changed(pos, state); // 1.59.35: a chest that appears is a new powder chest
+			dev.skyglass.desert.GlowingMushrooms.changed(pos, state); // 1.59.39: a picked mushroom is forgotten at once
+		} catch (RuntimeException dbgEx) {
+			dev.skyglass.debug.DebugLog.error("mixin.ClientLevelMixin:54", dbgEx);
 			// a highlight must never break a block update
 		}
 	}

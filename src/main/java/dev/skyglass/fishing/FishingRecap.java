@@ -55,6 +55,7 @@ public final class FishingRecap {
 		if (mc.gui.screen() != null) return;
 		Font font = mc.font;
 		GlassConfig cfg = GlassConfig.get();
+		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.hit("hud.FishingRecap.render");
 		String[][] rows = {
 				{"Catches", String.format(Locale.ROOT, "%,d", (long) nums[0]), "FFFFFF"},
 				{"Per hour", nums[1] > 0 ? String.format(Locale.ROOT, "%,d", Math.round(nums[1])) : "-", "FFC94A"},

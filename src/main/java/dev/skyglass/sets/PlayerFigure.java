@@ -65,6 +65,7 @@ public final class PlayerFigure {
 			InventoryScreen.extractEntityInInventoryFollowsMouse(g, x1, y1, x2, y2, scale, 0.0625f, lookX, lookY, p);
 			return true;
 		} catch (Throwable t) {
+			dev.skyglass.debug.DebugLog.error("sets.PlayerFigure:67", t);
 			broken = true;
 			dummy = null;
 			SkyGlass.LOGGER.warn("SkyGlass: could not draw the player figure, falling back to symbols", t);

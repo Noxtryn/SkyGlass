@@ -28,8 +28,10 @@ public final class ChatClassifier {
 	private static final Pattern PUBLIC_LEVEL = Pattern.compile("^\\[\\d{1,4}\\]\\s+(?:\\[[^\\]]{2,16}\\]\\s+)?" + NAME);
 	private static final Pattern PUBLIC_RANK = Pattern.compile(
 			"^\\[(?:VIP\\+?|MVP\\+{0,2}|YOUTUBE|PIG\\+{0,3}|MOD|HELPER|ADMIN|GM|OWNER|SLOTH|BUILD TEAM|EVENTS|APPLE)\\]\\s+" + NAME);
-	private static final Pattern PUBLIC_PLAIN = Pattern.compile("^" + NAME);
-	private static final Pattern NOT_PUBLIC = Pattern.compile("^(?:From|To|Party|Guild|Officer|Co-?op|Friend|\\[NPC\\])\\b");
+	private static final Pattern PUBLIC_TIDY = Pattern.compile("^\\d{1,4}\\s+(?:[^\\s\\w\\[]{1,2}\\s+){0,2}" + NAME);
+	private static final Pattern PUBLIC_PLAIN =Pattern.compile("^" + NAME);
+	/** Lines that are never a player's public chat; the ad filter (ChatFilter) leaves them alone too. "[NPC]" has no word boundary after its bracket. */
+	static final Pattern NOT_PUBLIC = Pattern.compile("^(?:(?:From|To|Party|Guild|Officer|Co-?op|Friend)\\b|\\[NPC\\])");
 
 	/**
 	 * @param text       the line without formatting codes
@@ -50,6 +52,8 @@ public final class ChatClassifier {
 		if (PARTY_LINE.matcher(text).find()) return ChatChannel.PARTY;
 		if (NOT_PUBLIC.matcher(text).find()) return null;
 		if (PUBLIC_LEVEL.matcher(text).find() || PUBLIC_RANK.matcher(text).find()) return ChatChannel.PUBLIC;
+		// 1.58: a public line as chat/PlayerLine tidies it ("312 ⚔ Steve: hi") - only looked for while that is switched on
+		if (dev.skyglass.config.GlassConfig.get().chatCleanNames && PUBLIC_TIDY.matcher(text).find()) return ChatChannel.PUBLIC;
 		if (PUBLIC_PLAIN.matcher(text).find() && firstColor.getAsInt() == GRAY) return ChatChannel.PUBLIC;
 		return null;
 	}

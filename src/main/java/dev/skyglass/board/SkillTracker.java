@@ -65,6 +65,7 @@ public final class SkillTracker {
 		}
 		lastKey = key;
 		lastKeyAt = now;
+		if (name.equals("Combat")) BoardReader.slayerGain(gain); // 1.57.14: a slayer quest the sidebar hides is counted on
 		if (!name.equals(skill) || (!samples.isEmpty() && pct < samples.get(samples.size() - 1).pct - 1.0) || now - lastAt > 5 * 60_000L) {
 			samples.clear(); // other skill, a level-up, or a long break: start over
 		}

@@ -30,12 +30,16 @@ import net.minecraft.world.item.component.ResolvableProfile;
  * of (old 1.8 names and damage values translated), the skin of a head, the enchantment glint, the leather colour - from Hypixel's item list
  * when it is loaded, else from a table that comes with SkyGlass (made from the SkyblockRepo, MIT); pets by name and rarity from the same
  * repo. A picture seen in your inventory comes first.
+ * <p>
+ * Hypixel draws many items with models of its own resource pack (1.56.10: about 1,350 of them - every gemstone, Plasma, the Galatea
+ * items; the item list calls them "PAPER" with an {@code item_model}). Such an item gets that model, so it looks as it does in your
+ * inventory. Where the pack is not loaded, it keeps the look it had before (a head with its skin, else the plain item).
  */
 public final class Icons {
 	private Icons() {
 	}
 
-	private record Look(String material, int durability, String skin, boolean glow, int color, String tier, String name) {
+	private record Look(String material, int durability, String skin, boolean glow, int color, String tier, String name, String model) {
 	}
 
 	private static final Map<String, Look> LOOKS = new ConcurrentHashMap<>();
@@ -61,8 +65,8 @@ public final class Icons {
 					} catch (NumberFormatException ignored) {
 					}
 					if (!p[5].isEmpty()) col = rgb(p[5]);
-					LOOKS.putIfAbsent(p[0], new Look(p[1], dur, p[3].isEmpty() ? null : "#" + p[3], p[4].equals("1"), col, p[6], p[7]));
-					if (!p[7].isEmpty()) BY_NAME.putIfAbsent(p[7].toLowerCase(Locale.ROOT), p[0]);
+					LOOKS.putIfAbsent(p[0], new Look(p[1], dur, p[3].isEmpty() ? null : "#" + p[3], p[4].equals("1"), col, p[6], p[7], null));
+					if (!p[7].isEmpty()) BY_NAME.putIfAbsent(clean(p[7]).toLowerCase(Locale.ROOT), p[0]);
 				}
 			}
 		} catch (Exception e) {
@@ -99,14 +103,35 @@ public final class Icons {
 		}
 	}
 
-	/** Hypixel's item list (newer than the bundled table) tells what an item looks like. */
-	public static void learn(String id, String material, int durability, String skinValue, boolean glow, String color, String tier, String name) {
+	/**
+	 * Hypixel's item list (newer than the bundled table) tells what an item looks like. {@code model} is its {@code item_model}, or null:
+	 * a model of Hypixel's resource pack ("hypixel_skyblock:item/...") or a vanilla one ("minecraft:honeycomb").
+	 */
+	public static void learn(String id, String material, int durability, String skinValue, boolean glow, String color, String tier, String name, String model) {
 		load();
 		Look old = LOOKS.get(id);
+		String m = model == null || model.isEmpty() ? null : model;
+		// an item with a model of the pack is "PAPER" in the list: where the pack is not loaded, the look it had before is the better picture
+		if (m != null && !m.startsWith("minecraft:") && material.equals("PAPER") && old != null && !old.material().isEmpty()) {
+			material = old.material();
+			durability = old.durability();
+		}
 		LOOKS.put(id, new Look(material, durability, skinValue == null || skinValue.isEmpty() ? (old == null ? null : old.skin()) : skinValue, glow, color == null ? -1 : rgb(color),
-				tier == null ? "" : tier, name == null ? "" : name));
-		if (name != null && !name.isEmpty()) BY_NAME.put(name.toLowerCase(Locale.ROOT), id);
+				tier == null ? "" : tier, name == null ? "" : name, m));
+		if (name != null && !name.isEmpty()) BY_NAME.put(clean(name).toLowerCase(Locale.ROOT), id);
 		BUILT.remove(id);
+	}
+
+	/**
+	 * A name without colour codes and without the symbol some names begin with: the glyph of Hypixel's font before a gemstone in a
+	 * "[Sacks]" line, a symbol before older ones. With it, a name found neither its item nor its price (1.56.10).
+	 */
+	public static String clean(String name) {
+		if (name == null) return "";
+		String s = name.indexOf('§') >= 0 ? name.replaceAll("§.", "") : name;
+		int i = 0;
+		while (i < s.length() && (s.charAt(i) <= ' ' || (s.charAt(i) > 0x7F && !Character.isLetterOrDigit(s.charAt(i))))) i++;
+		return s.substring(i).strip();
 	}
 
 	/** The Abiphone contacts (for /call). */
@@ -119,7 +144,7 @@ public final class Icons {
 	public static String idOf(String name) {
 		if (name == null) return null;
 		load();
-		return BY_NAME.get(name.replaceAll("§.", "").strip().toLowerCase(Locale.ROOT));
+		return BY_NAME.get(clean(name).toLowerCase(Locale.ROOT));
 	}
 
 	/** The rarity of an item ("LEGENDARY"), or "". */
@@ -135,12 +160,38 @@ public final class Icons {
 		ItemStack seen = dev.skyglass.track.Tracker.ICONS.get(id);
 		if (seen != null) return seen;
 		load();
+		packCheck();
 		ItemStack got = BUILT.get(id);
 		if (got != null) return got.isEmpty() ? null : got;
 		Look look = LOOKS.get(id);
-		ItemStack st = look == null ? ItemStack.EMPTY : build(id, look);
+		ItemStack st = look == null ? keyed(id) : build(id, look);
 		BUILT.put(id, st);
 		return st.isEmpty() ? null : st;
+	}
+
+	/**
+	 * The picture for a price key that is no item id (see SbKey): an enchanted book ("ENCHANTMENT_SHARPNESS_5"), a pet
+	 * ("LVL_100_LEGENDARY_ENDER_DRAGON"), a potion ("SPEED_POTION_8"). The tracker's saved lines carry such keys.
+	 */
+	private static ItemStack keyed(String key) {
+		try {
+			if (key.startsWith("ENCHANTMENT_")) {
+				ItemStack book = new ItemStack(Items.ENCHANTED_BOOK);
+				// "ENCHANTMENT_ULTIMATE_WISE_5" → your pack's "enchantments/ultimate_wise", when it has one (1.57.3)
+				Identifier m = packModel("enchantments/" + key.substring(12).replaceFirst("_\\d+$", ""));
+				if (m != null) book.set(DataComponents.ITEM_MODEL, m);
+				return book;
+			}
+			if (key.contains("_POTION_")) return new ItemStack(Items.POTION);
+			if (key.startsWith("LVL_")) {
+				String[] p = key.split("_", 4); // LVL, 100, LEGENDARY, ENDER_DRAGON
+				ItemStack pet = p.length == 4 ? pet(p[3], p[2]) : null;
+				if (pet != null) return pet;
+			}
+		} catch (RuntimeException ignored) {
+			// an odd key: no picture
+		}
+		return ItemStack.EMPTY;
 	}
 
 	/** The picture of an item by its name, or null. */
@@ -176,18 +227,73 @@ public final class Icons {
 		return st;
 	}
 
+	private static final Identifier NO_MODEL = Identifier.fromNamespaceAndPath("skyglass", "none"), PAPER_MODEL = Identifier.withDefaultNamespace("paper");
+	private static Object modelStamp;
+	private static long stampAt;
+
+	/** Whether the game has this item model right now (a model of Hypixel's pack only while the pack is loaded). */
+	private static boolean hasModel(Identifier model) {
+		try {
+			net.minecraft.client.resources.model.ModelManager mm = net.minecraft.client.Minecraft.getInstance().getModelManager();
+			return mm.getItemModel(model) != mm.getItemModel(NO_MODEL); // an unknown model answers with the one "missing" model
+		} catch (RuntimeException e) {
+			return false;
+		}
+	}
+
+	/**
+	 * The models change with the resource packs (Hypixel's arrives when you join): what was built before is built again then. Looked at
+	 * once a second - the models are baked anew on every reload, so the paper's model is another object after one.
+	 */
+	private static void packCheck() {
+		long now = System.currentTimeMillis();
+		if (now - stampAt < 1000) return;
+		stampAt = now;
+		try {
+			Object stamp = net.minecraft.client.Minecraft.getInstance().getModelManager().getItemModel(PAPER_MODEL);
+			if (stamp != modelStamp) {
+				modelStamp = stamp;
+				BUILT.clear();
+			}
+		} catch (RuntimeException ignored) {
+			// the game is not that far yet: nothing is built that early
+		}
+	}
+
+	/**
+	 * The model your active resource packs give a SkyBlock item (1.57.3): packs for the Catharsis mod put it at
+	 * {@code assets/skyblock/items/<id>.json} (lower case, ":" written as "."), which the game loads as the item model {@code skyblock:<id>}.
+	 * Null when no loaded pack has one. Whatever pack you use is taken - nothing is tied to one pack.
+	 */
+	private static Identifier packModel(String path) {
+		Identifier m = Identifier.tryParse("skyblock:" + path.toLowerCase(Locale.ROOT).replace(':', '.'));
+		return m != null && hasModel(m) ? m : null;
+	}
+
+	private static void tagId(ItemStack st, String id) {
+		net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+		tag.putString("id", id);
+		st.set(DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(tag));
+	}
+
 	private static ItemStack build(String id, Look look) {
 		try {
 			ItemStack st;
-			if (look.skin() != null && (look.material().equals("SKULL_ITEM") || look.material().isEmpty())) {
+			Identifier model = look.model() == null ? null : Identifier.tryParse(look.model());
+			if (model != null && !hasModel(model)) model = null; // the pack is not loaded: the look of before
+			Identifier own = packModel(id); // your own resource pack retextures this item: its model wins (1.57.3)
+			if (own != null) model = own;
+			if (model == null && look.skin() != null && (look.material().equals("SKULL_ITEM") || look.material().isEmpty())) {
 				st = head(id, look.skin());
 			} else {
 				String name = modern(look.material(), look.durability());
-				if (name == null) return ItemStack.EMPTY;
-				Identifier key = Identifier.withDefaultNamespace(name);
-				if (!BuiltInRegistries.ITEM.containsKey(key)) return ItemStack.EMPTY;
-				st = new ItemStack(BuiltInRegistries.ITEM.getValue(key));
+				Identifier key = name == null ? null : Identifier.withDefaultNamespace(name);
+				if (key != null && BuiltInRegistries.ITEM.containsKey(key)) st = new ItemStack(BuiltInRegistries.ITEM.getValue(key));
+				else if (model != null) st = new ItemStack(Items.PAPER);
+				else return ItemStack.EMPTY;
 			}
+			if (model != null) st.set(DataComponents.ITEM_MODEL, model);
+			if (own != null) tagId(st, id); // the pack's conditions read the SkyBlock id, as on a real item
 			if (look.glow()) st.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
 			if (look.color() >= 0 && look.material().startsWith("LEATHER_")) st.set(DataComponents.DYED_COLOR, new DyedItemColor(look.color()));
 			return st;
@@ -228,7 +334,10 @@ public final class Icons {
 				{"RECORD_10", "music_disc_ward"}, {"RECORD_11", "music_disc_11"}, {"RECORD_12", "music_disc_wait"}, {"SKULL", "skeleton_skull"}, {"MOB_SPAWNER", "spawner"},
 				{"CLAY", "clay"}, {"IRON_DOOR_BLOCK", "iron_door"}, {"RABBIT_FOOT", "rabbit_foot"}, {"CAULDRON_ITEM", "cauldron"}, {"BREWING_STAND_ITEM", "brewing_stand"},
 				{"FLOWER_POT_ITEM", "flower_pot"}, {"SUGAR_CANE_BLOCK", "sugar_cane"}, {"NETHER_WARTS", "nether_wart"}, {"MONSTER_EGG", "pig_spawn_egg"},
-				{"STAINED_CLAY", "terracotta"}};
+				{"STAINED_CLAY", "terracotta"}, {"ACACIA_DOOR_ITEM", "acacia_door"}, {"BIRCH_DOOR_ITEM", "birch_door"}, {"DARK_OAK_DOOR_ITEM", "dark_oak_door"},
+				{"JUNGLE_DOOR_ITEM", "jungle_door"}, {"SPRUCE_DOOR_ITEM", "spruce_door"}, {"WOOD_STAIRS", "oak_stairs"}, {"BIRCH_WOOD_STAIRS", "birch_stairs"},
+				{"JUNGLE_WOOD_STAIRS", "jungle_stairs"}, {"SPRUCE_WOOD_STAIRS", "spruce_stairs"}, {"NETHER_FENCE", "nether_brick_fence"}, {"RAILS", "rail"},
+				{"FIREBALL", "fire_charge"}};
 		for (String[] p : r) RENAME.put(p[0], p[1]);
 	}
 
@@ -265,6 +374,9 @@ public final class Icons {
 			}
 			case "CARPET" -> {
 				return COLORS[c] + "_carpet";
+			}
+			case "BANNER" -> {
+				return COLORS[15 - c] + "_banner"; // a banner's damage value counts the other way round: 15 is white
 			}
 			case "LOG" -> {
 				return new String[] {"oak_log", "spruce_log", "birch_log", "jungle_log"}[d & 3];

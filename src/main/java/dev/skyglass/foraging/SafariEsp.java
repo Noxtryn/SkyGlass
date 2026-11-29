@@ -46,6 +46,10 @@ import net.minecraft.world.phys.Vec3;
  * </ul>
  * Looked for once a second, only in the chunk sections that hold one of these blocks at all; a block that is gone is not drawn from the
  * next frame on. A short gap in the scoreboard changes nothing.
+ * <p>
+ * On Galatea and in the Torrhus Canyon (Hunting > Floor drops through walls) the floor drops are looked for the same way - there a shard
+ * lies on the ground - and nothing else: no beehives, bells, campfires or Birdfeeder. Not checked on the server yet: should a drop look
+ * different there, nothing is boxed.
  */
 public final class SafariEsp {
 	private SafariEsp() {
@@ -68,6 +72,10 @@ public final class SafariEsp {
 	/** Beehives you punched or clicked in this Safari: no box any more. */
 	private static final Set<BlockPos> USED = new HashSet<>();
 	private static boolean on, cold;
+	/** Where you were at the last look: in the Safari, or on Galatea / in Torrhus with their floor drops switched on. */
+	private static boolean inSafari, inWild;
+	/** Outside the Safari (Galatea, Torrhus Canyon): only the floor drops are looked for and drawn. */
+	private static boolean wild;
 	/** 41: not "just left" at the start - nothing is kept from before. */
 	private static int ticks, away = 41;
 	private static Object lastLevel;
@@ -124,31 +132,50 @@ public final class SafariEsp {
 			lastLevel = mc.level;
 			off();
 			away = 41;
+			ticks = 0; // where you are is asked again at once
 		}
 		GlassConfig cfg = GlassConfig.get();
-		if (mc.player == null || mc.level == null || !cfg.safariMarkers && !cfg.safariGuide) { // the guide needs the places too
+		if (mc.player == null || mc.level == null) {
 			off();
 			return;
 		}
-		if (HuntingEsp.inSafari()) away = 0;
-		else if (++away > 40) { // really left: the next Safari starts clean
+		if (ticks++ % 5 == 0) { // where you are: asked four times a second, not in every tick
+			inSafari = HuntingEsp.inSafari();
+			inWild = !inSafari && cfg.huntFloorDrops && HuntingEsp.inWild();
+		}
+		// the Safari (the guide needs the places too), or the hunting grounds outside it - there only the floor drops
+		boolean safari = inSafari && (cfg.safariMarkers || cfg.safariGuide);
+		boolean out = inWild && cfg.huntFloorDrops;
+		if (safari || out) {
+			if (wild != out) off(); // from one to the other: nothing of the one before is kept
+			away = 0;
+			wild = out;
+		} else if (++away > 40 || !(wild ? cfg.huntFloorDrops : cfg.safariMarkers || cfg.safariGuide)) { // really left (or switched off): the next one starts clean
 			off();
 			return;
 		}
 		on = true;
-		if (++ticks % 20 != 0) return;
-		cold = coldOnBoard();
+		if (ticks % 20 != 0) return;
 		List<Mark> next = new ArrayList<>();
 		List<BlockPos> strings = new ArrayList<>(), heads = new ArrayList<>();
-		dev.skyglass.world.BlockScan.around(mc.level, mc.player.blockPosition(), 64, 32, 48, SafariEsp::wanted, (pos, s) -> {
-			if (s.is(Blocks.TRIPWIRE)) strings.add(pos);
-			else if (head(s)) heads.add(pos);
-			else if (fullHive(s)) next.add(new Mark(pos, HIVE));
-			else if (s.is(Blocks.BELL)) next.add(new Mark(pos, BELL));
-			else if (s.is(Blocks.CAMPFIRE) || s.is(Blocks.SOUL_CAMPFIRE)) next.add(new Mark(pos, FIRE));
-		}, 1200);
+		if (wild) {
+			cold = false;
+			dev.skyglass.world.BlockScan.around(mc.level, mc.player.blockPosition(), 64, 32, 48, s -> s.is(Blocks.TRIPWIRE) || head(s), (pos, s) -> {
+				if (s.is(Blocks.TRIPWIRE)) strings.add(pos);
+				else heads.add(pos);
+			}, 1200);
+		} else {
+			cold = coldOnBoard();
+			dev.skyglass.world.BlockScan.around(mc.level, mc.player.blockPosition(), 64, 32, 48, SafariEsp::wanted, (pos, s) -> {
+				if (s.is(Blocks.TRIPWIRE)) strings.add(pos);
+				else if (head(s)) heads.add(pos);
+				else if (fullHive(s)) next.add(new Mark(pos, HIVE));
+				else if (s.is(Blocks.BELL)) next.add(new Mark(pos, BELL));
+				else if (s.is(Blocks.CAMPFIRE) || s.is(Blocks.SOUL_CAMPFIRE)) next.add(new Mark(pos, FIRE));
+			}, 1200);
+		}
 		marks = next;
-		List<Drop> d = new ArrayList<>(blockDrops(strings, heads));
+		List<Drop> d = new ArrayList<>(blockDrops(strings, heads, wild));
 		d.addAll(entityDrops(mc));
 		drops = d;
 	}
@@ -160,8 +187,12 @@ public final class SafariEsp {
 		USED.clear();
 	}
 
-	/** The strings of one drop lie close together: each group is one drop, on the head beside it or the block under it. */
-	private static List<Drop> blockDrops(List<BlockPos> strings, List<BlockPos> heads) {
+	/**
+	 * The strings of one drop lie close together: each group is one drop, on the head beside it or the block under it. Outside the Safari
+	 * ({@code strict}) only a group of two to six strings counts - a drop lies on three; a lone string or a long row of them is part of
+	 * a build there, not a drop.
+	 */
+	private static List<Drop> blockDrops(List<BlockPos> strings, List<BlockPos> heads, boolean strict) {
 		List<Drop> out = new ArrayList<>();
 		boolean[] done = new boolean[strings.size()];
 		for (int i = 0; i < strings.size(); i++) {
@@ -177,6 +208,7 @@ public final class SafariEsp {
 					}
 				}
 			}
+			if (strict && (group.size() < 2 || group.size() > 6)) continue;
 			BlockPos low = group.get(0);
 			for (BlockPos p : group) if (p.getY() < low.getY()) low = p;
 			BlockPos anchor = low.below(), hd = null;
@@ -275,7 +307,7 @@ public final class SafariEsp {
 	public static void emit() {
 		Minecraft mc = Minecraft.getInstance();
 		ClientLevel level = mc.level;
-		if (!on || level == null || mc.player == null || !GlassConfig.get().safariMarkers) return;
+		if (!on || level == null || mc.player == null || !(wild ? GlassConfig.get().huntFloorDrops : GlassConfig.get().safariMarkers)) return;
 		float w = Math.max(1, Math.min(12, GlassConfig.get().espLineWidth));
 		Vec3 me = mc.player.position();
 		for (Mark m : marks) {
@@ -294,6 +326,7 @@ public final class SafariEsp {
 			Gizmos.line(a.add(0, 0.4, 0), a.add(0, 4, 0), 0xD0000000 | DROP_COLOR, w).setAlwaysOnTop(); // a beam, to see it from afar
 			label("Floor drop", a.add(0, 4.4, 0), DROP_COLOR, me);
 		}
+		if (wild) return; // Galatea, Torrhus: the floor drops only
 		// the Birdfeeder: a beam to find it from afar
 		Vec3 f = feeder();
 		if (f.distanceToSqr(me) < 200 * 200) {

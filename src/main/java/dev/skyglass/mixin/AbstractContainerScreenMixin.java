@@ -53,17 +53,34 @@ public abstract class AbstractContainerScreenMixin implements GlassContainers.Ac
 		cir.setReturnValue(true);
 	}
 
-	/** Keys over an item: the wiki key opens its wiki page, R its recipe, U what it is used in (beside the menu). */
+	/**
+	 * Keys over an item: the wiki key opens its wiki page, R its recipe, U what it is used in (beside the menu); the sack key (1.57.1, none
+	 * unless chosen) gets a missing ingredient from the sacks with one /gfs.
+	 */
 	@Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
 	private void skyglass$itemKeys(net.minecraft.client.input.KeyEvent event, org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Boolean> cir) {
 		if (((Screen) (Object) this).getFocused() instanceof net.minecraft.client.gui.components.EditBox) return;
-		if (dev.skyglass.inventory.WikiLookup.key(event.key(), hoveredSlot) || dev.skyglass.inventory.RecipePanel.key((Screen) (Object) this, event.key(), hoveredSlot)) cir.setReturnValue(true);
+		if (dev.skyglass.inventory.WikiLookup.key(event.key(), hoveredSlot) || dev.skyglass.inventory.RecipePanel.key((Screen) (Object) this, event.key(), hoveredSlot)
+				|| dev.skyglass.inventory.SackFetch.key((Screen) (Object) this, event.key(), hoveredSlot)) cir.setReturnValue(true);
 	}
 
 	/** A locked item is not thrown: not with the drop key over its slot, not by clicking it out of the window. */
 	@Inject(method = "slotClicked", at = @At("HEAD"), cancellable = true)
 	private void skyglass$noThrow(Slot slot, int slotId, int button, net.minecraft.world.inventory.ContainerInput type, CallbackInfo ci) {
+		boolean rec = dev.skyglass.debug.DebugLog.on;
+		if (rec) dev.skyglass.debug.DebugProbe.click((Screen) (Object) this, slot, slotId, button, type);
 		if (dev.skyglass.inventory.ReforgeHelper.blockClick(slotId, type)) { // the reforge target is there (or a stone reforge would go)
+			if (rec) dev.skyglass.debug.DebugProbe.blocked("inventory.ReforgeHelper");
+			ci.cancel();
+			return;
+		}
+		if (dev.skyglass.foraging.HuntrapGuard.blocks((Screen) (Object) this, slot)) { // an empty Huntrap in the Hunting Toolkit: your click is not sent
+			if (rec) dev.skyglass.debug.DebugProbe.blocked("foraging.HuntrapGuard");
+			ci.cancel();
+			return;
+		}
+		if (dev.skyglass.garden.Visitors.blocks((Screen) (Object) this, slot)) { // "Refuse Offer" of a visitor with a rare reward: your click is not sent
+			if (rec) dev.skyglass.debug.DebugProbe.blocked("garden.Visitors (rare reward guard)");
 			ci.cancel();
 			return;
 		}
@@ -71,6 +88,7 @@ public abstract class AbstractContainerScreenMixin implements GlassContainers.Ac
 		// a locked item is not sold to an NPC, salvaged or put into a trade by a click either (1.56.4)
 		if (slot != null && slot.container instanceof net.minecraft.world.entity.player.Inventory && dev.skyglass.data.ItemLock.locked(slot.getItem())
 				&& dev.skyglass.data.ItemLock.sellingMenu((Screen) (Object) this)) {
+			if (rec) dev.skyglass.debug.DebugProbe.blocked("data.ItemLock");
 			dev.skyglass.data.ItemLock.refused();
 			ci.cancel();
 			return;
@@ -78,6 +96,7 @@ public abstract class AbstractContainerScreenMixin implements GlassContainers.Ac
 		boolean out = slotId == -999 && type != net.minecraft.world.inventory.ContainerInput.QUICK_CRAFT && dev.skyglass.data.ItemLock.locked(menu.getCarried());
 		boolean thrown = type == net.minecraft.world.inventory.ContainerInput.THROW && slot != null && dev.skyglass.data.ItemLock.locked(slot.getItem());
 		if (out || thrown) {
+			if (rec) dev.skyglass.debug.DebugProbe.blocked("data.ItemLock");
 			dev.skyglass.data.ItemLock.refused();
 			ci.cancel();
 		}
@@ -143,11 +162,17 @@ public abstract class AbstractContainerScreenMixin implements GlassContainers.Ac
 	}
 
 	/** The tooltip of the hovered slot: tell the glass tooltip which rarity colour its border has. */
-	@Inject(method = "extractTooltip", at = @At("HEAD"))
+	@Inject(method = "extractTooltip", at = @At("HEAD"), cancellable = true)
 	private void skyglass$tipStart(GuiGraphicsExtractor graphics, int mouseX, int mouseY, CallbackInfo ci) {
 		// side cards beside a menu: after its items, before its tooltip (the tooltip stays on top)
 		dev.skyglass.inventory.ReforgeHelper.panel((Screen) (Object) this, graphics, mouseX, mouseY);
 		dev.skyglass.events.ChocolateFactory.panel((Screen) (Object) this, graphics);
+		// a menu's filler panes (no name, no text) show no empty tooltip box (1.56.13)
+		if (hoveredSlot != null && hoveredSlot.hasItem() && dev.skyglass.inventory.SlotMarks.blank(hoveredSlot.getItem())) {
+			ci.cancel();
+			return;
+		}
+		dev.skyglass.gui.TipScroll.hover(hoveredSlot == null ? -1 : hoveredSlot.index); // another slot: its tooltip starts at the top
 		GlassTip.hint = GlassConfig.get().rarityTooltips && hoveredSlot != null && hoveredSlot.hasItem() ? Rarity.colorOf(hoveredSlot.getItem()) : -1;
 	}
 

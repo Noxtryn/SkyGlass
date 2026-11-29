@@ -28,22 +28,19 @@ import net.minecraft.sounds.SoundEvents;
  * large title, groups of rows with switches, segments, sliders, steppers, pop-up menus and colour dots, sub pages one level deeper.
  * Everything comes from the {@link Catalog}; this class only lays it out and draws it with the design system ({@code dev.skyglass.ui}).
  * <p>
- * Keys: typing searches; Esc closes a menu, then clears the search, then goes back, then closes; up / down change the page;
- * left / right move the slider, stepper or segments under the mouse.
+ * Keys: a click on the search field (or Ctrl+F) puts you in it - its frame turns to the accent colour and a caret blinks; only then
+ * typing searches, Ctrl+V pastes, Ctrl+C / Ctrl+X copy / cut its text, Enter leaves the field, Esc leaves it and clears the search.
+ * Outside it: Esc closes a menu, then clears the search, then goes back, then closes; up / down change the page; left / right move
+ * the slider, stepper or segments under the mouse.
  */
 public final class SettingsScreen extends Screen {
-	private static final int H_PAGE = 1, H_PROFILE = 2, H_CLEAR = 3, H_DONE = 4, H_BACK = 5, H_ROW = 10, H_SEGMENT = 11, H_MENU = 12,
-			H_SLIDER = 13, H_STEP = 14, H_SWATCH = 15, H_KEY = 16, H_MENU_ITEM = 20, H_DISMISS = 21, H_CANCEL = 22, H_CONFIRM = 23, H_NONE = 24,
-			H_W_AREA = 30, H_W_IRON = 31, H_W_DONE = 32;
-	private static final Object OPEN = new Object(), PAGE = new Object(), SCROLLBAR = new Object(), W_DONE = new Object(), W_IRON = new Object(),
-			W_IRON_KNOB = new Object();
+	private static final int H_PAGE = 1, H_PROFILE = 2, H_CLEAR = 3, H_DONE = 4, H_BACK = 5, H_SEARCH = 6, H_ROW = 10, H_SEGMENT = 11, H_MENU = 12,
+			H_SLIDER = 13, H_STEP = 14, H_SWATCH = 15, H_KEY = 16, H_MENU_ITEM = 20, H_DISMISS = 21, H_CANCEL = 22, H_CONFIRM = 23, H_NONE = 24;
+	private static final Object OPEN = new Object(), PAGE = new Object(), SCROLLBAR = new Object();
 	private static final int HEADER_H = 34;
 
 	/** The page shown last (the settings open there again). */
 	private static Page remembered;
-	/** "What do you play?" was asked for from the General page (the sheet opens in the next frame). */
-	private static boolean welcomeAsked;
-	private final Object[] welcomeKeys = new Object[16];
 
 	private final Screen parent;
 	private final Motion motion = new Motion();
@@ -53,14 +50,14 @@ public final class SettingsScreen extends Screen {
 	private Page page;
 	private float pageDir = 1;
 	private String query = "";
+	/** Whether you are in the search field: only then keys are typed into it (1.56.12, asked for - a click or Ctrl+F gets you in). */
+	private boolean searchFocus;
 	private float scroll, scrollTarget, sideScroll, sideScrollTarget;
 	private long scrolledAt, savedAt;
 
 	private Opt menuOpt, sheetOpt, listening, dragging, hoverOpt;
 	private int menuX, menuY, menuW, menuHover = -1;
 	private int dragX, dragW;
-	/** The "What do you play?" sheet is open (the first time the settings open, or asked for). */
-	private boolean welcome;
 
 	/** One group as laid out: positions relative to the top of the scrolling content. */
 	private static final class Block {
@@ -91,13 +88,7 @@ public final class SettingsScreen extends Screen {
 		}
 		List<Catalog.Entry> side = Catalog.sidebar();
 		this.page = remembered != null ? remembered : side.get(0).page();
-		this.welcome = GlassConfig.get().welcomed < 1;
 		motion.snap(OPEN, 0f);
-	}
-
-	/** Opens "What do you play?" over the settings (the General page's button). */
-	static void askWhatYouPlay() {
-		welcomeAsked = true;
 	}
 
 	// ================================================================================================ drawing
@@ -133,11 +124,6 @@ public final class SettingsScreen extends Screen {
 		content(g, mx, my, wx + sw + 1, wy, ww - sw - 1, wh, now);
 		if (menuOpt != null) menu(g, mx, my, wx, wy, ww, wh);
 		if (sheetOpt != null) sheet(g, mx, my, wx, wy, ww, wh);
-		if (welcomeAsked) {
-			welcomeAsked = false;
-			welcome = true;
-		}
-		if (welcome) welcome(g, mx, my, wx, wy, ww, wh);
 		g.pose().popMatrix();
 	}
 
@@ -179,8 +165,9 @@ public final class SettingsScreen extends Screen {
 		Glass.begin();
 		int clear;
 		try {
-			clear = Controls.search(g, font, texts, fx, fy, fw, fh, query, "Search", searching, (now / 530) % 2 == 0,
-					motion.fade("search", inside(mx, my, fx, fy, fw, fh), 10f));
+			// the accent frame and the blinking caret say that you are in the field; only then keys are typed into it
+			clear = Controls.search(g, font, texts, fx, fy, fw, fh, query, searchFocus ? "Type to search" : "Search", searchFocus, (now / 530) % 2 == 0,
+					motion.fade("search", searchFocus || inside(mx, my, fx, fy, fw, fh), 10f));
 			boolean aboutHere = !searching && page == aboutPage();
 			float hv = motion.fade("profile", inside(mx, my, fx - 2, py, fw + 4, ph), 10f);
 			if (aboutHere) Glass.round(g, fx - 2, py, fw + 4, ph, Ui.R_HOVER, Ui.argb(0xD0, Ui.accent()));
@@ -192,7 +179,8 @@ public final class SettingsScreen extends Screen {
 		texts.add("Version " + dev.skyglass.SkyGlass.version(), fx + 26, py + 17, page == aboutPage() && !searching ? 0xD0FFFFFF : Ui.SECONDARY);
 		texts.flush(g, font);
 		dev.skyglass.gui.Logo.draw(g, fx + 2, py + 5, 20);
-		if (clear >= 0) hits.add(clear - 2, fy, 14, fh, H_CLEAR, 0, null);
+		hits.add(fx, fy, fw, fh, H_SEARCH, 0, null);
+		if (clear >= 0) hits.add(clear - 2, fy, 14, fh, H_CLEAR, 1, null); // over the field (later hits win); 1 = the field's own ×: you stay in it
 		hits.add(fx - 2, py, fw + 4, ph, H_PROFILE, 0, null);
 
 		// the pages
@@ -228,6 +216,7 @@ public final class SettingsScreen extends Screen {
 					int offW = off ? font.width("Off") + 6 : 0;
 					texts.add(Texts.fit(font, p.title, fw - 26 - offW), fx + 22, ly + 6, sel ? Ui.LABEL : 0xFFE5E5EA);
 					if (off) texts.add("Off", fx + fw - 2 - font.width("Off"), ly + 6, sel ? 0xC0FFFFFF : Ui.TERTIARY);
+					if (p.title.equals("About") && dev.skyglass.data.UpdateCheck.available()) Glass.round(g, fx + fw - 9, ly + 7, 6, 6, 3, 0xFFFF453A); // a newer SkyGlass is out
 					hits.add(fx - 2, Math.max(ly, top), fw + 4, Math.min(ly + rh, bottom) - Math.max(ly, top), H_PAGE, 0, p);
 				}
 				ly += rh + 1;
@@ -254,6 +243,7 @@ public final class SettingsScreen extends Screen {
 		boolean searching = !query.isEmpty();
 		int pad = Math.max(14, Math.min(26, Math.round(w * 0.05f)));
 		int iw = w - 2 * pad;
+		Catalog.searching = searching; // a section that is closed still shows what the search found in it
 		if (searching) find();
 		relayout(iw, searching);
 		float pt = motion.spring(PAGE, 1f);
@@ -346,7 +336,7 @@ public final class SettingsScreen extends Screen {
 		if (inRow) hoverOpt = o;
 		int right = x + w - 12;
 		int ty = o.note().isEmpty() ? y + (h - 8) / 2 : y + 7;
-		boolean clickRow = o.kind == Opt.Kind.SWITCH || o.kind == Opt.Kind.BUTTON || o.kind == Opt.Kind.LINK || o.kind == Opt.Kind.SCREEN;
+		boolean clickRow = o.kind == Opt.Kind.SWITCH || o.kind == Opt.Kind.BUTTON || o.kind == Opt.Kind.LINK || o.kind == Opt.Kind.SCREEN || o.kind == Opt.Kind.FOLD;
 		if (clickRow) {
 			float hv = motion.fade(o, inRow, 12f);
 			if (hv > 0.01f) Glass.round(g, x + 2, y + 2, w - 4, h - 4, Ui.R_HOVER, Ui.fade(Ui.HOVER, hv * a));
@@ -418,6 +408,10 @@ public final class SettingsScreen extends Screen {
 				if (o.kind != Opt.Kind.INFO) Symbols.draw(g, Symbols.CHEVRON_RIGHT, right - 3, y + (h - 5) / 2, Ui.fade(Ui.TERTIARY, a));
 			}
 			case PREVIEW -> preview(g, x, y, w, h, a);
+			case FOLD -> { // a section that opens: the chevron points down, in the accent colour, while it is open
+				if (o.on()) Symbols.draw(g, Symbols.CHEVRON_DOWN, right - 5, y + (h - 3) / 2, Ui.fade(Ui.argb(0xFF, Ui.accent()), a));
+				else Symbols.draw(g, Symbols.CHEVRON_RIGHT, right - 3, y + (h - 5) / 2, Ui.fade(Ui.TERTIARY, a));
+			}
 			default -> {
 			}
 		}
@@ -498,9 +492,11 @@ public final class SettingsScreen extends Screen {
 
 	private void menu(GuiGraphicsExtractor g, int mx, int my, int wx, int wy, int ww, int wh) {
 		String[] items = menuOpt.options();
-		int ih = 16, h = items.length * ih + 8, w = menuW;
+		int ih = items.length * 16 + 8 > height - 12 ? Math.max(10, (height - 20) / items.length) : 16; // a long list (slayer goals): tighter rows
+		int h = items.length * ih + 8, w = menuW;
 		int x = Math.min(menuX, wx + ww - w - 6), y = menuY;
 		if (y + h > wy + wh - 6) y = Math.max(wy + 6, menuY - h - 22); // no room below: above the button
+		if (y + h > height - 6) y = Math.max(6, height - 6 - h); // still too long: wherever it fits the screen
 		hits.add(0, 0, width, height, H_DISMISS, 0, null);
 		int chosen = menuOpt.index();
 		Glass.begin();
@@ -513,81 +509,14 @@ public final class SettingsScreen extends Screen {
 				boolean hov = inside(mx, my, x + 4, iy, w - 8, ih);
 				if (hov) menuHover = i;
 				if (i == menuHover) Glass.round(g, x + 4, iy, w - 8, ih, 5, Ui.argb(0xE0, Ui.accent()));
-				if (i == chosen) Symbols.draw(g, Symbols.CHECK, x + 9, iy + 5, Ui.LABEL);
-				texts.add(items[i], x + 20, iy + 4, Ui.LABEL);
+				if (i == chosen) Symbols.draw(g, Symbols.CHECK, x + 9, iy + (ih - 6) / 2, Ui.LABEL);
+				texts.add(items[i], x + 20, iy + (ih - 8) / 2, Ui.LABEL);
 				hits.add(x + 4, iy, w - 8, ih, H_MENU_ITEM, i, menuOpt);
 			}
 		} finally {
 			Glass.end(g);
 		}
 		texts.flush(g, font);
-	}
-
-	/**
-	 * "What do you play?": the islands and skills as tiles - a chosen one turns its recommended features on (they show only there),
-	 * another tap turns it off again. Ironman below, Done at the bottom. Opens the first time the settings open.
-	 */
-	private void welcome(GuiGraphicsExtractor g, int mx, int my, int wx, int wy, int ww, int wh) {
-		List<Page> areas = Catalog.areas();
-		int cols = 4, gap = 8, th = 50;
-		int w = Math.min(ww - 40, 372);
-		int tw = (w - 28 - gap * (cols - 1)) / cols;
-		int rows = (areas.size() + cols - 1) / cols;
-		List<String> sub = Texts.wrap(font, "SkyGlass turns on what helps there, and shows it only there. You can change it any time.", w - 40);
-		int gridY = 42 + sub.size() * 10 + 12;
-		int ironY = gridY + rows * th + (rows - 1) * gap + 12;
-		int doneY = ironY + Ui.ROW_H2 + 14;
-		int h = doneY + 20 + 14;
-		int x = wx + (ww - w) / 2, y = wy + Math.max(8, (wh - h) / 2);
-		int accent = Ui.accent();
-		Opt iron = Catalog.ironman();
-		hits.add(wx, wy, ww, wh, H_NONE, 0, null);
-		Glass.begin();
-		try {
-			Glass.round(g, wx, wy, ww, wh, Ui.R_WINDOW, 0x80000000);
-			Glass.shadow(g, x, y, w, h, 14, 10, 0x90);
-			Glass.round(g, x, y, w, h, 14, 0xFA2C2C30, 0xFC242428);
-			Glass.outline(g, x, y, w, h, 14, 0x26FFFFFF);
-			String t = "What do you play?";
-			texts.add(t, x + (w - font.width(t) * 2) / 2, y + 16, Ui.LABEL, 2);
-			for (int i = 0; i < sub.size(); i++) texts.add(sub.get(i), x + (w - font.width(sub.get(i))) / 2, y + 40 + i * 10, Ui.SECONDARY);
-			for (int i = 0; i < areas.size(); i++) {
-				Page p = areas.get(i);
-				int tx = x + 14 + (i % cols) * (tw + gap), ty = y + gridY + (i / cols) * (th + gap);
-				boolean on = p.master().on();
-				if (welcomeKeys[i] == null) welcomeKeys[i] = new Object();
-				float hv = motion.fade(welcomeKeys[i], inside(mx, my, tx, ty, tw, th), 10f);
-				Glass.round(g, tx, ty, tw, th, Ui.R_GROUP, on ? Ui.argb(0x44, accent) : 0x14FFFFFF);
-				if (hv > 0.01f) Glass.round(g, tx, ty, tw, th, Ui.R_GROUP, Ui.fade(Ui.HOVER, hv));
-				Glass.outline(g, tx, ty, tw, th, Ui.R_GROUP, on ? Ui.argb(0xD0, accent) : 0x1CFFFFFF);
-				Symbols.tile(g, p.symbol, tx + (tw - 20) / 2, ty + 8, 20, p.color, on ? 1f : 0.5f);
-				if (on) Symbols.draw(g, Symbols.CHECK, tx + tw - 13, ty + 5, Ui.argb(0xFF, Glass.lighten(accent, 0.2f)));
-				String name = Texts.fit(font, p.tile(), tw - 8);
-				texts.add(name, tx + (tw - font.width(name)) / 2, ty + 35, on ? Ui.LABEL : Ui.SECONDARY);
-				hits.add(tx, ty, tw, th, H_W_AREA, i, p);
-			}
-			int rx = x + 14, rw = w - 28;
-			Controls.group(g, rx, y + ironY, rw, Ui.ROW_H2, 1f);
-			float ih = motion.fade(W_IRON, inside(mx, my, rx, y + ironY, rw, Ui.ROW_H2), 10f);
-			if (ih > 0.01f) Glass.round(g, rx, y + ironY, rw, Ui.ROW_H2, Ui.R_GROUP, Ui.fade(Ui.HOVER, ih));
-			texts.add("Ironman profile", rx + 12, y + ironY + 7, Ui.LABEL);
-			texts.add("Only NPC prices: no Bazaar or auctions", rx + 12, y + ironY + 18, Ui.SECONDARY);
-			Controls.toggle(g, rx + rw - 12 - Controls.SWITCH_W, y + ironY + (Ui.ROW_H2 - Controls.SWITCH_H) / 2, motion.spring(W_IRON_KNOB, iron.on() ? 1f : 0f), 1f);
-			hits.add(rx, y + ironY, rw, Ui.ROW_H2, H_W_IRON, 0, iron);
-			Controls.button(g, font, texts, rx, y + doneY, rw, 20, "Done", Controls.Style.FILLED, motion.fade(W_DONE, inside(mx, my, rx, y + doneY, rw, 20), 10f), 1f);
-			hits.add(rx, y + doneY, rw, 20, H_W_DONE, 0, null);
-		} finally {
-			Glass.end(g);
-		}
-		texts.flush(g, font);
-	}
-
-	/** The sheet is done: it does not open by itself again (General › What do you play? brings it back). */
-	private void finishWelcome() {
-		welcome = false;
-		GlassConfig.get().welcomed = 1;
-		GlassConfig.save();
-		Opt.dirty = false;
 	}
 
 	private void sheet(GuiGraphicsExtractor g, int mx, int my, int wx, int wy, int ww, int wh) {
@@ -704,10 +633,12 @@ public final class SettingsScreen extends Screen {
 	@Override
 	public boolean mouseClicked(MouseButtonEvent e, boolean doubleClick) {
 		int i = hits.find(e.x(), e.y());
+		searchFocus = false; // a click anywhere else leaves the search field (what it found stays)
 		if (i < 0) return super.mouseClicked(e, doubleClick);
 		int kind = hits.kind(i), idx = hits.index(i);
 		Opt o = hits.ref(i) instanceof Opt op ? op : null;
 		switch (kind) {
+			case H_SEARCH -> searchFocus = true;
 			case H_PAGE -> {
 				query = "";
 				go((Page) hits.ref(i), 0);
@@ -716,7 +647,10 @@ public final class SettingsScreen extends Screen {
 				query = "";
 				go(aboutPage(), 0);
 			}
-			case H_CLEAR -> query = "";
+			case H_CLEAR -> {
+				query = "";
+				searchFocus = idx == 1;
+			}
 			case H_DONE -> onClose();
 			case H_BACK -> back();
 			case H_DISMISS -> menuOpt = null;
@@ -734,20 +668,6 @@ public final class SettingsScreen extends Screen {
 				click(0.8f);
 			}
 			case H_NONE -> {
-			}
-			case H_W_AREA -> {
-				Page p = (Page) hits.ref(i);
-				Catalog.setArea(p, GlassConfig.get(), !p.master().on());
-				Opt.dirty = true;
-				click(p.master().on() ? 1.15f : 0.9f);
-			}
-			case H_W_IRON -> {
-				o.toggle();
-				click(o.on() ? 1.15f : 0.9f);
-			}
-			case H_W_DONE -> {
-				finishWelcome();
-				click(1f);
 			}
 			case H_ROW -> activate(o);
 			case H_SEGMENT, H_SWATCH -> {
@@ -797,6 +717,10 @@ public final class SettingsScreen extends Screen {
 				query = "";
 				go(o.page(), 1);
 			}
+			case FOLD -> {
+				o.run();
+				click(o.on() ? 1.15f : 0.9f);
+			}
 			case SCREEN -> {
 				GlassConfig.save();
 				remembered = page;
@@ -827,7 +751,7 @@ public final class SettingsScreen extends Screen {
 
 	@Override
 	public boolean mouseScrolled(double mx, double my, double sx, double sy) {
-		if (menuOpt != null || sheetOpt != null || welcome) return true;
+		if (menuOpt != null || sheetOpt != null) return true;
 		int ww = Math.min(720, width - 24);
 		int wx = (width - ww) / 2;
 		int sw = Math.max(122, Math.min(170, Math.round(ww * 0.26f)));
@@ -852,10 +776,6 @@ public final class SettingsScreen extends Screen {
 			if (k == InputConstants.KEY_ESCAPE) sheetOpt = null;
 			return true;
 		}
-		if (welcome) {
-			if (k == InputConstants.KEY_ESCAPE || k == InputConstants.KEY_RETURN) finishWelcome();
-			return true;
-		}
 		if (menuOpt != null) {
 			int n = menuOpt.options().length;
 			if (k == InputConstants.KEY_ESCAPE) menuOpt = null;
@@ -867,15 +787,41 @@ public final class SettingsScreen extends Screen {
 			}
 			return true;
 		}
+		if (searchFocus) { // in the search field: these keys belong to it
+			if (k == InputConstants.KEY_ESCAPE) { // out of the field, and the search with it
+				query = "";
+				searchFocus = false;
+				return true;
+			}
+			if (k == InputConstants.KEY_RETURN || k == InputConstants.KEY_NUMPADENTER) { // out of the field; what it found stays
+				searchFocus = false;
+				return true;
+			}
+			if (e.isPaste()) {
+				paste(minecraft.keyboardHandler.getClipboard());
+				return true;
+			}
+			if (e.isCopy() || e.isCut()) { // there is no selection: the whole text
+				if (!query.isEmpty()) minecraft.keyboardHandler.setClipboard(query);
+				if (e.isCut()) query = "";
+				return true;
+			}
+			if (e.isSelectAll()) return true;
+			if (k == InputConstants.KEY_BACKSPACE || k == InputConstants.KEY_DELETE) {
+				if (!query.isEmpty()) {
+					query = e.hasControlDown() || k == InputConstants.KEY_DELETE ? "" : query.substring(0, query.offsetByCodePoints(query.length(), -1));
+					scrollTarget = scroll = 0;
+				}
+				return true;
+			}
+		} else if (e.hasControlDown() && k == InputConstants.KEY_F) { // Ctrl+F: into the search field
+			searchFocus = true;
+			return true;
+		}
 		if (k == InputConstants.KEY_ESCAPE) {
 			if (!query.isEmpty()) query = "";
 			else if (page.parent() != null) back();
 			else onClose();
-			return true;
-		}
-		if (k == InputConstants.KEY_BACKSPACE && !query.isEmpty()) {
-			query = query.substring(0, query.length() - 1);
-			scrollTarget = scroll = 0;
 			return true;
 		}
 		if ((k == InputConstants.KEY_LEFT || k == InputConstants.KEY_RIGHT) && hoverOpt != null) {
@@ -903,7 +849,8 @@ public final class SettingsScreen extends Screen {
 
 	@Override
 	public boolean charTyped(CharacterEvent e) {
-		if (listening != null || sheetOpt != null || menuOpt != null || welcome) return true;
+		if (listening != null || sheetOpt != null || menuOpt != null) return true;
+		if (!searchFocus) return false; // 1.56.12 (asked for): a key no longer starts a search - click the field (or Ctrl+F) first
 		if (!e.isAllowedChatCharacter()) return false;
 		if (query.length() < 32) {
 			query += e.codepointAsString();
@@ -912,13 +859,31 @@ public final class SettingsScreen extends Screen {
 		return true;
 	}
 
+	/** Ctrl+V in the search field: the clipboard's text behind what is there (one line, at most 32 characters in all). */
+	private void paste(String clip) {
+		if (clip == null || clip.isEmpty()) return;
+		StringBuilder b = new StringBuilder(query);
+		for (int i = 0; i < clip.length() && b.length() < 32;) {
+			int cp = clip.codePointAt(i);
+			i += Character.charCount(cp);
+			if (cp == '\n' || cp == '\r' || cp == '\t') cp = ' ';
+			if (net.minecraft.util.StringUtil.isAllowedChatCharacter(cp)) b.appendCodePoint(cp);
+		}
+		query = b.toString().stripLeading();
+		scrollTarget = scroll = 0;
+	}
+
 	@Override
 	public void onClose() {
-		if (welcome) GlassConfig.get().welcomed = 1; // closed with the sheet open: asked once is enough
 		GlassConfig.save();
 		Opt.dirty = false;
 		remembered = page;
 		minecraft.gui.setScreen(parent);
+	}
+
+	/** The settings anew on the page they are on (1.59.39): after a screen opened from here changed a list of the catalog (keys, shortcuts). */
+	Screen reopened() {
+		return new SettingsScreen(parent);
 	}
 
 	// ================================================================================================ helpers

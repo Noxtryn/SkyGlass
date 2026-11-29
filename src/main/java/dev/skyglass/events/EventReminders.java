@@ -19,7 +19,7 @@ public final class EventReminders {
 	}
 
 	private static final Set<String> DEFAULT_ON = Set.of("Spooky Festival", "Season of Jerry", "New Year Celebration", "Traveling Zoo",
-			"Hoppity's Hunt", "Jerry's Workshop", "Election opens");
+			"Hoppity's Hunt", "Jerry's Workshop", "Election opens", "Fishing Festival");
 	/** The occurrences already announced ("name@start"). */
 	private static final Set<String> SAID = new HashSet<>();
 	private static int ticks;

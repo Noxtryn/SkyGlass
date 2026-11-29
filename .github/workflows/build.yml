@@ -33,6 +33,13 @@ jobs:
             exit 1
           fi
 
+      - name: No private parts in the repository
+        run: |
+          if [ -e src/private ]; then
+            echo "::error::src/private is in the repository - it belongs to the owner's own builds only (see .gitignore)"
+            exit 1
+          fi
+
       - name: Build
         run: |
           chmod +x gradlew
@@ -45,6 +52,10 @@ jobs:
           test -f "$JAR" || { echo "::error::$JAR is missing"; exit 1; }
           if unzip -l "$JAR" | grep -q DevHarness; then
             echo "::error::DevHarness is inside the jar"
+            exit 1
+          fi
+          if unzip -l "$JAR" | grep -qE 'dev/skyglass/tools/|META-INF/services/dev\.skyglass\.Addons'; then
+            echo "::error::A private part is inside the jar"
             exit 1
           fi
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
@@ -81,4 +92,6 @@ jobs:
           } > notes.md
           PRE=""
           case "$TAG" in *-*) PRE="--prerelease" ;; esac
-          gh release create "$TAG" "$JAR" --title "SkyGlass $VERSION" --notes-file notes.md $PRE
+          # the jar's SHA-256 beside it: SkyGlass's updater (1.59.38) installs a download only when it matches
+          sha256sum "$JAR" | cut -d' ' -f1 > "$JAR.sha256"
+          gh release create "$TAG" "$JAR" "$JAR.sha256" --title "SkyGlass $VERSION" --notes-file notes.md $PRE

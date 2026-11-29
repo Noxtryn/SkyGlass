@@ -33,6 +33,14 @@ public final class ItemValue {
 		return npc == null ? 0 : npc;
 	}
 
+	/**
+	 * What one of this item is worth to the player (1.57.0, the one place for it): lowest BIN, else Bazaar, else NPC - on an Ironman profile
+	 * only what the NPC pays. 0 when nothing is known. For corpses, visitors and the museum, which used the markets on Ironman too.
+	 */
+	public static double unit(String id) {
+		return plain(id);
+	}
+
 	private static void add(List<Part> parts, String name, String id, int count) {
 		if (count <= 0) return;
 		double p = plain(id);

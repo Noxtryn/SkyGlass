@@ -100,6 +100,12 @@ public final class Waypoints {
 		}
 	}
 
+	/** The first coordinates in a text ("x: 12, y: 70, z: -3") as {x, y, z}, or null (1.59.32, for a party member's rare catch). */
+	public static int[] coordsIn(String s) {
+		Matcher m = COORDS.matcher(s);
+		return m.find() ? new int[] {Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)), Integer.parseInt(m.group(3))} : null;
+	}
+
 	/** A chat line with coordinates in it, plus a [Go] button; null when it has none. */
 	public static Component withGoButton(Component line) {
 		if (!GlassConfig.get().chatCoords) return null;

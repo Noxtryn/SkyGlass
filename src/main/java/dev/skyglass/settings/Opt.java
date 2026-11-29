@@ -19,7 +19,7 @@ import net.minecraft.client.gui.screens.Screen;
  */
 public final class Opt {
 	public enum Kind {
-		SWITCH, SEGMENTED, MENU, SLIDER, STEPPER, SWATCHES, KEY, BUTTON, LINK, SCREEN, INFO, PREVIEW
+		SWITCH, SEGMENTED, MENU, SLIDER, STEPPER, SWATCHES, KEY, BUTTON, LINK, SCREEN, INFO, PREVIEW, FOLD
 	}
 
 	public final Kind kind;
@@ -27,7 +27,6 @@ public final class Opt {
 	String note = "";
 	String keywords = "";
 	Predicate<GlassConfig> when;
-	Runnable after;
 	/** A feature, not only an option of one: its page's main switch turns it on and off, fresh settings start it as {@link #essential}. */
 	boolean feature;
 	/** On in fresh settings: what SkyBlock players need. */
@@ -86,12 +85,6 @@ public final class Opt {
 		return this;
 	}
 
-	/** Run after every change. */
-	public Opt after(Runnable r) {
-		after = r;
-		return this;
-	}
-
 	/** A feature that is on in fresh settings (what SkyBlock players need). */
 	public Opt essential() {
 		feature = true;
@@ -132,7 +125,11 @@ public final class Opt {
 		return group;
 	}
 
+	/** (1.57.17) Choices that are only worked out when first asked for (a list from the item data, not there while the mod starts). */
+	java.util.function.Supplier<String[]> lazyOptions;
+
 	public String[] options() {
+		if (options == null && lazyOptions != null) options = lazyOptions.get();
 		return options;
 	}
 
@@ -156,17 +153,9 @@ public final class Opt {
 		return confirmButton;
 	}
 
-	public String command() {
-		return command;
-	}
-
 	public boolean visible() {
 		if (owner != null && owner.master != null && owner.master != this && !owner.master.on()) return false; // its whole page is switched off
 		return when == null || when.test(GlassConfig.get());
-	}
-
-	public boolean isFeature() {
-		return feature;
 	}
 
 	public boolean on() {
@@ -181,18 +170,6 @@ public final class Opt {
 		return number.applyAsDouble(GlassConfig.get());
 	}
 
-	public double min() {
-		return min;
-	}
-
-	public double max() {
-		return max;
-	}
-
-	public double step() {
-		return step;
-	}
-
 	/** Where the number stands between its smallest and largest value. */
 	public float frac() {
 		return max <= min ? 0f : (float) ((number() - min) / (max - min));
@@ -204,10 +181,10 @@ public final class Opt {
 			case SLIDER, STEPPER -> format.apply(number());
 			case SEGMENTED, MENU -> {
 				int i = index();
-				yield i >= 0 && i < options.length ? options[i] : "";
+				yield i >= 0 && i < options().length ? options()[i] : "";
 			}
 			case KEY -> keyName();
-			case LINK, SCREEN, INFO -> value == null ? "" : value.get();
+			case LINK, SCREEN, INFO, FOLD -> value == null ? "" : value.get();
 			default -> "";
 		};
 	}
@@ -226,7 +203,7 @@ public final class Opt {
 	}
 
 	public void pick(int i) {
-		int n = kind == Kind.SWATCHES ? colors.length : options.length;
+		int n = kind == Kind.SWATCHES ? colors.length : options().length;
 		setIndex.accept(GlassConfig.get(), Math.max(0, Math.min(n - 1, i)));
 		changed();
 	}
@@ -257,7 +234,6 @@ public final class Opt {
 
 	public void run() {
 		if (action != null) action.run();
-		if (after != null) after.run();
 	}
 
 	public Screen open(Screen parent) {
@@ -265,7 +241,6 @@ public final class Opt {
 	}
 
 	void changed() {
-		if (after != null) after.run();
 		dirty = true;
 	}
 

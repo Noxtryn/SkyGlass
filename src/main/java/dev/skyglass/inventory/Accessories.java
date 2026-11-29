@@ -302,12 +302,61 @@ public final class Accessories {
 		List<Integer> left = new ArrayList<>();
 		TreeSet<String> seen = new TreeSet<>(c.accessoryBag.keySet());
 		for (int p = 1; p <= c.accessoryPages; p++) if (!seen.contains(Integer.toString(p))) left.add(p);
+		cachedBest = best;
+		cachedAll = all;
 		boolean abicase = owned.keySet().stream().anyMatch(id -> id.startsWith("ABICASE"));
 		cached = new Summary(total, owned.size(), best.size(), List.copyOf(missing), List.copyOf(upgrades), List.copyOf(recomb), recombAll, List.copyOf(left), abicase);
 		cachedVersion = version;
 		cachedLive = lv;
 		cachedNames = names;
 		return cached;
+	}
+
+	/** The best accessory you own of each family and every accessory known, as the last summary found them (for {@link #status}). */
+	private static Map<String, Owned> cachedBest = Map.of();
+	private static Map<String, Acc> cachedAll = Map.of();
+
+	/** What an accessory is to your bag: {@code kind} 0 = you have it, 1 = it would add Accessory Power, 2 = you own a better one. */
+	public record Status(String text, int kind) {
+	}
+
+	/**
+	 * For an accessory's tooltip, wherever you see it (1.56.11): "missing · +12 AP", "upgrade of your Speed Ring · +3 AP", "you own a
+	 * better one", "in your bag". Null for other items, before a page of the bag was read, and for your best one inside the bag itself.
+	 */
+	public static Status status(String id, boolean inBag) {
+		if (id == null || GlassConfig.get().accessoryBag.isEmpty()) return null;
+		summary(); // worked out again only when the bag or the item list changed
+		Acc a = cachedAll.get(id);
+		if (a == null) return null;
+		Owned b = cachedBest.get(a.family());
+		if (b == null) return new Status("missing · +" + power(a.rarity(), id) + " AP", 1);
+		if (b.id().equals(id)) return inBag ? null : new Status("in your bag", 0);
+		if (a.tier() > tier(cachedAll, b.id())) {
+			int gain = power(a.rarity(), id) - power(b);
+			return new Status("upgrade of your " + name(b.id()) + (gain > 0 ? " · +" + gain + " AP" : ""), 1);
+		}
+		return new Status("you own a better one", 2);
+	}
+
+	/** Counts up whenever a page of the bag was read anew (what an accessory counts with may have changed). */
+	public static int version() {
+		return version;
+	}
+
+	/**
+	 * The Accessory Power this accessory counts with (by the rarity it shows): 0 when you own a better one of its family, -1 when the
+	 * item is no accessory. For the number on its slot in the bag (1.56.13).
+	 */
+	public static int powerOf(ItemStack st) {
+		if (st.isEmpty() || !accessory(st)) return -1;
+		Rarity r = Rarity.of(st);
+		String id = dev.skyglass.data.SbKey.idOf(st);
+		if (r == null || id.isEmpty()) return -1;
+		summary();
+		Acc a = cachedAll.get(id);
+		Owned b = a == null ? null : cachedBest.get(a.family());
+		return b != null && !b.id().equals(id) ? 0 : power(r, id);
 	}
 
 	private static int tier(Map<String, Acc> all, String id) {

@@ -24,7 +24,8 @@ public final class BoardHooks {
 		ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
 			try {
 				if (!overlay && !BoardReader.isDemo()) BoardTracker.onMessage(message.getString(), false); // action bar lines come through HudMixin
-			} catch (Throwable ignored) {
+			} catch (Throwable dbgEx) {
+				dev.skyglass.debug.DebugLog.error("board.BoardHooks:27", dbgEx);
 				// a odd message must never break chat
 			}
 		});
@@ -67,14 +68,22 @@ public final class BoardHooks {
 			menus(screen, title);
 			return;
 		}
-		if (!title.contains("heart of the mountain")) return;
+		boolean forest = title.contains("heart of the forest");
+		if (!forest && !title.contains("heart of the mountain")) return;
 		lastHotm = now;
+		// 1.59.36: the tree's tier and XP are on its "Tier N" items (the tier in progress: "Progress: 48.9%", "195,598/400k") - for both trees
+		java.util.Map<Integer, List<String>> tiers = new java.util.HashMap<>();
 		for (Slot slot : screen.getMenu().slots) {
 			ItemStack stack = slot.getItem();
-			if (stack.isEmpty() || !ItemUtil.name(stack).toLowerCase(Locale.ROOT).contains("heart of the mountain")) continue;
-			List<String> lore = ItemUtil.lore(stack);
-			if (!lore.isEmpty()) BoardTracker.onHotmLore(lore);
-			return;
+			if (stack.isEmpty() || (mc.player != null && slot.container == mc.player.getInventory())) continue;
+			String name = ItemUtil.name(stack);
+			int n = HotmCalc.tierItem(name);
+			if (n > 0) tiers.put(n, ItemUtil.lore(stack));
+			else if (!forest && name.toLowerCase(Locale.ROOT).contains("heart of the mountain")) {
+				List<String> lore = ItemUtil.lore(stack);
+				if (!lore.isEmpty()) BoardTracker.onHotmLore(lore); // the older guess (its lore has no tier); the tier items go over it
+			}
 		}
+		if (!tiers.isEmpty()) BoardTracker.onTreeTiers(forest, tiers);
 	}
 }

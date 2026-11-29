@@ -15,8 +15,10 @@
 		"GuiGraphicsExtractorMixin",
 		"TooltipRenderUtilMixin",
 		"MinecraftMixin",
+		"MinecraftInvoker",
 		"EntityMixin",
 		"LevelRendererMixin",
+		"GizmosMixin",
 		"BossHealthOverlayMixin",
 		"ClientPacketListenerMixin",
 		"CameraMixin",
@@ -29,7 +31,16 @@
 		"EntityRenderDispatcherMixin",
 		"CommandSuggestionsMixin",
 		"ScreenEffectRendererMixin",
-		"LightmapRenderStateExtractorMixin"
+		"LightmapRenderStateExtractorMixin",
+		"ClientDebugSubscriberMixin",
+		"CreeperRendererMixin",
+		"CreeperRenderStateMixin",
+		"EnergySwirlLayerMixin",
+		"FishingHookMixin",
+		"ParticleEngineMixin",
+		"ItemInHandRendererMixin",
+		"DefaultTooltipPositionerMixin",
+		"MouseHandlerAccessor"
 	],
 	"injectors": {
 		"defaultRequire": 1

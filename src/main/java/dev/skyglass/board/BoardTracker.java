@@ -31,6 +31,9 @@ public final class BoardTracker {
 	/** Saved data of one profile. */
 	static final class Profile {
 		double hotmXp = -1;
+		/** 1.59.36: total HotF EXP from the Heart of the Forest menu, and the board's "HOTF:" number at that moment (-1: none). */
+		double hotfXp = -1;
+		double hotfBoardAt = -1;
 		Map<String, Double> slayer = new TreeMap<>();
 		String power = "";
 		int magicalPower = -1;
@@ -47,6 +50,7 @@ public final class BoardTracker {
 	private static final Pattern TREE = Pattern.compile("([A-Z][A-Za-z ]{2,20}?)\\s+TREE\\s+(\\d{1,3})%");
 	private static final Pattern COMMISSION = Pattern.compile("(.+?)\\s+Commission Complete!");
 	private static final Pattern PEST_KILL = Pattern.compile("You received \\d+x .+ for killing an? .+!");
+	private static final Pattern PITY = Pattern.compile("([\\d,]+)\\s*/\\s*([\\d,]+)");
 
 	private static final Map<String, Rates.Series> series = new HashMap<>();
 	public static final SlayerCalc.Tracker slayer = new SlayerCalc.Tracker();
@@ -62,6 +66,8 @@ public final class BoardTracker {
 	private static long lastSave;
 	private static long sessionStart = Rates.now();
 	private static double hotmXp = Double.NaN;
+	/** 1.59.36: HotF EXP from the menu, the board's "HOTF:" number then and now (it grows with every gain: the menu's total plus that). */
+	private static double hotfXp = Double.NaN, hotfBoardAt = Double.NaN, hotfBoardNow = Double.NaN;
 	private static String power = "";
 	private static int magicalPower = -1;
 	private static final List<MenuData.Tuning> tunings = new ArrayList<>();
@@ -112,6 +118,9 @@ public final class BoardTracker {
 		Profile p = prof();
 		hotmXp = p.hotmXp >= 0 ? p.hotmXp : Double.NaN;
 		hotmSource = p.hotmXp >= 0 ? "saved" : "";
+		hotfXp = p.hotfXp >= 0 ? p.hotfXp : Double.NaN;
+		hotfBoardAt = p.hotfBoardAt >= 0 ? p.hotfBoardAt : Double.NaN;
+		hotfBoardNow = Double.NaN;
 		power = p.power == null ? "" : p.power;
 		magicalPower = p.magicalPower;
 		tunings.clear();
@@ -176,8 +185,61 @@ public final class BoardTracker {
 		dirty = true;
 	}
 
+	/**
+	 * Total HotF EXP (1.59.36), NaN until the Heart of the Forest menu showed it once: what the menu said, plus what the board's "HOTF:"
+	 * number grew since (a fall - a new tier, another profile - adds nothing until the menu is opened again).
+	 */
+	public static double hotfXp() {
+		if (Double.isNaN(hotfXp)) return Double.NaN;
+		double top = HotmCalc.FOREST_CUM[HotmCalc.FOREST_CUM.length - 1];
+		double grew = Double.isNaN(hotfBoardAt) || Double.isNaN(hotfBoardNow) ? 0 : hotfBoardNow - hotfBoardAt;
+		return Math.min(top, hotfXp + (grew > 0 && grew < top ? grew : 0));
+	}
+
+	private static void setHotf(double totalXp) {
+		hotfXp = Math.max(0, Math.min(HotmCalc.FOREST_CUM[HotmCalc.FOREST_CUM.length - 1], totalXp));
+		hotfBoardAt = hotfBoardNow;
+		prof().hotfXp = hotfXp;
+		prof().hotfBoardAt = Double.isNaN(hotfBoardAt) ? -1 : hotfBoardAt;
+		dirty = true;
+	}
+
+	/** The "Tier N" items of the Heart of the Mountain or of the Forest (1.59.36): their lore says the tree's tier and XP. */
+	public static void onTreeTiers(boolean forest, Map<Integer, List<String>> tiers) {
+		double total = HotmCalc.fromTiers(forest ? HotmCalc.FOREST_CUM : HotmCalc.CUM, tiers);
+		if (Double.isNaN(total)) return;
+		if (forest) setHotf(total);
+		else setHotm(total, "menu");
+	}
+
 	public static Rates.Series series(String key) {
 		return series.computeIfAbsent(key, k -> new Rates.Series());
+	}
+
+	/**
+	 * (1.57.1) The Glacite Mineshaft pity of the tab list's "Pity" widget ("Glacite Mineshafts: 1,640/2,000"): {now, full}, or null when it
+	 * is not there. Read in one place for the board row and for its rate. {@code shown}: the board shows it, so the widget counts as used
+	 * (no card of its own); the rate only reads it and leaves that alone.
+	 */
+	static double[] pity(TabInfo tab, boolean shown) {
+		if (tab == null) return null;
+		String pity = null;
+		TabInfo.Widget w = shown ? tab.w("pity") : tab.widgets.get("pity");
+		if (w != null) {
+			for (String l : w.lines()) {
+				int c = l.indexOf(':');
+				if (c > 0 && l.substring(0, c).trim().equals("Glacite Mineshafts")) {
+					pity = l.substring(c + 1).trim();
+					break;
+				}
+			}
+		}
+		if (pity == null || pity.isEmpty()) pity = shown ? tab.get("glacite mineshafts") : tab.kv.get("glacite mineshafts");
+		if (pity == null || pity.isBlank()) return null;
+		Matcher m = PITY.matcher(pity);
+		if (!m.find()) return null;
+		double a = BoardParser.number(m.group(1)), b = BoardParser.number(m.group(2));
+		return Double.isNaN(a) || Double.isNaN(b) || b <= 0 ? null : new double[] {a, b};
 	}
 
 	/** The series only if it exists (so drawing never creates empty ones). */
@@ -200,6 +262,7 @@ public final class BoardTracker {
 	public static void resetSession() {
 		series.clear();
 		counters.clear();
+		dev.skyglass.garden.PestProfit.reset(); // the kinds go with the "pests" counter
 		alerts.clear();
 		slayer.resetSession();
 		skill.reset();
@@ -213,6 +276,9 @@ public final class BoardTracker {
 		profile = "default";
 		hotmXp = Double.NaN;
 		hotmSource = "";
+		hotfXp = Double.NaN;
+		hotfBoardAt = Double.NaN;
+		hotfBoardNow = Double.NaN;
 		power = "";
 		magicalPower = -1;
 		tunings.clear();
@@ -258,6 +324,10 @@ public final class BoardTracker {
 			if (!p.equals(profile) && !p.equals("default")) useProfile(p);
 		}
 		if (st != null) {
+			// the board's "HOTF: 28k" on Galatea (1.59.36): it grows with the HotF EXP you gain
+			BoardState.Entry hf = st.stats.get(BoardState.Stat.HOTF);
+			double hv = hf == null ? Double.NaN : BoardParser.number(hf.value());
+			if (!Double.isNaN(hv)) hotfBoardNow = hv;
 			for (Map.Entry<BoardState.Stat, BoardState.Entry> e : st.stats.entrySet()) {
 				double v = BoardParser.number(e.getValue().value());
 				if (!Double.isNaN(v)) series("stat:" + e.getKey().name()).observe(v);
@@ -281,6 +351,9 @@ public final class BoardTracker {
 				String name = e.getKey().toLowerCase(Locale.ROOT).contains("essence") ? e.getKey() : e.getKey() + " Essence";
 				if (!Double.isNaN(n) && (st == null || !st.essence.containsKey(name))) series("ess:" + name).observe(n);
 			}
+			// the mineshaft pity as it grows (1.57.1): its rate says when the pity is full - a drop (a mineshaft came) is no gain
+			double[] p = pity(tab, false);
+			if (p != null) series("pity").observe(p[0]);
 		}
 		slayer.update(st);
 		flush();
@@ -344,7 +417,10 @@ public final class BoardTracker {
 		else if (lower.contains("dragon down!")) bump("dragons");
 		else if (lower.contains("kuudra down!")) bump("kuudra");
 		else if (lower.contains("pest has appeared") || (lower.contains("pests have spawned") && lower.contains("plot"))) alert("Pest alert!", 0xFF6A5C, 60_000);
-		else if (PEST_KILL.matcher(m).find()) bump("pests");
+		else if (PEST_KILL.matcher(m).find()) {
+			bump("pests");
+			dev.skyglass.garden.PestProfit.onChat(m); // by kind, for the profit card (1.58)
+		}
 		else if (lower.contains("personal best") && lower.contains("jacob")) alert("Contest personal best!", 0xFFD76B, 60_000);
 	}
 
@@ -461,6 +537,9 @@ public final class BoardTracker {
 		StringBuilder sb = new StringBuilder("\ntracker: profile=").append(profile);
 		double h = hotmXp;
 		sb.append(" hotm=").append(Double.isNaN(h) ? "unknown" : "tier " + HotmCalc.tierFor(h) + " (" + Math.round(h) + " XP, source " + hotmSource + ")").append('\n');
+		double f = hotfXp();
+		sb.append("  hotf: ").append(Double.isNaN(f) ? "unknown" : "tier " + HotmCalc.tierFor(f, HotmCalc.FOREST_CUM) + " (" + Math.round(f) + " XP; menu "
+				+ Math.round(hotfXp) + ", board then " + hotfBoardAt + ", now " + hotfBoardNow + ")").append('\n');
 		sb.append("  slayer known XP: ").append(slayer.known()).append('\n');
 		SlayerCalc.Info si = slayer.info();
 		if (si != null) sb.append("  slayer now: ").append(si).append('\n');

@@ -6,8 +6,6 @@ import dev.skyglass.config.GlassConfig;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.gizmos.Gizmos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -15,8 +13,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -24,10 +20,11 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * The ESPs of a Glacite Mineshaft (everything is off elsewhere): mobs glow pink, frozen corpses are boxed in their type's colour (Lapis blue,
- * Tungsten grey, Umber orange, Vanguard gold), the "Entrance" hologram is boxed in green, and the fossils (quartz) are light blue blocks.
- * All of it is drawn through walls with vanilla's gizmos, from the interpolated positions of the current frame, so it moves smoothly,
- * and out to 100 blocks from the player in every direction. Every border is a little darker and stronger than its fill.
+ * The ESPs of a Glacite Mineshaft (everything is off elsewhere): mobs glow pink, frozen corpses glow in their type's colour (Lapis blue,
+ * Tungsten grey, Umber orange, Vanguard gold) with their kind and key over them, the "Entrance" hologram gets a slim green beam, and the
+ * fossils (quartz) are light blue blocks. The glows are the game's own outline; beam, labels and blocks are drawn through walls with
+ * vanilla's gizmos, from the interpolated positions of the current frame, out to 100 blocks from the player in every direction. The
+ * fossils' border is a little darker and stronger than their fill.
  */
 public final class MineshaftEsp {
 	private MineshaftEsp() {
@@ -36,13 +33,10 @@ public final class MineshaftEsp {
 	public static final int RANGE = 100;
 	static final int MOB = 0xFF5CC8; // pink
 	static final int ENTRANCE = 0x3CFF6B; // green
-	private static final int FILL_ALPHA = 0x34;
 	private static final int STROKE_ALPHA = 0xF2;
 
 	private static boolean inShaft;
 	private static int ticks;
-	/** Set by the dev harness: pretend to be in a Mineshaft. */
-	public static boolean forced;
 
 	/** Armor stands found by the last scan: corpses with their colour, and the entrance holograms. */
 	private record Target(Entity entity, int rgb) {
@@ -56,12 +50,13 @@ public final class MineshaftEsp {
 
 	public static void init() {
 		ClientTickEvents.END_CLIENT_TICK.register(MineshaftEsp::tick);
+		// a right click opens a corpse only when it needs no key (Lapis) or you have its key - otherwise nothing happened, and the loot
+		// message below marks it once it really was looted (1.56.29: any click, a left one too, hid a corpse that was never opened)
 		net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
-			if (level.isClientSide() && inShaft && entity instanceof ArmorStand a && corpseColor(a.getItemBySlot(EquipmentSlot.HEAD)) >= 0) markLooted(a);
-			return net.minecraft.world.InteractionResult.PASS;
-		});
-		net.fabricmc.fabric.api.event.player.AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
-			if (level.isClientSide() && inShaft && entity instanceof ArmorStand a && corpseColor(a.getItemBySlot(EquipmentSlot.HEAD)) >= 0) markLooted(a);
+			if (level.isClientSide() && inShaft && entity instanceof ArmorStand a) {
+				int c = corpseColor(a.getItemBySlot(EquipmentSlot.HEAD));
+				if (c >= 0 && canOpen(c)) markLooted(a);
+			}
 			return net.minecraft.world.InteractionResult.PASS;
 		});
 		net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((msg, overlay) -> {
@@ -80,15 +75,20 @@ public final class MineshaftEsp {
 		CORPSES.removeIf(t -> t.entity() == e);
 	}
 
-	/** Where the frozen corpses of the last scan are (for the commission guide's "Corpse Looter"). */
-	public static List<net.minecraft.world.phys.Vec3> corpses() {
-		List<net.minecraft.world.phys.Vec3> out = new ArrayList<>();
-		for (Target t : CORPSES) if (t.entity().isAlive()) out.add(t.entity().position());
-		return out;
+	/** The key a corpse of this kind (its colour) needs, by its SkyBlock id; null for a Lapis corpse, which needs none. */
+	private static String keyOf(int rgb) {
+		return switch (rgb) {
+			case 0x3F6BFF -> null;
+			case 0xB4B8BF -> "TUNGSTEN_KEY";
+			case 0xFF8A1F -> "UMBER_KEY";
+			default -> "SKELETON_KEY";
+		};
 	}
 
-	public static boolean active() {
-		return inShaft;
+	/** Whether a click opens a corpse of this kind: it needs no key, or you have its key (inventory, sacks, storage as SkyGlass saw them). */
+	private static boolean canOpen(int rgb) {
+		String key = keyOf(rgb);
+		return key == null || dev.skyglass.planner.Stock.seen(key) > 0;
 	}
 
 	private static void tick(Minecraft mc) {
@@ -98,7 +98,7 @@ public final class MineshaftEsp {
 			off();
 			return;
 		}
-		if (ticks++ % 10 == 0) inShaft = forced || BoardReader.island() == Island.MINESHAFT;
+		if (ticks++ % 10 == 0) inShaft = BoardReader.island() == Island.MINESHAFT;
 		if (!inShaft) {
 			off();
 			return;
@@ -114,7 +114,6 @@ public final class MineshaftEsp {
 		BlockEsp.clear();
 		CORPSES.clear();
 		ENTRANCES.clear();
-		java.util.Set<Integer> done = lootedKinds();
 	}
 
 	// ----------------------------------------------------------------------------------------------- targets ---
@@ -168,17 +167,11 @@ public final class MineshaftEsp {
 					}
 				}
 			}
-		} catch (RuntimeException ignored) {
+		} catch (RuntimeException dbgEx) {
+			dev.skyglass.debug.DebugLog.error("mining.MineshaftEsp:170", dbgEx);
 			// an odd tab list must not stop the scan
 		}
 		return done;
-	}
-
-	/** The SkyBlock id of an item (the "id" of its custom data), "" when it has none. */
-	static String skyblockId(ItemStack s) {
-		if (s == null || s.isEmpty()) return "";
-		CustomData d = s.get(DataComponents.CUSTOM_DATA);
-		return d == null ? "" : d.copyTag().getStringOr("id", "");
 	}
 
 	/**
@@ -189,13 +182,14 @@ public final class MineshaftEsp {
 		for (Target t : CORPSES) {
 			Entity e = t.entity();
 			if (e.isRemoved() || far(e, cam)) continue;
-			String kind, key, keyName;
+			String kind, keyName;
 			switch (t.rgb()) {
-				case 0x3F6BFF -> { kind = "Lapis Corpse"; key = null; keyName = null; }
-				case 0xB4B8BF -> { kind = "Tungsten Corpse"; key = "TUNGSTEN_KEY"; keyName = "Tungsten Key"; }
-				case 0xFF8A1F -> { kind = "Umber Corpse"; key = "UMBER_KEY"; keyName = "Umber Key"; }
-				default -> { kind = "Vanguard Corpse"; key = "SKELETON_KEY"; keyName = "Skeleton Key"; }
+				case 0x3F6BFF -> { kind = "Lapis Corpse"; keyName = null; }
+				case 0xB4B8BF -> { kind = "Tungsten Corpse"; keyName = "Tungsten Key"; }
+				case 0xFF8A1F -> { kind = "Umber Corpse"; keyName = "Umber Key"; }
+				default -> { kind = "Vanguard Corpse"; keyName = "Skeleton Key"; }
 			}
+			String key = keyOf(t.rgb());
 			Vec3 at = e.getPosition(pt).add(0, 2.4, 0);
 			Gizmos.billboardText(kind, at, net.minecraft.gizmos.TextGizmo.Style.forColorAndCentered(0xFF000000 | t.rgb()).withScale(0.5f)).setAlwaysOnTop();
 			String line;
@@ -212,9 +206,12 @@ public final class MineshaftEsp {
 		}
 	}
 
-	/** Frozen corpses wear the helmet of their kind: Lapis, Tungsten (miner's), Umber (Yog) and Vanguard. -1 = not a corpse. */
+	/**
+	 * Frozen corpses wear the helmet of their kind: Lapis, Tungsten (miner's), Umber (Yog) and Vanguard. -1 = not a corpse. The id is read
+	 * once per item data (1.56.29: the whole item data was copied for every corpse, twice a frame, for the glow).
+	 */
 	static int corpseColor(ItemStack head) {
-		return switch (skyblockId(head)) {
+		return switch (dev.skyglass.data.SbKey.idOf(head)) {
 			case "LAPIS_ARMOR_HELMET" -> 0x3F6BFF; // blue
 			case "MINERAL_HELMET" -> 0xB4B8BF; // grey
 			case "ARMOR_OF_YOG_HELMET", "YOG_HELMET" -> 0xFF8A1F; // orange
@@ -252,7 +249,7 @@ public final class MineshaftEsp {
 
 	// ----------------------------------------------------------------------------------------------- drawing ---
 
-	/** Called once per frame before the gizmos are collected: adds the boxes and blocks of this frame. */
+	/** Called once per frame before the gizmos are collected: adds the beams, labels and blocks of this frame. */
 	public static void emit() {
 		if (!inShaft) return;
 		Minecraft mc = Minecraft.getInstance();
@@ -271,27 +268,13 @@ public final class MineshaftEsp {
 			}
 			if (cfg.mineEspFossils) BlockEsp.emit(cam, Colors.argb(0x26, BlockEsp.FILL), Colors.argb(STROKE_ALPHA, Colors.border(BlockEsp.FILL)), 3.2f);
 			if (cfg.corpseKeys) corpseLabels(cam, pt);
-		} catch (RuntimeException ignored) {
+		} catch (RuntimeException dbgEx) {
+			dev.skyglass.debug.DebugLog.error("mining.MineshaftEsp:270", dbgEx);
 			// a strange entity must never break the frame
 		}
 	}
 
-	private static void draw(Target t, Vec3 cam, float pt, double grow) {
-		Entity e = t.entity();
-		if (e.isRemoved() || far(e, cam)) return;
-		AABB b = box(e, pt);
-		if (b.getXsize() < 0.2) b = AABB.ofSize(e.getPosition(pt).add(0, 0.5, 0), 0.9, 0.9, 0.9); // a hologram has no body: a cube where its text floats
-		b = b.inflate(grow);
-		Gizmos.cuboid(b, GizmoStyle.strokeAndFill(Colors.argb(STROKE_ALPHA, Colors.border(t.rgb())), 3.2f, Colors.argb(FILL_ALPHA, t.rgb()))).setAlwaysOnTop();
-	}
-
 	private static boolean far(Entity e, Vec3 cam) {
 		return Math.abs(e.getX() - cam.x) > RANGE || Math.abs(e.getY() - cam.y) > RANGE || Math.abs(e.getZ() - cam.z) > RANGE;
-	}
-
-	/** The entity's box at the interpolated position of this frame (so it glides while the entity or you move). */
-	private static AABB box(Entity e, float pt) {
-		Vec3 ip = e.getPosition(pt);
-		return e.getBoundingBox().move(ip.x - e.getX(), ip.y - e.getY(), ip.z - e.getZ());
 	}
 }

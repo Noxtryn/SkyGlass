@@ -33,10 +33,12 @@ public abstract class HudMixin {
 	@Inject(method = "setOverlayMessage", at = @At("HEAD"))
 	private void skyglass$actionBar(Component message, boolean animate, CallbackInfo ci) {
 		try {
+			if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugProbe.actionBar(message);
 			HudBars.onActionBar(message);
 			dev.skyglass.mining.MetalDetector.onActionBar(message.getString());
 			if (!BoardReader.isDemo()) BoardTracker.onMessage(message.getString(), true);
-		} catch (Throwable ignored) {
+		} catch (Throwable dbgEx) {
+			dev.skyglass.debug.DebugLog.error("mixin.HudMixin:39", dbgEx);
 			// a strange line must never break the HUD
 		}
 	}
@@ -52,6 +54,7 @@ public abstract class HudMixin {
 	private void skyglass$cooldown(GuiGraphicsExtractor graphics, int x, int y, DeltaTracker deltaTracker, Player player, ItemStack stack, int seed, CallbackInfo ci) {
 		dev.skyglass.combat.Cooldowns.paint(graphics, stack, x, y);
 		dev.skyglass.inventory.SlotMarks.fuel(graphics, stack, x, y); // a drill's fuel as a thin bar
+		dev.skyglass.inventory.SlotMarks.charges(graphics, stack, x, y); // an item's charges, the same way
 	}
 
 	/** The hotbar bar, its selection mark and the off-hand card as glass. */
@@ -146,11 +149,13 @@ public abstract class HudMixin {
 
 	@Inject(method = "extractScoreboardSidebar", at = @At("HEAD"), cancellable = true)
 	private void skyglass$board(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.frame();
 		StatsHud.render(graphics);
 		dev.skyglass.nav.Navigator.renderHud(graphics);
 		dev.skyglass.mining.HollowsMap.render(graphics);
 		dev.skyglass.mining.CommissionHud.render(graphics);
 		dev.skyglass.track.Tracker.render(graphics);
+		dev.skyglass.mining.PowderLoot.render(graphics); // 1.59.35: the powder card
 		dev.skyglass.gui.Titles.render(graphics);
 		dev.skyglass.fishing.TrophyShow.render(graphics);
 		dev.skyglass.fishing.BiteRing.render(graphics);
@@ -162,6 +167,7 @@ public abstract class HudMixin {
 		dev.skyglass.combat.Ghosts.render(graphics);
 		dev.skyglass.mining.ColdMeter.render(graphics); // frost at the edges, under the cards
 		dev.skyglass.mining.BreakTimer.render(graphics);
+		dev.skyglass.mining.PowderChests.renderCount(graphics); // 1.59.35: how many powder chests wait, over the crosshair
 		dev.skyglass.mining.WormTracker.render(graphics);
 		dev.skyglass.mining.NucleusHelper.render(graphics);
 		dev.skyglass.mining.MiningFx.render(graphics);
@@ -169,10 +175,12 @@ public abstract class HudMixin {
 		dev.skyglass.foraging.Shards.render(graphics);
 		dev.skyglass.gui.LuckShow.render(graphics);
 		dev.skyglass.gui.DropFly.render(graphics);
+		dev.skyglass.combat.GhostMoney.render(graphics);
 		dev.skyglass.combat.EndHud.render(graphics);
 		dev.skyglass.fishing.SeaCreatures.render(graphics);
 		dev.skyglass.hud.PetHud.render(graphics);
 		dev.skyglass.combat.Deployables.render(graphics);
+		dev.skyglass.Addons.render(graphics); // an extra part's own drawing (1.59.38: none in the public build)
 		dev.skyglass.garden.FarmingHud.render(graphics);
 		dev.skyglass.combat.SlayerHelper.render(graphics);
 		dev.skyglass.foraging.Foraging.render(graphics);
@@ -181,6 +189,17 @@ public abstract class HudMixin {
 		dev.skyglass.events.Diana.render(graphics);
 		dev.skyglass.events.Hoppity.render(graphics);
 		if (BoardOverlay.render(graphics)) ci.cancel();
+	}
+
+	/** The debug recording: the titles and subtitles the server sends. */
+	@Inject(method = "setTitle", at = @At("HEAD"))
+	private void skyglass$debugTitle(Component title, CallbackInfo ci) {
+		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugProbe.title("title", title);
+	}
+
+	@Inject(method = "setSubtitle", at = @At("HEAD"))
+	private void skyglass$debugSubtitle(Component subtitle, CallbackInfo ci) {
+		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugProbe.title("sub", subtitle);
 	}
 
 	/** The vanilla status effect icons (SkyBlock shows its effects elsewhere). */

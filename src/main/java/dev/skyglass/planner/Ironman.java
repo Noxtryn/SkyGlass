@@ -44,8 +44,37 @@ public final class Ironman {
 			if (mc.player == null || ++ticks % 40 != 0) return; // twice a second is plenty: the forge shows minutes
 			PlannerStore.rollDay();
 			readForge();
+			forgeReady();
 			if (ticks % 400 == 0) PlannerStore.flush();
 		});
+	}
+
+	/** (1.57.1) The forge slots seen still at work ("number|item"): one of them that is done now gets its title, once. */
+	private static final java.util.Set<String> FORGING = new java.util.HashSet<>();
+
+	/**
+	 * (1.57.1) "FORGE READY" with the item, once, when a forge slot finishes - on any island: the slots are kept with their finishing
+	 * times (the tab list shows them only in the mines), so the time alone says it. Only a slot seen still at work in this game counts:
+	 * what finished while you were away is on the "Today" card ("Claim ... from the forge"), it gets no title on every join. Off SkyBlock
+	 * it waits until you are back. Off the mines the time comes from the tab list's minutes, so it can be up to a minute off.
+	 */
+	private static void forgeReady() {
+		dev.skyglass.board.BoardState st = BoardReader.state();
+		if (st == null || !st.skyblock) return;
+		long now = System.currentTimeMillis();
+		String first = null;
+		int done = 0;
+		for (PlannerStore.Slot s : PlannerStore.get().forge) {
+			if (s.empty || s.readyAt <= 0 || s.name == null || s.name.isEmpty()) continue;
+			String key = s.number + "|" + s.name;
+			if (s.readyAt > now) FORGING.add(key);
+			else if (FORGING.remove(key)) {
+				if (first == null) first = s.name;
+				done++;
+			}
+		}
+		// slots done at the same moment share one title: a second one would only replace the first
+		if (done > 0 && GlassConfig.get().forgeReadyTitle) dev.skyglass.gui.LuckShow.alert("FORGE READY", first + (done > 1 ? " + " + (done - 1) + " more" : ""), 0xFFD76B);
 	}
 
 	// ------------------------------------------------------------------------------------------------ what happens --

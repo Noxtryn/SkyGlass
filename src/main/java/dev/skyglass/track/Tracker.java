@@ -117,9 +117,15 @@ public final class Tracker {
 				Session ses = new Session();
 				ses.activeMs = e.getValue().activeMs;
 				for (Map.Entry<String, Long> c : e.getValue().counts.entrySet()) {
-					Entry en = new Entry(c.getKey(), e.getValue().names.getOrDefault(c.getKey(), c.getKey()));
-					en.count = c.getValue();
-					ses.items.put(c.getKey(), en);
+					String key = c.getKey(), name = e.getValue().names.getOrDefault(key, key);
+					if (!key.isEmpty() && !Character.isLetterOrDigit(key.charAt(0))) { // saved before 1.56.10 from a name that began with a glyph
+						name = dev.skyglass.data.Icons.clean(name);
+						String id = dev.skyglass.data.Icons.idOf(name);
+						key = id != null ? id : name.toUpperCase(Locale.ROOT).replace(' ', '_');
+						dirty = true;
+					}
+					String shown = name;
+					ses.items.computeIfAbsent(key, k -> new Entry(k, shown)).count += c.getValue();
 				}
 				TOTALS.put(e.getKey(), ses);
 			}
@@ -251,8 +257,11 @@ public final class Tracker {
 		ClientReceiveMessageEvents.MODIFY_GAME.register((msg, overlay) -> {
 			if (overlay) return msg;
 			try {
-				return onSacks(msg);
+				var out = onSacks(msg);
+				if (out != msg && dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.chat("Tracker.modify", msg.getString());
+				return out;
 			} catch (RuntimeException e) {
+				dev.skyglass.debug.DebugLog.error("track.Tracker:261", e);
 				return msg;
 			}
 		});
@@ -261,16 +270,34 @@ public final class Tracker {
 	public static void reset() {
 		SESSIONS.clear();
 		RECENT.clear();
+		forgetOwned();
 		PowderChests.resetCounters();
-		dev.skyglass.mining.CorpseProfit.keysSpent = 0;
-		dev.skyglass.mining.CorpseProfit.keysUsed = 0;
+		dev.skyglass.mining.PowderLoot.reset(); // 1.59.35: the powder card
+		dev.skyglass.mining.CorpseProfit.reset(); // the keys and, since 1.57.1, the corpses by kind
+		dev.skyglass.garden.PestProfit.reset();
 	}
 
 	// ------------------------------------------------------------------------------------------------ input --
 
 	private static final Map<String, long[]> PEAK = new HashMap<>(); // key -> {most held, when}
+	/**
+	 * Uuids of the items that are yours (seen on you or in your own storage menus) and of the ones that came back: never loot. 1.56.29:
+	 * only from your own menus (not the Auction House or a trade), at most {@link #OWNED_MAX}, forgotten on a new world and by a reset.
+	 */
 	private static final java.util.Set<String> OWNED = new java.util.HashSet<>(), RETURNED = new java.util.HashSet<>();
+	private static final int OWNED_MAX = 4096;
 	private static java.util.Set<String> lastUuids = new java.util.HashSet<>();
+	/** The menu last asked whether it is one of your own storage menus (wardrobe, storage, backpacks, ender chest, equipment). */
+	private static java.lang.ref.WeakReference<net.minecraft.client.gui.screens.Screen> ownMenuFor = new java.lang.ref.WeakReference<>(null);
+	private static boolean ownMenu;
+
+	/** Forgets which items are yours; the next look at the inventory is the new start (nothing in it counts as a gain then). */
+	private static void forgetOwned() {
+		OWNED.clear();
+		RETURNED.clear();
+		lastUuids = new java.util.HashSet<>();
+		lastInv = null;
+	}
 
 	private static void tick(Minecraft mc) {
 		long now = System.currentTimeMillis();
@@ -389,10 +416,6 @@ public final class Tracker {
 		}
 	}
 
-	public static void change(String key, String name, long delta) {
-		change(key, name, delta, true);
-	}
-
 	/**
 	 * How many of an item came in per hour of active play, over all saved sessions - in the scenario where it came fastest (mining it, not
 	 * picking it up by chance). 0 when it was never tracked long enough to tell.
@@ -416,6 +439,8 @@ public final class Tracker {
 		r.delta += delta;
 		r.at = now;
 		if (r.delta != 0) RECENT.put(key, r);
+		dev.skyglass.combat.Ghosts.onItem(key, name, delta); // gemstones while you grind ghosts (1.56.17)
+		dev.skyglass.foraging.Foraging.onItem(name, delta); // logs per hour on the Foraging card
 		if (!counts || scenario().equals("Dungeon") || !fits(scenario(), key, name)) return;
 		if (scenario().equals("Fishing") && (delta < 0 || now - fishEventAt > 15_000)) return; // not from a catch
 		Session ses = cur();
@@ -456,19 +481,19 @@ public final class Tracker {
 			return Optional.empty();
 		}, Style.EMPTY);
 		double value = 0;
-		Map<String, String> byName = null;
 		for (String l : lines) {
 			Matcher m = SACK_LINE.matcher(l);
 			if (!m.matches()) continue;
 			long delta = Long.parseLong(m.group(1).replace(",", "").replace("+", ""));
-			String name = m.group(2).strip();
-			if (byName == null) {
-				byName = new HashMap<>();
-				for (Map.Entry<String, String> e : Prices.names().entrySet()) byName.putIfAbsent(e.getValue().toLowerCase(Locale.ROOT), e.getKey());
-			}
-			String id = byName.getOrDefault(name.toLowerCase(Locale.ROOT), name.toUpperCase(Locale.ROOT).replace(' ', '_'));
+			// without the glyph Hypixel's font puts before a gemstone: with it the item found neither its picture nor its price (1.56.10)
+			String name = dev.skyglass.data.Icons.clean(m.group(2));
+			// the sacks' own id for it (from a table made once per item list), so the sack, the planners and the tracker know it by one
+			// id (1.56.29: the tracker had its own lookup)
+			String id = dev.skyglass.data.Sacks.idFor(name);
 			dev.skyglass.data.Sacks.change(name, delta);
-			if (cfg.pickupLog && cfg.pickupLogSacks || cfg.profitTracker) change(id, name, delta);
+			boolean log = cfg.pickupLog && cfg.pickupLogSacks;
+			if (log || cfg.profitTracker) change(id, name, delta, true);
+			else dev.skyglass.foraging.Foraging.onItem(name, delta); // the Foraging card counts its logs whatever the tracker is set to
 			value += price(id) * delta;
 		}
 		if (!cfg.sackPrices || Math.abs(value) < 1) return msg;
@@ -542,6 +567,8 @@ public final class Tracker {
 		boolean inv = mc.gui.screen() instanceof InventoryScreen;
 		String scen = scenario();
 		if (scen.equals("Dungeon")) return; // no profit card in a dungeon: what moves through the inventory there is not profit
+		if (dev.skyglass.combat.Ghosts.tracking()) return; // in the Mist the Ghosts card is the tracker: one card, not two over each other
+		if (dev.skyglass.mining.PowderLoot.active()) return; // 1.59.35: the same with the powder card while chests are being opened
 		boolean all = cfg.trackerAllTime;
 		Session live = cur();
 		Session ses = all ? total() : live;
@@ -587,12 +614,17 @@ public final class Tracker {
 			total -= slayerCost;
 			w.row("Slayer quests (" + si.bosses() + ")", "-" + Prices.fmt(slayerCost));
 		}
-		if (scen.equals("Garden") && BoardTracker.counter("pests") > 0) w.row("Pests killed", String.valueOf(BoardTracker.counter("pests")));
+		if (scen.equals("Garden") && BoardTracker.counter("pests") > 0) {
+			w.row("Pests killed", String.valueOf(BoardTracker.counter("pests")));
+			// 1.58: by kind, what their drops were worth (session numbers; the drops are in the list above already)
+			if (!all && cfg.pestProfit && dev.skyglass.garden.PestProfit.any()) dev.skyglass.garden.PestProfit.rows(w);
+		}
 		if ((scen.contains("Mines") || scen.contains("Hollows") || scen.contains("Tunnels") || scen.equals("Powder mining")) && BoardTracker.counter("commissions") > 0)
 			w.row("Commissions", String.valueOf(BoardTracker.counter("commissions")));
-		// corpse keys used this session: the loot is in the list above already, the keys are what it cost
-		if (!all && (scen.equals("Glacite Tunnels") || scen.toLowerCase(Locale.ROOT).contains("mineshaft")) && dev.skyglass.mining.CorpseProfit.keysUsed > 0) {
-			w.row("Corpse keys (" + dev.skyglass.mining.CorpseProfit.keysUsed + ")", "-" + Prices.fmt(dev.skyglass.mining.CorpseProfit.keysSpent));
+		// the corpses of this session by kind (1.57.1, one row each: how many, what their keys cost, what their loot was worth). The loot is
+		// in the list above already, so only the keys come off the total (before: one "Corpse keys" row)
+		if (!all && (scen.equals("Glacite Tunnels") || scen.toLowerCase(Locale.ROOT).contains("mineshaft")) && dev.skyglass.mining.CorpseProfit.looted() > 0) {
+			dev.skyglass.mining.CorpseProfit.rows(w);
 			total -= dev.skyglass.mining.CorpseProfit.keysSpent;
 		}
 		if (!all && scen.equals("Powder mining") && PowderChests.opened > 0) {

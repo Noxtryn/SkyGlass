@@ -1,5 +1,6 @@
 package dev.skyglass.teleport;
 
+import java.util.IdentityHashMap;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
@@ -21,15 +22,32 @@ public final class TeleportItems {
 		public static final Mode NONE = new Mode(Kind.NONE, 0);
 	}
 
-	private static CompoundTag data(ItemStack s) {
-		if (s == null || s.isEmpty()) return null;
-		CustomData d = s.get(DataComponents.CUSTOM_DATA);
-		return d == null ? null : d.copyTag();
-	}
+	/**
+	 * An item's two modes (standing, sneaking) by the item data they were read from: the data of a stack does not change, so it is read (and
+	 * copied) once, not in every frame for the held item (1.56.29).
+	 */
+	private static final IdentityHashMap<CustomData, Mode[]> MODES = new IdentityHashMap<>();
 
 	public static Mode modeOf(ItemStack stack, boolean sneaking) {
-		CompoundTag tag = data(stack);
-		if (tag == null) return Mode.NONE;
+		if (stack == null || stack.isEmpty()) return Mode.NONE;
+		CustomData d = stack.get(DataComponents.CUSTOM_DATA);
+		if (d == null) return Mode.NONE;
+		Mode[] m;
+		synchronized (MODES) {
+			m = MODES.get(d);
+		}
+		if (m == null) {
+			CompoundTag tag = d.copyTag();
+			m = new Mode[] {read(tag, false), read(tag, true)};
+			synchronized (MODES) {
+				if (MODES.size() > 64) MODES.clear(); // only the items in your hands are asked for: a few are enough
+				MODES.put(d, m);
+			}
+		}
+		return m[sneaking ? 1 : 0];
+	}
+
+	private static Mode read(CompoundTag tag, boolean sneaking) {
 		String id = tag.getStringOr("id", "");
 		int tuned = Math.max(0, Math.min(4, tag.getIntOr("tuned_transmission", 0)));
 		boolean ethermerge = tag.getIntOr("ethermerge", 0) > 0;

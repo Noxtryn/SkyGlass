@@ -20,14 +20,18 @@ public final class BoardParser {
 	private static final Pattern PROGRESS = Pattern.compile("^\\(?([\\d,.]+[kKmM]?)/([\\d,.]+[kKmM]?)\\)?\\s*(.*)$");
 	private static final Pattern STATUS = Pattern.compile("^(Slay the boss|Boss slain|Talk to|\\(?\\d)", Pattern.CASE_INSENSITIVE);
 	private static final Pattern OBJECTIVE = Pattern.compile("^Objectives?:?$", Pattern.CASE_INSENSITIVE);
-	private static final Pattern JUNK = Pattern.compile("[ሀ-᎟​-‏-\uD800-\uDFFF§]");
+	private static final Pattern JUNK = Pattern.compile("[ሀ-᎟​-‏-\uD800-\uDFFF\\x{10000}-\\x{10FFFF}§]");
 
 	private enum Section { NONE, SLAYER, OBJECTIVE }
 
-	/** Drops colour codes, the private symbols Hypixel hides in lines to keep them unique, and extra blanks. */
 	private static final Pattern SPACES = Pattern.compile("\\s+");
 	private static final Pattern POWDER_GLYPH = Pattern.compile("^[\u1805\u1845]\\s*");
 
+	/**
+	 * Drops colour codes, the symbols Hypixel hides in lines to keep them unique (private-use characters and emoji) and extra blanks. The
+	 * emoji are matched as whole code points by {@code \x{10000}-\x{10FFFF}} in {@link #JUNK} (1.56.29): a regex reads an emoji as one code
+	 * point, so the surrogate range alone never matched one.
+	 */
 	public static String clean(String raw) {
 		if (raw == null) return "";
 		String s = dev.skyglass.util.Rx.noCodes(raw);

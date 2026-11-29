@@ -47,15 +47,116 @@ public final class Stock {
 		return version;
 	}
 
+	/**
+	 * (1.57.1) What your sacks hold of an item as SkyGlass last saw them (a sack opened, kept up to date by the "[Sacks]" messages), or
+	 * null when no sack line of it was seen yet. Worked out when asked (a key press), not kept.
+	 */
+	public static Long inSacks(String id) {
+		Long n = null;
+		for (Map.Entry<String, Long> e : Sacks.stored().entrySet()) {
+			if (!id.equals(idOfName(e.getKey()))) continue;
+			n = (n == null ? 0 : n) + Math.max(0, e.getValue() == null ? 0 : e.getValue());
+		}
+		return n;
+	}
+
+	/** (1.57.1) How many of an item are in your inventory right now (the 36 slots; what you wear does not count). */
+	public static long inInventory(String id) {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player == null) return 0;
+		long n = 0;
+		for (int i = 0; i < 36; i++) {
+			ItemStack s = mc.player.getInventory().getItem(i);
+			if (!s.isEmpty() && id.equals(SbKey.idOf(s))) n += s.getCount();
+		}
+		return n;
+	}
+
+	/**
+	 * (1.58) Where an item lies, in one line: "sacks 1,240 · inventory 5 · backpack 3: 64 · ender chest 2: 12" - "" when SkyGlass sees
+	 * none of it. Worked out when asked (an item is shown in the recipe view), not kept.
+	 */
+	public static String where(String id) {
+		if (id == null || id.isEmpty()) return "";
+		StringBuilder b = new StringBuilder();
+		Long sack = inSacks(id);
+		if (sack != null && sack > 0) part(b, "sacks", sack);
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player != null) {
+			Inventory inv = mc.player.getInventory();
+			long n = 0;
+			for (int i = 0; i < inv.getContainerSize(); i++) {
+				ItemStack s = inv.getItem(i);
+				if (!s.isEmpty() && id.equals(SbKey.idOf(s))) n += s.getCount();
+			}
+			if (n > 0) part(b, "inventory", n);
+		}
+		PageStore.get().ensureLoaded();
+		java.util.TreeMap<String, Long> pagesWith = new java.util.TreeMap<>(java.util.Comparator.comparing((String k) -> k.substring(0, 3)).thenComparingInt(k -> number(k)));
+		for (Map.Entry<String, PageData> e : PageStore.get().all().entrySet()) {
+			String k = e.getKey();
+			if (!k.startsWith("ec:") && !k.startsWith("bp:")) continue;
+			PageData d = e.getValue();
+			if (d == null || d.stacks == null) continue;
+			long n = 0;
+			for (ItemStack s : d.stacks) if (s != null && !s.isEmpty() && id.equals(SbKey.idOf(s))) n += s.getCount();
+			if (n > 0) pagesWith.put(k, n);
+		}
+		for (Map.Entry<String, Long> e : pagesWith.entrySet()) part(b, (e.getKey().startsWith("ec:") ? "ender chest " : "backpack ") + e.getKey().substring(3) + ":", e.getValue());
+		return b.toString();
+	}
+
+	private static int number(String key) {
+		try {
+			return Integer.parseInt(key.substring(3).trim());
+		} catch (NumberFormatException e) {
+			return Integer.MAX_VALUE;
+		}
+	}
+
+	private static void part(StringBuilder b, String label, long n) {
+		if (!b.isEmpty()) b.append(" · ");
+		b.append(label).append(' ').append(String.format(Locale.ROOT, "%,d", n));
+	}
+
+	private static java.util.Set<String> makeable = java.util.Set.of();
+	private static int makeableFor = -1;
+
+	/**
+	 * (1.58) Every item you can make right now from what SkyGlass sees (sacks, storage pages, inventory): forge and crafting recipes whose
+	 * ingredients are all there; coins are not counted, what an NPC sells is not "made". Worked out again only when the counts change.
+	 */
+	public static java.util.Set<String> makeable() {
+		int v = version();
+		if (v == makeableFor) return makeable;
+		makeableFor = v;
+		Map<String, Long> have = seen;
+		java.util.Set<String> out = new java.util.HashSet<>();
+		for (String t : ForgeData.targets()) {
+			ForgeData.Recipe r = ForgeData.recipe(t);
+			if (r == null || r.npc()) continue;
+			boolean ok = true, any = false;
+			for (ForgeData.Ing i : r.inputs()) {
+				if (ForgeData.COINS.equals(i.id())) continue;
+				any = true;
+				long need = 0; // an ingredient in several places of the recipe counts with their sum
+				for (ForgeData.Ing x : r.inputs()) if (x.id().equals(i.id())) need += x.amount();
+				Long n = have.get(i.id());
+				if (n == null || n < need) {
+					ok = false;
+					break;
+				}
+			}
+			if (ok && any) out.add(t);
+		}
+		makeable = out;
+		return out;
+	}
+
 	/** Where the numbers come from, for a small line ("sacks · 12 storage pages · inventory"). */
 	public static String sources() {
 		refresh();
 		return (sacks ? "sacks · " : "no sack read yet · ") + pages + " storage page" + (pages == 1 ? "" : "s") + " · inventory";
-	}
-
-	/** Counts again right away (after a goal or the "have" numbers changed, the next look should not wait). */
-	public static void invalidate() {
-		at = 0;
 	}
 
 	private static void refresh() {

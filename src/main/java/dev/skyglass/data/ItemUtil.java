@@ -55,6 +55,26 @@ public final class ItemUtil {
 		return sb.toString().toLowerCase(Locale.ROOT);
 	}
 
+	/**
+	 * "ARMOR_SETS" -> "Armor Sets", "VERY_SPECIAL" -> "Very Special": every word (split at '_' and spaces) lower case with a capital first
+	 * letter. The one title-case helper (1.56.29: there were four), without a regular expression.
+	 */
+	public static String title(String s) {
+		StringBuilder b = new StringBuilder(s.length());
+		boolean start = true;
+		for (int i = 0; i < s.length(); i++) {
+			char c = s.charAt(i);
+			if (c == '_' || c == ' ') {
+				start = true;
+				continue;
+			}
+			if (start && !b.isEmpty()) b.append(' ');
+			b.append(start ? Character.toUpperCase(c) : Character.toLowerCase(c));
+			start = false;
+		}
+		return b.toString();
+	}
+
 	public static String[] terms(String query) {
 		String q = query == null ? "" : query.strip().toLowerCase(Locale.ROOT);
 		return q.isEmpty() ? new String[0] : q.split("\\s+");

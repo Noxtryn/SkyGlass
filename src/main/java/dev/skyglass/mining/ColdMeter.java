@@ -14,8 +14,9 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 /**
  * The cold of the Glacite Tunnels and mineshafts (1.56.0): the scoreboard's "Cold: -45❄" counts towards -100, where the cold throws you
  * out. SkyGlass measures how fast it falls where you are and says how long you have: on the scoreboard row ("-45 · 2:10"), as a title at
- * -50 and -75 (at -90 Hypixel shows its own FROSTBITE title), and as frost creeping in from the edges of the screen (from -40 on, stronger the colder it gets; with Effects off
- * only the titles).
+ * the cold you chose ({@link GlassConfig#coldWarnAt}, -50 unless changed; 1.57.1: it was always -50) and once more at -75 when that is
+ * colder still (at -90 Hypixel shows its own FROSTBITE title) - the title says to use an Ascension Rope - and as frost creeping in from
+ * the edges of the screen (from -40 on, stronger the colder it gets; with Effects off only the titles).
  */
 public final class ColdMeter {
 	private ColdMeter() {
@@ -70,13 +71,17 @@ public final class ColdMeter {
 		long[] first = SAMPLES.peekFirst();
 		double dt = (t - first[0]) / 1000.0;
 		perSecond = dt >= 5 ? (now - first[1]) / dt : perSecond;
-		if (now < 40) warned = 0;
-		if (!GlassConfig.get().coldMeter) return;
-		int step = now >= 75 ? 75 : now >= 50 ? 50 : 0; // at -90 Hypixel shows its own FROSTBITE title
+		GlassConfig cfg = GlassConfig.get();
+		int at = cfg.coldWarnAt;
+		if (now < Math.min(40, at - 10)) warned = 0; // warmed up well below the warning: the next time it warns again
+		if (!cfg.coldMeter) return;
+		// your own warning (1.57.1: it was fixed at -50), and -75 as a last one when that comes later; at -90 Hypixel shows its own
+		// FROSTBITE title
+		int step = at < 75 && now >= 75 ? 75 : now >= at ? at : 0;
 		if (step > warned) {
 			warned = step;
 			String left = etaText();
-			Titles.show("COLD -" + step, left.isEmpty() ? "the cold keeps falling" : "about " + left + " until -100", ICE);
+			Titles.show("COLD -" + step, "Use an Ascension Rope" + (left.isEmpty() ? "" : " · " + left + " until -100"), ICE);
 		}
 	}
 
@@ -88,6 +93,7 @@ public final class ColdMeter {
 		int a = Math.round(0x78 * k);
 		if (a <= 2) return;
 		int w = g.guiWidth(), h = g.guiHeight();
+		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.hit("hud.ColdMeter.render");
 		int edge = Math.round(Math.min(w, h) * (0.06f + 0.08f * k));
 		g.fillGradient(0, 0, w, edge, (a << 24) | ICE, ICE);
 		g.fillGradient(0, h - edge, w, h, ICE, (a << 24) | ICE);

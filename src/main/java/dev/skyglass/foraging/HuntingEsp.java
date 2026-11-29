@@ -123,8 +123,13 @@ public final class HuntingEsp {
 	}
 
 	/** In the Critter Safari right now (for the Safari's other helpers). */
-	static boolean inSafari() {
+	public static boolean inSafari() {
 		return safari();
+	}
+
+	/** On the hunting grounds outside the Safari: Galatea (Moonglade) or the Torrhus Canyon. */
+	static boolean inWild() {
+		return torrhus() || galatea();
 	}
 
 	private static boolean torrhus() {
@@ -347,11 +352,6 @@ public final class HuntingEsp {
 		}
 	}
 
-	/** Which critter a mob is, from its tag (null: unknown). */
-	static SafariData.Critter kindOf(Entity e) {
-		return e == null ? null : SPECIES.get(e.getId());
-	}
-
 	// ------------------------------------------------------------------------------------------------ drawing
 
 	private static boolean capsule(Minecraft mc) {
@@ -375,7 +375,7 @@ public final class HuntingEsp {
 		if (mc.player == null || mc.level == null) return;
 		float pt = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
 		// a thick box around every critter, in its colour (the glow alone is thin)
-		if (cfg.huntingEsp && cfg.critterBoxes && !MARKS.isEmpty()) {
+		if (cfg.huntingEsp && cfg.espBoxes && cfg.critterBoxes && !MARKS.isEmpty()) {
 			float w = Math.max(1, Math.min(12, cfg.espLineWidth));
 			for (var en : MARKS.int2ObjectEntrySet()) {
 				Entity e = mc.level.getEntity(en.getIntKey());

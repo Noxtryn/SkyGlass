@@ -49,7 +49,16 @@ public final class Sacks {
 		try {
 			if (Files.exists(file)) {
 				Map<String, Long> m = new Gson().fromJson(Files.readString(file, StandardCharsets.UTF_8), new TypeToken<Map<String, Long>>() { }.getType());
-				if (m != null) stored = m;
+				if (m != null) {
+					stored = m;
+					// names saved before 1.56.10 with the glyph of Hypixel's font in front of a gemstone: the menu's own number counts
+					for (String k : new java.util.ArrayList<>(stored.keySet())) {
+						String c = Icons.clean(k);
+						if (c.equals(k)) continue;
+						Long v = stored.remove(k);
+						if (!c.isEmpty()) stored.putIfAbsent(c, v);
+					}
+				}
 			}
 		} catch (Exception e) {
 			SkyGlass.LOGGER.warn("Sacks could not be read: {}", e.toString());
@@ -159,6 +168,7 @@ public final class Sacks {
 	/** A "[Sacks]" message line: +12 or -3 of an item. */
 	public static void change(String name, long delta) {
 		stored.merge(name, delta, (a, b) -> Math.max(0, a + b));
+		dev.skyglass.combat.SlayerGoal.onSack(name, delta);
 		changedAt = System.currentTimeMillis();
 		version++;
 		dirty = true;

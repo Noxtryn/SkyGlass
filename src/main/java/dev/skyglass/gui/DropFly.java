@@ -50,7 +50,11 @@ public final class DropFly {
 
 	/** A drop to fly in: its picture, "+1 Sorrow", a smaller line under it (may be empty), its colour; {@code big} for the rare ones. */
 	public static void show(ItemStack stack, String label, String sub, int rgb, boolean big) {
-		if (Fx.none() || stack == null || stack.isEmpty()) return;
+		if (Fx.none()) return;
+		if (stack == null || stack.isEmpty()) { // no picture of it: the words alone float up from the crosshair
+			LuckShow.say(label, rgb);
+			return;
+		}
 		long now = System.currentTimeMillis();
 		long start = Math.max(now, nextStart); // one after the other, a moment apart
 		nextStart = start + (big ? 650 : 380);
@@ -68,6 +72,7 @@ public final class DropFly {
 		long now = System.currentTimeMillis();
 		int w = g.guiWidth(), h = g.guiHeight();
 		// where it goes: the inventory panel when it is shown, else the hotbar
+		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.hit("hud.DropFly.render");
 		float tx = w / 2f, ty = h - 20;
 		if (HudBars.inventoryShown()) {
 			if (inventory == null) for (HudLayout.Element e : HudLayout.ELEMENTS) if (e.id().equals("inventory")) inventory = e;
@@ -148,12 +153,7 @@ public final class DropFly {
 			float ly = cy + 8 * s0 + 6;
 			float lw = font.width(f.label) * ls;
 			float sw = f.sub.isEmpty() ? 0 : font.width(f.sub) * 0.9f;
-			// a small dark pill behind the words, so they read on bright snow and ice as well
-			float pw = Math.max(lw, sw) + 14, ph = 9 * ls + 5 + (f.sub.isEmpty() ? 0 : 10);
-			Glass.begin();
-			Glass.round(g, Math.round(cx - pw / 2f), Math.round(ly - 3), Math.round(pw), Math.round(ph), 6, Glass.mulAlpha(0xB0101420, la), Glass.mulAlpha(0xC8080A12, la));
-			Glass.outline(g, Math.round(cx - pw / 2f), Math.round(ly - 3), Math.round(pw), Math.round(ph), 6, Glass.argb(Math.round(0x90 * la), f.rgb));
-			Glass.end(g);
+			// the words stand free, without a pill behind them (1.56.10, asked for); their shadow keeps them readable
 			int col = Glass.argb(Math.round(255 * la), Glass.lighten(f.rgb, 0.5f));
 			Glass.textScaled(g, font, f.label, cx - lw / 2f, ly, ls, col);
 			if (!f.sub.isEmpty()) Glass.textScaled(g, font, f.sub, cx - sw / 2f, ly + 9 * ls + 2, 0.9f, Glass.argb(Math.round(230 * la), 0xE4EAF4));

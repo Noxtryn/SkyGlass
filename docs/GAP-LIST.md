@@ -53,12 +53,12 @@ Was die meisten Spieler jeden Tag benutzen und SkyGlass noch fehlt – in dieser
 | 26 | F7/M7: Terminal-/Device-Löser + Goldor-Wegpunkte | Endgame-Standard; der Terminal-Löser wurde in 1.27 entfernt → Besitzer fragen | M |
 | 27 | Slayer-Reste: RNG-Meter-Menü, Drops am Boden benennen, unwichtige Mobs ausblenden, Maddox-Belohnungen, Effigies | Slayer ist fast komplett – das sind die Lücken | S |
 | 28 | Diana: Burrows durch Wände + Richtung aus der Spaten-Spur + nächster Warp | Heute nur die Zähl-Karte; Kern jedes Diana-Jahrs | M |
-| 29 | Garden: Crop-Milestone-Karte mit ETA + Rancher's-Boots-Speed-Presets | Täglich beim Farmen; für 2.0 schon geplant | S–M |
+| 29 | Garden: Crop-Milestone-ETA (Rancher's Boots gestrichen) | Täglich beim Farmen; für 2.0 schon geplant | S–M |
 | 30 | Garden: Besucher-Einkaufsliste (alle Besucher, Sack-Bestand, seltene Belohnung, „Craftable!“) | Ironman bezahlt mit Bestand, nicht mit dem Bazaar | S–M |
 | 31 | Garden: Jacob's Contest – Crops/FF je Medaille, Kontest-Statistik | Jede Stunde ein Kontest | M |
 | 32 | Garden: Pest-Cooldown, Spray-Ablauf, Pest-Trap voll + Maus-Sperre | Farm-Alltag, lauter kleine Bausteine | S |
 | 33 | Minions: Hopper-Coins/Tag, zuletzt geleert, craftbare Minions, „Minion voll“ | Ironman verdient auf der eigenen Insel | S |
-| 34 | Kuudra: Supply-/Fuel-/Pearl-/Ballista-Wegpunkte, Kuudra-Glow + Leben, Danger-/Pfeilgift-Warnung | Steht seit Langem auf „next“ | M |
+| 34 | ~~Kuudra~~ | gestrichen 28.11.2026 (Besitzer: machen wir nicht) | – |
 | 35 | Crimson Isle: Daily-Quest-/Reputation-Helfer, Miniboss-Respawn-Timer, Dojo-Hilfen | Tägliche Quests auf der Insel | M |
 | 36 | Hoppity: Ei-Ortung (Egglocator-Spur) + fehlende Ei-Orte | Jedes Hoppity-Event; FEATURES-MAP „later“ | M |
 | 37 | Rift: Enigma-Soul-Wegpunkte + Kleinhelfer (Larven, Odonata, Effigies, Ubik) | Der Rift-Fortschritt hängt an den Souls | M |
@@ -208,15 +208,15 @@ Drops als Momente, Slayer-Mathe auf dem Board, Profit mit Quest-Kosten, Broodmot
 | Boss-Sounds stumm (Blaze, Wolf, Spider, Enderman) | SB+SH | fehlt | S | |
 | Minibosse anderer Spieler melden | SB | fehlt | S | |
 
-## Kuudra & Crimson Isle
+## Kuudra & Crimson Isle (Kuudra gestrichen 28.11.2026)
 
 **Vorhanden:** Miniboss spawning/down (nur in der Nähe), Pablos Blume, Vanquisher-Titel, Geysir-Viereck (Steaming-Hot Flounder), Golden-Fish-Timer,
 Board (Reputation, Volcano, Magma-Boss, Kuudra-Welle/Tokens/Submerge), Kuudra-Truhen-Profit, Prestige-Kosten im Tooltip.
 
 | Feature | SH/SB | SkyGlass | Aufwand | Hinweis |
 |---|---|---|---|---|
-| Kuudra-Wegpunkte: Supplies, Supply-Piles, Fuel, Safe Spots, Pearl, Ballista | SB | fehlt | M | Orte = Spielfakten, selbst messen |
-| Kuudra-Glow + Leben, Danger-Warnung | SB+SH | fehlt | S | |
+| ~~Kuudra-Wegpunkte~~ | – | gestrichen 28.11. | – | |
+| ~~Kuudra-Glow + Leben~~ | – | gestrichen 28.11. | – | |
 | Pfeilgift-Warnung (keins/wenig) | SB | fehlt | S | Inventar + Sacks |
 | Interaktion mit Spielern im Kampf blocken | SH | fehlt | S | nur blocken, ok |
 | Daily-Quests/Reputation-Helfer (Ziel, Ort, Item) | SH | fehlt | M | Daten: SkyHanni-REPO prüfen; Menü-Dump |
@@ -256,7 +256,7 @@ Copper-Wert im SkyMart (Shop-Wert), Garden-Profit-Tracker.
 | Feature | SH/SB | SkyGlass | Aufwand | Hinweis |
 |---|---|---|---|---|
 | Crop-Milestone-Karte: Fortschritt, ETA, Ø, Overflow | SH+SB | teilweise | S–M | Board-Zeile da; FEATURES-MAP „next“ |
-| Rancher's-Boots-Speed-Presets + Speed-Anzeige | SB+SH | fehlt | S | Schild füllt sich erst nach eigenem Klick, ok |
+| ~~Rancher's-Boots-Speed-Presets~~ | – | gestrichen 28.11. | – | benutzt man nicht mehr |
 | Maus-Sperre beim Farmen | SB+SH | fehlt | S | ignoriert nur die Maus |
 | Besucher: Liste aller Besucher, Sack-Bestand, seltene Belohnung, „Craftable!“, Ablehnen-Schutz | SH+SB | teilweise | S–M | Ironman: Bestand statt Bazaar |
 | Jacob's Contest: Crops/FF je Medaille, Statistik, Zorro-Schutz | SH | teilweise | M | Board + Erinnerung da |

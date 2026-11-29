@@ -80,6 +80,11 @@ public final class Fx {
 			at = now;
 			return shown;
 		}
+
+		/** Starts over: the next {@link #to} jumps straight to its target. */
+		public void reset() {
+			shown = Float.NaN;
+		}
 	}
 
 	/** Text drawn scaled about its own centre. */

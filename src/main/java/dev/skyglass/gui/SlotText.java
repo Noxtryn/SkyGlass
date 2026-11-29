@@ -13,42 +13,71 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * A small number on items that have a level but no stack count: pets ("[Lvl 100] ..."), enchanted books with one enchantment (its level),
- * minions (their tier, from the item id "..._GENERATOR_11"), and in the skill and collection menus the level the item names in roman
- * numerals ("Mining XL" -> 40). Drawn in the corner where vanilla puts the stack size.
+ * A small number on items that have a level but no stack count, drawn in the corner where vanilla puts the stack size:
+ * <ul>
+ * <li>pets ("[Lvl 100] ..."), enchanted books with one enchantment (its level), minions (their tier, from the id "..._GENERATOR_11");</li>
+ * <li>from the item's own data (1.56.11): a potion's level, a New Year Cake's year, the blocks walked with a Prehistoric Egg ("12k") -
+ * and, with its own switch, an item's stars (master stars in red);</li>
+ * <li>in the skill and collection menus the level the item names in roman numerals ("Mining XL" -> 40);</li>
+ * <li>in the Heart of the Mountain / Forest a perk's level - red when the perk is switched off, green when your powder pays its next
+ * level (1.57.1);</li>
+ * <li>in Stats Tuning the points on each stat (1.56.10).</li>
+ * </ul>
+ * Worked out once per stack (and per kind of menu), drawn every frame.
  */
 public final class SlotText {
 	private SlotText() {
 	}
 
+	private static final int GOLD = 0xFFFFD76B, RED = 0xFFFF5A4E, GREEN = 0xFF6BE68A;
 	private static final Pattern PET = Pattern.compile("\\[Lvl (\\d+)]");
 	private static final Pattern GENERATOR = Pattern.compile("_GENERATOR_(\\d+)$");
 	private static final Pattern ROMAN_END = Pattern.compile(" ([IVXLC]+)$");
 	/** A perk's level in the Heart of the Mountain / Forest ("Level 12/50", "Level 3"). */
 	private static final Pattern PERK_LEVEL = Pattern.compile("^Level (\\d+)(?:/\\d+)?$");
 
-	/** The label for this stack in this screen, or null. */
+	/** Per stack: {name, data, mode, label, lore, colour} - the label and its colour for this stack in this kind of menu. */
 	private static final java.util.Map<ItemStack, Object[]> CACHE = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+	/** The free tokens on the icon of the Heart of the Mountain / Forest ("Token of the Mountain: 2"). */
+	private static final Pattern TOKENS = Pattern.compile("Tokens? of the (?:Mountain|Forest): ([\\d,]+)");
+	private static final Pattern SB_LEVEL = Pattern.compile("SkyBlock Level: \\[?(\\d+)");
+	private static final int PURPLE = 0xFFB48EFF, DIM = 0xFF8E96A6;
 	private static Screen titleScreen;
-	private static boolean titleRoman, titlePerks;
+	private static boolean titleRoman, titlePerks, titleTuning, titleBag, titleSbMenu;
+	/** The colour of the label that was worked out last (set by the readers below, kept with the label). */
+	private static int color;
 
-	/** The label for this stack in this screen, or null - worked out once per stack (and per screen), drawn every frame. */
+	/** The label for this stack in this screen, or null. */
 	public static String label(ItemStack s, Screen screen) {
+		Object[] e = entry(s, screen);
+		return e == null ? null : (String) e[3];
+	}
+
+	private static Object[] entry(ItemStack s, Screen screen) {
 		if (s.isEmpty() || s.getCount() > 1) return null;
 		if (screen != titleScreen) {
 			titleScreen = screen;
 			String title = screen == null ? "" : screen.getTitle().getString().toLowerCase(java.util.Locale.ROOT);
 			titleRoman = title.contains("skill") || title.contains("collection");
 			titlePerks = title.contains("heart of the mountain") || title.contains("heart of the forest"); // 1.56.0: perk levels
+			titleTuning = title.contains("stats tuning"); // 1.56.10: the points on each stat
+			titleBag = title.contains("accessory bag") && !title.contains("thaumaturgy") && !title.contains("upgrade"); // 1.56.13: Accessory Power
+			titleSbMenu = title.strip().equals("skyblock menu"); // 1.56.13: your SkyBlock level on its item
 		}
 		Object nameRef = s.get(net.minecraft.core.component.DataComponents.CUSTOM_NAME);
 		Object dataRef = s.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+		Object loreRef = s.get(net.minecraft.core.component.DataComponents.LORE); // perk levels and tuning points stand in the lore
 		Object[] c = CACHE.get(s);
-		Boolean mode = titlePerks ? null : titleRoman; // perk menus, skill/collection menus, others
-		if (c != null && c[0] == nameRef && c[1] == dataRef && java.util.Objects.equals(c[2], mode)) return (String) c[3];
-		String l = titlePerks ? perkLevel(s) : labelNow(s, titleRoman);
-		CACHE.put(s, new Object[] {nameRef, dataRef, mode, l});
-		return l;
+		// tuning, perk menus (again when the powder changed: what it pays turns green, 1.57.1), skill/collection menus, others (with or
+		// without the stars)
+		Integer mode = titleTuning ? 3 : titlePerks ? 2 + dev.skyglass.mining.HotmCalc.powderVersion() * 8 : titleRoman ? 1
+				: titleBag ? 5 + dev.skyglass.inventory.Accessories.version() * 8 : titleSbMenu ? 6 : GlassConfig.get().slotStars ? 4 : 0;
+		if (c != null && c[0] == nameRef && c[1] == dataRef && mode.equals(c[2]) && c[4] == loreRef) return c;
+		color = GOLD;
+		String l = titleTuning ? tuning(s) : titlePerks ? perkLevel(s, screen) : titleBag ? bagPower(s) : titleSbMenu ? sbLevel(s) : labelNow(s, titleRoman);
+		c = new Object[] {nameRef, dataRef, mode, l, loreRef, color};
+		CACHE.put(s, c);
+		return c;
 	}
 
 	private static String labelNow(ItemStack s, boolean roman) {
@@ -57,13 +86,15 @@ public final class SlotText {
 		Matcher m = PET.matcher(name);
 		if (m.find()) return m.group(1);
 		if (key != null) {
+			CompoundTag t = SbKey.data(s);
 			if (key.id().equals("ENCHANTED_BOOK")) {
-				CompoundTag t = SbKey.data(s);
 				CompoundTag ench = t.getCompoundOrEmpty("enchantments");
 				if (ench.keySet().size() == 1) return String.valueOf(ench.getIntOr(ench.keySet().iterator().next(), 0));
 			}
 			Matcher g = GENERATOR.matcher(key.id());
 			if (g.find()) return g.group(1);
+			String data = fromData(key.id(), t);
+			if (data != null) return data;
 		}
 		if (roman) {
 			Matcher r = ROMAN_END.matcher(name.strip());
@@ -75,13 +106,80 @@ public final class SlotText {
 		return null;
 	}
 
-	/** In the Heart of the Mountain / Forest: the perk's level from its lore, or null. */
-	private static String perkLevel(ItemStack s) {
+	/** A number the item's own data holds (1.56.11): potion level, cake year, egg blocks, stars (Kuudra keys and Rancher's Boots dropped in 1.56.21). */
+	private static String fromData(String id, CompoundTag t) {
+		if (t == null) return null;
+		switch (id) {
+			case "POTION" -> {
+				int lvl = t.getIntOr("potion_level", 0);
+				return lvl > 0 ? String.valueOf(lvl) : null;
+			}
+			case "NEW_YEAR_CAKE" -> {
+				int year = t.getIntOr("new_years_cake", 0);
+				return year > 0 ? String.valueOf(year) : null;
+			}
+			case "PREHISTORIC_EGG" -> {
+				int blocks = t.getIntOr("blocks_walked", -1);
+				return blocks < 0 ? null : blocks >= 1000 ? blocks / 1000 + "k" : String.valueOf(blocks);
+			}
+			default -> {
+				if (!GlassConfig.get().slotStars) return null;
+				int stars = Math.max(t.getIntOr("upgrade_level", 0), t.getIntOr("dungeon_item_level", 0));
+				if (stars <= 0) return null;
+				if (stars > 5) color = RED; // master stars
+				return String.valueOf(stars);
+			}
+		}
+	}
+
+	/** In Stats Tuning: the points on the stat (none shown on a stat without points, or on other items). */
+	private static String tuning(ItemStack s) {
+		int n = dev.skyglass.board.MenuData.tuningPointsOf(ItemUtil.name(s).replaceAll("§.", ""), ItemUtil.lore(s));
+		return n > 0 ? String.valueOf(n) : null;
+	}
+
+	/**
+	 * In the Accessory Bag (1.56.13): the Accessory Power each accessory counts with - grey "0" for one that does not count, because
+	 * you own a better one of its family. Other items get their usual number.
+	 */
+	private static String bagPower(ItemStack s) {
+		int p = dev.skyglass.inventory.Accessories.powerOf(s);
+		if (p < 0) return labelNow(s, false);
+		if (p == 0) color = DIM;
+		return String.valueOf(p);
+	}
+
+	/** In the SkyBlock Menu (1.56.13): your SkyBlock level on the item that says it ("Your SkyBlock Level: [312]"). */
+	private static String sbLevel(ItemStack s) {
 		for (String l : ItemUtil.lore(s)) {
-			Matcher m = PERK_LEVEL.matcher(l.strip());
+			Matcher m = SB_LEVEL.matcher(l);
 			if (m.find()) return m.group(1);
 		}
-		return null;
+		return labelNow(s, false);
+	}
+
+	/**
+	 * In the Heart of the Mountain / Forest: the perk's level from its lore (red when its lore says it is switched off; 1.57.1: green when
+	 * the powder you have pays its next level - off before green) - and on the tree's own icon the tokens you have left to spend
+	 * (1.56.13, asked for: on the icon, not on a card), purple, grey at 0.
+	 */
+	private static String perkLevel(ItemStack s, Screen screen) {
+		String level = null;
+		for (String l : ItemUtil.lore(s)) {
+			String t = l.strip();
+			Matcher k = TOKENS.matcher(t);
+			if (k.find()) {
+				color = k.group(1).equals("0") ? DIM : PURPLE;
+				return k.group(1);
+			}
+			if (level == null) {
+				Matcher m = PERK_LEVEL.matcher(t);
+				if (m.find()) level = m.group(1);
+			}
+			if (t.equals("DISABLED")) color = RED;
+		}
+		if (level != null && color != RED && dev.skyglass.mining.HotmCalc.affordable(screen, s, Integer.parseInt(level))) color = GREEN;
+		return level;
 	}
 
 	static int roman(String s) {
@@ -103,17 +201,72 @@ public final class SlotText {
 		return total;
 	}
 
+	// ------------------------------------------------------------------------------------------------ books: the second corner
+
+	private static final int PINK = 0xFFFF7AE8, PLAIN = 0xFFE8ECF4;
+	/** Per book: {data, short name or null, colour}. */
+	private static final java.util.Map<ItemStack, Object[]> BOOKS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+	/**
+	 * An enchanted book with one enchantment (1.58): its short name small in the top left corner ("Sha" for Sharpness, "FSt" for First
+	 * Strike), an ultimate enchantment in pink with a star - next to the level in the other corner. Worked out once per book.
+	 */
+	private static void bookShort(GuiGraphicsExtractor g, ItemStack s, int x, int y) {
+		Object dataRef = s.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+		if (dataRef == null) return;
+		Object[] c = BOOKS.get(s);
+		if (c == null || c[0] != dataRef) {
+			String text = null;
+			int col = PLAIN;
+			CompoundTag t = SbKey.data(s);
+			CompoundTag ench = t == null ? null : t.getCompoundOrEmpty("enchantments");
+			if (ench != null && ench.keySet().size() == 1) {
+				String key = ench.keySet().iterator().next();
+				dev.skyglass.data.Enchants.Ench e = dev.skyglass.data.Enchants.byNbt(key);
+				boolean ultimate = e != null ? e.kind() == dev.skyglass.data.Enchants.Kind.ULTIMATE : key.startsWith("ultimate_");
+				text = shortName(e != null ? e.name() : key.replace('_', ' '));
+				if (text != null && ultimate) {
+					text = "★" + text;
+					col = PINK;
+				}
+			}
+			c = new Object[] {dataRef, text, col};
+			BOOKS.put(s, c);
+		}
+		if (c[1] == null) return;
+		g.pose().pushMatrix();
+		g.pose().translate(x + 1, y + 1);
+		g.pose().scale(0.6f, 0.6f);
+		g.text(Minecraft.getInstance().font, (String) c[1], 0, 0, (Integer) c[2], true);
+		g.pose().popMatrix();
+	}
+
+	/** "Sharpness" -> "Sha", "First Strike" -> "FSt", "Ultimate Wise" -> "Wis"; null for a name without letters. */
+	static String shortName(String name) {
+		String n = name.strip();
+		if (n.regionMatches(true, 0, "ultimate ", 0, 9)) n = n.substring(9).strip();
+		String[] words = n.split("\\s+");
+		String first = words[0], last = words[words.length - 1];
+		if (first.isEmpty()) return null;
+		String out = words.length == 1 ? first.substring(0, Math.min(3, first.length())) : first.substring(0, 1) + last.substring(0, Math.min(2, last.length()));
+		return Character.toUpperCase(out.charAt(0)) + (words.length == 1 ? out.substring(1).toLowerCase(java.util.Locale.ROOT)
+				: Character.toUpperCase(out.charAt(1)) + out.substring(2).toLowerCase(java.util.Locale.ROOT));
+	}
+
 	/** Draws the label of a slot at (x, y) - the slot's top-left corner, in the current pose. */
 	public static void draw(GuiGraphicsExtractor g, ItemStack s, Screen screen, int x, int y) {
 		if (!GlassConfig.get().slotText) return;
-		String l = label(s, screen);
-		if (l == null) return;
+		if (GlassConfig.get().bookShort && s.is(net.minecraft.world.item.Items.ENCHANTED_BOOK)) bookShort(g, s, x, y);
+		Object[] e = entry(s, screen);
+		if (e == null || e[3] == null) return;
+		String l = (String) e[3];
+		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.hit("slot.SlotText.draw");
 		Font font = Minecraft.getInstance().font;
 		float sc = l.length() > 2 ? 0.75f : 1f;
 		g.pose().pushMatrix();
 		g.pose().translate(x + 17 - font.width(l) * sc, y + 17 - 8 * sc);
 		g.pose().scale(sc, sc);
-		g.text(font, l, 0, 0, 0xFFFFD76B, true);
+		g.text(font, l, 0, 0, (Integer) e[5], true);
 		g.pose().popMatrix();
 	}
 }

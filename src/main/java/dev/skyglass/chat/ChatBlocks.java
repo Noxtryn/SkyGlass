@@ -11,7 +11,8 @@ import net.minecraft.network.chat.MutableComponent;
 /**
  * Reward blocks that become one line. SkyBlock frames them with separator lines, a heading and an indented "REWARDS" list:
  * powder chests ("CHEST LOCKPICKED"), structure loot chests ("LOOT CHEST COLLECTED"), Galatea tree gifts (a heading with "TREE GIFT"),
- * commissions ("COMMISSION COMPLETE"). The compact line names the block and lists the rewards in their own colours.
+ * commissions ("COMMISSION COMPLETE"). The compact line names the block and lists the rewards in their own colours. A frozen corpse's
+ * loot ("UMBER CORPSE LOOT!") and the Crystal Nucleus' bundle ("CRYSTAL NUCLEUS LOOT BUNDLE") say what they were worth instead (1.57.1).
  */
 final class ChatBlocks {
 	private ChatBlocks() {
@@ -19,7 +20,8 @@ final class ChatBlocks {
 
 	static boolean wants(String heading) {
 		String h = heading.toUpperCase(Locale.ROOT);
-		return h.contains("CHEST LOCKPICKED") || h.contains("LOOT CHEST COLLECTED") || h.contains("TREE GIFT") || h.contains("COMMISSION COMPLETE") || h.contains("BESTIARY");
+		return h.contains("CHEST LOCKPICKED") || h.contains("LOOT CHEST COLLECTED") || h.contains("TREE GIFT") || h.contains("COMMISSION COMPLETE") || h.contains("BESTIARY")
+				|| h.contains("CORPSE LOOT") || h.contains("CRYSTAL NUCLEUS LOOT BUNDLE");
 	}
 
 	/** One line for the block, or null to show it unchanged. */
@@ -28,6 +30,7 @@ final class ChatBlocks {
 		if (bestiary != null) return bestiary;
 		if (heading == null || !wants(heading)) return null;
 		String h = heading.toUpperCase(Locale.ROOT);
+		if (h.contains("CORPSE LOOT") || h.contains("CRYSTAL NUCLEUS LOOT BUNDLE")) return loot(heading, h, lines);
 		String title;
 		ChatFormatting colour;
 		if (h.contains("CHEST LOCKPICKED")) {
@@ -69,12 +72,65 @@ final class ChatBlocks {
 		}
 		if (rewards.isEmpty()) return null;
 		if (h.contains("CHEST LOCKPICKED") || h.contains("LOOT CHEST")) PowderChests.onRewards(plainRewards);
+		// 1.59.35: every reward in its colour, and a chest without a drop joins the last powder chest line ("(2x)")
+		if (h.contains("CHEST LOCKPICKED")) return dev.skyglass.mining.PowderLoot.chatLine(plainRewards, ChatPipeline.powderLineShown());
 		MutableComponent out = Component.literal("\u25c6 ").withStyle(colour).append(Component.literal(title).withStyle(colour, ChatFormatting.BOLD));
 		if (subject != null) out.append(Component.literal(" ")).append(subject);
 		out.append(Component.literal("  ").withStyle(ChatFormatting.DARK_GRAY));
 		for (int i = 0; i < rewards.size(); i++) {
 			if (i > 0) out.append(Component.literal(" \u2022 ").withStyle(ChatFormatting.DARK_GRAY));
 			out.append(rewards.get(i));
+		}
+		return out;
+	}
+
+	/**
+	 * (1.57.1) A frozen corpse's loot or the Crystal Nucleus' bundle as one line with what it was worth - "◆ Umber corpse · 7 items · +412k"
+	 * (the whole block on hover). A corpse's value is the corpse profit's: loot minus its key, on Ironman at NPC prices; it was worked out
+	 * by the time the block's closing line arrives (the chat event comes before the line is added), so it shows while "Corpse profit" is
+	 * on. The Nucleus bundle's value is its items at the same prices. Without a value the line only counts the items.
+	 */
+	private static Component loot(String heading, String h, List<Component> lines) {
+		List<String> rewards = new ArrayList<>();
+		boolean afterHeading = false;
+		for (Component c : lines) {
+			String p = ChatPipeline.plain(c);
+			if (!afterHeading) {
+				if (p.equalsIgnoreCase(heading.strip())) afterHeading = true;
+				continue;
+			}
+			if (p.isEmpty() || p.equalsIgnoreCase("REWARDS")) continue;
+			rewards.add(p);
+		}
+		if (rewards.isEmpty()) return null;
+		String title;
+		int colour;
+		int n = rewards.size();
+		double value = Double.NaN;
+		String kind = h.contains("CORPSE LOOT") ? dev.skyglass.mining.CorpseProfit.kindOf(heading) : null;
+		if (kind != null) {
+			title = dev.skyglass.mining.CorpseProfit.nice(kind) + " corpse";
+			colour = dev.skyglass.mining.CorpseProfit.color(kind);
+			dev.skyglass.mining.CorpseProfit.Last l = dev.skyglass.mining.CorpseProfit.last();
+			if (l != null && l.kind().equals(kind) && System.currentTimeMillis() - l.at() < 5000) {
+				value = l.net();
+				n = l.items();
+			}
+		} else if (h.contains("CORPSE LOOT")) {
+			return null; // a heading SkyGlass does not know the corpse of: the block as it came
+		} else {
+			title = "Nucleus loot";
+			colour = 0xFF6BD8; // the Nucleus card's pink
+			double sum = 0;
+			for (String r : rewards) sum += dev.skyglass.mining.CorpseProfit.lineValue(r);
+			if (sum >= 1) value = sum;
+		}
+		MutableComponent out = Component.literal("◆ ").withColor(colour)
+				.append(Component.literal(title).withStyle(s -> s.withColor(colour).withBold(true)));
+		out.append(Component.literal(" · " + n + (n == 1 ? " item" : " items")).withStyle(ChatFormatting.GRAY));
+		if (!Double.isNaN(value) && Math.abs(value) >= 1) {
+			out.append(Component.literal(" · ").withStyle(ChatFormatting.GRAY))
+					.append(Component.literal((value >= 0 ? "+" : "-") + dev.skyglass.data.Prices.fmt(Math.abs(value))).withStyle(value >= 0 ? ChatFormatting.GOLD : ChatFormatting.RED));
 		}
 		return out;
 	}
@@ -88,7 +144,7 @@ final class ChatBlocks {
 		Component mob = null, milestone = null;
 		int mode = 0; // 1: the next line with text is the mob, 2: the milestone levels
 		for (Component c : lines) {
-			String p = c.getString().replaceAll("\u00a7.", "").strip();
+			String p = ChatPipeline.plain(c);
 			if (p.isEmpty()) continue;
 			String up = p.toUpperCase(Locale.ROOT);
 			if (up.equals("BESTIARY")) mode = 1;

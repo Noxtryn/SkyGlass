@@ -27,6 +27,9 @@ import net.minecraft.world.phys.Vec3;
  * Deep Caverns, the Dwarven Mines and the Crystal Hollows - their named places (NPCs, areas, lifts, the crystals' places) and the ways
  * between them. A route runs along the graph: the navigator always gets the next node a little ahead of you, so far and winding ways
  * (the passages down through the Deep Caverns) are there at once, loaded or not.
+ * <p>
+ * 1.59.39: the Farming Islands (the Barn and the Mushroom Desert) as well, from the same REPO ({@code farming_graph.json.gz}) - for the
+ * way to Trevor's animals ({@link #goPoint}).
  */
 public final class IslandGraph {
 	private IslandGraph() {
@@ -39,7 +42,7 @@ public final class IslandGraph {
 	private static Map<String, Graph> graphs;
 
 	private static Graph graph(Island is) {
-		String key = is == Island.DEEP_CAVERNS ? "deep" : is == Island.DWARVEN ? "dwarven" : is == Island.HOLLOWS ? "hollows" : null;
+		String key = is == Island.DEEP_CAVERNS ? "deep" : is == Island.DWARVEN ? "dwarven" : is == Island.HOLLOWS ? "hollows" : is == Island.FARMING ? "farming" : null;
 		if (key == null) return null;
 		if (graphs == null) load();
 		return graphs.get(key);
@@ -47,7 +50,12 @@ public final class IslandGraph {
 
 	private static void load() {
 		graphs = new HashMap<>();
-		try (InputStream raw = IslandGraph.class.getResourceAsStream("/assets/skyglass/data/mining_graphs.json.gz")) {
+		read("/assets/skyglass/data/mining_graphs.json.gz");
+		read("/assets/skyglass/data/farming_graph.json.gz"); // 1.59.39
+	}
+
+	private static void read(String file) {
+		try (InputStream raw = IslandGraph.class.getResourceAsStream(file)) {
 			if (raw == null) return;
 			JsonObject all = JsonParser.parseReader(new InputStreamReader(new GZIPInputStream(raw), StandardCharsets.UTF_8)).getAsJsonObject();
 			for (Map.Entry<String, JsonElement> e : all.entrySet()) {
@@ -71,7 +79,7 @@ public final class IslandGraph {
 				graphs.put(e.getKey(), new Graph(nodes, edges, named));
 			}
 		} catch (Exception ex) {
-			SkyGlass.LOGGER.warn("Mining graphs could not be read: {}", ex.toString());
+			SkyGlass.LOGGER.warn("The island graphs in {} could not be read: {}", file, ex.toString());
 		}
 	}
 
@@ -100,6 +108,19 @@ public final class IslandGraph {
 		if (g == null) return null;
 		int i = named(g, name);
 		return i < 0 ? null : pos(g, i);
+	}
+
+	/**
+	 * (1.57.1) Every node of the island's graph named exactly {@code name} - an area has many ("Lava Springs" 4, "Rampart's Quarry" 45) -
+	 * as {x, y, z}; empty when there is none. The commission guide works out from them where an area's blocks are.
+	 */
+	public static List<int[]> all(Island is, String name) {
+		Graph g = graph(is);
+		if (g == null) return List.of();
+		String low = name.toLowerCase(Locale.ROOT).strip();
+		List<int[]> out = new ArrayList<>();
+		for (Object[] n : g.named()) if (((String) n[3]).equals(low)) out.add(g.nodes()[(int) n[0]]);
+		return out;
 	}
 
 	private static int nearest(Graph g, Vec3 p) {
@@ -176,6 +197,27 @@ public final class IslandGraph {
 		color = rgb;
 		step(mc);
 		return "Showing the way to " + full + " (" + Math.round(length(p)) + " blocks along the paths).";
+	}
+
+	/**
+	 * (1.59.39) Starts a route along this island's paths to a point: to the node nearest to it, then to the point itself. False when the
+	 * island has no graph or there is no way; the navigator's target is called {@code name}.
+	 */
+	public static boolean goPoint(String name, Vec3 target, int rgb) {
+		Minecraft mc = Minecraft.getInstance();
+		Graph g = graph(BoardReader.island());
+		if (g == null || mc.player == null) return false;
+		int to = nearest(g, target);
+		if (to < 0) return false;
+		List<Vec3> p = path(g, mc.player.position(), to);
+		if (p == null || p.isEmpty()) return false;
+		if (p.get(p.size() - 1).distanceTo(target) > 1.5) p.add(target);
+		route = p;
+		at = 0;
+		label = name;
+		color = rgb;
+		step(mc);
+		return true;
 	}
 
 	private static double length(List<Vec3> p) {

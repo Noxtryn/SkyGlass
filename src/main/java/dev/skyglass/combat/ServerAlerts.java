@@ -19,11 +19,16 @@ public final class ServerAlerts {
 
 	private static final Pattern SENDING = Pattern.compile("^Sending to server (\\S+)\\.\\.\\.$");
 	private static final Pattern CLOSING = Pattern.compile("Server closing: (\\d+):(\\d+)");
+	/** Hypixel's chat line about a restart ("You have 60 seconds to warp out! CLICK to warp now!"): hidden (ChatFilter), our title says it. */
+	private static final Pattern WARP_OUT = Pattern.compile("^You have (\\d+) (seconds?|minutes?) to warp out!");
 	private static final Map<String, Long> VISITED = new HashMap<>();
 	private static long kickedAt;
 	private static int lastWarn = -1;
+	private static long warpOutAt;
 	private static boolean broodAlive;
 	private static int cookieWarned;
+	private static String lastCookie = "";
+	private static final Pattern COOKIE_DAYS = Pattern.compile("^\\d+d\\b"), COOKIE_SHORT = Pattern.compile("^(?=\\d)(?:\\d+h ?)?(?:\\d+m ?)?(?:\\d+s)?$");
 
 	public static void onChat(String t) {
 		GlassConfig cfg = GlassConfig.get();
@@ -34,6 +39,18 @@ public final class ServerAlerts {
 			if (at != null && now - at < 10 * 60_000) {
 				long min = (now - at) / 60_000, sec = (now - at) / 1000 % 60;
 				dev.skyglass.gui.LuckShow.say("Server " + m.group(1) + ": you were here " + (min > 0 ? min + "m " : "") + sec + "s ago", 0x9CA8BC);
+			}
+		}
+		// a restart is announced: our title at once, also where the board does not count it down (Hypixel's chat lines are hidden)
+		if (cfg.serverCloseTitle && t.startsWith("You have ")) {
+			Matcher w = WARP_OUT.matcher(t);
+			if (w.find()) {
+				int left = Integer.parseInt(w.group(1)) * (w.group(2).startsWith("minute") ? 60 : 1);
+				warpOutAt = System.currentTimeMillis();
+				if (lastWarn < 0 || lastWarn > left) {
+					lastWarn = left;
+					Titles.show("SERVER CLOSING", "in " + (left >= 60 ? left / 60 + ":" + String.format("%02d", left % 60) : left + "s"), 0xFF6A5C);
+				}
 			}
 		}
 		if (cfg.kickTimer && (t.equals("You were kicked while joining that server!") || t.startsWith("There was a problem joining SkyBlock"))) kickedAt = System.currentTimeMillis();
@@ -60,9 +77,12 @@ public final class ServerAlerts {
 				java.util.List<String> sec = tab.sections.get("cookie buff");
 				ck = sec == null || sec.isEmpty() ? null : sec.get(0);
 			}
-			if (ck != null) {
-				String v = ck.toLowerCase(java.util.Locale.ROOT);
-				int state = v.contains("not active") ? 2 : (!v.contains("d") && (v.contains("h") || v.contains("m"))) ? 1 : 0;
+			if (ck != null && !ck.equals(lastCookie)) { // only when the line changed, not every tick
+				lastCookie = ck;
+				String v = ck.toLowerCase(java.util.Locale.ROOT).strip();
+				// only a real cookie line counts: "not active", a time with days, or a time without ("5h 12m"). On some islands another
+				// line stands in that place of the tab list - it made the title come at every travel (1.56.10)
+				int state = v.contains("not active") ? 2 : COOKIE_DAYS.matcher(v).find() ? 0 : COOKIE_SHORT.matcher(v).matches() ? 1 : -1;
 				if (state > cookieWarned) {
 					Titles.show("BOOSTER COOKIE", state == 2 ? "not active" : "runs out in " + ck.strip(), 0xFFAA00);
 					cookieWarned = state;
@@ -79,7 +99,7 @@ public final class ServerAlerts {
 			if (m.find()) left = Integer.parseInt(m.group(1)) * 60 + Integer.parseInt(m.group(2));
 		}
 		if (left < 0) {
-			lastWarn = -1;
+			if (System.currentTimeMillis() - warpOutAt > 5000) lastWarn = -1; // not right after the chat line said it: the board follows a moment later
 			return;
 		}
 		int[] marks = {120, 60, 30, 10, 5};

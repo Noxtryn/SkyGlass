@@ -96,8 +96,41 @@ public final class BlockGlow {
 		return e instanceof Display.ItemDisplay && IDS.contains(e.getId());
 	}
 
+	/**
+	 * What each feature wants outlined (1.59.35: the commission guide's veins and the powder chests at the same time). Each feature sends
+	 * its whole set; together they are what is shown.
+	 */
+	private static final Map<String, Map<BlockPos, Integer>> WANTS = new HashMap<>();
+
+	/** Shows exactly these blocks for {@code source} (position → outline colour), beside what the other features show. */
+	public static void show(String source, Map<BlockPos, Integer> want) {
+		if (Minecraft.getInstance().level != level) WANTS.clear(); // another world: what the others wanted was in the old one (they send it again)
+		if (want.isEmpty()) WANTS.remove(source);
+		else WANTS.put(source, want);
+		apply();
+	}
+
+	/** Takes away what {@code source} showed. */
+	public static void clear(String source) {
+		if (WANTS.remove(source) != null) apply();
+	}
+
+	private static void apply() {
+		if (WANTS.isEmpty()) {
+			dropAll();
+			return;
+		}
+		if (WANTS.size() == 1) {
+			sync(WANTS.values().iterator().next());
+			return;
+		}
+		Map<BlockPos, Integer> all = new HashMap<>();
+		for (Map<BlockPos, Integer> w : WANTS.values()) all.putAll(w);
+		sync(all);
+	}
+
 	/** Shows exactly these blocks (position → outline colour); everything else that was shown goes away. */
-	public static void show(Map<BlockPos, Integer> want) {
+	private static void sync(Map<BlockPos, Integer> want) {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.level == null) {
 			forget();
@@ -149,7 +182,7 @@ public final class BlockGlow {
 		}
 	}
 
-	public static void clear() {
+	private static void dropAll() {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.level == null || mc.level != level) {
 			forget();

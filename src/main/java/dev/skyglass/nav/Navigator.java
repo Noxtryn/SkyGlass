@@ -1,8 +1,11 @@
 package dev.skyglass.nav;
 
+import dev.skyglass.board.BoardReader;
+import dev.skyglass.board.Island;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.gui.Glass;
 import dev.skyglass.gui.GlassKit;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -21,8 +24,9 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Guides you to one target at a time: a glass line on the ground along a walkable path (see {@link Pathfinder}), a box and a label at the
  * target, and a small capsule at the top of the screen with an arrow, the name and the distance. The path is planned again when you leave
- * it, when the target moves and every few seconds while it only gets close (the target not loaded yet). Arriving ends it; so does
- * {@code /skyglass goto stop}. Waypoints, fairy souls, pests and commission areas all go through here.
+ * it, when the target moves, and while it only gets close (the target not loaded yet) once you walked on or after a few seconds - less
+ * often while it gets no closer. Arriving ends it; so does {@code /skyglass goto stop}, and so does being on another island for five
+ * seconds (the target's point belongs to the island it was set on). Waypoints, fairy souls, pests and commission areas all go through here.
  */
 public final class Navigator {
 	private Navigator() {
@@ -38,15 +42,78 @@ public final class Navigator {
 	public static void plain(Target t) {
 		plain = t;
 	}
+
+	/**
+	 * A point on the way of a longer route ({@link IslandGraph}) and the length of the route after it (1.56.29): no box and no label
+	 * there - it is not where you are going - and the capsule counts the whole way that is left.
+	 */
+	private static Target via;
+	private static double viaRest;
+
+	static void via(Target t, double rest) {
+		via = t;
+		viaRest = rest;
+	}
+
+	/**
+	 * A target that is a block you have to see (1.59.25, a vein to mine): the path ends where the block lies open, not at the nearest
+	 * spot on the wrong side of a wall.
+	 */
+	private static Target sightFor;
+	private static BlockPos sightBlock;
+
+	public static void sight(Target t, BlockPos block) {
+		sightFor = t;
+		sightBlock = block;
+	}
+
+	/** A target that is always walked to (1.59.27): its search keeps to the ground, whatever "teleport ways" is set to. */
+	private static Target walkFor;
+
+	public static void walk(Target t) {
+		walkFor = t;
+	}
+
+	/** A target whose way may lead over jumps (1.59.28, see {@link Pathfinder}): for places you cross by parkour. */
+	private static Target jumpFor;
+
+	public static void jumps(Target t) {
+		jumpFor = t;
+	}
+
+	/** Where the last search for this target ended: the target itself, or as close as it got. Null while none has finished. */
+	public static Vec3 pathEnd(Target t) {
+		return t != null && t == finishedFor && !path.isEmpty() ? path.get(path.size() - 1) : null;
+	}
+
+	/** The last search for this target ended without finding the way (too far, walled in, or not loaded yet). */
+	private static Target finishedFor;
+	private static boolean finishedOk;
+
+	public static boolean failed(Target t) {
+		return t != null && t == finishedFor && !finishedOk;
+	}
+
 	private static boolean searchFly;
 	private static Pathfinder search;
 	private static List<Vec3> path = List.of();
+	/** How far along the path each of its points is, and the path at chest height (made when first drawn) - both once per path. */
+	private static double[] along = new double[0];
+	private static List<Vec3> lifted;
 	private static boolean partial;
-	private static long plannedAt;
-	private static Vec3 plannedTo;
-	private static long arrivedAt;
+	private static long plannedAt, doneAt;
+	private static Vec3 plannedTo, plannedFrom;
+	/** A path that does not reach: how long until it is planned again (3, 6, 12 s while it gets no closer), and how close it came. */
+	private static long backoff = 3000;
+	private static double partialDist = Double.MAX_VALUE;
 	private static int nearIdx;
-	private static String arrivedName;
+	private static boolean nearKnown;
+	/** The island the target was set on, and how many ticks you have been elsewhere since. */
+	private static Island island = Island.UNKNOWN;
+	private static int elsewhere;
+	/** How far ahead of you the line is drawn (1.56.29: every point to the end, in every frame - 1,200 lines for 300 blocks). */
+	private static final double AHEAD = 96;
+	private static final String[] ARROWS = {"↑", "↗", "→", "↘", "↓", "↙", "←", "↖"};
 
 	public static void init() {
 		ClientTickEvents.END_CLIENT_TICK.register(Navigator::tick);
@@ -59,14 +126,18 @@ public final class Navigator {
 	public static void go(Target t) {
 		target = t;
 		search = null;
-		path = List.of();
+		setPath(List.of());
 		plannedTo = null;
+		backoff = 3000;
+		partialDist = Double.MAX_VALUE;
+		island = here();
+		elsewhere = 0;
 	}
 
 	public static void stop() {
 		target = null;
 		search = null;
-		path = List.of();
+		setPath(List.of());
 	}
 
 	/**
@@ -78,12 +149,33 @@ public final class Navigator {
 			go(t);
 			return;
 		}
-		target = t;
+		target = t; // the island stays the one it was set on
 	}
 
-	private static BlockPos feet(Minecraft mc) {
-		BlockPos p = mc.player.blockPosition();
-		return mc.player.onGround() || mc.player.isInWater() ? p : p;
+	private static Island here() {
+		Island i = BoardReader.island();
+		return i == null ? Island.UNKNOWN : i;
+	}
+
+	/** A new path: how far along it each point is (worked out once here, not in every frame). */
+	private static void setPath(List<Vec3> p) {
+		double[] a = new double[p.size()];
+		for (int i = 1; i < a.length; i++) a[i] = a[i - 1] + p.get(i).distanceTo(p.get(i - 1));
+		path = p;
+		along = a;
+		lifted = null;
+		nearIdx = 0;
+		nearKnown = false;
+	}
+
+	/** The path at chest height (the line in the air), made once per path. */
+	private static List<Vec3> lifted() {
+		if (lifted == null) {
+			List<Vec3> l = new ArrayList<>(path.size());
+			for (Vec3 v : path) l.add(v.add(0, 1.0, 0));
+			lifted = l;
+		}
+		return lifted;
 	}
 
 	private static void tick(Minecraft mc) {
@@ -92,10 +184,24 @@ public final class Navigator {
 			search = null;
 			return;
 		}
+		// 1.56.29: the target belongs to the island it was set on - five seconds on another one (not a short gap in the board while it
+		// changes) end it, so the capsule, the box and the searches do not stay with the old island
+		Island now = here();
+		if (island == Island.UNKNOWN) island = now; // set before the board was read: the first island known counts
+		else if (now != island) {
+			if (++elsewhere > 100) {
+				stop();
+				return;
+			}
+		} else elsewhere = 0;
+		if (search != null && search.level != level) { // a search in the world before: it starts over in this one
+			search = null;
+			plannedTo = null;
+		}
 		Vec3 me = mc.player.position();
-		if (me.distanceTo(target.pos()) <= target.reach() + 0.5) {
-			arrivedAt = System.currentTimeMillis();
-			arrivedName = target.name();
+		// there - for a block to mine only when it is in sight: within reach behind a wall the way round is still looked for
+		if (me.distanceTo(target.pos()) <= target.reach() + 0.5
+				&& (sightFor != target || Sight.sees(Sight.of(level), mc.player.getX(), mc.player.getEyeY(), mc.player.getZ(), sightBlock))) {
 			if (!target.keep()) {
 				mc.player.sendOverlayMessage(Component.literal("Arrived: " + target.name()));
 				stop();
@@ -108,48 +214,77 @@ public final class Navigator {
 			do search.step(Math.max(400, GlassConfig.get().navBudget / 4));
 			// no path on screen yet: a little more time per tick for two seconds (the search reads each block only once, so this goes far)
 			while (!search.done && System.nanoTime() - t0 < (path.size() < 2 && System.currentTimeMillis() - plannedAt < 2000 ? 4_000_000L : 2_000_000L));
-			if (search.done) {
-				path = Curve.spline(searchFly ? search.pullFly(search.path) : search.pull(Pathfinder.smooth(search.path)));
-				nearIdx = 0;
-				partial = !search.reached;
-				search = null;
-			}
+			if (search.done) found();
 			return;
 		}
-		long now = System.currentTimeMillis();
+		long ms = System.currentTimeMillis();
 		boolean moved = plannedTo == null || plannedTo.distanceTo(target.pos()) > 1.5;
 		boolean off = offPath(me);
-		boolean stale = partial && now - plannedAt > 3000;
-		if (moved || off || stale || path.isEmpty() && now - plannedAt > 1500) {
-			plannedAt = now;
+		// a path that does not reach (the target out of reach, or not loaded yet) is planned again once you walked on - ten blocks, or to its
+		// end - and else after 3, 6, 12 seconds while it gets no closer (1.56.29: a full search again as soon as the last one ended)
+		boolean stale = partial && (ms - doneAt > backoff || plannedFrom != null && (me.distanceToSqr(plannedFrom) > 100 || atEnd(me)));
+		if (moved || off || stale || path.isEmpty() && ms - plannedAt > 1500) {
+			if (moved) { // another point: how close the last path came says nothing about this one
+				backoff = 3000;
+				partialDist = Double.MAX_VALUE;
+			}
+			plannedAt = ms;
 			plannedTo = target.pos();
-			searchFly = GlassConfig.get().navFly;
-			search = new Pathfinder(level, feet(mc), BlockPos.containing(target.pos()), Math.max(1.2, target.reach()), searchFly);
+			plannedFrom = me;
+			searchFly = GlassConfig.get().navFly && walkFor != target;
+			search = new Pathfinder(level, mc.player.blockPosition(), BlockPos.containing(target.pos()), Math.max(1.2, target.reach()), searchFly,
+					sightFor == target ? sightBlock : null, jumpFor == target);
 			// the first stretch of the search right now, not a tick later
 			long t0 = System.nanoTime();
 			do search.step(400);
 			while (!search.done && System.nanoTime() - t0 < 4_000_000L);
-			if (search.done) {
-				path = Curve.spline(searchFly ? search.pullFly(search.path) : search.pull(Pathfinder.smooth(search.path)));
-				nearIdx = 0;
-				partial = !search.reached;
-				search = null;
-			}
+			if (search.done) found();
 		}
 	}
 
-	private static boolean offPath(Vec3 me) {
-		if (path.size() < 2) return false;
-		double best = Double.MAX_VALUE;
-		for (int i = 0; i + 1 < path.size(); i++) best = Math.min(best, distToSegment(me, path.get(i), path.get(i + 1)));
-		return best > 4.0;
+	/** The search is done: its path; for one that does not reach also when to try again (sooner when it came closer than the last). */
+	private static void found() {
+		Pathfinder s = search;
+		search = null;
+		setPath(Curve.spline(searchFly ? s.pullFly(s.path) : s.pull(Pathfinder.smooth(s.path))));
+		partial = !s.reached;
+		finishedFor = target;
+		finishedOk = s.reached;
+		doneAt = System.currentTimeMillis();
+		if (!partial) {
+			backoff = 3000;
+			partialDist = Double.MAX_VALUE;
+			return;
+		}
+		double d = path.isEmpty() ? Double.MAX_VALUE : path.get(path.size() - 1).distanceTo(target.pos());
+		backoff = d < partialDist - 1 ? 3000 : Math.min(12_000, backoff * 2);
+		partialDist = Math.min(partialDist, d);
 	}
 
-	private static double distToSegment(Vec3 p, Vec3 a, Vec3 b) {
-		Vec3 ab = b.subtract(a);
-		double len = ab.lengthSqr();
-		double t = len == 0 ? 0 : Math.max(0, Math.min(1, p.subtract(a).dot(ab) / len));
-		return p.distanceTo(a.add(ab.scale(t)));
+	/** You walked to the end of a path that does not reach (planned from farther away): time to look on from there. */
+	private static boolean atEnd(Vec3 me) {
+		if (path.isEmpty() || plannedFrom == null) return false;
+		Vec3 end = path.get(path.size() - 1);
+		return me.distanceToSqr(end) < 36 && plannedFrom.distanceToSqr(end) > 64;
+	}
+
+	/** More than four blocks from the path - looked at around where you are on it, on plain numbers (1.56.29: all of it, every tick). */
+	private static boolean offPath(Vec3 me) {
+		int n = path.size();
+		if (n < 2) return false;
+		int i = nearest(me);
+		int from = Math.max(0, i - 40), to = Math.min(n - 1, i + 160);
+		for (int k = from; k < to; k++) if (dist2(me, path.get(k), path.get(k + 1)) <= 16) return false;
+		return true;
+	}
+
+	/** The squared distance from p to the segment a-b. */
+	private static double dist2(Vec3 p, Vec3 a, Vec3 b) {
+		double abx = b.x - a.x, aby = b.y - a.y, abz = b.z - a.z;
+		double len = abx * abx + aby * aby + abz * abz;
+		double t = len == 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * abx + (p.y - a.y) * aby + (p.z - a.z) * abz) / len));
+		double dx = a.x + abx * t - p.x, dy = a.y + aby * t - p.y, dz = a.z + abz * t - p.z;
+		return dx * dx + dy * dy + dz * dz;
 	}
 
 	/** Called once per frame while the gizmos are collected. */
@@ -165,9 +300,10 @@ public final class Navigator {
 			Gizmos.line(start, target.pos().add(0, 0.5, 0), (0xC8 << 24) | (col & 0xFFFFFF), 6.0f);
 		}
 		if (cfg.navPath && path.size() >= 2) {
-			drawCurve(mc, col);
+			drawCurve(mc);
 			if (partial) Gizmos.line(path.get(path.size() - 1), target.pos(), 0x80000000 | (target.color() & 0xFFFFFF), 4f);
 		}
+		if (target == via) return; // a point on the way of a route: not where you are going, so no box or label there
 		Vec3 t = target.pos();
 		if (target != plain) Gizmos.cuboid(new AABB(t.x - 0.5, t.y, t.z - 0.5, t.x + 0.5, t.y + 1, t.z + 0.5), GizmoStyle.strokeAndFill(col, 3.0f, 0x40000000 | (target.color() & 0xFFFFFF))).setAlwaysOnTop();
 		double d = mc.player.position().distanceTo(t);
@@ -177,7 +313,11 @@ public final class Navigator {
 	/** The point of the curve closest to you; searched around the last one, so it is cheap and does not jump to a far part of the path. */
 	private static int nearest(Vec3 me) {
 		int from = Math.max(0, nearIdx - 40), to = Math.min(path.size() - 1, nearIdx + 160);
-		if (nearIdx == 0) to = path.size() - 1;
+		if (!nearKnown) { // a new path: all of it once
+			from = 0;
+			to = path.size() - 1;
+			nearKnown = true;
+		}
 		int best = from;
 		double bd = Double.MAX_VALUE;
 		for (int i = from; i <= to; i++) {
@@ -193,9 +333,9 @@ public final class Navigator {
 
 	/**
 	 * The route as a smooth curve: from your feet a Bezier swings into the spline a few blocks ahead (leaving in the direction you are
-	 * going), then the spline to the end; a few brighter pulses run along it towards the target, so the line visibly flows.
+	 * going), then the spline on for {@link #AHEAD} blocks; a few brighter pulses run along it towards the target, so the line visibly flows.
 	 */
-	private static void drawCurve(Minecraft mc, int col) {
+	private static void drawCurve(Minecraft mc) {
 		float pt = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
 		Vec3 me = mc.player.getPosition(pt).add(0, 0.12, 0);
 		int i = nearest(me);
@@ -207,30 +347,37 @@ public final class Navigator {
 		boolean air = GlassConfig.get().navAir;
 		Vec3 move = mc.player.getDeltaMovement();
 		Vec3 dir = new Vec3(move.x, 0, move.z).lengthSqr() > 1e-3 ? new Vec3(move.x, 0, move.z).normalize() : join.subtract(me).normalize();
-		java.util.List<Vec3> all;
+		List<Vec3> pts, lead;
 		if (air) {
 			// one line: it starts right in front of your face - wherever you look - and bends into the path, which floats at chest height
-			Vec3 lift = new Vec3(0, 1.0, 0);
+			pts = lifted();
 			Vec3 look = mc.player.getViewVector(pt);
 			Vec3 start = mc.player.getEyePosition(pt).add(look.scale(1.6)).add(0, -0.32, 0);
 			Vec3 flat = new Vec3(look.x, 0, look.z);
 			Vec3 startDir = flat.lengthSqr() > 1e-4 ? flat.normalize() : dir;
-			all = new java.util.ArrayList<>(Curve.leadIn(start, startDir, join.add(lift), tangent));
-			for (int k = j + 1; k < path.size(); k++) all.add(path.get(k).add(lift));
+			lead = Curve.leadIn(start, startDir, pts.get(j), tangent);
 		} else {
-			all = new java.util.ArrayList<>(Curve.leadIn(me, dir, join, tangent));
-			for (int k = j + 1; k < path.size(); k++) all.add(path.get(k));
+			pts = path;
+			lead = Curve.leadIn(me, dir, join, tangent);
 		}
 		// a thick rainbow band that runs along the path; it is part of the world, so walls hide it (the target's own outline shows through)
 		double shift = (System.currentTimeMillis() % 6000) / 6000.0;
 		double walked = 0;
-		for (int k = 0; k + 1 < all.size(); k++) {
-			Vec3 a = all.get(k), b = all.get(k + 1);
-			double hue = walked / 24.0 - shift;
-			int rgb = java.awt.Color.HSBtoRGB((float) (hue - Math.floor(hue)), 0.85f, 1f) & 0xFFFFFF;
-			Gizmos.line(a, b, 0xFF000000 | rgb, 8.0f);
+		for (int k = 0; k + 1 < lead.size(); k++) {
+			Vec3 a = lead.get(k), b = lead.get(k + 1);
+			band(a, b, walked, shift);
 			walked += a.distanceTo(b);
 		}
+		// the lead-in ends where the path is joined; from there on the path's own lengths, worked out once
+		double base = walked - along[j];
+		for (int k = j; k + 1 < pts.size() && along[k] - along[j] < AHEAD; k++) band(pts.get(k), pts.get(k + 1), base + along[k], shift);
+	}
+
+	/** One piece of the band, its colour by how far along the way it is. */
+	private static void band(Vec3 a, Vec3 b, double walked, double shift) {
+		double hue = walked / 24.0 - shift;
+		int rgb = java.awt.Color.HSBtoRGB((float) (hue - Math.floor(hue)), 0.85f, 1f) & 0xFFFFFF;
+		Gizmos.line(a, b, 0xFF000000 | rgb, 8.0f);
 	}
 
 	/** The capsule at the top: an arrow towards the target (relative to where you look), its name and distance. */
@@ -241,11 +388,10 @@ public final class Navigator {
 		Font font = mc.font;
 		Vec3 me = mc.player.position();
 		Vec3 d = target.pos().subtract(me);
-		double dist = d.length();
+		double dist = d.length() + (target == via ? viaRest : 0); // along a route: the whole way that is left, not the next point
 		double yawTo = Math.toDegrees(Math.atan2(-d.x, d.z));
 		double rel = ((yawTo - mc.player.getYRot()) % 360 + 540) % 360 - 180; // -180..180, 0 = straight ahead
-		String[] arrows = {"↑", "↗", "→", "↘", "↓", "↙", "←", "↖"};
-		String arrow = arrows[(int) Math.floorMod(Math.round(rel / 45.0), 8)];
+		String arrow = ARROWS[(int) Math.floorMod(Math.round(rel / 45.0), 8)];
 		String text = target.name() + "  " + (dist >= 1000 ? String.format(Locale.ROOT, "%.1fkm", dist / 1000) : Math.round(dist) + "m") + (partial ? "  (path ahead)" : "");
 		int w = font.width(text) + 30;
 		int x = (g.guiWidth() - w) / 2;

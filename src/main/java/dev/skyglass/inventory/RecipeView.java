@@ -43,6 +43,18 @@ public final class RecipeView {
 	private boolean closeButton;
 	private final List<String> rowIds = new ArrayList<>();
 	private final List<Integer> rowY = new ArrayList<>();
+	/** (1.57.1) Whether each drawn row is an ingredient (NEEDS), and where the mouse was in the last frame: for the "@gfs" key. */
+	private final List<Boolean> rowNeed = new ArrayList<>();
+	private int lastMx = Integer.MIN_VALUE, lastMy = Integer.MIN_VALUE;
+	// the rows as last made, again only when the item, the order or what you have changes (1.56.29: every frame - an array and a
+	// formatted number per ingredient)
+	private String rowsFor;
+	private boolean rowsUses;
+	private int rowsStock;
+	private List<String[]> rows = List.of();
+	private String can = "";
+	/** "Have: sacks 1,240 · backpack 3: 64" - where the shown item lies ("" when you have none that SkyGlass sees). */
+	private String where = "";
 
 	public String id() {
 		return id;
@@ -101,36 +113,23 @@ public final class RecipeView {
 		pw = w;
 		ph = h;
 		closeButton = closable;
+		lastMx = mx;
+		lastMy = my;
 		if (id == null) return;
 		ForgeData.Recipe r = ForgeData.recipe(id);
 		rowIds.clear();
 		rowY.clear();
-		// the rows: what it needs with how many you have, then what it is used in (or the other way round)
-		List<String[]> rows = new ArrayList<>(); // id, label, right, "+" when you have enough; a null id is a heading
-		List<String[]> needs = new ArrayList<>(), uses = new ArrayList<>();
-		long times = Long.MAX_VALUE;
-		if (r != null) for (ForgeData.Ing i : r.inputs()) {
-			if (ForgeData.COINS.equals(i.id())) {
-				needs.add(new String[] {i.id(), "Coins", Prices.fmt(i.amount()), ""});
-				continue;
-			}
-			long have = Stock.seen(i.id());
-			times = Math.min(times, have / i.amount());
-			needs.add(new String[] {i.id(), ForgeData.name(i.id()), String.format(Locale.ROOT, "%,d/%,d", have, i.amount()), have >= i.amount() ? "+" : ""});
+		rowNeed.clear();
+		int stock = Stock.version();
+		if (!id.equals(rowsFor) || usesFirst != rowsUses || stock != rowsStock) {
+			rowsFor = id;
+			rowsUses = usesFirst;
+			rowsStock = stock;
+			build(r);
 		}
-		String can = r != null && !r.npc() && times != Long.MAX_VALUE && times > 0 ? "You can make " + String.format(Locale.ROOT, "%,d", times * r.count()) + " now" : "";
-		for (String u : uses(id)) {
-			ForgeData.Recipe ur = ForgeData.recipe(u);
-			uses.add(new String[] {u, ForgeData.name(u), ur == null ? "" : ur.forge() ? "Forge" : ur.npc() ? "NPC" : "Craft", ""});
-		}
-		if (usesFirst) {
-			section(rows, "USED IN (" + uses.size() + ")", uses);
-			section(rows, "NEEDS", needs);
-		} else {
-			section(rows, "NEEDS", needs);
-			section(rows, "USED IN (" + uses.size() + ")", uses);
-		}
-		listTop = y + (can.isEmpty() ? 40 : 50);
+		List<String[]> rows = this.rows;
+		String can = this.can;
+		listTop = y + 40 + (can.isEmpty() ? 0 : 10) + (where.isEmpty() ? 0 : 10);
 		listBottom = y + h - 6;
 		float max = Math.max(0, rows.size() * ROW - (listBottom - listTop));
 		scroll = Math.max(0, Math.min(max, scroll));
@@ -149,6 +148,8 @@ public final class RecipeView {
 		g.text(font, Texts.fit(font, ForgeData.name(id), w - 28 - PAD), x + 26, y + 17, Ui.LABEL, false);
 		g.text(font, Texts.fit(font, verb(r), w - 28 - PAD), x + 26, y + 27, Ui.SECONDARY, false);
 		if (!can.isEmpty()) g.text(font, Texts.fit(font, can, w - 28 - PAD), x + 26, y + 37, 0xFF000000 | Ui.GREEN, false); // everything there
+		// where it lies (1.58): sacks, inventory, each storage page that holds it
+		if (!where.isEmpty()) g.text(font, Texts.fit(font, where, w - 28 - PAD), x + 26, y + (can.isEmpty() ? 37 : 47), Ui.SECONDARY, false);
 		g.enableScissor(x, listTop, x + w, listBottom);
 		try {
 			int base = listTop - Math.round(scroll);
@@ -173,6 +174,7 @@ public final class RecipeView {
 				}
 				rowIds.add(row[0]);
 				rowY.add(ry);
+				rowNeed.add(row.length > 4); // an ingredient row (see build)
 				g.item(icon(row[0]), x + PAD - 1, ry + 1);
 				int rw = row[2].isEmpty() ? 0 : font.width(row[2]);
 				g.text(font, Texts.fit(font, row[1], w - 26 - PAD - rw - 6), x + 26, ry + 5, Ui.LABEL, false);
@@ -182,6 +184,38 @@ public final class RecipeView {
 		} finally {
 			g.disableScissor();
 		}
+	}
+
+	/** The rows: what it needs with how many you have, then what it is used in (or the other way round), and the "You can make" line. */
+	private void build(ForgeData.Recipe r) {
+		List<String[]> out = new ArrayList<>(); // id, label, right, "+" when you have enough; a null id is a heading
+		List<String[]> needs = new ArrayList<>(), uses = new ArrayList<>();
+		long times = Long.MAX_VALUE;
+		if (r != null) for (ForgeData.Ing i : r.inputs()) {
+			if (ForgeData.COINS.equals(i.id())) {
+				needs.add(new String[] {i.id(), "Coins", Prices.fmt(i.amount()), ""});
+				continue;
+			}
+			long have = Stock.seen(i.id());
+			times = Math.min(times, have / i.amount());
+			// the fifth field marks an ingredient (1.57.1): the "@gfs" key fetches the one under the mouse from the sacks
+			needs.add(new String[] {i.id(), ForgeData.name(i.id()), String.format(Locale.ROOT, "%,d/%,d", have, i.amount()), have >= i.amount() ? "+" : "", "need"});
+		}
+		String lies = Stock.where(id);
+		where = lies.isEmpty() ? "" : "Have: " + lies;
+		can = r != null && !r.npc() && times != Long.MAX_VALUE && times > 0 ? "You can make " + String.format(Locale.ROOT, "%,d", times * r.count()) + " now" : "";
+		for (String u : uses(id)) {
+			ForgeData.Recipe ur = ForgeData.recipe(u);
+			uses.add(new String[] {u, ForgeData.name(u), ur == null ? "" : ur.forge() ? "Forge" : ur.npc() ? "NPC" : "Craft", ""});
+		}
+		if (usesFirst) {
+			section(out, "USED IN (" + uses.size() + ")", uses);
+			section(out, "NEEDS", needs);
+		} else {
+			section(out, "NEEDS", needs);
+			section(out, "USED IN (" + uses.size() + ")", uses);
+		}
+		rows = out;
 	}
 
 	private static void section(List<String[]> rows, String head, List<String[]> items) {
@@ -214,6 +248,26 @@ public final class RecipeView {
 			}
 		}
 		return Click.USED; // the view takes every click inside it: nothing behind it gets one
+	}
+
+	/**
+	 * (1.57.1) The ingredient row under the mouse as it was last drawn, with how many one craft of the shown item needs of it (an
+	 * ingredient in several places of the recipe counts once with their sum); null when the mouse is on no ingredient. For the "@gfs" key.
+	 */
+	public ForgeData.Ing hoveredNeed() {
+		if (id == null) return null;
+		for (int i = 0; i < rowIds.size(); i++) {
+			if (!rowNeed.get(i)) continue;
+			int ry = rowY.get(i);
+			if (lastMx < px + 4 || lastMx >= px + pw - 4 || lastMy < Math.max(ry, listTop) || lastMy >= Math.min(ry + ROW, listBottom)) continue;
+			String ing = rowIds.get(i);
+			ForgeData.Recipe r = ForgeData.recipe(id);
+			if (r == null || ForgeData.COINS.equals(ing)) return null;
+			long need = 0;
+			for (ForgeData.Ing x : r.inputs()) if (x.id().equals(ing)) need += x.amount();
+			return need > 0 ? new ForgeData.Ing(ing, need) : null;
+		}
+		return null;
 	}
 
 	public boolean scrolled(double x, double y, double amount) {

@@ -162,6 +162,17 @@ public final class Symbols {
 			"##.....##",
 			"#########",
 			".........");
+	/** 1.56.11: a mouse pointer. */
+	public static final Glyph CURSOR = new Glyph(
+			"#........",
+			"##.......",
+			"###......",
+			"####.....",
+			"#####....",
+			"######...",
+			"####.....",
+			"#..##....",
+			"....##...");
 	public static final Glyph PICKAXE = new Glyph(
 			".#######.",
 			"##..#..##",
@@ -202,6 +213,17 @@ public final class Symbols {
 			".##.####.",
 			".#.####..",
 			"#........");
+	/** 1.59.39: a mushroom - the Mushroom Desert. */
+	public static final Glyph MUSHROOM = new Glyph(
+			"..#####..",
+			".#######.",
+			"####.####",
+			"##.###.##",
+			"#########",
+			"...###...",
+			"...###...",
+			"...###...",
+			"..#####..");
 	public static final Glyph TREE = new Glyph(
 			"...###...",
 			".#######.",
@@ -267,6 +289,21 @@ public final class Symbols {
 			".##",
 			"##.",
 			"#..");
+	public static final Glyph CHEVRON_DOWN = new Glyph(
+			"##.##",
+			".###.",
+			"..#..");
+	/** A dollar sign: Money Making Methods. */
+	public static final Glyph DOLLAR = new Glyph(
+			"....#....",
+			"..#####..",
+			".##.#....",
+			".##.#....",
+			"..#####..",
+			"....#.##.",
+			"....#.##.",
+			"..#####..",
+			"....#....");
 	public static final Glyph CHEVRON_LEFT = new Glyph(
 			"..#",
 			".##",

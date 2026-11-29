@@ -63,6 +63,16 @@ public enum Rarity {
 		return null;
 	}
 
+	/** The colour of a rarity by its name ("LEGENDARY"), or {@code fallback} for an unknown or empty one. */
+	public static int rgbOf(String tier, int fallback) {
+		if (tier == null || tier.isEmpty()) return fallback;
+		try {
+			return valueOf(tier).rgb;
+		} catch (IllegalArgumentException e) {
+			return fallback;
+		}
+	}
+
 	/** Colour (0xRRGGBB) of the item's rarity if it should be shown, else -1. */
 	public static int colorOf(ItemStack s) {
 		GlassConfig c = GlassConfig.get();
@@ -76,6 +86,7 @@ public enum Rarity {
 	public static void paint(GuiGraphicsExtractor g, ItemStack s, int x, int y, int w, int h) {
 		int rgb = colorOf(s);
 		if (rgb < 0) return;
+		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.hit("slot.Rarity.paint");
 		float o = GlassConfig.get().rarityOpacity;
 		Glass.round(g, x, y, w, h, 2, Glass.argb(Math.round(0xB0 * o), rgb), Glass.argb(Math.round(0x50 * o), rgb));
 		Glass.outline(g, x, y, w, h, 2, Glass.argb(Math.round(0xC8 * o), rgb));

@@ -62,6 +62,7 @@ public final class LuckShow {
 
 	/** The big show (three seconds). {@code coins} > 0 counts up under the subtitle; {@code rings}: two rings turn around the title. */
 	public static void big(String t, String s, int rgb, ItemStack item, double value, boolean withRings) {
+		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.show("LuckShow.big", t, s, off());
 		if (off()) return;
 		if (!Fx.full()) {
 			line(t, s, rgb, item, value, true, false);
@@ -72,10 +73,21 @@ public final class LuckShow {
 	}
 
 	/**
+	 * The item you slay for dropped (1.57.16, the owner's wish): the full show - bold, rings, rainbow - whatever Moments is set to; the
+	 * goal's own switch decides. Only Effects: Off keeps it away. Once in hundreds of bosses, so it may cost its three seconds.
+	 */
+	public static void goal(String t, String s, int rgb, ItemStack item) {
+		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.show("LuckShow.goal", t, s, Fx.none());
+		if (Fx.none()) return;
+		start(t, s, rgb, item, 0, true, true, true);
+	}
+
+	/**
 	 * A pet at its top level: the pet's name big and bold in the colour of its rarity, with its head spinning in above it, and "is now level
 	 * 100" under it in a rainbow that flows along the letters; the sparkles rain in every colour.
 	 */
 	public static void pet(String petName, int rarityRgb, ItemStack head, int level) {
+		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.show("LuckShow.pet", petName, "level " + level, off());
 		if (off()) return;
 		if (!Fx.full()) {
 			line(petName, "is now level " + level, rarityRgb, head, 0, true, true);
@@ -87,6 +99,7 @@ public final class LuckShow {
 
 	/** A SkyBlock level up: the new level in the colour of its bracket; a new bracket (every 40 levels) says so. */
 	public static void skyblockLevel(int level) {
+		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.show("LuckShow.skyblockLevel", "LEVEL " + level, null, off());
 		int c = levelColor(level);
 		boolean newColor = level % 40 == 0;
 		if (off()) return;
@@ -118,6 +131,7 @@ public final class LuckShow {
 
 	/** A short big show (under two seconds) with rings, for a moment that wants you to act (a mineshaft portal). */
 	public static void quick(String t, String s, int rgb) {
+		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.show("LuckShow.quick", t, s, off());
 		if (off()) return;
 		if (!Fx.full()) {
 			line(t, s, rgb, null, 0, false, false);
@@ -175,6 +189,7 @@ public final class LuckShow {
 
 	/** A stamp that slams in above the crosshair. */
 	public static void stamp(String text, String s, int rgb, ItemStack item) {
+		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.show("LuckShow.stamp", text, s, off());
 		if (off()) return;
 		if (!Fx.full()) {
 			line(text, s, rgb, item, 0, false, false);
@@ -199,6 +214,7 @@ public final class LuckShow {
 	 * there, a boss slain, a miniboss) rather than for luck.
 	 */
 	public static void flash(String text, String s, int rgb) {
+		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.show("LuckShow.flash", text, s, off());
 		if (off()) return;
 		alert(text, s, rgb);
 	}
@@ -208,6 +224,7 @@ public final class LuckShow {
 	 * Moments is set to; the feature's own switch decides.
 	 */
 	public static void alert(String text, String s, int rgb) {
+		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.show("LuckShow.alert", text, s, Fx.none());
 		if (Fx.none()) return;
 		flash = text;
 		flashSub = s == null ? "" : s;
@@ -217,6 +234,7 @@ public final class LuckShow {
 
 	/** A small line that floats up from the crosshair (several stack). */
 	public static void pop(String text, int rgb, ItemStack item) {
+		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.show("LuckShow.pop", text, null, off());
 		if (off()) return;
 		POPS.add(new Pop(text, rgb & 0xFFFFFF, item, System.currentTimeMillis()));
 		if (POPS.size() > (Fx.full() ? 6 : 3)) POPS.remove(0);
@@ -232,6 +250,7 @@ public final class LuckShow {
 	}
 
 	public static void say(String text, int rgb, ItemStack item) {
+		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.show("LuckShow.say", text, null, false);
 		POPS.add(new Pop(text, rgb & 0xFFFFFF, item, System.currentTimeMillis()));
 		if (POPS.size() > 3) POPS.remove(0);
 	}
@@ -250,6 +269,7 @@ public final class LuckShow {
 
 	/** The plain way to show a moment (what every show becomes with "Effects: Minimal"). */
 	public static void line(String t, String s, int rgb, ItemStack item, double value, boolean isBig, boolean isRainbow) {
+		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.show("LuckShow.line", t, s, off());
 		if (off()) return;
 		Line l = new Line(t, s == null ? "" : s, rgb & 0xFFFFFF, item, value, isBig, isRainbow);
 		long now = System.currentTimeMillis();
@@ -523,8 +543,6 @@ public final class LuckShow {
 		g.pose().rotate((float) Math.toRadians(-6));
 		g.pose().scale(s * 1.4f, s * 1.4f);
 		int sw = font.width(stamp), iw = stampIcon != null ? 12 : 0;
-		Glass.round(g, -sw / 2 - 5 - iw / 2, -8, sw + 10 + iw, 15, 4, Glass.mulAlpha(0xC01A1F29, a), Glass.mulAlpha(0xC00C0F15, a));
-		Glass.outline(g, -sw / 2 - 5 - iw / 2, -8, sw + 10 + iw, 15, 4, Glass.mulAlpha(0xFF000000 | stampColor, a));
 		if (stampIcon != null) {
 			g.pose().pushMatrix();
 			g.pose().translate(-sw / 2f - iw / 2f - 1, -5);
@@ -552,7 +570,6 @@ public final class LuckShow {
 			float a = age > 0.75f ? (1 - age) / 0.25f : Math.min(1f, age * 6f);
 			float sc = age < 0.08f ? backOut(age / 0.08f) : 1f;
 			int tw = font.width(p.text()) + (p.icon() != null ? 12 : 0);
-			if (full) Glass.round(g, Math.round(cx - tw / 2f - 5), Math.round(y - 7), tw + 10, 13, 5, Glass.mulAlpha(0xB01A1F29, a), Glass.mulAlpha(0xB00C0F15, a));
 			g.pose().pushMatrix();
 			g.pose().translate(cx - tw / 2f, y);
 			g.pose().scale(sc, sc);

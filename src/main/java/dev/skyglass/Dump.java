@@ -118,17 +118,37 @@ public final class Dump {
 
 	public static void current() {
 		Minecraft mc = Minecraft.getInstance();
-		if (!(mc.gui.screen() instanceof ContainerScreen cs)) return;
-		ChestMenu menu = cs.getMenu();
-		String title = cs.getTitle().getString();
+		String title;
+		int count;
+		net.minecraft.world.inventory.AbstractContainerMenu menu;
 		StringBuilder sb = new StringBuilder();
-		sb.append("title: ").append(title).append('\n');
-		sb.append("rows: ").append(menu.getRowCount()).append('\n');
-		for (int i = 0; i < menu.getRowCount() * 9; i++) {
+		if (mc.gui.screen() instanceof ContainerScreen cs) {
+			ChestMenu chest = cs.getMenu();
+			menu = chest;
+			title = cs.getTitle().getString();
+			count = chest.getRowCount() * 9;
+			sb.append("title: ").append(title).append('\n');
+			sb.append("rows: ").append(chest.getRowCount()).append('\n');
+		} else if (mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen is) {
+			// the own inventory (1.57.19): armour, the 36 slots and the off hand, for items that have no chest to lie in
+			menu = is.getMenu();
+			title = "Inventory";
+			count = menu.slots.size();
+			sb.append("title: ").append(title).append('\n');
+		} else {
+			return;
+		}
+		for (int i = 0; i < count; i++) {
 			ItemStack s = menu.getSlot(i).getItem();
 			if (s.isEmpty()) continue;
 			sb.append(String.format("%2d  %-34s x%-2d  %s%n", i, s.getItem().toString(), s.getCount(), ItemUtil.name(s)));
 			for (String l : ItemUtil.lore(s)) sb.append("      | ").append(l).append('\n');
+			// the item's own data (1.56.11): which keys an item really carries is what the data features have to be checked against
+			net.minecraft.nbt.CompoundTag data = dev.skyglass.data.SbKey.data(s);
+			if (data != null && !data.isEmpty()) {
+				String d = data.toString();
+				sb.append("      # ").append(d.length() > 1500 ? d.substring(0, 1500) + " …" : d).append('\n');
+			}
 		}
 		try {
 			Path dir = GlassConfig.dir().resolve("dumps");

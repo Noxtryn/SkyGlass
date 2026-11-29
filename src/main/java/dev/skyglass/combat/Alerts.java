@@ -46,11 +46,48 @@ public final class Alerts {
 
 	static final List<String> MINIBOSSES = new ArrayList<>();
 	private static final Map<String, Creature> CREATURES = new HashMap<>();
+	/**
+	 * 1.59.31 (asked for): the sea creatures that get a title when you catch them, and the rarity whose colour it takes - the owner's
+	 * list from Feesh with Feesh's rarities (data/rare_catches.json, Apache-2.0). Empty: the data's own rule (rare, legendary, mythic).
+	 */
+	private static final Map<String, String> RARE_CATCHES = new HashMap<>();
 
 	/** For a sea creature's catch line: {name, rarity colour, rarity, rare}; null for any other line. */
 	public static Object[] creatureInfo(String chatLine) {
-		Creature c = CREATURES.get(chatLine);
+		Creature c = CREATURES.get(lineKey(chatLine));
 		return c == null ? null : new Object[] {c.name(), rarityColor(c.rarity()), c.rarity(), c.rare()};
+	}
+
+	/**
+	 * A catch line as a key (1.56.28): letters and digits in lower case, words split by one space, everything else left out - so a
+	 * different apostrophe, dash or "…" still matches. Before, the lines had to be exactly equal and the Puddle Jumper (whose line holds
+	 * a dash the data has as a broken character) never matched.
+	 */
+	static String lineKey(String s) {
+		StringBuilder b = new StringBuilder(s.length());
+		boolean gap = false;
+		for (int i = 0; i < s.length(); i++) {
+			char ch = s.charAt(i);
+			if (Character.isLetterOrDigit(ch)) {
+				if (gap && !b.isEmpty()) b.append(' ');
+				b.append(Character.toLowerCase(ch));
+				gap = false;
+			} else if (Character.isWhitespace(ch)) gap = true;
+		}
+		return b.toString();
+	}
+
+	/**
+	 * A rare sea creature came out of the water (1.56.28, asked for): its name as a title over "RARE CATCH · LEGENDARY" ("DOUBLE HOOK"
+	 * when there are two) and a sound - it is one you have to fight. A title of its own, not pushed away by the bite countdown. A mythic
+	 * one makes a bigger entrance instead (fishing/RareCatchFx, 1.56.30).
+	 */
+	private static void rareTitle(String name, String rarity, boolean doubleHook) {
+		String sub = (doubleHook ? "DOUBLE HOOK" : "RARE CATCH") + "  ·  " + rarity;
+		if (dev.skyglass.gui.Fx.none()) Titles.showInstant(name.toUpperCase(Locale.ROOT), sub, rarityColor(rarity));
+		else Titles.show(name.toUpperCase(Locale.ROOT), sub, rarityColor(rarity));
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player != null) mc.player.playSound(SoundEvents.PLAYER_LEVELUP, 0.7f, 1.3f);
 	}
 	/** Entity id → glow colour, worked out a few times a second. */
 	private static Int2IntOpenHashMap glow = new Int2IntOpenHashMap();
@@ -59,6 +96,30 @@ public final class Alerts {
 	private static final java.util.regex.Pattern RARE_DROP = java.util.regex.Pattern.compile(
 			"^(RARE|VERY RARE|CRAZY RARE|INSANE|PET|RNGESUS INCARNATE|PRAY TO RNGESUS) DROP!\\s+\\(?(?:(\\d+)x )?([^()]+?)\\)?(?:\\s+\\(\\+[^)]*\\))?\\s*$");
 
+	/** A drop line's parts {kind, count, item}, or null for any other line (and for a sentence: "RARE DROP! You dug out a Griffin Feather!"). */
+	private static String[] dropOf(String t) {
+		if (!t.contains(" DROP!")) return null; // most chat lines end here, without the pattern
+		java.util.regex.Matcher m = RARE_DROP.matcher(t);
+		if (!m.matches()) return null;
+		String item = m.group(3).strip();
+		if (item.isEmpty() || item.startsWith("You ")) return null;
+		return new String[] {m.group(1), m.group(2) == null ? "1" : m.group(2), item};
+	}
+
+	/**
+	 * Whether a chat line is a drop that flies into your inventory instead (1.56.10, asked for): the fly says the same, so the line is
+	 * left out of the chat. Not when the drops do not fly (the switch, or Effects: Off).
+	 */
+	public static boolean dropLineHidden(String plain) {
+		return GlassConfig.get().dropFly && !dev.skyglass.gui.Fx.none() && dropOf(plain) != null;
+	}
+
+	/** The colour of a kind of drop, for an item whose rarity is not known. */
+	private static int kindColor(String kind) {
+		return kind.contains("RNGESUS") ? 0xFF55FF : kind.equals("INSANE") ? 0xFF4D4D : kind.equals("CRAZY RARE") || kind.equals("PET") ? 0xFF7AD9
+				: kind.equals("VERY RARE") ? 0xC060FF : 0x6CB8FF;
+	}
+
 	/** What an item is worth: Bazaar sell, else lowest BIN, else NPC (0: unknown). */
 	public static double worthOf(String id) {
 		return worth(id);
@@ -66,6 +127,10 @@ public final class Alerts {
 
 	static double worth(String id) {
 		if (id == null) return 0;
+		if (GlassConfig.get().ironman()) { // 1.57.0: an Ironman sells to the NPC only
+			Double npc = dev.skyglass.data.Prices.npc(id);
+			return npc == null ? 0 : npc;
+		}
 		double[] bz = dev.skyglass.data.Prices.bazaar(id);
 		if (bz != null && bz[1] > 0) return bz[1];
 		Double bin = dev.skyglass.data.Prices.bin(id);
@@ -80,13 +145,23 @@ public final class Alerts {
 	/** Zealots: killed near you this session, since the last special one, and how many specials came. */
 	public static int zealotKills, sinceSpecial, specials;
 	private static final Map<Integer, Vec3> ZEALOTS = new HashMap<>();
+	private static final dev.skyglass.board.BestiaryWatch ZEALOT_KILLS = new dev.skyglass.board.BestiaryWatch("Zealot");
 	/** The Voidgloom's beacon (Yang Glyph), while it stands. */
 	private static net.minecraft.core.BlockPos beacon;
 	private static boolean bossUp;
 	private static long bossAt;
-	private static boolean biting;
 	private static boolean doubleHook;
 	private static int ticks;
+	private static boolean chatErrorLogged;
+
+	/** A chat line a handler could not read: skipped, the first such error is logged (called by Weirdos and Visitors). */
+	public static void chatError(RuntimeException e) {
+		dev.skyglass.debug.DebugLog.error("chat handler", e);
+		if (chatErrorLogged) return;
+		chatErrorLogged = true;
+		SkyGlass.LOGGER.warn("A chat line could not be read (further ones are not logged): {}", e.toString(), e);
+	}
+
 	private static final java.util.regex.Pattern TROPHY = java.util.regex.Pattern.compile("TROPHY (?:FISH|FROG)! You caught (?:an? )?(.+?)(?: (BRONZE|SILVER|GOLD|DIAMOND))?[!.]?$");
 
 	public static void init() {
@@ -101,25 +176,39 @@ public final class Alerts {
 			for (JsonElement e : o.getAsJsonArray("sea_creatures")) {
 				JsonObject c = e.getAsJsonObject();
 				Creature cr = new Creature(c.get("name").getAsString(), c.get("rarity").getAsString(), c.get("rare").getAsBoolean());
-				CREATURES.put(c.get("chat").getAsString(), cr);
+				CREATURES.put(lineKey(c.get("chat").getAsString()), cr);
 				dev.skyglass.fishing.SeaCreatures.known(cr.name());
 				if (cr.rare() || cr.rarity().equals("LEGENDARY") || cr.rarity().equals("MYTHIC")) dev.skyglass.fishing.SeaCreatures.rare(cr.name());
 			}
 		} catch (Throwable t) {
 			SkyGlass.LOGGER.warn("Sea creature data missing: {}", t.toString());
 		}
+		try (InputStream in = Alerts.class.getResourceAsStream("/assets/skyglass/data/rare_catches.json")) {
+			JsonObject o = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+			for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("rare_catches").entrySet()) RARE_CATCHES.put(e.getKey(), e.getValue().getAsString());
+		} catch (Throwable t) {
+			SkyGlass.LOGGER.warn("Rare catch list missing, the data's own rule decides: {}", t.toString());
+		}
 		ClientTickEvents.END_CLIENT_TICK.register(Alerts::tick);
 		net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
-			if (!overlay) for (String line : message.getString().replaceAll("\u00a7.", "").split("\n")) onChat(line); // one message can hold several lines
+			if (!overlay) for (String line : message.getString().replaceAll("§.", "").split("\n")) onChat(line); // one message can hold several lines
 		});
 	}
 
 	/** The outline colour of a slayer boss or miniboss, or -1. */
 	public static int glowColor(Entity e) {
+		int whip = WhipBeam.glowColor(e); // a mob your whip's beam just reached flashes in its colour (1.56.28)
+		if (whip >= 0) return whip;
+		int extra = dev.skyglass.Addons.glow(e); // an extra part's own glow (1.59.38: none in the public build)
+		if (extra >= 0) return extra;
 		int sea = dev.skyglass.fishing.SeaCreatures.glowColor(e);
 		if (sea >= 0) return sea;
+		int mini = MiniTag.glowColor(e); // a miniboss you have not hit yet (1.57.12)
+		if (mini >= 0) return mini;
 		int sl = SlayerHelper.glowColor(e); // pups, and a Demonlord in its attunement's colour
 		if (sl >= 0) return sl;
+		int gh = Ghosts.glowColor(e); // a ghost's outline (1.56.22: glow instead of a box)
+		if (gh >= 0) return gh;
 		if (glow.isEmpty()) return -1;
 		int c = glow.getOrDefault(e.getId(), -1);
 		if (c == RAINBOW) { // every zealot the same colour at the same time, once through the rainbow in twelve seconds
@@ -135,6 +224,7 @@ public final class Alerts {
 	public static void onChat(String plain) {
 		GlassConfig cfg = GlassConfig.get();
 		String t = plain.trim();
+		dev.skyglass.fishing.PartyCatch.onChat(t); // the party's state, and a party member's rare catch (1.59.32)
 		Cooldowns.onChat(t);
 		dev.skyglass.inventory.TradeAlerts.onChat(t);
 		if (dev.skyglass.foraging.Shards.onChat(t)) return; // a shard line: its own moment, nothing else
@@ -142,8 +232,11 @@ public final class Alerts {
 		dev.skyglass.mining.MetalDetector.onChat(t);
 		dev.skyglass.events.Diana.onChat(t);
 		dev.skyglass.events.CrimsonAlerts.onChat(t);
+		dev.skyglass.events.HeavyPearls.onChat(t);
 		dev.skyglass.events.Hoppity.onChat(t);
 		dev.skyglass.mining.MiningFx.onChat(t);
+		dev.skyglass.desert.PeltGuide.onChat(t); // 1.59.39: Trevor's hunt
+		dev.skyglass.board.DailyBuff.onChat(t);
 		dev.skyglass.planner.Ironman.onChat(t);
 		boolean ghostDrop = dev.skyglass.combat.Ghosts.onChat(t); // a ghost drop flies into the inventory: not the usual drop show as well
 		java.util.regex.Matcher pl = PET_LEVEL.matcher(t);
@@ -185,6 +278,7 @@ public final class Alerts {
 		if (t.startsWith("ENDER NODE! You found ")) EndHud.node();
 		if (cfg.vanquisherAlert && t.equals("A Vanquisher is spawning nearby!")) {
 			Titles.show("VANQUISHER", "spawning nearby", 0xAA00AA);
+			dev.skyglass.fishing.PartyCatch.own("Vanquisher", false); // your party gets where you are (1.59.32)
 			Minecraft mc = Minecraft.getInstance();
 			if (mc.player != null) mc.player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 1f, 0.6f);
 		}
@@ -205,19 +299,27 @@ public final class Alerts {
 				Titles.show(kind.toUpperCase(Locale.ROOT) + " DRAGON", "has spawned", col);
 			}
 		}
-		if (cfg.rareDropTitles) {
-			java.util.regex.Matcher rd = RARE_DROP.matcher(t);
-			if (rd.matches() && !ghostDrop) {
-				String kind = rd.group(1);
-				int n = rd.group(2) != null ? Integer.parseInt(rd.group(2)) : 1;
-				String item = rd.group(3).strip();
-				String id = dev.skyglass.garden.Visitors.idOf(item);
-				net.minecraft.world.item.ItemStack pic = dev.skyglass.data.Icons.of(id);
-				double v = worth(id) * n;
-				if (cfg.luckDrops && dev.skyglass.gui.LuckShow.on()) dev.skyglass.gui.LuckShow.drop(kind, (n > 1 ? n + "x " : "") + item, pic, v);
-				else if (!kind.equals("RARE")) Titles.show(item, kind + " DROP", 0xAA00AA);
-				SlayerHelper.drop(item, pic, v);
-			}
+		String[] drop = ghostDrop ? null : dropOf(t);
+		if (drop != null) {
+			String kind = drop[0], item = drop[2];
+			int n = Integer.parseInt(drop[1]);
+			String id = dev.skyglass.garden.Visitors.idOf(item);
+			net.minecraft.world.item.ItemStack pic = dev.skyglass.data.Icons.of(id);
+			double v = worth(id) * n;
+			boolean rarer = !kind.equals("RARE");
+			// a sea creature's drop: after how many of it since the one before ("after 23 Jawbus", 1.57.2) - counted always, shown with its switch
+			String after = dev.skyglass.fishing.SeaCreatures.dropAfter(item);
+			if (!cfg.fishingSinceEach) after = null;
+			if (cfg.dropFly && !dev.skyglass.gui.Fx.none()) {
+				// the drop flies into the inventory with "+1 Foul Flesh" under it (1.56.10) - its chat line is left out, see dropLineHidden
+				int rgb = dev.skyglass.data.Rarity.rgbOf(dev.skyglass.data.Icons.tier(id), kindColor(kind)); // the item's rarity, else by the kind of drop
+				String sub = rarer ? kind + " DROP" : "";
+				if (after != null) sub = sub.isEmpty() ? after : sub + " · " + after;
+				dev.skyglass.gui.DropFly.show(pic, "+" + n + " " + item, sub, rgb, rarer);
+			} else if (cfg.luckDrops && dev.skyglass.gui.LuckShow.on()) dev.skyglass.gui.LuckShow.drop(kind, (n > 1 ? n + "x " : "") + item, pic, v);
+			else if (cfg.rareDropTitles && rarer) Titles.show(item, kind + " DROP" + (after == null ? "" : " · " + after), 0xAA00AA);
+			SlayerHelper.drop(item, pic, v);
+			if (cfg.slayerGoalRows) SlayerGoal.onDrop(id, item, pic);
 		}
 		if (cfg.fishingAlerts) {
 			if (t.startsWith("It's a Double Hook!")) {
@@ -225,12 +327,19 @@ public final class Alerts {
 				dev.skyglass.fishing.RareCatchFx.doubleHook();
 				return;
 			}
-			Creature c = CREATURES.get(t);
+			Creature c = CREATURES.get(lineKey(t));
 			if (c != null) {
-				boolean big = c.rare() || c.rarity().equals("LEGENDARY") || c.rarity().equals("MYTHIC");
-				if (big && !dev.skyglass.fishing.RareCatchFx.play(c.name(), rarityColor(c.rarity()), c.rarity(), doubleHook))
-					Titles.showInstant(c.name(), (doubleHook ? "Double Hook · " : "") + c.rarity(), rarityColor(c.rarity()));
-				dev.skyglass.fishing.SeaCreatures.caught(c.name(), rarityColor(c.rarity()), big, doubleHook);
+				// which ones get a title and in which colour: the owner's list from Feesh with Feesh's rarities (1.59.31)
+				String listed = RARE_CATCHES.get(c.name());
+				boolean big = RARE_CATCHES.isEmpty() ? c.rare() || c.rarity().equals("LEGENDARY") || c.rarity().equals("MYTHIC") : listed != null;
+				String rarity = listed != null ? listed : c.rarity();
+				// a mythic one (Lord Jawbus, Grim Reaper ...) makes an entrance (1.56.30); every other rare one gets its title - and so does
+				// a mythic one when the entrance does not play (switched off, Effects Off)
+				boolean entrance = big && rarity.equals("MYTHIC")
+						&& dev.skyglass.fishing.RareCatchFx.play(c.name(), rarityColor(rarity), rarity, doubleHook);
+				if (big && !entrance) rareTitle(c.name(), rarity, doubleHook);
+				if (big) dev.skyglass.fishing.PartyCatch.own(c.name(), doubleHook); // your party gets where you are (1.59.32)
+				dev.skyglass.fishing.SeaCreatures.caught(c.name(), rarityColor(rarity), big, doubleHook);
 				doubleHook = false;
 			} else if (t.contains("TROPHY FISH!") || t.contains("TROPHY FROG!")) {
 				java.util.regex.Matcher m = TROPHY.matcher(t);
@@ -280,7 +389,13 @@ public final class Alerts {
 		}
 	}
 
-	private static int rarityColor(String r) {
+	/** The rarity whose colour a rare catch's title takes (the Feesh list), any case of the name; null when it is not on the list. */
+	public static String rareCatchRarity(String name) {
+		for (Map.Entry<String, String> e : RARE_CATCHES.entrySet()) if (e.getKey().equalsIgnoreCase(name)) return e.getValue();
+		return null;
+	}
+
+	public static int rarityColor(String r) {
 		return switch (r) {
 			case "MYTHIC" -> 0xFF55FF;
 			case "LEGENDARY" -> 0xFFAA00;
@@ -297,6 +412,7 @@ public final class Alerts {
 
 	private static void tick(Minecraft mc) {
 		ServerAlerts.tick(mc);
+		dev.skyglass.fishing.PartyCatch.tick(); // "Lootshare!" a moment after a Yeti's party line (1.59.33)
 		if (mc.player == null || mc.level == null) {
 			glow = new Int2IntOpenHashMap();
 			return;
@@ -351,9 +467,16 @@ public final class Alerts {
 					seen.put(body.getId(), body.position());
 				}
 			}
-			// a zealot that was there a moment ago and is dead now, close to you: a kill
+			// your zealot kills: from the bestiary widget when the tab list shows Zealots (only your own kills move it - 1.57.0: kills of
+			// other players next to you counted too); without it a zealot that was there a moment ago and is dead now, close to you
+			int fromTab = BoardReader.island() == dev.skyglass.board.Island.END ? ZEALOT_KILLS.read() : 0;
+			if (fromTab > 0) {
+				zealotKills += fromTab;
+				sinceSpecial += fromTab;
+			}
+			boolean byTab = ZEALOT_KILLS.live();
 			for (Map.Entry<Integer, Vec3> z : ZEALOTS.entrySet()) {
-				if (seen.containsKey(z.getKey())) continue;
+				if (byTab || seen.containsKey(z.getKey())) continue;
 				Entity gone = mc.level.getEntity(z.getKey());
 				boolean dead = gone == null || !gone.isAlive();
 				if (dead && z.getValue().distanceTo(mc.player.position()) < 20) {
@@ -381,24 +504,8 @@ public final class Alerts {
 			beacon = found;
 			glow = next;
 		}
-		// a bite: the "!!!" tag at the bobber
-		if (cfg.fishingAlerts) { // every tick: the bite title is there and gone with the tag
-			boolean now = false;
-			Entity hook = mc.player.fishing;
-			if (hook != null) {
-				for (Entity e : mc.level.getEntities(hook, hook.getBoundingBox().inflate(4), x -> x instanceof ArmorStand && x.hasCustomName())) {
-					String tag = dev.skyglass.world.NameCache.plain(e).trim();
-					if (tag.equals("!!!")) {
-						now = true;
-						break;
-					}
-					if (tag.matches("\\d+(\\.\\d+)?")) Titles.hold(tag, "", 0xFFE64D); // the countdown, as large as the bite title, in yellow
-				}
-			}
-			if (now) Titles.hold("!!!", "", 0xFF5555); // there as long as the bite lasts
-			if (now && !biting) mc.player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 1f, 1.6f);
-			biting = now;
-		}
+		// the bite (title, sound, ring) lives in one place since 1.56.25: fishing/BiteRing - this used to show every number near the
+		// bobber as a big title (damage, other players' timers: "19", "100")
 	}
 
 	/** In the world: the Voidgloom's beacon in a red box, seen through everything. */

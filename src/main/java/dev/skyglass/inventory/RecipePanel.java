@@ -51,6 +51,11 @@ public final class RecipePanel {
 		});
 	}
 
+	/** (1.57.1) The ingredient under the mouse in the panel beside this menu (with what one craft needs of it), or null. */
+	public static ForgeData.Ing hoveredNeed(Screen screen) {
+		return screen != null && screen == owner ? VIEW.hoveredNeed() : null;
+	}
+
 	/** Shows an item's recipe beside a menu from somewhere else (a click in the accessory panel). */
 	public static void open(Screen screen, String item) {
 		if (screen == null || item == null || !ForgeData.known(item)) return;

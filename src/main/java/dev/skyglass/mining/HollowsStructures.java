@@ -5,19 +5,21 @@ import dev.skyglass.board.BoardState;
 import dev.skyglass.board.Island;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.nav.Navigator;
+import dev.skyglass.util.Rx;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.gizmos.Gizmos;
 import net.minecraft.gizmos.TextGizmo;
 import net.minecraft.world.entity.Entity;
@@ -123,6 +125,11 @@ public final class HollowsStructures {
 	private static String lobby = "";
 	private static int ticks;
 	private static long crystalAt;
+	/**
+	 * Goes up whenever a structure's place or the buildings change: what is worked out from them (the map's unnamed buildings) is worked out
+	 * again only then (1.56.29: every building against every structure, every frame).
+	 */
+	private static int version;
 	/** Jasper search: chunks still to look at, when each chunk was looked at last, the jasper found in each chunk. */
 	private static final ArrayDeque<long[]> QUEUE = new ArrayDeque<>();
 	private static final Map<Long, Long> SCANNED = new java.util.HashMap<>();
@@ -132,10 +139,11 @@ public final class HollowsStructures {
 	public static void init() {
 		ClientTickEvents.END_CLIENT_TICK.register(HollowsStructures::tick);
 		ClientReceiveMessageEvents.GAME.register((msg, overlay) -> {
-			if (!overlay && (inHollows() || HollowsMap.forced)) onChat(msg.getString());
+			if (!overlay && inHollows()) onChat(msg.getString());
 		});
 	}
 
+	/** In the Crystal Hollows - for the map too. */
 	static boolean inHollows() {
 		return BoardReader.island() == Island.HOLLOWS;
 	}
@@ -158,11 +166,13 @@ public final class HollowsStructures {
 		SCANNED.clear();
 		JASPER.clear();
 		BUILT.clear();
+		KIND.clear(); // another server may tag blocks differently
 		buildings = List.of();
+		version++;
 	}
 
 	private static void tick(Minecraft mc) {
-		if (mc.player == null || mc.level == null || (!inHollows() && !HollowsMap.forced)) return;
+		if (mc.player == null || mc.level == null || !inHollows()) return;
 		BoardState st = BoardReader.state();
 		if (st != null && st.lobby != null && !st.lobby.isEmpty() && !st.lobby.equals(lobby)) {
 			lobby = st.lobby;
@@ -170,14 +180,19 @@ public final class HollowsStructures {
 		}
 		ticks++;
 		// the place on the scoreboard: you are inside that structure
-		if (ticks % 10 == 0 && st != null && st.location != null) {
-			String loc = st.location.replaceAll("^[^A-Za-z]+", "").strip();
-			for (Def d : DEFS) {
-				for (String a : d.areas()) {
-					if (loc.equalsIgnoreCase(a)) {
-						Found f = entry(d);
-						if (f.samples < 2000) f.sample(mc.player.position());
-						if (f.source.isEmpty()) f.source = "walked in";
+		if (ticks % 10 == 0) {
+			String loc = CommissionGuide.location();
+			if (!loc.isEmpty()) {
+				for (Def d : DEFS) {
+					for (String a : d.areas()) {
+						if (loc.equalsIgnoreCase(a)) {
+							Found f = entry(d);
+							if (f.samples < 2000) {
+								f.sample(mc.player.position());
+								version++;
+							}
+							if (f.source.isEmpty()) f.source = "walked in";
+						}
 					}
 				}
 			}
@@ -190,21 +205,26 @@ public final class HollowsStructures {
 	private static void scanEntities(Minecraft mc) {
 		for (Entity e : mc.level.entitiesForRendering()) {
 			if (!(e instanceof ArmorStand) || !e.hasCustomName()) continue;
-			String name = clean(dev.skyglass.world.NameCache.plain(e));
+			String name = dev.skyglass.world.NameCache.plain(e); // colour codes off and trimmed already
 			if (name.isEmpty()) continue;
+			boolean mob = name.contains("❤") || MOB_LEVEL.matcher(name).find(); // "[Lv100] Bal" is a mob, "[Lvl 100] Bal" a pet - once per name
 			for (Def d : DEFS) {
-				if (matches(d, name)) {
+				if (matches(d, name, mob)) {
 					Found f = entry(d);
-					f.point = feet(mc.level, e);
+					Vec3 p = feet(mc.level, e);
+					if (!p.equals(f.point)) {
+						f.point = p;
+						version++;
+					}
 					f.source = "seen: " + name.replaceAll("\\s+", " ");
 				}
 			}
 		}
 	}
 
-	static boolean matches(Def d, String name) {
+	/** Whether a name tag is one of this structure's: an NPC by its exact name, or a mob ({@code mob}: the tag has health or a level). */
+	static boolean matches(Def d, String name, boolean mob) {
 		for (String n : d.npcs()) if (name.equalsIgnoreCase(n)) return true;
-		boolean mob = name.contains("❤") || MOB_LEVEL.matcher(name).find(); // "[Lv100] Bal" is a mob, "[Lvl 100] Bal" a pet
 		if (!mob) return false;
 		for (String m : d.mobs()) {
 			if (m.equals("Bal") ? BAL.matcher(name).find() : name.contains(m)) return true;
@@ -222,12 +242,8 @@ public final class HollowsStructures {
 		return best != null ? best.position() : tag.position().add(0, -2, 0);
 	}
 
-	private static String clean(String s) {
-		return s.replaceAll("§.", "").strip();
-	}
-
 	private static void onChat(String text) {
-		String t = clean(text);
+		String t = Rx.noCodes(text).strip();
 		Minecraft mc = Minecraft.getInstance();
 		long now = System.currentTimeMillis();
 		if (t.contains("CRYSTAL FOUND")) crystalAt = now;
@@ -237,6 +253,7 @@ public final class HollowsStructures {
 					Found f = entry(d);
 					f.point = mc.player.position(); // the crystal is where you picked it up
 					f.source = "crystal found";
+					version++;
 				}
 			}
 		}
@@ -249,6 +266,7 @@ public final class HollowsStructures {
 						if (f.point == null) {
 							f.point = mc.player.position();
 							f.source = "talked to " + n;
+							version++;
 						}
 					}
 				}
@@ -266,6 +284,7 @@ public final class HollowsStructures {
 				Found f = entry(d);
 				f.point = new Vec3(Integer.parseInt(m.group(1)) + 0.5, Integer.parseInt(m.group(2)), Integer.parseInt(m.group(3)) + 0.5);
 				f.source = "chat coordinates";
+				version++;
 				return;
 			}
 		}
@@ -273,9 +292,25 @@ public final class HollowsStructures {
 
 	// ------------------------------------------------------------------------------------------- jasper scan --
 
+	/** What a block state is for the search - 1 jasper, 2 built, 0 neither - worked out once per state (1.56.29: some twenty checks per block). */
+	private static final IdentityHashMap<BlockState, Byte> KIND = new IdentityHashMap<>();
+	private static final byte JASPER_BIT = 1, BUILT_BIT = 2;
+	private static final Predicate<BlockState> HAS_JASPER = s -> (kind(s) & JASPER_BIT) != 0;
+	private static final Predicate<BlockState> HAS_BUILT = s -> (kind(s) & BUILT_BIT) != 0;
+
+	private static byte kind(BlockState s) {
+		Byte k = KIND.get(s);
+		if (k == null) {
+			k = (byte) ((jasper(s) ? JASPER_BIT : 0) | (built(s) ? BUILT_BIT : 0));
+			KIND.put(s, k);
+		}
+		return k;
+	}
+
 	/**
-	 * Jasper only grows in Fairy Grottos. Every loaded chunk in your view distance is looked at (a few per tick, cheap: a chunk part without
-	 * magenta glass in its palette is skipped at once), nearest first, and again every 10 seconds; the biggest cluster is the grotto.
+	 * Jasper only grows in Fairy Grottos. Every loaded chunk in your view distance is looked at (a few per tick, at most about a millisecond
+	 * of it; cheap: a chunk part without magenta glass or built blocks in its palette is skipped at once), nearest first, and again every 10
+	 * seconds; the biggest cluster is the grotto.
 	 */
 	private static void scanJasper(Minecraft mc) {
 		ClientLevel level = mc.level;
@@ -295,7 +330,9 @@ public final class HollowsStructures {
 			}
 		}
 		boolean changed = false, builtChanged = false;
-		for (int n = 0; n < 64 && !QUEUE.isEmpty(); n++) { // everything loaded within a few ticks
+		long t0 = System.nanoTime();
+		// everything loaded within a few ticks, at most about a millisecond a tick (1.56.29: 64 chunks a tick, however long they took)
+		for (int n = 0; n < 64 && !QUEUE.isEmpty() && System.nanoTime() - t0 < 1_000_000L; n++) {
 			long[] c = QUEUE.poll();
 			ChunkAccess ch = level.getChunk((int) c[0], (int) c[1], ChunkStatus.FULL, false);
 			if (ch == null) continue; // not loaded yet: asked again later
@@ -306,7 +343,7 @@ public final class HollowsStructures {
 			for (int si = 0; si < secs.length; si++) {
 				LevelChunkSection sec = secs[si];
 				if (sec == null || sec.hasOnlyAir()) continue;
-				boolean hasJasper = sec.maybeHas(HollowsStructures::jasper), hasBuilt = sec.maybeHas(HollowsStructures::built);
+				boolean hasJasper = sec.maybeHas(HAS_JASPER), hasBuilt = sec.maybeHas(HAS_BUILT);
 				if (!hasJasper && !hasBuilt) continue;
 				int y0 = (level.getMinSectionY() + si) << 4;
 				int x0 = (int) c[0] << 4, z0 = (int) c[1] << 4;
@@ -315,9 +352,10 @@ public final class HollowsStructures {
 				for (int y = 0; y < 16; y++) {
 					for (int z = 0; z < 16; z++) {
 						for (int x = 0; x < 16; x++) {
-							BlockState st = sec.getBlockState(x, y, z);
-							if (hasJasper && jasper(st) && !inNucleus(x0 + x, z0 + z)) here.add(new int[] {x0 + x, y0 + y, z0 + z});
-							if (hasBuilt && built(st) && !inNucleus(x0 + x, z0 + z)) {
+							byte k = kind(sec.getBlockState(x, y, z));
+							if (k == 0 || inNucleus(x0 + x, z0 + z)) continue;
+							if (hasJasper && (k & JASPER_BIT) != 0) here.add(new int[] {x0 + x, y0 + y, z0 + z});
+							if (hasBuilt && (k & BUILT_BIT) != 0) {
 								cell[3]++;
 								cell[4] = Math.min(cell[4], x0 + x);
 								cell[5] = Math.min(cell[5], y0 + y);
@@ -356,9 +394,19 @@ public final class HollowsStructures {
 	private static final int CELL_MIN = 24;
 	private static final Map<Long, List<int[]>> BUILT = new java.util.HashMap<>();
 	private static volatile List<Building> buildings = List.of();
+	/** The buildings no named structure lies in, and the {@link #version} they were worked out for. */
+	private static List<Building> unnamedList = List.of();
+	private static int unnamedVersion = -1;
 
-	public static List<Building> buildings() {
-		return buildings;
+	/** The buildings in which no named structure lies (the map's small dots), worked out again only when something changed. */
+	static List<Building> unnamed() {
+		if (unnamedVersion != version) {
+			unnamedVersion = version;
+			List<Building> out = new ArrayList<>();
+			for (Building b : buildings) if (!named(b)) out.add(b);
+			unnamedList = out;
+		}
+		return unnamedList;
 	}
 
 	/**
@@ -418,6 +466,7 @@ public final class HollowsStructures {
 			out.add(new Building(box, count, guess, color));
 		}
 		buildings = out;
+		version++;
 	}
 
 	private static long cellKey(int x, int y, int z) {
@@ -468,6 +517,7 @@ public final class HollowsStructures {
 		}
 		f.point = new Vec3(sx / best.size(), sy / best.size(), sz / best.size());
 		f.source = best.size() + " jasper blocks";
+		version++;
 	}
 
 	static Def def(String name) {
@@ -506,24 +556,9 @@ public final class HollowsStructures {
 			if (mc.player != null) b.append(", ").append(Math.round(mc.player.position().distanceTo(a))).append("m");
 			b.append(')');
 		}
-		int unnamed = 0;
-		for (Building bl : buildings) if (!named(bl)) unnamed++;
+		int unnamed = unnamed().size();
 		if (unnamed > 0) b.append(first ? "" : "; ").append(unnamed).append(" structure").append(unnamed == 1 ? "" : "s").append(" seen by their blocks");
 		return b.toString();
-	}
-
-	/** For the dev harness: a structure at an exact point. */
-	public static void debugPut(String name, Vec3 pos) {
-		Found f = entry(def(name));
-		f.point = pos;
-		f.source = "test";
-	}
-
-	/** For the dev harness: a walked-through part. */
-	public static void debugWalk(String name, Vec3 a, Vec3 b) {
-		Found f = entry(def(name));
-		for (int i = 0; i <= 10; i++) f.sample(a.lerp(b, i / 10.0));
-		if (f.source.isEmpty()) f.source = "walked in";
 	}
 
 	// ------------------------------------------------------------------------------------------------- world --
@@ -542,7 +577,7 @@ public final class HollowsStructures {
 	public static void emit() {
 		Minecraft mc = Minecraft.getInstance();
 		GlassConfig cfg = GlassConfig.get();
-		if (!cfg.hollowsStructEsp || mc.player == null || (!inHollows() && !HollowsMap.forced)) return;
+		if (!cfg.hollowsStructEsp || mc.player == null || !inHollows()) return;
 		// in the world only a small dot with the exact name of what was recognised; the whole area of a structure, and the guesses, are on the map
 		Vec3 me = mc.player.position();
 		for (Found f : FOUND.values()) {

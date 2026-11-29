@@ -25,7 +25,7 @@ import net.minecraft.world.phys.AABB;
 
 /**
  * Foraging on Galatea, the Park and Torrhus: a card with the tree you cut (its kind and how far it is broken), your sweep with the tree's
- * toughness, the logs per hit and what cost you sweep (axe thrown, wrong style), the Forest Whispers per hour from the board; a TIMBER title
+ * toughness, the logs per hit and what cost you sweep (axe thrown, wrong style), the logs gained and how many an hour, the Forest Whispers per hour from the board; a TIMBER title
  * when a tree falls and your share of it; full honeyhives, lushlilacs, sea lumies and ruby veilshrooms outlined through walls.
  */
 public final class Foraging {
@@ -93,6 +93,40 @@ public final class Foraging {
 		if (rewards != null) line.append(net.minecraft.network.chat.Component.literal(" · " + rewards).withStyle(s -> s.withBold(false).withColor(net.minecraft.ChatFormatting.GOLD)));
 		if (!bonus.isEmpty()) line.append(net.minecraft.network.chat.Component.literal(" · Bonus: " + String.join(", ", bonus)).withStyle(s -> s.withBold(false).withColor(net.minecraft.ChatFormatting.LIGHT_PURPLE)));
 		return line.withStyle(s -> s.withHoverEvent(new net.minecraft.network.chat.HoverEvent.ShowText(full)));
+	}
+
+	// ------------------------------------------------------------------------------------------------ logs per hour
+
+	/** The logs of one kind gained in this session: how many, since when, and when the last ones came. */
+	private static final class Logs {
+		long count, from, at;
+	}
+
+	private static final java.util.Map<String, Logs> LOGS = new java.util.HashMap<>();
+	/** The kind that came last ("Fig Log"): the card's row is about it. */
+	private static String lastLog = "";
+
+	/**
+	 * An item came in - into the inventory or a sack, as the tracker saw it ({@code track/Tracker}): logs gained on a foraging island are
+	 * counted for the card's row "Fig Log · 12.4k · 3.1k/h". An enchanted log counts as the 160 it is made of. Only what comes in counts
+	 * (logs you put away are not taken off); a kind starts over after twenty quiet minutes, like the trees and the gifts.
+	 */
+	public static void onItem(String name, long delta) {
+		if (delta <= 0 || name == null || !name.endsWith(" Log") || !GlassConfig.get().foragingHud || !here()) return;
+		String kind = dev.skyglass.util.Rx.noCodes(name).strip();
+		boolean enchanted = kind.startsWith("Enchanted ");
+		if (enchanted) kind = kind.substring(10);
+		long now = System.currentTimeMillis();
+		Logs l = LOGS.get(kind);
+		if (l == null || now - l.at > 20 * 60_000) {
+			if (LOGS.size() > 16) LOGS.clear(); // a handful of kinds at most
+			l = new Logs();
+			l.from = now;
+			LOGS.put(kind, l);
+		}
+		l.count += delta * (enchanted ? 160 : 1);
+		l.at = now;
+		lastLog = kind;
 	}
 
 	// ------------------------------------------------------------------------------------------------ plain tree breaking
@@ -477,6 +511,14 @@ public final class Foraging {
 		}
 	}
 
+	/** The card as last built, when, and the tree bar it was built with (-1: none). */
+	private static dev.skyglass.ui.Widget card;
+	private static long cardAt;
+	private static float cardBar = -1;
+	/** The log picture of the tree being cut, looked up once per tree. */
+	private static String iconTree;
+	private static net.minecraft.world.item.ItemStack treeIcon;
+
 	public static void render(GuiGraphicsExtractor g) {
 		Minecraft mc = Minecraft.getInstance();
 		GlassConfig cfg = GlassConfig.get();
@@ -485,6 +527,19 @@ public final class Foraging {
 		renderTreeTitle(g, mc, cfg, now); // its own element, whatever the card is set to
 		if (!cfg.foragingHud || mc.gui.screen() != null || !here()) return;
 		boolean treeOn = now - treeAt < 10_000 && treePct >= 0;
+		float bar = treeOn ? TREE_BAR.to(treePct / 100f, 10f) : -1f; // eased in every frame
+		// 1.56.29: built four times a second, and again whenever the easing bar moved by about a pixel - not every frame (the rows, the
+		// rates, the weather and the hives were all worked out anew in each one)
+		if (now - cardAt > 250 || Math.abs(bar - cardBar) > 0.008f) {
+			cardAt = now;
+			cardBar = bar;
+			card = buildCard(mc, now, treeOn, bar);
+		}
+		if (card != null) card.show(g, mc.font, 6, Math.round(g.guiHeight() * 0.36f));
+	}
+
+	/** The card with what there is to say, laid out; null when there is nothing. */
+	private static dev.skyglass.ui.Widget buildCard(Minecraft mc, long now, boolean treeOn, float bar) {
 		boolean sweepOn = now - sweepAt < 60_000 && !sweep.isEmpty();
 		long gained = whispersNow - whispersStart;
 		boolean whisperOn = whispersStart >= 0 && gained > 0;
@@ -492,10 +547,17 @@ public final class Foraging {
 		String weather = GalateaInfo.weatherRow(), traps = GalateaInfo.trapsRow(), lottery = GalateaInfo.lottery();
 		int hives = GalateaInfo.readyHives();
 		boolean giftsOn = gifts > 0 && now - lastGiftAt < 20 * 60_000;
-		if (!treeOn && !sweepOn && !whisperOn && !felledOn && !giftsOn && weather.isEmpty() && traps.isEmpty() && hives == 0 && lottery.isEmpty()) return;
-		// built every frame: the tree's bar eases as it breaks
+		Logs lg = LOGS.get(lastLog);
+		boolean logsOn = lg != null && lg.count > 0 && now - lg.at < 10 * 60_000;
+		if (!treeOn && !sweepOn && !whisperOn && !felledOn && !giftsOn && !logsOn && weather.isEmpty() && traps.isEmpty() && hives == 0 && lottery.isEmpty()) return null;
 		dev.skyglass.ui.Widget w = dev.skyglass.ui.Widget.of("foraging", dev.skyglass.ui.Symbols.TREE, dev.skyglass.ui.Ui.GREEN, "Foraging", 150);
-		if (treeOn) w.bar(logOf(tree), tree + " Tree", dev.skyglass.ui.Ui.LABEL, treePct + "%", "", TREE_BAR.to(treePct / 100f, 10f), 0x6BE68A);
+		if (treeOn) {
+			if (!tree.equals(iconTree)) {
+				iconTree = tree;
+				treeIcon = logOf(tree);
+			}
+			w.bar(treeIcon, tree + " Tree", dev.skyglass.ui.Ui.LABEL, treePct + "%", "", bar, 0x6BE68A);
+		}
 		if (felledOn) {
 			double fh = (now - felledFrom) / 3_600_000.0;
 			w.row("Trees felled", String.valueOf(felled), fh > 0.02 ? Math.round(felled / fh) + "/h" : "");
@@ -503,6 +565,10 @@ public final class Foraging {
 		if (giftsOn) {
 			double gh = (now - giftsFrom) / 3_600_000.0;
 			w.row("Tree gifts", gifts + (giftRewards > 0 ? " · +" + String.format(Locale.ROOT, "%,d", giftRewards) : ""), gh > 0.02 ? Math.round(gifts / gh) + "/h" : "");
+		}
+		if (logsOn) { // "Fig Log  12.4k  3.1k/h": what came into the inventory and the sacks
+			double lh = (now - lg.from) / 3_600_000.0;
+			w.row(lastLog, dev.skyglass.data.Prices.fmt(lg.count), lh > 0.02 ? dev.skyglass.data.Prices.fmt(Math.round(lg.count / lh)) + "/h" : "");
 		}
 		if (!lottery.isEmpty()) w.row("Lottery", lottery);
 		if (sweepOn) {
@@ -518,6 +584,6 @@ public final class Foraging {
 		if (!weather.isEmpty()) w.row(null, weather, 0xFFC9B6FF, "", "");
 		if (hives > 0) w.row("Honeyhives ready", String.valueOf(hives));
 		if (!traps.isEmpty()) w.row("Huntraps full", traps);
-		w.layout(mc.font).show(g, mc.font, 6, Math.round(g.guiHeight() * 0.36f));
+		return w.layout(mc.font);
 	}
 }

@@ -40,14 +40,13 @@ public final class ChatSuggest {
 
 	private static final List<String> WARPS = List.of("hub", "home", "island", "garden", "barn", "desert", "trapper", "park", "howl", "jungle", "spider", "top", "arachne",
 			"nest", "gold", "deep", "mines", "forge", "base", "camp", "tunnels", "crystals", "ch", "nucleus", "end", "drag", "void", "sepulture", "crimson", "nether", "isle",
-			"kuudra", "dragontail", "scarleton", "smold", "tomb", "dungeon_hub", "dungeons", "dhub", "castle", "crypt", "da", "museum", "wizard", "village", "elizabeth",
+			"dragontail", "scarleton", "smold", "tomb", "dungeon_hub", "dungeons", "dhub", "castle", "crypt", "da", "museum", "wizard", "village", "elizabeth",
 			"taylor", "stonks", "carnival", "jerry", "winter", "workshop", "rift", "backwater", "bayou", "galatea", "murkwater", "moonglade", "dojo", "lotus", "atoll");
 	private static final List<String> ISLANDS = List.of("portalhub");
 	private static final List<String> CONTACTS = List.of("slayer", "trevor", "mismyla", "kat", "elizabeth", "sirih");
 	private static final List<String> INSTANCES = List.of("catacombs_entrance", "catacombs_floor_one", "catacombs_floor_two", "catacombs_floor_three", "catacombs_floor_four",
 			"catacombs_floor_five", "catacombs_floor_six", "catacombs_floor_seven", "master_catacombs_floor_one", "master_catacombs_floor_two", "master_catacombs_floor_three",
-			"master_catacombs_floor_four", "master_catacombs_floor_five", "master_catacombs_floor_six", "master_catacombs_floor_seven", "kuudra_normal", "kuudra_hot", "kuudra_burning",
-			"kuudra_fiery", "kuudra_infernal");
+			"master_catacombs_floor_four", "master_catacombs_floor_five", "master_catacombs_floor_six", "master_catacombs_floor_seven"); // no Kuudra (1.57.0)
 	private static final List<String> PARTY = List.of("invite", "accept", "leave", "list", "kick", "promote", "transfer", "warp", "disband", "finder", "chat", "mute", "settings", "poll");
 	private static final List<String> FRIEND = List.of("add", "remove", "list", "accept", "deny", "requests", "best", "toggle", "removeall", "notifications");
 

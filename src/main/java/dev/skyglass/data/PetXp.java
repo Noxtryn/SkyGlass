@@ -35,7 +35,7 @@ public final class PetXp {
 	}
 
 	/** What a pet's tooltip shows: total XP, what the last level needs, which level that is. */
-	record Info(double total, double max, int maxLevel, boolean exact) {
+	record Info(int candy, String held, double total, double max, int maxLevel, boolean exact) {
 	}
 
 	private static final Pattern LEVEL = Pattern.compile("\\[Lvl (\\d+)]");
@@ -121,13 +121,20 @@ public final class PetXp {
 			Info i = null;
 			try {
 				i = read(stack);
-			} catch (RuntimeException ignored) {
+			} catch (RuntimeException dbgEx) {
+				dev.skyglass.debug.DebugLog.error("data.PetXp:124", dbgEx);
 				// an odd pet text: no line
 			}
 			c = i == null ? NONE : new Object[] {i};
 			CACHE.put(stack, c);
 		}
 		return c.length == 0 ? null : (Info) c[0];
+	}
+
+	/** The id of the item a pet holds ("PET_ITEM_TIER_BOOST"), from the pet's own data - or null. Worked out once per stack. */
+	public static String heldItem(ItemStack stack) {
+		Info i = info(stack);
+		return i == null ? null : i.held();
 	}
 
 	private static Info read(ItemStack stack) {
@@ -137,10 +144,14 @@ public final class PetXp {
 		Rarity shown = Rarity.of(stack);
 		String type = null, tier = shown == null ? null : shown.name(), dataTier = null;
 		double exp = -1;
+		int candy = 0;
+		String held = null;
 		CompoundTag data = SbKey.data(stack);
 		String petInfo = data == null ? "" : data.getStringOr("petInfo", "");
 		if (!petInfo.isEmpty()) {
 			JsonObject o = JsonParser.parseString(petInfo).getAsJsonObject();
+			if (o.has("candyUsed") && o.get("candyUsed").isJsonPrimitive()) candy = o.get("candyUsed").getAsInt();
+			if (o.has("heldItem") && o.get("heldItem").isJsonPrimitive()) held = o.get("heldItem").getAsString();
 			if (o.has("type")) type = o.get("type").getAsString();
 			if (o.has("exp")) exp = o.get("exp").getAsDouble();
 			if (o.has("tier")) dataTier = o.get("tier").getAsString();
@@ -156,25 +167,25 @@ public final class PetXp {
 				int[] other = steps(type, dataTier);
 				if (other.length > 0 && levelOf(other, exp) == Math.min(level, other.length + 1)) steps = other;
 			}
-			return new Info(exp, toLevel(steps, steps.length + 1), steps.length + 1, true);
+			return new Info(candy, held, exp, toLevel(steps, steps.length + 1), steps.length + 1, true);
 		}
 		int maxLevel = steps.length + 1;
 		double max = toLevel(steps, maxLevel);
 		// no data: the level and the progress line ("Progress to Level 86: 24.6%", then "851,234/3.4M")
 		double total = toLevel(steps, level);
-		if (level >= maxLevel) return new Info(total, max, maxLevel, true);
+		if (level >= maxLevel) return new Info(candy, held, total, max, maxLevel, true);
 		List<String> lore = ItemUtil.lore(stack);
 		for (int i = 0; i < lore.size(); i++) {
 			Matcher p = PROGRESS.matcher(lore.get(i).strip());
 			if (!p.find()) continue;
 			if (i + 1 < lore.size()) {
 				Matcher n = NUMBERS.matcher(lore.get(i + 1).strip());
-				if (n.find()) return new Info(total + num(n.group(1), n.group(2)), max, maxLevel, n.group(2).isEmpty());
+				if (n.find()) return new Info(candy, held, total + num(n.group(1), n.group(2)), max, maxLevel, n.group(2).isEmpty());
 			}
 			double step = level - 1 < steps.length ? steps[level - 1] : 0;
-			return new Info(total + step * Double.parseDouble(p.group(2)) / 100.0, max, maxLevel, false);
+			return new Info(candy, held, total + step * Double.parseDouble(p.group(2)) / 100.0, max, maxLevel, false);
 		}
-		return new Info(total, max, maxLevel, false);
+		return new Info(candy, held, total, max, maxLevel, false);
 	}
 
 	/** "[Lvl 85] Golden Dragon ✦" -> GOLDEN_DRAGON (only needed for the pets with their own levelling; "Golden Dragon Egg" too). */
@@ -207,13 +218,21 @@ public final class PetXp {
 			var l = Component.literal("Pet XP: ").withStyle(ChatFormatting.GRAY).append(Component.literal(approx + fmt(i.total())).withStyle(ChatFormatting.GOLD))
 					.append(Component.literal("  max level").withStyle(ChatFormatting.DARK_GRAY));
 			if (i.total() - i.max() >= 1) l.append(Component.literal("  +" + fmt(i.total() - i.max()) + " extra").withStyle(ChatFormatting.DARK_GRAY));
+			candy(i, l);
 			out.add(l);
 			return;
 		}
-		out.add(Component.literal("Pet XP: ").withStyle(ChatFormatting.GRAY).append(Component.literal(approx + fmt(i.total())).withStyle(ChatFormatting.YELLOW))
-				.append(Component.literal(" / ").withStyle(ChatFormatting.DARK_GRAY)).append(Component.literal(fmt(i.max())).withStyle(ChatFormatting.GOLD)));
+		var first = Component.literal("Pet XP: ").withStyle(ChatFormatting.GRAY).append(Component.literal(approx + fmt(i.total())).withStyle(ChatFormatting.YELLOW))
+				.append(Component.literal(" / ").withStyle(ChatFormatting.DARK_GRAY)).append(Component.literal(fmt(i.max())).withStyle(ChatFormatting.GOLD));
+		candy(i, first);
+		out.add(first);
 		out.add(Component.literal(String.format(Locale.ROOT, "  %.1f%% of Lvl %d · %s to go", i.total() / i.max() * 100, i.maxLevel(), fmt(i.max() - i.total())))
 				.withStyle(ChatFormatting.DARK_GRAY));
+	}
+
+	/** "· candy 7/10" behind the XP line of a pet that was fed Pet Candy (1.56.11; from the pet's own data) - no line of its own. */
+	private static void candy(Info i, net.minecraft.network.chat.MutableComponent line) {
+		if (i.candy() > 0) line.append(Component.literal("  ·  candy " + i.candy() + "/10").withStyle(i.candy() >= 10 ? ChatFormatting.RED : ChatFormatting.LIGHT_PURPLE));
 	}
 
 	private static String fmt(double v) {

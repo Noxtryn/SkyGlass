@@ -85,6 +85,126 @@ public final class BoardReader {
 	 * The parsed sidebar, or null when there is none. Asked for by dozens of features, some for every entity of every frame: the sidebar is
 	 * read again at most every 100 ms, in between the same state is handed out.
 	 */
+	/** The slayer quest the sidebar last showed, and whether it still runs (the chat says when it ends). */
+	private static String keptBoss;
+	private static boolean keptOn;
+
+	/**
+	 * Where the sidebar shows an objective instead (the Park's Spirit Cave and Howling Cave with the Campfire Trials - seen in a recording
+	 * of 28.11.), the slayer quest's lines are gone although the quest runs. The quest is kept then, so the boss card, the titles and the
+	 * tracker go on (1.57.13); only the kill count is not known there.
+	 */
+	private static void keepSlayer(BoardState st) {
+		if (st == null) return;
+		if (!st.slayerBoss.isEmpty()) {
+			keptBoss = st.slayerBoss;
+			keptOn = true;
+			keptShown = true;
+			if (st.slayerNeeded > 0) { // "37/150 Kills": the real numbers, the estimate starts from them
+				keptNeeded = st.slayerNeeded;
+				keptLabel = st.slayerStatus;
+				keptCurrent = st.slayerCurrent;
+			} else if (st.slayerStatus.toLowerCase(java.util.Locale.ROOT).contains("slay")) {
+				keptCurrent = keptNeeded; // "Slay the boss!"
+			}
+			return;
+		}
+		keptShown = false;
+		if (st.skyblock && fromTab(st)) return; // the tab list's Slayer widget has the real numbers
+		if (!keptOn || keptBoss == null || !st.skyblock) return;
+		st.slayerBoss = keptBoss;
+		if (keptNeeded > 0 && keptCurrent >= keptNeeded) st.slayerStatus = "Slay the boss!";
+		else if (keptNeeded > 0) { // counted on from the last real number (1.57.14): an estimate, marked as one
+			st.slayerNeeded = keptNeeded;
+			st.slayerCurrent = Math.max(0, keptCurrent);
+			st.slayerStatus = "≈ " + keptLabel;
+		}
+	}
+
+	/** What the quest needs and how far it is: the last real numbers, counted on while the sidebar does not show the quest. */
+	private static double keptNeeded = -1, keptCurrent;
+	private static String keptLabel = "";
+	private static boolean keptShown;
+
+	private static final java.util.regex.Pattern TAB_PROGRESS = java.util.regex.Pattern.compile("^\\(?([\\d,.]+[kKmM]?)\\s*/\\s*([\\d,.]+[kKmM]?)\\)?\\s*(.*)$");
+	private static final java.util.regex.Pattern TAB_LEVEL = java.util.regex.Pattern.compile("^[A-Za-z ]+ Slayer \\d+.*$");
+	private static boolean tabHad, tabSaysNone;
+
+	/**
+	 * The quest from the tab list's "Slayer:" widget (seen in a recording of 28.11.: "Sven Packmaster IV", "Wolf Slayer 7", "12/55 Kills"):
+	 * the boss, the real progress or "Slay the boss!". False when the widget is not shown or names no quest.
+	 */
+	private static boolean fromTab(BoardState st) {
+		tabHad = false;
+		TabInfo t = tab();
+		TabInfo.Widget w = t == null ? null : t.widgets.get("slayer");
+		if (w == null) return false;
+		String boss = "", status = "";
+		double cur = -1, need = -1;
+		for (String raw : w.lines()) {
+			String line = raw.strip();
+			if (line.isEmpty()) continue;
+			java.util.regex.Matcher p = TAB_PROGRESS.matcher(line);
+			if (p.matches()) {
+				// only the quest's own line ("4/39 Kills", "(0/5k) Combat XP"), and only the first: the widget's last line is the slayer
+				// level's XP ("101,805/400k"), which was taken for the quest before (1.57.18)
+				String label = p.group(3).toLowerCase(java.util.Locale.ROOT);
+				if (boss.isEmpty() || need > 0 || !(label.contains("kill") || label.contains("combat"))) continue;
+				double a = BoardParser.number(p.group(1)), b = BoardParser.number(p.group(2));
+				if (!Double.isNaN(a) && !Double.isNaN(b) && b > 0) {
+					cur = a;
+					need = b;
+					status = p.group(3);
+				}
+			} else if (line.toLowerCase(java.util.Locale.ROOT).contains("slay the boss") || line.toLowerCase(java.util.Locale.ROOT).contains("boss slain")) {
+				if (!boss.isEmpty() && status.isEmpty()) status = line;
+			} else if (boss.isEmpty() && SlayerCalc.typeOf(line) != null && !TAB_LEVEL.matcher(line).matches() && !line.contains(":")) {
+				boss = line; // a real boss name ("Sven Packmaster IV"), not "No quest" or the level line
+			}
+		}
+		if (boss.isEmpty() || (need <= 0 && status.isEmpty())) {
+			// the widget is there and names no running quest: there is none - nothing kept is shown either (1.57.18)
+			if (keptOn) lastTitle = "\u0000";
+			keptOn = false;
+			tabSaysNone = true;
+			return false;
+		}
+		tabSaysNone = false;
+		tabHad = true;
+		st.slayerBoss = boss;
+		st.slayerStatus = status;
+		if (need > 0) {
+			st.slayerCurrent = cur;
+			st.slayerNeeded = need;
+			keptNeeded = need;
+			keptCurrent = cur;
+			keptLabel = status;
+		}
+		keptBoss = boss;
+		keptOn = true;
+		return true;
+	}
+
+	/** A combat XP gain from the action bar (one per kill or burst): the quest goes on while the sidebar hides it. */
+	public static void slayerGain(double xp) {
+		if (keptOn && !keptShown) lastTitle = "\u0000"; // the tab list's number may have moved: read again
+		if (!keptOn || keptShown || tabHad || keptNeeded <= 0 || keptCurrent >= keptNeeded) return;
+		keptCurrent += keptLabel.toLowerCase(java.util.Locale.ROOT).contains("kill") ? 1 : xp;
+		lastTitle = "\u0000";
+	}
+
+	/** A chat line (plain): the end of a slayer quest, or the start of the next one (auto-slayer starts the same boss again). */
+	public static void slayerChat(String t) {
+		boolean was = keptOn;
+		if (t.equals("SLAYER QUEST COMPLETE!") || t.equals("SLAYER QUEST FAILED!") || t.equals("Your Slayer Quest has been cancelled!")) keptOn = false;
+		else if (t.equals("SLAYER QUEST STARTED!")) {
+			keptOn = keptBoss != null;
+			keptCurrent = 0;
+			lastTitle = "\u0000";
+		}
+		if (was != keptOn) lastTitle = "\u0000"; // read the board again with the new answer
+	}
+
 	public static BoardState state() {
 		long nowRead = System.currentTimeMillis();
 		if (nowRead - readAt < 100 && nowRead >= readAt) return state;
@@ -116,6 +236,7 @@ public final class BoardReader {
 			lastPlain = plain;
 			lastTitle = title;
 			state = BoardParser.parse(title, plain);
+			keepSlayer(state);
 			Map<String, Integer> cm = new HashMap<>();
 			Map<String, List<Double>> fm = new HashMap<>();
 			for (Component c : comps) {
@@ -138,6 +259,11 @@ public final class BoardReader {
 		return tab;
 	}
 
+	/** The tab list as last read, one string per entry (for the debug recording). */
+	public static List<String> tabLines() {
+		return lastTab;
+	}
+
 	/** The island the player is on right now ({@link Island#UNKNOWN} without a board). */
 	private static BoardState islandState;
 	private static TabInfo islandTab;
@@ -145,13 +271,14 @@ public final class BoardReader {
 
 	public static Island island() {
 		BoardState st = state();
-		if (st == null) return Island.UNKNOWN;
+		if (st == null) return ModApi.island(); // no board yet (just joined): what the server itself said, if the Hypixel Mod API is there
 		if (st != islandState || tab != islandTab) { // worked out again only when the board or the tab list changed
 			islandState = st;
 			islandTab = tab;
 			islandCache = BoardModules.island(st, tab);
 		}
-		return islandCache;
+		// 1.59.28: tab list and board do not say it (the "Area" widget off, a place SkyGlass does not know): the server's own word
+		return islandCache == Island.UNKNOWN ? ModApi.island() : islandCache;
 	}
 
 	/** The colour (0xRRGGBB) the sidebar itself uses for most of a line; -1 if it has none. */

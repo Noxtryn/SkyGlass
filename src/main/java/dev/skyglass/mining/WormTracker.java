@@ -3,6 +3,7 @@ package dev.skyglass.mining;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.Island;
 import dev.skyglass.config.GlassConfig;
+import dev.skyglass.debug.DebugLog;
 import dev.skyglass.gui.LuckShow;
 import dev.skyglass.hud.HudLayout;
 import dev.skyglass.ui.Symbols;
@@ -47,9 +48,16 @@ public final class WormTracker {
 	public static void init() {
 		ClientTickEvents.END_CLIENT_TICK.register(WormTracker::tick);
 		ClientReceiveMessageEvents.GAME.register((msg, overlay) -> {
-			if (overlay || BoardReader.island() != Island.HOLLOWS) return;
+			if (overlay) return;
+			if (BoardReader.island() != Island.HOLLOWS) {
+				// the debug recording: a spawn line that is thrown away because the island is not known as the Crystal Hollows
+				if (DebugLog.on && msg.getString().contains("something approaching")) DebugLog.log("worm", "chat: the spawn line came, but island=" + BoardReader.island() + " -> ignored");
+				return;
+			}
 			String t = msg.getString().replaceAll("§.", "").strip();
+			if (DebugLog.on && !t.equals(SPAWN) && t.toLowerCase(java.util.Locale.ROOT).contains("something approaching")) DebugLog.log("worm", "chat: looks like the spawn line but is not equal to it: \"" + t + "\"");
 			if (t.equals(SPAWN)) {
+				if (DebugLog.on) DebugLog.hit("chat.WormTracker.spawn");
 				long now = System.currentTimeMillis();
 				if (sessionStart == 0) sessionStart = now;
 				lastSpawn = now;
@@ -61,18 +69,25 @@ public final class WormTracker {
 						String n = dev.skyglass.world.NameCache.plain(e);
 						if (n.contains("Scatha") || n.toLowerCase(java.util.Locale.ROOT).contains("worm")) BEFORE.add(e.getId());
 					}
+				if (DebugLog.on) DebugLog.log("worm", "chat: spawn heard, " + BEFORE.size() + " worm tags were there before; looking for the new one for 4s within 16 blocks");
 			} else if (SCATHA_PET.matcher(t).find()) {
 				pets++;
+				if (DebugLog.on) DebugLog.hit("chat.WormTracker.pet");
 				if (GlassConfig.get().wormTracker) LuckShow.big("SCATHA PET", t.replaceFirst("^PET DROP! ", ""), PINK, null, 0, false);
 			}
 		});
 	}
 
 	private static void tick(Minecraft mc) {
+		if (DebugLog.on && mc.player != null) DebugLog.state("mining.WormTracker.active", BoardReader.island() == Island.HOLLOWS, "island " + BoardReader.island());
 		if (mc.player == null || mc.level == null || BoardReader.island() != Island.HOLLOWS) return;
 		GlassConfig cfg = GlassConfig.get();
 		long now = System.currentTimeMillis();
 		ticks++;
+		if (DebugLog.on) {
+			DebugLog.hit("mining.WormTracker.tick");
+			if (DebugLog.due("worm")) debug(mc, cfg, now);
+		}
 		if (pendingSince > 0 && now - pendingSince < 4000 && ticks % 2 == 0) { // which one came: the name above the new mob
 			for (Entity e : mc.level.getEntities(mc.player, mc.player.getBoundingBox().inflate(16), x -> x instanceof ArmorStand && x.hasCustomName())) {
 				if (BEFORE.contains(e.getId())) continue; // was there before the sound: an older one
@@ -80,6 +95,10 @@ public final class WormTracker {
 				// the Worm is called Stoneworm since August 2026; the fishing worms are not these
 				boolean scatha = n.contains("Scatha"), worm = !scatha && n.toLowerCase(java.util.Locale.ROOT).contains("worm") && !n.contains("Flaming") && !n.contains("Water");
 				if (!scatha && !worm) continue;
+				if (DebugLog.on) {
+					DebugLog.hit("mining.WormTracker.detect");
+					DebugLog.log("worm", "detected " + (scatha ? "SCATHA" : "worm") + " from tag \"" + n + "\" #" + e.getId() + " " + (now - pendingSince) + "ms after the sound; title shown=" + cfg.wormTracker);
+				}
 				pendingSince = 0;
 				if (scatha) {
 					scathas++;
@@ -92,10 +111,42 @@ public final class WormTracker {
 				break;
 			}
 		} else if (pendingSince > 0 && now - pendingSince >= 4000) { // heard but not seen: still a spawn
+			if (DebugLog.on) DebugLog.log("worm", "heard but NOT SEEN: no new tag with Scatha / worm within 16 blocks in 4s -> counted as a worm, no title");
 			pendingSince = 0;
 			worms++;
 		}
 		if (ticks % 10 == 0) fishing(mc, cfg);
+	}
+
+	/**
+	 * The debug recording, once a second in the Crystal Hollows: the switches, the session, every name tag around that looks like a worm
+	 * or a Scatha (and how many tags there are at all), and why the card and the board row show or do not.
+	 */
+	private static void debug(Minecraft mc, GlassConfig cfg, long now) {
+		StringBuilder b = new StringBuilder("cfg[wormTracker=" + cfg.wormTracker + " wormFishing=" + cfg.wormFishing + " wormCard=" + cfg.wormCard + " wormCap=" + cfg.wormCap + " boardEnabled=" + cfg.boardEnabled
+				+ " boardMining=" + cfg.boardMining + " boardMineExtra=" + cfg.boardMineExtra + "] session[worms=" + worms + " scathas=" + scathas + " pets=" + pets + "] lastSpawn="
+				+ (lastSpawn == 0 ? "never" : (now - lastSpawn) / 1000 + "s ago") + " pending=" + (pendingSince > 0 ? (now - pendingSince) + "ms" : "no") + " fishWorms=" + fishWorms);
+		int stands = 0, named = 0, like = 0;
+		StringBuilder tags = new StringBuilder();
+		for (Entity e : mc.level.entitiesForRendering()) {
+			if (e.distanceToSqr(mc.player) > 48 * 48) continue;
+			boolean stand = e instanceof ArmorStand;
+			if (stand) stands++;
+			String n = e.hasCustomName() ? dev.skyglass.world.NameCache.plain(e) : e instanceof net.minecraft.world.entity.Display.TextDisplay td && td.textRenderState() != null ? td.textRenderState().text().getString() : "";
+			if (n.isEmpty()) continue;
+			named++;
+			String low = n.toLowerCase(java.util.Locale.ROOT);
+			if (!low.contains("worm") && !low.contains("scatha")) continue;
+			if (like++ < 12) tags.append(String.format(java.util.Locale.ROOT, " [%s \"%s\" %.1fm%s]", net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath(), n,
+					Math.sqrt(e.distanceToSqr(mc.player)), stand ? "" : " NOT an armor stand: the tracker does not see it"));
+		}
+		b.append(" around48[armorStands=").append(stands).append(" named=").append(named).append(" wormLike=").append(like).append(']').append(tags);
+		boolean scatha = cfg.wormCard && cfg.wormTracker && lastSpawn > 0, fish = cfg.wormCard && cfg.wormFishing && fishWorms > 0;
+		b.append(" card=").append(scatha || fish ? (mc.gui.screen() != null ? "hidden(a screen is open)" : "shown") : "hidden(" + (!cfg.wormCard ? "wormCard is off" : lastSpawn == 0 && fishWorms == 0 ? "no spawn heard, no fishing worms" : "wormTracker / wormFishing off") + ")");
+		String row = boardLine();
+		b.append(" boardRow=").append(row == null ? "none(" + (!cfg.wormTracker && !cfg.wormFishing ? "both switches off" : lastSpawn == 0 ? "no spawn heard yet" : now - lastSpawn >= 600_000 ? "last spawn over 10 min ago" : "?") + (fishWorms == 0 ? ", no fishing worms" : "") + ")"
+				: "\"" + row + "\"" + (cfg.boardEnabled && cfg.boardMining && cfg.boardMineExtra ? "" : " but the board's mining rows are off"));
+		DebugLog.log("worm", b.toString());
 	}
 
 	/** Worm membrane fishing: the worms alive within 30 blocks, and a title when the set number is reached. */
@@ -115,6 +166,32 @@ public final class WormTracker {
 		if (n < cfg.wormCap / 2) capShown = false;
 	}
 
+	/** The fishing worms alive around you (1.57.2: the board's fishing rows leave their "Nearby" out while this row says it). */
+	public static int fishWorms() {
+		return fishWorms;
+	}
+
+	/**
+	 * (1.57.1) The board's worm row in the Crystal Hollows (the card starts off), or null when there is nothing to show: while you farm
+	 * Scathas - a worm came in the last ten minutes - the worms of the session, when the next can come and the Scathas ("5 · next in 12s ·
+	 * Scatha 2"); while you fish worms, the ones alive around you ("7/10 around").
+	 */
+	public static String boardLine() {
+		GlassConfig cfg = GlassConfig.get();
+		long now = System.currentTimeMillis();
+		StringBuilder b = new StringBuilder();
+		if (cfg.wormTracker && lastSpawn > 0 && now - lastSpawn < 600_000) {
+			long left = COOLDOWN_MS - (now - lastSpawn);
+			b.append(worms + scathas).append(left > 0 ? " · next in " + (left + 999) / 1000 + "s" : " · next now").append(" · Scatha ").append(scathas);
+		}
+		if (cfg.wormFishing && fishWorms > 0) {
+			if (b.length() > 0) b.append(" · ");
+			b.append(fishWorms).append('/').append(cfg.wormCap).append(" around");
+		}
+		if (b.length() > 0 && DebugLog.on) DebugLog.hit("mining.WormTracker.boardLine");
+		return b.length() == 0 ? null : b.toString();
+	}
+
 	/** The card (in the Crystal Hollows, once a worm came or worms swim around you). */
 	public static void render(GuiGraphicsExtractor g) {
 		Minecraft mc = Minecraft.getInstance();
@@ -122,6 +199,7 @@ public final class WormTracker {
 		if (mc.player == null || mc.gui.screen() != null || BoardReader.island() != Island.HOLLOWS) return;
 		boolean scatha = cfg.wormCard && cfg.wormTracker && lastSpawn > 0, fish = cfg.wormCard && cfg.wormFishing && fishWorms > 0;
 		if (!scatha && !fish) return;
+		if (DebugLog.on) DebugLog.hit("mining.WormTracker.render");
 		long now = System.currentTimeMillis();
 		if (card == null || now - cardAt > 250) { // the card anew four times a second, not every frame
 			card = build(cfg, scatha, fish, now);

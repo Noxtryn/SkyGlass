@@ -80,9 +80,16 @@ public final class Cooldowns {
 			if (now < r.end()) continue;
 			it.remove();
 			if (!cfg.abilityReady || r.end() - r.start() < READY_FROM_MS || mc.player == null || now - r.end() > 2000) continue;
+			if (miningTool(r.icon())) continue; // 1.59.25: no "ready" for a drill, pickaxe or gauntlet any more (asked for)
 			dev.skyglass.gui.LuckShow.say(r.name() + " ready", 0x6BE68A, r.icon());
 			if (cfg.luckSounds) mc.player.playSound(SoundEvents.NOTE_BLOCK_CHIME.value(), 0.35f, 1.6f);
 		}
+	}
+
+	/** A drill, pickaxe or gauntlet, by its SkyBlock id: their ability gets no "ready". */
+	private static boolean miningTool(ItemStack s) {
+		String id = SbKey.idOf(s);
+		return id.contains("DRILL") || id.contains("PICKAXE") || id.contains("GAUNTLET") || id.contains("PICKONIMBUS");
 	}
 
 	/** The cooldown of the first right-click ability in the lore, in seconds; 0 when there is none. */
@@ -121,6 +128,7 @@ public final class Cooldowns {
 		if (run == null) return;
 		long now = System.currentTimeMillis();
 		if (now >= run.end()) return; // the tick takes it away (and says it is ready)
+		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.hit("slot.Cooldowns.paint");
 		float left = (run.end() - now) / (float) (run.end() - run.start());
 		int h = Math.max(1, Math.round(16 * left));
 		g.fill(x, y + 16 - h, x + 16, y + 16, 0x80FFFFFF);

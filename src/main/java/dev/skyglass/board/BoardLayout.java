@@ -128,6 +128,7 @@ final class BoardLayout {
 		List<Row> tmp = new ArrayList<>();
 		fill.accept(tmp);
 		if (tmp.isEmpty()) return;
+		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.hit("board." + name);
 		if (tmp.get(0).kind() == Kind.SEP) {
 			if (tmp.get(0).a().isEmpty()) tmp.set(0, sep(name));
 		} else {
