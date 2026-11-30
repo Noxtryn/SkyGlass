@@ -5,6 +5,23 @@ What changed in each version of SkyGlass, newest first. The section of a version
 
 ## Next
 
+## 2.4 - Settings as a dashboard, with profiles
+
+- **The settings are a dashboard now** (/sg), like a phone's home screen: simple outside, everything inside.
+  - **Apps instead of 28 pages:** General, Look, Screen, Chat, Items, Travel, Money, Profiles - then Mining, Combat, Fishing, Farming,
+    Foraging, Desert, The End, Dungeons, Events - and Aetherion and About. Related pages are one app now (Screen = HUD, Scoreboard and
+    Tab List); inside an app a segmented control switches its pages. Every setting is still there, and the search finds all of them.
+  - **New icons:** an own Apple-style icon for every app (drawn sharp, the masters in 1024 x 1024). A switched-off island is pale and
+    says "Off"; About gets a red badge when an update is ready.
+  - **Widgets on the home screen:** your profile; the look (pick the accent colour and drag the glass density right there); where you
+    are right now, with one click into its app.
+  - **Dock:** five pinned apps at the bottom. Right-click an app to pin it or take it off.
+  - **Search** sits in the middle of the header and finds every setting of every app.
+- **Profiles:** whole sets of settings - for example "Main", "Streaming", "Ironman" - switched with one click (Profiles app, or the
+  profile chip in the header). New ones from a template (a copy, the start settings, minimal, streaming, Ironman), rename, colour,
+  delete. Your own data stays the same in every profile: slayer bests and levels, accessory bag, pets, friends, learned warps.
+- The soft cheats' lock: 15 clicks within two seconds on the SkyGlass logo at the top left of the home screen (was: the SkyGlass card).
+
 ## 2.3 - Polish: the website's glass everywhere, one scoreboard, a new chat
 
 - **The glass of the website, in the game.** Every HUD card, the scoreboard, the tab list, the chat, menus and panels now use exactly the

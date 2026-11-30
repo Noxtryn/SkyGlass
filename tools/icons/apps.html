@@ -1,0 +1,105 @@
+<!doctype html>
+<!--
+  The app icons of SkyGlass's settings (2.4): Apple-style - a squircle with a strong gradient, a white symbol with a soft shadow, a
+  fine gloss on top. Own drawings (SVG, 1024 units).
+    The game's sheet (8 columns of 192 px, order = ICONS, read by settings/App):
+      node tools/site/render.mjs tools/icons/apps.html src/main/resources/assets/skyglass/textures/gui/apps.png 768 288 --scale 2 --clear --wait 300
+    The 1024 x 1024 masters (docs/brand/app-icons/<name>.png):
+      node tools/icons/render-apps.mjs
+-->
+<html><head><meta charset="utf-8"><style>
+html,body{margin:0;background:transparent;overflow:hidden}
+#g{display:grid;grid-template-columns:repeat(8,var(--c));grid-auto-rows:var(--c)}
+svg{width:var(--c);height:var(--c);display:block}
+</style></head><body><div id="g"></div><script>
+const q = new URLSearchParams(location.search);
+const only = q.has('only') ? Number(q.get('only')) : -1;
+const cell = Number(q.get('size') || 96);
+document.documentElement.style.setProperty('--c', cell + 'px');
+
+// the squircle (a superellipse, as Apple's icons are shaped), inset so the soft shadow fits
+function squircle(inset = 36, n = 5) {
+	const c = 512, r = 512 - inset, pts = [];
+	for (let i = 0; i < 160; i++) {
+		const t = i / 160 * Math.PI * 2, ct = Math.cos(t), st = Math.sin(t);
+		pts.push([c + r * Math.sign(ct) * Math.pow(Math.abs(ct), 2 / n), c + r * Math.sign(st) * Math.pow(Math.abs(st), 2 / n)]);
+	}
+	return 'M' + pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' L') + 'Z';
+}
+const SQ = squircle();
+
+function gear(cx, cy, ro, ri, teeth, hole) {
+	let d = '';
+	for (let i = 0; i < teeth * 2; i++) {
+		const a0 = (i / (teeth * 2)) * Math.PI * 2, a1 = ((i + 1) / (teeth * 2)) * Math.PI * 2, r = i % 2 === 0 ? ro : ri;
+		const p0 = [cx + r * Math.cos(a0 + 0.04), cy + r * Math.sin(a0 + 0.04)], p1 = [cx + r * Math.cos(a1 - 0.04), cy + r * Math.sin(a1 - 0.04)];
+		d += (i === 0 ? 'M' : 'L') + p0[0].toFixed(1) + ' ' + p0[1].toFixed(1) + ' L' + p1[0].toFixed(1) + ' ' + p1[1].toFixed(1) + ' ';
+	}
+	return d + 'Z M' + (cx + hole) + ' ' + cy + ' A' + hole + ' ' + hole + ' 0 1 0 ' + (cx - hole) + ' ' + cy + ' A' + hole + ' ' + hole + ' 0 1 0 ' + (cx + hole) + ' ' + cy + 'Z';
+}
+function star(cx, cy, ro, ri, n = 5) {
+	let d = '';
+	for (let i = 0; i < n * 2; i++) {
+		const a = -Math.PI / 2 + i * Math.PI / n, r = i % 2 ? ri : ro;
+		d += (i ? 'L' : 'M') + (cx + r * Math.cos(a)).toFixed(1) + ' ' + (cy + r * Math.sin(a)).toFixed(1) + ' ';
+	}
+	return d + 'Z';
+}
+
+const W = '#fff';
+// [name, top colour, bottom colour, symbol (white, 1024 units)]
+const ICONS = [
+	['general', '#A3A8B2', '#5C616B', `<path fill-rule="evenodd" d="${gear(512, 512, 300, 236, 12, 104)}" fill="${W}"/>`],
+	['look', '#5AC8FA', '#5856D6', `<path d="M512 210c-176 0-312 128-312 290 0 150 120 262 240 262 52 0 76-30 76-66 0-46-40-60-40-98 0-36 30-60 72-60h74c112 0 190-74 190-170 0-92-120-158-300-158z" fill="${W}"/>
+		<circle cx="372" cy="430" r="44" fill="#FF6B6B"/><circle cx="480" cy="340" r="44" fill="#FFD84A"/><circle cx="612" cy="350" r="44" fill="#5BE07A"/><circle cx="700" cy="456" r="44" fill="#5AC8FA"/>`],
+	['screen', '#C77DFF', '#7B2FD6', `<rect x="214" y="250" width="596" height="420" rx="64" fill="${W}"/><rect x="262" y="298" width="236" height="150" rx="30" fill="#9B4FE8"/>
+		<rect x="526" y="298" width="236" height="150" rx="30" fill="#B97CF0"/><rect x="262" y="472" width="500" height="150" rx="30" fill="#D1A9F7"/><rect x="420" y="700" width="184" height="44" rx="22" fill="${W}"/>`],
+	['chat', '#6BE38A', '#20A845', `<path d="M300 262h360c70 0 124 52 124 120v150c0 68-54 120-124 120H492l-140 104 22-104h-74c-70 0-124-52-124-120V382c0-68 54-120 124-120z" fill="${W}"/>
+		<circle cx="390" cy="458" r="34" fill="#3CC060"/><circle cx="512" cy="458" r="34" fill="#3CC060"/><circle cx="634" cy="458" r="34" fill="#3CC060"/>`],
+	['items', '#FFBE55', '#FF7614', `<path d="M372 340c0-86 60-150 140-150s140 64 140 150" fill="none" stroke="${W}" stroke-width="58" stroke-linecap="round"/>
+		<path d="M290 330h444c34 0 58 26 58 58v330c0 52-42 94-94 94H326c-52 0-94-42-94-94V388c0-32 24-58 58-58z" fill="${W}"/><rect x="372" y="478" width="280" height="56" rx="28" fill="#FF9A2E"/>`],
+	['travel', '#55B9FF', '#0A64F0', `<circle cx="512" cy="512" r="290" fill="none" stroke="${W}" stroke-width="56"/><path d="M640 384L560 560 384 640 464 464z" fill="${W}"/><circle cx="512" cy="512" r="34" fill="#2F86FF"/>`],
+	['money', '#FF74AA', '#E2306F', `<rect x="250" y="560" width="110" height="200" rx="28" fill="${W}"/><rect x="410" y="450" width="110" height="310" rx="28" fill="${W}"/><rect x="570" y="340" width="110" height="420" rx="28" fill="${W}"/>
+		<path d="M250 430L420 300 540 380 760 230" fill="none" stroke="${W}" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/><path d="M690 226h76v76" fill="none" stroke="${W}" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/>`],
+	['profiles', '#8A86FF', '#4840D6', `<circle cx="512" cy="396" r="140" fill="${W}"/><path d="M262 772c0-136 112-220 250-220s250 84 250 220z" fill="${W}"/>`],
+	['mining', '#52E3C8', '#0F9E80', `<g transform="translate(70 30) rotate(-38 512 512)"><path d="M232 372 Q512 182 792 372" fill="none" stroke="${W}" stroke-width="96" stroke-linecap="round"/>
+		<rect x="476" y="300" width="72" height="520" rx="36" fill="${W}"/><rect x="456" y="300" width="112" height="96" rx="30" fill="${W}"/></g>`],
+	['combat', '#FF7468', '#D22B27', `<path d="M712 214l98-2-2 98-336 336-96-96z" fill="${W}"/><path d="M318 568l138 138-44 44-46-46-104 104-48-48 104-104-46-46z" fill="${W}"/>`],
+	['fishing', '#55DCF2', '#0E8CC2', `<path d="M214 512c90-130 250-190 380-150 70 22 120 70 150 150-30 80-80 128-150 150-130 40-290-20-380-150z" fill="${W}"/><path d="M744 512l112-120v240z" fill="${W}"/>
+		<circle cx="360" cy="482" r="30" fill="#1AA0D0"/><path d="M470 420c30 60 30 124 0 184" fill="none" stroke="#1AA0D0" stroke-width="24" stroke-linecap="round"/>`],
+	['farming', '#FFE170', '#F2AE00', `<rect x="488" y="300" width="48" height="480" rx="24" fill="${W}"/>
+		${[0, 1, 2].map(i => `<ellipse cx="${440}" cy="${380 + i * 120}" rx="44" ry="86" transform="rotate(-35 440 ${380 + i * 120})" fill="${W}"/><ellipse cx="${584}" cy="${380 + i * 120}" rx="44" ry="86" transform="rotate(35 584 ${380 + i * 120})" fill="${W}"/>`).join('')}
+		<ellipse cx="512" cy="250" rx="42" ry="84" fill="${W}"/>`],
+	['foraging', '#82DD71', '#289A3F', `<circle cx="512" cy="400" r="200" fill="${W}"/><circle cx="380" cy="480" r="130" fill="${W}"/><circle cx="644" cy="480" r="130" fill="${W}"/>
+		<rect x="476" y="520" width="72" height="260" rx="24" fill="${W}"/><rect x="380" y="560" width="264" height="44" rx="22" fill="#3BB052" opacity=".55"/>`],
+	['desert', '#F8C98C', '#D47D33', `<path d="M226 520c0-170 128-290 286-290s286 120 286 290c0 34-26 52-60 52H286c-34 0-60-18-60-52z" fill="${W}"/>
+		<circle cx="420" cy="410" r="44" fill="#E2954C"/><circle cx="600" cy="370" r="34" fill="#E2954C"/><circle cx="660" cy="470" r="28" fill="#E2954C"/>
+		<path d="M432 572h160l20 160c4 36-22 60-58 60h-84c-36 0-62-24-58-60z" fill="${W}"/>`],
+	['end', '#A174FF', '#3F2592', `<path d="M180 512c90-150 210-226 332-226s242 76 332 226c-90 150-210 226-332 226S270 662 180 512z" fill="${W}"/>
+		<circle cx="512" cy="512" r="150" fill="#5B37C2"/><circle cx="512" cy="512" r="70" fill="#1C0F44"/><circle cx="556" cy="470" r="26" fill="${W}"/>`],
+	['dungeons', '#787884', '#28282E', `<path d="M512 210c-170 0-290 112-290 266 0 86 40 150 100 190v80c0 30 24 54 54 54h272c30 0 54-24 54-54v-80c60-40 100-104 100-190 0-154-120-266-290-266z" fill="${W}"/>
+		<ellipse cx="404" cy="500" rx="66" ry="78" fill="#3A3A42"/><ellipse cx="620" cy="500" rx="66" ry="78" fill="#3A3A42"/><path d="M512 600l-40 74h80z" fill="#3A3A42"/>
+		<rect x="430" y="720" width="28" height="70" rx="14" fill="#3A3A42"/><rect x="498" y="720" width="28" height="70" rx="14" fill="#3A3A42"/><rect x="566" y="720" width="28" height="70" rx="14" fill="#3A3A42"/>`],
+	['events', '#FFCC52', '#FF8418', `<path d="${star(512, 532, 320, 140)}" fill="${W}" stroke="${W}" stroke-width="40" stroke-linejoin="round"/>`],
+	['aetherion', '#6AE9E4', '#2A92E6', `<path d="M330 290h364l120 150-302 360-302-360z" fill="${W}"/><path d="M330 290l90 150h184l90-150M212 440h600M420 440l92 360 92-360" fill="none" stroke="#3AA7E0" stroke-width="22" stroke-linejoin="round" opacity=".7"/>`],
+	['about', '#93A0B6', '#465265', `<circle cx="512" cy="512" r="300" fill="none" stroke="${W}" stroke-width="56"/><circle cx="512" cy="372" r="44" fill="${W}"/><rect x="478" y="460" width="68" height="230" rx="34" fill="${W}"/>`],
+	['extra', '#AEB8C8', '#68717F', `<path d="M300 330h130a82 82 0 1 1 164 0h130v130a82 82 0 1 1 0 164v130H594a82 82 0 1 0-164 0H300V624a82 82 0 1 0 0-164z" fill="${W}"/>`],
+];
+
+const g = document.getElementById('g');
+ICONS.forEach(([name, a, b, sym], i) => {
+	if (only >= 0 && i !== only) return;
+	const id = 'i' + i;
+	g.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg"><defs>
+		<linearGradient id="${id}bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>
+		<linearGradient id="${id}gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+		<filter id="${id}sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#000" flood-opacity=".26"/></filter>
+		<filter id="${id}os" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000" flood-opacity=".30"/></filter>
+		<clipPath id="${id}cl"><path d="${SQ}"/></clipPath></defs>
+		<path d="${SQ}" fill="url(#${id}bg)" filter="url(#${id}os)"/>
+		<g clip-path="url(#${id}cl)"><ellipse cx="512" cy="150" rx="620" ry="380" fill="url(#${id}gl)"/></g>
+		<path d="${SQ}" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="6"/>
+		<g filter="url(#${id}sh)">${sym}</g></svg>`);
+});
+window.ICON_NAMES = ICONS.map(i => i[0]);
+</script></body></html>

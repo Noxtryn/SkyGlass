@@ -1,0 +1,65 @@
+package dev.skyglass.settings;
+
+import java.util.List;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
+
+/**
+ * An app of the settings' home screen (2.4, docs/SETTINGS-DASHBOARD.md): a name, its icon and the pages it holds - more than one are
+ * switched with a segmented control at the top of the app. The Profiles app has no pages: the settings screen draws its own view.
+ */
+public final class App {
+	/** The icon sheet (tools/icons/apps.html): 8 columns of 192 pixels, drawn smooth. */
+	private static final Identifier SHEET = Identifier.fromNamespaceAndPath("skyglass", "textures/gui/apps.png");
+	private static final int CELL = 192, COLS = 8, SHEET_W = 1536, SHEET_H = 576;
+
+	// the cells of the sheet, in the order of tools/icons/apps.html
+	static final int GENERAL = 0, LOOK = 1, SCREEN = 2, CHAT = 3, ITEMS = 4, TRAVEL = 5, MONEY = 6, PROFILES = 7, MINING = 8, COMBAT = 9,
+			FISHING = 10, FARMING = 11, FORAGING = 12, DESERT = 13, END = 14, DUNGEONS = 15, EVENTS = 16, AETHERION = 17, ABOUT = 18, EXTRA = 19;
+
+	public final String title;
+	public final int icon;
+	/** The app's colour (its icon's): the accent of its header. */
+	public final int color;
+	public final List<Page> pages;
+
+	App(String title, int icon, int color, List<Page> pages) {
+		this.title = title;
+		this.icon = icon;
+		this.color = color;
+		this.pages = List.copyOf(pages);
+	}
+
+	/** The Profiles app: its own view, no pages. */
+	public boolean profiles() {
+		return icon == PROFILES;
+	}
+
+	/** An island or skill app whose main switch is off (its icon is pale and says "Off"). */
+	public boolean off() {
+		if (pages.isEmpty()) return false;
+		Opt m = pages.get(0).master();
+		return m != null && !m.on();
+	}
+
+	/** Whether this app holds the page (or a sub page of it). */
+	public boolean holds(Page p) {
+		while (p != null && p.parent() != null) p = p.parent();
+		return pages.contains(p);
+	}
+
+	/** Draws the icon, {@code size} GUI pixels square. */
+	public static void draw(GuiGraphicsExtractor g, int icon, float x, float y, float size, int argb) {
+		int u = (icon % COLS) * CELL, v = (icon / COLS) * CELL;
+		g.pose().pushMatrix();
+		g.pose().translate(x, y);
+		g.pose().scale(size / 64f, size / 64f);
+		g.blit(RenderPipelines.GUI_TEXTURED, SHEET, 0, 0, u, v, 64, 64, CELL, CELL, SHEET_W, SHEET_H, argb);
+		g.pose().popMatrix();
+	}
+
+	/** A section of the home screen: a small heading over a row of apps. */
+	public record Section(String title, List<App> apps) {
+	}
+}

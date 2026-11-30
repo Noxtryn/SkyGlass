@@ -883,6 +883,8 @@ public final class GlassConfig {
 
 	/** HUD elements moved in the HUD editor, by id (see HudLayout.ELEMENTS); the others stay at their own spot. */
 	public java.util.Map<String, HudPos> hudPos = defaultHudPos();
+	/** (2.4) The apps pinned to the dock of the settings' home screen, by name (at most five). */
+	public List<String> dockApps = new ArrayList<>(List.of("Look", "Screen", "Chat", "Items", "Profiles"));
 
 	/** Where the HUD elements start out (a layout that works on a common screen; the HUD editor moves them). */
 	public static java.util.Map<String, HudPos> defaultHudPos() {
@@ -1013,6 +1015,37 @@ public final class GlassConfig {
 			SkyGlass.LOGGER.warn("Could not read the config backup", e);
 			return null;
 		}
+	}
+
+	// ------------------------------------------------------------------------------------------------ profiles (2.4)
+
+	/** The config as JSON (config/Profiles keeps one per profile). */
+	public static com.google.gson.JsonObject toJson(GlassConfig c) {
+		return GSON.toJsonTree(c).getAsJsonObject();
+	}
+
+	public static GlassConfig fromJson(com.google.gson.JsonElement e) {
+		return GSON.fromJson(e, GlassConfig.class);
+	}
+
+	/** Puts a config in place of the running one (a profile was chosen): checked, then saved as config.json. */
+	public static void adopt(GlassConfig c) {
+		if (c == null) return;
+		c.sanitize();
+		instance = c;
+		save();
+	}
+
+	/** The start settings a new player gets, as JSON (a new profile "Start settings"). */
+	public static com.google.gson.JsonObject startJson() {
+		return toJson(startSettings());
+	}
+
+	/** Only what every SkyBlock player needs on, as JSON (a new profile "Minimal"). */
+	public static com.google.gson.JsonObject essentialsJson() {
+		GlassConfig base = new GlassConfig();
+		essentials.accept(base);
+		return toJson(base);
 	}
 
 	public static void save() {
@@ -1178,6 +1211,7 @@ public final class GlassConfig {
 			loadoutExtraLines = new String[]{"(?i)heart of the mountain|hotm", "(?i)heart of the forest|hotf", "(?i)power stone|accessory power", "(?i)tuning"};
 		}
 		if (favoritePages == null) favoritePages = new ArrayList<>();
+		if (dockApps == null) dockApps = new ArrayList<>();
 		if (favoriteSets == null) favoriteSets = new java.util.HashMap<>();
 		favoriteSets.values().removeIf(java.util.Objects::isNull);
 		favoritePages = new ArrayList<>(new LinkedHashSet<>(favoritePages));

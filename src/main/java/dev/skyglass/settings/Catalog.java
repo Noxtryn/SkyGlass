@@ -37,6 +37,30 @@ public final class Catalog {
 
 	private static List<Entry> sidebar;
 	private static List<Opt> all;
+	/** The home screen (2.4): its sections of apps, and every app. */
+	private static List<App.Section> home;
+	private static List<App> apps;
+
+	public static List<App.Section> home() {
+		if (home == null) build();
+		return home;
+	}
+
+	/** The accent colours of the look (the home screen's Look widget offers them too). */
+	static int[] accents() {
+		return ACCENTS;
+	}
+
+	public static List<App> apps() {
+		if (apps == null) build();
+		return apps;
+	}
+
+	/** The app that holds a page (null for none). */
+	public static App appOf(Page p) {
+		for (App a : apps()) if (a.holds(p)) return a;
+		return null;
+	}
 
 	public static List<Entry> sidebar() {
 		if (sidebar == null) build();
@@ -1373,6 +1397,34 @@ public final class Catalog {
 		side.add(new Entry(null, events));
 		side.add(new Entry("", about));
 		sidebar = List.copyOf(side);
+
+		// 2.4: the home screen - the pages summed up into apps (docs/SETTINGS-DASHBOARD.md)
+		List<App> core = new ArrayList<>(List.of(
+				new App("General", App.GENERAL, Ui.GRAY, List.of(general, keys)),
+				new App("Look", App.LOOK, Ui.INDIGO, List.of(appearance, notifications)),
+				new App("Screen", App.SCREEN, Ui.PURPLE, List.of(hud, board, tab)),
+				new App("Chat", App.CHAT, Ui.GREEN, List.of(chat)),
+				new App("Items", App.ITEMS, Ui.ORANGE, List.of(inventory, storage)),
+				new App("Travel", App.TRAVEL, Ui.BLUE, List.of(nav)),
+				new App("Money", App.MONEY, Ui.PINK, List.of(trackers, mmm)),
+				new App("Profiles", App.PROFILES, Ui.INDIGO, List.of())));
+		List<App> isles = List.of(
+				new App("Mining", App.MINING, Ui.MINT, List.of(mining)),
+				new App("Combat", App.COMBAT, Ui.RED, List.of(combat)),
+				new App("Fishing", App.FISHING, Ui.TEAL, List.of(fishing)),
+				new App("Farming", App.FARMING, Ui.YELLOW, List.of(farming)),
+				new App("Foraging", App.FORAGING, Ui.GREEN, List.of(foraging)),
+				new App("Desert", App.DESERT, Ui.ORANGE, List.of(desert)),
+				new App("The End", App.END, Ui.PURPLE, List.of(end)),
+				new App("Dungeons", App.DUNGEONS, 0x6E6E73, List.of(dungeons)),
+				new App("Events", App.EVENTS, Ui.ORANGE, List.of(events)));
+		List<App> more = new ArrayList<>(List.of(new App("Aetherion", App.AETHERION, Ui.TEAL, List.of(aetherion)), new App("About", App.ABOUT, Ui.GRAY, List.of(about))));
+		for (Page p : extra) more.add(new App(p.title, App.EXTRA, p.color, List.of(p)));
+		home = List.of(new App.Section("SkyGlass", List.copyOf(core)), new App.Section("Islands & Skills", isles), new App.Section("More", List.copyOf(more)));
+		List<App> every = new ArrayList<>(core);
+		every.addAll(isles);
+		every.addAll(more);
+		apps = List.copyOf(every);
 
 		List<Opt> list = new ArrayList<>();
 		for (Entry e : side) collect(e.page(), list);
