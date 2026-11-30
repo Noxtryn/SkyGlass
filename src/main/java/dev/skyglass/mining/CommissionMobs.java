@@ -31,7 +31,7 @@ public final class CommissionMobs {
 	}
 
 	private static final Wanted[] WANTED = {
-			new Wanted("goblin", new String[] {"Goblin"}), // Goblin Slayer, Goblin Raid (Slayer)
+			new Wanted("goblin", CommissionGuide.GOBLINS), // Goblin Slayer, Goblin Raid (Slayer): every kind of goblin (2.6)
 			new Wanted("glacite walker", new String[] {"Glacite Walker", "Ice Walker"}),
 			new Wanted("ice walker", new String[] {"Ice Walker", "Glacite Walker"}),
 			new Wanted("treasure hoarder", new String[] {"Treasure Hoarder", "Treasuer Hoarder"}), // also misspelt, in case the tag is
@@ -45,6 +45,9 @@ public final class CommissionMobs {
 			new Wanted("powder ghast", new String[] {"Powder Ghast"})};
 
 	private static Int2IntOpenHashMap glow = new Int2IntOpenHashMap();
+	/** (2.6) The tags of the glowing mobs, and the ones whose death was counted already (CommissionPace). */
+	private static it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<String> tags = new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<>();
+	private static final it.unimi.dsi.fastutil.ints.IntOpenHashSet COUNTED = new it.unimi.dsi.fastutil.ints.IntOpenHashSet();
 	private static int ticks;
 
 	public static void init() {
@@ -66,6 +69,7 @@ public final class CommissionMobs {
 	}
 
 	private static void tick(Minecraft mc) {
+		if (mc.player != null && mc.level != null && !tags.isEmpty()) deaths(mc); // every tick: the card moves on the moment a mob falls
 		if (++ticks % 10 != 0) return; // twice a second; a mob that dies loses its outline at once anyway (EspLive)
 		Island is = BoardReader.island();
 		if (mc.player == null || mc.level == null || !GlassConfig.get().commMobGlow || (is != Island.DWARVEN && is != Island.HOLLOWS)) {
@@ -78,6 +82,7 @@ public final class CommissionMobs {
 			return;
 		}
 		Int2IntOpenHashMap next = new Int2IntOpenHashMap();
+		it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<String> nextTags = new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<>();
 		double r = Math.min(64, GlassConfig.get().espRange); // nothing beyond the outline's reach is looked for
 		for (Entity e : mc.level.getEntities(mc.player, mc.player.getBoundingBox().inflate(r), x -> x instanceof ArmorStand && x.hasCustomName())) {
 			String tag = dev.skyglass.world.NameCache.plain(e);
@@ -91,9 +96,37 @@ public final class CommissionMobs {
 			}
 			if (!hit) continue;
 			Entity body = dev.skyglass.combat.MobEsp.under(mc, e);
-			if (body != null) next.put(body.getId(), MINT);
+			if (body != null) {
+				next.put(body.getId(), MINT);
+				nextTags.put(body.getId(), tag);
+			}
 		}
 		glow = next;
+		tags = nextTags;
+		COUNTED.retainAll(nextTags.keySet());
+	}
+
+	/** (2.6) A glowing mob died next to you: one more for the commissions that count it (CommissionPace). */
+	private static void deaths(Minecraft mc) {
+		for (it.unimi.dsi.fastutil.ints.Int2ObjectMap.Entry<String> en : tags.int2ObjectEntrySet()) {
+			Entity body = mc.level.getEntity(en.getIntKey());
+			if (body == null || body.isAlive() || body.distanceToSqr(mc.player) > 12 * 12 || !COUNTED.add(en.getIntKey())) continue;
+			String tag = en.getValue();
+			for (CommissionHud.Entry e : CommissionHud.current()) {
+				if (e.done()) continue;
+				String low = e.name().toLowerCase(Locale.ROOT);
+				if (low.contains("golden goblin") && !tag.contains("Golden")) continue; // only golden ones count there
+				for (Wanted w : WANTED) {
+					if (!low.contains(w.commission())) continue;
+					boolean hit = false;
+					for (String m : w.mobs()) hit |= tag.contains(m);
+					if (hit) {
+						CommissionPace.count(e.name());
+						break;
+					}
+				}
+			}
+		}
 	}
 
 	/** The outline colour of a mob an open commission asks for, or -1. */

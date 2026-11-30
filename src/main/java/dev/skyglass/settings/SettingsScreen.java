@@ -1163,7 +1163,7 @@ public final class SettingsScreen extends Screen {
 	}
 
 	/** The settings anew on the category and page they are on (1.59.39): after a screen opened from here changed a list of the catalog. */
-	Screen reopened() {
+	public Screen reopened() {
 		remember();
 		return new SettingsScreen(parent);
 	}

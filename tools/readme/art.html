@@ -6,7 +6,8 @@
     node tools/site/render.mjs "tools/readme/art.html?a=banner" docs/readme/banner.webp 1600 640 --clear --calm
     node tools/site/render.mjs "tools/readme/art.html?a=mining" docs/readme/card-mining.webp 1200 750 --clear --calm
 
-  Cards: scoreboard, menus, mining, fishing, foraging, garden, look, keys. Projects (1200 x 520): skyattribute, aetherion.
+  Cards: scoreboard, menus, mining, fishing, foraging, garden, look, keys, ai (SkyGlass AI), aitools, glassy, todos. Projects (1200 x 520): skyattribute,
+  skyforge, aetherion.
   A card is a picture from site/assets/media with one large glass card of SkyGlass on it - large, because the README shows it small.
 -->
 <html lang="en" class="calm">
@@ -65,6 +66,25 @@
 	.keys { font-size: 15px; gap: 12px; }
 	.keys kbd { min-width: 50px; }
 
+	/* SkyGlass AI (30.11.2026) */
+	.ai-card { width: 420px; display: grid; gap: 9px; font-size: 13.5px; }
+	.ai-card .bubble { max-width: 88%; }
+	.ai-card header { display: flex; align-items: center; justify-content: flex-start; gap: 8px; }
+	.ai-card header img { width: 22px; height: 22px; }
+	.tools3 { display: grid; grid-template-columns: repeat(3, 120px); gap: 16px; text-align: center; font-size: 13px; }
+	.tools3 img { width: 84px; height: 84px; display: block; margin: 0 auto 8px; filter: drop-shadow(0 10px 20px rgba(0, 0, 0, .45)); }
+	.tools3 b { display: block; font-size: 15px; }
+
+	/* Glassy and todos (3.0) */
+	.glassy-card { display: grid; gap: 16px; justify-items: center; width: 430px; }
+	.glassy-card .line { margin: 0; padding: 9px 14px; border-radius: 12px; background: rgba(0, 0, 0, .45); font: 500 14px/1.3 ui-monospace, Consolas, monospace; color: #fff; justify-self: stretch; }
+	.glassy-card .line .dim { margin-right: 8px; font-family: inherit; }
+	.glassy-card .pet { position: relative; width: 100%; display: grid; justify-items: end; }
+	.glassy-card .pet img { width: 150px; height: 150px; filter: drop-shadow(0 14px 26px rgba(120, 140, 255, .45)); margin-right: 10px; }
+	.glassy-card .say { position: absolute; right: 165px; top: 30px; width: auto; font-size: 13.5px; padding: 9px 12px; }
+	.ai-card .todo { margin: 4px 0 0; font-size: 13px; }
+	.ai-card .add { margin: 10px 0 0; display: inline-block; padding: 6px 12px; border-radius: 9px; background: #62C4FF; color: #06121E; font-weight: 600; font-size: 12.5px; }
+
 	/* projects */
 	.project .tint { position: absolute; inset: 0; }
 	.project .words { left: 70px; gap: 14px; }
@@ -98,6 +118,24 @@
 		garden: () => card('garden', '50% 40%', chip(['GARDEN', 'Plot 3'], row('Visitors', '4 / 6') + row('Pests', '3 · Plots 3, 5') + bar('Wheat milestone 22', 54))),
 		look: () => `<div class="frame card"><div class="look-bg"></div><div class="ui mid"><div class="themes one" data-theme="glassy"><div class="pv pv-card"><header><span class="pv-pill">Commissions</span><span class="dim">1 / 3</span></header>${bar('Mithril Miner', 82)}${bar('Goblin Slayer', 46)}${bar('Ruby Gemstone Collector', 14)}</div></div></div></div>`,
 		keys: () => `<div class="frame card"><div class="sky"></div><div class="ui mid"><div class="keys"><p><kbd>/h</kbd><span>sends</span><code>/hub</code></p><p><kbd>/d</kbd><span>sends</span><code>/warp dungeon_hub</code></p><p><kbd>J</kbd><span>sends</span><code>/wardrobe</code></p></div></div></div>`,
+		ai: () => card('', '', `<div class="ai-card chip"><header><img src="../../site/assets/app-ai.png" alt=""><b>SkyGlass AI</b></header>
+			<p class="bubble me">Where do I find Glacite Walkers?</p>
+			<div class="bubble"><p>In the Glacite Tunnels, past the Dwarven Base Camp at the bottom of the Dwarven Mines.</p><p class="sources"><span class="dim">Sources</span><a>1 &nbsp;wiki.hypixel.net</a></p></div></div>`, 'mid'),
+		glassy: () => `<div class="frame card"><div class="sky"></div><div class="ui mid"><div class="glassy-card">
+			<p class="line"><span class="dim">Chat</span> hey Glassy öffne storage page 2</p>
+			<div class="pet"><img src="../../site/assets/glassy.png" alt=""><p class="say chip">Opening Ender Chest page 2 …</p></div></div></div></div>`,
+		todos: () => card('', '', `<div class="ai-card chip"><header><img src="../../site/assets/app-ai.png" alt=""><b>SkyGlass AI</b></header>
+			<p class="bubble me">Plan my Bingo week</p>
+			<div class="bubble"><p>Start with the slow goals, then the quick ones.</p>
+			<p class="todo">○ Fish up a Sea Emperor</p><p class="todo">○ Reach Mining 30</p><p class="todo">○ Do 10 commissions <span class="dim">· daily</span></p>
+			<p class="add">Add 3 todos to SkyGlass</p></div></div>`, 'mid'),
+		aitools: () => `<div class="frame card"><div class="sky"></div><div class="ui mid"><div class="tools3">
+			<div><img src="../../site/assets/app-ai.png" alt=""><b>SkyGlass AI</b><span class="dim">Ask anything</span></div>
+			<div><img src="../../site/assets/app-skyattribute.png" alt=""><b>SkyAttribute</b><span class="dim">Shards</span></div>
+			<div><img src="../../site/assets/app-skyforge.png" alt=""><b>SkyForge</b><span class="dim">The forge</span></div></div></div></div>`,
+		skyforge: () => `<div class="frame project"><div class="tint" style="background:radial-gradient(70% 120% at 85% 50%, rgba(255,159,10,.45), transparent 62%), radial-gradient(60% 90% at 0% 0%, rgba(255,100,60,.2), transparent 60%), linear-gradient(180deg,#1E150F,#120D0A)"></div>
+			<div class="mark" style="background:linear-gradient(135deg,#FFD08A,#FF9F0A 55%,#E0531C);box-shadow:0 30px 80px -20px rgba(255,159,10,.8), inset 0 2px 0 rgba(255,255,255,.45)"></div>
+			<div class="words"><h1>SkyForge</h1><p>The forge planner</p></div></div>`,
 		skyattribute: () => `<div class="frame project"><div class="tint" style="background:radial-gradient(70% 120% at 85% 50%, rgba(191,90,242,.5), transparent 62%), radial-gradient(60% 90% at 0% 0%, rgba(255,122,182,.22), transparent 60%), linear-gradient(180deg,#14121F,#0C0B12)"></div>
 			<div class="mark" style="background:linear-gradient(135deg,#FF8AD0,#BF5AF2 55%,#6E63E6);box-shadow:0 30px 80px -20px rgba(191,90,242,.8), inset 0 2px 0 rgba(255,255,255,.4)"></div>
 			<div class="words"><h1>SkyAttribute</h1><p>Shards, attributes and fusions</p></div></div>`,

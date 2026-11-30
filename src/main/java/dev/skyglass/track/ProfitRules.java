@@ -35,7 +35,9 @@ import java.util.function.Predicate;
  */
 public final class ProfitRules {
 	public enum Activity {
-		MINING("Mining"), FARMING("Farming"), FORAGING("Foraging"), FISHING("Fishing"), COMBAT("Combat"), SLAYER("Slayer");
+		MINING("Mining"), FARMING("Farming"), FORAGING("Foraging"), FISHING("Fishing"), COMBAT("Combat"), SLAYER("Slayer"),
+		/** (2.6) Fighting in the Dwarven Mines and the Glacite Tunnels: the mob commissions (Goblin armour, Glacite Walker drops ...). */
+		COMMISSIONS("Commissions");
 
 		public final String label;
 
@@ -155,7 +157,7 @@ public final class ProfitRules {
 			case FARMING -> f == Family.FARMING;
 			case FORAGING -> f == Family.FORAGING;
 			case FISHING -> f != Family.MINING && f != Family.FARMING && f != Family.FORAGING;
-			case COMBAT, SLAYER -> f == null || f == Family.COMBAT || f == Family.FISHING && combatToo(id);
+			case COMBAT, SLAYER, COMMISSIONS -> f == null || f == Family.COMBAT || f == Family.FISHING && combatToo(id);
 		};
 	}
 

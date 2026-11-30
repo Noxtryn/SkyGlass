@@ -5,6 +5,71 @@ What changed in each version of SkyGlass, newest first. The section of a version
 
 ## Next
 
+## 3.0 - SkyGlass AI, Glassy, and SkyAttribute and SkyForge inside
+
+One jar, three tools: **SkyAttribute** (shards) and **SkyForge** (the forge planner) now come inside SkyGlass, each with its own
+window and assistant, in SkyGlass's look and with their settings in SkyGlass. Like SkyGlass itself, they update on their own from now on.
+If you still have their own jars in your `mods` folder, you can remove them.
+
+- **SkyGlass AI** (new, `/sg ai` or Settings > AI Tools): ask anything about SkyBlock - "how do I get a Luminous Fever?", "what is
+  the fastest way through this Bingo?". Claude (Sonnet 5.5) answers through the SkyGlass service, searches the web (mostly the
+  Hypixel wiki) and lists its sources under the answer - a click opens them. Knows your island and whether you play Ironman (can be
+  switched off). 20 questions a day; the first time it asks whether questions may go out.
+- **SkyGlass AI looks things up instead of saying it cannot** (asked for after the first test): it searches more, reads whole pages
+  (the wiki, your public **SkyCrypt** profile - your Minecraft name and profile go with a question for that), gets the **current Bingo
+  card** straight from Hypixel and plans the route through it. Answers may take up to about a minute when it reads a lot.
+- **Chats and projects:** every chat is saved; a sidebar with search, new chat, rename, delete, and projects - folders that can hold
+  chats of SkyGlass, SkyAttribute and SkyForge. Your SkyAttribute and SkyForge chats show up there too (read only).
+- **Screenshots:** the + next to the question attaches your newest screenshot (F2); Claude reads what is on it (a menu, a tooltip).
+- **AI Tools:** a new section in the settings with SkyGlass AI, **SkyAttribute** and **SkyForge** - both now come inside SkyGlass
+  (no extra download) and open from there. One jar, three tools: if you still have their own jars in `mods`, you can remove them.
+- **SkyAttribute and SkyForge follow SkyGlass:** their windows take SkyGlass's accent, glass tint, density and effects the moment
+  you change them, and their settings are now in SkyGlass too (Settings > AI Tools > SkyAttribute / SkyForge > Settings).
+- **Agent Pet** (new): a little glass spirit sits bottom right and breathes quietly (it blinks and sways a little with Effects Full,
+  stands still with Effects off). Write **"hey Glassy …"** in the chat - the line is not sent to the server:
+  - "hey Glassy öffne storage page 2", "open backpack 3", "zeig mir meine pets", "bring mich zum hub": it opens it (a fixed list of
+    storage pages, backpacks, menus, warps and SkyGlass's own windows; one command, only on your word, never a click in a menu);
+  - anything else is a question for SkyGlass AI: it thinks, then says the start of the answer in a small bubble - all of it is in `/sg ai`;
+  - "hey Glassy" alone opens SkyGlass AI.
+  Name, size and on/off: Settings > AI Tools > SkyGlass AI > Agent Pet.
+- **The pet card moved** (to make room bottom right): it now sits right above the scoreboard.
+- **Todos with SkyGlass AI:** ask it to plan ("plan my week for the Bingo", "what should I do today?") and the answer ends with a
+  short list - one button puts it into your SkyGlass todos (planner and Today card), Undo takes it out again. Your open todos go with
+  each question, so you can talk about them, sort them or split them.
+- **SkyGlass AI knows your plans:** your SkyAttribute and SkyForge goals, SkyForge's next steps and your last chat with each go with a
+  question, so you can ask "what should I do today?" across all three (Settings > AI Tools > "Send what SkyGlass knows").
+
+- **Commission guide: one line straight to the area** (asked for). No more steps along the island's paths (a box at every corner):
+  the line starts in front of you, bends with where you look and leads straight to the area, ending at its box.
+- **Goblin Slayer and Glacite Walker Slayer:** after the first kill the path goes away - you are at the mobs. It comes back once you open
+  the Commissions menu again (Royal Pigeon) or the next commission is followed.
+- **Commission card much faster** (asked for): the tab list moves a commission only every few seconds, so the card counts on its own
+  in between - each block of the commission's material you break and each counted mob that dies next to you moves the bar at once, by
+  what one was worth the last time (learned per commission). The next tab list sets it right. The first steps of a new commission
+  still wait for the tab list.
+- **No Emissary waypoint** any more when all commissions are done (asked for).
+- **Lava Springs:** the commission path into the Lava Springs always leads to 68 208 -27 (asked for).
+- **Every kind of Goblin** (asked for): Goblins, Weaklings, Knifethrowers, Fireslingers, Murderlovers and Pitfighters (Golden and Diamond
+  Goblins too) glow for Goblin Slayer and the commission path leads to the nearest of them. Goblin Slayer in the Crystal Hollows gets the
+  path too, into the Goblin Holdout.
+- **Widgets stack** (asked for): cards that sit under each other move along on their own - when the one above grows, the one under it
+  is pushed down; when it shrinks, pulled up; always the same small gap (4). When the one above is hidden, the one under it moves up
+  under the next one, else back to its own spot. A card hangs under another once that one grows into it, or when you drop it right under
+  it in the HUD editor (within 10 of its foot); dragged away it is free again. "Reset all" frees every card.
+- **Whispers on the scoreboard** (asked for): Forest and Desert Whispers get a section of their own on the foraging islands, like
+  powder in the mines - live from the tab list or the board, else what the Heart of the Forest menu showed last (dimmed, "last seen";
+  open it once). Switch: Scoreboard > Whispers.
+- **Profit tracker: Slayer only while you slay** (asked for). An open slayer quest alone no longer makes everything "Slayer" (foraging
+  on Galatea with a quest open was counted as Slayer). It counts as Slayer only while the quest's bar moved in the last minute, its boss
+  is up, or it was slain in the last minute; else what you really do (Foraging, Mining ...).
+- **Profit tracker in the Dwarven Mines:** fighting there counts as **Commissions**, not as Slayer or Combat - Goblin armour, Glacite
+  Walker drops and the rest of the mob commissions' loot land in their own "Commissions" tracker (asked for).
+- **New commission icons** (asked for): all 39 drawn anew in the style of the settings' app icons - one bold, simple shape per
+  commission in a colour gradient, details in white, no background (also no tile behind them in the commissions card). Masters in
+  1024 x 1024 in `docs/brand/commission-icons/`.
+- **New logo** (asked for): the gem drawn anew as a vector, sharp at any size - on the website, in the link preview and in the
+  README's banner. Masters in 4096 x 4096 in `docs/brand/logo/`, source `tools/brand/logo.html`.
+
 ## 2.5 - Settings with the sidebar, real paths in the Dwarven Mines, mob commissions
 
 - **Goblin Slayer and Glacite Walker Slayer get a path too** (asked for): to the nearest Goblin (also Knifethrowers, Fireslingers,

@@ -393,6 +393,119 @@ public final class Catalog {
 		return o;
 	}
 
+	/**
+	 * The page of an AI tool (SkyAttribute, SkyForge; 30.11.2026): shipped inside the SkyGlass jar, opened through its bridge
+	 * ({@link dev.skyglass.ai.AiTools}). Without it (an old version of its own jar wins) the page says so.
+	 */
+	private static Page toolPage(String mod, String name, String blurb, Symbols.Glyph symbol, int color) {
+		Page tp = page(name, blurb, symbol, color)
+				.group("", name + " comes inside SkyGlass. Its own key and its /" + mod + " command work as before; its chats show up in SkyGlass AI.",
+						screen("Open " + name, p -> {
+							dev.skyglass.ai.AiTools.Tool t = dev.skyglass.ai.AiTools.of(mod);
+							Screen s = t == null ? null : t.open(p);
+							return s != null ? s : p;
+						}, () -> "Open").when(c -> dev.skyglass.ai.AiTools.of(mod) != null).keywords(mod + " ai tools open dashboard"),
+						info("Version", () -> {
+							dev.skyglass.ai.AiTools.Tool t = dev.skyglass.ai.AiTools.of(mod);
+							return t != null ? t.version() : dev.skyglass.ai.AiTools.loaded(mod) ? "Too old for SkyGlass - update it" : "Not installed";
+						}));
+		dev.skyglass.ai.AiTools.Tool t = dev.skyglass.ai.AiTools.of(mod);
+		if (t != null) toolSettings(tp, t, name, symbol, color);
+		return tp;
+	}
+
+	/**
+	 * The tool's own settings, made into SkyGlass rows (R2, 30.11.2026: "jede einstellung für die mods sollen in skyglass gemacht werden"):
+	 * one sub page per page of the tool, its groups as groups. The tool keeps and saves the values; its look follows SkyGlass
+	 * ({@link dev.skyglass.api.Look}), so there is no appearance among them.
+	 */
+	@SuppressWarnings("unchecked")
+	private static void toolSettings(Page p, dev.skyglass.ai.AiTools.Tool t, String name, Symbols.Glyph symbol, int color) {
+		java.util.Map<String, java.util.Map<String, List<Opt>>> pages = new java.util.LinkedHashMap<>();
+		for (java.util.Map<String, Object> m : t.settings()) {
+			Opt o = toolOpt(t, m);
+			if (o == null) continue;
+			String page = text(m.get("page"), "General"), group = text(m.get("group"), "");
+			pages.computeIfAbsent(page, k -> new java.util.LinkedHashMap<>()).computeIfAbsent(group, k -> new ArrayList<>()).add(o);
+		}
+		if (pages.isEmpty()) return;
+		List<Opt> links = new ArrayList<>();
+		for (var pe : pages.entrySet()) {
+			Page sub = page(name + " · " + pe.getKey(), name + ": " + pe.getKey() + ".", symbol, color);
+			for (var ge : pe.getValue().entrySet()) sub.group(ge.getKey(), "", ge.getValue().toArray(new Opt[0]));
+			links.add(link(pe.getKey(), sub).keywords(name.toLowerCase(java.util.Locale.ROOT) + " " + pe.getKey().toLowerCase(java.util.Locale.ROOT) + " settings"));
+		}
+		// R6 (30.11.2026): every entry brings its start value ("default"): one button puts them all back
+		List<java.util.Map<String, Object>> withDefault = new ArrayList<>();
+		for (java.util.Map<String, Object> m : t.settings()) if (m.containsKey("default") && m.get("set") instanceof java.util.function.Consumer<?>) withDefault.add(m);
+		if (!withDefault.isEmpty()) links.add(danger("Reset " + name + "'s settings", () -> {
+			for (java.util.Map<String, Object> m : withDefault) {
+				try {
+					((java.util.function.Consumer<Object>) m.get("set")).accept(m.get("default"));
+				} catch (RuntimeException e) {
+					dev.skyglass.SkyGlass.LOGGER.warn("SkyGlass: {} did not reset {}", t.mod(), m.get("id"), e);
+				}
+			}
+			t.saved();
+		}).note("Back to how " + name + " starts").keywords(name.toLowerCase(java.util.Locale.ROOT) + " reset default settings"));
+		p.group("Settings", name + " keeps these itself. Its colours follow SkyGlass's Appearance.", links.toArray(new Opt[0]));
+	}
+
+	private static String text(Object o, String fallback) {
+		return o instanceof String s && !s.isBlank() ? s : fallback;
+	}
+
+	/** One setting of a tool as a SkyGlass row, or null when its kind is unknown. Every change is saved by the tool at once. */
+	@SuppressWarnings("unchecked")
+	private static Opt toolOpt(dev.skyglass.ai.AiTools.Tool t, java.util.Map<String, Object> m) {
+		String label = text(m.get("label"), null);
+		if (label == null) return null;
+		Supplier<Object> get = m.get("get") instanceof Supplier<?> s ? (Supplier<Object>) s : () -> null;
+		java.util.function.Consumer<Object> set = m.get("set") instanceof java.util.function.Consumer<?> c ? (java.util.function.Consumer<Object>) c : v -> {
+		};
+		java.util.function.Consumer<Object> put = v -> {
+			try {
+				set.accept(v);
+				t.saved();
+			} catch (RuntimeException e) {
+				dev.skyglass.SkyGlass.LOGGER.warn("SkyGlass: {} did not take {}", t.mod(), label, e);
+			}
+		};
+		Opt o = switch (text(m.get("kind"), "")) {
+			case "toggle" -> sw(label, c -> safe(get) instanceof Boolean b && b, (c, v) -> put.accept(v));
+			case "choice" -> {
+				String[] options = m.get("options") instanceof List<?> l ? l.stream().map(String::valueOf).toArray(String[]::new)
+						: m.get("options") instanceof String[] a ? a : new String[0];
+				if (options.length == 0) yield null;
+				ToIntFunction<GlassConfig> idx = c -> Math.max(0, java.util.Arrays.asList(options).indexOf(String.valueOf(safe(get))));
+				ObjIntConsumer<GlassConfig> pick = (c, i) -> put.accept(options[Math.max(0, Math.min(options.length - 1, i))]);
+				yield options.length <= 3 ? seg(label, options, idx, pick) : menu(label, options, idx, pick);
+			}
+			case "slider" -> {
+				double min = num(m.get("min"), 0), max = num(m.get("max"), 1), step = num(m.get("step"), 0);
+				yield slider(label, min, max, step, c -> num(safe(get), min), (c, v) -> put.accept(v),
+						v -> step >= 1 || step == 0 && max - min > 10 ? String.valueOf(Math.round(v)) : String.format(java.util.Locale.ROOT, "%.2f", v));
+			}
+			case "button" -> m.get("run") instanceof Runnable r ? button(label, r) : null;
+			default -> null;
+		};
+		if (o == null) return null;
+		if (m.get("hint") instanceof String h && !h.isBlank()) o.note(h);
+		return o.keywords(t.mod() + " " + label.toLowerCase(java.util.Locale.ROOT));
+	}
+
+	private static Object safe(Supplier<Object> get) {
+		try {
+			return get.get();
+		} catch (RuntimeException e) {
+			return null;
+		}
+	}
+
+	private static double num(Object o, double fallback) {
+		return o instanceof Number n ? n.doubleValue() : fallback;
+	}
+
 	static Opt screen(String title, Function<Screen, Screen> open, Supplier<String> value) {
 		Opt o = new Opt(Opt.Kind.SCREEN, title);
 		o.screen = open;
@@ -589,6 +702,8 @@ public final class Catalog {
 				.group("Mining", "",
 						sw("Mining info", c -> c.boardMining, (c, v) -> c.boardMining = v),
 						sw("Powder", c -> c.boardPowder, (c, v) -> c.boardPowder = v),
+						sw("Whispers", c -> c.boardWhispers, (c, v) -> c.boardWhispers = v).note("Forest and Desert Whispers on foraging islands")
+								.keywords("forest desert whispers foraging powder hotf"),
 						sw("Heart of the Mountain", c -> c.boardHotm, (c, v) -> c.boardHotm = v),
 						sw("Forge, pickaxe ability", c -> c.boardCommissions, (c, v) -> c.boardCommissions = v),
 						sw("Events, cold, mineshaft", c -> c.boardMineExtra, (c, v) -> c.boardMineExtra = v)
@@ -1349,6 +1464,25 @@ public final class Catalog {
 						button("SkyAttribute on GitHub", () -> net.minecraft.util.Util.getPlatform().openUri(dev.skyglass.packs.Aetherion.SKYATTRIBUTE))
 								.keywords("skyattribute other projects freelocs github shards attributes fusion"));
 
+		// ---------------------------------------------------------------- AI Tools (30.11.2026): SkyGlass AI, SkyAttribute, SkyForge
+		Page ai = page("SkyGlass AI", "Ask anything about SkyBlock. Claude answers, searches the web and names its sources.", Symbols.STAR, Ui.PURPLE)
+				.group("", "Chats, projects and screenshots in one window: /sg ai. Your chats with SkyAttribute and SkyForge are there too (read only). 20 questions a day.",
+						screen("SkyGlass AI", p -> new dev.skyglass.ai.AiScreen(p), () -> "Open").keywords("ai assistant claude chat ask question help bingo wiki skyglass ai"),
+						info("Questions left today", () -> dev.skyglass.ai.AiCloud.left() < 0 ? "-" : String.valueOf(dev.skyglass.ai.AiCloud.left())),
+						info("Online service", () -> dev.skyglass.ai.AiCloud.available() ? "Claude (Sonnet 5.5)" : "Not in this build"))
+				.group("Agent Pet", "A little glass spirit bottom right. Write \"hey " + "<name> …\" in the chat: it opens a storage page, a backpack, a menu or a warp from its list (one command, on your word), or asks SkyGlass AI and says the start of the answer. The line is not sent to the server. It breathes with Effects Minimal and Full, blinks with Full.",
+						sw("Agent Pet", c -> c.aiPet, (c, v) -> c.aiPet = v).keywords("agent pet ai companion spirit hey name assistant bottom right"),
+						screen("Name", p -> new dev.skyglass.ai.PetNameScreen(p), dev.skyglass.ai.AgentPet::name).when(c -> c.aiPet)
+								.note("The word after \"hey\"").keywords("agent pet name hey call"),
+						seg("Size", new String[]{"Small", "Normal", "Large"}, c -> c.aiPetSize, (c, i) -> c.aiPetSize = i).when(c -> c.aiPet)
+								.keywords("agent pet size small large"))
+				.group("Privacy", "A question goes to the SkyGlass service and to Claude (Anthropic) with the chat so far and an attached screenshot. Nothing is stored there.",
+						sw("Questions may go out", c -> c.aiConsent, (c, v) -> c.aiConsent = v).keywords("ai consent privacy online claude anthropic allow"),
+						sw("Send what SkyGlass knows", c -> c.aiContext, (c, v) -> c.aiContext = v).note("Island, Ironman, language, your name for SkyCrypt, SkyAttribute and SkyForge goals")
+								.keywords("ai context island ironman language privacy"));
+		Page skyAttribute = toolPage("skyattribute", "SkyAttribute", "Shards, attributes and fusions: a lexicon, a fusion calculator, a planner and an assistant.", Symbols.GEM, Ui.PURPLE);
+		Page skyForge = toolPage("skyforge", "SkyForge", "Every forge recipe, a goal planner without the Bazaar, forge slots and timers, and an assistant.", Symbols.PICKAXE, Ui.ORANGE);
+
 		// ---------------------------------------------------------------- About
 		Page about = page("About", "SkyGlass for Hypixel SkyBlock.", Symbols.INFO, Ui.GRAY)
 				.group("", "SkyGlass is open source under the MIT license. Item data comes from the NotEnoughUpdates-REPO, the SkyHanni-REPO and SkyblockRepo (all MIT).",
@@ -1386,6 +1520,9 @@ public final class Catalog {
 		side.add(new Entry(null, mmm));
 		side.add(new Entry(null, keys));
 		for (Page p : extra) side.add(new Entry(null, p));
+		side.add(new Entry("AI Tools", ai));
+		side.add(new Entry(null, skyAttribute));
+		side.add(new Entry(null, skyForge));
 		side.add(new Entry("Islands & Skills", mining));
 		side.add(new Entry(null, combat));
 		side.add(new Entry(null, fishing));
@@ -1420,8 +1557,12 @@ public final class Catalog {
 				new App("Events", App.EVENTS, Ui.ORANGE, List.of(events)));
 		List<App> more = new ArrayList<>(List.of(new App("Aetherion", App.AETHERION, Ui.TEAL, List.of(aetherion)), new App("About", App.ABOUT, Ui.GRAY, List.of(about))));
 		for (Page p : extra) more.add(new App(p.title, App.EXTRA, p.color, List.of(p)));
-		home = List.of(new App.Section("SkyGlass", List.copyOf(core)), new App.Section("Islands & Skills", isles), new App.Section("More", List.copyOf(more)));
+		List<App> aiTools = List.of(new App("SkyGlass AI", App.AI, Ui.PURPLE, List.of(ai)), new App("SkyAttribute", App.SKYATTRIBUTE, Ui.PURPLE, List.of(skyAttribute)),
+				new App("SkyForge", App.SKYFORGE, Ui.ORANGE, List.of(skyForge)));
+		home = List.of(new App.Section("SkyGlass", List.copyOf(core)), new App.Section("AI Tools", aiTools), new App.Section("Islands & Skills", isles),
+				new App.Section("More", List.copyOf(more)));
 		List<App> every = new ArrayList<>(core);
+		every.addAll(aiTools);
 		every.addAll(isles);
 		every.addAll(more);
 		apps = List.copyOf(every);

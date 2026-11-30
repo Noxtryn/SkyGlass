@@ -145,6 +145,7 @@ public final class SlayerCalc {
 		private long totalQuestMs;
 		private int timedQuests;
 		private long lastKillMs = -1;
+		private long slainAt;
 		private long firstQuestAt;
 		private final Map<Type, Double> known = new EnumMap<>(Type.class);
 		private Runnable onKnownChanged = () -> {
@@ -167,6 +168,17 @@ public final class SlayerCalc {
 
 		public boolean active() {
 			return phase != Phase.NONE;
+		}
+
+		/**
+		 * (2.6) Whether you really do the quest right now, not only have one open: its boss is up, it was slain in the last minute, or its
+		 * bar moved within {@code ms}.
+		 */
+		public boolean busy(long ms) {
+			long now = Rates.now();
+			if (phase == Phase.BOSS) return true;
+			if (phase == Phase.SLAIN && slainAt > 0 && now - slainAt < 60_000) return true;
+			return phase == Phase.GRIND && !events.isEmpty() && now - (long) events.get(events.size() - 1)[0] < ms;
 		}
 
 		/** Session numbers start over (known total XP stays). */
@@ -232,6 +244,7 @@ public final class SlayerCalc {
 			counted = true;
 			bosses++;
 			long now = Rates.now();
+			slainAt = now;
 			lastKillMs = bossStart > 0 ? now - bossStart : -1;
 			if (questStart > 0) {
 				totalQuestMs += now - questStart;

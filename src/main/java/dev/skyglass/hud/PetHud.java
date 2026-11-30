@@ -257,7 +257,13 @@ public final class PetHud {
 		int d = 36, barH = Math.round(d * 0.6f), margin = 5;
 		int barRight = g.guiWidth() - margin;
 		int w = d + 5 + textW + 10;
-		int x = Math.max(2, barRight - w), y = g.guiHeight() - d - margin - 2;
+		// AI 9 (30.11.2026): right above the scoreboard (bottom right belongs to the Agent Pet); without a board in the top right corner
+		int x = Math.max(2, barRight - w), y = margin;
+		HudLayout.Box board = HudLayout.last("board");
+		if (board != null && HudLayout.shown("board", 2000) && board.y() - d - 4 >= 2) {
+			x = Math.max(2, Math.round(board.x() + board.w()) - w);
+			y = Math.round(board.y()) - d - 4;
+		}
 		HudLayout.begin(g, "pet", x, y, w, d);
 		try {
 			int accent = cfg.accent & 0xFFFFFF;

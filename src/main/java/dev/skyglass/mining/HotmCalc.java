@@ -262,7 +262,11 @@ public final class HotmCalc {
 				Matcher pm = POWDER.matcher(t);
 				if (pm.find()) HAVE.put(code(pm.group(1)), Long.parseLong(pm.group(2).replace(",", "")));
 				Matcher wm = WHISPERS.matcher(t);
-				if (wm.find()) HAVE.put(wm.group(1).charAt(0), Long.parseLong(wm.group(2).replace(",", "")));
+				if (wm.find()) {
+					long v = Long.parseLong(wm.group(2).replace(",", ""));
+					HAVE.put(wm.group(1).charAt(0), v);
+					dev.skyglass.board.BoardTracker.setWhispers(wm.group(1).charAt(0), v); // 2.6: for the board's Whispers rows
+				}
 			}
 		}
 		if (lastIsForest) return; // the Powders widget is the mountain's

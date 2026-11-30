@@ -67,6 +67,7 @@ public class SkyGlass implements ClientModInitializer {
 		dev.skyglass.dungeon.RewardChest.init();
 		dev.skyglass.mining.MiningFx.init();
 		dev.skyglass.mining.CommissionMobs.init(); // 1.57.1: the mobs of open commissions glow
+		dev.skyglass.mining.CommissionPace.init(); // 2.6: the commission card counts on between tab lists
 		dev.skyglass.combat.DamageNumbers.init();
 		dev.skyglass.mining.PowderChests.init();
 		dev.skyglass.mining.PowderLoot.init(); // 1.59.35: the powder card and one chat line for many chests
@@ -110,6 +111,7 @@ public class SkyGlass implements ClientModInitializer {
 		dev.skyglass.inventory.Accessories.init();
 		dev.skyglass.inventory.ShopValue.init();
 		dev.skyglass.chat.Aliases.init();
+		dev.skyglass.ai.AgentPet.init(); // AI 7: "hey <name> …" in the chat
 		dev.skyglass.events.EventReminders.init();
 		dev.skyglass.events.Reminders.init();
 		// 1.58, general: God Potion title, long tooltips scroll, the mouse stays between menus, is there a newer SkyGlass

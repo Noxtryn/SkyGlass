@@ -36,6 +36,7 @@
 	"mixins": [
 		"skyglass.mixins.json"
 	],
+	"jars": ${jars},
 	"custom": {
 		"modmenu": {
 			"update_checker": false

@@ -1,0 +1,92 @@
+<!doctype html>
+<!-- The SkyGlass logo as a vector, for GitHub (profile picture, repo) at any size. One gem for the whole system: sky blue (SkyGlass),
+     cyan (Aetherion), violet (SkyAttribute) and a warm edge (SkyForge).
+       node tools/site/render.mjs tools/brand/logo.html docs/brand/logo/skyglass-logo-4k.png 1024 1024 --scale 4 --wait 300
+       node tools/site/render.mjs tools/brand/logo.html docs/brand/logo/skyglass-logo-4k.jpg 1024 1024 --scale 4 --wait 300   (under 1 MB, for GitHub's upload)
+       node tools/site/render.mjs "tools/brand/logo.html?clear" docs/brand/logo/skyglass-gem-4k.png 1024 1024 --scale 4 --clear --wait 300
+       node tools/site/render.mjs "tools/brand/logo.html?clear&tight" site/assets/logo.png 1024 1024 --scale 0.5 --clear --wait 300
+       node tools/site/render.mjs "tools/brand/logo.html?clear&tight" site/assets/favicon.png 1024 1024 --scale 0.125 --clear --wait 300
+     ?clear leaves out the dark background (the gem alone, see-through), ?tight lets the gem fill the frame (small pictures). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SkyGlass logo</title>
+<style>
+	html, body { margin: 0; width: 1024px; height: 1024px; overflow: hidden; background: transparent; }
+	svg { display: block; width: 1024px; height: 1024px; }
+	.clear .bg { display: none; }
+</style>
+</head>
+<body>
+<svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+	<defs>
+		<!-- background -->
+		<radialGradient id="a1" cx="18%" cy="6%" r="75%"><stop offset="0" stop-color="#64D2FF" stop-opacity=".34"/><stop offset="1" stop-color="#64D2FF" stop-opacity="0"/></radialGradient>
+		<radialGradient id="a2" cx="92%" cy="88%" r="78%"><stop offset="0" stop-color="#BF5AF2" stop-opacity=".36"/><stop offset="1" stop-color="#BF5AF2" stop-opacity="0"/></radialGradient>
+		<radialGradient id="a3" cx="50%" cy="54%" r="46%"><stop offset="0" stop-color="#7C8CFF" stop-opacity=".30"/><stop offset="1" stop-color="#7C8CFF" stop-opacity="0"/></radialGradient>
+		<!-- facets -->
+		<linearGradient id="fTable" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E9FBFF"/><stop offset="1" stop-color="#B9D4FF"/></linearGradient>
+		<linearGradient id="fCrownL" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#3FC8FF"/><stop offset="1" stop-color="#A5F0FF"/></linearGradient>
+		<linearGradient id="fCrownL2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C6F4FF"/><stop offset="1" stop-color="#6FB4FF"/></linearGradient>
+		<linearGradient id="fCrownR2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#DCE4FF"/><stop offset="1" stop-color="#A48BFF"/></linearGradient>
+		<linearGradient id="fCrownR" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C9B6FF"/><stop offset="1" stop-color="#9A6BFF"/></linearGradient>
+		<linearGradient id="fPavL" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#35C3FF"/><stop offset="1" stop-color="#4A7DFF"/></linearGradient>
+		<linearGradient id="fPavM" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#8FB6FF"/><stop offset=".55" stop-color="#7C7BFF"/><stop offset="1" stop-color="#B46CFF"/></linearGradient>
+		<linearGradient id="fPavR" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A36BFF"/><stop offset=".5" stop-color="#E06BE6"/><stop offset="1" stop-color="#FF9A6B"/></linearGradient>
+		<linearGradient id="sheen" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".45" stop-color="#fff" stop-opacity=".06"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+		<linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity=".25"/></linearGradient>
+		<radialGradient id="star" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+		<!-- the gem's outline with soft corners -->
+		<mask id="gem"><path d="M338 262 H686 L862 446 L512 842 L162 446 Z" fill="#fff" stroke="#fff" stroke-width="44" stroke-linejoin="round"/></mask>
+		<filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="46"/></filter>
+		<filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
+		<g id="facets">
+			<rect x="100" y="200" width="824" height="700" fill="#7C8CFF"/>
+			<path d="M100 200 H924 V446 H100 Z" fill="url(#fTable)"/>
+			<path d="M100 446 L100 200 L338 200 L338 262 L378 446 Z" fill="url(#fCrownL)"/>
+			<path d="M338 200 L512 200 L512 262 L378 446 L338 262 Z" fill="url(#fCrownL2)"/>
+			<path d="M512 262 L646 446 H378 Z" fill="url(#fTable)"/>
+			<path d="M512 200 L686 200 L686 262 L646 446 L512 262 Z" fill="url(#fCrownR2)"/>
+			<path d="M686 200 H924 V446 H646 L686 262 Z" fill="url(#fCrownR)"/>
+			<path d="M100 446 H378 L512 864 V900 H100 Z" fill="url(#fPavL)"/>
+			<path d="M378 446 H646 L512 864 Z" fill="url(#fPavM)"/>
+			<path d="M646 446 H924 V900 H512 V864 Z" fill="url(#fPavR)"/>
+		</g>
+	</defs>
+
+	<g class="bg">
+		<rect width="1024" height="1024" fill="#0A0A10"/>
+		<rect width="1024" height="1024" fill="url(#a1)"/>
+		<rect width="1024" height="1024" fill="url(#a2)"/>
+		<rect width="1024" height="1024" fill="url(#a3)"/>
+		<!-- the gem's own light on the dark -->
+		<g mask="url(#gem)" filter="url(#glow)" opacity=".55"><use href="#facets"/></g>
+	</g>
+
+	<g mask="url(#gem)">
+		<use href="#facets"/>
+		<!-- edges between the facets -->
+		<g fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+			<path d="M140 446 H884"/>
+			<path d="M338 262 L378 446 L512 262 L646 446 L686 262"/>
+			<path d="M378 446 L512 864 L646 446"/>
+		</g>
+		<!-- glass: light from the top left -->
+		<path d="M100 200 H924 V900 H100 Z" fill="url(#sheen)"/>
+		<path d="M172 430 L338 262 H512 L250 446 Z" fill="#fff" opacity=".22" filter="url(#soft)"/>
+	</g>
+	<!-- rim -->
+	<path d="M338 262 H686 L862 446 L512 842 L162 446 Z" fill="none" stroke="url(#rim)" stroke-width="6" stroke-linejoin="round" transform="translate(512 530) scale(1.052) translate(-512 -530)" opacity=".7"/>
+
+	<!-- sparkle -->
+	<circle cx="742" cy="246" r="120" fill="url(#star)" opacity=".55"/>
+	<path d="M742 132 C750 214 774 238 856 246 C774 254 750 278 742 360 C734 278 710 254 628 246 C710 238 734 214 742 132 Z" fill="#fff"/>
+	<path d="M842 352 C845 382 853 390 883 393 C853 396 845 404 842 434 C839 404 831 396 801 393 C831 390 839 382 842 352 Z" fill="#fff" opacity=".9"/>
+</svg>
+<script>
+	if (location.search.includes('clear')) document.documentElement.classList.add('clear');
+	// small pictures (site/assets/logo.png, favicon.png): the gem fills the frame
+	if (location.search.includes('tight')) document.querySelector('svg').setAttribute('viewBox', '117 111 790 790');
+</script>
+</body>
+</html>

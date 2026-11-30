@@ -20,6 +20,7 @@
   "boardTimePlace": true,
   "boardCurrencies": true,
   "boardPowder": true,
+  "boardWhispers": true,
   "boardSlayer": true,
   "boardMayor": 1,
   "boardTabInfo": false,

@@ -105,6 +105,7 @@ public final class CommissionHud {
 		if (tab != readTab) {
 			readTab = tab;
 			readList = read(tab);
+			CommissionPace.tabRead(readList);
 		}
 		return readList;
 	}
@@ -127,7 +128,7 @@ public final class CommissionHud {
 				SHOWN.clear();
 				return;
 			}
-			draw(g, mc.font, cfg, list);
+			draw(g, mc.font, cfg, CommissionPace.shown(list)); // 2.6: moved on by what was mined / killed since the tab list
 		} catch (Throwable dbgEx) {
 			dev.skyglass.debug.DebugLog.error("mining.CommissionHud:131", dbgEx);
 			// a strange tab list must never break the HUD
@@ -230,7 +231,7 @@ public final class CommissionHud {
 		dev.skyglass.gui.Theme.colorCard(g, 0, 0, w, h, r, rgb, open, Math.round(255 * a));
 	}
 
-	/** The shapes of a row, into the open batch: the guide's accent, a soft tile behind the icon and the bar in red, yellow and green. */
+	/** The shapes of a row, into the open batch: the guide's accent, and the bar in red, yellow and green. */
 	private static void rowShapes(GuiGraphicsExtractor g, Entry e, int y, int w, int textX, boolean icons, float dt, float open) {
 		float shown = SHOWN.merge(e.name(), e.frac(), (old, target) -> old + (target - old) * Math.min(1f, dt * 8f));
 		int accent = GlassConfig.get().accent;
@@ -238,11 +239,7 @@ public final class CommissionHud {
 			Glass.round(g, PAD - 3, y - 1, w - PAD * 2 + 6, ROW_H - 2, 6, Glass.argb(Math.round(0x2C * open), accent));
 			Glass.round(g, PAD - 3, y + 3, 2, ROW_H - 10, 1, Glass.argb(Math.round(0xF0 * open), accent));
 		}
-		if (icons) {
-			int iy = y + (ROW_H - 4 - ICON) / 2;
-			int glow = e.done() ? 0x5BE07A : Glass.progress(shown);
-			Glass.round(g, PAD - 2, iy - 2, ICON + 4, ICON + 4, 6, Glass.argb(Math.round(0x30 * open), glow), Glass.argb(Math.round(0x12 * open), glow));
-		}
+		// 2.6: no tile behind the icon any more - the icons stand on their own (asked for)
 		Glass.progressBar(g, textX, y + 13, w - PAD - textX, 4, e.done() ? 1f : shown, open);
 	}
 

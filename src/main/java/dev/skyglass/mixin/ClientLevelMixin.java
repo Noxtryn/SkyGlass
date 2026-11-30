@@ -52,6 +52,7 @@ public abstract class ClientLevelMixin {
 			dev.skyglass.mining.BlockEsp.changed(pos, state);
 			dev.skyglass.mining.OreEsp.changed(pos, state);
 			dev.skyglass.mining.BreakTimer.changed(pos, state);
+			dev.skyglass.mining.CommissionPace.changed(pos, state); // 2.6: a mined block of a commission counts at once
 			dev.skyglass.mining.PowderChests.changed(pos, state); // 1.59.35: a chest that appears is a new powder chest
 			dev.skyglass.desert.GlowingMushrooms.changed(pos, state); // 1.59.39: a picked mushroom is forgotten at once
 		} catch (RuntimeException dbgEx) {

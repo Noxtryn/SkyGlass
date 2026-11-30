@@ -40,10 +40,42 @@ jobs:
             exit 1
           fi
 
+      # AI Tools (30.11.2026): SkyAttribute and SkyForge are their own mods with their own repositories, but players get ONE jar -
+      # they are built here from their repositories (the commits below) and go inside the SkyGlass jar (jar-in-jar, build.gradle).
+      # The address of the AI service comes from the secret CLOUD_URL (never in a file); without it the AI has no online way.
+      # A new version of either: put its commit here (docs/WORKFLOW.md, "AI Tools").
+      - uses: actions/checkout@v5
+        with:
+          repository: Noxtryn/SkyAttribute
+          ref: ae2be126266a3fe5f968b76d2a9ae12d03886ed9
+          path: ai-tools/SkyAttribute
+
+      - uses: actions/checkout@v5
+        with:
+          repository: Noxtryn/SkyForge
+          ref: 1311890bc48a3dd6454b9282253013408a0bfc97
+          path: ai-tools/SkyForge
+
+      - name: Build SkyAttribute and SkyForge
+        env:
+          CLOUD_URL: ${{ secrets.CLOUD_URL }}
+        run: |
+          if [ -z "$CLOUD_URL" ]; then echo "::warning::No secret CLOUD_URL - SkyGlass AI, SkyAttribute and SkyForge will have no online AI"; fi
+          mkdir -p libs/nested
+          for m in SkyAttribute SkyForge; do
+            (cd "ai-tools/$m" && chmod +x gradlew && ./gradlew build --no-daemon -x test -PcloudUrl="$CLOUD_URL")
+            id=$(echo "$m" | tr 'A-Z' 'a-z')
+            jar=$(ls "ai-tools/$m/build/libs/$id-"*.jar | grep -v -- '-sources' | head -1)
+            test -f "$jar" || { echo "::error::$m was not built"; exit 1; }
+            cp "$jar" "libs/nested/$id.jar"
+          done
+
       - name: Build
+        env:
+          CLOUD_URL: ${{ secrets.CLOUD_URL }}
         run: |
           chmod +x gradlew
-          ./gradlew build --no-daemon
+          ./gradlew build --no-daemon -PcloudUrl="$CLOUD_URL"
 
       - name: Check the jar
         run: |
@@ -54,6 +86,9 @@ jobs:
             echo "::error::DevHarness is inside the jar"
             exit 1
           fi
+          for id in skyattribute skyforge; do
+            unzip -l "$JAR" | grep -q "META-INF/jars/$id.jar" || { echo "::error::$id is not inside the jar"; exit 1; }
+          done
           if unzip -l "$JAR" | grep -qE 'dev/skyglass/tools/|META-INF/services/dev\.skyglass\.Addons'; then
             echo "::error::A private part is inside the jar"
             exit 1

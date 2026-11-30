@@ -44,6 +44,20 @@
 - FPS prüfen: Java Flight Recorder (`-XX:StartFlightRecording=...`) und die Render-Thread-Samples nach `dev.skyglass` und
   `GuiRenderState.hasIntersection` auswerten (zu viele GUI-Elemente).
 
+## AI Tools (SkyAttribute und SkyForge in der Jar, SkyGlass AI)
+
+Seit 30.11.2026 (Wunsch des Besitzers): **eine Jar für die Spieler.** SkyAttribute und SkyForge bleiben eigene Mods mit eigenem Repo
+(`Noxtryn/SkyAttribute`, `Noxtryn/SkyForge`, öffentlich), eigener Oberfläche, eigenen Bildern und eigener Config, stecken aber in der
+SkyGlass-Jar (Fabric jar-in-jar, `META-INF/jars/`). Der Dienst dahinter: `Noxtryn/SkyGlass-Cloud` (privat, Ordner `../SkyGlass-Cloud`).
+
+- **GitHub Actions** (`build.yml`) holt beide Repos an einem festen Commit (`ref:` dort), baut sie mit der Cloud-Adresse aus dem
+  Geheimnis `CLOUD_URL` und legt sie in die Jar; der Schritt „Check the jar“ bricht ab, wenn eine fehlt. **Neue Version von SkyAttribute
+  oder SkyForge:** dort committen und pushen, dann in `build.yml` den `ref:` auf den neuen Commit setzen.
+- **Einmal (Besitzer):** das Geheimnis `CLOUD_URL` im Repo SkyGlass anlegen (`gh secret set CLOUD_URL -R Noxtryn/SkyGlass`). Ohne
+  geht der Build durch, aber die KI hat keinen Online-Weg (Warnung im Build).
+- **Lokal:** die fertigen Jars (mit `-PcloudUrl=…` gebaut) als `libs/nested/skyattribute.jar` und `libs/nested/skyforge.jar` ablegen
+  (nicht im Repo), dann `gradlew.bat build -PcloudUrl=<Adresse aus SkyAttributes Jar>`.
+
 ## Release-Checkliste
 1. `gradle.properties` Version erhöhen.
 2. `CHANGELOG.md`: aus `## Next` wird `## X.Y - Titel` (englisch, was neu ist, was man einstellen kann); darüber ein neues,

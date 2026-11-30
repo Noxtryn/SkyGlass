@@ -34,6 +34,8 @@ public final class BoardTracker {
 		/** 1.59.36: total HotF EXP from the Heart of the Forest menu, and the board's "HOTF:" number at that moment (-1: none). */
 		double hotfXp = -1;
 		double hotfBoardAt = -1;
+		/** 2.6: Forest and Desert Whispers as the Heart of the Forest menu showed them last (-1: never). */
+		long forestWhispers = -1, desertWhispers = -1;
 		Map<String, Double> slayer = new TreeMap<>();
 		String power = "";
 		int magicalPower = -1;
@@ -194,6 +196,20 @@ public final class BoardTracker {
 		double top = HotmCalc.FOREST_CUM[HotmCalc.FOREST_CUM.length - 1];
 		double grew = Double.isNaN(hotfBoardAt) || Double.isNaN(hotfBoardNow) ? 0 : hotfBoardNow - hotfBoardAt;
 		return Math.min(top, hotfXp + (grew > 0 && grew < top ? grew : 0));
+	}
+
+	/** (2.6) Forest ('F') or Desert ('D') Whispers as the Heart of the Forest menu showed them last; -1 when never. */
+	public static long whispers(char kind) {
+		return kind == 'F' ? prof().forestWhispers : prof().desertWhispers;
+	}
+
+	/** (2.6) The Heart of the Forest menu showed your whispers. */
+	public static void setWhispers(char kind, long v) {
+		if (whispers(kind) == v) return;
+		if (kind == 'F') prof().forestWhispers = v;
+		else if (kind == 'D') prof().desertWhispers = v;
+		else return;
+		dirty = true;
 	}
 
 	private static void setHotf(double totalXp) {

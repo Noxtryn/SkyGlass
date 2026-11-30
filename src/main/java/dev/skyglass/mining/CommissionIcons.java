@@ -8,7 +8,7 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 
 /**
- * The icon of a commission (2.1): SkyGlass's own drawings, sharp at any GUI scale - Mithril and Titanium as their ore, a Golden Goblin
+ * The icon of a commission (2.1, new look 2.6: the style of the settings' app icons, without background): SkyGlass's own drawings, sharp at any GUI scale - Mithril and Titanium as their ore, a Golden Goblin
  * as a golden goblin, each gemstone in its colour, an icon for every commission of the Dwarven Mines, the Crystal Hollows and the Glacite
  * Tunnels (events too). One sheet, {@code textures/gui/commissions.png}, made from {@code tools/icons/commissions.html}: 8 columns of 128
  * pixels, drawn smooth ({@code blur} in its .mcmeta).

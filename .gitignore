@@ -36,3 +36,6 @@ tools/data/raw/
 
 # Parts that are not in the public SkyGlass (the owner's own builds only, see build.gradle) - never into the repository
 src/private/
+
+# AI Tools: the SkyAttribute and SkyForge jars that go inside the SkyGlass jar (they carry the cloud address) - put there before building
+libs/nested/

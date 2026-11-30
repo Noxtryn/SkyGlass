@@ -109,6 +109,7 @@ final class BoardModules {
 			List<Row> w = new ArrayList<>();
 			for (BoardState.Stat s : BoardState.Stat.values()) {
 				if (s.powder || s == BoardState.Stat.COLD || s == BoardState.Stat.HEAT) continue;
+				if (s == BoardState.Stat.WHISPERS && cfg.boardWhispers) continue; // 2.6: their own section (foraging)
 				BoardState.Entry e = st.stats.get(s);
 				if (e == null) {
 					// not on this board (dungeons, the Rift, ... have no purse line): the purse and the bits seen last are shown dimmed, so the
@@ -211,6 +212,31 @@ final class BoardModules {
 		rows.add(BoardLayout.bar("hotf:bar", "HotF " + roman(tier) + " → " + roman(tier + 1), pct(f), (float) f, 0x8EE07C));
 		rows.add(BoardLayout.kv("hotf:next", "To tier " + roman(tier + 1), Rates.compact(HotmCalc.xpToNext(xp, cum)) + " XP", TEXT, ""));
 		if (tier + 1 < top) rows.add(BoardLayout.kv("hotf:top", "To tier " + roman(top), Rates.compact(HotmCalc.xpToMax(xp, cum)) + " XP", 0xC9D3E3, ""));
+	}
+
+	/**
+	 * (2.6, asked for: "like powder in the mines") Forest and Desert Whispers - the foraging powder - as rows of their own: live from the tab
+	 * list ("Forest Whispers: 17,500") or the board ("Whispers:", Forest), else what the Heart of the Forest menu showed last, dimmed.
+	 */
+	private static void whispers(List<Row> rows, BoardState st, TabInfo tab, GlassConfig cfg) {
+		BoardState.Entry board = st.stats.get(BoardState.Stat.WHISPERS);
+		String forest = tab == null ? null : tab.get("Forest Whispers");
+		if (forest == null && board != null) forest = board.value();
+		String desert = tab == null ? null : tab.get("Desert Whispers");
+		long lastF = BoardTracker.whispers('F'), lastD = BoardTracker.whispers('D');
+		if (forest == null && desert == null && lastF < 0 && lastD < 0) return;
+		rows.add(BoardLayout.sep("Whispers"));
+		whisperRow(rows, cfg, "Forest", forest, lastF, 0x6FE3A8, "stat:WHISPERS");
+		whisperRow(rows, cfg, "Desert", desert, lastD, 0xF2C27A, "stat:DESERT_WHISPERS");
+	}
+
+	private static void whisperRow(List<Row> rows, GlassConfig cfg, String kind, String live, long last, int color, String rateKey) {
+		if (live != null) {
+			rows.add(BoardLayout.kv("wh:" + kind, kind, live.replaceAll("\\s*\\(.*$", ""), color, rate(cfg, rateKey)));
+		} else if (last >= 0) {
+			int dim = dev.skyglass.gui.Glass.lerp(0xFF000000 | color, 0xFF8A94A6, 0.5f) & 0xFFFFFF;
+			rows.add(BoardLayout.kv("wh:" + kind, kind, String.format(Locale.ROOT, "%,d", last), dim, "last seen"));
+		}
 	}
 
 	private static void commissions(List<Row> rows, TabInfo tab) {
@@ -463,7 +489,9 @@ final class BoardModules {
 	static void foraging(List<Row> rows, Set<String> used, BoardState st, TabInfo tab, Island isl, GlassConfig cfg) {
 		// 1.59.36: the Heart of the Forest's tier on Galatea and in the Torrhus Canyon, with its own switch (also with the rest off)
 		boolean hotf = cfg.boardHotf && (isl == Island.GALATEA || isl == Island.TORRHUS);
-		if (!isl.foraging() || !(cfg.boardForaging || hotf)) return;
+		if (!isl.foraging()) return;
+		if (cfg.boardWhispers) whispers(rows, st, tab, cfg); // 2.6: a section of its own, like the mines' powder
+		if (!(cfg.boardForaging || hotf)) return;
 		rows.add(BoardLayout.sep("Foraging"));
 		if (hotf) hotf(rows);
 		if (!cfg.boardForaging) return;

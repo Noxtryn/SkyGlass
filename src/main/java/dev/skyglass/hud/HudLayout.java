@@ -11,6 +11,10 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
  * {@link #begin} with that rectangle before drawing; when the player has moved it in the HUD editor, begin moves and scales the drawing so
  * the rectangle lands where the player put it. A moved element is kept as a fraction of the free space on each axis: 0 = against the
  * left / top edge, 1 = against the right / bottom edge, so it stays in place on every screen size and grows away from the edge it sits at.
+ * <p>
+ * Stacks (2.6, asked for): an element can hang under another one ({@code hudStack} in the config) - put there in the editor (dropped
+ * right under it), or on its own the moment the one above grows into it. It then always sits {@link #GAP} below the one above: pushed
+ * down when that one grows, pulled up when it shrinks; when the one above is not shown, under the next one above that, else at its own spot.
  */
 public final class HudLayout {
 	private HudLayout() {
@@ -41,6 +45,7 @@ public final class HudLayout {
 			new Element("chestcount", "Powder chests waiting", 9, 9),
 			new Element("end", "Final Destination kills", 132, 51),
 			new Element("pet", "Pet", 120, 36),
+			new Element("agentpet", "Agent Pet", 56, 56),
 			new Element("deploy", "Power orb", 96, 16),
 			new Element("farming", "Farming", 140, 61),
 			new Element("slayerboss", "Slayer boss", 200, 46),
@@ -78,7 +83,15 @@ public final class HudLayout {
 
 	/** Each element's own rectangle (before moving) from the last time it was drawn. */
 	private static final Map<String, Box> LAST = new HashMap<>();
+
+	/** Whether the element was drawn within the last {@code ms}. */
+	public static boolean shown(String id, long ms) {
+		Long t = SEEN.get(id);
+		return t != null && System.currentTimeMillis() - t < ms;
+	}
 	private static final Map<String, Long> SEEN = new HashMap<>();
+	/** When each element last looked whether one above grew into it. */
+	private static final Map<String, Long> AUTO_AT = new HashMap<>();
 
 	/**
 	 * Starts drawing an element whose own spot is x, y, w, h (screen units, its own scale included). Always pair with {@link #end}.
@@ -96,15 +109,93 @@ public final class HudLayout {
 			return;
 		}
 		GlassConfig.HudPos p = GlassConfig.get().hudPos.get(id);
-		if (p == null) return;
-		Box to = place(p, w, h, g.guiWidth(), g.guiHeight());
-		g.pose().translate(to.x(), to.y());
+		Box base = p == null ? new Box(x, y, w, h) : place(p, w, h, g.guiWidth(), g.guiHeight());
+		if (mc.gui.screen() == null && now - AUTO_AT.getOrDefault(id, 0L) > 250) { // four times a second is enough to notice it
+			AUTO_AT.put(id, now);
+			autoStack(id, base, g.guiWidth(), g.guiHeight());
+		}
+		float dy = stacked(id, base, g.guiWidth(), g.guiHeight(), 0).y() - base.y();
+		if (p == null) {
+			if (dy != 0) g.pose().translate(0, dy);
+			return;
+		}
+		g.pose().translate(base.x(), base.y() + dy);
 		g.pose().scale(p.scale, p.scale);
 		g.pose().translate(-x, -y);
 	}
 
 	public static void end(GuiGraphicsExtractor g) {
 		g.pose().popMatrix();
+	}
+
+	/** The small gap between stacked elements. */
+	static final float GAP = 4;
+
+	/** An element's spot before stacking: where the player put it, else where it drew itself; null before it was ever drawn. */
+	private static Box base(String id, float sw, float sh) {
+		Box own = LAST.get(id);
+		if (own == null) return null;
+		GlassConfig.HudPos p = GlassConfig.get().hudPos.get(id);
+		return p == null ? own : place(p, own.w(), own.h(), sw, sh);
+	}
+
+	/** Shown right now - in play drawn a moment ago; in a menu (the HUD editor) drawn in the last moments of play. */
+	private static boolean live(String id) {
+		return net.minecraft.client.Minecraft.getInstance().gui.screen() == null ? visible(id) : onScreenInGame(id) || visible(id);
+	}
+
+	/** Where an element really is: its spot, or under the shown element it hangs under (GAP below it, kept on the screen). */
+	private static Box stacked(String id, Box base, float sw, float sh, int depth) {
+		if (depth > 8) return base;
+		Map<String, String> stack = GlassConfig.get().hudStack;
+		String up = stack.get(id);
+		for (int n = 0; up != null && !up.equals(id) && n < 8 && !live(up); n++) up = stack.get(up); // a hidden one: the next one above it
+		if (up == null || up.equals(id) || !live(up)) return base;
+		Box ub = base(up, sw, sh);
+		if (ub == null) return base;
+		Box above = stacked(up, ub, sw, sh, depth + 1);
+		float y = Math.max(0, Math.min(sh - base.h(), above.y() + above.h() + GAP));
+		return new Box(base.x(), y, base.w(), base.h());
+	}
+
+	/** Small things that sit over the game on purpose (the crosshair, the hotbar, the top bars): never taken along on their own. */
+	private static final java.util.Set<String> FREE = java.util.Set.of("chestcount", "breaktimer", "bite", "lasso", "treetitle", "boss", "bars",
+			"nav", "deploy", "stats", "vitality", "charges", "fuel", "arrows", "bait", "inventory", "pickup");
+
+	/** Whether two boxes share a good part of their width (a third of the narrower one). */
+	private static boolean sameColumn(Box a, Box b) {
+		float overlap = Math.min(a.x() + a.w(), b.x() + b.w()) - Math.max(a.x(), b.x());
+		return overlap >= Math.min(a.w(), b.w()) / 3f;
+	}
+
+	/** Would hanging {@code id} under {@code up} make a loop (up hangs under id already)? */
+	private static boolean loop(String id, String up) {
+		Map<String, String> stack = GlassConfig.get().hudStack;
+		for (int n = 0; up != null && n < 10; n++, up = stack.get(up)) if (up.equals(id)) return true;
+		return false;
+	}
+
+	/** In play: a shown element that grew into this one (from above) takes it along from now on. */
+	private static void autoStack(String id, Box base, float sw, float sh) {
+		Map<String, String> stack = GlassConfig.get().hudStack;
+		if (stack.containsKey(id) || FREE.contains(id)) return;
+		String best = null;
+		float bestY = -1;
+		for (Map.Entry<String, Box> e : LAST.entrySet()) {
+			String o = e.getKey();
+			if (o.equals(id) || !visible(o)) continue;
+			Box ob = base(o, sw, sh);
+			if (ob == null) continue;
+			ob = stacked(o, ob, sw, sh, 0);
+			if (!sameColumn(ob, base) || ob.y() >= base.y() || ob.y() + ob.h() <= base.y()) continue; // above it and reaching into it
+			if (ob.y() > bestY && !loop(id, o)) {
+				bestY = ob.y();
+				best = o;
+			}
+		}
+		if (best == null) return;
+		stack.put(id, best);
+		GlassConfig.save();
 	}
 
 	static Box place(GlassConfig.HudPos p, float w, float h, float sw, float sh) {
@@ -115,11 +206,10 @@ public final class HudLayout {
 
 	/** Where this element is on screen right now (moved or not), or null before it was ever drawn. */
 	public static Box last(String id) {
-		Box last = LAST.get(id);
-		if (last == null) return null;
-		GlassConfig.HudPos p = GlassConfig.get().hudPos.get(id);
 		net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-		return p == null ? last : place(p, last.w(), last.h(), mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
+		float sw = mc.getWindow().getGuiScaledWidth(), sh = mc.getWindow().getGuiScaledHeight();
+		Box base = base(id, sw, sh);
+		return base == null ? null : stacked(id, base, sw, sh, 0);
 	}
 
 	/** Drawn in the last moment (the editor shows the others as outlines). */
@@ -142,13 +232,10 @@ public final class HudLayout {
 
 	/** Where the element is on screen: where the player put it, else its own spot (the last one it was drawn at, or a guess). */
 	public static Box shown(Element e, float sw, float sh) {
-		Box last = LAST.get(e.id());
-		float w = last != null ? last.w() : e.w();
-		float h = last != null ? last.h() : e.h();
+		Box base = base(e.id(), sw, sh);
+		if (base != null) return stacked(e.id(), base, sw, sh, 0);
 		GlassConfig.HudPos p = GlassConfig.get().hudPos.get(e.id());
-		if (p != null) return place(p, w, h, sw, sh);
-		if (last != null) return last;
-		return guess(e, sw, sh);
+		return p != null ? place(p, e.w(), e.h(), sw, sh) : guess(e, sw, sh);
 	}
 
 	/** The usual spot of an element that was not drawn yet in this session. */
@@ -194,6 +281,27 @@ public final class HudLayout {
 	/** Moves the element so its top-left corner is at x, y (screen units); its size stays. */
 	public static void moveTo(Element e, float x, float y, float sw, float sh) {
 		Box now = shown(e, sw, sh);
+		// 2.6: dropped right under a shown element (within 10 of its foot): it hangs under it from now on, GAP below; else it is free
+		Map<String, String> stack = GlassConfig.get().hudStack;
+		stack.remove(e.id());
+		Box at = new Box(x, y, now.w(), now.h());
+		String best = null;
+		Box bestBox = null;
+		float bestD = 10.5f;
+		for (Element o : ELEMENTS) {
+			if (o.id().equals(e.id()) || !live(o.id()) || loop(e.id(), o.id())) continue;
+			Box ob = shown(o, sw, sh);
+			float d = Math.abs(y - (ob.y() + ob.h() + GAP));
+			if (d < bestD && sameColumn(ob, at)) {
+				bestD = d;
+				best = o.id();
+				bestBox = ob;
+			}
+		}
+		if (best != null) {
+			stack.put(e.id(), best);
+			y = bestBox.y() + bestBox.h() + GAP;
+		}
 		GlassConfig.HudPos p = GlassConfig.get().hudPos.computeIfAbsent(e.id(), k -> new GlassConfig.HudPos());
 		float freeX = sw - now.w();
 		float freeY = sh - now.h();
@@ -219,6 +327,7 @@ public final class HudLayout {
 
 	/** Back to the element's spot in the default layout (or its own spot when the default layout does not move it). */
 	public static void reset(Element e) {
+		GlassConfig.get().hudStack.remove(e.id());
 		GlassConfig.HudPos d = GlassConfig.defaultHudPos().get(e.id());
 		if (d == null) GlassConfig.get().hudPos.remove(e.id());
 		else GlassConfig.get().hudPos.put(e.id(), d);

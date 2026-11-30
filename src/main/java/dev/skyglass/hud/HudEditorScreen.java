@@ -155,6 +155,7 @@ public final class HudEditorScreen extends Screen {
 			if (b[4] == 0) {
 				GlassConfig.get().hudPos.clear(); // back to the default layout
 				GlassConfig.get().hudPos.putAll(GlassConfig.defaultHudPos());
+				GlassConfig.get().hudStack.clear();
 				GlassConfig.save();
 			} else if (b[4] == 1) {
 				showAll = !showAll;

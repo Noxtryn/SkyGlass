@@ -42,8 +42,8 @@ import net.minecraft.world.phys.Vec3;
  * Which commission: the one it already follows stays until it is done. Then the new commission in the same slot is taken (the slot gets it when
  * you claim), else the next one that counts in the tunnels. Everything else is skipped: Glacite Collector (glacite is everywhere - it only
  * gets a short title), "Corpse Looter" and "Mineshaft Explorer" (they only count inside a Glacite Mineshaft, where the guide rests), event
- * commissions and (in the tunnels) the ones of the Dwarven Mines. When every commission that counts here is done, it leads to an Emissary in
- * sight to claim them.
+ * commissions and (in the tunnels) the ones of the Dwarven Mines. When every commission that counts here is done, the path
+ * goes away (2.6: no way to an Emissary any more).
  * <p>
  * 1.57.1: the Dwarven Mines and the Crystal Hollows too, with the same rules. In the Dwarven Mines Mithril and Titanium - anywhere in
  * the five mining areas ("Mithril Miner") or in the one the commission names ("Lava Springs Mithril"): first along the island's paths
@@ -82,10 +82,19 @@ public final class CommissionGuide {
 	static final Map<Task, String[]> MOBS = new HashMap<>();
 
 	private static Task mobTask(String what, String pattern, String area, int color, String... mobs) {
-		Task t = new Task(what, Pattern.compile(pattern), Place.DWARVEN, null, color, area);
+		return mobTask(Place.DWARVEN, what, pattern, area, color, mobs);
+	}
+
+	private static Task mobTask(Place place, String what, String pattern, String area, int color, String... mobs) {
+		Task t = new Task(what, Pattern.compile(pattern), place, null, color, area);
 		MOBS.put(t, mobs);
 		return t;
 	}
+	/**
+	 * (2.6, asked for) Every kind of Goblin, as their tags name them: the plain Goblin (also Golden and Diamond Goblins and the raid's
+	 * goblins - their tags say "Goblin"), Weaklings, Knifethrowers, Fireslingers, and in the Crystal Hollows Murderlovers and Pitfighters.
+	 */
+	public static final String[] GOBLINS = {"Goblin", "Weakling", "Knifethrower", "Fireslinger", "Murderlover", "Pitfighter"};
 	/** (1.57.1) The five areas of the Dwarven Mines that commissions name, as the scoreboard and the island graph write them. */
 	static final String[] DWARVEN_AREAS = {"Lava Springs", "Royal Mines", "Cliffside Veins", "Rampart's Quarry", "Upper Mines"};
 	/** The ore ESP's colours of Mithril and Titanium. */
@@ -110,9 +119,11 @@ public final class CommissionGuide {
 		}
 		TASKS.add(new Task("Mithril", Pattern.compile("mithril miner"), Place.DWARVEN, CommissionGuide::mithril, MITHRIL));
 		// (2.5, asked for) the mob commissions of the Dwarven Mines: the path leads to the nearest mob, after each kill to the next
-		TASKS.add(mobTask("Goblins", "(?<!golden )goblin slayer", "Goblin Burrows", 0x6BE68A, "Goblin", "Knifethrower", "Fireslinger", "Weakling"));
+		TASKS.add(mobTask("Goblins", "(?<!golden )goblin slayer", "Goblin Burrows", 0x6BE68A, GOBLINS));
 		TASKS.add(mobTask("Glacite Walkers", "glacite walker slayer|ice walker slayer", "Great Ice Wall", 0x9FE7FF, "Glacite Walker", "Ice Walker"));
 		TASKS.add(new Task("Titanium", Pattern.compile("titanium miner"), Place.DWARVEN, CommissionGuide::titanium, TITANIUM));
+		// (2.6) Goblin Slayer in the Crystal Hollows: the goblins of the Goblin Holdout
+		TASKS.add(mobTask(Place.HOLLOWS, "Goblins", "(?<!golden )goblin slayer", "Goblin Holdout", 0x6BE68A, GOBLINS));
 		// Crystal Hollows (1.57.1): "<gem> Gemstone Collector" - each gemstone grows in one area, Ruby everywhere
 		TASKS.add(hollowsGem("Ruby", Blocks.STAINED_GLASS.red(), Blocks.STAINED_GLASS_PANE.red(), 0xFF4D4D, null));
 		TASKS.add(hollowsGem("Amber", Blocks.STAINED_GLASS.orange(), Blocks.STAINED_GLASS_PANE.orange(), 0xFFA43C, "Goblin Holdout"));
@@ -222,11 +233,6 @@ public final class CommissionGuide {
 	/** The block / mob / spot the path goes to, and the target given to the navigator. */
 	private static BlockPos block;
 	private static Navigator.Target mine;
-	/**
-	 * The path leads to an Emissary to claim the commissions (all that count here are done): it stays while no commission is followed
-	 * (1.56.29: it was let go again in the tick it was made, so it never showed).
-	 */
-	private static boolean claiming;
 	private static String lastNote = "";
 	private static int ticks;
 	/** When the followed commission turned done: its slot is kept a few seconds for the new one (claimed with a Royal Pigeon). */
@@ -294,6 +300,8 @@ public final class CommissionGuide {
 
 	private static void resetArea() {
 		prey = null;
+		hunted = false;
+		mobFrac = -1;
 		lineTo = null;
 		lineValue = 0;
 		linePass = -1;
@@ -413,7 +421,6 @@ public final class CommissionGuide {
 		if (mine != null && Navigator.target() == mine) Navigator.stop();
 		mine = null;
 		block = null;
-		claiming = false;
 		stopAreaRoute();
 	}
 
@@ -438,19 +445,17 @@ public final class CommissionGuide {
 	 * (1.57.1) You are not in the area the followed commission names: the way there along the island's paths (the island graph), else
 	 * straight to where you were in it before (areas.json). Its blocks stay outlined as they come in sight.
 	 */
+	/** (2.6, the owner's own spots) Where the path into an area always ends, before the island graph's place of it. */
+	private static final Map<String, Vec3> AREA_SPOTS = Map.of("Lava Springs", new Vec3(68.5, 208, -26.5));
+
 	private static void toArea(String label) {
-		Navigator.Target cur = Navigator.target();
-		String straight = label + " (" + task.area() + ")";
-		if (ownRoute(cur) || cur != null && cur == mine && mine.name().equals(straight)) return; // on the way
-		release();
-		if (dev.skyglass.nav.IslandGraph.go(task.area(), task.color()) != null) {
-			Navigator.Target t = Navigator.target();
-			areaRoute = t == null ? null : t.name();
-			return;
-		}
-		Vec3 a = Areas.find(task.area());
+		// 2.6 (asked for): no steps along the island's paths any more - one line from you straight to the area, ending at its box
+		stopAreaRoute();
+		Vec3 a = AREA_SPOTS.get(task.area());
+		if (a == null) a = dev.skyglass.nav.IslandGraph.find(BoardReader.island(), task.area());
+		if (a == null) a = Areas.find(task.area());
 		if (a != null) {
-			go(straight, a, task.color(), 10);
+			go(task.area(), a, task.color(), 6);
 			return;
 		}
 		note("Commission guide: " + name + " counts in " + task.area() + " - walk in once, then the guide knows the way.");
@@ -536,7 +541,7 @@ public final class CommissionGuide {
 		boolean fresh = System.currentTimeMillis() < refreshUntil;
 		if (ticks % 4 == 0 || fresh) choose(here);
 		if (task == null) {
-			if (!claiming) release(); // the way to an Emissary stays (it is made by choose, right above)
+			release();
 			return;
 		}
 		SCAN.reset(task.blocks());
@@ -584,6 +589,7 @@ public final class CommissionGuide {
 			if (t != null) { // still running, or the slot's new one after claiming
 				doneAt = 0;
 				follow(slot, e.name(), t, null);
+				watchKills(e, t);
 				return;
 			}
 			if (e.done() && e.name().equals(name)) {
@@ -603,6 +609,7 @@ public final class CommissionGuide {
 			Task t = taskFor(e.name(), here);
 			if (t == null) continue; // only counts somewhere else (a mineshaft, another island) or comes with an event
 			follow(i, e.name(), t, null);
+			watchKills(e, t);
 			return;
 		}
 		boolean anyDone = list.stream().anyMatch(CommissionHud.Entry::done);
@@ -624,32 +631,6 @@ public final class CommissionGuide {
 		}
 		if (note != null && !note.equals(lastNote)) {
 			lastNote = note; // no chat line: the guide speaks through its path and outline only (asked for)
-		}
-		if (t == null && note != null && note.startsWith("Commissions done")) claim();
-		else if (claiming && note != null && note.startsWith("None")) release(); // claimed, and none of the new ones counts here: the way goes
-	}
-
-	/** Every commission that counts here is done: an Emissary in sight to claim them. */
-	private static void claim() {
-		Minecraft mc = Minecraft.getInstance();
-		if (mc.level == null || mc.player == null) return;
-		Navigator.Target cur = Navigator.target();
-		if (cur != null && cur != mine) return; // another guide (waypoint, soul, ...) is running: it is not taken over
-		Vec3 best = null;
-		double bd = Double.MAX_VALUE;
-		for (Entity e : mc.level.entitiesForRendering()) {
-			if (!(e instanceof ArmorStand) || !e.hasCustomName()) continue;
-			String n = dev.skyglass.world.NameCache.plain(e);
-			if (!n.contains("Emissary")) continue;
-			double d = e.distanceToSqr(mc.player);
-			if (d < bd) {
-				bd = d;
-				best = e.position().add(0, -2, 0);
-			}
-		}
-		if (best != null) {
-			go("Claim: Emissary", best, 0xFFD76B, 3);
-			claiming = true;
 		}
 	}
 
@@ -933,6 +914,19 @@ public final class CommissionGuide {
 
 	/** The mob the path leads to; when it dies the next one is chosen. */
 	private static Entity prey;
+	/**
+	 * (2.6) A mob of the commission was killed (its progress went up, or the mob the path led to died near you): no path until the
+	 * Commissions menu opens again (Royal Pigeon) or another commission is followed. The progress it had when it was taken up.
+	 */
+	private static boolean hunted;
+	private static float mobFrac = -1;
+
+	/** A mob commission's progress went up since it was taken up: the first kill is done. */
+	private static void watchKills(CommissionHud.Entry e, Task t) {
+		if (!MOBS.containsKey(t) || task != t) return;
+		if (mobFrac < 0) mobFrac = e.frac();
+		else if (e.frac() > mobFrac + 1e-4f) hunted = true;
+	}
 
 	/**
 	 * A mob commission (Goblin Slayer, Glacite Walker Slayer): the path leads to the nearest mob it counts and follows it as it walks;
@@ -940,6 +934,13 @@ public final class CommissionGuide {
 	 * a mob only while the soft cheats are unlocked (like Trevor's animal, 2.0) - locked, the path leads into the area.
 	 */
 	private static void mobAim(Minecraft mc, String label, String[] mobs) {
+		// 2.6 (asked for): once the first mob is killed you are at the mobs - no path until the Commissions menu opens again (Royal Pigeon)
+		if (prey != null && prey.distanceToSqr(mc.player) < 16 * 16 && (!prey.isAlive() || dev.skyglass.world.EspLive.gone(prey))) hunted = true;
+		if (hunted) {
+			prey = null;
+			release();
+			return;
+		}
 		if (prey != null && (!prey.isAlive() || prey.isRemoved() || dev.skyglass.world.EspLive.gone(prey) || prey.distanceToSqr(mc.player) > 96 * 96)) prey = null;
 		if (prey == null && dev.skyglass.world.Soft.on() && ticks % 5 == 0) prey = nearestMob(mc, mobs);
 		if (prey == null) {

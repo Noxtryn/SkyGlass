@@ -184,7 +184,7 @@ public final class Tracker {
 	private static final long SKILL_MS = 60_000;
 
 	/**
-	 * What you are doing right now (2.2): a slayer quest; fishing (the bobber lay in water or lava a few seconds in the last two minutes, or
+	 * What you are doing right now (2.2): a slayer quest you work on (2.6: not only an open one); fishing (the bobber lay in water or lava a few seconds in the last two minutes, or
 	 * a catch); farming on the Garden; else the skill that last got XP in the action bar within a minute; in the mines and on Galatea
 	 * mining / foraging as long as nothing else did. Null: nothing - nothing counts as profit then.
 	 */
@@ -206,7 +206,10 @@ public final class Tracker {
 			if (chestsSeen > 0) chestAt = now;
 		}
 		if (is == dev.skyglass.board.Island.CATACOMBS || is == dev.skyglass.board.Island.KUUDRA) return null; // their own chests and cards
-		if (BoardTracker.slayer.active()) return ProfitRules.Activity.SLAYER;
+		// 2.6 (asked for): in the Dwarven Mines (and the tunnels) fighting is for commissions - Goblin and Glacite Walker armour are no slayer loot
+		boolean mines = is == dev.skyglass.board.Island.DWARVEN;
+		// 2.6 (asked for): an open slayer quest alone says nothing - only while its bar moves (a minute), its boss is up or was just slain
+		if (!mines && BoardTracker.slayer.busy(SKILL_MS)) return ProfitRules.Activity.SLAYER;
 		if (now - fishingAt < 120_000) return ProfitRules.Activity.FISHING;
 		if (is == dev.skyglass.board.Island.GARDEN) return ProfitRules.Activity.FARMING; // crops and pests: both are farming there
 		String best = null;
@@ -222,7 +225,7 @@ public final class Tracker {
 			case "Mining" -> ProfitRules.Activity.MINING;
 			case "Farming" -> ProfitRules.Activity.FARMING;
 			case "Foraging" -> ProfitRules.Activity.FORAGING;
-			default -> ProfitRules.Activity.COMBAT;
+			default -> mines ? ProfitRules.Activity.COMMISSIONS : ProfitRules.Activity.COMBAT;
 		};
 		return switch (is) { // where one thing is done: it, until the action bar says otherwise (a corpse or a chest gives no XP)
 			case DWARVEN, HOLLOWS, MINESHAFT -> ProfitRules.Activity.MINING;
@@ -718,6 +721,7 @@ public final class Tracker {
 			case FISHING -> net.minecraft.world.item.Items.FISHING_ROD;
 			case COMBAT -> net.minecraft.world.item.Items.IRON_SWORD;
 			case SLAYER -> net.minecraft.world.item.Items.NETHERITE_SWORD;
+			case COMMISSIONS -> net.minecraft.world.item.Items.GOLDEN_SWORD;
 		}));
 	}
 

@@ -46,11 +46,34 @@ test {
 	testLogging { events "failed"; exceptionFormat "full" }
 }
 
+// 30.11.2026 (AI Tools): SkyAttribute and SkyForge come inside the SkyGlass jar (Fabric jar-in-jar, META-INF/jars/). Their jars are
+// put into libs/nested/ as skyattribute.jar and skyforge.jar before building (not in the repository: they carry the cloud address);
+// without them SkyGlass is built as before and runs the same (docs/WORKFLOW.md, "AI Tools").
+def nested = ["skyattribute", "skyforge"].findAll { file("libs/nested/${it}.jar").isFile() }
+
+// The address of the SkyGlass service (SkyGlass AI): only when building (gradlew build -PcloudUrl=https://…), never in a file of the
+// project. Empty = no online service. Lands in the jar as assets/skyglass/cloud.properties (made under build/generated/cloud).
+def cloudUrl = (project.findProperty("cloudUrl") ?: "").toString().trim()
+def generateCloudConfig = tasks.register("generateCloudConfig") {
+	def out = layout.buildDirectory.dir("generated/cloud")
+	def value = cloudUrl
+	inputs.property "cloudUrl", value
+	outputs.dir out
+	doLast {
+		def f = out.get().file("assets/skyglass/cloud.properties").asFile
+		f.parentFile.mkdirs()
+		f.text = "# set at build time: gradlew build -PcloudUrl=https://...  (empty = no online service)\nurl=" + value + "\n"
+	}
+}
+sourceSets.main.resources.srcDir(generateCloudConfig)
+
 processResources {
 	def version = project.version
+	def jars = "[" + nested.collect { "{\"file\": \"META-INF/jars/${it}.jar\"}" }.join(", ") + "]"
 	inputs.property "version", version
+	inputs.property "jars", jars
 	filesMatching("fabric.mod.json") {
-		expand "version": version
+		expand "version": version, "jars": jars
 	}
 }
 
@@ -71,4 +94,5 @@ jar {
 	from("LICENSE") {
 		rename { "${it}_$projectName" }
 	}
+	nested.each { n -> from(file("libs/nested/${n}.jar")) { into "META-INF/jars" } }
 }

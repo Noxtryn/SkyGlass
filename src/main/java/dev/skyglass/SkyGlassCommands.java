@@ -40,6 +40,11 @@ public final class SkyGlassCommands {
 											});
 											return 1;
 										})))
+						.then(ClientCommands.literal("ai").executes(c -> { // SkyGlass AI: the chat window (AI Tools, 30.11.2026)
+							Minecraft mc = c.getSource().getClient();
+							mc.execute(() -> mc.gui.setScreen(new dev.skyglass.ai.AiScreen(null)));
+							return 1;
+						}))
 						.then(ClientCommands.literal("hives").executes(c -> { // Galatea: the way to the nearest ready honeyhive
 							c.getSource().getClient().execute(() -> c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.foraging.GalateaInfo.routeToHive())));
 							return 1;

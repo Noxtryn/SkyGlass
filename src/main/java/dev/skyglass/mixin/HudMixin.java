@@ -179,6 +179,7 @@ public abstract class HudMixin {
 		dev.skyglass.combat.EndHud.render(graphics);
 		dev.skyglass.fishing.SeaCreatures.render(graphics);
 		dev.skyglass.hud.PetHud.render(graphics);
+		dev.skyglass.ai.AgentPet.render(graphics); // AI 7: the Agent Pet bottom right
 		dev.skyglass.combat.Deployables.render(graphics);
 		dev.skyglass.Addons.render(graphics); // an extra part's own drawing (1.59.38: none in the public build)
 		dev.skyglass.garden.FarmingHud.render(graphics);

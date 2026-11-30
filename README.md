@@ -11,13 +11,39 @@
 
 <p align="center">
   <b>SkyGlass</b> is a free client mod for <b>Hypixel SkyBlock</b>.<br>
-  HUD, scoreboard, tab list, chat, menus, trackers and helpers for every island, all in one calm glass look.<br>
+  HUD, scoreboard, tab list, chat, menus, trackers and helpers for every island, and an AI that answers your SkyBlock questions,<br>
+  all in one calm glass look. <b>SkyAttribute</b> and <b>SkyForge</b> come inside - one jar, three tools - and <b>Glassy</b>, a little
+  glass spirit, listens when you call it.<br>
   <i>Simple outside. Rich inside.</i>
 </p>
 
 ## Features
 
 <table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/readme/card-ai.webp" alt="SkyGlass AI answers where to find Glacite Walkers and names the wiki as its source">
+      <h3>SkyGlass AI</h3>
+      <p>Ask anything about SkyBlock: how to get an item, the fastest way through a Bingo card, what to do next. Claude answers in the game, searches the web and shows its sources. Attach a screenshot and it reads the menu on it. Type <code>/sg ai</code>.</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/readme/card-aitools.webp" alt="The three AI tools: SkyGlass AI, SkyAttribute and SkyForge">
+      <h3>Three tools, one jar</h3>
+      <p><a href="https://github.com/Noxtryn/SkyAttribute">SkyAttribute</a> (shards, attributes, fusions) and <a href="https://github.com/Noxtryn/SkyForge">SkyForge</a> (the forge planner) come inside SkyGlass, each with its own window and assistant. Your chats with all three meet in SkyGlass AI, sorted into projects.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/readme/card-glassy.webp" alt="Glassy, the Agent Pet, opens Ender Chest page 2 after hey Glassy in the chat">
+      <h3>Glassy, your Agent Pet</h3>
+      <p>A little glass spirit bottom right that breathes and blinks. Write <code>hey Glassy …</code> in the chat - the line stays with you: it opens a storage page, a backpack, a menu or a warp from its list, or asks SkyGlass AI and tells you the start of the answer.</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/readme/card-todos.webp" alt="SkyGlass AI plans a Bingo week and offers to add three todos">
+      <h3>Plans become todos</h3>
+      <p>Ask for a plan and the answer ends with a short list. One click puts it into your SkyGlass todos (planner and Today card), Undo takes it out again. Your open todos go with every question.</p>
+    </td>
+  </tr>
   <tr>
     <td width="50%" valign="top">
       <img src="docs/readme/card-scoreboard.webp" alt="SkyGlass's scoreboard card over a floating island">
@@ -70,6 +96,8 @@
 
 **Also inside**
 
+- **AI Tools:** under Settings › AI Tools - SkyGlass AI, SkyAttribute and SkyForge. Chats are saved, searchable and can be put into
+  projects; nothing goes online until you allow it once, and there are 20 AI questions a day.
 - **Slayer:** a boss card with the time it takes, kills until the next level, and a goal that counts the bosses down for you.
 - **Planner:** an Ironman planner and a forge planner that start from what you own and tell you the next step.
 - **Chat:** a glass chat with tabs for public, party and guild, and the noise filtered out.
@@ -84,7 +112,8 @@ Everything that changed, version by version: [CHANGELOG.md](CHANGELOG.md).
 
 1. **Minecraft 26.2** with **Fabric Loader 0.20.1** or newer and **Java 25**.
 2. Put **Fabric API** (0.161.0+26.2 or newer) and `skyglass-<version>.jar` from
-   [Releases](https://github.com/Noxtryn/SkyGlass/releases/latest) into your `mods` folder.
+   [Releases](https://github.com/Noxtryn/SkyGlass/releases/latest) into your `mods` folder. SkyAttribute and SkyForge are inside -
+   if you still have their own jars there, you can remove them.
 3. In the game, type `/sg`. The settings open, and from here on SkyGlass updates itself.
 
 > [!WARNING]
@@ -104,9 +133,15 @@ macros, no automation. It also contains ESP features, which Hypixel does not all
 <details>
 <summary><b>Does it send anything about me?</b></summary>
 
-No. SkyGlass only downloads public game data - item prices (hysky.de, falling back to Hypixel's API and moulberry.codes), Hypixel's
-item list and mayor election, enchantment data from the SkyHanni-REPO, head textures from textures.minecraft.net like the game
-itself - and asks GitHub for the newest version. It sends nothing about you, and there is no login.
+Only what you ask the AI. SkyGlass downloads public game data - item prices (hysky.de, falling back to Hypixel's API and
+moulberry.codes), Hypixel's item list and mayor election, enchantment data from the SkyHanni-REPO, head textures from
+textures.minecraft.net like the game itself - and asks GitHub for the newest version.
+
+When you ask SkyGlass AI, SkyAttribute or SkyForge something - and only after you allowed it once - the question goes to the
+SkyGlass service and to Claude by Anthropic, with the chat so far, a screenshot if you attached one, your island, Ironman status and
+game language, your SkyAttribute and SkyForge goals and their last chat, and your Minecraft name and profile so Claude can read your
+public SkyCrypt page (that part can be switched off). Claude searches the web and reads pages like the wiki and SkyCrypt. Nothing is stored there; a random number counts the 20 questions a day. There is
+no login.
 </details>
 
 <details>
@@ -114,6 +149,13 @@ itself - and asks GitHub for the newest version. It sends nothing about you, and
 
 Yes. It is made by an Ironman player. Prices show at NPC value, and no feature assumes that you buy from the Bazaar or the Auction
 House.
+</details>
+
+<details>
+<summary><b>Does the AI know everything?</b></summary>
+
+No. It searches the web for what may have changed and names its sources, but it can be wrong - check what matters. SkyAttribute and
+SkyForge compute their numbers themselves; their assistants only pick what to show.
 </details>
 
 <details>
@@ -128,9 +170,16 @@ Minecraft 26.2 with Fabric. Other versions are not planned.
   <tr>
     <td width="50%" valign="top">
       <a href="https://github.com/Noxtryn/SkyAttribute"><img src="docs/readme/project-skyattribute.webp" alt="SkyAttribute"></a>
-      <h3><a href="https://github.com/Noxtryn/SkyAttribute">SkyAttribute</a></h3>
+      <h3><a href="https://github.com/Noxtryn/SkyAttribute">SkyAttribute</a> <sub>inside SkyGlass</sub></h3>
       <p>Shards, attributes and fusions for Hypixel SkyBlock: a lexicon, a fusion calculator, a planner and an assistant.</p>
     </td>
+    <td width="50%" valign="top">
+      <a href="https://github.com/Noxtryn/SkyForge"><img src="docs/readme/project-skyforge.webp" alt="SkyForge"></a>
+      <h3><a href="https://github.com/Noxtryn/SkyForge">SkyForge</a> <sub>inside SkyGlass</sub></h3>
+      <p>The forge planner: every forge and crafting recipe, a goal planner without the Bazaar, your forge slots and timers, and an assistant.</p>
+    </td>
+  </tr>
+  <tr>
     <td width="50%" valign="top">
       <a href="https://github.com/Noxtryn/SkyGlass/releases/tag/aetherion-0.3.1"><img src="docs/readme/project-aetherion.webp" alt="Aetherion"></a>
       <h3><a href="https://github.com/Noxtryn/SkyGlass/releases/tag/aetherion-0.3.1">Aetherion</a></h3>
@@ -141,15 +190,18 @@ Minecraft 26.2 with Fabric. Other versions are not planned.
 
 ## For developers
 
-- **Build:** JDK 25, then `./gradlew build` (Windows: `gradlew.bat build`). The jar is in `build/libs`.
+- **Build:** JDK 25, then `./gradlew build` (Windows: `gradlew.bat build`). The jar is in `build/libs`. To put SkyAttribute and
+  SkyForge inside, build them from their repositories first and lay their jars into `libs/nested/` (see
+  [docs/WORKFLOW.md](docs/WORKFLOW.md), "AI Tools"); GitHub's build does this by itself.
 - **Read first:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the code is built, [docs/WORKFLOW.md](docs/WORKFLOW.md) for
   building, testing and releasing, [docs/GUIDE.md](docs/GUIDE.md) for the older feature guide.
 - **Website:** the page at [noxtryn.github.io/SkyGlass](https://noxtryn.github.io/SkyGlass/) lives in [`site/`](site).
 
 ## Licence
 
-MIT. Item, chat and game data come from the NotEnoughUpdates-REPO, the SkyHanni-REPO and SkyblockRepo (all MIT; their licence
-texts are in `src/main/resources/assets/skyglass/data`). All code is original. SkyGlass is not affiliated with Hypixel Inc.,
-Mojang or Microsoft.
+MIT - SkyGlass, SkyAttribute and SkyForge alike. Item, chat and game data come from the NotEnoughUpdates-REPO, the SkyHanni-REPO
+and SkyblockRepo (all MIT; their licence texts are in `src/main/resources/assets/skyglass/data`). All code is original. The AI is
+Claude by Anthropic, reached through the SkyGlass service. SkyGlass is not affiliated with Hypixel Inc., Mojang, Microsoft or
+Anthropic.
 
 <p align="center"><sub>The pictures are illustrations, not screenshots.</sub></p>

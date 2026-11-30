@@ -61,6 +61,8 @@ public final class GlassConfig {
 	public boolean boardTimePlace = true;
 	public boolean boardCurrencies = true;
 	public boolean boardPowder = true;
+	/** 2.6: Forest and Desert Whispers as a section of their own on foraging islands (like powder). */
+	public boolean boardWhispers = true;
 	public boolean boardSlayer = true;
 	/** 0 hidden, 1 mayor and minister, 2 with their perks. */
 	public int boardMayor = 1;
@@ -595,6 +597,19 @@ public final class GlassConfig {
 	 * to restart every 30 minutes, and it goes in when Minecraft closes (data/UpdateCheck).
 	 */
 	public boolean updateCheck = true;
+	/**
+	 * SkyGlass AI (30.11.2026): the player allowed once that questions (with the talk so far, an attached picture and a short context)
+	 * go to the SkyGlass service and Claude. Until then the window asks first.
+	 */
+	public boolean aiConsent = false;
+	/** The Agent Pet bottom right (AI 7): "hey <name> …" in the chat asks it, or opens something from its list. */
+	public boolean aiPet = true;
+	/** The pet's name (the word after "hey"). */
+	public String aiPetName = "Glassy";
+	/** The pet's size: 0 small, 1 normal, 2 large. */
+	public int aiPetSize = 1;
+	/** SkyGlass AI may send the island, Ironman, the game language and what SkyAttribute and SkyForge know (goals, last chat) with each question. */
+	public boolean aiContext = true;
 	/** 1.53: own short commands, "d" -> "warp dungeon_hub" (see chat/Aliases). */
 	public java.util.Map<String, String> aliases = new java.util.HashMap<>();
 	/** 1.54: beside the Accessory Bag, its Accessory Power, what is missing, upgrades and recombobulator gains. */
@@ -883,6 +898,8 @@ public final class GlassConfig {
 
 	/** HUD elements moved in the HUD editor, by id (see HudLayout.ELEMENTS); the others stay at their own spot. */
 	public java.util.Map<String, HudPos> hudPos = defaultHudPos();
+	/** 2.6: HUD elements that hang under another one (id -> the one above): they follow it as it grows or shrinks, always a small gap below. */
+	public java.util.Map<String, String> hudStack = new java.util.HashMap<>();
 
 	/** Where the HUD elements start out (a layout that works on a common screen; the HUD editor moves them). */
 	public static java.util.Map<String, HudPos> defaultHudPos() {
@@ -1157,6 +1174,7 @@ public final class GlassConfig {
 		effectAlertMinutes = effectAlertMinutes <= 0 ? 5 : Math.max(1, Math.min(30, effectAlertMinutes));
 		if (reforgeTargets == null) reforgeTargets = new java.util.LinkedHashMap<>();
 		if (hudPos == null) hudPos = new java.util.HashMap<>();
+		if (hudStack == null) hudStack = new java.util.HashMap<>();
 		if (slayerBest == null) slayerBest = new java.util.HashMap<>();
 		if (slayerGoals == null) slayerGoals = new java.util.HashMap<>();
 		if (slayerLevels == null) slayerLevels = new java.util.HashMap<>();

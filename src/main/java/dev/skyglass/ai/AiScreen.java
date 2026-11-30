@@ -1,0 +1,885 @@
+package dev.skyglass.ai;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import dev.skyglass.config.GlassConfig;
+import dev.skyglass.gui.Glass;
+import dev.skyglass.ui.Controls;
+import dev.skyglass.ui.Hits;
+import dev.skyglass.ui.Motion;
+import dev.skyglass.ui.Symbols;
+import dev.skyglass.ui.Texts;
+import dev.skyglass.ui.Ui;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Util;
+
+/**
+ * The SkyGlass AI window (AI 3, 30.11.2026): ask anything about SkyBlock; Claude answers through the SkyGlass service, searches the
+ * web and names its sources. Left: new chat, search, projects (folders that hold chats of all three mods) and the chats - SkyGlass's
+ * own and, read only, those of SkyAttribute and SkyForge. Right: the talk as bubbles, a screenshot can go with a question, the
+ * sources under an answer open in the browser. One question at a time; the first time the window asks whether questions may go out.
+ * Drawn like the settings: shapes in one batch per area, text after it, pictures from one texture each.
+ */
+public final class AiScreen extends Screen {
+	private static final int H_NEW = 1, H_SEARCH = 2, H_NEW_PROJECT = 3, H_PROJECT = 4, H_CHAT = 5, H_PROJECT_BTN = 6, H_RENAME = 7, H_DELETE = 8,
+			H_MENU = 9, H_INPUT = 10, H_SEND = 11, H_ATTACH = 12, H_DROP_PIC = 13, H_SOURCE = 14, H_SUGGEST = 15, H_ALLOW = 16, H_TOOL = 17, H_EDIT = 18,
+			H_PROJECT_DEL = 19, H_TODOS = 20;
+	private static final int SIDE = 136, ROW = 18, HEAD = 28, BAR = 22, PAD = 10;
+	private static final String[] SUGGEST = {"How do I get a Luminous Fever?", "What is the fastest way through this Bingo?", "What should I do next on my profile?"};
+	private static final String CONSENT = "Your questions go to the SkyGlass service and to Claude (Anthropic) with the chat so far, an attached "
+			+ "screenshot, your island, Ironman and game language, and your SkyAttribute and SkyForge goals, and your Minecraft name and profile so Claude can read your SkyCrypt page (switch that off in Settings > AI Tools). "
+			+ "Nothing is stored there. "
+			+ "Claude searches the web and names its sources. 20 questions a day.";
+
+	private enum Focus {
+		INPUT, SEARCH, EDIT
+	}
+
+	/** What the small field in the header is for. */
+	private enum Edit {
+		NONE, RENAME, NEW_PROJECT, RENAME_PROJECT
+	}
+
+	private final Screen parent;
+	private final Motion motion = new Motion();
+	private final Texts texts = new Texts();
+	private final Hits hits = new Hits();
+	private String input = "", search = "", edit = "";
+	private Focus focus = Focus.INPUT;
+	private Edit editing = Edit.NONE;
+	private String project = "";
+	/** The open chat: a SkyGlass chat (maybe new, not saved yet) or one of the other mods (read only). */
+	private ChatLog chat;
+	private AiChats.Item item;
+	private AiImages.Attached picture;
+	private String flash = "";
+	private long flashAt;
+	private boolean menu, deleteAsked, projectDeleteAsked;
+	private float sideScroll, msgScroll, msgMax;
+	// the laid-out talk (built again when the chat, its size or the width changes)
+	private final List<Block> blocks = new ArrayList<>();
+	private String laidFor = "";
+	private int contentH;
+
+	/** One bubble: where it sits (from the top of the talk), its lines, picture and sources. */
+	private record Block(int x, int y, int w, int h, boolean user, boolean error, List<String> lines, Path image, AiImages.Thumb thumb, List<ChatLog.Source> sources,
+			boolean waiting, List<AiTodos.Proposed> todos, String todoKey) {
+	}
+
+	public AiScreen(Screen parent) {
+		super(Component.literal("SkyGlass AI"));
+		this.parent = parent;
+		AiChats.reload();
+		AiCloud.refreshLeft();
+		ChatLog waiting = AiChats.waitingFor();
+		if (waiting != null) open(new AiChats.Item(waiting, AiChats.MOD, true));
+		else newChat();
+	}
+
+	// ================================================================================================ state
+
+	private void newChat() {
+		chat = AiChats.start();
+		item = new AiChats.Item(chat, AiChats.MOD, true);
+		picture = null;
+		menu = deleteAsked = false;
+		editing = Edit.NONE;
+		focus = Focus.INPUT;
+		msgScroll = 0;
+		laidFor = "";
+	}
+
+	private void open(AiChats.Item i) {
+		item = i;
+		chat = i.log();
+		picture = null;
+		menu = deleteAsked = false;
+		editing = Edit.NONE;
+		focus = i.own() ? Focus.INPUT : focus;
+		msgScroll = 0;
+		laidFor = "";
+	}
+
+	private boolean saved() {
+		return chat != null && !chat.isEmpty();
+	}
+
+	private void say(String s) {
+		flash = s;
+		flashAt = System.currentTimeMillis();
+	}
+
+	// ================================================================================================ drawing
+
+	@Override
+	public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float partial) {
+		if (GlassConfig.get().blur) g.blurBeforeThisStratum();
+		g.fillGradient(0, 0, width, height, 0x5A000000, 0x8A000000);
+	}
+
+	@Override
+	public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float partial) {
+		motion.frame();
+		hits.clear();
+		if (AiChats.poll()) {
+			laidFor = "";
+			msgScroll = 0;
+		}
+		int ww = Math.min(620, width - 24), wh = Math.min(440, height - 24), wx = (width - ww) / 2, wy = (height - wh) / 2;
+		Glass.panel(g, wx, wy, ww, wh, Ui.R_WINDOW);
+		sidebar(g, mx, my, wx, wy, wh);
+		main(g, mx, my, wx + SIDE, wy, ww - SIDE, wh);
+		if (menu) projectMenu(g, mx, my, wx + ww - PAD - 160, wy + HEAD - 2);
+	}
+
+	// ------------------------------------------------------------------------------------------------ sidebar
+
+	private void sidebar(GuiGraphicsExtractor g, int mx, int my, int x, int y, int h) {
+		boolean caret = (System.currentTimeMillis() / 530) % 2 == 0;
+		Glass.begin();
+		try {
+			Glass.rect(g, x + SIDE - 1, y + 8, x + SIDE, y + h - 8, Ui.SEPARATOR);
+			texts.add("SkyGlass AI", x + PAD, y + 11, Ui.LABEL);
+			int nx = x + SIDE - PAD - 16;
+			Glass.round(g, nx, y + 7, 16, 16, 5, Glass.lerp(Ui.CONTROL, Ui.CONTROL_HOT, motion.fade("new", in(mx, my, nx, y + 7, 16, 16), 10f)));
+			Symbols.draw(g, Symbols.PLUS, nx + 5, y + 12, Ui.LABEL);
+			hits.add(nx, y + 7, 16, 16, H_NEW, 0, null);
+			int clear = Controls.search(g, font, texts, x + PAD - 2, y + 30, SIDE - 2 * PAD + 4, 16, search, "Search chats", focus == Focus.SEARCH, caret,
+					motion.fade("search", in(mx, my, x + PAD - 2, y + 30, SIDE - 2 * PAD + 4, 16), 10f));
+			hits.add(x + PAD - 2, y + 30, SIDE - 2 * PAD + 4, 16, H_SEARCH, clear, null);
+		} finally {
+			Glass.end(g);
+		}
+		texts.flush(g, font);
+
+		// the list: projects, then chats
+		int top = y + 52, bottom = y + h - (AiTools.all().isEmpty() ? 8 : 30);
+		List<String> names = AiChats.projects().names();
+		List<AiChats.Item> shown = AiChats.shown(project, search);
+		int rows = 2 + names.size() + 1 + Math.max(1, shown.size());
+		float max = Math.max(0, rows * ROW + 8 - (bottom - top));
+		sideScroll = Math.max(0, Math.min(sideScroll, max));
+		g.enableScissor(x, top, x + SIDE - 1, bottom);
+		try {
+			Glass.begin();
+			int ry = top - Math.round(sideScroll);
+			try {
+				ry = header(g, mx, my, x, ry, "PROJECTS", H_NEW_PROJECT, top, bottom);
+				ry = row(g, mx, my, x, ry, "All chats", project.isEmpty(), H_PROJECT, -1, top, bottom, 0);
+				for (int i = 0; i < names.size(); i++) ry = row(g, mx, my, x, ry, names.get(i), names.get(i).equals(project), H_PROJECT, i, top, bottom, 0);
+				ry = header(g, mx, my, x, ry, project.isEmpty() ? "CHATS" : project.toUpperCase(java.util.Locale.ROOT), 0, top, bottom);
+				if (shown.isEmpty()) texts.add(search.isEmpty() ? "No chats yet" : "Nothing found", x + PAD, ry + 5, Ui.TERTIARY);
+				for (int i = 0; i < shown.size(); i++) {
+					AiChats.Item it = shown.get(i);
+					boolean sel = chat != null && it.mod().equals(item.mod()) && it.log().id().equals(chat.id());
+					int tag = it.own() ? 0 : it.mod().equals("skyforge") ? Ui.ORANGE : Ui.PURPLE;
+					String title = it.log().title().isEmpty() ? "Untitled" : it.log().title();
+					ry = row(g, mx, my, x, ry, title, sel, H_CHAT, i, top, bottom, tag);
+				}
+			} finally {
+				Glass.end(g);
+			}
+			texts.flush(g, font);
+		} finally {
+			g.disableScissor();
+		}
+
+		// the other tools: open their dashboards
+		List<AiTools.Tool> tools = AiTools.all();
+		if (!tools.isEmpty()) {
+			int bw = (SIDE - 2 * PAD - 4 * (tools.size() - 1)) / tools.size(), bx = x + PAD, by = y + h - 24;
+			Glass.begin();
+			try {
+				for (int i = 0; i < tools.size(); i++) {
+					String n = tools.get(i).name();
+					Controls.button(g, font, texts, bx, by, bw, 16, Texts.fit(font, n, bw - 6), Controls.Style.TINTED, motion.fade("tool" + i, in(mx, my, bx, by, bw, 16), 10f), 1f);
+					hits.add(bx, by, bw, 16, H_TOOL, i, null);
+					bx += bw + 4;
+				}
+			} finally {
+				Glass.end(g);
+			}
+			texts.flush(g, font);
+		}
+	}
+
+	private int header(GuiGraphicsExtractor g, int mx, int my, int x, int y, String label, int plusKind, int top, int bottom) {
+		texts.add(Texts.fit(font, label, SIDE - 2 * PAD - 14), x + PAD, y + 7, Ui.TERTIARY);
+		if (plusKind != 0) {
+			int px = x + SIDE - PAD - 9;
+			Symbols.draw(g, Symbols.PLUS, px, y + 7, in(mx, my, px - 3, y + 3, 11, 13) ? Ui.LABEL : Ui.SECONDARY);
+			if (y + 3 >= top && y + 16 <= bottom) hits.add(px - 3, y + 3, 11, 13, plusKind, 0, null);
+		}
+		return y + ROW;
+	}
+
+	private int row(GuiGraphicsExtractor g, int mx, int my, int x, int y, String label, boolean selected, int kind, int index, int top, int bottom, int tag) {
+		int rx = x + 4, rw = SIDE - 9;
+		boolean hover = in(mx, my, rx, y, rw, ROW - 1) && my >= top && my < bottom;
+		if (selected) Glass.round(g, rx, y, rw, ROW - 1, Ui.R_HOVER, Ui.argb(0x48, Ui.accent()));
+		else if (hover) Glass.round(g, rx, y, rw, ROW - 1, Ui.R_HOVER, Ui.HOVER);
+		int tx = x + PAD;
+		if (tag != 0) {
+			Glass.round(g, tx, y + 7, 4, 4, 2, Ui.argb(0xFF, tag));
+			tx += 8;
+		}
+		texts.add(Texts.fit(font, label, x + SIDE - PAD - tx), tx, y + 5, selected ? Ui.LABEL : Ui.SECONDARY);
+		if (y + ROW > top && y < bottom) hits.add(rx, Math.max(y, top), rw, Math.min(y + ROW - 1, bottom) - Math.max(y, top), kind, index, null);
+		return y + ROW;
+	}
+
+	// ------------------------------------------------------------------------------------------------ the chat
+
+	private void main(GuiGraphicsExtractor g, int mx, int my, int x, int y, int w, int h) {
+		boolean caret = (System.currentTimeMillis() / 530) % 2 == 0;
+		boolean own = item.own();
+		boolean consent = own && !GlassConfig.get().aiConsent && AiCloud.available();
+		// header: the title (or a field), the buttons
+		Glass.begin();
+		try {
+			int bx = x + w - PAD;
+			if (editing != Edit.NONE) {
+				int fw = w - 2 * PAD;
+				String ph = editing == Edit.RENAME ? "Name of this chat" : editing == Edit.NEW_PROJECT ? "Name of the new project" : "New name of the project";
+				field(g, x + PAD, y + 6, fw, 16, edit, ph, focus == Focus.EDIT && caret, H_EDIT);
+			} else {
+				if (saved()) {
+					if (own) {
+						bx = button(g, mx, my, bx, y + 6, deleteAsked ? "Delete?" : "Delete", deleteAsked ? Controls.Style.DESTRUCTIVE : Controls.Style.GRAY, H_DELETE, "del");
+						bx = button(g, mx, my, bx, y + 6, "Rename", Controls.Style.GRAY, H_RENAME, "ren");
+					}
+					String p = AiChats.projects().of(chat);
+					bx = button(g, mx, my, bx, y + 6, p.isEmpty() ? "Project" : p, Controls.Style.GRAY, H_PROJECT_BTN, "proj");
+				}
+				if (!project.isEmpty() && !saved()) {
+					bx = button(g, mx, my, bx, y + 6, projectDeleteAsked ? "Remove project?" : "Remove project", projectDeleteAsked ? Controls.Style.DESTRUCTIVE : Controls.Style.GRAY, H_PROJECT_DEL, "pdel");
+					bx = button(g, mx, my, bx, y + 6, "Rename project", Controls.Style.GRAY, H_RENAME, "pren");
+				}
+				String title = saved() ? (chat.title().isEmpty() ? "Untitled" : chat.title()) : project.isEmpty() ? "New chat" : "New chat in " + project;
+				String from = own ? "" : "  ·  " + item.modName() + ", read only";
+				int tw = bx - x - PAD - 6;
+				String t = Texts.fit(font, title, Math.max(20, tw - font.width(from)));
+				texts.add(t, x + PAD, y + 10, Ui.LABEL);
+				if (!from.isEmpty()) texts.add(Texts.fit(font, from, Math.max(0, tw - font.width(t))), x + PAD + font.width(t), y + 10, Ui.TERTIARY);
+			}
+			Controls.separator(g, x + PAD, x + w - PAD, y + HEAD, 1f);
+		} finally {
+			Glass.end(g);
+		}
+		texts.flush(g, font);
+
+		// bottom: consent card, or the input bar, or the note of a read-only chat
+		int barY = y + h - PAD - BAR;
+		int talkBottom;
+		if (!own) talkBottom = readOnlyBar(g, mx, my, x, barY, w);
+		else if (!AiCloud.available()) {
+			texts.add(Texts.fit(font, "This build of SkyGlass has no online service.", w - 2 * PAD), x + PAD, barY + 7, Ui.SECONDARY);
+			texts.flush(g, font);
+			talkBottom = barY - 4;
+		} else if (consent) talkBottom = consentCard(g, mx, my, x, y + h - PAD, w);
+		else talkBottom = inputBar(g, mx, my, x, barY, w, caret);
+
+		talk(g, mx, my, x, y + HEAD + 1, w, talkBottom - (y + HEAD + 1));
+	}
+
+	/** A small button that grows to the left from {@code right}; returns where the next one ends. */
+	private int button(GuiGraphicsExtractor g, int mx, int my, int right, int y, String label, Controls.Style style, int kind, String key) {
+		int bw = font.width(label) + 14, bx = right - bw;
+		Controls.button(g, font, texts, bx, y, bw, 16, label, style, motion.fade(key, in(mx, my, bx, y, bw, 16), 10f), 1f);
+		hits.add(bx, y, bw, 16, kind, 0, null);
+		return bx - 4;
+	}
+
+	private void field(GuiGraphicsExtractor g, int x, int y, int w, int h, String text, String placeholder, boolean caret, int kind) {
+		Glass.round(g, x, y, w, h, Ui.R_CONTROL, Ui.CONTROL_HOT);
+		Glass.outline(g, x - 1, y - 1, w + 2, h + 2, Ui.R_CONTROL + 1, Ui.argb(0x90, Ui.accent()));
+		int ty = y + (h - 8) / 2;
+		String shown = tail(text, w - 14);
+		if (text.isEmpty()) texts.add(placeholder, x + 6, ty, Ui.TERTIARY);
+		else texts.add(shown, x + 6, ty, Ui.LABEL);
+		if (caret) {
+			int cx = x + 6 + (text.isEmpty() ? 0 : font.width(shown) + 1);
+			Glass.rect(g, cx, y + 4, cx + 1, y + h - 4, Ui.argb(0xD0, Ui.accent()));
+		}
+		hits.add(x, y, w, h, kind, 0, null);
+	}
+
+	/** The end of a long text that fits (the caret is at the end). */
+	private String tail(String s, int max) {
+		if (font.width(s) <= max) return s;
+		String dots = "…";
+		int i = s.length();
+		while (i > 0 && font.width(dots + s.substring(i - 1)) <= max) i--;
+		return dots + s.substring(i);
+	}
+
+	private int inputBar(GuiGraphicsExtractor g, int mx, int my, int x, int y, int w, boolean caret) {
+		boolean busy = AiChats.busy();
+		int left = AiCloud.left();
+		Glass.begin();
+		try {
+			int ax = x + PAD;
+			Glass.round(g, ax, y + 2, 18, 18, 6, Glass.lerp(Ui.CONTROL, Ui.CONTROL_HOT, motion.fade("attach", in(mx, my, ax, y + 2, 18, 18), 10f)));
+			Symbols.draw(g, Symbols.PLUS, ax + 7, y + 9, picture != null ? Ui.argb(0xFF, Ui.accent()) : Ui.LABEL);
+			hits.add(ax, y + 2, 18, 18, H_ATTACH, 0, null);
+			int sw = 40, sx = x + w - PAD - sw, fx = ax + 22, fw = sx - 4 - fx;
+			boolean focused = focus == Focus.INPUT && editing == Edit.NONE;
+			Glass.round(g, fx, y, fw, BAR, Ui.R_CONTROL, Glass.lerp(Ui.CONTROL, Ui.CONTROL_HOT, focused ? 1f : motion.fade("input", in(mx, my, fx, y, fw, BAR), 10f)));
+			if (focused) Glass.outline(g, fx - 1, y - 1, fw + 2, BAR + 2, Ui.R_CONTROL + 1, Ui.argb(0x90, Ui.accent()));
+			String shown = tail(input, fw - 14);
+			if (input.isEmpty()) texts.add(busy ? "Claude is answering…" : "Ask anything about SkyBlock", fx + 7, y + 7, Ui.TERTIARY);
+			else texts.add(shown, fx + 7, y + 7, Ui.LABEL);
+			if (focused && caret) {
+				int cx = fx + 7 + (input.isEmpty() ? 0 : font.width(shown) + 1);
+				Glass.rect(g, cx, y + 5, cx + 1, y + BAR - 5, Ui.argb(0xD0, Ui.accent()));
+			}
+			hits.add(fx, y, fw, BAR, H_INPUT, 0, null);
+			boolean can = !busy && !input.isBlank() && left != 0;
+			Controls.button(g, font, texts, sx, y + 2, sw, 18, "Ask", Controls.Style.FILLED, motion.fade("send", in(mx, my, sx, y + 2, sw, 18), 10f), can ? 1f : 0.4f);
+			hits.add(sx, y + 2, sw, 18, H_SEND, 0, null);
+			// above the bar: the attached picture, a short note, questions left today
+			int ly = y - 13;
+			if (picture != null) {
+				String p = "Screenshot attached  ✕";
+				int pw = font.width(p) + 12;
+				Glass.round(g, fx, ly - 2, pw, 12, 6, Ui.argb(0x40, Ui.accent()));
+				texts.add(p, fx + 6, ly, Ui.LABEL);
+				hits.add(fx, ly - 2, pw, 12, H_DROP_PIC, 0, null);
+			} else if (!flash.isEmpty() && System.currentTimeMillis() - flashAt < 5000) texts.add(Texts.fit(font, flash, fw), fx, ly, Ui.argb(0xFF, Ui.ORANGE));
+			if (left >= 0) {
+				String l = left == 0 ? "No questions left today" : left + (left == 1 ? " question" : " questions") + " left today";
+				texts.add(l, x + w - PAD - font.width(l), ly, left == 0 ? Ui.argb(0xFF, Ui.ORANGE) : Ui.TERTIARY);
+			}
+		} finally {
+			Glass.end(g);
+		}
+		texts.flush(g, font);
+		return y - 18;
+	}
+
+	private int consentCard(GuiGraphicsExtractor g, int mx, int my, int x, int bottom, int w) {
+		int cw = w - 2 * PAD;
+		List<String> lines = Texts.wrap(font, CONSENT, cw - 16);
+		int ch = 12 + lines.size() * 10 + 6 + 18 + 10, cy = bottom - ch;
+		Glass.begin();
+		try {
+			Glass.round(g, x + PAD, cy, cw, ch, Ui.R_GROUP, Ui.GROUP);
+			int ty = cy + 10;
+			for (String l : lines) {
+				texts.add(l, x + PAD + 8, ty, Ui.SECONDARY);
+				ty += 10;
+			}
+			int bx = x + PAD + cw - 8 - 70;
+			Controls.button(g, font, texts, bx, ty + 4, 70, 18, "Allow", Controls.Style.FILLED, motion.fade("allow", in(mx, my, bx, ty + 4, 70, 18), 10f), 1f);
+			hits.add(bx, ty + 4, 70, 18, H_ALLOW, 0, null);
+		} finally {
+			Glass.end(g);
+		}
+		texts.flush(g, font);
+		return cy - 4;
+	}
+
+	private int readOnlyBar(GuiGraphicsExtractor g, int mx, int my, int x, int y, int w) {
+		AiTools.Tool t = AiTools.of(item.mod());
+		Glass.begin();
+		try {
+			String note = "A " + item.modName() + " chat - ask " + item.modName() + " in its own window.";
+			int bw = 0;
+			if (t != null) {
+				String label = "Open " + item.modName();
+				bw = font.width(label) + 16;
+				int bx = x + w - PAD - bw;
+				Controls.button(g, font, texts, bx, y + 2, bw, 18, label, Controls.Style.TINTED, motion.fade("openTool", in(mx, my, bx, y + 2, bw, 18), 10f), 1f);
+				hits.add(bx, y + 2, bw, 18, H_TOOL, AiTools.all().indexOf(t), null);
+			}
+			texts.add(Texts.fit(font, note, w - 2 * PAD - bw - 6), x + PAD, y + 7, Ui.TERTIARY);
+		} finally {
+			Glass.end(g);
+		}
+		texts.flush(g, font);
+		return y - 4;
+	}
+
+	/** The talk: bubbles from the bottom up (the newest at the bottom), scrolled with the wheel. */
+	private void talk(GuiGraphicsExtractor g, int mx, int my, int x, int y, int w, int h) {
+		if (h <= 20) return;
+		layout(w);
+		if (blocks.isEmpty()) {
+			empty(g, mx, my, x, y, w, h);
+			return;
+		}
+		msgMax = Math.max(0, contentH - h);
+		msgScroll = Math.max(0, Math.min(msgScroll, msgMax));
+		int base = y + h - contentH + Math.round(msgScroll); // msgScroll counts from the bottom
+		g.enableScissor(x, y, x + w, y + h);
+		try {
+			Glass.begin();
+			try {
+				for (Block b : blocks) {
+					int by = base + b.y();
+					if (by > y + h || by + b.h() < y) continue;
+					int fill = b.user() ? Ui.argb(0xB0, Ui.accent()) : b.error() ? Ui.argb(0x30, Ui.ORANGE) : 0x22FFFFFF;
+					Glass.round(g, x + b.x(), by, b.w(), b.h(), 9, fill);
+					int ty = by + 7;
+					if (b.thumb() != null) ty += thumbH(b) + 5;
+					for (String l : b.lines()) {
+						texts.add(l, x + b.x() + 8, ty, b.error() ? Ui.argb(0xFF, Ui.ORANGE) : Ui.LABEL);
+						ty += 10;
+					}
+					if (b.waiting()) {
+						int dots = (int) ((System.currentTimeMillis() / 350) % 4);
+						texts.add("Searching and thinking" + ".".repeat(dots), x + b.x() + 8, by + 7, Ui.SECONDARY);
+					}
+					if (!b.todos().isEmpty()) { // AI 6: the proposed todos, a button to take them (and Undo)
+						ty += 3;
+						for (AiTodos.Proposed t : b.todos()) {
+							Glass.outline(g, x + b.x() + 8, ty, 7, 7, 3, Ui.argb(0xB0, Ui.accent()));
+							texts.add(Texts.fit(font, t.text() + (t.daily() ? "  · daily" : ""), b.w() - 30), x + b.x() + 19, ty, Ui.LABEL);
+							ty += 10;
+						}
+						boolean done = AiTodos.added(b.todoKey());
+						String label = done ? "Added to your todos  ·  Undo" : "Add " + b.todos().size() + (b.todos().size() == 1 ? " todo" : " todos") + " to SkyGlass";
+						int tbw = font.width(label) + 16, tby = ty + 4;
+						Controls.button(g, font, texts, x + b.x() + 8, tby, tbw, 16, label, done ? Controls.Style.GRAY : Controls.Style.FILLED,
+								motion.fade("todo" + b.todoKey(), in(mx, my, x + b.x() + 8, tby, tbw, 16), 10f), 1f);
+						if (tby >= y && tby + 16 <= y + h) hits.add(x + b.x() + 8, tby, tbw, 16, H_TODOS, 0, b);
+						ty += 24;
+					}
+					if (!b.sources().isEmpty()) {
+						ty += 3;
+						texts.add("Sources", x + b.x() + 8, ty, Ui.TERTIARY);
+						ty += 11;
+						for (int i = 0; i < b.sources().size(); i++) {
+							ChatLog.Source s = b.sources().get(i);
+							String label = (i + 1) + "  " + host(s.url()) + "  " + s.title();
+							int lw = Math.min(font.width(label), b.w() - 16);
+							boolean hov = in(mx, my, x + b.x() + 8, ty - 1, lw, 10) && my >= y && my < y + h;
+							texts.add(Texts.fit(font, label, b.w() - 16), x + b.x() + 8, ty, hov ? Ui.LABEL : Ui.argb(0xFF, Glass.lighten(Ui.accent(), 0.3f)));
+							if (ty >= y && ty + 10 <= y + h) hits.add(x + b.x() + 8, ty - 1, lw, 10, H_SOURCE, 0, s.url());
+							ty += 10;
+						}
+					}
+				}
+				if (msgMax > 0 && msgScroll < msgMax) Glass.grad(g, x, y, x + w, y + 10, 0x18000000, 0x00000000);
+			} finally {
+				Glass.end(g);
+			}
+			for (Block b : blocks) {
+				if (b.thumb() == null) continue;
+				int by = base + b.y();
+				if (by > y + h || by + b.h() < y) continue;
+				int tw = thumbW(b), th = thumbH(b);
+				g.blit(RenderPipelines.GUI_TEXTURED, b.thumb().id(), x + b.x() + 6, by + 6, 0f, 0f, tw, th, b.thumb().w(), b.thumb().h(), b.thumb().w(), b.thumb().h(), 0xFFFFFFFF);
+			}
+			texts.flush(g, font);
+		} finally {
+			g.disableScissor();
+		}
+	}
+
+	private static int thumbW(Block b) {
+		return Math.min(AiImages.THUMB, b.w() - 12);
+	}
+
+	private static int thumbH(Block b) {
+		return Math.round(thumbW(b) * b.thumb().h() / (float) Math.max(1, b.thumb().w()));
+	}
+
+	private void empty(GuiGraphicsExtractor g, int mx, int my, int x, int y, int w, int h) {
+		boolean own = item.own();
+		Glass.begin();
+		try {
+			String t = own ? "Ask anything about SkyBlock" : "This chat is empty";
+			int cy = y + h / 2 - (own ? 46 : 6);
+			texts.add(t, x + (w - font.width(t) * 2) / 2, cy, Ui.LABEL, 2);
+			if (own) {
+				String sub = "Claude searches the web for you and names its sources.";
+				texts.add(Texts.fit(font, sub, w - 20), x + Math.max(10, (w - font.width(sub)) / 2), cy + 22, Ui.SECONDARY);
+				int by = cy + 40;
+				for (int i = 0; i < SUGGEST.length; i++) {
+					int bw = Math.min(w - 40, font.width(SUGGEST[i]) + 20), bx = x + (w - bw) / 2;
+					Controls.button(g, font, texts, bx, by, bw, 16, Texts.fit(font, SUGGEST[i], bw - 10), Controls.Style.TINTED, motion.fade("sug" + i, in(mx, my, bx, by, bw, 16), 10f), 1f);
+					hits.add(bx, by, bw, 16, H_SUGGEST, i, null);
+					by += 20;
+				}
+			}
+		} finally {
+			Glass.end(g);
+		}
+		texts.flush(g, font);
+	}
+
+	/** Lays the talk out for {@code w} (again only when the chat, its length, the waiting state or the width changed). */
+	private void layout(int w) {
+		boolean waiting = AiChats.waitingFor() == chat && chat != null;
+		String key = (chat == null ? "" : item.mod() + chat.id() + ":" + chat.messages().size()) + ":" + w + ":" + waiting;
+		if (key.equals(laidFor)) return;
+		laidFor = key;
+		blocks.clear();
+		int max = Math.round(w * 0.78f), y = 8;
+		Path imgDir = AiChats.images(item);
+		if (chat != null) {
+			for (ChatLog.Message m : chat.messages()) {
+				boolean user = m.user(), error = "error".equals(m.via());
+				AiImages.Thumb thumb = null;
+				Path img = null;
+				if (!m.images().isEmpty()) {
+					img = imgDir.resolve(m.images().get(0));
+					thumb = AiImages.thumb(img);
+				}
+				List<String> lines = new ArrayList<>();
+				AiTodos.Split split = user || error ? new AiTodos.Split(m.text(), List.of()) : AiTodos.split(m.text());
+				for (String para : split.text().split("\n")) {
+					if (para.isBlank()) {
+						if (!lines.isEmpty() && !lines.getLast().isEmpty()) lines.add("");
+						continue;
+					}
+					lines.addAll(Texts.wrap(font, para.strip(), max - 16));
+				}
+				while (!lines.isEmpty() && lines.getLast().isEmpty()) lines.removeLast();
+				int textW = 0;
+				for (String l : lines) textW = Math.max(textW, font.width(l));
+				List<ChatLog.Source> src = user ? List.of() : m.sources();
+				for (int i = 0; i < src.size(); i++) textW = Math.max(textW, Math.min(max - 16, font.width((i + 1) + "  " + host(src.get(i).url()) + "  " + src.get(i).title())));
+				List<AiTodos.Proposed> todos = split.todos();
+				for (AiTodos.Proposed t : todos) textW = Math.max(textW, Math.min(max - 16, font.width(t.text()) + 30));
+				if (!todos.isEmpty()) textW = Math.max(textW, font.width("Added to your todos  ·  Undo") + 16);
+				int bw = Math.min(max, Math.max(textW + 16, thumb != null ? AiImages.THUMB + 12 : 40));
+				int bh = 12 + lines.size() * 10 + (src.isEmpty() ? 0 : 14 + src.size() * 10) + (todos.isEmpty() ? 0 : 3 + todos.size() * 10 + 24);
+				String todoKey = item.mod() + "/" + chat.id() + "@" + m.at();
+				Block b0 = new Block(0, 0, bw, 0, user, error, lines, img, thumb, src, false, todos, todoKey);
+				if (thumb != null) bh += thumbH(b0) + 5;
+				int bx = user ? w - PAD - bw : PAD;
+				blocks.add(new Block(bx, y, bw, bh, user, error, lines, img, thumb, src, false, todos, todoKey));
+				y += bh + 6;
+			}
+		}
+		if (waiting) {
+			int bw = font.width("Searching and thinking...") + 16;
+			blocks.add(new Block(PAD, y, bw, 22, false, false, List.of(), null, null, List.of(), true, List.of(), ""));
+			y += 28;
+		}
+		contentH = y + 2;
+	}
+
+	private static String host(String url) {
+		try {
+			String h = java.net.URI.create(url).getHost();
+			return h == null ? url : h.startsWith("www.") ? h.substring(4) : h;
+		} catch (RuntimeException e) {
+			return url;
+		}
+	}
+
+	private void projectMenu(GuiGraphicsExtractor g, int mx, int my, int x, int y) {
+		List<String> names = AiChats.projects().names();
+		int n = names.size() + 2, mw = 160, mh = n * ROW + 8;
+		x = Math.min(x, width - mw - 4);
+		Glass.begin();
+		try {
+			Glass.shadow(g, x, y, mw, mh, 10, 6, 0x70);
+			Glass.round(g, x, y, mw, mh, 10, 0xF62C2C30, 0xF8242428);
+			Glass.outline(g, x, y, mw, mh, 10, 0x26FFFFFF);
+			String current = AiChats.projects().of(chat);
+			int ry = y + 4;
+			for (int i = -1; i <= names.size(); i++) {
+				String label = i < 0 ? "No project" : i == names.size() ? "New project…" : names.get(i);
+				boolean on = i < 0 ? current.isEmpty() : i < names.size() && names.get(i).equals(current);
+				if (in(mx, my, x + 4, ry, mw - 8, ROW)) Glass.round(g, x + 4, ry, mw - 8, ROW, Ui.R_HOVER, Ui.HOVER);
+				if (on) Symbols.draw(g, Symbols.CHECK, x + 10, ry + 6, Ui.argb(0xFF, Ui.accent()));
+				texts.add(Texts.fit(font, label, mw - 34), x + 24, ry + 5, i == names.size() ? Ui.argb(0xFF, Glass.lighten(Ui.accent(), 0.25f)) : Ui.LABEL);
+				hits.add(x + 4, ry, mw - 8, ROW, H_MENU, i, null);
+				ry += ROW;
+			}
+		} finally {
+			Glass.end(g);
+		}
+		texts.flush(g, font);
+	}
+
+	// ================================================================================================ input
+
+	@Override
+	public boolean mouseClicked(MouseButtonEvent e, boolean doubleClick) {
+		int i = hits.find(e.x(), e.y());
+		int kind = i < 0 ? 0 : hits.kind(i);
+		if (menu && kind != H_MENU) {
+			menu = false;
+			return true;
+		}
+		if (kind != H_DELETE) deleteAsked = false;
+		if (kind != H_PROJECT_DEL) projectDeleteAsked = false;
+		if (editing != Edit.NONE && kind != H_EDIT) commitEdit();
+		if (i < 0) return super.mouseClicked(e, doubleClick);
+		switch (kind) {
+			case H_NEW -> newChat();
+			case H_SEARCH -> {
+				int clear = hits.index(i);
+				if (clear >= 0 && e.x() >= clear) search = "";
+				focus = Focus.SEARCH;
+			}
+			case H_NEW_PROJECT -> startEdit(Edit.NEW_PROJECT, "");
+			case H_PROJECT -> {
+				List<String> names = AiChats.projects().names();
+				int idx = hits.index(i);
+				project = idx < 0 || idx >= names.size() ? "" : names.get(idx);
+				sideScroll = 0;
+				if (!saved()) laidFor = "";
+			}
+			case H_CHAT -> {
+				List<AiChats.Item> shown = AiChats.shown(project, search);
+				int idx = hits.index(i);
+				if (idx < shown.size()) open(shown.get(idx));
+			}
+			case H_PROJECT_BTN -> menu = !menu;
+			case H_MENU -> pickProject(hits.index(i));
+			case H_RENAME -> {
+				if (saved()) startEdit(Edit.RENAME, chat.title());
+				else if (!project.isEmpty()) startEdit(Edit.RENAME_PROJECT, project);
+			}
+			case H_DELETE -> {
+				if (!deleteAsked) deleteAsked = true;
+				else {
+					if (AiChats.waitingFor() != chat) AiChats.delete(item);
+					deleteAsked = false;
+					newChat();
+				}
+			}
+			case H_PROJECT_DEL -> {
+				if (!projectDeleteAsked) projectDeleteAsked = true;
+				else {
+					AiChats.projects().remove(project);
+					AiChats.saveProjects();
+					project = "";
+					projectDeleteAsked = false;
+				}
+			}
+			case H_INPUT -> focus = Focus.INPUT;
+			case H_EDIT -> focus = Focus.EDIT;
+			case H_SEND -> send();
+			case H_ATTACH -> attach();
+			case H_DROP_PIC -> picture = null;
+			case H_SOURCE -> {
+				if (hits.ref(i) instanceof String url && url.startsWith("https://")) Util.getPlatform().openUri(url);
+			}
+			case H_TODOS -> {
+				if (hits.ref(i) instanceof Block b) {
+					if (AiTodos.added(b.todoKey())) {
+						AiTodos.undo(b.todoKey());
+						say("Taken out of your todos again.");
+					} else {
+						int n = AiTodos.add(b.todoKey(), b.todos());
+						say(n == 0 ? "They are all in your todos already." : n + (n == 1 ? " todo" : " todos") + " added - see the planner and the Today card.");
+					}
+				}
+			}
+			case H_SUGGEST -> {
+				input = SUGGEST[hits.index(i)];
+				focus = Focus.INPUT;
+			}
+			case H_ALLOW -> {
+				GlassConfig.get().aiConsent = true;
+				GlassConfig.save();
+			}
+			case H_TOOL -> {
+				List<AiTools.Tool> tools = AiTools.all();
+				int idx = hits.index(i);
+				if (idx >= 0 && idx < tools.size()) {
+					Screen s = tools.get(idx).open(this);
+					if (s != null) minecraft.gui.setScreen(s);
+					else say(tools.get(idx).name() + " could not be opened.");
+				}
+			}
+			default -> {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private void pickProject(int idx) {
+		menu = false;
+		List<String> names = AiChats.projects().names();
+		if (idx == names.size()) {
+			startEdit(Edit.NEW_PROJECT, "");
+			return;
+		}
+		AiChats.projects().put(chat, idx < 0 ? "" : names.get(idx));
+		AiChats.saveProjects();
+	}
+
+	private void startEdit(Edit what, String text) {
+		editing = what;
+		edit = text;
+		focus = Focus.EDIT;
+		menu = false;
+	}
+
+	/** Enter (or a click elsewhere): the field in the header is used. */
+	private void commitEdit() {
+		Edit what = editing;
+		editing = Edit.NONE;
+		focus = Focus.INPUT;
+		String t = edit.strip();
+		if (t.isEmpty()) return;
+		switch (what) {
+			case RENAME -> {
+				if (saved() && item.own()) {
+					chat.title(t);
+					AiChats.save(chat);
+				}
+			}
+			case NEW_PROJECT -> {
+				String n = AiChats.projects().add(t);
+				if (n != null) {
+					if (saved()) AiChats.projects().put(chat, n);
+					else project = n;
+					AiChats.saveProjects();
+				}
+			}
+			case RENAME_PROJECT -> {
+				AiChats.projects().rename(project, t);
+				if (AiChats.projects().names().contains(t)) project = t;
+				AiChats.saveProjects();
+			}
+			default -> {
+			}
+		}
+	}
+
+	private void attach() {
+		if (picture != null) {
+			picture = null;
+			return;
+		}
+		Path shot = AiImages.newestScreenshot();
+		if (shot == null) {
+			say("No screenshot yet - press F2 in the game first.");
+			return;
+		}
+		picture = AiImages.attach(shot, AiChats.store().images(), chat.id());
+		if (picture == null) say("That screenshot could not be read.");
+		else if (System.currentTimeMillis() - shot.toFile().lastModified() > 10 * 60_000L) say("Attached your last screenshot (older than 10 minutes).");
+	}
+
+	private void send() {
+		if (!item.own() || AiChats.busy() || input.isBlank() || !GlassConfig.get().aiConsent) return;
+		if (AiCloud.left() == 0) {
+			say("No questions left today.");
+			return;
+		}
+		String q = input.strip();
+		if (q.length() > ChatRequest.MAX_USER) q = q.substring(0, ChatRequest.MAX_USER);
+		boolean fresh = !saved();
+		if (AiChats.ask(chat, q, picture)) {
+			if (fresh && !project.isEmpty()) {
+				AiChats.projects().put(chat, project);
+				AiChats.saveProjects();
+			}
+			input = "";
+			picture = null;
+			msgScroll = 0;
+			laidFor = "";
+		}
+	}
+
+	@Override
+	public boolean mouseScrolled(double mx, double my, double sx, double sy) {
+		int ww = Math.min(620, width - 24), wx = (width - ww) / 2;
+		if (mx < wx + SIDE) sideScroll -= (float) sy * 24f;
+		else msgScroll += (float) sy * 24f;
+		return true;
+	}
+
+	@Override
+	public boolean keyPressed(KeyEvent e) {
+		int k = e.key();
+		if (k == InputConstants.KEY_ESCAPE) {
+			if (menu) menu = false;
+			else if (editing != Edit.NONE) {
+				editing = Edit.NONE;
+				focus = Focus.INPUT;
+			} else if (focus == Focus.SEARCH) focus = Focus.INPUT;
+			else onClose();
+			return true;
+		}
+		if (e.isConfirmation()) {
+			if (editing != Edit.NONE) commitEdit();
+			else if (focus == Focus.INPUT) send();
+			else if (focus == Focus.SEARCH) focus = Focus.INPUT;
+			return true;
+		}
+		if (k == InputConstants.KEY_BACKSPACE) {
+			String t = text();
+			set(e.hasControlDown() ? "" : t.isEmpty() ? t : t.substring(0, t.offsetByCodePoints(t.length(), -1)));
+			return true;
+		}
+		if (e.isPaste()) {
+			String clip = minecraft.keyboardHandler.getClipboard();
+			if (clip != null) for (int cp : clip.replace('\n', ' ').replace('\r', ' ').codePoints().toArray()) type(cp);
+			return true;
+		}
+		return super.keyPressed(e);
+	}
+
+	@Override
+	public boolean charTyped(CharacterEvent e) {
+		if (!e.isAllowedChatCharacter()) return false;
+		for (int cp : e.codepointAsString().codePoints().toArray()) type(cp);
+		return true;
+	}
+
+	private String text() {
+		return switch (focus) {
+			case INPUT -> input;
+			case SEARCH -> search;
+			case EDIT -> edit;
+		};
+	}
+
+	private void set(String s) {
+		switch (focus) {
+			case INPUT -> input = s;
+			case SEARCH -> {
+				search = s;
+				sideScroll = 0;
+			}
+			case EDIT -> edit = s;
+		}
+	}
+
+	private void type(int cp) {
+		if (!net.minecraft.util.StringUtil.isAllowedChatCharacter(cp)) return;
+		if (focus == Focus.INPUT && !item.own()) return;
+		int max = switch (focus) {
+			case INPUT -> ChatRequest.MAX_USER;
+			case SEARCH -> 32;
+			case EDIT -> editing == Edit.RENAME ? ChatLog.MAX_TITLE : Projects.MAX_NAME;
+		};
+		String t = text();
+		if (t.length() < max) set(t + new String(Character.toChars(cp)));
+	}
+
+	@Override
+	public void onClose() {
+		AiImages.release();
+		minecraft.gui.setScreen(parent);
+	}
+
+	@Override
+	public boolean isPauseScreen() {
+		return false;
+	}
+
+	private static boolean in(int mx, int my, int x, int y, int w, int h) {
+		return mx >= x && my >= y && mx < x + w && my < y + h;
+	}
+}
