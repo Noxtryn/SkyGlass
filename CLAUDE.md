@@ -40,7 +40,7 @@ in einem Mod, in einem eigenen, einheitlichen Stil:
   Umrisse, Boxen durch Wände usw. Reichweite begrenzt (`espRange`), jede ESP einzeln schaltbar. Nie: Makros, Automatisierung,
   Paket-Manipulation, Kampf-Cheats.
   **Seit 2.0 gesperrt (sein Wunsch, 29.11.2026):** Soft-Cheats sind aus und ihre Einstellungen versteckt, bis man in den
-  Einstellungen 15-mal in 2 Sekunden auf das SkyGlass-Logo oben links im Home-Bildschirm klickt (seit 2.4; vorher die SkyGlass-Karte) (dasselbe sperrt wieder). Dazu der **Streamer-Modus**: ESP nur
+  Einstellungen 15-mal in 2 Sekunden auf „SkyGlass“ unten in der Seitenleiste klickt (seit 2.4.1) (dasselbe sperrt wieder). Dazu der **Streamer-Modus**: ESP nur
   in Sicht, nie durch Wände. Eine Stelle: `world/Soft`; neue ESP-Einstellungen im Katalog mit `.soft()` markieren, neue Welt-
   Zeichnungen in `mixin/LevelRendererMixin` in den ESP-Block, Leuchten über `world/Glows`.
 - **Veröffentlichung nur auf GitHub** (Repo `Noxtryn/skyglass`, Releases), nur **Minecraft 26.2** – kein Modrinth/CurseForge,
@@ -54,8 +54,9 @@ in einem Mod, in einem eigenen, einheitlichen Stil:
   einem eigenen GitHub-Release (`aetherion-<version>`, **nie als „latest“** – Updater und Webseite lesen `releases/latest`).
   Eine Stelle: `packs/Aetherion`; neue Paket-Version: `docs/WORKFLOW.md` („Aetherion-Paket“).
 - **Alles einstellbar und sortiert** in der Einstellungen-App (`/sg`): jede Einstellung steht genau einmal in
-  `settings/Catalog` (Seite, Gruppe, Art des Bedienelements); `settings/SettingsScreen` zeichnet nur. Seit 2.4 ein Dashboard wie ein
-  Handy-Home-Bildschirm: Seiten sind zu Apps zusammengefasst (`settings/App`, `Catalog.home()`), Icons aus `tools/icons/apps.html`,
+  `settings/Catalog` (Seite, Gruppe, Art des Bedienelements); `settings/SettingsScreen` zeichnet nur. Seit 2.4 sind Seiten zu
+  Kategorien zusammengefasst (`settings/App`, `Catalog.home()`), mit eigenen Icons (`tools/icons/apps.html`) in der Seitenleiste;
+  **kein Handy-Look** (Wunsch 30.11.: Seitenleiste bleibt, oben ein runder Profil-Kreis mit dem Skin-Kopf und dem aktiven Profil).
   Profile in `config/Profiles` (Spielerdaten bleiben in allen gleich). Plan: `docs/SETTINGS-DASHBOARD.md`.
 - **Redesign „Außen einfach, innen viel wert“ (ab 1.47.0):** Plan, Design-System und Phasen bis 2.0 in `docs/REDESIGN.md` –
   vor jeder Arbeit an Oberflächen lesen. Neue Oberflächen nur mit `dev.skyglass.ui` (Farben, Schrift, Symbole, Federn, Bausteine).

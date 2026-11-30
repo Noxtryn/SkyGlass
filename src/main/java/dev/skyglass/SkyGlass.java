@@ -87,6 +87,7 @@ public class SkyGlass implements ClientModInitializer {
 		dev.skyglass.board.ModApi.init();
 		dev.skyglass.mining.HollowsMap.init();
 		dev.skyglass.mining.CommissionGuide.init();
+		dev.skyglass.mining.DwarvenAreas.init(); // 2.5: which area of the Dwarven Mines a block is in
 		dev.skyglass.mining.FossilSolver.init();
 		dev.skyglass.mining.OreEsp.init();
 		dev.skyglass.mining.ColdMeter.init();

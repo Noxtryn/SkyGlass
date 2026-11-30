@@ -274,6 +274,28 @@ public final class Glass {
 		}
 	}
 
+	/**
+	 * (2.4) A ring around (cx, cy) from {@code rIn} to {@code rOut}, soft on its outer edge - around a square picture it covers the
+	 * corners, so a player's face looks round (the profile circle of the settings).
+	 */
+	public static void ring(GuiGraphicsExtractor g, float cx, float cy, float rIn, float rOut, int color) {
+		begin();
+		try {
+			float hp = hp();
+			int n = Math.max(32, Math.min(128, (int) (rOut / hp)));
+			int clear = color & 0xFFFFFF;
+			for (int i = 0; i < n; i++) {
+				double a0 = Math.PI * 2 * i / n, a1 = Math.PI * 2 * (i + 1) / n;
+				float c0 = (float) Math.cos(a0), s0 = (float) Math.sin(a0), c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
+				BATCH.quad(cx + c0 * rIn, cy + s0 * rIn, color, cx + c1 * rIn, cy + s1 * rIn, color, cx + c1 * rOut, cy + s1 * rOut, color, cx + c0 * rOut, cy + s0 * rOut, color);
+				float ro = rOut + hp;
+				BATCH.quad(cx + c0 * rOut, cy + s0 * rOut, color, cx + c1 * rOut, cy + s1 * rOut, color, cx + c1 * ro, cy + s1 * ro, clear, cx + c0 * ro, cy + s0 * ro, clear);
+			}
+		} finally {
+			end(g);
+		}
+	}
+
 	private static void sortSlices(float[] xs, float[] ts, int m) {
 		for (int i = 1; i < m; i++) {
 			float x = xs[i], t = ts[i];

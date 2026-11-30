@@ -53,9 +53,6 @@ public abstract class LevelRendererMixin {
 			// the Voidgloom's beacon: a mechanic you must act on, not an ESP (2.1: line and timer)
 			if (rec) dev.skyglass.debug.DebugLog.scope("esp.combat.Alerts");
 			dev.skyglass.combat.Alerts.emit();
-			// 2.1: the commission guide's straight line on the ground in the Dwarven Mines
-			if (rec) dev.skyglass.debug.DebugLog.scope("esp.mining.CommissionGuide");
-			dev.skyglass.mining.CommissionGuide.emit();
 			// the ESPs (2.0, world/Soft): only while the soft cheats are unlocked; in streamer mode without "always on top", so walls hide them
 			if (dev.skyglass.world.Soft.on()) {
 				dev.skyglass.world.Soft.inSightScope = dev.skyglass.world.Soft.sightOnly();

@@ -78,6 +78,14 @@ public final class CommissionGuide {
 	}
 
 	static final List<Task> TASKS = new ArrayList<>();
+	/** (2.5) The mob commissions and the names on the tags of the mobs they count. */
+	static final Map<Task, String[]> MOBS = new HashMap<>();
+
+	private static Task mobTask(String what, String pattern, String area, int color, String... mobs) {
+		Task t = new Task(what, Pattern.compile(pattern), Place.DWARVEN, null, color, area);
+		MOBS.put(t, mobs);
+		return t;
+	}
 	/** (1.57.1) The five areas of the Dwarven Mines that commissions name, as the scoreboard and the island graph write them. */
 	static final String[] DWARVEN_AREAS = {"Lava Springs", "Royal Mines", "Cliffside Veins", "Rampart's Quarry", "Upper Mines"};
 	/** The ore ESP's colours of Mithril and Titanium. */
@@ -101,6 +109,9 @@ public final class CommissionGuide {
 			TASKS.add(new Task("Titanium", Pattern.compile(q + " titanium"), Place.DWARVEN, CommissionGuide::titanium, TITANIUM, a));
 		}
 		TASKS.add(new Task("Mithril", Pattern.compile("mithril miner"), Place.DWARVEN, CommissionGuide::mithril, MITHRIL));
+		// (2.5, asked for) the mob commissions of the Dwarven Mines: the path leads to the nearest mob, after each kill to the next
+		TASKS.add(mobTask("Goblins", "(?<!golden )goblin slayer", "Goblin Burrows", 0x6BE68A, "Goblin", "Knifethrower", "Fireslinger", "Weakling"));
+		TASKS.add(mobTask("Glacite Walkers", "glacite walker slayer|ice walker slayer", "Great Ice Wall", 0x9FE7FF, "Glacite Walker", "Ice Walker"));
 		TASKS.add(new Task("Titanium", Pattern.compile("titanium miner"), Place.DWARVEN, CommissionGuide::titanium, TITANIUM));
 		// Crystal Hollows (1.57.1): "<gem> Gemstone Collector" - each gemstone grows in one area, Ruby everywhere
 		TASKS.add(hollowsGem("Ruby", Blocks.STAINED_GLASS.red(), Blocks.STAINED_GLASS_PANE.red(), 0xFF4D4D, null));
@@ -151,68 +162,6 @@ public final class CommissionGuide {
 	// ------------------------------------------------------------------------------------------------- areas (1.57.1) --
 
 	/**
-	 * Where an area of the Dwarven Mines is: the 8-block columns within {@link #FOOT_R} of one of its places in the island graph, each with
-	 * the heights of those places ({@link #FOOT_Y} more above and below). What lies outside is not that area's - the guide never leads out
-	 * of the area a commission names. {@code cells} null: the graph does not know the area, everything counts.
-	 */
-	private record Footprint(it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<int[]> cells) {
-		boolean contains(int x, int y, int z) {
-			if (cells == null) return true;
-			int[] h = cells.get(column(x >> 3, z >> 3));
-			return h != null && y >= h[0] - FOOT_Y && y <= h[1] + FOOT_Y;
-		}
-
-		/** The spot or one of the four around it, {@code d} blocks away (for you: standing at the edge counts as in). */
-		boolean near(int x, int y, int z, int d) {
-			return contains(x, y, z) || contains(x + d, y, z) || contains(x - d, y, z) || contains(x, y, z + d) || contains(x, y, z - d);
-		}
-	}
-
-	private static final int FOOT_R = 24, FOOT_Y = 20;
-	private static final Map<String, Footprint> FOOTPRINTS = new HashMap<>();
-
-	private static long column(int cx, int cz) {
-		return ((long) cx << 32) ^ (cz & 0xFFFFFFFFL);
-	}
-
-	/** The footprint of the followed commission, kept with it: the scan asks for every block it finds (no lookup by name each time). */
-	private static Task footFor;
-	private static Footprint foot;
-
-	private static Footprint taskFootprint() {
-		if (footFor != task) {
-			footFor = task;
-			foot = task == null ? new Footprint(null) : footprint(task.area());
-		}
-		return foot;
-	}
-
-	/** The footprint of one area, or (null) of the five mining areas together; worked out once. */
-	private static Footprint footprint(String area) {
-		return FOOTPRINTS.computeIfAbsent(area == null ? "" : area, k -> {
-			it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<int[]> cells = new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
-			for (String a : area == null ? DWARVEN_AREAS : new String[] {area}) {
-				for (int[] n : dev.skyglass.nav.IslandGraph.all(Island.DWARVEN, a)) {
-					for (int cx = (n[0] - FOOT_R) >> 3; cx <= (n[0] + FOOT_R) >> 3; cx++) {
-						for (int cz = (n[2] - FOOT_R) >> 3; cz <= (n[2] + FOOT_R) >> 3; cz++) {
-							double dx = (cx << 3) + 4 - n[0], dz = (cz << 3) + 4 - n[2];
-							if (dx * dx + dz * dz > (FOOT_R + 4) * (FOOT_R + 4)) continue;
-							long key = column(cx, cz);
-							int[] h = cells.get(key);
-							if (h == null) cells.put(key, new int[] {n[1], n[1]});
-							else {
-								h[0] = Math.min(h[0], n[1]);
-								h[1] = Math.max(h[1], n[1]);
-							}
-						}
-					}
-				}
-			}
-			return new Footprint(cells.isEmpty() ? null : cells);
-		});
-	}
-
-	/**
 	 * The area of the Crystal Hollows a spot is in, by its quarter and height as the map draws them: the Magma Fields below y 64, the
 	 * Crystal Nucleus in the middle, around it the Jungle (north-west), the Mithril Deposits (north-east), the Goblin Holdout (south-west)
 	 * and the Precursor Remnants (south-east).
@@ -245,7 +194,7 @@ public final class CommissionGuide {
 
 	/**
 	 * Whether you are in the area the followed commission names: the scoreboard says it, or (so that mining at its edge does not send you
-	 * back in again and again) you stand at its blocks' edge - in the Dwarven Mines inside its footprint, in the Crystal Hollows a dozen
+	 * back in again and again) you stand at its blocks' edge - in the Dwarven Mines in its area (mining/DwarvenAreas), in the Crystal Hollows a dozen
 	 * blocks from its border.
 	 */
 	private static boolean inArea(Task t, Minecraft mc) {
@@ -257,7 +206,7 @@ public final class CommissionGuide {
 			}
 			return false;
 		}
-		return letters(location()).equals(letters(t.area())) || (t == task ? taskFootprint() : footprint(t.area())).near(x, y, z, 8);
+		return letters(location()).equals(letters(t.area())) || DwarvenAreas.in(t.area(), x, y, z);
 	}
 
 	/** Places of the Dwarven Mines island that belong to the Glacite Tunnels. */
@@ -310,7 +259,9 @@ public final class CommissionGuide {
 		if (task == null) return true;
 		return switch (task.place()) {
 			case TUNNELS -> BoardReader.island() != Island.DWARVEN || p.getZ() >= TUNNELS_MIN_Z;
-			case DWARVEN -> p.getZ() < TUNNELS_MIN_Z && taskFootprint().contains(p.getX(), p.getY(), p.getZ());
+			// 2.5: the block's own area (mining/DwarvenAreas: what the scoreboard said there, else the nearest place on the map)
+			case DWARVEN -> p.getZ() < TUNNELS_MIN_Z && (task.area() == null ? DwarvenAreas.inMiningArea(p.getX(), p.getY(), p.getZ())
+					: DwarvenAreas.in(task.area(), p.getX(), p.getY(), p.getZ()));
 			case HOLLOWS -> inHollowsArea(task, p);
 			default -> true;
 		};
@@ -342,10 +293,10 @@ public final class CommissionGuide {
 	}
 
 	private static void resetArea() {
+		prey = null;
 		lineTo = null;
 		lineValue = 0;
 		linePass = -1;
-		ground = List.of();
 		arrived = false;
 		anchor = null;
 		goalArea = null;
@@ -615,8 +566,6 @@ public final class CommissionGuide {
 			}
 		}
 		aim(mc); // every tick: the path is there at once
-		if (task != null && task.place() == Place.DWARVEN && (ticks % 4 == 0 || ground.isEmpty())) groundLine(mc);
-		else if (!ground.isEmpty() && (task == null || task.place() != Place.DWARVEN)) ground = List.of();
 	}
 
 	/**
@@ -709,9 +658,15 @@ public final class CommissionGuide {
 		Navigator.Target cur = Navigator.target();
 		if (cur != null && cur != mine && !ownRoute(cur)) return; // another guide (waypoint, soul, ...) is running: wait for it
 		String label = name + " · " + task.what();
-		// 2.1 (asked for): in the Dwarven Mines no path with stops - one straight line on the ground to the best vein of the area
+		String[] mobs = MOBS.get(task);
+		if (mobs != null) {
+			mobAim(mc, label, mobs);
+			return;
+		}
+		// 2.5 (asked for): in the Dwarven Mines a real path to the best vein of the area, like in the tunnels - through the air (Aspect of
+		// the End, flying) and planned anew as you move (2.1 drew a straight line instead)
 		if (task.place() == Place.DWARVEN) {
-			dwarvenAim(mc);
+			dwarvenAim(mc, label);
 			return;
 		}
 		// a commission of one area (1.57.1): first into it, along the island's paths; once there the route has done its job
@@ -974,7 +929,55 @@ public final class CommissionGuide {
 		return null;
 	}
 
-	// ------------------------------------------------------------------------ Dwarven Mines: one straight line (2.1) --
+	// ------------------------------------------------------------------------ mob commissions (2.5) --
+
+	/** The mob the path leads to; when it dies the next one is chosen. */
+	private static Entity prey;
+
+	/**
+	 * A mob commission (Goblin Slayer, Glacite Walker Slayer): the path leads to the nearest mob it counts and follows it as it walks;
+	 * once it is killed (or gone) to the next one. With none in sight, into the commission's area along the island's paths. Straight to
+	 * a mob only while the soft cheats are unlocked (like Trevor's animal, 2.0) - locked, the path leads into the area.
+	 */
+	private static void mobAim(Minecraft mc, String label, String[] mobs) {
+		if (prey != null && (!prey.isAlive() || prey.isRemoved() || dev.skyglass.world.EspLive.gone(prey) || prey.distanceToSqr(mc.player) > 96 * 96)) prey = null;
+		if (prey == null && dev.skyglass.world.Soft.on() && ticks % 5 == 0) prey = nearestMob(mc, mobs);
+		if (prey == null) {
+			if (task.area() != null && !inArea(task, mc)) toArea(label);
+			else release();
+			return;
+		}
+		stopAreaRoute();
+		go(label, prey.position(), task.color(), 3);
+		Navigator.plain(mine); // the mob glows already (CommissionMobs): no box around it
+	}
+
+	/** The nearest living mob whose tag (with health: not an NPC) names one of {@code mobs}, within 64 blocks; null for none. */
+	private static Entity nearestMob(Minecraft mc, String[] mobs) {
+		Entity best = null;
+		double bd = Double.MAX_VALUE;
+		Vec3 me = mc.player.position();
+		for (Entity e : mc.level.getEntities(mc.player, mc.player.getBoundingBox().inflate(64), x -> x instanceof ArmorStand && x.hasCustomName())) {
+			String tag = dev.skyglass.world.NameCache.plain(e);
+			if (tag.indexOf('❤') < 0) continue;
+			boolean hit = false;
+			for (String m : mobs) if (tag.contains(m)) {
+				hit = true;
+				break;
+			}
+			if (!hit) continue;
+			Entity body = dev.skyglass.combat.MobEsp.under(mc, e);
+			if (body == null || !body.isAlive() || dev.skyglass.world.EspLive.gone(body)) continue;
+			double d = cost(me, body.blockPosition());
+			if (d < bd) {
+				bd = d;
+				best = body;
+			}
+		}
+		return best;
+	}
+
+	// ------------------------------------------------------------------------ Dwarven Mines: the best vein (2.1, path 2.5) --
 
 	private static final Predicate<BlockState> MITHRIL_P = CommissionGuide::mithril;
 	private static final OreScan MITHRIL_SCAN = new OreScan();
@@ -982,10 +985,6 @@ public final class CommissionGuide {
 	private static BlockPos lineTo;
 	private static double lineValue;
 	private static int linePass = -1;
-	/** The line on the ground (worked out a few times a second). */
-	private static List<Vec3> ground = List.of();
-	/** Where the line ends when no block of the area is loaded yet: the area itself (null: none). */
-	private static Vec3 lineArea;
 
 	/**
 	 * How much a block counts for a vein: Titanium most (that is what a Titanium commission wants), then the Mithril that breaks fast -
@@ -1000,18 +999,16 @@ public final class CommissionGuide {
 	}
 
 	/**
-	 * The Dwarven Mines (2.1, asked for): no path with stops along the way - a straight line on the ground to the best vein in the
-	 * commission's area. Mithril: the vein with the most fast blocks (grey wool) near you. Titanium: where Titanium is; without any loaded,
-	 * the best fast Mithril. Only blocks of the area count (its footprint), so the line never leads out of it. At the vein the line goes
+	 * The Dwarven Mines: the path (2.5: a real one again, through the air) to the best vein in the commission's area. Mithril: the vein with the most fast blocks (grey wool) near you. Titanium: where Titanium is; without any loaded,
+	 * the best fast Mithril. Only blocks of the area count (mining/DwarvenAreas), so the path never leads out of it. At the vein the path goes
 	 * away until it is mined out; then the next best one.
 	 */
-	private static void dwarvenAim(Minecraft mc) {
-		release(); // no navigator path in the Dwarven Mines
+	private static void dwarvenAim(Minecraft mc, String label) {
 		ClientLevel level = mc.level;
 		if (arrived) {
 			if (anchorBlock(mc) != null || anchor != null && weight(level.getBlockState(anchor)) > 0) {
-				ground = List.of();
-				return; // still mining this vein
+				release();
+				return; // still mining this vein: no path
 			}
 			arrived = false;
 			anchor = null;
@@ -1036,9 +1033,9 @@ public final class CommissionGuide {
 				lineValue = 0;
 			}
 		}
-		lineArea = null;
-		if (lineTo == null) {
-			if (task.area() != null && !inArea(task, mc)) lineArea = Areas.find(task.area());
+		if (lineTo == null) { // nothing of the area loaded yet: into the area along the island's paths, else rest
+			if (task.area() != null && !inArea(task, mc)) toArea(label);
+			else release();
 			return;
 		}
 		Vec3 me = mc.player.position();
@@ -1046,8 +1043,14 @@ public final class CommissionGuide {
 				|| Sight.sees(Sight.of(level), mc.player.getX(), mc.player.getEyeY(), mc.player.getZ(), lineTo))) {
 			arrived = true;
 			anchor = lineTo;
-			ground = List.of();
+			release();
+			return;
 		}
+		stopAreaRoute(); // the vein is known: straight to it, not along the island's paths
+		go(label, new Vec3(lineTo.getX() + 0.5, lineTo.getY(), lineTo.getZ() + 0.5), task.color(), 4.5);
+		Navigator.plain(mine); // the vein has its own outline: no box around the block the path ends at
+		Navigator.sight(mine, lineTo); // the path ends where the block lies open, not behind a wall
+		Navigator.fly(mine); // through the air: Aspect of the End and flying count
 	}
 
 	/** The crosshair is on a block that counts for the vein (for Titanium: on its Mithril too). */
@@ -1102,63 +1105,6 @@ public final class CommissionGuide {
 		}
 		out[0] = at;
 		return best;
-	}
-
-	/** The line from your feet to the vein along the ground: a point a block, each on the floor under the straight line. */
-	private static void groundLine(Minecraft mc) {
-		Vec3 end = lineTo != null ? Vec3.atCenterOf(lineTo) : lineArea;
-		if (end == null || arrived) {
-			ground = List.of();
-			return;
-		}
-		ClientLevel level = mc.level;
-		Vec3 me = mc.player.position();
-		double dx = end.x - me.x, dz = end.z - me.z;
-		double len = Math.sqrt(dx * dx + dz * dz);
-		int steps = (int) Math.min(160, Math.ceil(len));
-		List<Vec3> pts = new ArrayList<>(steps + 2);
-		double y = me.y;
-		for (int i = 0; i <= steps; i++) {
-			double f = steps == 0 ? 1 : (double) i / steps;
-			double x = me.x + dx * f, z = me.z + dz * f;
-			double want = me.y + (end.y - 0.5 - me.y) * f; // the straight line's height here
-			y = floor(level, x, Math.max(y, want) + 0.5, z, want);
-			pts.add(new Vec3(x, y + 0.06, z));
-		}
-		if (lineTo != null) pts.add(end); // up (or down) to the block itself
-		ground = pts;
-	}
-
-	/** The top of the floor under (x, z): looked for from {@code from} down seven blocks; none found: the straight line's height. */
-	private static double floor(ClientLevel level, double x, double from, double z, double fallback) {
-		BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
-		int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
-		int top = (int) Math.floor(from);
-		for (int up = 0; up < 3 && !level.getBlockState(m.set(bx, top, bz)).isAir(); up++) top++; // inside a wall: up to its top
-		for (int yy = top; yy > top - 7; yy--) {
-			if (!level.getBlockState(m.set(bx, yy, bz)).isAir() && level.getBlockState(m.set(bx, yy + 1, bz)).isAir()) return yy + 1;
-		}
-		return fallback;
-	}
-
-	/** Draws the line (in the gizmo collection of the frame, see mixin/LevelRendererMixin). */
-	public static void emit() {
-		List<Vec3> pts = ground;
-		if (!on || task == null || task.place() != Place.DWARVEN || pts.size() < 2) return;
-		Minecraft mc = Minecraft.getInstance();
-		if (mc.player == null) return;
-		int c = 0xFF000000 | dev.skyglass.gui.Glass.lighten(task.color(), 0.2f);
-		// the first point follows you every frame (the line itself was worked out a moment ago)
-		Vec3 cam = mc.gameRenderer.mainCamera().position();
-		Vec3 feet = new Vec3(cam.x, pts.get(0).y, cam.z);
-		net.minecraft.gizmos.Gizmos.line(feet, pts.get(1), c, 3.5f).setAlwaysOnTop();
-		for (int i = 1; i + 1 < pts.size(); i++) net.minecraft.gizmos.Gizmos.line(pts.get(i), pts.get(i + 1), c, 3.5f).setAlwaysOnTop();
-		Vec3 end = pts.get(pts.size() - 1);
-		net.minecraft.gizmos.Gizmos.circle(end.add(0, lineTo != null ? -0.45 : 0.1, 0), 0.7f, net.minecraft.gizmos.GizmoStyle.stroke(c, 3f)).setAlwaysOnTop();
-		String what = lineTo == null ? String.valueOf(task.area()) : task.what();
-		int dist = (int) Math.round(mc.player.position().distanceTo(end));
-		net.minecraft.gizmos.Gizmos.billboardText(what + "  " + dist + "m", end.add(0, 1.2, 0),
-				net.minecraft.gizmos.TextGizmo.Style.forColorAndCentered(c).withScale(0.4f)).setAlwaysOnTop();
 	}
 
 	// --------------------------------------------------------------------------------------------- world --

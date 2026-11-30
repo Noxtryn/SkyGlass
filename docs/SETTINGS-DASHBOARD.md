@@ -1,4 +1,9 @@
-# Einstellungen als Dashboard (2.4, Plan und Stand)
+# Einstellungen: Kategorien, Icons, Profile (2.4, Plan und Stand)
+
+> **Änderung 30.11.2026 (Besitzer, nach 2.4):** kein Handy-Look. Die Kategorien stehen wieder in der **Seitenleiste links** (mit den
+> neuen Icons, unter den Überschriften SkyGlass / Islands & Skills / More); oben ein **runder Profil-Kreis mit dem Skin-Kopf** des
+> Spielers, seinem Namen und dem aktiven Profil (Klick → Profile). Home-Bildschirm, Widgets und Dock (Abschnitt 2) sind entfallen;
+> die 15-Klick-Geste liegt auf „SkyGlass“ unten in der Seitenleiste. Struktur (1), Profile (3), Icons (4) gelten weiter.
 
 Wunsch des Besitzers (30.11.2026): die Config zusammenfassen, eine klare Struktur, eigene moderne Icons im Apple-Stil (1024 × 1024),
 ein hochauflösender, interaktiver Screen wie ein Dashboard, „wie ein Apple-Handy“, mit Profilen. Leitsatz: **außen einfach, innen stark.**

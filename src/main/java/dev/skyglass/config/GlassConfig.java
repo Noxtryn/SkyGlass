@@ -883,8 +883,6 @@ public final class GlassConfig {
 
 	/** HUD elements moved in the HUD editor, by id (see HudLayout.ELEMENTS); the others stay at their own spot. */
 	public java.util.Map<String, HudPos> hudPos = defaultHudPos();
-	/** (2.4) The apps pinned to the dock of the settings' home screen, by name (at most five). */
-	public List<String> dockApps = new ArrayList<>(List.of("Look", "Screen", "Chat", "Items", "Profiles"));
 
 	/** Where the HUD elements start out (a layout that works on a common screen; the HUD editor moves them). */
 	public static java.util.Map<String, HudPos> defaultHudPos() {
@@ -1211,7 +1209,6 @@ public final class GlassConfig {
 			loadoutExtraLines = new String[]{"(?i)heart of the mountain|hotm", "(?i)heart of the forest|hotf", "(?i)power stone|accessory power", "(?i)tuning"};
 		}
 		if (favoritePages == null) favoritePages = new ArrayList<>();
-		if (dockApps == null) dockApps = new ArrayList<>();
 		if (favoriteSets == null) favoriteSets = new java.util.HashMap<>();
 		favoriteSets.values().removeIf(java.util.Objects::isNull);
 		favoritePages = new ArrayList<>(new LinkedHashSet<>(favoritePages));

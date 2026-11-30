@@ -74,6 +74,13 @@ public final class Navigator {
 		walkFor = t;
 	}
 
+	/** A target whose way goes through the air (2.5: the Dwarven Mines' commissions - Aspect of the End, flying): fly mode always. */
+	private static Target flyFor;
+
+	public static void fly(Target t) {
+		flyFor = t;
+	}
+
 	/** A target whose way may lead over jumps (1.59.28, see {@link Pathfinder}): for places you cross by parkour. */
 	private static Target jumpFor;
 
@@ -231,7 +238,7 @@ public final class Navigator {
 			plannedAt = ms;
 			plannedTo = target.pos();
 			plannedFrom = me;
-			searchFly = GlassConfig.get().navFly && walkFor != target;
+			searchFly = (GlassConfig.get().navFly || flyFor == target) && walkFor != target;
 			search = new Pathfinder(level, mc.player.blockPosition(), BlockPos.containing(target.pos()), Math.max(1.2, target.reach()), searchFly,
 					sightFor == target ? sightBlock : null, jumpFor == target);
 			// the first stretch of the search right now, not a tick later

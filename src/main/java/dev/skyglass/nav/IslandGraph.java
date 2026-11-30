@@ -123,6 +123,21 @@ public final class IslandGraph {
 		return out;
 	}
 
+	/**
+	 * (2.5) Every node of the island's graph that is the place of an area or a small area, as {name, {x, y, z}} - the commission guide
+	 * works out from all of them together which area a block belongs to (the nearest one wins: no area reaches into the next).
+	 */
+	public static List<Object[]> areaNodes(Island is) {
+		Graph g = graph(is);
+		if (g == null) return List.of();
+		List<Object[]> out = new ArrayList<>();
+		for (Object[] n : g.named()) {
+			String tag = (String) n[2];
+			if (tag.equals("area") || tag.equals("small_area")) out.add(new Object[] {n[1], g.nodes()[(int) n[0]]});
+		}
+		return out;
+	}
+
 	private static int nearest(Graph g, Vec3 p) {
 		int best = -1;
 		double bd = Double.MAX_VALUE;

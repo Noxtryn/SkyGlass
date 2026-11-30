@@ -5,6 +5,27 @@ What changed in each version of SkyGlass, newest first. The section of a version
 
 ## Next
 
+## 2.5 - Settings with the sidebar, real paths in the Dwarven Mines, mob commissions
+
+- **Goblin Slayer and Glacite Walker Slayer get a path too** (asked for): to the nearest Goblin (also Knifethrowers, Fireslingers,
+  Weaklings) or Glacite / Ice Walker, following it as it walks; after each kill straight on to the next one. With none around, the
+  path leads into its area (Goblin Burrows, Great Ice Wall). To a mob directly only while the soft cheats are unlocked - locked, into
+  the area. Golden Goblin Slayer and Goblin Raid get no path.
+- **Dwarven Mines commissions stay in their area** (asked for). Which area a block is in is worked out anew: every block belongs to the
+  nearest place of an area on the island's map (all of them, also the Dwarven Village, the Great Ice Wall, the Far Reserve and the Goblin
+  Burrows - no area reaches into the next any more; before, everything within 24 blocks of an area's places counted, and areas overlapped).
+  On top of that SkyGlass learns where you walk which area the scoreboard names there - that wins over the map. Upper Mines and
+  Rampart's Quarry lie in and over each other, so there the learned data matters most: walk through them once.
+- **Dwarven Mines commissions: a real path again** (asked for). No more straight line: the path to the best vein is found like in the
+  Glacite Tunnels, around walls, and planned anew as you move. It goes through the air, so Aspect of the End and flying count. The
+  choice of the vein stays: the most fast blocks (grey wool) for Mithril, Titanium where there is some. While no block of the area is
+  loaded, the path leads into the area along the island's paths.
+- **Settings: the sidebar is back** (asked for - no phone look). The categories are in the sidebar on the left again, each with its new
+  icon, under the headings SkyGlass, Islands & Skills and More; several pages of a category switch with the control on top.
+- **Profile picture:** on top of the sidebar a round picture with your skin's face, your name and the active profile (in its colour).
+  A click opens the profiles.
+- The home screen, its widgets and the dock are gone. The soft cheats' lock: 15 quick clicks on SkyGlass at the foot of the sidebar.
+
 ## 2.4 - Settings as a dashboard, with profiles
 
 - **The settings are a dashboard now** (/sg), like a phone's home screen: simple outside, everything inside.
