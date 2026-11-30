@@ -36,9 +36,25 @@ public final class MenuSearch {
 	private static final Map<ItemStack, Boolean> MATCH = new IdentityHashMap<>();
 	private static int fx, fy, fw;
 
+	/** AI 10.4: words the Agent Pet asked for; the next menu that opens within {@link #presetUntil} starts with them (the item marked). */
+	private static String preset = "";
+	private static long presetUntil;
+
+	/** The Agent Pet found an item and opens its page: that menu starts searching for {@code words} (nothing is clicked). */
+	public static void preset(String words) {
+		preset = words == null ? "" : words.strip();
+		presetUntil = System.currentTimeMillis() + 6000;
+	}
+
 	public static void init() {
 		ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
 			if (!(screen instanceof AbstractContainerScreen<?>)) return;
+			if (!preset.isEmpty() && System.currentTimeMillis() < presetUntil && dev.skyglass.overlay.OverlayManager.get(screen) == null) {
+				owner = screen;
+				focused = false;
+				set(preset.toLowerCase(Locale.ROOT));
+				preset = "";
+			}
 			dev.skyglass.gui.UnderTooltip.register(screen, (s, g, mx, my, pt) -> {
 				if (s == owner) draw(g, s, mx, my);
 			});

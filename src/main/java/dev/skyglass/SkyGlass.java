@@ -112,6 +112,8 @@ public class SkyGlass implements ClientModInitializer {
 		dev.skyglass.inventory.ShopValue.init();
 		dev.skyglass.chat.Aliases.init();
 		dev.skyglass.ai.AgentPet.init(); // AI 7: "hey <name> …" in the chat
+		dev.skyglass.ai.PetVoice.init(); // AI 10.1: push to talk
+		dev.skyglass.ai.PetSpeech.init(); // AI 10.2: reads answers aloud
 		dev.skyglass.events.EventReminders.init();
 		dev.skyglass.events.Reminders.init();
 		// 1.58, general: God Potion title, long tooltips scroll, the mouse stays between menus, is there a newer SkyGlass

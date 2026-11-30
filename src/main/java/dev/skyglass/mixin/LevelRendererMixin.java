@@ -32,6 +32,8 @@ public abstract class LevelRendererMixin {
 			dev.skyglass.events.HeavyPearls.emit();
 			if (rec) dev.skyglass.debug.DebugLog.scope("esp.nav.Waypoints");
 			dev.skyglass.nav.Waypoints.emit();
+			if (rec) dev.skyglass.debug.DebugLog.scope("esp.nav.Route");
+			dev.skyglass.nav.Route.emit();
 			if (rec) dev.skyglass.debug.DebugLog.scope("esp.nav.FairySouls");
 			dev.skyglass.nav.FairySouls.emit();
 			if (rec) dev.skyglass.debug.DebugLog.scope("esp.mining.HollowsMap");

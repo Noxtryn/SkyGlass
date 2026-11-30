@@ -97,7 +97,7 @@
 **Also inside**
 
 - **AI Tools:** under Settings › AI Tools - SkyGlass AI, SkyAttribute and SkyForge. Chats are saved, searchable and can be put into
-  projects; nothing goes online until you allow it once, and there are 20 AI questions a day.
+  projects; nothing goes online until you allow it once.
 - **Slayer:** a boss card with the time it takes, kills until the next level, and a goal that counts the bosses down for you.
 - **Planner:** an Ironman planner and a forge planner that start from what you own and tell you the next step.
 - **Chat:** a glass chat with tabs for public, party and guild, and the noise filtered out.
@@ -138,10 +138,16 @@ moulberry.codes), Hypixel's item list and mayor election, enchantment data from 
 textures.minecraft.net like the game itself - and asks GitHub for the newest version.
 
 When you ask SkyGlass AI, SkyAttribute or SkyForge something - and only after you allowed it once - the question goes to the
-SkyGlass service and to Claude by Anthropic, with the chat so far, a screenshot if you attached one, your island, Ironman status and
-game language, your SkyAttribute and SkyForge goals and their last chat, and your Minecraft name and profile so Claude can read your
-public SkyCrypt page (that part can be switched off). Claude searches the web and reads pages like the wiki and SkyCrypt. Nothing is stored there; a random number counts the 20 questions a day. There is
-no login.
+SkyGlass service and to Claude by Anthropic, with the chat so far, a screenshot if you attached one, and what SkyGlass sees of your
+game: island, Ironman status, game language, your scoreboard and your own tab-list widgets (purse, skills, stats, pet ...), your
+armour and held item, your todos, your SkyAttribute and SkyForge goals and their last chat, and your Minecraft name and profile name
+so your profile can be read (all of that can be switched off). To answer, the service looks things up - the community SkyBlock
+wiki, Coflnet for prices, Modrinth, Hypixel's API, the web - and Claude may ask SkyForge, SkyAttribute and your item counts in the
+mod; a change there is only proposed and you apply it with a button. Nothing is stored there. There is no login.
+
+Talking to the Agent Pet is off until you switch on "Voice". Then the microphone is on only while you hold its key (at most 15
+seconds, with a red REC dot); that recording goes to the SkyGlass service, Cloudflare turns it into text, and neither is stored.
+Details: [PRIVACY.md](PRIVACY.md).
 </details>
 
 <details>

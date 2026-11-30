@@ -13,14 +13,16 @@ import net.minecraft.network.chat.Style;
 
 /**
  * Short big bold titles in the middle of the screen, each with a shadow in its own colour: a pink <b>DONE</b> when a commission is
- * complete; its chat message is replaced by one short line ("◆ Mithril Miner DONE"). The blue READY of the pickaxe ability went in
- * 1.59.25 (asked for).
+ * complete; its chat message is replaced by one short line ("◆ Mithril Miner DONE"). A blue <b>READY</b> when the pickaxe ability is back
+ * ("Mining Speed Boost is now available!" - Hypixel's own line stays, SkyGlass adds no line); after 3.0 back in place of the general
+ * "ready" pop for every ability (asked for).
  */
 public final class Titles {
 	private Titles() {
 	}
 
-	private static final Pattern DONE = Pattern.compile("^(.{3,60}?) Commission Complete!.*$");
+	private static final Pattern DONE = dev.skyglass.util.Rx.p("^(.{3,60}?) Commission Complete!.*$");
+	private static final Pattern READY = dev.skyglass.util.Rx.p("^(.{3,40}?) is now available!$");
 	public static final int BLUE = 0x6CB8FF, PINK = 0xFF7AD9;
 	private static final long LIFE = 2200, HOLD_LIFE = 130;
 
@@ -91,9 +93,14 @@ public final class Titles {
 	 */
 	public static Component onChat(String plain) {
 		GlassConfig cfg = GlassConfig.get();
-		if (!cfg.miningTitles) return null;
+		if (!cfg.miningTitles && !cfg.pickaxeReadyTitle) return null;
 		String p = plain.strip();
-		// 1.59.25: the READY title of the pickaxe ability is gone (asked for) - "... is now available!" stays Hypixel's own chat line
+		if (cfg.pickaxeReadyTitle && p.endsWith(" is now available!")) {
+			Matcher r = READY.matcher(p);
+			if (r.matches()) show("READY", r.group(1), BLUE); // same size and time as DONE; Hypixel's line stays as it is
+			return null;
+		}
+		if (!cfg.miningTitles) return null;
 		Matcher d = DONE.matcher(p);
 		if (d.matches()) {
 			show("DONE", d.group(1), PINK);

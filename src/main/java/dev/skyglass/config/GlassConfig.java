@@ -291,8 +291,10 @@ public final class GlassConfig {
 	public boolean navAir = true;
 	/** The "Alerts" card on the scoreboard (commission to claim, goblin spawned, ...). */
 	public boolean boardAlerts = false;
-	/** The big DONE title (commission complete) and its short chat line. Until 1.59.24 also READY for the pickaxe ability (taken out, asked for). */
+	/** The big DONE title (commission complete) and its short chat line. */
 	public boolean miningTitles = true;
+	/** The big blue READY title when the pickaxe ability is back ("... is now available!"); after 3.0, in place of the general ability pop. */
+	public boolean pickaxeReadyTitle = true;
 	/** Slayer: titles for boss spawn, slain (with the time) and failed. */
 	public boolean slayerAlerts = true;
 	/** 1.57.12: in the Park every slayer miniboss near you gets a title and glows until you hit it once (combat/MiniTag). */
@@ -516,8 +518,6 @@ public final class GlassConfig {
 	public java.util.Map<String, java.util.List<String>> areaMemory = new java.util.HashMap<>();
 	/** A one-time title on the first SkyBlock join: /sg opens the settings (0 = not shown yet). */
 	public int hinted = 0;
-	/** 1.52: a pop with the item when an ability cooldown of ten seconds or more has run out. */
-	public boolean abilityReady = true;
 	/** 1.52: a row of shortcuts above the inventory and SkyBlock's menus (storage, wardrobe, pets ...). */
 	public boolean quickNav = true;
 	/** 1.52: a title a minute before an event starts (which events: {@link #eventRemind}). */
@@ -608,6 +608,15 @@ public final class GlassConfig {
 	public String aiPetName = "Glassy";
 	/** The pet's size: 0 small, 1 normal, 2 large. */
 	public int aiPetSize = 1;
+	/**
+	 * AI 10.1: talk to the pet by voice (push to talk, the key "@petTalk"). Off until the player turns it on - that is the consent: only
+	 * while the key is held (at most 15 s) the sound goes to the SkyGlass service, which turns it into text and keeps nothing.
+	 */
+	public boolean aiVoice = false;
+	/** AI 10.2: the pet reads its answers aloud (its bubble, via the SkyGlass service and a Microsoft Azure voice). */
+	public boolean aiSpeak = false;
+	/** AI 10.2: how loud the pet reads (0-1), times the game's master volume - its own slider, not "Voice/Speech" (owner, 30.11.2026). */
+	public float aiPetVolume = 0.8f;
 	/** SkyGlass AI may send the island, Ironman, the game language and what SkyAttribute and SkyForge know (goals, last chat) with each question. */
 	public boolean aiContext = true;
 	/** 1.53: own short commands, "d" -> "warp dungeon_hub" (see chat/Aliases). */

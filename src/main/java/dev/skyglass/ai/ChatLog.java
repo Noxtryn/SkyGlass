@@ -23,25 +23,28 @@ import java.util.regex.Pattern;
  * </pre>
  * {@code role} is {@code user} or {@code assistant}; {@code via} (answers only) says who answered (rules, local, key, cloud);
  * {@code items} are item ids shown as pictures. SkyGlass also writes {@code images} (file names in {@code chats/img/}) and, on answers,
- * {@code sources} ([{"title","url"}] from the web search); SkyAttribute and SkyForge ignore both. Readers ignore fields they do not
+ * {@code sources} ([{"title","url"}] from the web search) and {@code used} (what was looked up); SkyAttribute and SkyForge ignore them.
+ * Since AI 14 an answer of SkyGlass AI is Markdown ({@link Markdown}) and may be long (24,000 characters; the other two keep 6,000). Readers ignore fields they do not
  * know. Pure Java (no Minecraft), so the tests check it. Same class in SkyAttribute and SkyForge ({@code chat.ChatLog}) - keep them
  * alike.
  */
 public final class ChatLog {
 	public static final String FORMAT = "skyglass-chat";
 	public static final int VERSION = 1;
-	public static final int MAX_MESSAGES = 400, MAX_TEXT = 6000, MAX_TITLE = 60, MAX_ITEMS = 24;
+	public static final int MAX_MESSAGES = 400, MAX_TEXT = 24000, MAX_TITLE = 60, MAX_ITEMS = 24, MAX_USED = 160;
 	private static final Pattern ID = Pattern.compile("[a-z0-9][a-z0-9-]{0,47}");
 	private static final Pattern IMAGE = Pattern.compile("[a-z0-9][a-z0-9-]{0,63}\\.(?:png|jpg)");
-	public static final int MAX_IMAGES = 4, MAX_SOURCES = 5;
+	public static final int MAX_IMAGES = 4, MAX_SOURCES = 8;
 	private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss").withZone(ZoneOffset.UTC);
 
 	/** A web page the answer used. */
 	public record Source(String title, String url) {
 	}
 
-	public record Message(String role, String text, long at, String via, List<String> items, List<String> images, List<Source> sources) {
+	/** {@code used} (answers of SkyGlass AI only): what was looked up for it ("Wiki · Prices · 4 web searches"), or null. */
+	public record Message(String role, String text, long at, String via, List<String> items, List<String> images, List<Source> sources, String used) {
 		public Message {
+			used = used == null || used.isBlank() ? null : cap(oneLine(used), MAX_USED);
 			role = "assistant".equals(role) ? "assistant" : "user";
 			text = cap(text == null ? "" : text, MAX_TEXT);
 			via = via == null || via.isBlank() ? null : via;
@@ -51,8 +54,12 @@ public final class ChatLog {
 					.map(x -> new Source(cap(x.title() == null || x.title().isBlank() ? x.url() : x.title(), 120), x.url())).limit(MAX_SOURCES).toList();
 		}
 
+		public Message(String role, String text, long at, String via, List<String> items, List<String> images, List<Source> sources) {
+			this(role, text, at, via, items, images, sources, null);
+		}
+
 		public Message(String role, String text, long at, String via, List<String> items) {
-			this(role, text, at, via, items, null, null);
+			this(role, text, at, via, items, null, null, null);
 		}
 
 		public boolean user() {
@@ -188,6 +195,7 @@ public final class ChatLog {
 				}
 				j.add("sources", so);
 			}
+			if (m.used() != null) j.addProperty("used", m.used());
 			arr.add(j);
 		}
 		o.add("messages", arr);
@@ -210,7 +218,7 @@ public final class ChatLog {
 				if (j.get("items") instanceof JsonArray it) for (JsonElement x : it) if (x.isJsonPrimitive()) items.add(x.getAsString());
 				if (j.get("images") instanceof JsonArray im) for (JsonElement x : im) if (x.isJsonPrimitive()) images.add(x.getAsString());
 				if (j.get("sources") instanceof JsonArray so) for (JsonElement x : so) if (x instanceof JsonObject sj) sources.add(new Source(str(sj, "title"), str(sj, "url")));
-				c.messages.add(new Message(str(j, "role"), str(j, "text"), num(j, "at"), str(j, "via"), items, images, sources));
+				c.messages.add(new Message(str(j, "role"), str(j, "text"), num(j, "at"), str(j, "via"), items, images, sources, str(j, "used")));
 			}
 		}
 		while (c.messages.size() > MAX_MESSAGES) c.messages.remove(0);

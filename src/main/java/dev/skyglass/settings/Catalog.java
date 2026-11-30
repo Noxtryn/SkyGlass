@@ -880,8 +880,7 @@ public final class Catalog {
 						feature("Wiki key over an item", c -> c.wikiLookup, (c, v) -> c.wikiLookup = v).essential().note("Opens the item on the community wiki").keywords("wiki f4"),
 						feature("Recipes: R over an item, U for its uses", c -> c.recipeView, (c, v) -> c.recipeView = v).essential().note("Beside the menu; click an ingredient to go on").keywords("recipe craft forge usage"))
 				.group("Abilities", "",
-						feature("Ability cooldowns on items", c -> c.abilityCooldowns, (c, v) -> c.abilityCooldowns = v).essential(),
-						feature("Ability ready: a pop when it is back", c -> c.abilityReady, (c, v) -> c.abilityReady = v).essential().note("Cooldowns of 10 seconds and more"))
+						feature("Ability cooldowns on items", c -> c.abilityCooldowns, (c, v) -> c.abilityCooldowns = v).essential())
 				.group("Menus with extras", "Each only shows in its menu.",
 						feature("Calendar times in your clock time", c -> c.eventPanel, (c, v) -> c.eventPanel = v).essential(),
 						feature("Search overlay (AH, Bazaar, Museum)", c -> c.signHelper, (c, v) -> c.signHelper = v).essential(),
@@ -973,6 +972,7 @@ public final class Catalog {
 						key("Safari guide off / on", "@safariGuide").soft(),
 						key("Hideonleaf / Hideonsun route off / on", "@hideouts"),
 						key("Fullbright off / on", "@fullbright"),
+						key("Talk to the pet (hold)", dev.skyglass.ai.PetVoice.KEY).keywords("agent pet voice talk microphone push to talk"),
 						key("/warp torrhus (after the Safari)", "warp torrhus"),
 						key("/loadout", "loadout"),
 						key("/stats", "stats"),
@@ -1040,6 +1040,8 @@ public final class Catalog {
 								.note("Goblins, Glacite Walkers, Treasure Hoarders … while it is open")
 								.keywords("commission mob glow esp goblin slayer glacite ice walker treasure hoarder automaton yog sludge thyst star sentry team treasurite corleone"),
 						feature("DONE title when a commission is complete", c -> c.miningTitles, (c, v) -> c.miningTitles = v).recommended(),
+						feature("Pickaxe ability READY title", c -> c.pickaxeReadyTitle, (c, v) -> c.pickaxeReadyTitle = v).essential()
+								.note("Big blue READY when it is back").keywords("pickaxe ability ready mining speed boost pickobulus cooldown"),
 						feature("Finished commissions framed in the menu", c -> c.commMenuDone, (c, v) -> c.commMenuDone = v).recommended()
 								.keywords("commission claim completed menu royal pigeon emissary"),
 						sw("Short title for a Glacite commission", c -> c.commGlaciteTitle, (c, v) -> c.commGlaciteTitle = v),
@@ -1466,7 +1468,7 @@ public final class Catalog {
 
 		// ---------------------------------------------------------------- AI Tools (30.11.2026): SkyGlass AI, SkyAttribute, SkyForge
 		Page ai = page("SkyGlass AI", "Ask anything about SkyBlock. Claude answers, searches the web and names its sources.", Symbols.STAR, Ui.PURPLE)
-				.group("", "Chats, projects and screenshots in one window: /sg ai. Your chats with SkyAttribute and SkyForge are there too (read only). 20 questions a day.",
+				.group("", "Chats, projects and screenshots in one window: /sg ai. Your chats with SkyAttribute and SkyForge are there too (read only).",
 						screen("SkyGlass AI", p -> new dev.skyglass.ai.AiScreen(p), () -> "Open").keywords("ai assistant claude chat ask question help bingo wiki skyglass ai"),
 						info("Questions left today", () -> dev.skyglass.ai.AiCloud.left() < 0 ? "-" : String.valueOf(dev.skyglass.ai.AiCloud.left())),
 						info("Online service", () -> dev.skyglass.ai.AiCloud.available() ? "Claude (Sonnet 5.5)" : "Not in this build"))
@@ -1475,10 +1477,18 @@ public final class Catalog {
 						screen("Name", p -> new dev.skyglass.ai.PetNameScreen(p), dev.skyglass.ai.AgentPet::name).when(c -> c.aiPet)
 								.note("The word after \"hey\"").keywords("agent pet name hey call"),
 						seg("Size", new String[]{"Small", "Normal", "Large"}, c -> c.aiPetSize, (c, i) -> c.aiPetSize = i).when(c -> c.aiPet)
-								.keywords("agent pet size small large"))
-				.group("Privacy", "A question goes to the SkyGlass service and to Claude (Anthropic) with the chat so far and an attached screenshot. Nothing is stored there.",
+								.keywords("agent pet size small large"),
+						sw("Voice (push to talk)", c -> c.aiVoice, (c, v) -> c.aiVoice = v).when(c -> c.aiPet)
+								.note("Hold Keys > Talk to the pet and speak. The microphone is only on while you hold it (red dot, at most 15 s)")
+								.keywords("agent pet voice speak talk microphone mic push to talk speech whisper"),
+						sw("Read answers aloud", c -> c.aiSpeak, (c, v) -> c.aiSpeak = v).when(c -> c.aiPet)
+								.note("What is in its bubble. The talk key stops it")
+								.keywords("agent pet read aloud speak voice tts text to speech sound answer"),
+						slider("Voice volume", 0, 1, 0.05, c -> c.aiPetVolume, (c, v) -> c.aiPetVolume = (float) v, PCT).when(c -> c.aiPet && c.aiSpeak)
+								.keywords("agent pet voice volume loud quiet read aloud sound"))
+				.group("Privacy", "A question goes to the SkyGlass service and to Claude (Anthropic) with the chat so far and an attached screenshot. With Voice on, what you say while holding the key goes to the SkyGlass service (Cloudflare) and comes back as text. Read aloud sends the bubble's text to the service and Microsoft Azure. Nothing is stored there.",
 						sw("Questions may go out", c -> c.aiConsent, (c, v) -> c.aiConsent = v).keywords("ai consent privacy online claude anthropic allow"),
-						sw("Send what SkyGlass knows", c -> c.aiContext, (c, v) -> c.aiContext = v).note("Island, Ironman, language, your name for SkyCrypt, SkyAttribute and SkyForge goals")
+						sw("Send what SkyGlass knows", c -> c.aiContext, (c, v) -> c.aiContext = v).note("Island, Ironman, language, scoreboard and your tab widgets, armour, todos, your name and profile, SkyAttribute and SkyForge - also lets Claude ask them and your item counts")
 								.keywords("ai context island ironman language privacy"));
 		Page skyAttribute = toolPage("skyattribute", "SkyAttribute", "Shards, attributes and fusions: a lexicon, a fusion calculator, a planner and an assistant.", Symbols.GEM, Ui.PURPLE);
 		Page skyForge = toolPage("skyforge", "SkyForge", "Every forge recipe, a goal planner without the Bazaar, forge slots and timers, and an assistant.", Symbols.PICKAXE, Ui.ORANGE);

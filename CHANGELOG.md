@@ -3,7 +3,57 @@
 What changed in each version of SkyGlass, newest first. The section of a version is also its release note on GitHub.
 **Next** collects what the coming version brings - it is not released yet.
 
-## Next
+## 3.1 - SkyGlass AI the SkyBlock expert, a pet that listens and talks, READY for the pickaxe
+
+- **SkyGlass AI: the SkyBlock expert** (asked for: "die beste KI für SkyBlock"). Much more behind one question:
+  - **It looks things up itself** instead of guessing: the community SkyBlock wiki (the official one closed in July 2026), every
+    item with its recipe and price (also misspelled), Coflnet prices, the current Bingo card, mods, texture packs and shaders for your
+    Minecraft version on Modrinth, SkyGlass's own settings - and the web for the rest. A big SkyBlock knowledge base (progression,
+    mining, combat, farming, fishing, foraging, events, Bingo, the mods around SkyBlock) is built in.
+  - **It uses SkyForge and SkyAttribute for you:** "plane mir einen Divan's Drill" - SkyForge works out the whole tree (every raw
+    material with what you have, every step, the time with your slots) and Claude tells it; "wo finde ich Glacite Walker", "ich will
+    5 Lizard King" - SkyAttribute answers with places and the fusion path. A goal is only **proposed**: under the answer is a button
+    "Apply in SkyForge" / "Apply in SkyAttribute" (with Undo). It can also ask how many of an item you have and where.
+  - **It sees your profile as the game shows it:** your scoreboard, your own tab-list widgets (skills, stats, pet, collection,
+    commissions ...), your armour and the item in your hand go along with the question. Switch on more widgets with `/widgets` and it
+    knows more. (All of it off: Settings > AI Tools > "Send what SkyGlass knows".)
+  - **Answers are formatted:** headings, lists, numbered steps, **bold**, tables, commands in code style, clickable links - drawn in
+    the glass look, not as raw signs. A bigger window, long answers open at their beginning, a scroll bar, Page Up / Down, "Copy"
+    under every answer, and a line that says what was looked up ("Looked up: Wiki · Prices · SkyForge · 4 web searches").
+  - **Routes you can load:** ask for a gemstone route in the Crystal Hollows ("gib mir eine Ruby-Route") and the answer carries the
+    route as a code block (real coordinates from an open route collection, MIT). **Load route** puts it into the world: the next
+    waypoint as a box with its number and a line from your feet, the one after it dimmer; standing on one moves on, after the last
+    comes the first. `/sg route` says where you are, `/sg route next` / `back` / `stop`. It only shows the way - you walk it.
+  - What goes out is listed in PRIVACY.md and in the question the window asks once.
+- **A smarter AI, no daily limit** (asked for): free questions are now answered by **Claude Opus 5.5**, Anthropic's strongest model,
+  which thinks every question through, searches up to 10 times and reads up to 8 whole pages; it also knows who is mayor and minister
+  right now (from Hypixel's own data). The limit of 20 questions a day is gone - ask as much as you like. A thorough answer can take
+  up to about three minutes.
+- **The AI knows much more** (asked for) - in SkyGlass AI, Glassy, SkyAttribute and SkyForge: it searches the web more thoroughly
+  (up to 8 searches and 6 whole pages per question), knows every SkyBlock item from Hypixel's own list - also when you misspell it
+  ("terminatr", "hyperon", "divans drill") - and never answers "I cannot help": it looks it up and gives a concrete answer.
+  SkyAttribute and SkyForge now answer every SkyBlock question too, not only shards and the forge.
+- **Pickaxe ability: READY is back.** When your pickaxe ability is ready again ("Mining Speed Boost is now available!"), a big blue
+  **READY** shows - same style, size and time as the pink DONE of a commission, no extra chat line. Settings: Mining > Commissions >
+  "Pickaxe ability READY title" (on).
+- The general "ready" pop for every other ability is gone, so nothing comes twice.
+- **Talk to your Agent Pet** (push to talk, new): hold a key and speak - "open storage 2", "how do I get a Luminous Fever?". The
+  microphone is on **only while you hold the key** (at most 15 seconds), and a red **REC** dot with the seconds sits above the pet the
+  whole time. What you said goes the same way as "hey <name> …": a command from the pet's list, or a question to SkyGlass AI with the
+  answer in the pet's bubble (never a chat line). Off until you switch it on: Settings > SkyGlass AI > Agent Pet > "Voice (push to
+  talk)", key under Settings > Keys > "Talk to the pet (hold)". The sound goes to the SkyGlass service, is turned into text there
+  (Whisper on Cloudflare) and is not stored; 40 recordings a day, an answer counts as one of the 20 questions.
+- **The Agent Pet reads its answers aloud** (new): what is in its bubble, in a natural German (or English) voice, at the game's
+  own **Voice volume** (Settings > SkyGlass AI > Agent Pet, 80 % to start, times the master volume - the game's Voice/Speech slider
+  is often at 0). Its mouth moves while it talks (Effects Full) and the bubble stays until it is done; the talk key stops it.
+  Settings > SkyGlass AI > Agent Pet > "Read answers aloud" (off by default). The bubble's text goes to the SkyGlass service and a
+  Microsoft Azure voice, nothing is stored; 40 a day.
+- **Follow-up questions:** ask the pet again within 2 minutes of its answer - by voice or "hey <name> …" - and it goes on in the same
+  chat, so it knows what you were talking about ("and where do I get that?"). After 2 minutes a new chat starts.
+- **The pet finds your items:** "hey Glassy, get my Figstone Splitter from the storage" (or "wo ist mein …", "hol mir 32 … aus den
+  Sacks"). It looks through your inventory, the storage pages SkyGlass has seen and your sacks - small typos are fine - then opens the
+  right Ender Chest page or backpack with the item **marked** (everything else dimmed); from the sacks it sends one `/gfs`. Moving it
+  into your inventory is your click - the pet never clicks in menus (Hypixel's rules). A storage page it has never seen: open it once.
 
 ## 3.0 - SkyGlass AI, Glassy, and SkyAttribute and SkyForge inside
 

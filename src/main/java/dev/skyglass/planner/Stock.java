@@ -203,7 +203,7 @@ public final class Stock {
 	}
 
 	/** The id of what a sack line names: the planner's own items first, gemstones by their rule, else the sack's own lookup. */
-	static String idOfName(String name) {
+	public static String idOfName(String name) {
 		String id = ForgeData.idOf(name);
 		if (id != null) return id;
 		Matcher g = GEM.matcher(name.strip().toLowerCase(Locale.ROOT));

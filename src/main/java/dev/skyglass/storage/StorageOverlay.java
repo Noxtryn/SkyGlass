@@ -36,6 +36,12 @@ public final class StorageOverlay extends Overlay {
 	}
 
 	private static final Ui UI = new Ui();
+
+	/** AI 10.4: the Agent Pet found an item on a storage page - the overlay opens searching for it (that item marked, nothing clicked). */
+	public static void search(String words) {
+		UI.search = words == null ? "" : words.strip().toLowerCase(java.util.Locale.ROOT);
+		UI.focused = false;
+	}
 	private static final String[] TABS = {"All", "Ender", "Packs"};
 
 	private static final int PAD = 8;

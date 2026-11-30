@@ -14,7 +14,6 @@ import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -24,18 +23,15 @@ import net.minecraft.world.item.ItemStack;
  * its slot from the top and lets the shade run down as the time passes, like vanilla's cooldowns - but without stopping you from using
  * the item. When the server answers that the ability is still on cooldown or the mana ran short, the shade is taken back.
  * <p>
- * Ability ready (1.52): when a cooldown of ten seconds or more runs out, the item pops up with "ready" and a soft ding - short ones
- * stay quiet, they would only be noise.
+ * The general "ready" pop of 1.52 is gone after 3.0 (asked for): only the pickaxe ability says READY, as a title ({@code gui/Titles}).
  */
 public final class Cooldowns {
 	private Cooldowns() {
 	}
 
 	private static final Pattern COOLDOWN = Pattern.compile("^Cooldown: ([\\d.]+)s$");
-	private static final long READY_FROM_MS = 10_000;
-
-	/** A running cooldown: when it started and ends, the item's name and picture for the "ready" pop. */
-	private record Run(long start, long end, String name, ItemStack icon) {
+	/** A running cooldown: when it started and ends. */
+	private record Run(long start, long end) {
 	}
 
 	private static final Map<String, Run> RUNNING = new HashMap<>(); // id -> run
@@ -57,7 +53,7 @@ public final class Cooldowns {
 
 	private static void used(Player player, ItemStack stack) {
 		GlassConfig cfg = GlassConfig.get();
-		if (!cfg.abilityCooldowns && !cfg.abilityReady || player != Minecraft.getInstance().player || stack.isEmpty()) return;
+		if (!cfg.abilityCooldowns || player != Minecraft.getInstance().player || stack.isEmpty()) return;
 		String id = SbKey.idOf(stack);
 		if (id.isEmpty()) return;
 		long now = System.currentTimeMillis();
@@ -65,31 +61,16 @@ public final class Cooldowns {
 		if (run != null && now < run.end()) return; // still running: this click did nothing
 		double secs = cooldown(ItemUtil.lore(stack));
 		if (secs <= 0) return;
-		RUNNING.put(id, new Run(now, now + Math.round(secs * 1000), stack.getHoverName().getString().replaceAll("§.", "").strip(), stack.copy()));
+		RUNNING.put(id, new Run(now, now + Math.round(secs * 1000)));
 		lastId = id;
 		lastAt = now;
 	}
 
-	/** Four times a second: finished cooldowns go, the long ones say they are ready. */
+	/** Four times a second: finished cooldowns go. */
 	private static void tick(Minecraft mc) {
 		if (RUNNING.isEmpty() || ++ticks % 5 != 0) return;
 		long now = System.currentTimeMillis();
-		GlassConfig cfg = GlassConfig.get();
-		for (Iterator<Run> it = RUNNING.values().iterator(); it.hasNext(); ) {
-			Run r = it.next();
-			if (now < r.end()) continue;
-			it.remove();
-			if (!cfg.abilityReady || r.end() - r.start() < READY_FROM_MS || mc.player == null || now - r.end() > 2000) continue;
-			if (miningTool(r.icon())) continue; // 1.59.25: no "ready" for a drill, pickaxe or gauntlet any more (asked for)
-			dev.skyglass.gui.LuckShow.say(r.name() + " ready", 0x6BE68A, r.icon());
-			if (cfg.luckSounds) mc.player.playSound(SoundEvents.NOTE_BLOCK_CHIME.value(), 0.35f, 1.6f);
-		}
-	}
-
-	/** A drill, pickaxe or gauntlet, by its SkyBlock id: their ability gets no "ready". */
-	private static boolean miningTool(ItemStack s) {
-		String id = SbKey.idOf(s);
-		return id.contains("DRILL") || id.contains("PICKAXE") || id.contains("GAUNTLET") || id.contains("PICKONIMBUS");
+		for (Iterator<Run> it = RUNNING.values().iterator(); it.hasNext(); ) if (now >= it.next().end()) it.remove();
 	}
 
 	/** The cooldown of the first right-click ability in the lore, in seconds; 0 when there is none. */
@@ -110,7 +91,7 @@ public final class Cooldowns {
 		return 0;
 	}
 
-	/** A chat line: the server refused the last ability, so its shade (and its "ready") goes. */
+	/** A chat line: the server refused the last ability, so its shade goes. */
 	public static void onChat(String t) {
 		if (lastId == null || System.currentTimeMillis() - lastAt > 600) return;
 		if (t.startsWith("This ability is on cooldown") || t.startsWith("This ability is currently on cooldown") || t.equals("You do not have enough mana to do this!")
@@ -127,7 +108,7 @@ public final class Cooldowns {
 		Run run = id.isEmpty() ? null : RUNNING.get(id);
 		if (run == null) return;
 		long now = System.currentTimeMillis();
-		if (now >= run.end()) return; // the tick takes it away (and says it is ready)
+		if (now >= run.end()) return; // the tick takes it away
 		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.hit("slot.Cooldowns.paint");
 		float left = (run.end() - now) / (float) (run.end() - run.start());
 		int h = Math.max(1, Math.round(16 * left));

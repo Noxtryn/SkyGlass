@@ -16,19 +16,26 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.SecureRandom;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Map;
 import java.util.Properties;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 
 /**
  * SkyGlass AI's way to Claude (30.11.2026): the author's service ({@code POST <cloud>/v1/chat}, the same as SkyAttribute's, Claude
- * Sonnet 5.5 with web search, 20 questions a day per player). The address is set when building ({@code gradlew build -PcloudUrl=…},
+ * Opus 5.5 with web search; no daily limit since 30.11.2026). The address is set when building ({@code gradlew build -PcloudUrl=…},
  * {@code assets/skyglass/cloud.properties}); without it SkyGlass AI says it has no online service. The key is only in the service.
- * Sent: the question, the talk so far, an attached picture and a short context (island, Ironman, language, version, the goals of
- * SkyAttribute and SkyForge, the Minecraft name and SkyBlock profile for the SkyCrypt page) - after the player allowed it once. Nothing is kept there. A random installation id counts the daily limit (no name, no account).
+ * Sent: the question, the talk so far, an attached picture and a context - island, Ironman, language, version, what the scoreboard
+ * and the player's own tab widgets show, the armour worn and the item held, the todos, the goals of SkyAttribute and SkyForge, the
+ * Minecraft name and SkyBlock profile (so the service can read the profile) - after the player allowed it once; "Send what SkyGlass
+ * knows" off sends only the mod's version. Since AI 16 Claude can also ask the mod's own tools while it answers (SkyForge,
+ * SkyAttribute, where the player's items lie: {@link ClientTools}). Nothing is kept there. A random installation id counts the
+ * questions (no name, no account).
  */
 public final class AiCloud {
 	private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build();
@@ -36,6 +43,10 @@ public final class AiCloud {
 	private static String install;
 	/** Questions left today as the service last said (-1 = not known yet). */
 	private static volatile int left = -1;
+	/** What the question on its way is doing right now when it is more than thinking ("Working with SkyForge"), else "". */
+	private static volatile String stage = "";
+	/** How often the service may ask the mod's tools for one question (the service itself stops at three). */
+	private static final int MAX_ROUNDS = 4;
 
 	private AiCloud() {
 	}
@@ -70,6 +81,10 @@ public final class AiCloud {
 		return left;
 	}
 
+	public static String stage() {
+		return stage;
+	}
+
 	/** A random id for this installation (config/skyglass/ai/install-id), made once. */
 	static synchronized String install() {
 		if (install != null) return install;
@@ -97,12 +112,15 @@ public final class AiCloud {
 	}
 
 	/**
-	 * What the model knows of the player (AI 5): island, Ironman, language, version, what SkyAttribute and SkyForge know of the plans
-	 * (their bridge, "context") and the last chat with each of them (so SkyGlass AI knows what was asked there). No name, no
-	 * coordinates, no inventory. At most {@link ChatRequest#MAX_CONTEXT} characters.
+	 * What the model knows of the player (AI 5, AI 15): island, Ironman, language, version, what the game shows of the profile
+	 * ({@link #seen()}), the todos, what SkyAttribute and SkyForge know of the plans (their bridge, "context") and the last chat with
+	 * each of them (so SkyGlass AI knows what was asked there). No coordinates, no other player's name, no inventory list. At most
+	 * {@link ChatRequest#MAX_CONTEXT} characters.
 	 */
 	public static String context() {
 		StringBuilder b = new StringBuilder(base());
+		String seen = seen(); // AI 15: what the tab list, the scoreboard and the player's hands show - the profile as the game shows it
+		if (!seen.isEmpty()) b.append('\n').append(seen);
 		String todos = AiTodos.context(); // AI 6: the open todos, so they can be talked about
 		if (!todos.isEmpty()) b.append('\n').append(todos);
 		for (AiTools.Tool t : AiTools.all()) {
@@ -155,11 +173,101 @@ public final class AiCloud {
 		return b.toString().strip();
 	}
 
-	/** Asks in the background; the future never fails (errors come back as {@link Result#error}). */
+	/** Tab widgets that are about the player's own profile (never the lists of other players). */
+	private static final String[] WIDGETS = {"profile", "sb level", "skyblock level", "bank", "interest", "skills", "stats", "pet", "collection", "commissions",
+			"powders", "forges", "crystals", "event", "dungeons", "essence", "timers", "bestiary", "trophy fish", "jacob", "garden", "crop", "composter", "pest",
+			"election", "mayor", "minister", "cookie buff", "upgrades", "fairy souls", "frozen corpses", "daily quests", "active effects", "shards", "hunting"};
+	private static final int MAX_SEEN = 2300, MAX_WIDGET = 240;
+
+	/**
+	 * What the game itself shows of the player's profile right now (AI 15, the owner: "Profiles soll sie einsehen können"): the
+	 * scoreboard (place, purse, bits, powder, slayer quest), the tab list's own widgets (skills, stats, pet, collection, commissions,
+	 * forges … - whatever the player has switched on with /widgets), the armour worn and the item held. Read when a question is asked,
+	 * nothing kept. No other player's name is in it: only widgets about the profile are taken.
+	 */
+	static String seen() {
+		StringBuilder b = new StringBuilder();
+		try {
+			dev.skyglass.board.BoardState st = BoardReader.state();
+			if (st != null && st.skyblock) {
+				List<String> parts = new ArrayList<>();
+				if (!st.location.isBlank()) parts.add("at " + clean(st.location));
+				for (Map.Entry<dev.skyglass.board.BoardState.Stat, dev.skyglass.board.BoardState.Entry> e : st.stats.entrySet())
+					if (e.getValue() != null && !e.getValue().value().isBlank()) parts.add(e.getKey().label + " " + clean(e.getValue().value()));
+				if (!st.skyblockDate.isBlank()) parts.add("SkyBlock date " + clean(st.skyblockDate));
+				if (st.hasSlayer() && !st.slayerBoss.isBlank()) parts.add("slayer quest " + clean(st.slayerBoss) + (st.slayerStatus.isBlank() ? "" : " (" + clean(st.slayerStatus) + ")"));
+				if (!parts.isEmpty()) b.append("Scoreboard: ").append(cut(String.join(", ", parts), 400)).append(".\n");
+			}
+			dev.skyglass.board.TabInfo tab = BoardReader.tab();
+			if (tab != null) {
+				// the maps are read directly: asking through TabInfo's getters would mark a widget as "used" and take it off the board
+				for (Map.Entry<String, dev.skyglass.board.TabInfo.Widget> e : tab.widgets.entrySet()) {
+					if (b.length() > MAX_SEEN) break;
+					dev.skyglass.board.TabInfo.Widget w = e.getValue();
+					if (w == null || !wanted(e.getKey())) continue;
+					StringBuilder line = new StringBuilder(clean(w.name()));
+					if (w.value() != null && !w.value().isBlank()) line.append(": ").append(clean(w.value()));
+					List<String> rows = new ArrayList<>();
+					for (String l : w.lines()) if (l != null && !l.isBlank()) rows.add(clean(l));
+					if (!rows.isEmpty()) line.append(w.value() == null || w.value().isBlank() ? ": " : " | ").append(String.join("; ", rows));
+					if (line.length() > 2) b.append("Tab ").append(cut(line.toString(), MAX_WIDGET)).append('\n');
+				}
+			}
+		} catch (RuntimeException e) {
+			// not in SkyBlock, or the board is not read yet: no lines
+		}
+		try {
+			net.minecraft.client.player.LocalPlayer p = Minecraft.getInstance().player;
+			if (p != null && b.length() > 0) { // only in SkyBlock (something was seen above)
+				List<String> gear = new ArrayList<>();
+				for (net.minecraft.world.entity.EquipmentSlot s : new net.minecraft.world.entity.EquipmentSlot[]{net.minecraft.world.entity.EquipmentSlot.HEAD,
+						net.minecraft.world.entity.EquipmentSlot.CHEST, net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET}) {
+					net.minecraft.world.item.ItemStack it = p.getItemBySlot(s);
+					if (!it.isEmpty()) gear.add(clean(it.getHoverName().getString()));
+				}
+				if (!gear.isEmpty()) b.append("Wearing: ").append(cut(String.join(", ", gear), 260)).append(".\n");
+				net.minecraft.world.item.ItemStack held = p.getMainHandItem();
+				if (!held.isEmpty()) b.append("Holding: ").append(cut(clean(held.getHoverName().getString()), 80)).append(".\n");
+			}
+		} catch (RuntimeException e) {
+			// no player
+		}
+		String s = b.toString().strip();
+		return s.isEmpty() ? "" : cut("Seen in game (the player's own profile, right now):\n" + s, MAX_SEEN);
+	}
+
+	private static boolean wanted(String widget) {
+		for (String w : WIDGETS) if (widget.startsWith(w)) return true;
+		return false;
+	}
+
+	/** Without colour codes and odd signs, spaces single. */
+	private static String clean(String s) {
+		return s == null ? "" : s.replaceAll("§.", "").replaceAll("[\\p{Cntrl}\\uE000-\\uF8FF]", " ").replaceAll("\\s+", " ").strip();
+	}
+
+	/** The Minecraft version ("26.2"), for mod and pack searches; null when it cannot be read. */
+	private static String gameVersion() {
+		try {
+			return FabricLoader.getInstance().getModContainer("minecraft").map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse(null);
+		} catch (RuntimeException e) {
+			return null;
+		}
+	}
+
+	/** One answer of the service: the status and the JSON (null when it was none), or that it never came. */
+	private record Reply(int status, JsonObject json, boolean failed, boolean timeout) {
+	}
+
+	/**
+	 * Asks in the background; the future never fails (errors come back as {@link Result#error}). Called on the client thread. When
+	 * Claude wants a tool of the mod (SkyForge, SkyAttribute, the player's items), the service says so, the mod runs it on the client
+	 * thread and sends the result - up to a few rounds, then the answer.
+	 */
 	public static CompletableFuture<Result> ask(List<ChatRequest.Turn> turns, String jpegBase64, String context, boolean withPlayer) {
 		if (!available()) return CompletableFuture.completedFuture(new Result(null, "This build of SkyGlass has no online service."));
 		String player = null, profile = null;
-		if (withPlayer) { // the SkyCrypt page of the one who asks (Settings > AI Tools > "Send what SkyGlass knows")
+		if (withPlayer) { // who asks, so the service can read their profile (Settings > AI Tools > "Send what SkyGlass knows")
 			try {
 				player = Minecraft.getInstance().getUser().getName();
 				String p = dev.skyglass.board.BoardTracker.profileName();
@@ -168,13 +276,28 @@ public final class AiCloud {
 				// no player yet
 			}
 		}
-		String body = ChatRequest.body(install(), SkyGlass.version(), context, turns, jpegBase64, player, profile).toString();
-		// the service may search the web and read whole pages (SkyCrypt, the wiki): it gives up after 90 s, the mod waits a little longer
-		HttpRequest req = HttpRequest.newBuilder(URI.create(url() + "/v1/chat")).timeout(Duration.ofSeconds(100))
+		List<String> tools = List.of();
+		try {
+			ClientTools.begin();
+			if (withPlayer) tools = ClientTools.offered(); // "Send what SkyGlass knows" off: the model gets no way to ask the mod either
+		} catch (RuntimeException | LinkageError e) {
+			SkyGlass.LOGGER.warn("SkyGlass AI: the mod's tools are not offered", e);
+		}
+		stage = "";
+		String body = ChatRequest.body(install(), SkyGlass.version(), context, turns, jpegBase64, player, profile, tools, gameVersion()).toString();
+		return post(body).thenCompose(r -> step(r, 0)).exceptionally(e -> {
+			SkyGlass.LOGGER.warn("SkyGlass AI: the question failed", e);
+			return new Result(null, "Something went wrong - try again.");
+		}).whenComplete((r, e) -> stage = "");
+	}
+
+	/** One POST to /v1/chat. The service thinks with Claude Opus, searches the web and reads whole pages: it gives up after 180 s. */
+	private static CompletableFuture<Reply> post(String body) {
+		HttpRequest req = HttpRequest.newBuilder(URI.create(url() + "/v1/chat")).timeout(Duration.ofSeconds(190))
 				.header("Content-Type", "application/json").header("User-Agent", "SkyGlass/" + SkyGlass.version() + " (Fabric mod)")
 				.POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8)).build();
 		return HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8)).handle((res, err) -> {
-			if (err != null) return new Result(null, err instanceof java.net.http.HttpTimeoutException ? "No answer in time - try again." : ChatRequest.why(0, null));
+			if (err != null) return new Reply(0, null, true, err instanceof java.net.http.HttpTimeoutException || err.getCause() instanceof java.net.http.HttpTimeoutException);
 			JsonObject o;
 			try {
 				o = JsonParser.parseString(res.body()).getAsJsonObject();
@@ -183,12 +306,28 @@ public final class AiCloud {
 			}
 			int l = ChatRequest.left(o);
 			if (l >= 0) left = l;
-			if (res.statusCode() == 200) {
-				ChatRequest.Answer a = ChatRequest.answer(o);
-				if (a != null) return new Result(a, null);
-			}
-			return new Result(null, ChatRequest.why(res.statusCode(), o));
+			return new Reply(res.statusCode(), o, false, false);
 		});
+	}
+
+	/** What an answer of the service means: the answer, a failure, or tools to run and then the next request. */
+	private static CompletableFuture<Result> step(Reply r, int round) {
+		if (r.failed()) return CompletableFuture.completedFuture(new Result(null, r.timeout() ? "No answer in time - try again." : ChatRequest.why(0, null)));
+		if (r.status() == 200) {
+			ChatRequest.Need need = ChatRequest.need(r.json());
+			if (need != null) {
+				if (round >= MAX_ROUNDS) return CompletableFuture.completedFuture(new Result(null, "Something went wrong - try again."));
+				stage = ClientTools.label(need.calls());
+				List<ChatRequest.Done> late = new ArrayList<>();
+				for (ChatRequest.Call c : need.calls()) late.add(new ChatRequest.Done(c.id(), "The mod did not answer in time. Go on without it."));
+				// the tools read the game's state: on the client thread (a paused or closing game answers late - then without them)
+				return CompletableFuture.supplyAsync(() -> ClientTools.run(need.calls()), Minecraft.getInstance()).thenCompose(f -> f).completeOnTimeout(late, 20, TimeUnit.SECONDS)
+						.thenCompose(done -> post(ChatRequest.resume(install(), SkyGlass.version(), need, done).toString())).thenCompose(next -> step(next, round + 1));
+			}
+			ChatRequest.Answer a = ChatRequest.answer(r.json());
+			if (a != null) return CompletableFuture.completedFuture(new Result(a, null));
+		}
+		return CompletableFuture.completedFuture(new Result(null, ChatRequest.why(r.status(), r.json())));
 	}
 
 	/** Asks the service how many questions are left today (counts nothing). */

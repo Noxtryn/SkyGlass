@@ -10,20 +10,71 @@ import java.util.regex.Pattern;
  * The Agent Pet's commands (AI 8, 30.11.2026): what "hey <name> öffne storage page 2" may do. A fixed list only - opening menus,
  * storage pages, backpacks, warps and SkyGlass's own windows - recognised by rules in German and English; one command per sentence,
  * only on the player's word, never clicks in a menu, never repeated. Pure Java, so the tests check every sentence.
+ * <p>AI 10.4 (30.11.2026, the owner: "hey glassy lege mir mein figstone splitter aus der storage ins inventar"): "find" sentences -
+ * the pet looks where an item lies ({@link PetFind}) and opens that page with the item marked, or sends one {@code /gfs} for the
+ * sacks. Moving it into the inventory stays the player's click (no automation, Hypixel's rules).
  */
 public final class PetCommands {
 	private PetCommands() {
 	}
 
 	/** What to do: a server command (without "/") or a SkyGlass window ({@code local}), and the words for the pet's bubble. */
-	public record Command(String command, String local, String label) {
+	public record Command(String command, String local, String label, Find find) {
 		public static Command server(String cmd, String label) {
-			return new Command(cmd, null, label);
+			return new Command(cmd, null, label, null);
 		}
 
 		public static Command window(String which, String label) {
-			return new Command(null, which, label);
+			return new Command(null, which, label, null);
 		}
+	}
+
+	/**
+	 * "Find this item": the words for it ({@code item}), how many (0 = not said), where the player said it lies ("storage", "sacks" or
+	 * ""), and whether the sentence asks the pet to fetch it ("hol", "get") rather than only "where is".
+	 */
+	public record Find(String item, int amount, String from, boolean fetch) {
+	}
+
+	private static final Pattern FIND = Pattern.compile("^(?:(?:bitte|please|mal|kannst du|can you|could you|du)\\s+)*"
+			+ "(wo (?:ist|sind|liegt|liegen|hab ich|habe ich)|where(?:'s| is| are| did i put)|finde?|such(?:e)?|search(?: for)?|look for|"
+			+ "hol(?:e)?|leg(?:e)?|gib|bring(?:e)?|get|fetch|give|grab|put|pack(?:e)?)\\s+(.+)$");
+	private static final Pattern FIND_FROM = Pattern.compile("\\s+(?:aus|von|from|out of|in|im|in der|in den)\\s+(?:(?:der|dem|den|die|meiner|meinem|meinen|my|the)\\s+)?"
+			+ "(storage|lager|ender ?chest|enderchest|ec|backpacks?|rucksack|rucksäcke|sacks?|säcken?|saecken?)(?:\\s+.*)?$");
+	private static final Pattern FIND_TO = Pattern.compile("\\s+(?:ins|in das|in mein|in meinen|in my|into my|to my|into the|in the|zu mir|to me)\\s*(?:inventar|inventory|inv)?$");
+	private static final Pattern FIND_TAIL = Pattern.compile("\\s+(?:raus|heraus|her|hin|rein|hinein|out|for me|für mich|bitte|please|pls|wieder|again)$");
+	private static final Pattern FIND_LEAD = Pattern.compile("^(?:mir|me|uns)\\s+");
+	private static final Pattern AMOUNT = Pattern.compile("^(\\d{1,4})x?\\s+(.+)$");
+
+	/** A "find" sentence, or null. Pure (tests). */
+	static Find find(String s) {
+		Matcher m = FIND.matcher(s);
+		if (!m.matches()) return null;
+		String verb = m.group(1), rest = m.group(2).strip();
+		if (rest.matches("^(?:mich|me to|me (?:back )?(?:to|home)|us)\\b.*")) return null; // "bring mich zum hub" is a warp
+		boolean fetch = !(verb.startsWith("wo") || verb.startsWith("where") || verb.startsWith("find") || verb.startsWith("such")
+				|| verb.startsWith("search") || verb.startsWith("look"));
+		String from = "";
+		for (int i = 0; i < 3; i++) {
+			rest = FIND_TO.matcher(rest).replaceAll("").strip();
+			rest = FIND_TAIL.matcher(rest).replaceAll("").strip();
+			Matcher f = FIND_FROM.matcher(rest);
+			if (f.find()) {
+				from = f.group(1).matches("sacks?|säcken?|saecken?") ? "sacks" : "storage";
+				rest = rest.substring(0, f.start()).strip();
+			}
+		}
+		rest = FIND_LEAD.matcher(rest).replaceAll("").strip();
+		while (FILLER.matcher(rest).find()) rest = FILLER.matcher(rest).replaceFirst("").strip();
+		int amount = 0;
+		Matcher a = AMOUNT.matcher(rest);
+		if (a.matches()) {
+			amount = Integer.parseInt(a.group(1));
+			rest = a.group(2).strip();
+			while (FILLER.matcher(rest).find()) rest = FILLER.matcher(rest).replaceFirst("").strip();
+		}
+		if (rest.length() < 3 || rest.split(" ").length > 6) return null;
+		return new Find(rest, amount, from, fetch);
 	}
 
 	// "öffne", "open", "zeig mir", "show me", "geh zu", "bring mich zu", "warp to" … at the start; "bitte", "please" anywhere
@@ -84,7 +135,10 @@ public final class PetCommands {
 	public static Command parse(String sentence) {
 		if (sentence == null) return null;
 		String s = sentence.toLowerCase(Locale.ROOT).replaceAll("[!?.,;:]+", " ").replaceAll("\\s+", " ").strip();
-		if (s.isEmpty() || s.length() > 60) return null;
+		if (s.isEmpty() || s.length() > 90) return null;
+		Find f = find(s);
+		if (f != null) return new Command(null, null, f.item(), f);
+		if (s.length() > 60) return null;
 		boolean verb = false;
 		Matcher lead = LEAD.matcher(s);
 		if (lead.find()) {

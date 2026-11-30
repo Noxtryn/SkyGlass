@@ -246,6 +246,32 @@ public final class SkyGlassCommands {
 									for (var w : all) c.getSource().sendFeedback(Component.literal("[SkyGlass] " + w.name() + " - " + w.island() + " " + w.x() + " " + w.y() + " " + w.z()));
 									return 1;
 								})))
+						.then(ClientCommands.literal("route") // AI 15: the route loaded from a SkyGlass AI answer ("Load route" under it)
+								.executes(c -> {
+									c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.nav.Route.status()));
+									return 1;
+								})
+								.then(ClientCommands.literal("stop").executes(c -> {
+									boolean was = dev.skyglass.nav.Route.active();
+									dev.skyglass.nav.Route.stop();
+									c.getSource().sendFeedback(Component.literal(was ? "[SkyGlass] Route stopped." : "[SkyGlass] No route loaded."));
+									return 1;
+								}))
+								.then(ClientCommands.literal("next").executes(c -> {
+									dev.skyglass.nav.Route.skip(1);
+									c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.nav.Route.status()));
+									return 1;
+								}))
+								.then(ClientCommands.literal("back").executes(c -> {
+									dev.skyglass.nav.Route.skip(-1);
+									c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.nav.Route.status()));
+									return 1;
+								}))
+								.then(ClientCommands.literal("here").executes(c -> { // no island named in the answer: this one is the route's
+									dev.skyglass.nav.Route.bindHere();
+									c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.nav.Route.status()));
+									return 1;
+								})))
 						.then(ClientCommands.literal("profit").then(ClientCommands.literal("reset").executes(c -> {
 							dev.skyglass.track.Tracker.reset();
 							c.getSource().sendFeedback(Component.literal("[SkyGlass] Profit tracker: session reset."));

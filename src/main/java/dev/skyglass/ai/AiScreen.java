@@ -19,25 +19,34 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Util;
 
 /**
- * The SkyGlass AI window (AI 3, 30.11.2026): ask anything about SkyBlock; Claude answers through the SkyGlass service, searches the
- * web and names its sources. Left: new chat, search, projects (folders that hold chats of all three mods) and the chats - SkyGlass's
- * own and, read only, those of SkyAttribute and SkyForge. Right: the talk as bubbles, a screenshot can go with a question, the
- * sources under an answer open in the browser. One question at a time; the first time the window asks whether questions may go out.
- * Drawn like the settings: shapes in one batch per area, text after it, pictures from one texture each.
+ * The SkyGlass AI window (AI 3, 30.11.2026): ask anything about SkyBlock; Claude answers through the SkyGlass service, looks things
+ * up (wiki, prices, the profile, SkyForge, SkyAttribute, the web) and names its sources. Left: new chat, search, projects (folders
+ * that hold chats of all three mods) and the chats - SkyGlass's own and, read only, those of SkyAttribute and SkyForge. Right: the
+ * talk as bubbles, a screenshot can go with a question, the sources under an answer open in the browser. Since AI 14 an answer is
+ * drawn as it was written ({@link Markdown}, {@link MdLayout}): headings, lists, tables, bold, code - a code block can be copied, a
+ * route block loaded as waypoints ({@code nav.Route}), and what SkyForge or SkyAttribute proposed is applied with a button. One
+ * question at a time; the first time the window asks whether questions may go out. Drawn like the settings: shapes in one batch per
+ * area, text after it, pictures from one texture each; an answer is laid out once and only drawn afterwards.
  */
 public final class AiScreen extends Screen {
 	private static final int H_NEW = 1, H_SEARCH = 2, H_NEW_PROJECT = 3, H_PROJECT = 4, H_CHAT = 5, H_PROJECT_BTN = 6, H_RENAME = 7, H_DELETE = 8,
 			H_MENU = 9, H_INPUT = 10, H_SEND = 11, H_ATTACH = 12, H_DROP_PIC = 13, H_SOURCE = 14, H_SUGGEST = 15, H_ALLOW = 16, H_TOOL = 17, H_EDIT = 18,
-			H_PROJECT_DEL = 19, H_TODOS = 20;
-	private static final int SIDE = 136, ROW = 18, HEAD = 28, BAR = 22, PAD = 10;
-	private static final String[] SUGGEST = {"How do I get a Luminous Fever?", "What is the fastest way through this Bingo?", "What should I do next on my profile?"};
+			H_PROJECT_DEL = 19, H_TODOS = 20, H_COPY = 21, H_ROUTE = 22, H_LINK = 23, H_APPLY = 24;
+	private static final int SIDE = 136, ROW = 18, HEAD = 28, BAR = 22, PAD = 10, WIN_W = 720, WIN_H = 480;
+	private static final String[] SUGGEST = {"What should I do next on my profile?", "Give me a ruby route for the Crystal Hollows",
+			"Plan a Divan's Drill with SkyForge", "Find a texture pack for SkyBlock"};
 	private static final String CONSENT = "Your questions go to the SkyGlass service and to Claude (Anthropic) with the chat so far, an attached "
-			+ "screenshot, your island, Ironman and game language, and your SkyAttribute and SkyForge goals, and your Minecraft name and profile so Claude can read your SkyCrypt page (switch that off in Settings > AI Tools). "
-			+ "Nothing is stored there. "
-			+ "Claude searches the web and names its sources. 20 questions a day.";
+			+ "screenshot, and what SkyGlass sees of your game: island, Ironman, game language, your scoreboard and your own tab-list widgets (purse, skills, "
+			+ "stats, pet, commissions ...), your armour and held item, your todos, your SkyAttribute and SkyForge goals, and your Minecraft name and profile "
+			+ "name so your profile can be read (switch that off in Settings > AI Tools). To answer, the service looks things up: the SkyBlock wiki, Coflnet "
+			+ "(prices), Modrinth, Hypixel's API and the web - and Claude may ask SkyForge, SkyAttribute and your item counts in this mod. Nothing is stored there. "
+			+ "Voice for the Agent Pet is a separate switch: only while you hold its key, the recording goes to the SkyGlass service and comes back as text.";
 
 	private enum Focus {
 		INPUT, SEARCH, EDIT
@@ -66,12 +75,22 @@ public final class AiScreen extends Screen {
 	private float sideScroll, msgScroll, msgMax;
 	// the laid-out talk (built again when the chat, its size or the width changes)
 	private final List<Block> blocks = new ArrayList<>();
+	/** "" = lay out again; with it what the layout was made for (compared without building a text every frame). */
 	private String laidFor = "";
-	private int contentH;
+	private ChatLog laidChat;
+	private int laidCount, laidW, laidAccent;
+	private boolean laidWaiting;
+	private int contentH, viewH;
+	/** A new answer arrived: scroll to where it begins. */
+	private boolean jump;
 
-	/** One bubble: where it sits (from the top of the talk), its lines, picture and sources. */
-	private record Block(int x, int y, int w, int h, boolean user, boolean error, List<String> lines, Path image, AiImages.Thumb thumb, List<ChatLog.Source> sources,
-			boolean waiting, List<AiTodos.Proposed> todos, String todoKey) {
+	/**
+	 * One bubble: where it sits (from the top of the talk), its words laid out ({@code laid}) and ready to draw ({@code rows}, one per
+	 * line), the head of each code block, picture, sources, todos, what a planner proposed, what was looked up, and the text "Copy" takes.
+	 */
+	private record Block(int x, int y, int w, int h, boolean user, boolean error, MdLayout.Laid laid, List<FormattedCharSequence> rows, List<String> codeLabels,
+			Path image, AiImages.Thumb thumb, List<ChatLog.Source> sources, List<String> sourceLabels, boolean waiting, List<AiTodos.Proposed> todos, String todoKey,
+			List<ClientTools.Proposal> proposals, String used, String copy) {
 	}
 
 	public AiScreen(Screen parent) {
@@ -132,8 +151,9 @@ public final class AiScreen extends Screen {
 		if (AiChats.poll()) {
 			laidFor = "";
 			msgScroll = 0;
+			jump = true;
 		}
-		int ww = Math.min(620, width - 24), wh = Math.min(440, height - 24), wx = (width - ww) / 2, wy = (height - wh) / 2;
+		int ww = Math.min(WIN_W, width - 24), wh = Math.min(WIN_H, height - 24), wx = (width - ww) / 2, wy = (height - wh) / 2;
 		Glass.panel(g, wx, wy, ww, wh, Ui.R_WINDOW);
 		sidebar(g, mx, my, wx, wy, wh);
 		main(g, mx, my, wx + SIDE, wy, ww - SIDE, wh);
@@ -416,7 +436,12 @@ public final class AiScreen extends Screen {
 			empty(g, mx, my, x, y, w, h);
 			return;
 		}
+		viewH = h;
 		msgMax = Math.max(0, contentH - h);
+		if (jump) { // a new answer: show where it begins (a long one would otherwise open at its end)
+			jump = false;
+			msgScroll = contentH - blocks.getLast().y() + 4 - h;
+		}
 		msgScroll = Math.max(0, Math.min(msgScroll, msgMax));
 		int base = y + h - contentH + Math.round(msgScroll); // msgScroll counts from the bottom
 		g.enableScissor(x, y, x + w, y + h);
@@ -426,49 +451,13 @@ public final class AiScreen extends Screen {
 				for (Block b : blocks) {
 					int by = base + b.y();
 					if (by > y + h || by + b.h() < y) continue;
-					int fill = b.user() ? Ui.argb(0xB0, Ui.accent()) : b.error() ? Ui.argb(0x30, Ui.ORANGE) : 0x22FFFFFF;
-					Glass.round(g, x + b.x(), by, b.w(), b.h(), 9, fill);
-					int ty = by + 7;
-					if (b.thumb() != null) ty += thumbH(b) + 5;
-					for (String l : b.lines()) {
-						texts.add(l, x + b.x() + 8, ty, b.error() ? Ui.argb(0xFF, Ui.ORANGE) : Ui.LABEL);
-						ty += 10;
-					}
-					if (b.waiting()) {
-						int dots = (int) ((System.currentTimeMillis() / 350) % 4);
-						texts.add("Searching and thinking" + ".".repeat(dots), x + b.x() + 8, by + 7, Ui.SECONDARY);
-					}
-					if (!b.todos().isEmpty()) { // AI 6: the proposed todos, a button to take them (and Undo)
-						ty += 3;
-						for (AiTodos.Proposed t : b.todos()) {
-							Glass.outline(g, x + b.x() + 8, ty, 7, 7, 3, Ui.argb(0xB0, Ui.accent()));
-							texts.add(Texts.fit(font, t.text() + (t.daily() ? "  · daily" : ""), b.w() - 30), x + b.x() + 19, ty, Ui.LABEL);
-							ty += 10;
-						}
-						boolean done = AiTodos.added(b.todoKey());
-						String label = done ? "Added to your todos  ·  Undo" : "Add " + b.todos().size() + (b.todos().size() == 1 ? " todo" : " todos") + " to SkyGlass";
-						int tbw = font.width(label) + 16, tby = ty + 4;
-						Controls.button(g, font, texts, x + b.x() + 8, tby, tbw, 16, label, done ? Controls.Style.GRAY : Controls.Style.FILLED,
-								motion.fade("todo" + b.todoKey(), in(mx, my, x + b.x() + 8, tby, tbw, 16), 10f), 1f);
-						if (tby >= y && tby + 16 <= y + h) hits.add(x + b.x() + 8, tby, tbw, 16, H_TODOS, 0, b);
-						ty += 24;
-					}
-					if (!b.sources().isEmpty()) {
-						ty += 3;
-						texts.add("Sources", x + b.x() + 8, ty, Ui.TERTIARY);
-						ty += 11;
-						for (int i = 0; i < b.sources().size(); i++) {
-							ChatLog.Source s = b.sources().get(i);
-							String label = (i + 1) + "  " + host(s.url()) + "  " + s.title();
-							int lw = Math.min(font.width(label), b.w() - 16);
-							boolean hov = in(mx, my, x + b.x() + 8, ty - 1, lw, 10) && my >= y && my < y + h;
-							texts.add(Texts.fit(font, label, b.w() - 16), x + b.x() + 8, ty, hov ? Ui.LABEL : Ui.argb(0xFF, Glass.lighten(Ui.accent(), 0.3f)));
-							if (ty >= y && ty + 10 <= y + h) hits.add(x + b.x() + 8, ty - 1, lw, 10, H_SOURCE, 0, s.url());
-							ty += 10;
-						}
-					}
+					bubble(g, mx, my, b, x + b.x(), by, y, y + h);
 				}
 				if (msgMax > 0 && msgScroll < msgMax) Glass.grad(g, x, y, x + w, y + 10, 0x18000000, 0x00000000);
+				if (msgMax > 0) { // where you are in a long talk
+					int track = h - 8, bar = Math.max(18, Math.round(track * (h / (float) contentH)));
+					Glass.round(g, x + w - 4, y + 4 + Math.round((track - bar) * (1f - msgScroll / msgMax)), 2, bar, 1, 0x38FFFFFF);
+				}
 			} finally {
 				Glass.end(g);
 			}
@@ -480,9 +469,137 @@ public final class AiScreen extends Screen {
 				g.blit(RenderPipelines.GUI_TEXTURED, b.thumb().id(), x + b.x() + 6, by + 6, 0f, 0f, tw, th, b.thumb().w(), b.thumb().h(), b.thumb().w(), b.thumb().h(), 0xFFFFFFFF);
 			}
 			texts.flush(g, font);
+			// the words of the bubbles: styled lines (bold, code, links), one text each, only those in view
+			for (Block b : blocks) {
+				int by = base + b.y();
+				if (by > y + h || by + b.h() < y || b.rows().isEmpty()) continue;
+				int tx = x + b.x() + 8, ty = by + 7 + (b.thumb() != null ? thumbH(b) + 5 : 0);
+				List<MdLayout.Line> lines = b.laid().lines();
+				for (int i = 0; i < lines.size(); i++) {
+					MdLayout.Line l = lines.get(i);
+					int ly = ty + l.y();
+					if (ly > y + h || ly + MdLayout.LINE < y) continue;
+					g.text(font, b.rows().get(i), tx + l.x(), ly, colour(l.role(), b), false);
+				}
+			}
 		} finally {
 			g.disableScissor();
 		}
+	}
+
+	private static int colour(MdLayout.Role role, Block b) {
+		if (b.error()) return Ui.argb(0xFF, Ui.ORANGE);
+		return switch (role) {
+			case HEADING -> b.user() ? Ui.LABEL : Ui.argb(0xFF, Glass.lighten(Ui.accent(), 0.45f));
+			case MUTED -> b.user() ? Ui.LABEL : Ui.SECONDARY;
+			case CODE -> 0xFFD2DAE6;
+			default -> Ui.LABEL;
+		};
+	}
+
+	/** One bubble: its shapes (into the open batch), its small texts and buttons; {@code top} / {@code bottom}: the part of the talk in view. */
+	private void bubble(GuiGraphicsExtractor g, int mx, int my, Block b, int bx, int by, int top, int bottom) {
+		int fill = b.user() ? Ui.argb(0xB0, Ui.accent()) : b.error() ? Ui.argb(0x30, Ui.ORANGE) : 0x22FFFFFF;
+		Glass.round(g, bx, by, b.w(), b.h(), 9, fill);
+		int tx = bx + 8, ty = by + 7, inner = b.w() - 16;
+		if (b.waiting()) {
+			int dots = (int) ((System.currentTimeMillis() / 350) % 4);
+			String stage = AiCloud.stage();
+			texts.add((stage.isEmpty() ? "Searching and thinking" : stage) + ".".repeat(dots), tx, ty, Ui.SECONDARY);
+			return;
+		}
+		if (b.thumb() != null) ty += thumbH(b) + 5;
+		// behind the words: code boxes, the table's head and lines, list dots
+		for (MdLayout.Box box : b.laid().boxes()) {
+			int yy = ty + box.y();
+			if (yy > bottom || yy + box.h() < top) continue;
+			int bw = box.w() < 0 ? inner - box.x() : box.w();
+			switch (box.kind()) {
+				case CODE -> {
+					Glass.round(g, tx - 3, yy, inner + 6, box.h(), 6, 0x42000000);
+					Glass.outline(g, tx - 3, yy, inner + 6, box.h(), 6, 0x16FFFFFF);
+				}
+				case INLINE_CODE -> Glass.round(g, tx + box.x(), yy, bw, box.h(), 3, 0x26FFFFFF);
+				case DOT -> Glass.round(g, tx + box.x(), yy, 3, 3, 1, 0xFFB4B4BE);
+				case QUOTE -> Glass.round(g, tx + box.x(), yy, 2, box.h(), 1, Ui.argb(0xC0, Ui.accent()));
+				case RULE -> Glass.rect(g, tx, yy, tx + inner, yy + 1, 0x24FFFFFF);
+				case TABLE_HEAD -> Glass.round(g, tx + box.x(), yy, bw, box.h(), 4, 0x20FFFFFF);
+				case TABLE_LINE -> Glass.rect(g, tx + box.x(), yy, tx + box.x() + bw, yy + 1, 0x16FFFFFF);
+			}
+		}
+		// the head of each code block: what it is, Copy, and for a route "Load route"
+		List<MdLayout.Code> codes = b.laid().codes();
+		for (int k = 0; k < codes.size(); k++) {
+			MdLayout.Code c = codes.get(k);
+			int cy = ty + c.y();
+			if (cy > bottom || cy + MdLayout.CODE_HEAD < top) continue;
+			int right = small(g, mx, my, tx + inner, cy + 2, "Copy", Controls.Style.GRAY, H_COPY, c.code(), top, bottom);
+			if (c.lang().equals("route")) right = small(g, mx, my, right, cy + 2, "Load route", Controls.Style.FILLED, H_ROUTE, c, top, bottom);
+			texts.add(Texts.fit(font, b.codeLabels().get(k), Math.max(10, right - tx - 4)), tx + 3, cy + 5, Ui.SECONDARY);
+		}
+		for (MdLayout.Link l : b.laid().links()) {
+			int ly = ty + l.y();
+			if (ly >= top && ly + l.h() <= bottom) hits.add(tx + l.x(), ly, l.w(), l.h(), H_LINK, 0, l.url());
+		}
+		ty += b.laid().height();
+		if (!b.todos().isEmpty()) { // AI 6: the proposed todos, a button to take them (and Undo)
+			ty += 3;
+			for (AiTodos.Proposed t : b.todos()) {
+				Glass.outline(g, tx, ty, 7, 7, 3, Ui.argb(0xB0, Ui.accent()));
+				texts.add(Texts.fit(font, t.text() + (t.daily() ? "  · daily" : ""), b.w() - 30), tx + 11, ty, Ui.LABEL);
+				ty += 10;
+			}
+			boolean done = AiTodos.added(b.todoKey());
+			String label = done ? "Added to your todos  ·  Undo" : "Add " + b.todos().size() + (b.todos().size() == 1 ? " todo" : " todos") + " to SkyGlass";
+			int tbw = font.width(label) + 16, tby = ty + 4;
+			Controls.button(g, font, texts, tx, tby, tbw, 16, label, done ? Controls.Style.GRAY : Controls.Style.FILLED, in(mx, my, tx, tby, tbw, 16) ? 1f : 0f, 1f);
+			if (tby >= top && tby + 16 <= bottom) hits.add(tx, tby, tbw, 16, H_TODOS, 0, b);
+			ty += 24;
+		}
+		if (!b.proposals().isEmpty()) { // AI 16: what SkyForge / SkyAttribute would change - only the player's click does it
+			ty += 2;
+			for (ClientTools.Proposal p : b.proposals()) {
+				int st = AiChats.state(p);
+				texts.add(Texts.fit(font, p.text(), inner), tx, ty + 1, Ui.SECONDARY);
+				String label = st == AiChats.WAITING ? "Apply in " + p.name() : st == AiChats.APPLIED ? "Applied in " + p.name() + "  ·  Undo" : "No longer waiting in " + p.name();
+				int pw = font.width(label) + 16, py = ty + 12;
+				Controls.button(g, font, texts, tx, py, pw, 16, label, st == AiChats.WAITING ? Controls.Style.FILLED : Controls.Style.GRAY,
+						st != AiChats.GONE && in(mx, my, tx, py, pw, 16) ? 1f : 0f, st == AiChats.GONE ? 0.45f : 1f);
+				if (st != AiChats.GONE && py >= top && py + 16 <= bottom) hits.add(tx, py, pw, 16, H_APPLY, 0, p);
+				ty += 32;
+			}
+		}
+		if (!b.sources().isEmpty()) {
+			ty += 3;
+			texts.add("Sources", tx, ty, Ui.TERTIARY);
+			ty += 11;
+			for (int i = 0; i < b.sources().size(); i++) {
+				String label = b.sourceLabels().get(i);
+				int lw = font.width(label);
+				boolean hov = in(mx, my, tx, ty - 1, lw, 10) && my >= top && my < bottom;
+				texts.add(label, tx, ty, hov ? Ui.LABEL : Ui.argb(0xFF, Glass.lighten(Ui.accent(), 0.3f)));
+				if (ty >= top && ty + 10 <= bottom) hits.add(tx, ty - 1, lw, 10, H_SOURCE, 0, b.sources().get(i).url());
+				ty += 10;
+			}
+		}
+		if (!b.copy().isEmpty()) { // the foot of an answer: what was looked up for it, and a way to take it along
+			ty += 4;
+			String copy = "Copy";
+			int cw = font.width(copy), cx = tx + inner - cw;
+			boolean hov = in(mx, my, cx - 2, ty - 1, cw + 4, 10) && my >= top && my < bottom;
+			texts.add(copy, cx, ty, hov ? Ui.LABEL : Ui.TERTIARY);
+			if (ty >= top && ty + 10 <= bottom) hits.add(cx - 2, ty - 1, cw + 4, 10, H_COPY, 0, b.copy());
+			if (!b.used().isEmpty()) texts.add(b.used(), tx, ty, Ui.TERTIARY);
+		}
+	}
+
+	/** A small button inside a bubble that grows to the left from {@code right}; returns where the next one ends. */
+	private int small(GuiGraphicsExtractor g, int mx, int my, int right, int y, String label, Controls.Style style, int kind, Object ref, int top, int bottom) {
+		int bw = font.width(label) + 12, bx = right - bw;
+		boolean seen = y >= top && y + 13 <= bottom;
+		Controls.button(g, font, texts, bx, y, bw, 13, label, style, seen && in(mx, my, bx, y, bw, 13) ? 1f : 0f, 1f);
+		if (seen) hits.add(bx, y, bw, 13, kind, 0, ref);
+		return bx - 4;
 	}
 
 	private static int thumbW(Block b) {
@@ -498,11 +615,12 @@ public final class AiScreen extends Screen {
 		Glass.begin();
 		try {
 			String t = own ? "Ask anything about SkyBlock" : "This chat is empty";
-			int cy = y + h / 2 - (own ? 46 : 6);
+			int cy = y + h / 2 - (own ? 58 : 6);
 			texts.add(t, x + (w - font.width(t) * 2) / 2, cy, Ui.LABEL, 2);
 			if (own) {
-				String sub = "Claude searches the web for you and names its sources.";
-				texts.add(Texts.fit(font, sub, w - 20), x + Math.max(10, (w - font.width(sub)) / 2), cy + 22, Ui.SECONDARY);
+				String sub = "Claude looks it up for you: wiki, prices, your profile, SkyForge, SkyAttribute and the web.";
+				String fit = Texts.fit(font, sub, w - 20);
+				texts.add(fit, x + Math.max(10, (w - font.width(fit)) / 2), cy + 22, Ui.SECONDARY);
 				int by = cy + 40;
 				for (int i = 0; i < SUGGEST.length; i++) {
 					int bw = Math.min(w - 40, font.width(SUGGEST[i]) + 20), bx = x + (w - bw) / 2;
@@ -517,57 +635,97 @@ public final class AiScreen extends Screen {
 		texts.flush(g, font);
 	}
 
-	/** Lays the talk out for {@code w} (again only when the chat, its length, the waiting state or the width changed). */
+	/** Lays the talk out for {@code w} (again only when the chat, its length, the waiting state, the width or the accent changed). */
 	private void layout(int w) {
 		boolean waiting = AiChats.waitingFor() == chat && chat != null;
-		String key = (chat == null ? "" : item.mod() + chat.id() + ":" + chat.messages().size()) + ":" + w + ":" + waiting;
-		if (key.equals(laidFor)) return;
-		laidFor = key;
+		int count = chat == null ? 0 : chat.messages().size();
+		if (!laidFor.isEmpty() && chat == laidChat && count == laidCount && w == laidW && waiting == laidWaiting && Ui.accent() == laidAccent) return;
+		// an answer came in (whoever took it from the service - this window or the pet): show where it begins
+		if (chat != null && chat == laidChat && count > laidCount && !chat.messages().getLast().user()) jump = true;
+		laidFor = "laid";
+		laidChat = chat;
+		laidCount = count;
+		laidW = w;
+		laidWaiting = waiting;
+		laidAccent = Ui.accent();
 		blocks.clear();
-		int max = Math.round(w * 0.78f), y = 8;
+		int y = 8;
 		Path imgDir = AiChats.images(item);
+		Style boldStyle = Style.EMPTY.withBold(true);
+		MdLayout.Measure measure = (text, bold) -> bold ? font.width(Component.literal(text).withStyle(boldStyle)) : font.width(text);
 		if (chat != null) {
 			for (ChatLog.Message m : chat.messages()) {
-				boolean user = m.user(), error = "error".equals(m.via());
+				boolean user = m.user(), error = "error".equals(m.via()), answer = !user && !error;
+				int max = answer ? w - 2 * PAD : Math.round(w * 0.78f), inner = max - 16;
 				AiImages.Thumb thumb = null;
 				Path img = null;
 				if (!m.images().isEmpty()) {
 					img = imgDir.resolve(m.images().get(0));
 					thumb = AiImages.thumb(img);
 				}
-				List<String> lines = new ArrayList<>();
-				AiTodos.Split split = user || error ? new AiTodos.Split(m.text(), List.of()) : AiTodos.split(m.text());
-				for (String para : split.text().split("\n")) {
-					if (para.isBlank()) {
-						if (!lines.isEmpty() && !lines.getLast().isEmpty()) lines.add("");
-						continue;
-					}
-					lines.addAll(Texts.wrap(font, para.strip(), max - 16));
-				}
-				while (!lines.isEmpty() && lines.getLast().isEmpty()) lines.removeLast();
-				int textW = 0;
-				for (String l : lines) textW = Math.max(textW, font.width(l));
+				AiTodos.Split split = answer ? AiTodos.split(m.text()) : new AiTodos.Split(m.text(), List.of());
+				// an answer is Markdown; what the player wrote (and an error) is shown as written
+				MdLayout.Laid laid = MdLayout.layout(answer ? Markdown.parse(split.text()) : Markdown.literal(split.text()), inner, measure);
+				List<FormattedCharSequence> rows = new ArrayList<>(laid.lines().size());
+				for (MdLayout.Line l : laid.lines()) rows.add(sequence(l));
+				List<String> codeLabels = new ArrayList<>();
+				for (MdLayout.Code c : laid.codes()) codeLabels.add(codeLabel(c));
+				int textW = laid.width();
 				List<ChatLog.Source> src = user ? List.of() : m.sources();
-				for (int i = 0; i < src.size(); i++) textW = Math.max(textW, Math.min(max - 16, font.width((i + 1) + "  " + host(src.get(i).url()) + "  " + src.get(i).title())));
+				List<String> srcLabels = new ArrayList<>();
+				for (int i = 0; i < src.size(); i++) {
+					String label = Texts.fit(font, (i + 1) + "  " + host(src.get(i).url()) + "  " + src.get(i).title(), inner);
+					srcLabels.add(label);
+					textW = Math.max(textW, font.width(label));
+				}
 				List<AiTodos.Proposed> todos = split.todos();
-				for (AiTodos.Proposed t : todos) textW = Math.max(textW, Math.min(max - 16, font.width(t.text()) + 30));
+				for (AiTodos.Proposed t : todos) textW = Math.max(textW, Math.min(inner, font.width(t.text()) + 30));
 				if (!todos.isEmpty()) textW = Math.max(textW, font.width("Added to your todos  ·  Undo") + 16);
+				List<ClientTools.Proposal> proposals = answer ? AiChats.proposals(chat, m) : List.of();
+				for (ClientTools.Proposal p : proposals) textW = Math.max(textW, Math.min(inner, Math.max(font.width(p.text()), font.width("No longer waiting in " + p.name()) + 16)));
+				String used = answer && m.used() != null ? Texts.fit(font, "Looked up: " + m.used(), inner - 40) : "";
+				if (answer) textW = Math.max(textW, font.width(used) + 40);
 				int bw = Math.min(max, Math.max(textW + 16, thumb != null ? AiImages.THUMB + 12 : 40));
-				int bh = 12 + lines.size() * 10 + (src.isEmpty() ? 0 : 14 + src.size() * 10) + (todos.isEmpty() ? 0 : 3 + todos.size() * 10 + 24);
+				int bh = 12 + laid.height() + (todos.isEmpty() ? 0 : 3 + todos.size() * 10 + 24) + (proposals.isEmpty() ? 0 : 2 + proposals.size() * 32)
+						+ (src.isEmpty() ? 0 : 14 + src.size() * 10) + (answer ? 13 : 0);
 				String todoKey = item.mod() + "/" + chat.id() + "@" + m.at();
-				Block b0 = new Block(0, 0, bw, 0, user, error, lines, img, thumb, src, false, todos, todoKey);
+				Block b0 = new Block(0, 0, bw, 0, user, error, laid, rows, codeLabels, img, thumb, src, srcLabels, false, todos, todoKey, proposals, used, answer ? split.text() : "");
 				if (thumb != null) bh += thumbH(b0) + 5;
 				int bx = user ? w - PAD - bw : PAD;
-				blocks.add(new Block(bx, y, bw, bh, user, error, lines, img, thumb, src, false, todos, todoKey));
+				blocks.add(new Block(bx, y, bw, bh, user, error, laid, rows, codeLabels, img, thumb, src, srcLabels, false, todos, todoKey, proposals, used, answer ? split.text() : ""));
 				y += bh + 6;
 			}
 		}
 		if (waiting) {
-			int bw = font.width("Searching and thinking...") + 16;
-			blocks.add(new Block(PAD, y, bw, 22, false, false, List.of(), null, null, List.of(), true, List.of(), ""));
+			int bw = font.width("Working with SkyAttribute...") + 16;
+			blocks.add(new Block(PAD, y, bw, 22, false, false, EMPTY, List.of(), List.of(), null, null, List.of(), List.of(), true, List.of(), "", List.of(), "", ""));
 			y += 28;
 		}
 		contentH = y + 2;
+	}
+
+	private static final MdLayout.Laid EMPTY = new MdLayout.Laid(0, 0, List.of(), List.of(), List.of(), List.of());
+
+	/** One laid-out line as text the game draws in one go: bold and italic as they are, code and links in their colours. */
+	private static FormattedCharSequence sequence(MdLayout.Line l) {
+		MutableComponent c = Component.empty();
+		for (MdLayout.Seg s : l.segs()) {
+			Style st = Style.EMPTY;
+			if (s.bold()) st = st.withBold(true);
+			if (s.italic()) st = st.withItalic(true);
+			if (s.link() != null) st = st.withColor(Glass.lighten(Ui.accent(), 0.35f) & 0xFFFFFF).withUnderlined(true);
+			else if (s.code() && l.role() != MdLayout.Role.CODE) st = st.withColor(Glass.lighten(Ui.accent(), 0.6f) & 0xFFFFFF);
+			c.append(Component.literal(s.text()).withStyle(st));
+		}
+		return c.getVisualOrderText();
+	}
+
+	/** The words in the head of a code block: "Route · 37 waypoints · Crystal Hollows", or the language. */
+	private static String codeLabel(MdLayout.Code c) {
+		if (!c.lang().equals("route")) return c.lang().isEmpty() ? "Code" : c.lang();
+		List<RouteText.Point> pts = RouteText.parse(c.code());
+		dev.skyglass.board.Island isl = RouteText.island(c.info());
+		return pts.isEmpty() ? "Route (not readable)" : "Route  ·  " + RouteText.count(pts) + (isl != null ? "  ·  " + isl.display : "");
 	}
 
 	private static String host(String url) {
@@ -679,6 +837,25 @@ public final class AiScreen extends Screen {
 						int n = AiTodos.add(b.todoKey(), b.todos());
 						say(n == 0 ? "They are all in your todos already." : n + (n == 1 ? " todo" : " todos") + " added - see the planner and the Today card.");
 					}
+				}
+			}
+			case H_COPY -> {
+				if (hits.ref(i) instanceof String text) {
+					minecraft.keyboardHandler.setClipboard(text);
+					say("Copied.");
+				}
+			}
+			case H_ROUTE -> { // a route block: its waypoints go into the world (nav.Route) - the player walks them
+				if (hits.ref(i) instanceof MdLayout.Code c) say(dev.skyglass.nav.Route.load(RouteText.parse(c.code()), c.info()));
+			}
+			case H_LINK -> {
+				if (hits.ref(i) instanceof String url && url.startsWith("https://")) Util.getPlatform().openUri(url);
+			}
+			case H_APPLY -> { // what SkyForge / SkyAttribute proposed: applied (or taken back) only by this click
+				if (hits.ref(i) instanceof ClientTools.Proposal p) {
+					boolean was = AiChats.state(p) == AiChats.APPLIED;
+					String said = AiChats.click(p);
+					say(said != null ? said : was ? "That could not be taken back." : "That change is no longer waiting - ask again.");
 				}
 			}
 			case H_SUGGEST -> {
@@ -793,9 +970,9 @@ public final class AiScreen extends Screen {
 
 	@Override
 	public boolean mouseScrolled(double mx, double my, double sx, double sy) {
-		int ww = Math.min(620, width - 24), wx = (width - ww) / 2;
+		int ww = Math.min(WIN_W, width - 24), wx = (width - ww) / 2;
 		if (mx < wx + SIDE) sideScroll -= (float) sy * 24f;
-		else msgScroll += (float) sy * 24f;
+		else msgScroll += (float) sy * 30f;
 		return true;
 	}
 
@@ -809,6 +986,12 @@ public final class AiScreen extends Screen {
 				focus = Focus.INPUT;
 			} else if (focus == Focus.SEARCH) focus = Focus.INPUT;
 			else onClose();
+			return true;
+		}
+		if (k == InputConstants.KEY_PAGEUP || k == InputConstants.KEY_PAGEDOWN || k == InputConstants.KEY_HOME || k == InputConstants.KEY_END) { // a long answer
+			if (k == InputConstants.KEY_PAGEUP) msgScroll += Math.max(40, viewH - 40);
+			else if (k == InputConstants.KEY_PAGEDOWN) msgScroll -= Math.max(40, viewH - 40);
+			else msgScroll = k == InputConstants.KEY_HOME ? msgMax : 0;
 			return true;
 		}
 		if (e.isConfirmation()) {

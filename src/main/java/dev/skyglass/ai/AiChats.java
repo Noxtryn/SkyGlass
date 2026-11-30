@@ -11,7 +11,7 @@ import net.fabricmc.loader.api.FabricLoader;
 
 /**
  * The chats of SkyGlass AI (30.11.2026): its own ({@code config/skyglass/chats/}, written here) and those of SkyAttribute and SkyForge
- * (read only, from their folders), the projects, and the one question that may be on its way. Used by the window (AiScreen) and later
+ * (read only, from their folders), the projects, and the one question that may be on its way. Used by the window (AiScreen) and
  * by the Agent Pet. Everything runs on the render thread except the request itself; {@link #poll()} takes its answer in.
  */
 public final class AiChats {
@@ -34,6 +34,11 @@ public final class AiChats {
 	private static CompletableFuture<AiCloud.Result> pending;
 	private static ChatLog pendingChat;
 	private static int revision;
+	// AI 16: what SkyForge / SkyAttribute proposed while the newest answer was made (the buttons under it), and what became of each
+	private static String proposedFor = "";
+	private static List<ClientTools.Proposal> proposed = List.of();
+	private static final java.util.Map<ClientTools.Proposal, Integer> proposalState = new java.util.HashMap<>();
+	public static final int WAITING = 0, APPLIED = 1, GONE = 2;
 
 	private AiChats() {
 	}
@@ -114,6 +119,9 @@ public final class AiChats {
 		chat.add(new ChatLog.Message("user", text.strip(), System.currentTimeMillis(), null, null, picture == null ? null : List.of(picture.name()), null));
 		save(chat);
 		pendingChat = chat;
+		proposedFor = ""; // a new question: the planners drop what they proposed before (ClientTools.begin)
+		proposed = List.of();
+		proposalState.clear();
 		boolean know = dev.skyglass.config.GlassConfig.get().aiContext;
 		String context = know ? AiCloud.context() : "Mod: SkyGlass " + SkyGlass.version() + ".";
 		pending = AiCloud.ask(turns, picture == null ? null : picture.base64(), context, know);
@@ -130,10 +138,35 @@ public final class AiChats {
 		long now = System.currentTimeMillis();
 		if (r.answer() != null) {
 			String text = r.answer().text() + (r.answer().cut() ? " …" : "");
-			c.add(new ChatLog.Message("assistant", text, now, "cloud", null, null, r.answer().sources()));
-		} else c.add(new ChatLog.Message("assistant", r.error(), now, "error", null, null, null));
+			c.add(new ChatLog.Message("assistant", text, now, "cloud", null, null, r.answer().sources(), r.answer().used()));
+			proposed = ClientTools.take();
+			proposedFor = proposed.isEmpty() ? "" : c.id() + "@" + now;
+		} else {
+			c.add(new ChatLog.Message("assistant", r.error(), now, "error", null, null, null));
+			ClientTools.take();
+		}
 		save(c);
 		return true;
+	}
+
+	/** The changes SkyForge or SkyAttribute proposed for this answer (only the newest answer has any). */
+	public static List<ClientTools.Proposal> proposals(ChatLog chat, ChatLog.Message m) {
+		return chat != null && !proposed.isEmpty() && proposedFor.equals(chat.id() + "@" + m.at()) ? proposed : List.of();
+	}
+
+	/** {@link #WAITING} for the player's click, {@link #APPLIED}, or {@link #GONE} (undone, or the planner dropped it). */
+	public static int state(ClientTools.Proposal p) {
+		return proposalState.getOrDefault(p, WAITING);
+	}
+
+	/** The player's click on a proposal: applies it, or takes an applied one back. Returns what the planner says, or null. */
+	public static String click(ClientTools.Proposal p) {
+		int st = state(p);
+		if (st == GONE) return null;
+		String said = st == WAITING ? ClientTools.apply(p) : ClientTools.undo(p);
+		proposalState.put(p, said == null ? GONE : st == WAITING ? APPLIED : GONE);
+		revision++;
+		return said;
 	}
 
 	public static void save(ChatLog c) {

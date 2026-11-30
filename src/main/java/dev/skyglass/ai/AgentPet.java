@@ -25,6 +25,8 @@ import net.minecraft.resources.Identifier;
  * listens, opens what is asked from a fixed list ({@link PetCommands}: storage pages, backpacks, warps, menus, SkyGlass's windows - one
  * command, on your word, never a click) or asks SkyGlass AI in a new chat and says the start of the answer in a small bubble (the whole
  * answer is in /sg ai). No chat lines from SkyGlass: everything it says is in its bubble.
+ * <p>AI 10.1: push to talk ({@link PetVoice}) - while the key is held a red recording dot with the seconds sits above the pet; what it
+ * heard goes the same way as "hey <name> …" ({@link #heard}). AI 10.2: with "Read answers aloud" it reads its bubble ({@link PetSpeech}).
  */
 public final class AgentPet {
 	private static final Identifier SHEET = Identifier.fromNamespaceAndPath("skyglass", "textures/gui/agent_pet.png");
@@ -42,6 +44,9 @@ public final class AgentPet {
 	private static int bubbleWidth = -1;
 	/** The chat the pet asked in (its answer becomes the bubble), or null. */
 	private static ChatLog asked;
+	/** The pet's last chat: a question within {@link #FOLLOW_UP_MS} of its last answer goes on there (AI 10.3, owner 30.11.2026). */
+	private static ChatLog talk;
+	static final long FOLLOW_UP_MS = 2 * 60 * 1000L;
 
 	private AgentPet() {
 	}
@@ -85,6 +90,10 @@ public final class AgentPet {
 			return;
 		}
 		PetCommands.Command c = PetCommands.parse(rest);
+		if (c != null && c.find() != null) {
+			if (find(mc, c.find())) return;
+			c = null; // nothing like it anywhere: a question for SkyGlass AI after all
+		}
 		if (c != null) {
 			if (c.command() != null) {
 				if (mc.player == null) return;
@@ -105,12 +114,53 @@ public final class AgentPet {
 			set(Mood.THINK, 3000, de ? "Einen Moment, ich denke noch nach." : "One moment, I am still thinking.");
 			return;
 		}
-		ChatLog chat = AiChats.start();
+		ChatLog chat = followUp(System.currentTimeMillis());
+		if (chat == null) chat = AiChats.start();
 		if (AiChats.ask(chat, rest, null)) {
 			asked = chat;
+			talk = chat;
 			set(Mood.THINK, 0, de ? "Ich schaue nach …" : "Let me look that up …");
 			bubbleUntil = Long.MAX_VALUE;
 		}
+	}
+
+	/**
+	 * AI 10.4: "hol meinen Figstone Splitter aus der Storage" - where it lies ({@link PetFind}): a storage page is opened with the item
+	 * marked (the player moves it), the sacks get one /gfs (only when asked to fetch), the inventory is just said. False when nothing like it
+	 * is known and the player named no place (then it goes to SkyGlass AI as a question).
+	 */
+	private static boolean find(Minecraft mc, PetCommands.Find f) {
+		boolean de = de();
+		PetFind.Spot s = PetFind.find(f.item(), f.from());
+		if (s == null) {
+			if (f.from().isEmpty()) return false;
+			boolean sacks = f.from().equals("sacks");
+			set(Mood.LISTEN, 6000, de ? "Hab ich in " + (sacks ? "deinen Sacks" : "deiner Storage") + " nicht gesehen. Öffne sie einmal, dann merke ich sie mir."
+					: "I haven't seen that in your " + (sacks ? "sacks" : "storage") + ". Open it once and I'll remember.");
+			return true;
+		}
+		if (mc.player == null) return true;
+		switch (s.where()) {
+			case "inventory" -> set(Mood.HAPPY, 4000, de ? s.name() + " ist schon in deinem Inventar." : s.name() + " is already in your inventory.");
+			case "sacks" -> {
+				if (!f.fetch() || s.id() == null || s.id().isBlank()) {
+					set(Mood.HAPPY, 5000, (de ? "In deinen Sacks: " : "In your sacks: ") + s.count() + "× " + s.name() + ".");
+				} else {
+					long n = Math.min(f.amount() > 0 ? f.amount() : 64, s.count());
+					mc.player.connection.sendCommand("gfs " + s.id() + " " + n);
+					set(Mood.HAPPY, 4000, (de ? "Hole " : "Getting ") + n + "× " + s.name() + (de ? " aus den Sacks." : " from your sacks."));
+				}
+			}
+			default -> {
+				boolean ec = s.where().equals("ec");
+				mc.player.connection.sendCommand((ec ? "ec " : "bp ") + s.page());
+				dev.skyglass.inventory.MenuSearch.preset(s.name());
+				dev.skyglass.storage.StorageOverlay.search(s.name());
+				String page = ec ? (de ? "Ender Chest Seite " : "Ender Chest page ") + s.page() : "Backpack " + s.page();
+				set(Mood.HAPPY, 6000, page + ": " + s.name() + (de ? " ist markiert - zieh es selbst ins Inventar." : " is marked - move it into your inventory."));
+			}
+		}
+		return true;
 	}
 
 	private static void open(Minecraft mc, String which) {
@@ -126,7 +176,7 @@ public final class AgentPet {
 		}
 	}
 
-	private static void set(Mood m, long ms, String say) {
+	static void set(Mood m, long ms, String say) {
 		long now = System.currentTimeMillis();
 		mood = m;
 		moodUntil = now + ms;
@@ -137,9 +187,38 @@ public final class AgentPet {
 		}
 	}
 
-	private static boolean de() {
+	static boolean de() {
 		String l = Minecraft.getInstance().options.languageCode;
 		return l != null && l.toLowerCase(Locale.ROOT).startsWith("de");
+	}
+
+	/** The pet's last chat when it is still fresh (answered at most 2 minutes ago) and not deleted, else null - then a new chat. */
+	private static ChatLog followUp(long now) {
+		ChatLog c = talk;
+		if (!continues(c == null ? 0 : c.updated(), now)) return null;
+		for (AiChats.Item i : AiChats.all()) if (i.own() && i.log().id().equals(c.id())) return i.log();
+		return null; // deleted in /sg ai
+	}
+
+	/** Does a question at {@code now} go on in a chat last changed at {@code updated}? Pure (tests). */
+	static boolean continues(long updated, long now) {
+		return updated > 0 && now - updated >= 0 && now - updated <= FOLLOW_UP_MS;
+	}
+
+	/** Clears the bubble (a cancelled recording). */
+	static void hush() {
+		bubble = "";
+		bubbleUntil = 0;
+	}
+
+	/** What the pet heard by voice (AI 10.1): like "hey <name> …"; a question keeps the heard words in the bubble while it thinks. */
+	static void heard(Minecraft mc, String text) {
+		String rest = forPet(text, name());
+		handle(mc, (rest != null ? rest : text).replaceAll("[.!]+$", "").strip()); // Whisper ends sentences with a full stop
+		if (asked != null) {
+			bubble = "„" + text + "“";
+			bubbleWidth = -1;
+		}
 	}
 
 	/** The answer to the pet's question arrived: its first words in the bubble, the rest in the chat. */
@@ -153,9 +232,10 @@ public final class AgentPet {
 			set(Mood.IDLE, 0, last.text());
 			return;
 		}
-		String text = AiTodos.split(last.text()).text().replace('\n', ' ').replaceAll("\\s+", " ").strip();
+		String text = Markdown.plain(AiTodos.split(last.text()).text()).replace('\n', ' ').replaceAll("\\s+", " ").strip();
 		if (text.length() > 150) text = text.substring(0, 147).stripTrailing() + "…";
 		set(Mood.TALK, 2500, text + (de() ? "  (alles: /sg ai)" : "  (all of it: /sg ai)"));
+		PetSpeech.say(text); // AI 10.2: reads the bubble aloud when "Read answers aloud" is on
 	}
 
 	public static void render(GuiGraphicsExtractor g) {
@@ -167,8 +247,12 @@ public final class AgentPet {
 			AiChats.poll();
 			if (!AiChats.busy()) answered();
 		}
-		Mood m = asked != null && AiChats.busy() ? Mood.THINK : now < moodUntil ? mood : Mood.IDLE;
 		int fx = Fx.level();
+		boolean talking = PetSpeech.speaking();
+		if ((talking || PetSpeech.loading()) && bubbleUntil != Long.MAX_VALUE) bubbleUntil = Math.max(bubbleUntil, now + 1500); // the bubble stays while it reads
+		Mood m = PetVoice.recording() ? Mood.LISTEN : PetVoice.sending() || asked != null && AiChats.busy() ? Mood.THINK
+				: talking ? (fx >= 2 && (now / 180) % 3 == 2 ? Mood.IDLE : Mood.TALK) // Full: the mouth moves a little
+				: now < moodUntil ? mood : Mood.IDLE;
 		if (m == Mood.IDLE && fx >= 2) { // blinking: Full only
 			if (nextBlink == 0) nextBlink = now + 2500;
 			if (now >= nextBlink) {
@@ -195,10 +279,29 @@ public final class AgentPet {
 			g.pose().scale(sx * size / (float) CELL, sy * size / (float) CELL);
 			g.blit(RenderPipelines.GUI_TEXTURED, SHEET, -CELL / 2, -CELL, (float) (m.ordinal() * CELL), 0f, CELL, CELL, CELL, CELL, SHEET_W, CELL, 0xFFFFFFFF);
 			g.pose().popMatrix();
-			if (now < bubbleUntil && !bubble.isEmpty()) drawBubble(g, mc.font, x, y, size, now);
+			if (PetVoice.recording()) drawRecording(g, mc.font, x, y, size, now, fx); // the pill says it: no bubble meanwhile
+			else if (now < bubbleUntil && !bubble.isEmpty()) drawBubble(g, mc.font, x, y, size, now);
 		} finally {
 			HudLayout.end(g);
 		}
+	}
+
+	/** AI 10.1: the microphone is open - a red dot and the seconds in a dark pill above the pet (pulsing with Effects Minimal/Full). */
+	private static void drawRecording(GuiGraphicsExtractor g, Font font, int x, int y, int size, long now, int fx) {
+		long s = PetVoice.recordedMs() / 1000, max = PetVoice.MAX_MS / 1000;
+		String t = "REC " + s + "/" + max + "s";
+		int w = 8 + 8 + 4 + font.width(t) + 6, h = 14;
+		int px = x + size / 2 - w / 2, py = Math.max(2, y - h - 2);
+		float pulse = fx >= 1 ? 0.65f + 0.35f * (float) Math.abs(Math.sin((now % 1200) / 1200.0 * Math.PI)) : 1f;
+		Glass.begin();
+		try {
+			Glass.round(g, px, py, w, h, 7, 0xE61C1C1E);
+			Glass.outline(g, px, py, w, h, 7, Ui.fade(0xFF000000 | Ui.RED, 0.55f));
+			Glass.round(g, px + 5, py + 3, 8, 8, 4, Ui.fade(0xFF000000 | Ui.RED, pulse));
+		} finally {
+			Glass.end(g);
+		}
+		g.text(font, t, px + 17, py + 3, Ui.LABEL, false);
 	}
 
 	/** The bubble left of the pet: glass, at most three lines, fading out at the end. */
