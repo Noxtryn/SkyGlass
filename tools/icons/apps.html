@@ -3,7 +3,8 @@
   The app icons of SkyGlass's settings (2.4): Apple-style - a squircle with a strong gradient, a white symbol with a soft shadow, a
   fine gloss on top. Own drawings (SVG, 1024 units).
     The game's sheet (8 columns of 192 px, order = ICONS, read by settings/App):
-      node tools/site/render.mjs tools/icons/apps.html src/main/resources/assets/skyglass/textures/gui/apps.png 768 288 --scale 2 --clear --wait 300
+      node tools/site/render.mjs tools/icons/apps.html src/main/resources/assets/skyglass/textures/gui/apps.png 768 384 --scale 2 --clear --wait 300
+      (four rows since 1.12.2026: 25 icons; settings/App.SHEET_H follows)
     The 1024 x 1024 masters (docs/brand/app-icons/<name>.png):
       node tools/icons/render-apps.mjs
 -->
@@ -91,6 +92,15 @@ const ICONS = [
 	['skyattribute', '#B48CFF', '#6B2FC9', `<path d="M512 196l196 176-196 456-196-456z" fill="${W}"/><path d="M316 372h392M512 196l-70 176 70 456 70-456z" fill="none" stroke="#8E5BE8" stroke-width="20" stroke-linejoin="round" opacity=".65"/>`],
 	['skyforge', '#FFB45E', '#E0531C', `<path d="M236 330h430c0 70 60 120 150 120v40c-90 0-150 40-170 100H384c-20-70-80-110-148-120z" fill="${W}"/>
 		<rect x="400" y="590" width="224" height="90" rx="20" fill="${W}"/><rect x="320" y="680" width="384" height="84" rx="30" fill="${W}"/>`],
+	// 1.12.2026: Roles (a diamond over two rank chevrons) and Chroma (a name plate with a colour run)
+	['roles', '#FF9AD0', '#E0358F', `<path d="M512 160 L628 300 L512 440 L396 300Z" fill="${W}" stroke="${W}" stroke-width="18" stroke-linejoin="round"/>
+		<path d="M512 160 L512 440 M396 300 L628 300" fill="none" stroke="#F06AB0" stroke-width="16" stroke-linecap="round" opacity=".55"/>
+		<path d="M300 490 L512 606 L724 490 L724 566 L512 682 L300 566Z" fill="${W}" stroke="${W}" stroke-width="18" stroke-linejoin="round"/>
+		<path d="M300 630 L512 746 L724 630 L724 706 L512 822 L300 706Z" fill="${W}" stroke="${W}" stroke-width="18" stroke-linejoin="round" opacity=".82"/>`],
+	['chroma', '#A78BFF', '#6A2FD9', `<defs><linearGradient id="chromaRun" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FF4FA3"/><stop offset=".22" stop-color="#FF8A3D"/>
+		<stop offset=".42" stop-color="#FFD84A"/><stop offset=".62" stop-color="#5BE07A"/><stop offset=".82" stop-color="#35C9FF"/><stop offset="1" stop-color="#8E6BFF"/></linearGradient></defs>
+		<rect x="176" y="372" width="672" height="280" rx="140" fill="${W}"/><rect x="244" y="450" width="536" height="124" rx="62" fill="url(#chromaRun)"/>
+		<path d="M512 176 L566 262 L512 348 L458 262Z" fill="${W}"/><path d="M300 700 L332 750 L300 800 L268 750Z" fill="${W}" opacity=".85"/><path d="M724 700 L756 750 L724 800 L692 750Z" fill="${W}" opacity=".85"/>`],
 ];
 
 const g = document.getElementById('g');

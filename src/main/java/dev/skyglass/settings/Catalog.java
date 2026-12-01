@@ -1637,9 +1637,10 @@ public final class Catalog {
 				new App("Items", App.ITEMS, Ui.ORANGE, List.of(inventory, storage)),
 				new App("Travel", App.TRAVEL, Ui.BLUE, List.of(nav)),
 				new App("Money", App.MONEY, Ui.PINK, List.of(trackers, mmm)),
-				new App("Profiles", App.PROFILES, Ui.INDIGO, List.of()),
-				new App("Roles", App.EXTRA, Ui.PINK, List.of(roles)),
-				new App("Chroma", App.EXTRA, Ui.PURPLE, List.of(chroma))));
+				new App("Profiles", App.PROFILES, Ui.INDIGO, List.of())));
+		// asked for (1.12.2026): Roles and Chroma with their own icons, in a section of their own together with Aetherion
+		List<App> personal = List.of(new App("Roles", App.ROLES, Ui.PINK, List.of(roles)), new App("Chroma", App.CHROMA, Ui.PURPLE, List.of(chroma)),
+				new App("Aetherion", App.AETHERION, Ui.TEAL, List.of(aetherion)));
 		List<App> isles = List.of(
 				new App("Mining", App.MINING, Ui.MINT, List.of(mining)),
 				new App("Combat", App.COMBAT, Ui.RED, List.of(combat)),
@@ -1650,13 +1651,14 @@ public final class Catalog {
 				new App("The End", App.END, Ui.PURPLE, List.of(end)),
 				new App("Dungeons", App.DUNGEONS, 0x6E6E73, List.of(dungeons)),
 				new App("Events", App.EVENTS, Ui.ORANGE, List.of(events)));
-		List<App> more = new ArrayList<>(List.of(new App("Aetherion", App.AETHERION, Ui.TEAL, List.of(aetherion)), new App("About", App.ABOUT, Ui.GRAY, List.of(about))));
+		List<App> more = new ArrayList<>(List.of(new App("About", App.ABOUT, Ui.GRAY, List.of(about))));
 		for (Page p : extra) more.add(new App(p.title, App.EXTRA, p.color, List.of(p)));
 		List<App> aiTools = List.of(new App("SkyGlass AI", App.AI, Ui.PURPLE, List.of(ai)), new App("SkyAttribute", App.SKYATTRIBUTE, Ui.PURPLE, List.of(skyAttribute)),
 				new App("SkyForge", App.SKYFORGE, Ui.ORANGE, List.of(skyForge)));
-		home = List.of(new App.Section("SkyGlass", List.copyOf(core)), new App.Section("AI Tools", aiTools), new App.Section("Islands & Skills", isles),
+		home = List.of(new App.Section("SkyGlass", List.copyOf(core)), new App.Section("Personal", personal), new App.Section("AI Tools", aiTools), new App.Section("Islands & Skills", isles),
 				new App.Section("More", List.copyOf(more)));
 		List<App> every = new ArrayList<>(core);
+		every.addAll(personal);
 		every.addAll(aiTools);
 		every.addAll(isles);
 		every.addAll(more);

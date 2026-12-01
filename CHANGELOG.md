@@ -3,6 +3,12 @@
 What changed in each version of SkyGlass, newest first. The section of a version is also its release note on GitHub.
 **Next** collects what the coming version brings - it is not released yet.
 
+## 3.6 - Roles and Chroma with their own icons
+
+- **Roles and Chroma have their own icons** (asked for) - a diamond over two rank chevrons, and a name plate with a run of colours
+  (own drawings, masters in 1024 x 1024 under `docs/brand/app-icons/`). In the settings they stand in a section of their own,
+  **Personal**, together with Aetherion.
+
 ## 3.5 - Roles: signing in works
 
 - **Roles: signing in works** (reported: "Signing in" forever). 3.4 had the service ask Mojang the way a server does - but Mojang
