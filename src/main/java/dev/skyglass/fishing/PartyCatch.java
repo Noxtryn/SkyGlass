@@ -34,7 +34,7 @@ public final class PartyCatch {
 	}
 
 	/** "Party > [MVP+] Steve: text" - the sender and what was said. */
-	private static final Pattern PARTY_LINE = Pattern.compile("^Party > (?:\\[[^\\]]+\\] )?([A-Za-z0-9_]{1,16})[^:]*: (.+)$");
+	private static final Pattern PARTY_LINE = Pattern.compile("^(?:Party|P) > (?:\\[[^\\]]+\\] )?([A-Za-z0-9_]{1,16})[^:]*: (.+)$");
 	private static final Pattern FEESH = Pattern.compile("^--> (?:A|An) (.+?) has spawned(.*)<--$");
 	private static final Pattern FEESH_DH = Pattern.compile("^--> DOUBLE HOOK! Two (.+?)s have spawned(.*)<--$");
 	private static final Pattern SKYHANNI = Pattern.compile("^(DOUBLE HOOK: )?I caught (?:a|an) (.+?)!$");
@@ -91,7 +91,7 @@ public final class PartyCatch {
 			inParty = true;
 			return;
 		}
-		if (!t.startsWith("Party > ")) return;
+		if (!t.startsWith("Party > ") && !t.startsWith("P > ")) return; // "P >": Hypixel's short channel names
 		inParty = true;
 		Matcher m = PARTY_LINE.matcher(t);
 		if (m.matches()) theirs(m.group(1), m.group(2).trim());

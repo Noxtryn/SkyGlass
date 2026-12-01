@@ -37,7 +37,9 @@ public final class DianaParty {
 	private static final String[][] WORDS = {{"inquis", "Minos Inquisitor"}, {" inq", "Minos Inquisitor"}, {"sphinx", "Sphinx"}, {"king", "King Minos"},
 			{"manti", "Manticore"}, {"minotaur", "Minotaur"}, {"champ", "Minos Champion"}, {"gaia", "Gaia Construct"}};
 
-	private static final Pattern PARTY = Pattern.compile("^Party > (?:\\[[^\\]]+] )?(\\w{2,16})[^:]{0,12}: (.*)$");
+	// Hypixel writes the channel as "Party >" or, with its short channel names, as "P >" (the owner's log, 1.12.2026: with "P >" no
+	// party line was ever read - no waypoint, no title, no answer to a command)
+	private static final Pattern PARTY = Pattern.compile("^(?:Party|P) > (?:\\[[^\\]]+] )?(\\w{2,16})[^:]{0,12}: (.*)$");
 	private static final Pattern XYZ = Pattern.compile("x: ?(-?\\d+(?:\\.\\d+)?),? y: ?(-?\\d+(?:\\.\\d+)?),? z: ?(-?\\d+(?:\\.\\d+)?)", Pattern.CASE_INSENSITIVE);
 	private static final Pattern COORDS_AT = Pattern.compile("at Coords (-?\\d+) (-?\\d+) (-?\\d+)", Pattern.CASE_INSENSITIVE);
 	private static final Pattern ASSIST = Pattern.compile("^LOOT SHARE!? You received .*? for assisting (?:\\[[^\\]]+] )?(\\w{2,16})");

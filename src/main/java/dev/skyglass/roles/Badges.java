@@ -103,7 +103,7 @@ public final class Badges {
 		String name = e.name();
 		int[] found = find(raw, name);
 		MutableComponent out = Component.empty();
-		if (found == null) return out.append(diamond(e.role(), now)).append(Component.literal(" ")).append(line);
+		if (found == null) return beforeName(line, raw, e, now);
 		int codes = found[0], at = found[1];
 		boolean plain = !e.role().gradient() && !e.role().bold && (!GlassConfig.get().roleNames || e.style().isDefault());
 		run(out, raw, styles, 0, codes);
@@ -114,6 +114,39 @@ public final class Badges {
 		}
 		appendName(out, e, name, now);
 		run(out, raw, styles, at + name.length(), raw.length());
+		return out;
+	}
+
+	/** "[287] " or "[287] [MVP+] " at the start of a line, colour codes and all: the name comes right after it. */
+	private static final Pattern LEAD = Pattern.compile("^(?:\\s|§.)*\\[(?:§.)*\\d{1,4}(?:§.)*\\](?:§.)* (?:(?:§.)*\\[[^\\]]{2,12}\\](?:§.)* )?");
+
+	/** How far the level (and rank) at the start of a line reach - where a name would begin; 0 when the line does not begin so. Pure. */
+	static int lead(CharSequence raw) {
+		Matcher m = LEAD.matcher(raw);
+		return m.find() ? m.end() : 0;
+	}
+
+	/**
+	 * The name is not in the line as text - another mod drew it in its own way (the owner's Chroma mod replaces the name with its
+	 * own glyphs). The line is left exactly as it is, piece by piece, and the diamond goes between the level and what stands for the
+	 * name; where the pieces do not end there, to the front.
+	 */
+	private static Component beforeName(Component line, CharSequence raw, RolesCloud.Entry e, long now) {
+		MutableComponent out = Component.empty();
+		Component mark = diamond(e.role(), now).append(Component.literal(" "));
+		int lead = lead(raw);
+		List<Component> parts = lead > 0 ? line.toFlatList() : List.of();
+		int at = 0, cut = -1;
+		for (int i = 0; i < parts.size() && cut < 0; i++) {
+			at += parts.get(i).getString().length();
+			if (at == lead) cut = i + 1;
+			else if (at > lead) break;
+		}
+		if (cut < 0) return out.append(mark).append(line);
+		for (int i = 0; i < parts.size(); i++) {
+			if (i == cut) out.append(mark);
+			out.append(parts.get(i));
+		}
 		return out;
 	}
 
@@ -192,6 +225,22 @@ public final class Badges {
 		if (tag == null || !on()) return null;
 		RolesCloud.Entry e = RolesCloud.of(id);
 		return e == null ? null : cached(TAGS, id, tag, e);
+	}
+
+	private static final Map<Object, Made> LATE = new HashMap<>();
+
+	/**
+	 * The same at the very last moment, right before the tag is drawn: when another mod has put its own tag in place of the one
+	 * SkyGlass made (it has no diamond then), the diamond is put into that one. Null: it has it already, or it is nobody's.
+	 */
+	public static Component nameTagLate(UUID id, Component tag) {
+		if (tag == null || !on()) return null;
+		RolesCloud.Entry e = RolesCloud.of(id);
+		if (e == null) return null;
+		Made m = LATE.get(id);
+		if (m != null && m.out == tag) return null; // ours, from the frame before
+		if (tag.getString().indexOf(DIAMOND.charAt(0)) >= 0) return null;
+		return cached(LATE, id, tag, e);
 	}
 
 	/**

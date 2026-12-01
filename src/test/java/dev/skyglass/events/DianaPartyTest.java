@@ -15,6 +15,12 @@ class DianaPartyTest {
 		assertEquals("Alex_2", DianaParty.line("Party > Alex_2: !burrows").who());
 		assertEquals("!since", DianaParty.line("Party > [VIP] Bob ♲: !since").text());
 		assertNull(DianaParty.line("Guild > [MVP+] Steve: x: 1, y: 2, z: 3"));
+		// Hypixel's short channel names (as in the owner's game): "P >", no rank
+		DianaParty.Line p = DianaParty.line("P > FleischwurstUlli: x: -251, y: 91, z: 121 | Sphinx");
+		assertEquals("FleischwurstUlli", p.who());
+		assertEquals("Sphinx", DianaParty.share(p.text()).mob());
+		assertEquals("!playtime", DianaParty.line("P > [MVP+] Nissan_200SX: !playtime").text());
+		assertNull(DianaParty.line("G > [JOKER] Steve: x: 1, y: 2, z: 3"));
 		assertNull(DianaParty.line("[MVP+] Steve: Party > Eve: !burrows"));
 	}
 

@@ -3,6 +3,16 @@
 What changed in each version of SkyGlass, newest first. The section of a version is also its release note on GitHub.
 **Next** collects what the coming version brings - it is not released yet.
 
+## 3.9 - Party lines with short channel names, the diamond above heads
+
+- **Party lines are read with Hypixel's short channel names too** (reported: no title when someone else dug out a mob): with
+  "P >" in place of "Party >" SkyGlass read no party line at all - no waypoint and title for a shared mob, no answer to `!playtime`,
+  and no title for a party member's rare catch while fishing. Now both forms are read.
+
+- **The diamond above heads survives other name mods** (reported with a screenshot): a mod that puts its own name tag in place of
+  the game's (the Chroma mod does, for your own name) took the diamond with it. SkyGlass now puts it in once more right before the
+  tag is drawn - between the level and whatever stands for the name. The name's look is then the other mod's.
+
 ## 3.8 - SkyGlass chat, and the diamond before the name
 
 - **SkyGlass chat** (asked for: an IRC): `/sgc <text>` says something to everyone who uses SkyGlass, on any server - in the chat,

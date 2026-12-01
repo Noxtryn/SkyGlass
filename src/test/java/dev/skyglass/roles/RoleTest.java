@@ -67,6 +67,10 @@ class RoleTest {
 		assertNull(Badges.find("[312] xSteve: hi", "Steve"));
 		assertEquals(11, Badges.find("Steven and Steve", "Steve")[1]);
 		assertEquals("[312] Name", Badges.strip("§8[§b312§8] §bName"));
+		// where the level (and a rank) end: the place for the diamond when another mod drew the name in its own way
+		assertEquals(6, Badges.lead("[287] \uE000\uE001 x"));
+		assertEquals("\uE000", "§8[§b287§8] §b[MVP§c+§b] \uE000".substring(Badges.lead("§8[§b287§8] §b[MVP§c+§b] \uE000")));
+		assertEquals(0, Badges.lead("Steve: hi"));
 	}
 
 	@Test
