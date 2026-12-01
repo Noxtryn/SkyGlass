@@ -55,6 +55,21 @@ class RoleTest {
 	}
 
 	@Test
+	void theNameIsFoundBehindColourCodes() {
+		assertEquals(6, Badges.find("[312] Steve: hi", "Steve")[1]);
+		int[] f = Badges.find("§8[§b312§8] §b[MVP§c+§b] §bSteve§f: hi", "Steve");
+		assertEquals("§bSteve§f: hi", "§8[§b312§8] §b[MVP§c+§b] §bSteve§f: hi".substring(f[0]));
+		assertEquals(f[0] + 2, f[1]);
+		f = Badges.find("§7§lSteve", "Steve"); // two codes in a row: both belong to the name
+		assertEquals(0, f[0]);
+		assertEquals(4, f[1]);
+		assertNull(Badges.find("[312] Steve_2: hi", "Steve"), "a longer name is another player");
+		assertNull(Badges.find("[312] xSteve: hi", "Steve"));
+		assertEquals(11, Badges.find("Steven and Steve", "Steve")[1]);
+		assertEquals("[312] Name", Badges.strip("§8[§b312§8] §bName"));
+	}
+
+	@Test
 	void aStyleIsCleanedAndCutToTheRole() {
 		NameStyle s = new NameStyle();
 		s.text = "§c[MVP+] ​Cool\nName that is far too long to be shown";

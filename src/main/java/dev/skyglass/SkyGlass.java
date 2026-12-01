@@ -128,6 +128,7 @@ public class SkyGlass implements ClientModInitializer {
 		dev.skyglass.data.UpdateCheck.init();
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> dev.skyglass.chat.ChatPipeline.tick());
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(dev.skyglass.roles.RolesCloud::tick); // 3.4: roles
+		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(dev.skyglass.roles.Irc::tick); // 3.8: the chat between SkyGlass users
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(DemoScreens::tick);
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(SkyGlass::welcomeHint);
 		LOGGER.info("SkyGlass {} loaded", version());

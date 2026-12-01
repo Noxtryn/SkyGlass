@@ -1565,6 +1565,11 @@ public final class Catalog {
 								.note("In the tab list, above heads, in the chat and on the scoreboard - in the role's colour").keywords("badge diamond role icon tab chat nametag scoreboard"),
 						feature("The looks others gave their names", c -> c.roleNames, (c, v) -> c.roleNames = v).recommended().when(c -> c.roleBadges)
 								.note("Off: only the diamond, the names stay as the game colours them").keywords("chroma name colour gradient look style"))
+				.group("SkyGlass chat", "Everyone who uses SkyGlass reads it, on any server. The service keeps the lines for a day.",
+						feature("Chat between SkyGlass users", c -> c.ircChat, (c, v) -> c.ircChat = v).recommended().when(c -> c.rolesOnline)
+								.note("/sgc <text> - with the diamond of your role and your name's look").keywords("irc chat skyglass users global sgc"),
+						feature("A line when a SkyGlass user comes online", c -> c.ircOnline, (c, v) -> c.ircOnline = v).recommended().when(c -> c.rolesOnline)
+								.note("With their role").keywords("irc online join notice user role"))
 				.group("Online", "Signing in tells the SkyGlass service your Minecraft account (its id and name, confirmed by Mojang - your session never leaves the game) "
 						+ "and counts the time you play with the mod. Off: nothing is sent and your entry is taken away.",
 						feature("Show me to other SkyGlass users", c -> c.rolesOnline, (c, v) -> c.rolesOnline = v).recommended()

@@ -848,6 +848,8 @@ public final class GlassConfig {
 	 * away) - your Diana numbers and what you wear for your profile - show the diamonds - show the looks others gave their names.
 	 */
 	public boolean rolesOnline = true, rolesProfile = true, roleBadges = true, roleNames = true;
+	/** (3.8) The chat between SkyGlass users (/sgc), and a line when one of them comes online. */
+	public boolean ircChat = true, ircOnline = true;
 	/** (3.4, Chroma) How your own name looks; what of it is used depends on your role. */
 	public dev.skyglass.roles.NameStyle nameStyle = new dev.skyglass.roles.NameStyle();
 	/** (3.4) The one-time note that SkyGlass users see each other was shown. */

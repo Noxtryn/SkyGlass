@@ -223,6 +223,8 @@
   "rolesProfile": true,
   "roleBadges": true,
   "roleNames": true,
+  "ircChat": true,
+  "ircOnline": true,
   "dianaMobEsp": true,
   "crimsonAlerts": true,
   "heavyPearls": true,

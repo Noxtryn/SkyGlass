@@ -514,6 +514,12 @@ public final class SkyGlassCommands {
 											return 1;
 										})))));
 			// /sg: the short form of every /skyglass command
+			// 3.8: the chat between SkyGlass users - /sgc <text>
+			dispatcher.register(ClientCommands.literal("sgc").then(ClientCommands.argument("text", com.mojang.brigadier.arguments.StringArgumentType.greedyString()).executes(c -> {
+				String answer = dev.skyglass.roles.Irc.send(com.mojang.brigadier.arguments.StringArgumentType.getString(c, "text"));
+				if (!answer.isEmpty()) c.getSource().sendFeedback(Component.literal("[SkyGlass] " + answer));
+				return 1;
+			})));
 			dispatcher.register(ClientCommands.literal("sg").executes(c -> {
 				Minecraft mc = c.getSource().getClient();
 				mc.execute(() -> mc.gui.setScreen(new SettingsScreen(null)));

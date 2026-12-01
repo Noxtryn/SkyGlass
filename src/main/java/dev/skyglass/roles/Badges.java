@@ -27,6 +27,8 @@ public final class Badges {
 	}
 
 	public static final String DIAMOND = "◆";
+	/** Set while SkyGlass adds a line of its own (roles/Irc): it has its diamond already. */
+	static boolean own;
 	/** The name before the ": " of a chat line - after a level, a rank, a channel; before a sign or a guild tag. */
 	private static final Pattern SPEAKER = Pattern.compile("^[^:]{0,60}?\\b(\\w{2,16})(?: [^\\w\\s:]{1,3})?(?: \\[[^\\]]{1,8}\\])?: ");
 	/** A player's line in SkyBlock's tab list: "[312] Name ♲". */
@@ -99,23 +101,46 @@ public final class Badges {
 			return Optional.empty();
 		}, Style.EMPTY);
 		String name = e.name();
-		int at = -1;
-		for (int from = 0; (at = raw.indexOf(name, from)) >= 0; from = at + 1) {
-			boolean left = at == 0 || !word(raw.charAt(at - 1)), right = at + name.length() >= raw.length() || !word(raw.charAt(at + name.length()));
-			if (left && right) break;
-		}
+		int[] found = find(raw, name);
 		MutableComponent out = Component.empty();
-		if (at < 0) return out.append(diamond(e.role(), now)).append(Component.literal(" ")).append(line);
-		run(out, raw, styles, 0, at);
-		Style had = styles.get(at);
-		MutableComponent name2 = Component.empty();
-		name2.append(diamond(e.role(), now)).append(Component.literal(" "));
+		if (found == null) return out.append(diamond(e.role(), now)).append(Component.literal(" ")).append(line);
+		int codes = found[0], at = found[1];
 		boolean plain = !e.role().gradient() && !e.role().bold && (!GlassConfig.get().roleNames || e.style().isDefault());
-		if (plain) name2.append(Component.literal(name).withStyle(had)); // exactly as the game coloured it
-		else appendName(name2, e, name, now);
-		out.append(name2);
+		run(out, raw, styles, 0, codes);
+		out.append(diamond(e.role(), now)).append(Component.literal(" "));
+		if (plain) { // the name exactly as the game coloured it: its colour codes stay in front of it
+			run(out, raw, styles, codes, raw.length());
+			return out;
+		}
+		appendName(out, e, name, now);
 		run(out, raw, styles, at + name.length(), raw.length());
 		return out;
+	}
+
+	/**
+	 * Where a player's name stands in a line as the game wrote it: {where the colour codes right before it begin, where the name
+	 * begins}, or null. The name is a whole word - and Hypixel writes old colour codes into the text ("§bName"), so the letter of a
+	 * code right before the name is not part of a word (3.7 took it for one: the diamond went to the front of the line and the name
+	 * kept its old colour). Pure (tested).
+	 */
+	static int[] find(CharSequence raw, String name) {
+		String text = raw.toString();
+		for (int at = text.indexOf(name); at >= 0; at = text.indexOf(name, at + 1)) {
+			int end = at + name.length();
+			boolean code = at >= 2 && text.charAt(at - 2) == '§';
+			boolean left = at == 0 || code || !word(text.charAt(at - 1));
+			boolean right = end >= text.length() || !word(text.charAt(end));
+			if (!left || !right) continue;
+			int codes = at;
+			while (codes >= 2 && text.charAt(codes - 2) == '§') codes -= 2;
+			return new int[] {codes, at};
+		}
+		return null;
+	}
+
+	/** A text without the old colour codes. */
+	static String strip(String s) {
+		return s.indexOf('§') < 0 ? s : s.replaceAll("§.", "");
 	}
 
 	private static boolean word(char c) {
@@ -177,7 +202,7 @@ public final class Badges {
 		if (shown == null || !on()) return null;
 		RolesCloud.Entry e = id != null && id.version() == 4 ? RolesCloud.of(id) : null;
 		if (e == null) {
-			Matcher m = TAB.matcher(shown.getString());
+			Matcher m = TAB.matcher(strip(shown.getString()));
 			if (m.find()) e = RolesCloud.ofName(m.group(1));
 			else if (id == null || id.version() != 4) return null;
 		}
@@ -186,7 +211,7 @@ public final class Badges {
 
 	/** A chat line (chat/ChatPipeline): the one who speaks. Null: leave it. The look stands still in the chat. */
 	public static Component chat(String plain, Component line) {
-		if (!on() || plain.length() < 4) return null;
+		if (own || !on() || plain.length() < 4) return null;
 		Matcher m = SPEAKER.matcher(plain);
 		if (!m.find()) return null;
 		RolesCloud.Entry e = RolesCloud.ofName(m.group(1));

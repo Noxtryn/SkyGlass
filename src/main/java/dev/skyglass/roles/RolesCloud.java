@@ -166,7 +166,7 @@ public final class RolesCloud {
 				.POST(HttpRequest.BodyPublishers.ofString(GSON.toJson(body))).build();
 	}
 
-	private static JsonObject base() {
+	static JsonObject base() {
 		JsonObject o = new JsonObject();
 		o.addProperty("v", 1);
 		if (token != null) o.addProperty("token", token);
@@ -415,7 +415,7 @@ public final class RolesCloud {
 	public record Answer(JsonObject json, String error) {
 	}
 
-	private static CompletableFuture<Answer> ask(String path, JsonObject body) {
+	static CompletableFuture<Answer> ask(String path, JsonObject body) {
 		if (!on()) return CompletableFuture.completedFuture(new Answer(null, "Roles are switched off (Settings > Roles)."));
 		if (token == null) return CompletableFuture.completedFuture(new Answer(null, "Not signed in yet - try again in a moment."));
 		return HTTP.sendAsync(post(path, body), HttpResponse.BodyHandlers.ofString()).handle((r, e) -> {

@@ -39,6 +39,10 @@ SkyGlass runs on your computer. Almost everything it does stays there. Only thes
   the service may read the Diana creatures of your bestiary from Hypixel's API. The author sees the whole list (name, role, play
   time, last visit, version) and can give roles.
 
+- **The SkyGlass chat** (`/sgc`): what you write there goes to the service and from there to everyone who uses SkyGlass, with your
+  name and role; the service keeps the lines for a day. While you are signed in, the mod asks the service every few seconds for
+  new lines - that is also how the others learn that you came online. Both have a switch (Settings > Roles > "SkyGlass chat").
+
 ## Voice (push to talk)
 
 - **Off until you switch it on** (Settings > SkyGlass AI > Agent Pet > "Voice (push to talk)"). Switching it on is your consent.

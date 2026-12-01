@@ -3,6 +3,15 @@
 What changed in each version of SkyGlass, newest first. The section of a version is also its release note on GitHub.
 **Next** collects what the coming version brings - it is not released yet.
 
+## 3.8 - SkyGlass chat, and the diamond before the name
+
+- **SkyGlass chat** (asked for: an IRC): `/sgc <text>` says something to everyone who uses SkyGlass, on any server - in the chat,
+  with the diamond of the role and the name in its look. And a line tells when a SkyGlass user comes online, with their role.
+  Settings > Roles > "SkyGlass chat" (both can be switched off). It needs roles to be on; the service keeps the lines for a day.
+- **The diamond stands before the name, and the name has its colours** (reported): Hypixel writes old colour codes right in front
+  of a name, and SkyGlass took the code's letter for part of a word - so the diamond went to the front of the line and the name
+  kept its old colour. Fixed for the chat, the tab list and the name above heads.
+
 ## 3.7 - Diana in a party, by itself
 
 - **Diana in a party, by itself** (asked for): where your mob is now always goes to the party the moment you dig it out - also when
