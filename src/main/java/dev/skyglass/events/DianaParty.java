@@ -72,8 +72,16 @@ public final class DianaParty {
 	record Line(String who, String text) {
 	}
 
-	/** Coordinates in a party line and the mob it names (null: none). */
-	record Share(int x, int y, int z, String mob) {
+	/** Coordinates in a party line, the mob it names (null: none) and the health it tells ("12%", "" when it tells none). */
+	record Share(int x, int y, int z, String mob, String health) {
+	}
+
+	private static final Pattern HEALTH = Pattern.compile("\\b(\\d{1,3})%");
+
+	/** The health a line tells ("Minos Inquisitor 12% - 1.2M left | x: ..."), or "". */
+	static String health(String text) {
+		Matcher m = HEALTH.matcher(text);
+		return m.find() && Integer.parseInt(m.group(1)) <= 100 ? m.group(1) + "%" : "";
 	}
 
 	static Line line(String chat) {
@@ -99,7 +107,7 @@ public final class DianaParty {
 		try {
 			double dx = Double.parseDouble(x), dy = Double.parseDouble(y), dz = Double.parseDouble(z);
 			if (Math.abs(dx) > 30_000_000 || Math.abs(dz) > 30_000_000 || dy < -64 || dy > 400) return null;
-			return new Share((int) Math.floor(dx), (int) Math.floor(dy), (int) Math.floor(dz), mob(text));
+			return new Share((int) Math.floor(dx), (int) Math.floor(dy), (int) Math.floor(dz), mob(text), health(text));
 		} catch (NumberFormatException e) {
 			return null;
 		}
@@ -124,15 +132,20 @@ public final class DianaParty {
 
 	/** One shared mob as it is drawn. */
 	private static final class Shared {
-		String mob, who, label = "";
+		String mob, who, label = "", health = "";
 		Vec3 pos, beamTop, labelAt;
 		AABB box;
 		long at;
 	}
 
 	private static final List<Shared> SHARED = new ArrayList<>();
-	private static boolean inParty;
-	private static long sentAt, labelsAt;
+	/**
+	 * Whether you are in a party: not known until the chat says so. While it is not known SkyGlass tells anyway (asked for: "soll
+	 * immer geschickt werden") - Hypixel answers "You are not in a party" once, that line is left out, and from then on nothing is
+	 * told until a party shows itself.
+	 */
+	private static boolean inParty, noParty;
+	private static long sentAt, labelsAt, autoAt;
 	private static String lastSent = "";
 
 	private static boolean chosen(String mob) {
@@ -160,9 +173,13 @@ public final class DianaParty {
 		if (t.startsWith("You left the party") || t.startsWith("The party was disbanded") || t.startsWith("You have been kicked from the party")
 				|| t.startsWith("You are not currently in a party") || t.startsWith("You are not in a party")) {
 			inParty = false;
+			noParty = true;
 			return null;
 		}
-		if (t.startsWith("You have joined ") && t.contains("party") || t.contains(" joined the party.")) inParty = true;
+		if (t.startsWith("You have joined ") && t.contains("party") || t.contains(" joined the party.") || t.startsWith("Party Members") || t.startsWith("Party Leader")) {
+			inParty = true;
+			noParty = false;
+		}
 		Matcher as = ASSIST.matcher(t);
 		if (as.find()) {
 			SHARES.merge(as.group(1), 1, Integer::sum);
@@ -171,6 +188,7 @@ public final class DianaParty {
 		Line l = line(t);
 		if (l == null) return null;
 		inParty = true;
+		noParty = false;
 		GlassConfig cfg = GlassConfig.get();
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player == null) return null;
@@ -186,7 +204,10 @@ public final class DianaParty {
 		Share s = share(l.text());
 		if (s == null || !chosen(s.mob()) || s.mob() == null && !recent) return null;
 		Shared w = null;
-		for (Shared o : SHARED) if (o.who.equals(l.who()) && Math.abs(o.pos.x - s.x()) < 6 && Math.abs(o.pos.z - s.z()) < 6) w = o; // told twice
+		// told again: the same player at the same place - or the same player's same mob, which has moved (a line with its health)
+		for (Shared o : SHARED) if (o.who.equals(l.who()) && (Math.abs(o.pos.x - s.x()) < 6 && Math.abs(o.pos.z - s.z()) < 6
+				|| s.mob() != null && s.mob().equals(o.mob) && Math.abs(o.pos.x - s.x()) < 60 && Math.abs(o.pos.z - s.z()) < 60)) w = o;
+		boolean again = w != null && !s.health().isEmpty(); // its health, told while they fight: no title for every line
 		if (w == null) {
 			if (SHARED.size() >= 6) SHARED.remove(0);
 			SHARED.add(w = new Shared());
@@ -199,23 +220,38 @@ public final class DianaParty {
 		w.beamTop = w.pos.add(0, 90, 0);
 		w.labelAt = w.pos.add(0, 3, 0);
 		w.at = now;
+		w.health = s.health();
 		labelsAt = 0;
-		return new String[] {w.mob, w.who, s.x() + " " + s.y() + " " + s.z()};
+		return again ? null : new String[] {w.mob, w.who, s.x() + " " + s.y() + " " + s.z()};
 	}
 
 	/** You dug a mob out: one party line with where it is, when you are in a party, chose this mob and left the switch on. */
 	static boolean dug(String mob, Vec3 pos, long now) {
 		GlassConfig cfg = GlassConfig.get();
 		Minecraft mc = Minecraft.getInstance();
-		if (!cfg.dianaAutoShare || !inParty || mc.player == null || pos == null || !chosen(mob)) return false;
-		return say(mc, "x: " + (int) Math.floor(pos.x) + ", y: " + (int) Math.floor(pos.y) + ", z: " + (int) Math.floor(pos.z) + " | " + mob, now);
+		if (!cfg.dianaAutoShare || noParty || mc.player == null || pos == null || !chosen(mob)) return false;
+		if (!say(mc, "x: " + (int) Math.floor(pos.x) + ", y: " + (int) Math.floor(pos.y) + ", z: " + (int) Math.floor(pos.z) + " | " + mob, now)) return false;
+		autoAt = now;
+		return true;
+	}
+
+	/** Your rare mob's health to the party by itself (events/DianaMobs, at half, a quarter and a tenth). */
+	static void autoHealth(String line, long now) {
+		Minecraft mc = Minecraft.getInstance();
+		if (!GlassConfig.get().dianaAutoHealth || noParty || mc.player == null) return;
+		if (say(mc, line, now)) autoAt = now;
+	}
+
+	/** Hypixel's "You are not in a party" as the answer to a line SkyGlass sent by itself: not shown (events/DianaChat). */
+	public static boolean swallow(String plain) {
+		return plain != null && System.currentTimeMillis() - autoAt < 3000 && (plain.startsWith("You are not in a party") || plain.startsWith("You are not currently in a party"));
 	}
 
 	/** /skyglass diana hp (and its key): the health of the rare mob near you to the party, when you say so. */
 	public static String health() {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player == null) return "Not in a world.";
-		if (!GlassConfig.get().dianaMobs) return "Switch on \"Rare mobs: health, loot share ring, titles\" first (Settings > Events > Diana).";
+		if (!GlassConfig.get().dianaMobs && !GlassConfig.get().dianaAutoHealth) return "Switch on \"Rare mobs: health, loot share ring, titles\" first (Settings > Events > Diana).";
 		String line = DianaMobs.healthLine();
 		if (line == null) return "No rare mob in sight.";
 		return say(mc, line, System.currentTimeMillis()) ? "Told your party: " + line : "Just told them - wait a second.";
@@ -254,7 +290,7 @@ public final class DianaParty {
 				continue;
 			}
 			double d2 = w.pos.distanceToSqr(me);
-			if (labels) w.label = w.mob + "  ·  " + w.who + "  " + Math.round(Math.sqrt(d2)) + "m";
+			if (labels) w.label = w.mob + (w.health.isEmpty() ? "" : " " + w.health) + "  ·  " + w.who + "  " + Math.round(Math.sqrt(d2)) + "m";
 			Gizmos.cuboid(w.box, GizmoStyle.strokeAndFill(0xE0000000 | GOLD, 2.4f, 0x30000000 | GOLD)).setAlwaysOnTop();
 			if (DianaLines.beam(false, false, false, d2)) Gizmos.line(w.pos, w.beamTop, 0xE0000000 | GOLD, 5f).setAlwaysOnTop();
 			Gizmos.billboardText(w.label, w.labelAt, TextGizmo.Style.forColorAndCentered(0xFF000000 | GOLD).withScale(d2 > 40 * 40 ? 1.2f : 0.8f)).setAlwaysOnTop();

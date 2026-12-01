@@ -513,6 +513,11 @@ public final class Diana {
 		DianaParty.emit(mc, System.currentTimeMillis());
 	}
 
+	/** The rare mob you dug out in the last five minutes ("" - none): its health is yours to tell. */
+	static String myRare(long now) {
+		return now - rareAt < 300_000 ? rareMob : "";
+	}
+
 	/** The key that tells the party, as "[M]" - or the command when no key is set. */
 	private static String shareKey() {
 		Integer k = GlassConfig.get().keybinds == null ? null : GlassConfig.get().keybinds.get("@dianaShare");

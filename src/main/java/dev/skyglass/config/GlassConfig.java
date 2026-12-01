@@ -841,6 +841,8 @@ public final class GlassConfig {
 	 */
 	public java.util.Set<String> dianaPartyMobs = new java.util.HashSet<>(java.util.List.of("Minos Inquisitor", "Sphinx", "King Minos", "Manticore", "Coordinates"));
 	public boolean dianaAutoShare = true, dianaPartyCommands = true;
+	/** (3.7) Diana: your own rare mob's health goes to the party by itself at half, a quarter and a tenth. */
+	public boolean dianaAutoHealth = true;
 	/**
 	 * (3.4) Roles: sign in to the service so other SkyGlass users see your role's diamond (off: nothing is sent, your row is taken
 	 * away) - your Diana numbers and what you wear for your profile - show the diamonds - show the looks others gave their names.

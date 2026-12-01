@@ -216,6 +216,7 @@
   "dianaPrefer": 0,
   "dianaPartyMobs": ["Minos Inquisitor", "Sphinx", "King Minos", "Manticore", "Coordinates"],
   "dianaAutoShare": true,
+  "dianaAutoHealth": true,
   "dianaPartyCommands": true,
   "dianaRoll": true,
   "rolesOnline": true,

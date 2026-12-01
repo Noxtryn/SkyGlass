@@ -3,6 +3,16 @@
 What changed in each version of SkyGlass, newest first. The section of a version is also its release note on GitHub.
 **Next** collects what the coming version brings - it is not released yet.
 
+## 3.7 - Diana in a party, by itself
+
+- **Diana in a party, by itself** (asked for): where your mob is now always goes to the party the moment you dig it out - also when
+  SkyGlass has not seen a party line yet (3.4 waited for one, so you had to press the key). Without a party Hypixel's "You are not
+  in a party" is left out once and nothing more is sent until a party shows itself.
+- **Your rare mob's health goes out too:** at half, a quarter and a tenth, one party line each ("Minos Inquisitor 25% - 2.1M
+  left" with where it is). Switch: Events > Diana > "Tell the party my rare mob's health". It works without "Rare mobs: health,
+  loot share ring, titles" being on.
+- **Health lines of the party** update the mob's waypoint (its place and "12%" in its label) - without a title for every line.
+
 ## 3.6 - Roles and Chroma with their own icons
 
 - **Roles and Chroma have their own icons** (asked for) - a diamond over two rank chevrons, and a name plate with a run of colours

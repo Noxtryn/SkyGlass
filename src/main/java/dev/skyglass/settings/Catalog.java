@@ -1462,7 +1462,9 @@ public final class Catalog {
 						feature("Waypoints for mobs your party shares", c -> c.dianaShared, (c, v) -> c.dianaShared = v).recommended()
 								.note("With the mob's and the player's name - choose the mobs below").keywords("diana party share waypoint inquisitor lootshare friend"),
 						feature("Tell the party when I dig one of them out", c -> c.dianaAutoShare, (c, v) -> c.dianaAutoShare = v).recommended().when(c -> c.diana)
-								.note("One party line with the place - only in a party, only the mobs chosen below").keywords("diana party share auto announce inquisitor"),
+								.note("One party line with the place, by itself - only the mobs chosen below").keywords("diana party share auto announce inquisitor"),
+						feature("Tell the party my rare mob's health", c -> c.dianaAutoHealth, (c, v) -> c.dianaAutoHealth = v).recommended().when(c -> c.diana)
+								.note("By itself at half, a quarter and a tenth - one party line each").keywords("diana party health hp auto inquisitor low"),
 						feature("Answer party commands (!burrows, !since ...)", c -> c.dianaPartyCommands, (c, v) -> c.dianaPartyCommands = v).recommended().when(c -> c.diana)
 								.note("!playtime !burrows !mobs !since !chim !stick !relic !feathers !profit !stats - one party line with your numbers").keywords("diana party command chat stats playtime since chim sbo"),
 						sw("Party mob: Minos Inquisitor", c -> dev.skyglass.events.DianaParty.on(c, "Minos Inquisitor"), (c, v) -> dev.skyglass.events.DianaParty.set(c, "Minos Inquisitor", v)).when(c -> c.diana),

@@ -46,6 +46,8 @@ public final class DianaMobs {
 		float frac = 1f;
 		long firstSeen, lastSeen;
 		boolean lowSaid;
+		/** The share of health last told to the party by itself (2 = half, 1 = a quarter, 0 = a tenth; 3: none yet). */
+		int told = 3;
 
 		Mob(String name, long now) {
 			this.name = name;
@@ -114,7 +116,8 @@ public final class DianaMobs {
 	private static void tick(Minecraft mc) {
 		if (++ticks % 5 != 0) return;
 		GlassConfig cfg = GlassConfig.get();
-		if (mc.player == null || mc.level == null || !cfg.diana || !cfg.dianaMobs || !Diana.recent() || BoardReader.island() != Island.HUB) {
+		// looked for when their boxes and titles are wanted - or only so that your own mob's health can go to the party by itself
+		if (mc.player == null || mc.level == null || !cfg.diana || !cfg.dianaMobs && !cfg.dianaAutoHealth || !Diana.recent() || BoardReader.island() != Island.HUB) {
 			if (!MOBS.isEmpty()) MOBS.clear();
 			return;
 		}
@@ -137,7 +140,16 @@ public final class DianaMobs {
 				Matcher hm = HP.matcher(tag);
 				if (hm.find()) m.hp = hm.group(1) + hm.group(2);
 			}
-			if (!m.lowSaid && m.frac > 0 && m.frac <= 0.1f && mc.player.position().distanceTo(m.pos) < 64) { // almost dead: your hit for the loot share
+			// your own mob: its health goes to the party by itself at half, a quarter and a tenth (asked for; one line each)
+			if (cfg.dianaAutoHealth && m.frac > 0 && rare.equals(Diana.myRare(now))) {
+				int step = m.frac <= 0.1f ? 0 : m.frac <= 0.25f ? 1 : m.frac <= 0.5f ? 2 : 3;
+				if (step < m.told) {
+					m.told = step;
+					DianaParty.autoHealth(rare + " " + Math.round(m.frac * 100) + "%" + (m.hp.isEmpty() ? "" : " - " + m.hp + " left") + " | x: " + (int) Math.floor(m.pos.x) + ", y: "
+							+ (int) Math.floor(m.pos.y) + ", z: " + (int) Math.floor(m.pos.z), now);
+				}
+			}
+			if (cfg.dianaMobs && !m.lowSaid && m.frac > 0 && m.frac <= 0.1f && mc.player.position().distanceTo(m.pos) < 64) { // almost dead: your hit for the loot share
 				m.lowSaid = true;
 				Titles.show(rare.toUpperCase(Locale.ROOT), "almost dead - " + m.hp + " left", RED);
 				mc.player.playSound(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_PLING.value(), 1f, 1.6f);
@@ -149,7 +161,7 @@ public final class DianaMobs {
 			if (now - m.lastSeen < 1500) continue;
 			it.remove();
 			// gone while you stood near and it was nearly through: it died (one that walked out of sight is just gone)
-			if (m.frac <= 0.25f && mc.player.position().distanceTo(m.pos) < 48) {
+			if (cfg.dianaMobs && m.frac <= 0.25f && mc.player.position().distanceTo(m.pos) < 48) {
 				Titles.show(m.name.toUpperCase(Locale.ROOT) + " DOWN", "after " + Math.max(1, (m.lastSeen - m.firstSeen) / 1000) + " s in your sight", GOLD);
 				DianaScan.tone(net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP, 1.6f);
 			}
@@ -157,7 +169,7 @@ public final class DianaMobs {
 	}
 
 	public static void emit() {
-		if (MOBS.isEmpty()) return;
+		if (MOBS.isEmpty() || !GlassConfig.get().dianaMobs) return;
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player == null) return;
 		boolean through = Soft.on() && !Soft.sightOnly() && GlassConfig.get().dianaMobEsp;

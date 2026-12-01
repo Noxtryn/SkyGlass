@@ -22,6 +22,7 @@ public final class DianaChat {
 	}
 
 	public static Component rewrite(String plain) {
+		if (DianaParty.swallow(plain)) return HIDE; // Hypixel's answer to a line SkyGlass sent by itself while you are in no party
 		GlassConfig cfg = GlassConfig.get();
 		if (plain == null || !cfg.diana || !cfg.dianaChat) return null;
 		if (plain.equals("Follow the arrows to find the treasure!")) return HIDE;

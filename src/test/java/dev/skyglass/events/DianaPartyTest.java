@@ -36,6 +36,17 @@ class DianaPartyTest {
 	}
 
 	@Test
+	void healthLines() {
+		DianaParty.Share s = DianaParty.share("Minos Inquisitor 12% - 1.2M left | x: 10, y: 70, z: -4");
+		assertEquals("Minos Inquisitor", s.mob());
+		assertEquals("12%", s.health());
+		assertEquals(10, s.x());
+		assertEquals("", DianaParty.share("x: -120, y: 71, z: 33 | Minos Inquisitor").health());
+		assertEquals("", DianaParty.health("x: 5, y: 70, z: 5 | 450% Magic Find"));
+		assertEquals("100%", DianaParty.health("Sphinx 100% | x: 1, y: 2, z: 3"));
+	}
+
+	@Test
 	void commands() {
 		assertEquals("burrows", DianaParty.command("!burrows"));
 		assertEquals("chim", DianaParty.command("!CHIM"));
