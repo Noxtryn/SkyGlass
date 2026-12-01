@@ -50,6 +50,12 @@ class DianaPartyTest {
 		assertEquals("", DianaParty.share("x: -120, y: 71, z: 33 | Minos Inquisitor").health());
 		assertEquals("", DianaParty.health("x: 5, y: 70, z: 5 | 450% Magic Find"));
 		assertEquals("100%", DianaParty.health("Sphinx 100% | x: 1, y: 2, z: 3"));
+		org.junit.jupiter.api.Assertions.assertTrue(DianaParty.down("Sphinx down | x: 1, y: 2, z: 3"));
+		assertEquals(8, DianaParty.percent("8%"));
+		assertEquals(10, DianaParty.percent("10%"));
+		assertEquals(100, DianaParty.percent(""));
+		org.junit.jupiter.api.Assertions.assertFalse(DianaParty.down("Sphinx 8% - 5.1M left | x: -254, y: 92, z: 120"));
+		org.junit.jupiter.api.Assertions.assertFalse(DianaParty.down("x: -251, y: 91, z: 121 | Sphinx"));
 	}
 
 	@Test

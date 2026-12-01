@@ -45,7 +45,9 @@ public final class RolesScreen extends Screen {
 	private final Texts texts = new Texts();
 	private final Hits hits = new Hits();
 	private int view, slot;
-	private boolean typing;
+	/** The text field: whether it has the keys, where the caret stands, whether all of it is selected, where its text is drawn. */
+	private boolean typing, allSelected;
+	private int caret, fieldX;
 	private float scroll, scrollTarget;
 	private CompletableFuture<RolesCloud.Answer> pending;
 	private List<RolesCloud.Listed> users = List.of();
@@ -257,10 +259,20 @@ public final class RolesScreen extends Screen {
 		texts.add("Text", x, ry + 4, Ui.LABEL);
 		int fw = Math.min(220, w - 70);
 		Glass.round(g, x + 70, ry, fw, Controls.CONTROL_H, Ui.R_CONTROL, typing ? Ui.CONTROL_HOT : Ui.CONTROL);
-		String shown = s.text.isEmpty() && !typing ? (text ? "your name (click to write another)" : from(Role.Right.TEXT)) : s.text + (typing && now / 500 % 2 == 0 ? "_" : "");
-		texts.add(Texts.fit(font, shown, fw - 12), x + 76, ry + 4, s.text.isEmpty() && !typing ? Ui.TERTIARY : Ui.LABEL);
+		if (typing) Glass.outline(g, x + 70, ry, fw, Controls.CONTROL_H, Ui.R_CONTROL, Ui.argb(0xC0, Ui.accent()));
+		fieldX = x + 76;
+		caret = Math.max(0, Math.min(s.text.length(), caret));
+		if (s.text.isEmpty() && !typing) texts.add(Texts.fit(font, text ? "your name (click to write another)" : from(Role.Right.TEXT), fw - 12), fieldX, ry + 4, Ui.TERTIARY);
+		else {
+			if (typing && allSelected && !s.text.isEmpty()) Glass.round(g, fieldX - 1, ry + 2, font.width(s.text) + 2, Controls.CONTROL_H - 4, 2, Ui.argb(0x70, Ui.accent()));
+			texts.add(s.text, fieldX, ry + 4, Ui.LABEL);
+			if (typing && !allSelected && now / 500 % 2 == 0) Glass.rect(g, fieldX + font.width(s.text.substring(0, caret)), ry + 3, fieldX + font.width(s.text.substring(0, caret)) + 1, ry + Controls.CONTROL_H - 3, Ui.LABEL);
+		}
 		if (text) hits.add(x + 70, ry, fw, Controls.CONTROL_H, H_TEXT, 0, null);
-		texts.add("Only SkyGlass users see it. Your real name, rank and account never change.", x, ry + 24, Ui.TERTIARY);
+		String count = s.text.codePointCount(0, s.text.length()) + "/" + NameStyle.MAX_TEXT;
+		if (text) texts.add(count, x + 76 + fw, ry + 4, Ui.TERTIARY);
+		texts.add(typing ? "Ctrl+V pastes  ·  Ctrl+C copies  ·  Ctrl+A selects all  ·  click a sign above to put it in" : "Only SkyGlass users see it. Your real name, rank and account never change.",
+				x, ry + 24, Ui.TERTIARY);
 	}
 
 	// ------------------------------------------------------------------------------------------------ the users (owner)
@@ -366,11 +378,32 @@ public final class RolesScreen extends Screen {
 				changed();
 			}
 			case H_SIGN -> {
-				if (e.button() == 1) s.suffix = SIGNS[idx];
-				else s.prefix = SIGNS[idx];
-				changed();
+				if (wasTyping && idx > 0) { // the text field has the keys: the sign goes into the text, where the caret stands
+					put(s, SIGNS[idx]);
+					typing = true;
+				} else {
+					if (e.button() == 1) s.suffix = SIGNS[idx];
+					else s.prefix = SIGNS[idx];
+					changed();
+				}
 			}
-			case H_TEXT -> typing = true;
+			case H_TEXT -> {
+				typing = true;
+				allSelected = false;
+				// the caret goes where you clicked: before the letter whose middle lies right of the click
+				int px = (int) e.x() - fieldX;
+				caret = s.text.length();
+				for (int c = 0, i2 = 0; i2 < s.text.length(); ) {
+					int n = i2 + Character.charCount(s.text.codePointAt(i2));
+					int w2 = font.width(s.text.substring(0, n));
+					if (px < (c + w2) / 2) {
+						caret = i2;
+						break;
+					}
+					c = w2;
+					i2 = n;
+				}
+			}
 			case H_USER -> {
 				menuFor = (RolesCloud.Listed) hits.ref(i);
 				menuX = (int) e.x();
@@ -392,15 +425,62 @@ public final class RolesScreen extends Screen {
 		return true;
 	}
 
+	/** Puts something into the text at the caret (typed, pasted, a sign from the row above). */
+	private void put(NameStyle s, String add) {
+		NameStyle.Edit ed = NameStyle.insert(s.text, caret, add, NameStyle.MAX_TEXT, allSelected);
+		allSelected = false;
+		caret = ed.caret();
+		if (ed.text().equals(s.text)) return;
+		s.text = ed.text();
+		changed();
+	}
+
+	/** The text field's keys: the caret (arrows, Home, End), Backspace and Delete, and copy, cut, paste, select all. */
+	private void fieldKey(KeyEvent e) {
+		NameStyle s = GlassConfig.get().nameStyle;
+		int k = e.key();
+		caret = Math.max(0, Math.min(s.text.length(), caret));
+		if (e.isEscape() || e.isConfirmation()) typing = false;
+		else if (e.isSelectAll()) allSelected = !s.text.isEmpty();
+		else if (e.isCopy()) minecraft.keyboardHandler.setClipboard(s.text);
+		else if (e.isCut()) {
+			minecraft.keyboardHandler.setClipboard(s.text);
+			set(s, "", 0);
+		} else if (e.isPaste()) put(s, minecraft.keyboardHandler.getClipboard());
+		else if (k == com.mojang.blaze3d.platform.InputConstants.KEY_BACKSPACE || k == com.mojang.blaze3d.platform.InputConstants.KEY_DELETE) {
+			if (allSelected || e.hasControlDown()) set(s, "", 0);
+			else if (k == com.mojang.blaze3d.platform.InputConstants.KEY_BACKSPACE && caret > 0) {
+				int from = s.text.offsetByCodePoints(caret, -1);
+				set(s, s.text.substring(0, from) + s.text.substring(caret), from);
+			} else if (k == com.mojang.blaze3d.platform.InputConstants.KEY_DELETE && caret < s.text.length())
+				set(s, s.text.substring(0, caret) + s.text.substring(s.text.offsetByCodePoints(caret, 1)), caret);
+		} else if (e.isLeft()) {
+			caret = allSelected ? 0 : caret > 0 ? s.text.offsetByCodePoints(caret, -1) : 0;
+			allSelected = false;
+		} else if (e.isRight()) {
+			caret = allSelected ? s.text.length() : caret < s.text.length() ? s.text.offsetByCodePoints(caret, 1) : caret;
+			allSelected = false;
+		} else if (k == com.mojang.blaze3d.platform.InputConstants.KEY_HOME) {
+			caret = 0;
+			allSelected = false;
+		} else if (k == com.mojang.blaze3d.platform.InputConstants.KEY_END) {
+			caret = s.text.length();
+			allSelected = false;
+		}
+	}
+
+	private void set(NameStyle s, String text, int at) {
+		allSelected = false;
+		caret = at;
+		if (text.equals(s.text)) return;
+		s.text = text;
+		changed();
+	}
+
 	@Override
 	public boolean keyPressed(KeyEvent e) {
 		if (typing) {
-			NameStyle s = GlassConfig.get().nameStyle;
-			if (e.isEscape() || e.isConfirmation()) typing = false;
-			else if (e.key() == com.mojang.blaze3d.platform.InputConstants.KEY_BACKSPACE && !s.text.isEmpty()) {
-				s.text = s.text.substring(0, s.text.offsetByCodePoints(s.text.length(), -1));
-				changed();
-			}
+			fieldKey(e);
 			return true;
 		}
 		if (e.isEscape() && menuFor != null) {
@@ -413,12 +493,7 @@ public final class RolesScreen extends Screen {
 	@Override
 	public boolean charTyped(CharacterEvent e) {
 		if (!typing || !e.isAllowedChatCharacter()) return false;
-		NameStyle s = GlassConfig.get().nameStyle;
-		String next = NameStyle.clean(s.text + e.codepointAsString(), NameStyle.MAX_TEXT);
-		if (!next.equals(s.text) || e.codepointAsString().equals(" ")) {
-			s.text = e.codepointAsString().equals(" ") && s.text.length() < NameStyle.MAX_TEXT && !s.text.isEmpty() && !s.text.endsWith(" ") ? s.text + " " : next;
-			changed();
-		}
+		put(GlassConfig.get().nameStyle, e.codepointAsString());
 		return true;
 	}
 

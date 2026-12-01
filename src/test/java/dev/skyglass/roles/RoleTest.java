@@ -74,6 +74,22 @@ class RoleTest {
 	}
 
 	@Test
+	void typingAndPastingIntoTheNameField() {
+		NameStyle.Edit e = NameStyle.insert("Nissan", 6, " ● 200SX", 20, false);
+		assertEquals("Nissan ● 200SX", e.text());
+		assertEquals(14, e.caret());
+		e = NameStyle.insert("ac", 1, "b", 20, false);
+		assertEquals("abc", e.text());
+		assertEquals(2, e.caret());
+		assertEquals("★ New ★", NameStyle.insert("old text", 3, "§c★ [New]\n ★", 20, true).text(), "pasted over everything, cleaned");
+		assertEquals("12345678901234567890", NameStyle.insert("1234567890", 10, "12345678901234567890", 20, false).text(), "only what still fits");
+		assertEquals("full", NameStyle.insert("full", 2, "x", 4, false).text());
+		assertEquals(" a ", NameStyle.filter(" a "), "spaces stay while typing");
+		assertEquals("a", NameStyle.clean(" a ", 20), "and go when the look is used");
+		assertEquals("ab", NameStyle.filter("a\u200B\u0007b"));
+	}
+
+	@Test
 	void aStyleIsCleanedAndCutToTheRole() {
 		NameStyle s = new NameStyle();
 		s.text = "§c[MVP+] ​Cool\nName that is far too long to be shown";

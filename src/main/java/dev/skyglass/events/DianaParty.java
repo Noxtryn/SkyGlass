@@ -80,6 +80,21 @@ public final class DianaParty {
 
 	private static final Pattern HEALTH = Pattern.compile("\\b(\\d{1,3})%");
 
+	/** "12%" as 12; 100 for anything else. */
+	static int percent(String health) {
+		try {
+			return health.endsWith("%") ? Integer.parseInt(health.substring(0, health.length() - 1)) : 100;
+		} catch (NumberFormatException e) {
+			return 100;
+		}
+	}
+
+	/** Whether a line says the mob is dead ("Sphinx down | x: ..."). */
+	static boolean down(String text) {
+		String low = text.toLowerCase(Locale.ROOT);
+		return low.contains(" down") || low.contains(" dead") || low.contains(" killed");
+	}
+
 	/** The health a line tells ("Minos Inquisitor 12% - 1.2M left | x: ..."), or "". */
 	static String health(String text) {
 		Matcher m = HEALTH.matcher(text);
@@ -135,6 +150,8 @@ public final class DianaParty {
 	/** One shared mob as it is drawn. */
 	private static final class Shared {
 		String mob, who, label = "", health = "";
+		/** When its health was last told, and since when you stand at it without seeing the mob (0: you do not). */
+		long healthAt, emptySince;
 		Vec3 pos, beamTop, labelAt;
 		AABB box;
 		long at;
@@ -176,6 +193,7 @@ public final class DianaParty {
 				|| t.startsWith("You are not currently in a party") || t.startsWith("You are not in a party")) {
 			inParty = false;
 			noParty = true;
+			waiting = "";
 			return null;
 		}
 		if (t.startsWith("You have joined ") && t.contains("party") || t.contains(" joined the party.") || t.startsWith("Party Members") || t.startsWith("Party Leader")) {
@@ -185,6 +203,8 @@ public final class DianaParty {
 		Matcher as = ASSIST.matcher(t);
 		if (as.find()) {
 			SHARES.merge(as.group(1), 1, Integer::sum);
+			String helped = as.group(1);
+			SHARED.removeIf(o -> o.who.equals(helped)); // you got your share: their mob is dead
 			return null;
 		}
 		Line l = line(t);
@@ -204,6 +224,11 @@ public final class DianaParty {
 		}
 		if (!cfg.dianaShared || l.who().equals(mc.player.getGameProfile().name())) return null;
 		Share s = share(l.text());
+		if (s != null && s.mob() != null && down(l.text())) { // "Sphinx down": its waypoint goes (asked for)
+			String who = l.who(), mob = s.mob();
+			SHARED.removeIf(o -> o.who.equals(who) && mob.equals(o.mob));
+			return null;
+		}
 		if (s == null || !chosen(s.mob()) || s.mob() == null && !recent) return null;
 		Shared w = null;
 		// told again: the same player at the same place - or the same player's same mob, which has moved (a line with its health)
@@ -211,6 +236,8 @@ public final class DianaParty {
 				|| s.mob() != null && s.mob().equals(o.mob) && Math.abs(o.pos.x - s.x()) < 60 && Math.abs(o.pos.z - s.z()) < 60)) w = o;
 		boolean again = w != null && !s.health().isEmpty(); // its health, told while they fight: no title for every line
 		if (w == null) {
+			String sender = l.who();
+			SHARED.removeIf(o -> o.who.equals(sender)); // a new mob of theirs: the one before is over (asked for: the old ones go)
 			if (SHARED.size() >= 6) SHARED.remove(0);
 			SHARED.add(w = new Shared());
 		}
@@ -223,6 +250,8 @@ public final class DianaParty {
 		w.labelAt = w.pos.add(0, 3, 0);
 		w.at = now;
 		w.health = s.health();
+		w.healthAt = s.health().isEmpty() ? 0 : now;
+		w.emptySince = 0;
 		labelsAt = 0;
 		return again ? null : new String[] {w.mob, w.who, s.x() + " " + s.y() + " " + s.z()};
 	}
@@ -237,11 +266,32 @@ public final class DianaParty {
 		return true;
 	}
 
-	/** Your rare mob's health to the party by itself (events/DianaMobs, at half, a quarter and a tenth). */
+	/** A line that could not go out yet (one a second): it goes with the next look ({@link #flush}). */
+	private static String waiting = "";
+	private static long waitingSince;
+
+	/** Your rare mob's health to the party by itself (events/DianaMobs, at half, a quarter and a tenth - and when it is down). */
 	static void autoHealth(String line, long now) {
 		Minecraft mc = Minecraft.getInstance();
 		if (!GlassConfig.get().dianaAutoHealth || noParty || mc.player == null) return;
-		if (say(mc, line, now)) autoAt = now;
+		if (say(mc, line, now)) {
+			autoAt = now;
+			waiting = "";
+		} else {
+			waiting = line; // the newest counts: "down" replaces a health line that did not get out
+			waitingSince = now;
+		}
+	}
+
+	/** Sends the line that had to wait (events/DianaMobs calls it four times a second). */
+	static void flush(long now, boolean enabled) {
+		if (waiting.isEmpty()) return;
+		Minecraft mc = Minecraft.getInstance();
+		if (!enabled || mc.player == null || noParty || now - waitingSince > 10_000) waiting = "";
+		else if (say(mc, waiting, now)) {
+			autoAt = now;
+			waiting = "";
+		}
 	}
 
 	/** Hypixel's "You are not in a party" as the answer to a line SkyGlass sent by itself: not shown (events/DianaChat). */
@@ -287,11 +337,17 @@ public final class DianaParty {
 		if (labels) labelsAt = now;
 		for (int i = SHARED.size() - 1; i >= 0; i--) {
 			Shared w = SHARED.get(i);
-			if (now - w.at > KEEP_MS) {
+			double d2 = w.pos.distanceToSqr(me);
+			// it goes when it is old - when it was almost dead and nothing was heard of it for twenty seconds - or when you stand
+			// there and the mob is not (seen only while the rare mobs are looked for)
+			boolean lowAndSilent = w.healthAt > 0 && now - w.healthAt > 20_000 && percent(w.health) <= 10;
+			if (d2 < 24 * 24 && DianaMobs.looking() && !DianaMobs.sees(w.mob)) {
+				if (w.emptySince == 0) w.emptySince = now;
+			} else w.emptySince = 0;
+			if (now - w.at > KEEP_MS || lowAndSilent || w.emptySince > 0 && now - w.emptySince > 4000) {
 				SHARED.remove(i);
 				continue;
 			}
-			double d2 = w.pos.distanceToSqr(me);
 			if (labels) w.label = w.mob + (w.health.isEmpty() ? "" : " " + w.health) + "  ·  " + w.who + "  " + Math.round(Math.sqrt(d2)) + "m";
 			Gizmos.cuboid(w.box, GizmoStyle.strokeAndFill(0xE0000000 | GOLD, 2.4f, 0x30000000 | GOLD)).setAlwaysOnTop();
 			if (DianaLines.beam(false, false, false, d2)) Gizmos.line(w.pos, w.beamTop, 0xE0000000 | GOLD, 5f).setAlwaysOnTop();
@@ -301,5 +357,12 @@ public final class DianaParty {
 
 	static void clear() {
 		SHARED.clear();
+	}
+
+	/** /skyglass diana clear: every waypoint of a shared mob goes now. */
+	public static String clearShared() {
+		int n = SHARED.size();
+		SHARED.clear();
+		return n == 0 ? "No shared mob is marked." : n == 1 ? "Removed the shared mob's waypoint." : "Removed " + n + " waypoints of shared mobs.";
 	}
 }

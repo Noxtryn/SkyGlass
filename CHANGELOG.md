@@ -3,6 +3,21 @@
 What changed in each version of SkyGlass, newest first. The section of a version is also its release note on GitHub.
 **Next** collects what the coming version brings - it is not released yet.
 
+## 4.0 - Diana and SkyGlass Connected
+
+- **Diana and Connected on the website:** explore Diana's burrows, tracker and loot roll, then see how roles, Chroma, the
+  SkyGlass chat and Diana profiles work. The illustrations support the site's motion toggle and reduced-motion setting.
+
+- **A shared mob's waypoint goes when the mob is down** (reported): the one whose mob it is tells the party "Sphinx down" by itself
+  (with "Tell the party my rare mob's health"), and the waypoint goes with that line. It also goes when you get your loot share,
+  when it was at a tenth and nothing was heard of it for twenty seconds, and when you stand at it for four seconds and the mob is
+  not there. Otherwise after five minutes, as before. A new mob of the same player takes the place of their old waypoint, and
+  `/sg diana clear` removes every shared mob's waypoint at once.
+
+- **Chroma: a real text field for the name** (asked for): a caret you move with the arrows, Home and End or set with a click;
+  Backspace and Delete; **Ctrl+V pastes** (signs and symbols too), Ctrl+C copies, Ctrl+X cuts, Ctrl+A selects all. While the field
+  has the keys, a click on a sign in the row above puts it into the text.
+
 ## 3.9 - Party lines with short channel names, the diamond above heads
 
 - **Party lines are read with Hypixel's short channel names too** (reported: no title when someone else dug out a mob): with

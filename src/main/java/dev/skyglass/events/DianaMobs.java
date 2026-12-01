@@ -59,6 +59,19 @@ public final class DianaMobs {
 	private static final Int2ObjectOpenHashMap<Mob> MOBS = new Int2ObjectOpenHashMap<>();
 	private static int ticks;
 
+	private static boolean looking;
+
+	/** Whether the rare mobs are being looked for right now (only then "it is not there" means something). */
+	static boolean looking() {
+		return looking;
+	}
+
+	/** Whether a rare mob of that name is in sight. */
+	static boolean sees(String name) {
+		for (Mob m : MOBS.values()) if (m.name.equals(name)) return true;
+		return false;
+	}
+
 	public static void init() {
 		ClientTickEvents.END_CLIENT_TICK.register(DianaMobs::tick);
 	}
@@ -116,12 +129,17 @@ public final class DianaMobs {
 	private static void tick(Minecraft mc) {
 		if (++ticks % 5 != 0) return;
 		GlassConfig cfg = GlassConfig.get();
-		// looked for when their boxes and titles are wanted - or only so that your own mob's health can go to the party by itself
-		if (mc.player == null || mc.level == null || !cfg.diana || !cfg.dianaMobs && !cfg.dianaAutoHealth || !Diana.recent() || BoardReader.island() != Island.HUB) {
+		long now = System.currentTimeMillis();
+		boolean inHub = mc.player != null && mc.level != null && cfg.diana && BoardReader.island() == Island.HUB;
+		DianaParty.flush(now, inHub && cfg.dianaAutoHealth);
+		// Scan for your own mob or a party waypoint, even when your own mob highlights are off.
+		if (!inHub || !((cfg.dianaMobs || cfg.dianaAutoHealth) && Diana.recent()
+				|| cfg.dianaShared && DianaParty.latest(now) != null)) {
 			if (!MOBS.isEmpty()) MOBS.clear();
+			looking = false;
 			return;
 		}
-		long now = System.currentTimeMillis();
+		looking = true;
 		for (Entity e : mc.level.entitiesForRendering()) {
 			if (!(e instanceof ArmorStand) || !e.hasCustomName()) continue;
 			Component c = e.getCustomName();
@@ -160,6 +178,9 @@ public final class DianaMobs {
 			Mob m = it.next().getValue();
 			if (now - m.lastSeen < 1500) continue;
 			it.remove();
+			// your own mob, gone while it was nearly through: the party hears that it is down (their waypoint goes)
+			if (cfg.dianaAutoHealth && m.frac <= 0.25f && m.name.equals(Diana.myRare(now)) && mc.player.position().distanceTo(m.pos) < 64)
+				DianaParty.autoHealth(m.name + " down | x: " + (int) Math.floor(m.pos.x) + ", y: " + (int) Math.floor(m.pos.y) + ", z: " + (int) Math.floor(m.pos.z), now);
 			// gone while you stood near and it was nearly through: it died (one that walked out of sight is just gone)
 			if (cfg.dianaMobs && m.frac <= 0.25f && mc.player.position().distanceTo(m.pos) < 48) {
 				Titles.show(m.name.toUpperCase(Locale.ROOT) + " DOWN", "after " + Math.max(1, (m.lastSeen - m.firstSeen) / 1000) + " s in your sight", GOLD);

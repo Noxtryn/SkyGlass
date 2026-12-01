@@ -32,19 +32,53 @@ public final class NameStyle {
 
 	/** A text from outside made harmless: printable, no formatting sign, no brackets (a rank look-alike), at most {@code max} long. */
 	public static String clean(String s, int max) {
+		String f = filter(s).strip();
+		return f.codePointCount(0, f.length()) <= max ? f : f.substring(0, f.offsetByCodePoints(0, max)).strip();
+	}
+
+	/**
+	 * Only the characters a name may hold - letters, digits, signs and symbols of any script; no formatting sign, no control or
+	 * invisible character, no brackets, no line break. Nothing is cut and spaces at the ends stay (for a field that is being typed in).
+	 */
+	public static String filter(String s) {
 		if (s == null) return "";
 		StringBuilder b = new StringBuilder();
-		for (int i = 0; i < s.length() && b.codePointCount(0, b.length()) < max; ) {
+		for (int i = 0; i < s.length(); ) {
 			int c = s.codePointAt(i);
 			i += Character.charCount(c);
-			if (c == '§' || c == '[' || c == ']' || c == '<' || c == '>' || c == '\\') continue;
+			if (c == '§') { // an old colour code goes with its letter
+				if (i < s.length()) i += Character.charCount(s.codePointAt(i));
+				continue;
+			}
+			if (c == '[' || c == ']' || c == '<' || c == '>' || c == '\\') continue;
 			int type = Character.getType(c);
 			if (type == Character.CONTROL || type == Character.FORMAT || type == Character.SURROGATE || type == Character.PRIVATE_USE || type == Character.UNASSIGNED
 					|| type == Character.LINE_SEPARATOR || type == Character.PARAGRAPH_SEPARATOR) continue;
 			if (Character.isWhitespace(c) && c != ' ') continue;
 			b.appendCodePoint(c);
 		}
-		return b.toString().strip();
+		return b.toString();
+	}
+
+	/** What a text field holds after something was typed or pasted: {the text, where the caret stands}. */
+	public record Edit(String text, int caret) {
+	}
+
+	/**
+	 * Puts {@code add} into {@code text} at the caret (typed or pasted): filtered, and only as much as still fits into {@code max}
+	 * characters. With {@code replaceAll} the text is replaced by it.
+	 */
+	public static Edit insert(String text, int caret, String add, int max, boolean replaceAll) {
+		if (replaceAll) {
+			text = "";
+			caret = 0;
+		}
+		caret = Math.max(0, Math.min(text.length(), caret));
+		String in = filter(add);
+		int room = max - text.codePointCount(0, text.length());
+		if (room <= 0 || in.isEmpty()) return new Edit(text, caret);
+		if (in.codePointCount(0, in.length()) > room) in = in.substring(0, in.offsetByCodePoints(0, room));
+		return new Edit(text.substring(0, caret) + in + text.substring(caret), caret + in.length());
 	}
 
 	/** This style with everything from outside cleaned and everything out of range put back in. */

@@ -22,6 +22,18 @@
 <table>
   <tr>
     <td width="50%" valign="top">
+      <a href="https://noxtryn.github.io/SkyGlass/#diana"><img src="docs/readme/card-diana.webp" alt="Diana's tracker with session rates, chain progress and Chimera loot"></a>
+      <h3>Diana</h3>
+      <p>Follow the next burrow without using the spade again, track several chains, and see the loot roll land on your drop. The tracker counts active time. Party waypoints show shared mobs and disappear when they go down.</p>
+    </td>
+    <td width="50%" valign="top">
+      <a href="https://noxtryn.github.io/SkyGlass/#together"><img src="docs/readme/card-roles.webp" alt="A Chroma name with its role diamond, and progress toward the next role"></a>
+      <h3>Roles, Chroma and SkyGlass chat</h3>
+      <p>Earn roles as you play, customize your name with Chroma, and talk to other SkyGlass players. <code>/sg roles</code> shows your progress. <code>/sg diana profile &lt;name&gt;</code> compares their Diana stats with yours.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
       <img src="docs/readme/card-ai.webp" alt="SkyGlass AI answers where to find Glacite Walkers and names the wiki as its source">
       <h3>SkyGlass AI</h3>
       <p>Ask anything about SkyBlock: how to get an item, the fastest way through a Bingo card, what to do next. Claude answers in the game, searches the web and shows its sources. Attach a screenshot and it reads the menu on it. Type <code>/sg ai</code>.</p>
@@ -133,7 +145,7 @@ macros, no automation. It also contains ESP features, which Hypixel does not all
 <details>
 <summary><b>Does it send anything about me?</b></summary>
 
-Only what you ask the AI. SkyGlass downloads public game data - item prices (hysky.de, falling back to Hypixel's API and
+SkyGlass downloads public game data - item prices (hysky.de, falling back to Hypixel's API and
 moulberry.codes), Hypixel's item list and mayor election, enchantment data from the SkyHanni-REPO, head textures from
 textures.minecraft.net like the game itself - and asks GitHub for the newest version.
 
@@ -143,7 +155,10 @@ game: island, Ironman status, game language, your scoreboard and your own tab-li
 armour and held item, your todos, your SkyAttribute and SkyForge goals and their last chat, and your Minecraft name and profile name
 so your profile can be read (all of that can be switched off). To answer, the service looks things up - the community SkyBlock
 wiki, Coflnet for prices, Modrinth, Hypixel's API, the web - and Claude may ask SkyForge, SkyAttribute and your item counts in the
-mod; a change there is only proposed and you apply it with a button. Nothing of your questions is stored there. Roles, Chroma and Diana profiles sign in with your Minecraft account (on unless switched off) - what that keeps is in [PRIVACY.md](PRIVACY.md).
+mod; a change there is only proposed and you apply it with a button. Nothing of your questions is stored there.
+
+Roles, Chroma and Diana profiles sign in with your Minecraft account. Messages sent with <code>/sgc</code> go through the SkyGlass
+service to other SkyGlass users. The switches and the data each feature uses are described in [PRIVACY.md](PRIVACY.md).
 
 Talking to the Agent Pet is off until you switch on "Voice". Then the microphone is on only while you hold its key (at most 15
 seconds, with a red REC dot); that recording goes to the SkyGlass service, Cloudflare turns it into text, and neither is stored.

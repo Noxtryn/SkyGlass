@@ -350,6 +350,10 @@ public final class SkyGlassCommands {
 															com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "tracking"))) c.getSource().sendFeedback(Component.literal("[SkyGlass] " + l));
 													return 1;
 												}))))
+								.then(ClientCommands.literal("clear").executes(c -> { // 3.10: the waypoints of shared mobs go now
+									c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.events.DianaParty.clearShared()));
+									return 1;
+								}))
 								.then(ClientCommands.literal("hp").executes(c -> { // 3.4: the rare mob's health to the party
 									c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.events.DianaParty.health()));
 									return 1;
