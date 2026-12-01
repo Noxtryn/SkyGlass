@@ -350,6 +350,23 @@ public final class SkyGlassCommands {
 															com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "tracking"))) c.getSource().sendFeedback(Component.literal("[SkyGlass] " + l));
 													return 1;
 												}))))
+								.then(ClientCommands.literal("hp").executes(c -> { // 3.4: the rare mob's health to the party
+									c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.events.DianaParty.health()));
+									return 1;
+								}))
+								.then(ClientCommands.literal("who").executes(c -> { // 3.4: who in the party dug out what, and your loot shares
+									for (String l : dev.skyglass.events.DianaParty.overview()) c.getSource().sendFeedback(Component.literal("[SkyGlass] " + l));
+									return 1;
+								}))
+								.then(ClientCommands.literal("profile") // 3.4: a SkyGlass user's Diana numbers, role and gear
+										.executes(c -> openProfile(c.getSource().getClient(), c.getSource().getClient().getUser().getName()))
+										.then(ClientCommands.argument("name", com.mojang.brigadier.arguments.StringArgumentType.word())
+												.suggests((c, b) -> {
+													var conn = c.getSource().getClient().getConnection();
+													if (conn != null) for (var pi : conn.getOnlinePlayers()) if (pi.getProfile().id().version() == 4) b.suggest(pi.getProfile().name());
+													return b.buildFuture();
+												})
+												.executes(c -> openProfile(c.getSource().getClient(), com.mojang.brigadier.arguments.StringArgumentType.getString(c, "name")))))
 								.then(ClientCommands.literal("record").executes(c -> {
 									c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.events.DianaScan.toggleRecording()));
 									return 1;
@@ -363,6 +380,16 @@ public final class SkyGlassCommands {
 											c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.events.Diana.resetCard()));
 											return 1;
 										}))))
+						.then(ClientCommands.literal("roles").executes(c -> { // 3.4: your role, Chroma, and the owner's list
+							Minecraft mc = c.getSource().getClient();
+							mc.execute(() -> mc.gui.setScreen(new dev.skyglass.roles.RolesScreen(null, dev.skyglass.roles.RolesScreen.ROLE)));
+							return 1;
+						}))
+						.then(ClientCommands.literal("chroma").executes(c -> {
+							Minecraft mc = c.getSource().getClient();
+							mc.execute(() -> mc.gui.setScreen(new dev.skyglass.roles.RolesScreen(null, dev.skyglass.roles.RolesScreen.NAME)));
+							return 1;
+						}))
 						.then(ClientCommands.literal("eggs").executes(c -> { // 3.2: the places Hoppity's eggs can lie at on this island
 							c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.events.EggSpots.toggle()));
 							return 1;
@@ -493,6 +520,11 @@ public final class SkyGlassCommands {
 				return 1;
 			}).redirect(root));
 		});
+	}
+
+	private static int openProfile(Minecraft mc, String name) {
+		mc.execute(() -> mc.gui.setScreen(new dev.skyglass.events.DianaProfileScreen(null, name)));
+		return 1;
 	}
 
 	private static int openItems(Minecraft mc, String name) {

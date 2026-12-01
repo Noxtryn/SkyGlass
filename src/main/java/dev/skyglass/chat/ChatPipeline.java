@@ -202,6 +202,12 @@ public final class ChatPipeline {
 				return took("GhostChat.rewrite", plain);
 			}
 			Component dig = dev.skyglass.events.DianaChat.rewrite(plain);
+			// the loot roll is running (3.4): the line of that drop waits until the roll has stopped, then it appears as it would have
+			long hold = dev.skyglass.events.DianaRoll.holdUntil(plain);
+			if (hold > 0 && dig != dev.skyglass.events.DianaChat.HIDE) {
+				LATER.add(new Later(new Pending(dig != null ? dig : c, sig, src, tag), hold));
+				return took("DianaRoll.hold", plain);
+			}
 			if (dig != null) {
 				if (dig == dev.skyglass.events.DianaChat.HIDE) return took("DianaChat.hide", plain);
 				add(access, new Pending(dig, sig, src, tag));
@@ -246,6 +252,13 @@ public final class ChatPipeline {
 				plain = plain(tidy);
 				tidied = true;
 				if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.hit("chat.PlayerLine.clean");
+			}
+			// a SkyGlass user speaks: the diamond of the role before the name, the name in its look (3.4, roles/Badges)
+			Component badged = dev.skyglass.roles.Badges.chat(plain, c);
+			if (badged != null) {
+				c = badged;
+				plain = plain(badged);
+				tidied = true;
 			}
 			Component go = dev.skyglass.nav.Waypoints.withGoButton(c);
 			if (go != null) {
@@ -374,12 +387,26 @@ public final class ChatPipeline {
 		if (b != null) for (Pending p : b) add(chat, p);
 	}
 
-	/** A block whose closing line never came is shown as it was after a second. */
+	/** A line that is shown later (the loot roll's), and when. */
+	private record Later(Pending line, long at) {
+	}
+
+	private static final List<Later> LATER = new java.util.ArrayList<>();
+
+	/** A block whose closing line never came is shown as it was after a second; a line held for the loot roll when its time has come. */
 	public static void tick() {
-		if (block != null && System.currentTimeMillis() - blockStart > 1000) flushBlock();
+		long now = System.currentTimeMillis();
+		if (block != null && now - blockStart > 1000) flushBlock();
+		if (!LATER.isEmpty() && chat != null) {
+			for (int i = 0; i < LATER.size(); i++) {
+				if (LATER.get(i).at() > now) continue;
+				add(chat, LATER.remove(i--).line());
+			}
+		}
 	}
 
 	public static void reset() {
+		LATER.clear();
 		RECENT.clear();
 		powderLine = null;
 		block = null;

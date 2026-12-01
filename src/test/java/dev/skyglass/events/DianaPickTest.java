@@ -68,14 +68,45 @@ class DianaPickTest {
 		assertEquals(List.of(start, other), spots);
 	}
 
-	@Test void maximumFiveEvenWithOldConfigAndLongRange() {
+	@Test void atMostTenMarkersAndEightChainsWhateverTheConfigSays() {
 		var spots = new ArrayList<DianaPick.Spot>();
-		for (int i = 12; i >= 1; i--) spots.add(spot(i, i * 70, 70, 0, false, false));
-		DianaPick.select(spots, 0, 70, 0, 0, 8, 10);
+		for (int i = 14; i >= 1; i--) spots.add(spot(i, i * 70, 70, 0, false, false));
+		DianaPick.select(spots, 0, 70, 0, 0, 8, 99);
+		assertEquals(10, spots.size());
+		assertEquals(700.0, spots.get(9).dist, 0.001);
+		spots = new ArrayList<>();
+		for (int i = 14; i >= 1; i--) spots.add(spot(i, i * 70, 70, 0, false, false));
+		DianaPick.select(spots, 0, 70, 0, 0, 8, 5);
 		assertEquals(5, spots.size());
-		assertEquals(350.0, spots.get(4).dist, 0.001);
-		assertEquals(4, DianaPick.chainLimit(8));
+		assertEquals(8, DianaPick.chainLimit(8));
+		assertEquals(8, DianaPick.chainLimit(40));
 		assertEquals(1, DianaPick.markerLimit(-1));
+		// seven chains open with eight allowed: a start is still led to; with eight open it waits
+		var start = spot(1, 1, 70, 0, false, true);
+		var s2 = new ArrayList<>(List.of(start));
+		DianaPick.select(s2, 0, 70, 0, 7, 8, 10);
+		assertEquals(1, s2.size());
+		DianaPick.select(s2, 0, 70, 0, 8, 8, 10);
+		assertEquals(0, s2.size());
+	}
+
+	@Test void anUnwantedKindIsLeftLyingAndAStartTakesItsPlace() {
+		var mob = spot(1, 5, 70, 0, false, false);
+		mob.kind = 2;
+		var opened = spot(2, 8, 70, 0, true, false);
+		opened.kind = 2;
+		var treasure = spot(3, 50, 70, 0, false, false);
+		treasure.kind = 3;
+		var start = spot(4, 20, 70, 0, false, true);
+		var spots = new ArrayList<>(List.of(mob, opened, treasure, start));
+		DianaPick.select(spots, 0, 70, 0, 4, 4, 5, 1); // four chains open, one of them waits at the mob burrow that is left lying
+		assertEquals(List.of(opened, start, treasure), spots);
+		spots = new ArrayList<>(List.of(mob, treasure, start));
+		DianaPick.select(spots, 0, 70, 0, 1, 4, 5, 2);
+		assertEquals(List.of(mob, start), spots);
+		spots = new ArrayList<>(List.of(mob, treasure));
+		DianaPick.select(spots, 0, 70, 0, 1, 4, 5, 0);
+		assertEquals(2, spots.size());
 	}
 
 	@Test void noNewStartFallbackWhenFullAndNoContinuationKnown() {

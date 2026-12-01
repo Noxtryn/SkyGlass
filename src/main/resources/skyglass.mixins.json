@@ -30,6 +30,7 @@
 		"LocalPlayerMixin",
 		"SoundEngineMixin",
 		"EntityRenderDispatcherMixin",
+		"EntityRendererMixin",
 		"CommandSuggestionsMixin",
 		"ScreenEffectRendererMixin",
 		"LightmapRenderStateExtractorMixin",

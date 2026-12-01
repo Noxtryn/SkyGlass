@@ -285,10 +285,12 @@ public final class Diana {
 					mc.player.playSound(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BELL.value(), 1f, 0.6f);
 					mc.player.playSound(net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP, 0.7f, 0.7f);
 				}
-				// no chat line of SkyGlass: the title says it, and how to tell the party
-				Titles.show(mob.toUpperCase(Locale.ROOT), (after > 0 ? "after " + after + " mobs  ·  " : "") + "/sg diana share tells your party", GOLD);
 				if (mob.equals("Sphinx")) sphinxUntil = now + 120_000;
 			}
+			// your party hears of it at once, when it is a mob you chose (a switch) - else the title says how to tell them
+			Minecraft mcp = Minecraft.getInstance();
+			boolean told = mcp.player != null && DianaParty.dug(mob, mcp.player.position(), now);
+			if (rare) Titles.show(mob.toUpperCase(Locale.ROOT), (after > 0 ? "after " + after + " mobs  ·  " : "") + (told ? "your party knows" : shareKey() + " tells your party"), GOLD);
 			opened(true);
 			return false;
 		}
@@ -313,7 +315,12 @@ public final class Diana {
 		if (active(now)) {
 			DianaRewards.Item drop = DianaRewards.mobDrop(t);
 			if (drop != null && inHub()) {
-				confirmLoot(drop, now);
+				mobDrop = true;
+				try {
+					confirmLoot(drop, now);
+				} finally {
+					mobDrop = false;
+				}
 				return true;
 			}
 			if (now < sphinxUntil) {
@@ -329,46 +336,12 @@ public final class Diana {
 				}
 			}
 		}
-		// a party member shares a rare mob: a waypoint for it
-		Minecraft mc = Minecraft.getInstance();
-		Matcher s = SHARE.matcher(t);
-		Matcher s2 = SHARE2.matcher(t);
-		String who = null;
-		int x = 0, y = 0, z = 0;
-		if (s.matches() && (s.group(5).contains("Inquisitor") || s.group(5).contains("Sphinx") || s.group(5).contains("Manticore") || s.group(5).contains("King Minos")
-				|| now - lastAt < 600_000)) {
-			Integer cx = coord(s.group(2)), cy = coord(s.group(3)), cz = coord(s.group(4));
-			if (cx != null && cy != null && cz != null) {
-				who = s.group(1);
-				x = cx;
-				y = cy;
-				z = cz;
-			}
-		} else if (s2.find()) {
-			Integer cx = coord(s2.group(3)), cy = coord(s2.group(4)), cz = coord(s2.group(5));
-			if (cx != null && cy != null && cz != null) {
-				who = s2.group(1);
-				x = cx;
-				y = cy;
-				z = cz;
-			}
-		}
-		if (who != null && mc.player != null && !who.equals(mc.player.getGameProfile().name()) && cfg.dianaShared) {
-			// named by the mob the line names; a line with bare coordinates (shared while digging) is a "shared spot", not an
-			// Inquisitor (1.57.0: every party coordinate in the ten minutes after digging was called INQUISITOR)
-			String label = "Shared spot";
-			for (String r : RARE) {
-				if (t.contains(r) || r.equals("Minos Inquisitor") && t.contains("Inquisitor")) {
-					label = r;
-					break;
-				}
-			}
-			dev.skyglass.nav.Waypoints.add(label + " (" + who + ")", x, y, z);
-			target = new Vec3(x + 0.5, y, z + 0.5);
-			targetName = label;
-			targetAt = now;
-			DianaFacts.Warp w = burrowTarget == null ? warpFor(mc.player.position(), target) : null;
-			Titles.show(label.toUpperCase(Locale.ROOT), who + " - " + x + " " + y + " " + z + (w != null ? "  ·  /sg diana warp: " + w.name() : ""), GOLD);
+		// the party (events/DianaParty): a shared mob becomes a waypoint, a "!" command is answered
+		String[] shared = DianaParty.onChat(t, now, now - lastAt < 600_000);
+		if (shared != null) {
+			Minecraft mc = Minecraft.getInstance();
+			DianaFacts.Warp w = mc.player != null && burrowTarget == null ? warpFor(mc.player.position(), DianaParty.latest(now)) : null;
+			Titles.show(shared[0].toUpperCase(Locale.ROOT), shared[1] + "  ·  " + shared[2] + (w != null ? "  ·  warp " + w.name() + " " + warpKey() : ""), GOLD);
 			DianaScan.tone(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_PLING.value(), 1.0f);
 		}
 		return false;
@@ -434,8 +407,22 @@ public final class Diana {
 		LIT.put(id, now);
 		dirty = true;
 		cardAt = 0;
+		// the loot of a mob as a roll (3.4, asked for): the row runs, stops on what you got - then the drop flies in as always, with a
+		// title for the great ones. Not for what every mob leaves; without the roll: the plain way at once
+		final String fmob = mob;
+		final long fwaited = waited;
+		boolean great = mob != null || id.equals(DianaRewards.LOOTING);
+		boolean rolls = (great || mobDrop) && !id.equals("ENCHANTED_GOLD") && !id.equals("ANCIENT_CLAW") && !id.equals("ENCHANTED_ANCIENT_CLAW");
+		int rgb = dev.skyglass.data.Rarity.rgbOf(Icons.tier(id), GOLD);
+		if (rolls && DianaRoll.start(id, name, delta, rgb, () -> {
+			DianaRewardsFx.item(id, name, delta, totalAmount, fmob, fwaited, magicFind, MONEY);
+			if (great && GlassConfig.get().dropFly) Titles.show(name.toUpperCase(Locale.ROOT), fmob != null && fwaited > 0 ? "after " + fwaited + " " + fmob + "s" : "", rgb);
+		})) return;
 		DianaRewardsFx.item(id, name, delta, totalAmount, mob, waited, magicFind, MONEY);
 	}
+
+	/** The loot being counted came from a mob's drop line (not from a burrow). */
+	private static boolean mobDrop;
 
 	private static String lootName(String id, String observed) {
 		if (id.equals(DianaRewards.CHIMERA)) return "Chimera I";
@@ -490,10 +477,6 @@ public final class Diana {
 	private static String rareMob = "";
 	private static long rareAt, sphinxUntil;
 	private static Vec3 rarePos;
-	/** A mob shared by a party member. This is a separate waypoint from the next burrow. */
-	private static Vec3 target;
-	private static String targetName = "";
-	private static long targetAt;
 	private static Vec3 burrowTarget;
 	private static boolean burrowTargetEstimated;
 
@@ -522,23 +505,97 @@ public final class Diana {
 		});
 	}
 
-	/**
-	 * A mob your party shared (D6): a gold pillar where it is, a line from your feet and its name - for five minutes, or until you are
-	 * there. A waypoint like any other: through walls.
-	 */
+	/** The mobs your party shared (events/DianaParty): only in the Hub. */
 	public static void emitTarget() {
-		if (target == null || !GlassConfig.get().diana) return;
+		if (!GlassConfig.get().diana) return;
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player == null || !inHub()) return;
-		if (System.currentTimeMillis() - targetAt > 300_000) {
-			target = null;
-			return;
+		DianaParty.emit(mc, System.currentTimeMillis());
+	}
+
+	/** The key that tells the party, as "[M]" - or the command when no key is set. */
+	private static String shareKey() {
+		Integer k = GlassConfig.get().keybinds == null ? null : GlassConfig.get().keybinds.get("@dianaShare");
+		if (k == null || k < 0) return "/sg diana share";
+		return "[" + com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM.getOrCreate(k).getDisplayName().getString() + "]";
+	}
+
+	/** The all-time numbers as the profile on the service keeps them (roles/RolesCloud): counts only, with the profit at today's prices. */
+	public static com.google.gson.JsonObject cloudNumbers() {
+		com.google.gson.JsonObject o = new com.google.gson.JsonObject();
+		o.addProperty("burrows", total.burrows);
+		o.addProperty("mobs", total.mobs);
+		o.addProperty("coins", Math.round(total.coins));
+		o.addProperty("playMs", total.activeMs + tail(System.currentTimeMillis()));
+		o.addProperty("bestMf", Math.max(0, total.bestMf));
+		double profit = total.coins;
+		for (Map.Entry<String, Long> e : total.loot.entrySet()) profit += dev.skyglass.track.Tracker.price(e.getKey()) * e.getValue();
+		o.addProperty("profit", Math.round(profit));
+		o.add("rare", GSON.toJsonTree(total.rare));
+		o.add("since", GSON.toJsonTree(total.since));
+		o.add("loot", GSON.toJsonTree(total.loot));
+		o.add("sinceDrop", GSON.toJsonTree(total.sinceDrop));
+		o.add("mobKinds", GSON.toJsonTree(total.mobKinds));
+		return o;
+	}
+
+	/** What the achievements look at (roles/Achievements). */
+	public static dev.skyglass.roles.Achievements.Numbers achievementNumbers(boolean styled) {
+		boolean all = true;
+		for (String r : RARE) all &= total.rare.getOrDefault(r, 0L) > 0;
+		return new dev.skyglass.roles.Achievements.Numbers(total.burrows, total.rare.getOrDefault("Minos Inquisitor", 0L), total.loot.getOrDefault(DianaRewards.CHIMERA, 0L),
+				total.loot.getOrDefault(DianaRewards.FEATHER, 0L), all, styled);
+	}
+
+	private static String clock(long ms) {
+		long secs = ms / 1000;
+		return (secs >= 3600 ? secs / 3600 + "h " : "") + (secs / 60 % 60) + "m";
+	}
+
+	/**
+	 * The answer to a party command (asked for, 1.12.2026: "!playtime, burrows die Stunde, since inq, since chim ... wie SBO"): one
+	 * line from your own all-time numbers, or null for a word that is no command of ours.
+	 */
+	static String partyReply(String cmd) {
+		long now = System.currentTimeMillis();
+		long ms = total.activeMs + tail(now);
+		double hours = ms / 3_600_000.0;
+		String perHourOk = ms >= 60_000 ? "" : null;
+		long inqs = total.rare.getOrDefault("Minos Inquisitor", 0L), chims = total.loot.getOrDefault(DianaRewards.CHIMERA, 0L);
+		switch (cmd) {
+			case "playtime", "time":
+				return "Diana playtime: " + clock(ms);
+			case "burrows", "burrow":
+				return "Burrows: " + fmt(total.burrows) + (perHourOk != null ? " (" + fmt(Math.round(total.burrows / hours)) + "/h)" : "");
+			case "mobs", "mob":
+				return "Mobs: " + fmt(total.mobs) + (perHourOk != null ? " (" + fmt(Math.round(total.mobs / hours)) + "/h)" : "");
+			case "since", "inq", "inquis":
+				return "Inquisitors: " + fmt(inqs) + " - " + fmt(total.since.getOrDefault("Minos Inquisitor", 0L)) + " mobs since the last";
+			case "chim", "chimera":
+				return "Chimeras: " + fmt(chims) + " from " + fmt(inqs) + " Inquisitors - " + fmt(total.sinceDrop.getOrDefault(DianaRewards.CHIMERA, 0L)) + " Inquisitors since the last";
+			case "sphinx", "king", "manti", "manticore": {
+				String mob = cmd.equals("sphinx") ? "Sphinx" : cmd.equals("king") ? "King Minos" : "Manticore";
+				return mob + ": " + fmt(total.rare.getOrDefault(mob, 0L)) + " - " + fmt(total.since.getOrDefault(mob, 0L)) + " mobs since the last";
+			}
+			case "stick", "relic", "wool", "crown", "core", "stinger", "food": {
+				String word = cmd.equals("core") ? "manti" : cmd;
+				for (String[] d : DianaFacts.BIG_DROPS) {
+					if (!d[2].toLowerCase(Locale.ROOT).contains(word)) continue;
+					return d[2] + ": " + fmt(total.loot.getOrDefault(d[0], 0L)) + " - " + fmt(total.sinceDrop.getOrDefault(d[0], 0L)) + " " + d[1] + "s since the last";
+				}
+				return null;
+			}
+			case "feathers", "feather":
+				return "Griffin Feathers: " + fmt(total.loot.getOrDefault(DianaRewards.FEATHER, 0L));
+			case "profit":
+				return "Diana profit this session: " + Prices.fmt(MONEY.profit()) + (MONEY.perHour() > 0 ? " (" + Prices.fmt(MONEY.perHour()) + "/h)" : "");
+			case "stats", "diana":
+				return "Diana: " + clock(ms) + ", " + summary(total);
+			case "sg", "skyglass":
+				return "SkyGlass Diana: !playtime !burrows !mobs !since !chim !stick !relic !feathers !profit !stats";
+			default:
+				return null;
 		}
-		double dx = target.x - mc.player.getX(), dz = target.z - mc.player.getZ();
-		if (dx * dx + dz * dz < 8 * 8) return; // you are there: the mob itself is marked (DianaMobs)
-		Gizmos.cuboid(new AABB(target.x - 0.5, target.y - 10, target.z - 0.5, target.x + 0.5, target.y + 90, target.z + 0.5), GizmoStyle.strokeAndFill(0xE0000000 | GOLD, 2f, 0x30000000 | GOLD)).setAlwaysOnTop();
-		Gizmos.line(mc.player.position().add(0, 0.15, 0), target, 0xD0000000 | GOLD, 2.5f).setAlwaysOnTop();
-		Gizmos.billboardText(targetName, target.add(0, 3, 0), TextGizmo.Style.forColorAndCentered(0xFF000000 | GOLD).withScale(0.8f)).setAlwaysOnTop();
 	}
 
 	/** /skyglass diana share: one party line with where your rare mob is (the format every Diana mod reads). Only on your word. */
@@ -579,8 +636,9 @@ public final class Diana {
 		GlassConfig cfg = GlassConfig.get();
 		if (!cfg.diana) return no("Diana is disabled.");
 		syncGuessLevel(mc);
-		if (now - targetAt > 300_000) target = null;
 		pick(cfg, mc.player.position(), now);
+		Vec3 target = DianaParty.latest(now);
+		String targetName = DianaParty.latestName(now);
 		Vec3 destination = burrowTarget != null ? burrowTarget : target;
 		if (destination == null) return no("No reachable burrow or shared mob is marked.");
 		DianaFacts.Warp w = nearestWarp(destination);
@@ -737,6 +795,16 @@ public final class Diana {
 	 * use of the spade adds the burrow it points at). All are marked; the way leads to the nearest.
 	 */
 	private static final List<Guess> GUESSES = new ArrayList<>();
+
+	/** At most ten guesses are kept (asked for): before an eleventh comes, the oldest one that is not being worked out goes. */
+	private static void roomForGuess() {
+		while (GUESSES.size() >= DianaPick.MAX_MARKERS) {
+			Guess oldest = null;
+			for (Guess g : GUESSES) if (g != current && (oldest == null || g.at < oldest.at)) oldest = g;
+			if (oldest == null) return;
+			GUESSES.remove(oldest);
+		}
+	}
 	/** The guess of the spade use that is running: it moves while more particles come in. */
 	private static Guess current;
 	private static boolean guessSaid;
@@ -963,6 +1031,7 @@ public final class Diana {
 		if (current == null) { // this use's guess: the one already standing there (or an arrow's whose line holds this block), or a new one
 			for (Guess g : GUESSES) if (g.pos.distanceToSqr(at) < 2 * 2 || g.has(at, 2)) current = g;
 			if (current == null) {
+				roomForGuess();
 				GUESSES.add(current = new Guess());
 				current.start = openChains(now) == 0; // no chain open: what the spade finds is a start burrow
 			}
@@ -1064,6 +1133,7 @@ public final class Diana {
 			}
 		}
 		if (guess == null) {
+			roomForGuess();
 			GUESSES.add(guess = new Guess());
 			at = all.get(0);
 		}
@@ -1157,7 +1227,7 @@ public final class Diana {
 				SPOTS.add(s);
 			}
 		}
-		DianaPick.select(SPOTS, me.x, me.y, me.z, open, cfg.dianaMaxChains, cfg.dianaMaxShown);
+		DianaPick.select(SPOTS, me.x, me.y, me.z, open, cfg.dianaMaxChains, cfg.dianaMaxShown, cfg.dianaPrefer);
 		if (SPOTS.isEmpty()) burrowTarget = null;
 		else {
 			DianaPick.Spot s = SPOTS.get(0);
@@ -1413,6 +1483,8 @@ public final class Diana {
 		long inqs = total.rare.getOrDefault("Minos Inquisitor", 0L), sinceChim = total.sinceDrop.getOrDefault(DianaRewards.CHIMERA, 0L);
 		if (inqs > 0 && sinceChim > 0) w.row(null, "§oInquisitors since Chimera", sinceChim >= 40 ? 0xFFFF6A5C : 0xFFFFD25A, String.valueOf(sinceChim), "");
 		if (total.coins > 0) w.row(null, "§lCoins dug out", 0xFFFFC93A, Prices.fmt(total.coins), "").lit(LIT.getOrDefault("coins", 0L));
+		String crown = crown();
+		if (!crown.isEmpty()) w.row(null, "§oCrown of Avarice", 0xFFFFD25A, crown, "§ocollected");
 		// the loot of all time, the most valuable first, each bold in its rarity's colour
 		int max = Math.max(3, GlassConfig.get().profitItems), shownRows = 0, rest = 0;
 		double restValue = 0;
@@ -1436,6 +1508,28 @@ public final class Diana {
 		if (session.burrows > 0) parts.add("§othis session " + fmt(session.burrows) + " burrows, " + Prices.fmt(MONEY.profit()));
 		if (!parts.isEmpty()) w.foot(String.join(" · ", parts));
 		return w.layout(font);
+	}
+
+	private static net.minecraft.world.item.ItemStack crownStack;
+	private static String crownValue = "";
+	private static final Pattern CROWN = Pattern.compile("Collected Coins:? ([\\d,.]+[kKmMbB]?)");
+
+	/** The coins the Crown of Avarice on your head has collected, as its own lore says it ("" without the crown). Read once per item. */
+	private static String crown() {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player == null) return "";
+		net.minecraft.world.item.ItemStack head = mc.player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD);
+		if (head != crownStack) {
+			crownStack = head;
+			crownValue = "";
+			if (!head.isEmpty() && head.getHoverName().getString().contains("Crown of Avarice")) {
+				for (String line : dev.skyglass.data.ItemUtil.lore(head)) {
+					Matcher m = CROWN.matcher(line);
+					if (m.find()) crownValue = m.group(1);
+				}
+			}
+		}
+		return crownValue;
 	}
 
 	private static void save() {

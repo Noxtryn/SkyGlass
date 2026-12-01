@@ -61,6 +61,28 @@ public final class DianaMobs {
 		ClientTickEvents.END_CLIENT_TICK.register(DianaMobs::tick);
 	}
 
+	/**
+	 * The rare mob nearest to you as one line for the party: its name, the health it has left and where it is ("Minos Inquisitor 12% -
+	 * 1.2M left | x: 10, y: 70, z: -4"). Null when none is in sight.
+	 */
+	static String healthLine() {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player == null || MOBS.isEmpty()) return null;
+		Mob best = null;
+		double bd = Double.MAX_VALUE;
+		for (Mob m : MOBS.values()) {
+			if (m.pos == null) continue;
+			double d = m.pos.distanceToSqr(mc.player.position());
+			if (d < bd) {
+				bd = d;
+				best = m;
+			}
+		}
+		if (best == null) return null;
+		return best.name + " " + Math.round(best.frac * 100) + "%" + (best.hp.isEmpty() ? "" : " - " + best.hp + " left") + " | x: " + (int) Math.floor(best.pos.x) + ", y: "
+				+ (int) Math.floor(best.pos.y) + ", z: " + (int) Math.floor(best.pos.z);
+	}
+
 	private static double amount(String n, String unit) {
 		try {
 			double v = Double.parseDouble(n.replace(",", ""));

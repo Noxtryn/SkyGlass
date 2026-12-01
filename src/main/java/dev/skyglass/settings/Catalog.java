@@ -1429,6 +1429,7 @@ public final class Catalog {
 								.keywords("diana inquisitor esp glow line walls"),
 						key("Diana: warp to the burrow or the shared mob", "@dianaWarp"),
 						key("Diana: tell the party where my rare mob is", "@dianaShare"),
+						key("Diana: tell the party the rare mob's health", "@dianaHp"),
 						stepper("Diana: show warp hint when it saves", 20, 150, 10, c -> c.dianaWarpMin, (c, v) -> c.dianaWarpMin = (int) v, unit(" blocks")).when(c -> c.diana),
 						sw("Diana warp: Hub", c -> c.dianaWarpHub, (c, v) -> c.dianaWarpHub = v).when(c -> c.diana),
 						sw("Diana warp: Castle", c -> c.dianaWarpCastle, (c, v) -> c.dianaWarpCastle = v).when(c -> c.diana),
@@ -1448,13 +1449,30 @@ public final class Catalog {
 								.note("Bold, in colour - mobs, feathers and coins count up, the chain's step at the end").keywords("diana chat line compact burrow coins feather"),
 						feature("Detected burrows, by kind", c -> c.dianaBurrows, (c, v) -> c.dianaBurrows = v).recommended().when(c -> c.diana)
 								.note("Verified Hub targets, even far away; blue, red, gold and pink for Close").keywords("diana burrow particles start mob treasure waypoint box"),
+						feature("Loot roll", c -> c.dianaRoll, (c, v) -> c.dianaRoll = v).recommended().when(c -> c.diana)
+								.note("A rare mob's loot runs through a row of items for three seconds and stops on what you got; its chat line comes after").keywords("diana roll slot machine loot animation chimera"),
 						feature("Burrow from the spade's trail", c -> c.dianaGuess, (c, v) -> c.dianaGuess = v).recommended().when(c -> c.diana)
 								.note("The spade and arrows mark verified Hub terrain; the path leads to the nearest eligible burrow").keywords("diana spade guess burrow line warp echo curve arrow next"),
-						stepper("Diana: chains open at once", 1, 4, 1, c -> c.dianaMaxChains, (c, v) -> c.dianaMaxChains = (int) v, unit(" chains")).when(c -> c.diana)
+						menu("Diana: go for", new String[] {"All burrows", "Treasure", "Mobs"}, c -> c.dianaPrefer, (c, i) -> c.dianaPrefer = i).when(c -> c.diana)
+								.note("Treasure: mob burrows are left lying, a new start takes their place - Mobs: the other way round").keywords("diana prefer treasure mob skip burrow more less"),
+						stepper("Diana: chains open at once", 1, 8, 1, c -> c.dianaMaxChains, (c, v) -> c.dianaMaxChains = (int) v, unit(" chains")).when(c -> c.diana)
 								.note("With that many open, start burrows wait until a chain is finished").keywords("diana multi burrow chain start close"),
-						stepper("Diana: burrows marked at once", 1, 5, 1, c -> c.dianaMaxShown, (c, v) -> c.dianaMaxShown = (int) v, unit(" burrows")).when(c -> c.diana)
+						stepper("Diana: burrows marked at once", 1, 10, 1, c -> c.dianaMaxShown, (c, v) -> c.dianaMaxShown = (int) v, unit(" burrows")).when(c -> c.diana)
 								.keywords("diana multi burrow shown beam maximum"),
-						feature("Waypoint for Inquisitors your party shares", c -> c.dianaShared, (c, v) -> c.dianaShared = v).recommended())
+						feature("Waypoints for mobs your party shares", c -> c.dianaShared, (c, v) -> c.dianaShared = v).recommended()
+								.note("With the mob's and the player's name - choose the mobs below").keywords("diana party share waypoint inquisitor lootshare friend"),
+						feature("Tell the party when I dig one of them out", c -> c.dianaAutoShare, (c, v) -> c.dianaAutoShare = v).recommended().when(c -> c.diana)
+								.note("One party line with the place - only in a party, only the mobs chosen below").keywords("diana party share auto announce inquisitor"),
+						feature("Answer party commands (!burrows, !since ...)", c -> c.dianaPartyCommands, (c, v) -> c.dianaPartyCommands = v).recommended().when(c -> c.diana)
+								.note("!playtime !burrows !mobs !since !chim !stick !relic !feathers !profit !stats - one party line with your numbers").keywords("diana party command chat stats playtime since chim sbo"),
+						sw("Party mob: Minos Inquisitor", c -> dev.skyglass.events.DianaParty.on(c, "Minos Inquisitor"), (c, v) -> dev.skyglass.events.DianaParty.set(c, "Minos Inquisitor", v)).when(c -> c.diana),
+						sw("Party mob: Sphinx", c -> dev.skyglass.events.DianaParty.on(c, "Sphinx"), (c, v) -> dev.skyglass.events.DianaParty.set(c, "Sphinx", v)).when(c -> c.diana),
+						sw("Party mob: King Minos", c -> dev.skyglass.events.DianaParty.on(c, "King Minos"), (c, v) -> dev.skyglass.events.DianaParty.set(c, "King Minos", v)).when(c -> c.diana),
+						sw("Party mob: Manticore", c -> dev.skyglass.events.DianaParty.on(c, "Manticore"), (c, v) -> dev.skyglass.events.DianaParty.set(c, "Manticore", v)).when(c -> c.diana),
+						sw("Party mob: Minotaur", c -> dev.skyglass.events.DianaParty.on(c, "Minotaur"), (c, v) -> dev.skyglass.events.DianaParty.set(c, "Minotaur", v)).when(c -> c.diana),
+						sw("Party mob: Minos Champion", c -> dev.skyglass.events.DianaParty.on(c, "Minos Champion"), (c, v) -> dev.skyglass.events.DianaParty.set(c, "Minos Champion", v)).when(c -> c.diana),
+						sw("Party mob: Gaia Construct", c -> dev.skyglass.events.DianaParty.on(c, "Gaia Construct"), (c, v) -> dev.skyglass.events.DianaParty.set(c, "Gaia Construct", v)).when(c -> c.diana),
+						sw("Party: coordinates without a mob's name", c -> dev.skyglass.events.DianaParty.on(c, "Coordinates"), (c, v) -> dev.skyglass.events.DianaParty.set(c, "Coordinates", v)).when(c -> c.diana))
 				.group("Hoppity's Hunt", "",
 						feature("Eggs, new rabbits, duplicates, barn full", c -> c.hoppity, (c, v) -> c.hoppity = v).recommended()
 								.note("/sg eggs shows where eggs can lie on this island").keywords("hoppity egg eggs places locations where spots"),
@@ -1533,6 +1551,30 @@ public final class Catalog {
 		Page skyForge = toolPage("skyforge", "SkyForge", "Every forge recipe, a goal planner without the Bazaar, forge slots and timers, and an assistant.", Symbols.PICKAXE, Ui.ORANGE);
 
 		// ---------------------------------------------------------------- About
+		// 3.4: roles and Chroma (docs/PARTY-ROLES-PLAN.md)
+		Page roles = page("Roles", "Everyone who uses SkyGlass has a role. It grows with the days and the hours you play.", Symbols.PERSON, Ui.PINK)
+				.group("You", "",
+						screen("My role, progress and achievements", p -> new dev.skyglass.roles.RolesScreen(p, dev.skyglass.roles.RolesScreen.ROLE), () -> dev.skyglass.roles.RolesCloud.signedIn() ? dev.skyglass.roles.RolesCloud.myRole().title : "Not signed in")
+								.keywords("role roles rank progress achievements new member regular veteran elite legend mythic friend owner"),
+						screen("Users", p -> new dev.skyglass.roles.RolesScreen(p, dev.skyglass.roles.RolesScreen.USERS), () -> "Owner").when(c -> dev.skyglass.roles.RolesCloud.owner())
+								.note("Everyone who uses SkyGlass - give a role"))
+				.group("Shown", "",
+						feature("Diamonds before the names of SkyGlass users", c -> c.roleBadges, (c, v) -> c.roleBadges = v).recommended()
+								.note("In the tab list, above heads, in the chat and on the scoreboard - in the role's colour").keywords("badge diamond role icon tab chat nametag scoreboard"),
+						feature("The looks others gave their names", c -> c.roleNames, (c, v) -> c.roleNames = v).recommended().when(c -> c.roleBadges)
+								.note("Off: only the diamond, the names stay as the game colours them").keywords("chroma name colour gradient look style"))
+				.group("Online", "Signing in tells the SkyGlass service your Minecraft account (its id and name, confirmed by Mojang - your session never leaves the game) "
+						+ "and counts the time you play with the mod. Off: nothing is sent and your entry is taken away.",
+						feature("Show me to other SkyGlass users", c -> c.rolesOnline, (c, v) -> c.rolesOnline = v).recommended()
+								.note("Your role, its diamond and your name's look").keywords("roles online sign in privacy service account"),
+						feature("My Diana numbers and what I wear on my profile", c -> c.rolesProfile, (c, v) -> c.rolesProfile = v).recommended().when(c -> c.rolesOnline)
+								.note("What others see with /sg diana profile <your name>").keywords("diana profile stats gear share"));
+		Page chroma = page("Chroma", "The look of your name - for you and everyone with SkyGlass.", Symbols.GEM, Ui.PURPLE)
+				.group("", "More opens with your role: your own colour from Member, a second from Regular, gradients from Veteran, motion from Elite, signs from Legend, "
+						+ "a text of your own and bold from Mythic. Friend and Owner have everything.",
+						screen("Edit my name", p -> new dev.skyglass.roles.RolesScreen(p, dev.skyglass.roles.RolesScreen.NAME), () -> dev.skyglass.roles.RolesCloud.myRole().title)
+								.keywords("chroma name colour color gradient rainbow bold italic prefix suffix symbol look style"),
+						feature("The looks others gave their names", c -> c.roleNames, (c, v) -> c.roleNames = v).recommended());
 		Page about = page("About", "SkyGlass for Hypixel SkyBlock.", Symbols.INFO, Ui.GRAY)
 				.group("", "SkyGlass is open source under the MIT license. Item data comes from the NotEnoughUpdates-REPO, the SkyHanni-REPO and SkyblockRepo (all MIT).",
 						info("Version", dev.skyglass.SkyGlass::version),
@@ -1581,6 +1623,8 @@ public final class Catalog {
 		side.add(new Entry(null, dungeons));
 		side.add(new Entry(null, end));
 		side.add(new Entry(null, events));
+		side.add(new Entry(null, roles));
+		side.add(new Entry(null, chroma));
 		side.add(new Entry("", about));
 		sidebar = List.copyOf(side);
 
@@ -1593,7 +1637,9 @@ public final class Catalog {
 				new App("Items", App.ITEMS, Ui.ORANGE, List.of(inventory, storage)),
 				new App("Travel", App.TRAVEL, Ui.BLUE, List.of(nav)),
 				new App("Money", App.MONEY, Ui.PINK, List.of(trackers, mmm)),
-				new App("Profiles", App.PROFILES, Ui.INDIGO, List.of())));
+				new App("Profiles", App.PROFILES, Ui.INDIGO, List.of()),
+				new App("Roles", App.EXTRA, Ui.PINK, List.of(roles)),
+				new App("Chroma", App.EXTRA, Ui.PURPLE, List.of(chroma))));
 		List<App> isles = List.of(
 				new App("Mining", App.MINING, Ui.MINT, List.of(mining)),
 				new App("Combat", App.COMBAT, Ui.RED, List.of(combat)),

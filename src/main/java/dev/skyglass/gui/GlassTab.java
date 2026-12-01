@@ -258,7 +258,9 @@ public final class GlassTab {
 			title[i] = !blank[i] && heading(name) && !plain.contains(":"); // "Players (23)", "Info", "Upgrades": the column titles
 			if (title[i] && playersAt < 0 && plain.strip().toLowerCase(Locale.ROOT).startsWith("players")) playersAt = i;
 			more[i] = isMore(plain);
-			seq[i] = trimLead(name.getVisualOrderText());
+			// a SkyGlass user: the diamond of the role before the name, the name in its look (roles/Badges; kept per row)
+			Component badged = info == null || blank[i] || title[i] || more[i] ? null : dev.skyglass.roles.Badges.tabRow(info.getProfile().id(), info.getProfile().name(), name);
+			seq[i] = trimLead((badged != null ? badged : name).getVisualOrderText());
 			tw[i] = font.width(seq[i]);
 			hasPing[i] = cfg.tabPing && info != null && info.getLatency() > 0 && !blank[i];
 			Component sc = null;

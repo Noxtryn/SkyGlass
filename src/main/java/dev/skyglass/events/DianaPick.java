@@ -16,8 +16,26 @@ final class DianaPick {
 		double dist;
 	}
 
-	static int chainLimit(int configured) { return Math.max(1, Math.min(4, configured)); }
-	static int markerLimit(int configured) { return Math.max(1, Math.min(5, configured)); }
+	/** Asked for (1.12.2026): up to eight chains open at once and up to ten places marked - each as the settings say, never more. */
+	static final int MAX_CHAINS = 8, MAX_MARKERS = 10;
+
+	static int chainLimit(int configured) { return Math.max(1, Math.min(MAX_CHAINS, configured)); }
+	static int markerLimit(int configured) { return Math.max(1, Math.min(MAX_MARKERS, configured)); }
+
+	/**
+	 * The same with a kind you leave lying (3.4, asked for: "mehr Treasure, weniger Mobs" or the other way round): {@code prefer} 1 =
+	 * treasure - mob burrows are not marked and not led to; 2 = mobs - treasure burrows are not. A burrow you opened already (a mob is
+	 * out, it waits to be closed) stays. A chain whose next burrow is left lying does not count as open, so a new start burrow takes
+	 * its place. Whether Hypixel lets burrows lie for long is not known.
+	 */
+	static void select(List<Spot> spots, double mx, double my, double mz, int open, int maxChains, int maxShown, int prefer) {
+		if (prefer == 1 || prefer == 2) {
+			int unwanted = prefer == 1 ? 2 : 3, before = spots.size();
+			spots.removeIf(s -> s.kind == unwanted && !s.closing && !s.mobOpened);
+			open = Math.max(0, open - (before - spots.size()));
+		}
+		select(spots, mx, my, mz, open, maxChains, maxShown);
+	}
 
 	/** Keep the nearest eligible targets; never route to a new start when the budget is full. */
 	static void select(List<Spot> spots, double mx, double my, double mz, int open, int maxChains, int maxShown) {

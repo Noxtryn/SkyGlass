@@ -3,6 +3,49 @@
 What changed in each version of SkyGlass, newest first. The section of a version is also its release note on GitHub.
 **Next** collects what the coming version brings - it is not released yet.
 
+## 3.4 - Diana in a party, the loot roll, roles and Chroma
+
+- **Roles** (asked for): everyone who uses SkyGlass has a role - New, Member, Regular, Veteran, Elite, Legend, Mythic - that grows
+  with the days since you joined **and** the hours you play; Friend is given by the author. Each role has its colour (a gradient from
+  Legend on; Friend and Owner are bold), and a diamond ◆ in that colour stands before the name of every SkyGlass user: in the tab
+  list, above heads, in the chat and in the party list of the scoreboard. `/sg roles`: your role, how far the next one is, your
+  achievements (each is one more day and two more hours). Settings > Roles. It needs the SkyGlass service: SkyGlass signs in with
+  your Minecraft account the way joining a server does (your session never goes to the service) - what is kept: PRIVACY.md. One
+  switch turns it off and deletes your entry.
+- **Chroma** (asked for; own code, after the author's Chroma mod): the look of your name for you and everyone with SkyGlass - up to
+  four colours as a gradient, still or moving (flow, pulse, rainbow), a sign before and after it, bold and italic, a text of your
+  own. More opens with your role: a colour from Member, a second from Regular, gradients from Veteran, motion from Elite, signs
+  from Legend, text and bold from Mythic; Friend and Owner have everything. `/sg chroma` or Settings > Chroma.
+- **Diana profile** (asked for): `/sg diana profile <name>` shows a SkyGlass user's Diana card in a window - profit and per hour,
+  burrows and mobs per hour, play time, each rare mob, every big drop with how many came from how many of its mob and the chance
+  that makes, the loot, the bestiary's Diana creatures and what they wear.
+- **Loot roll** (asked for): what a mob left you runs through a row of items for three seconds and stops on your real loot in the
+  marked slot; then it flies into your inventory, the great drops get a title, and the drop's chat line - held back until then -
+  appears. It shows the loot the server has already decided, nothing else. Settings > Events > Diana > "Loot roll".
+- **Who dug what:** `/sg diana who` lists what each party member told of this session and the loot shares you got from them.
+- **The rare mob's health to the party:** `/sg diana hp` or its key (Settings > Events > Diana) sends one party line - "Minos
+  Inquisitor 12% - 1.2M left" with where it is. Only when you say so; needs "Rare mobs: health, loot share ring, titles".
+- **Your numbers beside theirs:** a Diana profile of someone else also shows your own card's numbers to compare.
+- **Crown of Avarice:** with the crown on your head the Diana card has a line with the coins it has collected (as its lore says).
+
+- **Diana in a party** (asked for):
+  - **Shared mobs:** a mob a party member tells of becomes a waypoint with the mob's and the player's name - a box, a line straight
+    up (hidden within five blocks, like a burrow's) and how far it is; several at once, five minutes each. Which mobs: Settings >
+    Events > Diana > "Party mob: ..." (Inquisitor, Sphinx, King Minos and Manticore to begin with).
+  - **Your mob goes out by itself:** when you dig out one of the chosen mobs in a party, one party line tells where
+    ("x: , y: , z: | mob", the form every Diana mod reads). Switch: "Tell the party when I dig one of them out". The key for it
+    by hand is M to begin with.
+  - **Party commands:** `!playtime`, `!burrows`, `!mobs`, `!since`, `!chim`, `!stick`, `!relic`, `!feathers`, `!profit`, `!stats`
+    in the party chat are answered with one party line from your own numbers (`!sg` lists them). Switch: "Answer party commands".
+    Only commands that tell - none that does something.
+
+- **Diana: more at once** (asked for): up to ten places to dig are kept and marked ("burrows marked at once", 1-10), and up to eight
+  chains may be open before the way closes them first ("chains open at once", 1-8). The values you had stay.
+- **Diana: go for treasure, or for mobs** (asked for): Settings > Events > Diana > "go for" - All burrows, Treasure or Mobs. With
+  Treasure, a burrow that shows itself as a mob burrow is not marked and the way never leads to it; its chain does not count as
+  open, so a new start burrow takes its place (Mobs: the other way round). A burrow you opened already stays until it is closed.
+  A burrow's kind is only known once its own particles reach you. Not known: how long Hypixel lets a burrow lie.
+
 ## 3.3 - Diana rebuilt: the next burrow without the spade, several chains, a tracker that pauses
 
 - **Efficiency V on a shovel is maxed** (asked for): on shovels - Diana's spades too - Efficiency stops at V, so it now shows in the

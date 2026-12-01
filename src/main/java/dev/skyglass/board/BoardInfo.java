@@ -138,7 +138,9 @@ final class BoardInfo {
 					members++;
 					if (shown >= 5) continue;
 					boolean dead = nm.toUpperCase(java.util.Locale.ROOT).contains("(DEAD)");
-					out.add(BoardLayout.text("party:" + nm, "• " + nm, dead ? 0xFF6A5C : 0xC9D3E3));
+					// a SkyGlass user in the party: the diamond in the role's colour instead of the dot (roles/Badges)
+					int role = dev.skyglass.roles.Badges.boardColor(nm.split(" ")[0]);
+					out.add(BoardLayout.text("party:" + nm, (role != -1 ? dev.skyglass.roles.Badges.DIAMOND + " " : "• ") + nm, dead ? 0xFF6A5C : role != -1 ? role & 0xFFFFFF : 0xC9D3E3));
 					shown++;
 				}
 				if (members > shown) out.add(BoardLayout.text("party:more", "+" + (members - shown) + " more", DIM));

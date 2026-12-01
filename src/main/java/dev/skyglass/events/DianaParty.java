@@ -1,0 +1,267 @@
+package dev.skyglass.events;
+
+import dev.skyglass.config.GlassConfig;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import net.minecraft.client.Minecraft;
+import net.minecraft.gizmos.GizmoStyle;
+import net.minecraft.gizmos.Gizmos;
+import net.minecraft.gizmos.TextGizmo;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Diana in a party (3.4, docs/PARTY-ROLES-PLAN.md phase P1 - asked for, 1.12.2026):
+ * <ul>
+ * <li><b>Shared mobs</b>: a party member's line with coordinates and a mob you chose in the settings becomes a waypoint named after
+ * the mob and the player - a box, a line straight up (not within five blocks, like the burrows') and how far it is. Several at once,
+ * five minutes each.</li>
+ * <li><b>Your mob</b> goes out as one party line the moment you dig it out (a switch; only in a party, only the mobs you chose) - in
+ * the "x: , y: , z: | mob" form every Diana mod reads.</li>
+ * <li><b>Party commands</b>: "!burrows", "!since", "!chim" ... in the party chat are answered with one party line from your own
+ * numbers (a switch). Only commands that tell - none that does something (no warp, no invite).</li>
+ * </ul>
+ * The reading of the lines is pure and tested; the rest draws and sends.
+ */
+public final class DianaParty {
+	private DianaParty() {
+	}
+
+	/** The mobs a waypoint can be chosen for, and the entry for a line with coordinates but no mob's name. */
+	public static final String[] MOBS = {"Minos Inquisitor", "Sphinx", "King Minos", "Manticore", "Minotaur", "Minos Champion", "Gaia Construct"};
+	public static final String COORDS = "Coordinates";
+	/** What a mob is called in a party line besides its name. */
+	private static final String[][] WORDS = {{"inquis", "Minos Inquisitor"}, {" inq", "Minos Inquisitor"}, {"sphinx", "Sphinx"}, {"king", "King Minos"},
+			{"manti", "Manticore"}, {"minotaur", "Minotaur"}, {"champ", "Minos Champion"}, {"gaia", "Gaia Construct"}};
+
+	private static final Pattern PARTY = Pattern.compile("^Party > (?:\\[[^\\]]+] )?(\\w{2,16})[^:]{0,12}: (.*)$");
+	private static final Pattern XYZ = Pattern.compile("x: ?(-?\\d+(?:\\.\\d+)?),? y: ?(-?\\d+(?:\\.\\d+)?),? z: ?(-?\\d+(?:\\.\\d+)?)", Pattern.CASE_INSENSITIVE);
+	private static final Pattern COORDS_AT = Pattern.compile("at Coords (-?\\d+) (-?\\d+) (-?\\d+)", Pattern.CASE_INSENSITIVE);
+	private static final Pattern ASSIST = Pattern.compile("^LOOT SHARE!? You received .*? for assisting (?:\\[[^\\]]+] )?(\\w{2,16})");
+	private static final int GOLD = 0xFFAA00;
+	/** This session, by player: the mobs they told of (by mob), and how often you got a loot share for helping them. */
+	private static final java.util.Map<String, java.util.Map<String, Integer>> TOLD = new java.util.LinkedHashMap<>();
+	private static final java.util.Map<String, Integer> SHARES = new java.util.LinkedHashMap<>();
+
+	/** /skyglass diana who: who in your party dug out what this session, and the loot shares you got from each. */
+	public static List<String> overview() {
+		List<String> out = new ArrayList<>();
+		java.util.Set<String> names = new java.util.LinkedHashSet<>(TOLD.keySet());
+		names.addAll(SHARES.keySet());
+		for (String n : names) {
+			StringBuilder b = new StringBuilder(n + ": ");
+			java.util.Map<String, Integer> m = TOLD.getOrDefault(n, java.util.Map.of());
+			boolean any = false;
+			for (java.util.Map.Entry<String, Integer> e : m.entrySet()) {
+				b.append(any ? ", " : "").append(e.getValue()).append("x ").append(e.getKey());
+				any = true;
+			}
+			int sh = SHARES.getOrDefault(n, 0);
+			if (sh > 0) b.append(any ? "  ·  " : "").append(sh).append(sh == 1 ? " loot share" : " loot shares");
+			out.add(b.toString());
+		}
+		if (out.isEmpty()) out.add("Nobody in your party shared a mob this session yet.");
+		return out;
+	}
+	private static final long KEEP_MS = 300_000;
+
+	/** A party line: who wrote it and what. */
+	record Line(String who, String text) {
+	}
+
+	/** Coordinates in a party line and the mob it names (null: none). */
+	record Share(int x, int y, int z, String mob) {
+	}
+
+	static Line line(String chat) {
+		Matcher m = PARTY.matcher(chat);
+		return m.matches() ? new Line(m.group(1), m.group(2).strip()) : null;
+	}
+
+	/** The coordinates a party line carries, with the mob it names; null when it carries none. */
+	static Share share(String text) {
+		Matcher m = XYZ.matcher(text);
+		String x, y, z;
+		if (m.find()) {
+			x = m.group(1);
+			y = m.group(2);
+			z = m.group(3);
+		} else {
+			m = COORDS_AT.matcher(text);
+			if (!m.find()) return null;
+			x = m.group(1);
+			y = m.group(2);
+			z = m.group(3);
+		}
+		try {
+			double dx = Double.parseDouble(x), dy = Double.parseDouble(y), dz = Double.parseDouble(z);
+			if (Math.abs(dx) > 30_000_000 || Math.abs(dz) > 30_000_000 || dy < -64 || dy > 400) return null;
+			return new Share((int) Math.floor(dx), (int) Math.floor(dy), (int) Math.floor(dz), mob(text));
+		} catch (NumberFormatException e) {
+			return null;
+		}
+	}
+
+	/** The mob a text names ("Inquisitor", "inq", "King Minos" ...), or null. */
+	static String mob(String text) {
+		String low = " " + text.toLowerCase(Locale.ROOT);
+		for (String[] w : WORDS) if (low.contains(w[0])) return w[1];
+		return null;
+	}
+
+	/** The command of a party line ("!burrows" -> "burrows"), or null: one word after the "!", nothing else in the line. */
+	static String command(String text) {
+		if (text.length() < 2 || text.length() > 20 || text.charAt(0) != '!') return null;
+		String c = text.substring(1).toLowerCase(Locale.ROOT);
+		for (int i = 0; i < c.length(); i++) if (c.charAt(i) < 'a' || c.charAt(i) > 'z') return null;
+		return c;
+	}
+
+	// ------------------------------------------------------------------------------------------------ the party, the waypoints
+
+	/** One shared mob as it is drawn. */
+	private static final class Shared {
+		String mob, who, label = "";
+		Vec3 pos, beamTop, labelAt;
+		AABB box;
+		long at;
+	}
+
+	private static final List<Shared> SHARED = new ArrayList<>();
+	private static boolean inParty;
+	private static long sentAt, labelsAt;
+	private static String lastSent = "";
+
+	private static boolean chosen(String mob) {
+		java.util.Set<String> set = GlassConfig.get().dianaPartyMobs;
+		return set != null && set.contains(mob == null ? COORDS : mob);
+	}
+
+	/** Whether a mob is one you chose (for the settings). */
+	public static boolean on(GlassConfig c, String mob) {
+		return c.dianaPartyMobs != null && c.dianaPartyMobs.contains(mob);
+	}
+
+	public static void set(GlassConfig c, String mob, boolean on) {
+		if (c.dianaPartyMobs == null) c.dianaPartyMobs = new java.util.HashSet<>();
+		if (on) c.dianaPartyMobs.add(mob);
+		else c.dianaPartyMobs.remove(mob);
+	}
+
+	/**
+	 * A chat line (events/Diana): keeps track of whether you are in a party, makes a waypoint of a shared mob, answers a command.
+	 *
+	 * @return the mob that became a waypoint as {mob, player, "x y z"} for the title, or null
+	 */
+	static String[] onChat(String t, long now, boolean recent) {
+		if (t.startsWith("You left the party") || t.startsWith("The party was disbanded") || t.startsWith("You have been kicked from the party")
+				|| t.startsWith("You are not currently in a party") || t.startsWith("You are not in a party")) {
+			inParty = false;
+			return null;
+		}
+		if (t.startsWith("You have joined ") && t.contains("party") || t.contains(" joined the party.")) inParty = true;
+		Matcher as = ASSIST.matcher(t);
+		if (as.find()) {
+			SHARES.merge(as.group(1), 1, Integer::sum);
+			return null;
+		}
+		Line l = line(t);
+		if (l == null) return null;
+		inParty = true;
+		GlassConfig cfg = GlassConfig.get();
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player == null) return null;
+		String cmd = command(l.text());
+		if (cmd != null) {
+			if (cfg.dianaPartyCommands) {
+				String reply = Diana.partyReply(cmd);
+				if (reply != null) say(mc, reply, now);
+			}
+			return null;
+		}
+		if (!cfg.dianaShared || l.who().equals(mc.player.getGameProfile().name())) return null;
+		Share s = share(l.text());
+		if (s == null || !chosen(s.mob()) || s.mob() == null && !recent) return null;
+		Shared w = null;
+		for (Shared o : SHARED) if (o.who.equals(l.who()) && Math.abs(o.pos.x - s.x()) < 6 && Math.abs(o.pos.z - s.z()) < 6) w = o; // told twice
+		if (w == null) {
+			if (SHARED.size() >= 6) SHARED.remove(0);
+			SHARED.add(w = new Shared());
+		}
+		if (w.mob == null && s.mob() != null) TOLD.computeIfAbsent(l.who(), k -> new java.util.LinkedHashMap<>()).merge(s.mob(), 1, Integer::sum);
+		w.mob = s.mob() == null ? "Shared spot" : s.mob();
+		w.who = l.who();
+		w.pos = new Vec3(s.x() + 0.5, s.y(), s.z() + 0.5);
+		w.box = new AABB(s.x(), s.y(), s.z(), s.x() + 1, s.y() + 2, s.z() + 1);
+		w.beamTop = w.pos.add(0, 90, 0);
+		w.labelAt = w.pos.add(0, 3, 0);
+		w.at = now;
+		labelsAt = 0;
+		return new String[] {w.mob, w.who, s.x() + " " + s.y() + " " + s.z()};
+	}
+
+	/** You dug a mob out: one party line with where it is, when you are in a party, chose this mob and left the switch on. */
+	static boolean dug(String mob, Vec3 pos, long now) {
+		GlassConfig cfg = GlassConfig.get();
+		Minecraft mc = Minecraft.getInstance();
+		if (!cfg.dianaAutoShare || !inParty || mc.player == null || pos == null || !chosen(mob)) return false;
+		return say(mc, "x: " + (int) Math.floor(pos.x) + ", y: " + (int) Math.floor(pos.y) + ", z: " + (int) Math.floor(pos.z) + " | " + mob, now);
+	}
+
+	/** /skyglass diana hp (and its key): the health of the rare mob near you to the party, when you say so. */
+	public static String health() {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player == null) return "Not in a world.";
+		if (!GlassConfig.get().dianaMobs) return "Switch on \"Rare mobs: health, loot share ring, titles\" first (Settings > Events > Diana).";
+		String line = DianaMobs.healthLine();
+		if (line == null) return "No rare mob in sight.";
+		return say(mc, line, System.currentTimeMillis()) ? "Told your party: " + line : "Just told them - wait a second.";
+	}
+
+	/** One line to the party - at most one a second, and never the same twice in a row within ten seconds. */
+	private static boolean say(Minecraft mc, String text, long now) {
+		if (now - sentAt < 1000 || text.equals(lastSent) && now - sentAt < 10_000) return false;
+		sentAt = now;
+		lastSent = text;
+		mc.player.connection.sendCommand("pc " + (text.length() > 240 ? text.substring(0, 240) : text));
+		return true;
+	}
+
+	/** The newest shared mob that is still marked (for the warp), or null. */
+	static Vec3 latest(long now) {
+		for (int i = SHARED.size() - 1; i >= 0; i--) if (now - SHARED.get(i).at < KEEP_MS) return SHARED.get(i).pos;
+		return null;
+	}
+
+	static String latestName(long now) {
+		for (int i = SHARED.size() - 1; i >= 0; i--) if (now - SHARED.get(i).at < KEEP_MS) return SHARED.get(i).mob;
+		return "";
+	}
+
+	/** The shared mobs: box, name with the player and how far, and the line up - which hides within five blocks, like a burrow's. */
+	static void emit(Minecraft mc, long now) {
+		if (SHARED.isEmpty() || mc.player == null) return;
+		Vec3 me = mc.player.position();
+		boolean labels = now - labelsAt > 250;
+		if (labels) labelsAt = now;
+		for (int i = SHARED.size() - 1; i >= 0; i--) {
+			Shared w = SHARED.get(i);
+			if (now - w.at > KEEP_MS) {
+				SHARED.remove(i);
+				continue;
+			}
+			double d2 = w.pos.distanceToSqr(me);
+			if (labels) w.label = w.mob + "  ·  " + w.who + "  " + Math.round(Math.sqrt(d2)) + "m";
+			Gizmos.cuboid(w.box, GizmoStyle.strokeAndFill(0xE0000000 | GOLD, 2.4f, 0x30000000 | GOLD)).setAlwaysOnTop();
+			if (DianaLines.beam(false, false, false, d2)) Gizmos.line(w.pos, w.beamTop, 0xE0000000 | GOLD, 5f).setAlwaysOnTop();
+			Gizmos.billboardText(w.label, w.labelAt, TextGizmo.Style.forColorAndCentered(0xFF000000 | GOLD).withScale(d2 > 40 * 40 ? 1.2f : 0.8f)).setAlwaysOnTop();
+		}
+	}
+
+	static void clear() {
+		SHARED.clear();
+	}
+}

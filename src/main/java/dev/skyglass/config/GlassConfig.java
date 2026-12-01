@@ -833,6 +833,25 @@ public final class GlassConfig {
 	public int dianaWarpMin = 40;
 	/** Multi-burrow limits: at most four open chains are recommended and at most five markers are visible. */
 	public int dianaMaxChains = 4, dianaMaxShown = 5;
+	/** (3.4) Diana: which burrows to go for - 0 all (the nearest), 1 treasure (mob burrows are left lying), 2 mobs (treasure burrows are). */
+	public int dianaPrefer = 0;
+	/**
+	 * (3.4) Diana in a party: the mobs a shared waypoint is made for (and that go out to the party when you dig one), "Coordinates" for a
+	 * line without a mob's name; your mob as a party line by itself; "!" commands answered with your numbers.
+	 */
+	public java.util.Set<String> dianaPartyMobs = new java.util.HashSet<>(java.util.List.of("Minos Inquisitor", "Sphinx", "King Minos", "Manticore", "Coordinates"));
+	public boolean dianaAutoShare = true, dianaPartyCommands = true;
+	/**
+	 * (3.4) Roles: sign in to the service so other SkyGlass users see your role's diamond (off: nothing is sent, your row is taken
+	 * away) - your Diana numbers and what you wear for your profile - show the diamonds - show the looks others gave their names.
+	 */
+	public boolean rolesOnline = true, rolesProfile = true, roleBadges = true, roleNames = true;
+	/** (3.4, Chroma) How your own name looks; what of it is used depends on your role. */
+	public dev.skyglass.roles.NameStyle nameStyle = new dev.skyglass.roles.NameStyle();
+	/** (3.4) The one-time note that SkyGlass users see each other was shown. */
+	public boolean rolesNoticed = false;
+	/** (3.4) Diana: the loot of a rare mob as a three-second roll; its chat line comes when the roll has stopped. */
+	public boolean dianaRoll = true;
 	/** (3.2, D6) Diana: the tone of a big drop - 0 level up with a chime, 1 chime, 2 bell, 3 fanfare, 4 none. */
 	public int dianaDropSound = 0;
 	/** (3.2, soft) Diana: the rare mobs also through walls, with a line. */
@@ -1190,6 +1209,16 @@ public final class GlassConfig {
 		if (rev < 16) { // 3.2 (asked for: "guess warp soll wirklich funktionieren"): the Diana warp had no key - Z, once, unless one was chosen
 			keybinds.putIfAbsent("@dianaWarp", 90);
 			rev = 16;
+		}
+		if (dianaPartyMobs == null) dianaPartyMobs = new java.util.HashSet<>(java.util.List.of("Minos Inquisitor", "Sphinx", "King Minos", "Manticore", "Coordinates"));
+		if (nameStyle == null) nameStyle = new dev.skyglass.roles.NameStyle();
+		if (nameStyle.colors == null) nameStyle.colors = new java.util.ArrayList<>();
+		if (nameStyle.text == null) nameStyle.text = "";
+		if (nameStyle.prefix == null) nameStyle.prefix = "";
+		if (nameStyle.suffix == null) nameStyle.suffix = "";
+		if (rev < 17) { // 3.4: telling the party where your rare mob is had no key either - M, once, unless one was chosen
+			keybinds.putIfAbsent("@dianaShare", 77);
+			rev = 17;
 		}
 		if (accessoryBag == null) accessoryBag = new java.util.HashMap<>();
 		if (honeyhives == null) honeyhives = new java.util.HashMap<>();

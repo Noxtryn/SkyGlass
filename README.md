@@ -143,7 +143,7 @@ game: island, Ironman status, game language, your scoreboard and your own tab-li
 armour and held item, your todos, your SkyAttribute and SkyForge goals and their last chat, and your Minecraft name and profile name
 so your profile can be read (all of that can be switched off). To answer, the service looks things up - the community SkyBlock
 wiki, Coflnet for prices, Modrinth, Hypixel's API, the web - and Claude may ask SkyForge, SkyAttribute and your item counts in the
-mod; a change there is only proposed and you apply it with a button. Nothing is stored there. There is no login.
+mod; a change there is only proposed and you apply it with a button. Nothing of your questions is stored there. Roles, Chroma and Diana profiles sign in with your Minecraft account (on unless switched off) - what that keeps is in [PRIVACY.md](PRIVACY.md).
 
 Talking to the Agent Pet is off until you switch on "Voice". Then the microphone is on only while you hold its key (at most 15
 seconds, with a red REC dot); that recording goes to the SkyGlass service, Cloudflare turns it into text, and neither is stored.

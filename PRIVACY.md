@@ -22,6 +22,22 @@ SkyGlass runs on your computer. Almost everything it does stays there. Only thes
   (no name, no account) and a hashed address that is deleted with the day. Your chats are saved only on your computer
   (`config/skyglass/chats/`).
 
+## Roles, Chroma and Diana profiles
+
+- **On unless you switch it off** (Settings > Roles > "Show me to other SkyGlass users"). The first time, a line on the screen says
+  so. Off: nothing is sent, and your entry on the service is deleted.
+- **Signing in** is the game's own handshake, the same as joining a server: SkyGlass tells Mojang "this account joins <a random
+  id>", and the service asks Mojang whether that is true. Your session never leaves the game for the service; the service only
+  learns that the account is yours.
+- **What the service keeps about you:** your Minecraft account id and name, when you first signed in and were last seen, the time
+  played with SkyGlass, the version of the mod, your role, your achievements, the look you gave your name (Chroma) - and, with "My
+  Diana numbers and what I wear on my profile" on, the numbers of your Diana card and the names of the armour you wear and the item
+  you hold. No address, no chat, nothing about who is near you.
+- **Who sees it:** everyone who uses SkyGlass gets the list of users with role and name look (that is how the diamond before a name
+  and its colours are drawn). Your Diana profile is shown to SkyGlass users who ask for it by your name (`/sg diana profile`); for it
+  the service may read the Diana creatures of your bestiary from Hypixel's API. The author sees the whole list (name, role, play
+  time, last visit, version) and can give roles.
+
 ## Voice (push to talk)
 
 - **Off until you switch it on** (Settings > SkyGlass AI > Agent Pet > "Voice (push to talk)"). Switching it on is your consent.

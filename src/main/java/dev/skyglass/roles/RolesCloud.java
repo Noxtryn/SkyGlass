@@ -1,0 +1,418 @@
+package dev.skyglass.roles;
+
+import com.google.gson.Gson;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import dev.skyglass.SkyGlass;
+import dev.skyglass.ai.AiCloud;
+import dev.skyglass.config.GlassConfig;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.security.SecureRandom;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.User;
+
+/**
+ * The people who use SkyGlass, from the service (3.4, docs/PARTY-ROLES-PLAN.md R1): who has which role and which look of the name.
+ * <ul>
+ * <li><b>Signing in</b> is the game's own handshake, as when joining a server: SkyGlass tells Mojang "this account joins
+ * &lt;a random id&gt;", the service asks Mojang whether that is so - and then knows the account is real. The session itself goes to
+ * Mojang only, never to the service. A token stands for the account for a week.</li>
+ * <li><b>The beat</b>, every five minutes while you play: the time played with the mod, your name's look, your Diana numbers, what you
+ * wear - what your role and your profile are made of.</li>
+ * <li><b>The roster</b>, every five minutes: everyone's role and look in one small list - nothing about who is near you is asked.</li>
+ * </ul>
+ * All of it with one switch (Settings > Roles > "Show me to other SkyGlass users"); off: nothing is sent and the row is taken away.
+ * Nothing here runs on the render thread but the reading of what was fetched.
+ */
+public final class RolesCloud {
+	private RolesCloud() {
+	}
+
+	/** Someone on the roster: the account, the name, the role and the look of the name (already cut to what the role may do). */
+	public record Entry(UUID id, String name, Role role, NameStyle style) {
+	}
+
+	/** One user as the owner's list shows it. */
+	public record Listed(String uuid, String name, Role role, String given, long first, long seen, long play, int achievements, String mod) {
+	}
+
+	private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build();
+	private static final Gson GSON = new Gson();
+	private static final long BEAT_MS = 5 * 60_000, ROSTER_MS = 5 * 60_000;
+
+	private static volatile Map<UUID, Entry> byId = Map.of();
+	private static volatile Map<String, Entry> byName = Map.of();
+	/** Counts up whenever the roster or your own look changed: what was built from it is built anew. */
+	private static volatile int version;
+	private static volatile String token;
+	private static volatile boolean owner, busy, roleKnown;
+	private static volatile Role myRole = Role.NEW;
+	private static volatile long first, play, loginAt, beatAt, rosterAt, retryMs = 30_000;
+	private static volatile List<String> achievements = List.of();
+	private static long played, tickAt;
+	private static boolean styleDirty = true, wasOn;
+	private static int ticks;
+
+	public static boolean on() {
+		return GlassConfig.get().rolesOnline && AiCloud.available();
+	}
+
+	public static int version() {
+		return version;
+	}
+
+	public static boolean signedIn() {
+		return token != null;
+	}
+
+	public static boolean owner() {
+		return owner;
+	}
+
+	public static Role myRole() {
+		return myRole;
+	}
+
+	/** When you first signed in and how long you played with the mod (as the service counts it), in ms. */
+	public static long first() {
+		return first;
+	}
+
+	public static long play() {
+		return play + played;
+	}
+
+	public static List<String> achievements() {
+		return achievements;
+	}
+
+	public static Entry of(UUID id) {
+		return id == null ? null : byId.get(id);
+	}
+
+	public static Entry ofName(String name) {
+		return name == null || byName.isEmpty() ? null : byName.get(name.toLowerCase(Locale.ROOT));
+	}
+
+	public static boolean any() {
+		return !byId.isEmpty();
+	}
+
+	/** Your look changed in the settings: it shows at once here and goes out with the next beat. */
+	public static void styleChanged() {
+		styleDirty = true;
+		beatAt = Math.min(beatAt, System.currentTimeMillis() - BEAT_MS + 3000);
+		self();
+		version++;
+	}
+
+	/** You, as the others will see you: put into the roster right away (your own look does not wait for the service). */
+	private static void self() {
+		Minecraft mc = Minecraft.getInstance();
+		User u = mc.getUser();
+		if (u == null || u.getProfileId() == null || token == null) return;
+		NameStyle style = GlassConfig.get().nameStyle == null ? new NameStyle() : GlassConfig.get().nameStyle.allowed(myRole);
+		Entry me = new Entry(u.getProfileId(), u.getName(), myRole, style);
+		Map<UUID, Entry> ids = new HashMap<>(byId);
+		Map<String, Entry> names = new HashMap<>(byName);
+		ids.put(me.id(), me);
+		names.put(me.name().toLowerCase(Locale.ROOT), me);
+		byId = ids;
+		byName = names;
+	}
+
+	/** Once a tick (the client thread): counts the time played and starts what is due. */
+	public static void tick(Minecraft mc) {
+		long now = System.currentTimeMillis();
+		if (mc.player != null && tickAt > 0) played += Math.min(2000, now - tickAt);
+		tickAt = mc.player != null ? now : 0;
+		if (++ticks % 20 != 0) return;
+		boolean on = on();
+		if (!on) {
+			if (wasOn && token != null) leave();
+			wasOn = false;
+			if (!byId.isEmpty()) {
+				byId = Map.of();
+				byName = Map.of();
+				version++;
+			}
+			return;
+		}
+		wasOn = true;
+		if (mc.player == null || busy) return;
+		if (token == null) {
+			if (now - loginAt > retryMs) login(mc, now);
+			return;
+		}
+		if (now - beatAt > BEAT_MS) beat(mc, now);
+		else if (now - rosterAt > ROSTER_MS) roster(now);
+	}
+
+	private static HttpRequest post(String path, JsonObject body) {
+		return HttpRequest.newBuilder(URI.create(AiCloud.url() + path)).timeout(Duration.ofSeconds(15))
+				.header("Content-Type", "application/json").header("User-Agent", "SkyGlass/" + SkyGlass.version() + " (Fabric mod)")
+				.POST(HttpRequest.BodyPublishers.ofString(GSON.toJson(body))).build();
+	}
+
+	private static JsonObject base() {
+		JsonObject o = new JsonObject();
+		o.addProperty("v", 1);
+		if (token != null) o.addProperty("token", token);
+		return o;
+	}
+
+	private static void login(Minecraft mc, long now) {
+		User user = mc.getUser();
+		if (user == null || user.getProfileId() == null || user.getAccessToken() == null || user.getAccessToken().length() < 8) return; // an offline account
+		loginAt = now;
+		busy = true;
+		byte[] rnd = new byte[20];
+		new SecureRandom().nextBytes(rnd);
+		StringBuilder id = new StringBuilder(40);
+		for (byte b : rnd) id.append(String.format("%02x", b));
+		String serverId = id.toString(), name = user.getName();
+		CompletableFuture.runAsync(() -> {
+			try {
+				// to Mojang, with the game's own library - exactly what joining a server does
+				mc.services().sessionService().joinServer(user.getProfileId(), user.getAccessToken(), serverId);
+				JsonObject body = base();
+				body.addProperty("name", name);
+				body.addProperty("serverId", serverId);
+				body.addProperty("mod", SkyGlass.version());
+				HttpResponse<String> r = HTTP.send(post("/v1/users/login", body), HttpResponse.BodyHandlers.ofString());
+				if (r.statusCode() != 200) throw new IllegalStateException("status " + r.statusCode());
+				JsonObject o = JsonParser.parseString(r.body()).getAsJsonObject();
+				token = o.get("token").getAsString();
+				me(o);
+				retryMs = 30_000;
+				beatAt = System.currentTimeMillis() - BEAT_MS + 5000; // the first beat soon: your look and numbers
+				rosterAt = 0;
+			} catch (Exception e) {
+				retryMs = Math.min(30 * 60_000, retryMs * 2); // not reachable, an offline account, an old service: later, and rarely
+				SkyGlass.LOGGER.debug("SkyGlass roles: sign-in failed: {}", e.toString());
+			} finally {
+				busy = false;
+			}
+		});
+	}
+
+	/** What the service says about you. */
+	private static void me(JsonObject o) {
+		owner = o.has("owner") && o.get("owner").getAsBoolean();
+		JsonObject me = o.getAsJsonObject("me");
+		if (me == null) return;
+		Role r = Role.of(me.get("role").getAsString());
+		Role before = myRole;
+		if (r != null) myRole = r;
+		first = me.get("first").getAsLong();
+		play = me.get("play").getAsLong();
+		List<String> ach = new ArrayList<>();
+		if (me.has("ach")) for (JsonElement a : me.getAsJsonArray("ach")) ach.add(a.getAsString());
+		achievements = List.copyOf(ach);
+		Minecraft.getInstance().execute(() -> {
+			self();
+			version++;
+			// a step up while you play (not the first answer of a session, which only tells what you are)
+			if (roleKnown && before.earned() && myRole.earned() && myRole.ordinal() > before.ordinal())
+				dev.skyglass.gui.LuckShow.alert("ROLE: " + myRole.title.toUpperCase(Locale.ROOT), "/sg roles", myRole.color());
+			roleKnown = true;
+			GlassConfig cfg = GlassConfig.get();
+			if (!cfg.rolesNoticed) { // once: what this is and where it is switched off
+				cfg.rolesNoticed = true;
+				GlassConfig.save();
+				dev.skyglass.gui.LuckShow.alert("SKYGLASS ROLES", "Others with SkyGlass see your role  ·  Settings > Roles", myRole.color());
+			}
+		});
+	}
+
+	private static void beat(Minecraft mc, long now) {
+		beatAt = now;
+		busy = true;
+		JsonObject body = base();
+		long add = played;
+		played = 0;
+		body.addProperty("play", add);
+		body.addProperty("mod", SkyGlass.version());
+		GlassConfig cfg = GlassConfig.get();
+		if (styleDirty) {
+			NameStyle s = cfg.nameStyle == null ? new NameStyle() : cfg.nameStyle.allowed(myRole);
+			body.add("style", s.isDefault() ? com.google.gson.JsonNull.INSTANCE : GSON.toJsonTree(s));
+		}
+		boolean sentStyle = styleDirty;
+		if (cfg.rolesProfile) {
+			body.add("diana", dev.skyglass.events.Diana.cloudNumbers());
+			JsonArray gear = new JsonArray();
+			for (String g : gear(mc)) gear.add(g);
+			body.add("gear", gear);
+		}
+		JsonArray ach = new JsonArray();
+		for (String a : Achievements.reached(play + add)) ach.add(a);
+		body.add("ach", ach);
+		HTTP.sendAsync(post("/v1/users/beat", body), HttpResponse.BodyHandlers.ofString()).handle((r, e) -> {
+			try {
+				if (e != null || r == null) Minecraft.getInstance().execute(() -> played += add); // it did not arrive: counted again next time
+				else if (r.statusCode() == 401) token = null; // the week is over: sign in again
+				else if (r.statusCode() == 200) {
+					if (sentStyle) styleDirty = false;
+					me(JsonParser.parseString(r.body()).getAsJsonObject());
+				}
+			} catch (Exception ignored) {
+				// an answer that cannot be read changes nothing
+			} finally {
+				busy = false;
+			}
+			return null;
+		});
+	}
+
+	/** What you wear and hold, as plain names (for your profile). */
+	private static List<String> gear(Minecraft mc) {
+		List<String> out = new ArrayList<>();
+		if (mc.player == null) return out;
+		for (net.minecraft.world.entity.EquipmentSlot s : new net.minecraft.world.entity.EquipmentSlot[] {net.minecraft.world.entity.EquipmentSlot.HEAD,
+				net.minecraft.world.entity.EquipmentSlot.CHEST, net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET,
+				net.minecraft.world.entity.EquipmentSlot.MAINHAND}) {
+			net.minecraft.world.item.ItemStack it = mc.player.getItemBySlot(s);
+			if (it.isEmpty()) continue;
+			String n = it.getHoverName().getString().replaceAll("§.", "").strip();
+			if (!n.isEmpty()) out.add(n.length() > 60 ? n.substring(0, 60) : n);
+		}
+		return out;
+	}
+
+	private static void roster(long now) {
+		rosterAt = now;
+		busy = true;
+		HttpRequest req = HttpRequest.newBuilder(URI.create(AiCloud.url() + "/v1/users/roster")).timeout(Duration.ofSeconds(15))
+				.header("User-Agent", "SkyGlass/" + SkyGlass.version() + " (Fabric mod)").GET().build();
+		HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).handle((r, e) -> {
+			try {
+				if (e == null && r != null && r.statusCode() == 200) {
+					Map<UUID, Entry> ids = new HashMap<>();
+					Map<String, Entry> names = new HashMap<>();
+					for (JsonElement el : JsonParser.parseString(r.body()).getAsJsonObject().getAsJsonArray("users")) {
+						Entry en = entry(el.getAsJsonObject());
+						if (en == null) continue;
+						ids.put(en.id(), en);
+						names.put(en.name().toLowerCase(Locale.ROOT), en);
+					}
+					byId = ids;
+					byName = names;
+					Minecraft.getInstance().execute(() -> {
+						self();
+						version++;
+					});
+				}
+			} catch (Exception ignored) {
+				// the old roster stays
+			} finally {
+				busy = false;
+			}
+			return null;
+		});
+	}
+
+	/** A roster line: {u, n, r, s?}. The look is cut to what the role may do here too - the service is not trusted with it. */
+	static Entry entry(JsonObject o) {
+		try {
+			String u = o.get("u").getAsString();
+			if (u.length() != 32) return null;
+			UUID id = new UUID(Long.parseUnsignedLong(u.substring(0, 16), 16), Long.parseUnsignedLong(u.substring(16), 16));
+			Role role = Role.of(o.get("r").getAsString());
+			String name = o.get("n").getAsString();
+			if (role == null || !name.matches("\\w{2,16}")) return null;
+			NameStyle style = o.has("s") && o.get("s").isJsonObject() ? GSON.fromJson(o.get("s"), NameStyle.class) : new NameStyle();
+			if (style.colors == null) style.colors = new ArrayList<>();
+			if (style.text == null) style.text = "";
+			if (style.prefix == null) style.prefix = "";
+			if (style.suffix == null) style.suffix = "";
+			return new Entry(id, name, role, style.allowed(role));
+		} catch (RuntimeException e) {
+			return null;
+		}
+	}
+
+	private static void leave() {
+		String t = token;
+		token = null;
+		owner = false;
+		JsonObject body = new JsonObject();
+		body.addProperty("v", 1);
+		body.addProperty("token", t);
+		HTTP.sendAsync(post("/v1/users/leave", body), HttpResponse.BodyHandlers.discarding());
+	}
+
+	// ------------------------------------------------------------------------------------------------ asked for by a window
+
+	/** What a request for a window brought: the answer, or why there is none. */
+	public record Answer(JsonObject json, String error) {
+	}
+
+	private static CompletableFuture<Answer> ask(String path, JsonObject body) {
+		if (!on()) return CompletableFuture.completedFuture(new Answer(null, "Roles are switched off (Settings > Roles)."));
+		if (token == null) return CompletableFuture.completedFuture(new Answer(null, "Not signed in yet - try again in a moment."));
+		return HTTP.sendAsync(post(path, body), HttpResponse.BodyHandlers.ofString()).handle((r, e) -> {
+			if (e != null || r == null) return new Answer(null, "The service did not answer.");
+			try {
+				if (r.statusCode() == 200) return new Answer(JsonParser.parseString(r.body()).getAsJsonObject(), null);
+				if (r.statusCode() == 401) {
+					token = null;
+					return new Answer(null, "Signed out - try again in a moment.");
+				}
+				return new Answer(null, r.statusCode() == 404 ? "Not found." : "The service answered " + r.statusCode() + ".");
+			} catch (RuntimeException ex) {
+				return new Answer(null, "The answer could not be read.");
+			}
+		});
+	}
+
+	/** A SkyGlass user's profile by name: {user: {...}, bestiary?: {...}}. */
+	public static CompletableFuture<Answer> profile(String name) {
+		JsonObject b = base();
+		b.addProperty("name", name);
+		return ask("/v1/users/profile", b).thenApply(a -> a.error() != null && a.error().equals("Not found.") ? new Answer(null, name + " does not use SkyGlass (or has roles switched off).") : a);
+	}
+
+	/** Everyone, for the owner. */
+	public static CompletableFuture<Answer> adminList() {
+		return ask("/v1/users/admin/list", base());
+	}
+
+	/** The owner gives a role ("" - back to the earned one). */
+	public static CompletableFuture<Answer> adminRole(String uuid, String role) {
+		JsonObject b = base();
+		b.addProperty("uuid", uuid);
+		b.addProperty("role", role);
+		rosterAt = 0;
+		return ask("/v1/users/admin/role", b);
+	}
+
+	public static List<Listed> listed(JsonObject json) {
+		List<Listed> out = new ArrayList<>();
+		if (json == null || !json.has("users")) return out;
+		for (JsonElement el : json.getAsJsonArray("users")) {
+			try {
+				JsonObject o = el.getAsJsonObject();
+				Role r = Role.of(o.get("role").getAsString());
+				out.add(new Listed(o.get("uuid").getAsString(), o.get("name").getAsString(), r == null ? Role.NEW : r, o.get("given").getAsString(), o.get("first").getAsLong(),
+						o.get("seen").getAsLong(), o.get("play").getAsLong(), o.getAsJsonArray("ach").size(), o.get("mod").getAsString()));
+			} catch (RuntimeException ignored) {
+				// a line that cannot be read is left out
+			}
+		}
+		return out;
+	}
+}
