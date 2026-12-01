@@ -56,13 +56,14 @@ public final class EnchantColors {
 	 * An axe (1.59.29): Efficiency stops at V there - Silex, which takes it higher, cannot be put on an axe - so V is the highest level
 	 * and gets the rainbow like every other maxed enchantment. Told by the item itself or by the tooltip's last line ("LEGENDARY AXE").
 	 */
-	private static final Pattern AXE_LINE = Pattern.compile("\\b(?:COMMON|UNCOMMON|RARE|EPIC|LEGENDARY|MYTHIC|DIVINE|SPECIAL)\\b.*\\bAXE\\b");
+	private static final Pattern AXE_LINE = Pattern.compile("\\b(?:COMMON|UNCOMMON|RARE|EPIC|LEGENDARY|MYTHIC|DIVINE|SPECIAL)\\b.*\\b(?:AXE|SHOVEL|SPADE)\\b");
 
 	static boolean isAxe(net.minecraft.world.item.ItemStack stack) {
 		if (stack == null || stack.isEmpty()) return false;
-		if (stack.is(net.minecraft.tags.ItemTags.AXES)) return true;
+		// 3.2 (asked for): the same on a shovel - Diana's spades too: Efficiency V is the most a shovel takes
+		if (stack.is(net.minecraft.tags.ItemTags.AXES) || stack.is(net.minecraft.tags.ItemTags.SHOVELS)) return true;
 		String id = SbKey.idOf(stack);
-		return id.equals("AXE") || id.endsWith("_AXE") || id.startsWith("AXE_") || id.contains("_AXE_");
+		return id.equals("AXE") || id.endsWith("_AXE") || id.startsWith("AXE_") || id.contains("_AXE_") || id.contains("SHOVEL") || id.endsWith("_SPADE");
 	}
 
 	private static boolean axeLine(List<Component> lines) {

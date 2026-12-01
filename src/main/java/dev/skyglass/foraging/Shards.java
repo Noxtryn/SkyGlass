@@ -3,6 +3,7 @@ package dev.skyglass.foraging;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.data.Icons;
 import dev.skyglass.data.Prices;
+import dev.skyglass.events.Diana;
 import dev.skyglass.gui.LuckShow;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -115,7 +116,9 @@ public final class Shards {
 		total += n;
 		double v = worth(name) * n;
 		value += v;
-		if (dev.skyglass.combat.Ghosts.onShard(name, n, idOf(name), icon(name))) return true; // a Ghost Shard in the Mist: the ghost card shows it
+		String id = idOf(name);
+		if (dev.skyglass.combat.Ghosts.onShard(name, n, id, icon(name))) return true; // a Ghost Shard in the Mist: the ghost card shows it
+		if (!how.equals("FUSION") && !how.equals("NEW") && Diana.onShard(name, n, id)) return true;
 		if (!cfg.shardMoments) return true;
 		String vs = v >= 1 ? "  " + Prices.fmt(v) : "";
 		switch (how) {

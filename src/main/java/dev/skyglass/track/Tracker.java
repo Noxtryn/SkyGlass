@@ -351,7 +351,9 @@ public final class Tracker {
 		}
 		lastTickAt = now;
 		GlassConfig cfg = GlassConfig.get();
-		if (mc.player == null || mc.level == null || !(cfg.pickupLog || cfg.profitTracker)) {
+		boolean generalTracking = cfg.pickupLog || cfg.profitTracker;
+		boolean dianaTracking = cfg.diana && dev.skyglass.board.BoardReader.island() == dev.skyglass.board.Island.HUB;
+		if (mc.player == null || mc.level == null || !(generalTracking || dianaTracking)) {
 			lastInv = null;
 			return;
 		}
@@ -427,15 +429,18 @@ public final class Tracker {
 			// above the most you held of it in the last five minutes.
 			for (Object[] d : deltas) {
 				String key = (String) d[0];
+				if (crafted.contains(key)) continue; // a craft's ingredient: taken off in crafts()
+				long delta = (Long) d[2];
+				if (dianaTracking && delta > 0) dev.skyglass.events.Diana.onItem(key, (String) d[1], delta);
+				if (!generalTracking) continue;
 				long held = inv.containsKey(key) ? inv.get(key)[0] : 0;
 				long[] peak = PEAK.get(key);
-				long d2 = (Long) d[2];
+				long d2 = delta;
 				if (d2 > 0 && peak != null && now - peak[1] < 300_000) {
 					long before = held - d2;
 					d2 = Math.max(0, held - Math.max(before, peak[0]));
 				}
-				if (crafted.contains(key)) continue; // a craft's ingredient: taken off in crafts()
-				if (d2 != 0 || (Long) d[2] < 0) change(key, (String) d[1], d2 != 0 ? d2 : (Long) d[2], (Long) d[2] > 0 && d2 > 0);
+				if (d2 != 0 || delta < 0) change(key, (String) d[1], d2 != 0 ? d2 : delta, delta > 0 && d2 > 0);
 			}
 		}
 		for (Map.Entry<String, long[]> e : inv.entrySet()) {
@@ -607,6 +612,7 @@ public final class Tracker {
 			// id (1.56.29: the tracker had its own lookup)
 			String id = dev.skyglass.data.Sacks.idFor(name);
 			dev.skyglass.data.Sacks.change(name, delta);
+			if (cfg.diana) dev.skyglass.events.Diana.onItem(id, name, delta);
 			boolean log = cfg.pickupLog && cfg.pickupLogSacks;
 			if (log || cfg.profitTracker) change(id, name, delta, true);
 			else dev.skyglass.foraging.Foraging.onItem(name, delta); // the Foraging card counts its logs whatever the tracker is set to

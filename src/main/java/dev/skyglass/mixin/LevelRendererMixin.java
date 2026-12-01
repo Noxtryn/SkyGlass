@@ -36,6 +36,17 @@ public abstract class LevelRendererMixin {
 			dev.skyglass.nav.Route.emit();
 			if (rec) dev.skyglass.debug.DebugLog.scope("esp.nav.FairySouls");
 			dev.skyglass.nav.FairySouls.emit();
+			if (rec) dev.skyglass.debug.DebugLog.scope("esp.nav.EnigmaSouls");
+			dev.skyglass.nav.EnigmaSouls.emit();
+			if (rec) dev.skyglass.debug.DebugLog.scope("esp.events.Diana");
+			dev.skyglass.events.Diana.emit();
+			dev.skyglass.events.DianaScan.emit();
+			dev.skyglass.events.Diana.emitTarget();
+			dev.skyglass.events.DianaMobs.emit();
+			if (rec) dev.skyglass.debug.DebugLog.scope("esp.events.EggSpots");
+			dev.skyglass.events.EggSpots.emit();
+			if (rec) dev.skyglass.debug.DebugLog.scope("esp.combat.WandRadius");
+			dev.skyglass.combat.WandRadius.emit();
 			if (rec) dev.skyglass.debug.DebugLog.scope("esp.mining.HollowsMap");
 			dev.skyglass.mining.HollowsMap.emit();
 			if (rec) dev.skyglass.debug.DebugLog.scope("esp.combat.WhipBeam");

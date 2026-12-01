@@ -124,10 +124,46 @@ public final class Ghosts {
 		return inMist;
 	}
 
+	/** Where the board said "The Mist" this game (min x, y, z, max x, y, z), or null - the area, a little wider (3.2). */
+	private static double[] mistBox;
+	/** How much wider than where the board says "The Mist": the ghosts roam past its edge (the owner, 3.2). */
+	private static final double EDGE = 24, EDGE_Y = 8;
+
+	/**
+	 * In the Mist: where the board says so - and, since 3.2, also a little past its edge (Hypixel's area ends before the ghosts do): in the
+	 * Dwarven Mines within {@link #EDGE} blocks of where the board said "The Mist", or with a ghost (an invisible creeper - the Mines
+	 * have no other creepers) within 24 blocks.
+	 */
 	private static boolean mistNow() {
 		if (debugMist) return true;
 		BoardState st = BoardReader.state();
-		return st != null && st.location != null && st.location.toLowerCase(Locale.ROOT).contains("the mist");
+		Minecraft mc = Minecraft.getInstance();
+		if (st != null && st.location != null && st.location.toLowerCase(Locale.ROOT).contains("the mist")) {
+			if (mc.player != null) grow(mc.player.getX(), mc.player.getY(), mc.player.getZ());
+			return true;
+		}
+		if (mc.player == null || mc.level == null || BoardReader.island() != dev.skyglass.board.Island.DWARVEN) return false;
+		double x = mc.player.getX(), y = mc.player.getY(), z = mc.player.getZ();
+		double[] b = mistBox;
+		if (b != null && x >= b[0] - EDGE && x <= b[3] + EDGE && y >= b[1] - EDGE_Y && y <= b[4] + EDGE_Y && z >= b[2] - EDGE && z <= b[5] + EDGE) return true;
+		for (Entity e : mc.level.entitiesForRendering()) {
+			if (e instanceof Creeper && e.isAlive() && e.isInvisible() && e.distanceToSqr(mc.player) <= 24 * 24) return true;
+		}
+		return false;
+	}
+
+	private static void grow(double x, double y, double z) {
+		double[] b = mistBox;
+		if (b == null) {
+			mistBox = new double[]{x, y, z, x, y, z};
+			return;
+		}
+		b[0] = Math.min(b[0], x);
+		b[1] = Math.min(b[1], y);
+		b[2] = Math.min(b[2], z);
+		b[3] = Math.max(b[3], x);
+		b[4] = Math.max(b[4], y);
+		b[5] = Math.max(b[5], z);
 	}
 
 	private static boolean lowHealth;
@@ -261,8 +297,30 @@ public final class Ghosts {
 		total.sinceSorrow += n;
 		lastKillAt = System.currentTimeMillis();
 		dirty = true;
+		// 3.2, the grind: your pace - the kills of the last minute, in six parts of ten seconds - against the best minute of the session
+		int slot = (int) (lastKillAt / 10_000 % PACE.length);
+		long stamp = lastKillAt / 10_000;
+		if (PACE_AT[slot] != stamp) {
+			PACE_AT[slot] = stamp;
+			PACE[slot] = 0;
+		}
+		PACE[slot] += n;
+		if (session.kills / 100 > before / 100) killsLitAt = lastKillAt; // every hundred: the kills row lights up
 		if (session.kills / 1000 > before / 1000 && GlassConfig.get().ghostCard) // a small moment every thousand ghosts
 			LuckShow.pop(fmt(session.kills / 1000 * 1000) + " ghosts this session", 0x9FE7FF, Icons.of(id("Sorrow")));
+	}
+
+	private static final int[] PACE = new int[6];
+	private static final long[] PACE_AT = new long[6];
+	private static int bestMinute;
+	private static long killsLitAt;
+
+	/** Kills in the last minute. */
+	private static int paceNow(long now) {
+		long stamp = now / 10_000;
+		int sum = 0;
+		for (int i = 0; i < PACE.length; i++) if (stamp - PACE_AT[i] < PACE.length) sum += PACE[i];
+		return sum;
 	}
 
 	// ------------------------------------------------------------------------------------------------ drops --
@@ -298,13 +356,11 @@ public final class Ghosts {
 		}
 		m = DROP.matcher(t);
 		if (!m.matches()) return false;
-		String item = m.group(1).strip();
+		// Hypixel puts a glyph of its own font in front of some names ("RARE DROP! ☘ Fine Jade Gemstone"): it is no part of the name
+		String item = Icons.clean(m.group(1));
 		boolean ghostDrop = false;
 		for (String d : DROPS) if (d.equalsIgnoreCase(item)) ghostDrop = true;
 		if (!ghostDrop && !inMist) return false;
-		session.drops.merge(item, 1L, Long::sum);
-		total.drops.merge(item, 1L, Long::sum);
-		MONEY.gain(id(item), item, 1);
 		if (m.group(2) != null) {
 			long mf = Long.parseLong(m.group(2));
 			session.mfSum += mf;
@@ -313,6 +369,32 @@ public final class Ghosts {
 			total.mfCount++;
 		}
 		dirty = true;
+		// 3.2: a gemstone a ghost dropped (Flawed, Fine ...) is told in the chat like any drop. With the glyph in its name it found neither
+		// its id nor its row - it was counted nowhere. It is a gemstone row now; the item arriving in the inventory or the sacks a moment
+		// later is the same one, not a second (CHAT_GEMS)
+		String gemId = GhostGems.id(null, item);
+		if (gemId != null) {
+			long now = System.currentTimeMillis();
+			MONEY.gain(gemId, item, 1);
+			GEM_LIT.put(gemId, now);
+			long[] credit = CHAT_GEMS.computeIfAbsent(gemId, k -> new long[2]);
+			if (now - credit[1] > 60_000) credit[0] = 0;
+			credit[0]++;
+			credit[1] = now;
+			Matcher gm = GEM.matcher(gemId);
+			boolean fine = gm.matches() && !gm.group(1).equals("ROUGH") && !gm.group(1).equals("FLAWED");
+			ItemStack gpic = Icons.of(gemId);
+			if (fine && gpic != null) {
+				GhostMoney.burst(dev.skyglass.track.Tracker.price(gemId), false, 600, gpic, gemColor(gm.group(2)));
+				if (GhostMoney.on()) MONEY.hold(600 + 700);
+			}
+			GhostMoney.pulse(gm.matches() ? gemColor(gm.group(2)) : TINT, false);
+			cardAt = 0;
+			return true;
+		}
+		session.drops.merge(item, 1L, Long::sum);
+		total.drops.merge(item, 1L, Long::sum);
+		MONEY.gain(id(item), item, 1);
 		String id = id(item);
 		ItemStack pic = Icons.of(id);
 		int rgb = colorOf(id);
@@ -322,18 +404,65 @@ public final class Ghosts {
 			long after = total.sinceSorrow;
 			boolean fastest = after > 0 && (total.fastestSorrow == 0 || after < total.fastestSorrow);
 			if (after > 0) sub = "after " + fmt(after) + " kills" + (fastest ? " - fastest ever!" : "");
+			// 3.2, the grind: how this Sorrow came compared with your usual distance stands on the card for a minute
+			long had = total.drop("Sorrow") - 1, usual = had > 0 ? Math.max(1, (total.kills - after) / had) : 0;
+			if (fastest && had > 0) luck("Fastest Sorrow ever: " + fmt(after) + " kills");
+			else if (usual > 0 && after > 0 && after * 3 <= usual) luck("Lucky! Sorrow after only " + fmt(after) + " kills");
+			else if (usual > 0 && after >= usual * 2) luck("Dry streak over after " + fmt(after) + " kills");
 			if (fastest) total.fastestSorrow = after;
 			total.longestDry = Math.max(total.longestDry, after);
+			lastSorrowAfter = after;
 			session.sinceSorrow = 0;
 			total.sinceSorrow = 0;
 		} else if (session.activeMs > 60_000) {
 			double h = session.activeMs / 3_600_000.0;
 			sub = String.format(Locale.ROOT, "%.1f/h this session", session.drop(item) / h);
 		}
-		if (GlassConfig.get().dropFly && big) DropFly.show(pic, "+1 " + item, sub, rgb, big); // 2.1: only Sorrow and Ghostly Boots fly; without a picture: the words alone
+		// 2.1: only Sorrow and Ghostly Boots flew; 3.1 (owner): Plasma too, a little smaller. Without a picture: the words alone
+		boolean fly = big || item.equalsIgnoreCase("Plasma");
+		if (GlassConfig.get().dropFly && fly) DropFly.show(pic, "+1 " + item, sub, rgb, big);
 		GhostMoney.burst(dev.skyglass.track.Tracker.price(id), big, big ? 1000 : 600); // and bursts into coins that fly into the card
 		if (GhostMoney.on()) MONEY.hold((big ? 1000 : 600) + 700); // the number counts up as they arrive
+		GhostMoney.pulse(rgb, big); // 3.2: every drop breathes its colour in from the screen's edge; a rare one also sends a ring out
+		if (big) {
+			flashAt = System.currentTimeMillis();
+			flashRgb = rgb;
+		}
+		cardAt = 0;
 		return true;
+	}
+
+	/** Gemstones the chat told of ({@link #onChat}): id -> {how many are still to arrive as items, when the last was told}. */
+	private static final Map<String, long[]> CHAT_GEMS = new HashMap<>();
+	/** After how many kills the last Sorrow came (for the chat line, whichever reads the line first). */
+	private static long lastSorrowAfter;
+	/** The card's edge lights up in a rare drop's colour. */
+	private static long flashAt;
+	private static int flashRgb;
+	/** A gold line on the card for a minute: a lucky Sorrow, a dry streak that ended. */
+	private static String luckText = "";
+	private static long luckAt;
+
+	private static void luck(String text) {
+		luckText = text;
+		luckAt = System.currentTimeMillis();
+	}
+
+	/** Kills since the last Sorrow as the chat line tells it: the count before it was set back. */
+	static long sorrowAfter() {
+		return total.sinceSorrow > 0 ? total.sinceSorrow : lastSorrowAfter;
+	}
+
+	static boolean fastestSorrow(long after) {
+		return after > 0 && (total.fastestSorrow == 0 || after <= total.fastestSorrow);
+	}
+
+	/** The colour a drop is written in: a gemstone's own, else its rarity's. */
+	static int colorOfName(String name) {
+		String gem = GhostGems.id(null, name);
+		Matcher gm = gem == null ? null : GEM.matcher(gem);
+		if (gm != null && gm.matches()) return gemColor(gm.group(2));
+		return colorOf(id(name));
 	}
 
 	// ------------------------------------------------------------------------------------------------ gemstones and shards --
@@ -351,14 +480,28 @@ public final class Ghosts {
 	 */
 	public static void onItem(String key, String name, long delta) {
 		if (!inMist || key == null || delta == 0) return;
+		// 3.2: the sacks' "[Sacks]" line may give "ROUGH_JADE_GEMSTONE" (its name in capitals) instead of the id - one id for both ways in
+		String id = GhostGems.id(key, name);
+		if (id == null) return;
+		key = id;
 		Matcher m = GEM.matcher(key);
 		if (!m.matches()) return;
-		MONEY.gain(key, name, delta);
-		if (delta <= 0 || !m.group(1).equals("FINE")) return;
+		if (delta > 0) { // the chat told of this one already ("RARE DROP! Fine Jade Gemstone"): the item arriving is no second drop
+			long[] credit = CHAT_GEMS.get(key);
+			if (credit != null && credit[0] > 0 && System.currentTimeMillis() - credit[1] < 60_000) {
+				long take = Math.min(credit[0], delta);
+				credit[0] -= take;
+				delta -= take;
+				if (delta == 0) return;
+			}
+		}
+		MONEY.gain(key, name, delta); // minus too: the Rough and Flawed the Personal Compactor turns into Fine
+		if (delta <= 0) return;
+		GEM_LIT.put(key, System.currentTimeMillis()); // every new gemstone lights its row
+		cardAt = 0;
+		if (!m.group(1).equals("FINE")) return;
 		ItemStack pic = Icons.of(key);
 		int rgb = gemColor(m.group(2));
-		String gem = m.group(2).charAt(0) + m.group(2).substring(1).toLowerCase(Locale.ROOT);
-		GEM_LIT.put(gem, System.currentTimeMillis());
 		if (pic != null) {
 			GhostMoney.burst(dev.skyglass.track.Tracker.price(key) * delta, false, 600, pic, rgb);
 			if (GhostMoney.on()) MONEY.hold(600 + 700);
@@ -427,6 +570,10 @@ public final class Ghosts {
 		MONEY.reset();
 		shardsSession = 0;
 		GEM_LIT.clear();
+		CHAT_GEMS.clear();
+		java.util.Arrays.fill(PACE, 0);
+		bestMinute = 0;
+		luckText = "";
 		lastKillAt = 0;
 		cardAt = 0;
 	}
@@ -450,28 +597,49 @@ public final class Ghosts {
 		reach(g, mc);
 		if (!tracking()) return;
 		long now = System.currentTimeMillis();
-		if (rows == null || now - cardAt > 1000) build(now, mc.font);
-		dev.skyglass.mmm.MoneyCard.show(g, mc.font, "ghosts", Math.round(g.guiWidth() * 0.215f), Math.round(g.guiHeight() * 0.084f), MONEY,
-				dev.skyglass.ui.Symbols.GHOST, trailing, rows, foot);
+		// worked out once a second - and ten times a second while the money still counts up to what a drop brought
+		if (card == null || now - cardAt > (MONEY.counting(now) ? 100 : 1000)) card = build(now, mc.font);
+		card.show(g, mc.font, Math.round(g.guiWidth() * 0.215f), Math.round(g.guiHeight() * 0.084f));
 	}
 
-	private static List<dev.skyglass.mmm.MoneyCard.Row> rows;
-	private static List<String> foot = List.of();
-	private static String trailing = "";
+	private static dev.skyglass.ui.Widget card;
+	private static ItemStack bagIcon;
+	private static final int WIDTH = 184, GOLD = 0xFFD25A, GREEN = 0x6BE68A, MAX_GEM_ROWS = 8;
+
+	/** A drop's colour for the card: a little lighter, so it reads on the glass. */
+	private static int bright(int rgb) {
+		return 0xFF000000 | dev.skyglass.gui.Glass.lighten(rgb, 0.2f);
+	}
 
 	/**
-	 * The card, worked out once a second: kills per hour as the big number, a line per drop (count, per hour), the Bag of Cash, a bar
-	 * from the last Sorrow towards the usual distance, and MF, combo and the fastest Sorrow at the foot.
+	 * The card (3.2: in the look of the powder card - a big coloured number, every drop a line with its picture, its name bold in its own
+	 * colour, what it is worth and how many): the money the session made, counting up as a drop pays in; kills; each drop; each kind of
+	 * gemstone from Flawed up, the Rough ones together; then the grind - your pace against your best minute, the way to the next goal,
+	 * the way to the next Sorrow - and for a minute a gold line when something special happened. A line glows when it just got more.
 	 */
-	private static void build(long now, Font font) {
+	private static dev.skyglass.ui.Widget build(long now, Font font) {
 		cardAt = now;
+		GlassConfig cfg = GlassConfig.get();
 		MONEY.update(session.activeMs);
+		boolean fx = !dev.skyglass.gui.Fx.none(), goals = cfg.mmmGoals;
 		double h = Math.max(1 / 60.0, session.activeMs / 3_600_000.0);
 		long secs = session.activeMs / 1000;
-		trailing = (secs >= 3600 ? secs / 3600 + "h " : "") + (secs / 60 % 60) + "m" + (inMist ? "" : " · paused");
-		List<dev.skyglass.mmm.MoneyCard.Row> r = new ArrayList<>();
-		r.add(dev.skyglass.mmm.MoneyCard.Row.of(null, "Kills", 0xFFC9D3E3, fmt(session.kills), session.activeMs >= 60_000 ? fmt(Math.round(session.kills / h)) + "/h" : "", 0));
-		for (String d : DROPS) { // each drop with what it brought; it lights up in its colour when one comes in
+		dev.skyglass.ui.Widget w = dev.skyglass.ui.Widget.of("ghosts", dev.skyglass.ui.Symbols.GHOST, TINT, "Ghosts", WIDTH)
+				.trailing((secs >= 3600 ? secs / 3600 + "h " : "") + (secs / 60 % 60) + "m" + (inMist ? "" : " · paused"));
+		// the money: ice blue, gold for a moment on a goal, a breath of green when a drop has paid in
+		float mile = fx && goals && MONEY.milestoneAt() > 0 ? 1f - dev.skyglass.ui.Ui.clamp01((now - MONEY.milestoneAt()) / 1500f) : 0f;
+		float fresh = fx ? MONEY.fresh(now) : 0f;
+		int hero = mile > 0.01f ? dev.skyglass.gui.Glass.lerp(0xFF000000 | TINT, 0xFF000000 | GOLD, mile)
+				: dev.skyglass.gui.Glass.lerp(0xFF000000 | TINT, 0xFF000000 | GREEN, fresh * 0.8f);
+		w.hero(fx ? MONEY.shownText(now) : dev.skyglass.data.Prices.fmt(MONEY.profit()), "coins").heroColor(hero);
+		String pace = MONEY.paceText();
+		w.caption(pace.isEmpty() ? "per hour after the first minute" : pace + (fresh > 0.05f && MONEY.delta() >= 1 ? "  ·  +" + dev.skyglass.data.Prices.fmt(MONEY.delta())
+				: MONEY.bestText().isEmpty() ? "" : "  ·  " + MONEY.bestText()));
+		if (mile > 0.01f) w.flash(MONEY.milestoneAt(), GOLD);
+		else if (flashAt > 0 && now - flashAt < 1500) w.flash(flashAt, flashRgb);
+
+		w.row(null, "§lKills", 0xFFC9D3E3, fmt(session.kills), session.activeMs >= 60_000 ? fmt(Math.round(session.kills / h)) + "/h" : "").lit(killsLitAt);
+		for (String d : DROPS) { // each drop: its picture, its name in its colour, what they brought, how many
 			long n = session.drop(d);
 			if (n == 0 && !d.equals("Sorrow") && !d.equals("Plasma")) continue;
 			String id = id(d);
@@ -481,49 +649,78 @@ public final class Ghosts {
 				value = l.value();
 				at = l.changedAt();
 			}
-			r.add(dev.skyglass.mmm.MoneyCard.Row.of(Icons.of(id), n + "× " + d, 0xFF000000 | colorOf(id), value >= 1 ? dev.skyglass.data.Prices.fmt(value) : "-", rate(n, h), at));
+			String extra = n + "×" + (n > 0 && d.equals("Sorrow") && !rate(n, h).isEmpty() ? "  " + rate(n, h) : "");
+			w.item(Icons.of(id), "§l" + d, n == 0 ? dev.skyglass.ui.Ui.SECONDARY : bright(colorOf(id)), value >= 1 ? dev.skyglass.data.Prices.fmt(value) : "-", extra,
+					dev.skyglass.ui.Ui.LABEL).lit(at);
 		}
-		if (session.bags > 0) r.add(dev.skyglass.mmm.MoneyCard.Row.of(null, session.bags + "× Bag of Cash", 0xFFFFC93A, dev.skyglass.data.Prices.fmt(session.coins), "", 0));
-		// gemstones (Gemstone Gauntlet): one row per kind, all qualities together; the Fine ones counted in the label
-		Map<String, double[]> gems = new java.util.LinkedHashMap<>(); // gem -> {value, fine count}
-		Map<String, String> gemIds = new HashMap<>();
-		for (dev.skyglass.mmm.MoneySession.Line l : MONEY.lines()) {
+		if (session.bags > 0) {
+			if (bagIcon == null) bagIcon = new ItemStack(Items.GOLD_NUGGET);
+			w.item(bagIcon, "§lBag of Cash", 0xFFFFC93A, dev.skyglass.data.Prices.fmt(session.coins), session.bags + "×", dev.skyglass.ui.Ui.LABEL);
+		}
+		// gemstones: Flawed, Fine and better each on a line of their own (what you have of them - the Personal Compactor's work counted
+		// in); the Rough ones of every kind together on one grey line
+		long rough = 0, roughAt = 0;
+		double roughValue = 0, restValue = 0;
+		String roughId = null;
+		int gemRows = 0, rest = 0;
+		for (dev.skyglass.mmm.MoneySession.Line l : MONEY.lines()) { // the most valuable first
 			Matcher gm = GEM.matcher(l.id());
-			if (!gm.matches() || l.count() == 0) continue;
+			if (!gm.matches() || l.count() <= 0) continue;
+			if (gm.group(1).equals("ROUGH")) {
+				rough += l.count();
+				roughValue += l.value();
+				roughAt = Math.max(roughAt, GEM_LIT.getOrDefault(l.id(), 0L));
+				if (roughId == null) roughId = l.id();
+				continue;
+			}
+			if (gemRows >= MAX_GEM_ROWS) {
+				rest++;
+				restValue += l.value();
+				continue;
+			}
+			gemRows++;
+			String quality = gm.group(1).charAt(0) + gm.group(1).substring(1).toLowerCase(Locale.ROOT);
 			String gem = gm.group(2).charAt(0) + gm.group(2).substring(1).toLowerCase(Locale.ROOT);
-			double[] gv = gems.computeIfAbsent(gem, k -> new double[2]);
-			gv[0] += l.value();
-			if (gm.group(1).equals("FINE")) {
-				gv[1] += l.count();
-				gemIds.put(gem, l.id());
-			} else gemIds.putIfAbsent(gem, l.id());
+			w.item(Icons.of(l.id()), "§l" + quality + " " + gem, bright(gemColor(gm.group(2))), l.value() >= 1 ? dev.skyglass.data.Prices.fmt(l.value()) : "-",
+					fmt(l.count()) + "×", dev.skyglass.ui.Ui.LABEL).lit(GEM_LIT.getOrDefault(l.id(), 0L));
 		}
-		int gemRows = 0;
-		for (Map.Entry<String, double[]> e : gems.entrySet()) {
-			if (gemRows++ >= 4) break;
-			double[] gv = e.getValue();
-			String label = (gv[1] > 0 ? (long) gv[1] + " Fine " : "") + e.getKey();
-			r.add(dev.skyglass.mmm.MoneyCard.Row.of(Icons.of(gemIds.get(e.getKey())), label, 0xFF000000 | gemColor(e.getKey().toUpperCase(Locale.ROOT)),
-					gv[0] >= 1 ? dev.skyglass.data.Prices.fmt(gv[0]) : "-", "", GEM_LIT.getOrDefault(e.getKey(), 0L)));
-		}
+		if (rough > 0) w.item(Icons.of(roughId), "Rough gemstones", 0xFFC9D3E3, roughValue >= 1 ? dev.skyglass.data.Prices.fmt(roughValue) : "-", fmt(rough) + "×",
+				dev.skyglass.ui.Ui.LABEL).lit(roughAt);
+		if (rest > 0) w.row(null, "+ " + rest + " others", dev.skyglass.ui.Ui.SECONDARY, restValue >= 1 ? dev.skyglass.data.Prices.fmt(restValue) : "", "", dev.skyglass.ui.Ui.SECONDARY);
 		if (shardsSession > 0) {
 			double sv = 0;
 			for (dev.skyglass.mmm.MoneySession.Line l : MONEY.lines()) if (l.name().equals("Ghost Shard")) sv += l.value();
-			r.add(dev.skyglass.mmm.MoneyCard.Row.of(Icons.of(dev.skyglass.foraging.Shards.idOfShard("Ghost")), shardsSession + "× Ghost Shard", 0xFF9FE7FF,
-					sv >= 1 ? dev.skyglass.data.Prices.fmt(sv) : "-", rate(shardsSession, h), shardLitAt));
+			w.item(Icons.of(dev.skyglass.foraging.Shards.idOfShard("Ghost")), "§lGhost Shard", 0xFF000000 | TINT, sv >= 1 ? dev.skyglass.data.Prices.fmt(sv) : "-",
+					shardsSession + "×", dev.skyglass.ui.Ui.LABEL).lit(shardLitAt);
+		}
+		w.rule();
+		// the grind: the kills of the last minute against your best minute - gold while you are at your best
+		int cur = paceNow(now);
+		if (session.activeMs >= 60_000) bestMinute = Math.max(bestMinute, cur);
+		if (bestMinute >= 5) {
+			boolean hot = cur >= 10 && cur >= bestMinute * 0.9f;
+			w.bar(null, hot ? "§lOn fire" : "Pace", hot ? 0xFF000000 | GOLD : 0xFFC9D3E3, cur + "/min", "best " + bestMinute, cur / (float) bestMinute, hot ? GOLD : TINT);
+		}
+		if (goals) {
+			double span = MONEY.nextGoal() - MONEY.lastGoal();
+			float frac = span <= 0 ? 1f : dev.skyglass.ui.Ui.clamp01((float) ((MONEY.profit() - MONEY.lastGoal()) / span));
+			w.bar(null, (MONEY.profit() >= MONEY.nextGoal() ? "Reached " : "Next goal ") + dev.skyglass.data.Prices.fmt(MONEY.nextGoal()),
+					frac > 0.9f ? 0xFF000000 | GOLD : 0xFFC9D3E3, Math.round(frac * 100) + "%", "", frac, frac > 0.9f ? GOLD : TINT);
 		}
 		// the way to the next Sorrow: gold once you are past your usual distance - it is due
 		long sorrows = total.drop("Sorrow");
 		long usual = sorrows > 0 ? Math.max(1, (total.kills - total.sinceSorrow) / sorrows) : 0;
 		boolean due = usual > 0 && total.sinceSorrow >= usual;
-		if (usual > 0) r.add(dev.skyglass.mmm.MoneyCard.Row.bar(due ? "Sorrow is due" : "Since Sorrow", due ? 0xFFFFD25A : 0xFFC9D3E3, fmt(total.sinceSorrow), "⌀ " + fmt(usual),
-				total.sinceSorrow / (float) usual, due ? 0xFFD25A : 0x9FE7FF));
-		rows = r;
+		if (usual > 0) w.bar(null, due ? "§lSorrow is due" : "Since Sorrow", due ? 0xFF000000 | GOLD : 0xFFC9D3E3, fmt(total.sinceSorrow), "⌀ " + fmt(usual),
+				total.sinceSorrow / (float) usual, due ? GOLD : TINT);
+		String badge = !luckText.isEmpty() && now - luckAt < 60_000 ? luckText : goals ? MONEY.badge(now) : "";
+		if (!badge.isEmpty()) w.row(null, "§l" + badge, 0xFF000000 | GOLD, "", "").lit(luckAt);
 		List<String> parts = new ArrayList<>();
 		if (session.mfCount > 0) parts.add("MF ⌀ " + session.mfSum / session.mfCount + "%");
 		if (session.bestCombo > 0) parts.add("combo " + fmt(session.bestCombo));
 		if (total.fastestSorrow > 0) parts.add("fastest Sorrow " + fmt(total.fastestSorrow));
-		foot = dev.skyglass.mmm.MoneyCard.foot(font, parts);
+		if (!parts.isEmpty()) w.foot(String.join(" · ", parts));
+		return w.layout(font);
 	}
 
 	private static String rate(long n, double hours) {

@@ -790,7 +790,8 @@ public final class Catalog {
 				.group("Compacting", "Repeated lines get a counter instead of filling the chat.",
 						feature("Repeated lines with counter", c -> c.chatCompact, (c, v) -> c.chatCompact = v).essential(),
 						sw("Reward blocks in one line", c -> c.chatCompactBlocks, (c, v) -> c.chatCompactBlocks = v),
-						sw("Stash reminder in one line", c -> c.chatCompactStash, (c, v) -> c.chatCompactStash = v),
+						sw("Stash reminder in one line", c -> c.chatCompactStash, (c, v) -> c.chatCompactStash = v)
+								.note("Your own rules: /sg rule hide <text> | title | sound | replace  -  /sg rule list").keywords("chat rule rules regex filter hide replace own custom"),
 						link("Hidden Messages", hidden).keywords("hide filter"))
 				.group("Advanced", "",
 						stepper("Chat lift", -120, 120, 2, c -> c.chatLift, (c, v) -> c.chatLift = (int) v, NUM));
@@ -880,7 +881,9 @@ public final class Catalog {
 						feature("Wiki key over an item", c -> c.wikiLookup, (c, v) -> c.wikiLookup = v).essential().note("Opens the item on the community wiki").keywords("wiki f4"),
 						feature("Recipes: R over an item, U for its uses", c -> c.recipeView, (c, v) -> c.recipeView = v).essential().note("Beside the menu; click an ingredient to go on").keywords("recipe craft forge usage"))
 				.group("Abilities", "",
-						feature("Ability cooldowns on items", c -> c.abilityCooldowns, (c, v) -> c.abilityCooldowns = v).essential())
+						feature("Ability cooldowns on items", c -> c.abilityCooldowns, (c, v) -> c.abilityCooldowns = v).essential(),
+						feature("Wand reach as a ring", c -> c.wandRadius, (c, v) -> c.wandRadius = v).essential()
+								.note("Gyrokinetic Wand: 10 blocks where you look - Fire Veil: 5 around you").keywords("gyro gyrokinetic wand fire veil radius range ring"))
 				.group("Menus with extras", "Each only shows in its menu.",
 						feature("Calendar times in your clock time", c -> c.eventPanel, (c, v) -> c.eventPanel = v).essential(),
 						feature("Search overlay (AH, Bazaar, Museum)", c -> c.signHelper, (c, v) -> c.signHelper = v).essential(),
@@ -928,7 +931,8 @@ public final class Catalog {
 						feature("Target capsule at the top", c -> c.navHud, (c, v) -> c.navHud = v).essential())
 				.group("Waypoints", "",
 						feature("[Go] on coordinates in chat", c -> c.chatCoords, (c, v) -> c.chatCoords = v).essential(),
-						feature("Fairy souls", c -> c.fairySouls, (c, v) -> c.fairySouls = v).note("/sg souls"))
+						feature("Fairy souls", c -> c.fairySouls, (c, v) -> c.fairySouls = v).note("/sg souls - in the Rift: /sg enigma for the Enigma Souls")
+								.keywords("fairy soul enigma rift souls guide"))
 				.group("Teleport", "",
 						feature("Etherwarp: outline of the block you would land on", c -> c.tpPreview, (c, v) -> c.tpPreview = v).essential()
 								.note("Green when it works, red when there is no room").keywords("etherwarp ether transmission teleport preview block outline"),
@@ -1010,15 +1014,17 @@ public final class Catalog {
 								.keywords("mmm goals records money profit milestone"),
 						fold("Ghosts", () -> ghostsOpen, () -> ghostsOpen = !ghostsOpen).note("The Mist in the Dwarven Mines")
 								.keywords("mmm money making ghost ghosts mist sorrow plasma volta"),
-						feature("Ghost card", c -> c.ghostCard, (c, v) -> c.ghostCard = v).note("Kills, drops per hour, profit - instead of the profit card")
+						feature("Ghost card", c -> c.ghostCard, (c, v) -> c.ghostCard = v).note("Money, every drop, gemstones, your pace - instead of the profit card")
 								.when(c -> ghosts()).keywords("ghost tracker card"),
 						menu("Ghosts look like", dev.skyglass.combat.GhostLook.NAMES, c -> dev.skyglass.combat.GhostLook.preset(), (c, i) -> c.ghostLook = i)
 								.note("Drawn in full instead of invisible").when(c -> ghosts())
 								.keywords("ghost visible invisible texture look preset smoke black pink creeper aurora ember gold esp"),
 						slider("Ghost size", 1.0, 1.6, 0.05, c -> c.ghostSize, (c, v) -> c.ghostSize = (float) v, v -> Math.round(v * 100) + "%")
 								.when(c -> ghosts() && c.ghostLook != 0).keywords("ghost size bigger scale wide"),
-						feature("Drops burst into coins", c -> c.ghostCoins, (c, v) -> c.ghostCoins = v).note("They fly into your money - gold glow on a Sorrow")
-								.when(c -> ghosts()).keywords("ghost coins money particles drop effect"),
+						feature("Drops burst into coins", c -> c.ghostCoins, (c, v) -> c.ghostCoins = v).note("They fly into your money - the drop's colour glows at the edge")
+								.when(c -> ghosts()).keywords("ghost coins money particles drop effect glow ring pulse"),
+						feature("Drops as one chat line", c -> c.ghostChat, (c, v) -> c.ghostChat = v).note("Bold, in the drop's colour - the same drop counts up")
+								.when(c -> ghosts()).keywords("ghost chat line rare drop compact colour bold"),
 						feature("Outline through walls", c -> c.ghostEsp, (c, v) -> c.ghostEsp = v).soft().when(c -> ghosts()).keywords("ghost esp box outline"),
 						feature("Line to the nearest ghost", c -> c.ghostTracer, (c, v) -> c.ghostTracer = v).soft().when(c -> ghosts()).keywords("ghost tracer line esp"),
 						feature("Crosshair marks a ghost in reach", c -> c.ghostReach, (c, v) -> c.ghostReach = v).note("Green strokes: a click would hit")
@@ -1415,10 +1421,43 @@ public final class Catalog {
 						feature("Remind me a minute before events", c -> c.eventReminders, (c, v) -> c.eventReminders = v).recommended(),
 						link("Which Events", reminders).when(c -> c.eventReminders))
 				.group("Diana", "",
-						feature("Diana card and rare mob titles", c -> c.diana, (c, v) -> c.diana = v).recommended().note("In the Hub, while you dig"),
+						feature("Diana card and rare mob titles", c -> c.diana, (c, v) -> c.diana = v).recommended().note("Profit, burrows, mobs, loot, the Sphinx's answer - in the Hub, while you dig")
+								.keywords("diana mythological ritual burrow inquisitor sphinx manticore king minos chimera tracker loot sbo"),
+						feature("Rare mobs: health, loot share ring, titles", c -> c.dianaMobs, (c, v) -> c.dianaMobs = v).recommended().when(c -> c.diana)
+								.note("Inquisitor, Sphinx, King Minos, Manticore - green inside the 30 blocks of loot share").keywords("diana inquisitor sphinx king minos manticore lootshare ring health"),
+						feature("Rare mobs through walls, with a line", c -> c.dianaMobEsp, (c, v) -> c.dianaMobEsp = v).soft().recommended().when(c -> c.diana && c.dianaMobs)
+								.keywords("diana inquisitor esp glow line walls"),
+						key("Diana: warp to the burrow or the shared mob", "@dianaWarp"),
+						key("Diana: tell the party where my rare mob is", "@dianaShare"),
+						stepper("Diana: show warp hint when it saves", 20, 150, 10, c -> c.dianaWarpMin, (c, v) -> c.dianaWarpMin = (int) v, unit(" blocks")).when(c -> c.diana),
+						sw("Diana warp: Hub", c -> c.dianaWarpHub, (c, v) -> c.dianaWarpHub = v).when(c -> c.diana),
+						sw("Diana warp: Castle", c -> c.dianaWarpCastle, (c, v) -> c.dianaWarpCastle = v).when(c -> c.diana),
+						sw("Diana warp: Crypt", c -> c.dianaWarpCrypt, (c, v) -> c.dianaWarpCrypt = v).when(c -> c.diana),
+						sw("Diana warp: Dark Auction", c -> c.dianaWarpDa, (c, v) -> c.dianaWarpDa = v).when(c -> c.diana),
+						sw("Diana warp: Museum", c -> c.dianaWarpMuseum, (c, v) -> c.dianaWarpMuseum = v).when(c -> c.diana),
+						sw("Diana warp: Wizard", c -> c.dianaWarpWizard, (c, v) -> c.dianaWarpWizard = v).when(c -> c.diana),
+						sw("Diana warp: Stonks", c -> c.dianaWarpStonks, (c, v) -> c.dianaWarpStonks = v).when(c -> c.diana),
+						sw("Diana warp: Taylor", c -> c.dianaWarpTaylor, (c, v) -> c.dianaWarpTaylor = v).when(c -> c.diana),
+						menu("Diana: tone of a big drop", new String[] {"Level up", "Chime", "Bell", "Fanfare", "None"}, c -> c.dianaDropSound, (c, i) -> c.dianaDropSound = i)
+								.when(c -> c.diana).keywords("diana sound tone chimera drop"),
+						feature("Curved way to the next burrow", c -> c.dianaRainbow, (c, v) -> c.dianaRainbow = v).recommended().when(c -> c.diana && c.dianaGuess)
+								.note("An arc in the burrow's colour that glides with you - off: a straight line").keywords("diana line arc way path burrow colour curve"),
+						feature("Burrow tones", c -> c.dianaSounds, (c, v) -> c.dianaSounds = v).recommended().when(c -> c.diana)
+								.note("The spade found one - its kind is known (a tone each) - it waits to be closed").keywords("diana sound tone burrow found close"),
+						feature("What you dig out as one chat line", c -> c.dianaChat, (c, v) -> c.dianaChat = v).recommended().when(c -> c.diana)
+								.note("Bold, in colour - mobs, feathers and coins count up, the chain's step at the end").keywords("diana chat line compact burrow coins feather"),
+						feature("Detected burrows, by kind", c -> c.dianaBurrows, (c, v) -> c.dianaBurrows = v).recommended().when(c -> c.diana)
+								.note("Verified Hub targets, even far away; blue, red, gold and pink for Close").keywords("diana burrow particles start mob treasure waypoint box"),
+						feature("Burrow from the spade's trail", c -> c.dianaGuess, (c, v) -> c.dianaGuess = v).recommended().when(c -> c.diana)
+								.note("The spade and arrows mark verified Hub terrain; the path leads to the nearest eligible burrow").keywords("diana spade guess burrow line warp echo curve arrow next"),
+						stepper("Diana: chains open at once", 1, 4, 1, c -> c.dianaMaxChains, (c, v) -> c.dianaMaxChains = (int) v, unit(" chains")).when(c -> c.diana)
+								.note("With that many open, start burrows wait until a chain is finished").keywords("diana multi burrow chain start close"),
+						stepper("Diana: burrows marked at once", 1, 5, 1, c -> c.dianaMaxShown, (c, v) -> c.dianaMaxShown = (int) v, unit(" burrows")).when(c -> c.diana)
+								.keywords("diana multi burrow shown beam maximum"),
 						feature("Waypoint for Inquisitors your party shares", c -> c.dianaShared, (c, v) -> c.dianaShared = v).recommended())
 				.group("Hoppity's Hunt", "",
-						feature("Eggs, new rabbits, duplicates, barn full", c -> c.hoppity, (c, v) -> c.hoppity = v).recommended(),
+						feature("Eggs, new rabbits, duplicates, barn full", c -> c.hoppity, (c, v) -> c.hoppity = v).recommended()
+								.note("/sg eggs shows where eggs can lie on this island").keywords("hoppity egg eggs places locations where spots"),
 						feature("Eggs card", c -> c.hoppityCard, (c, v) -> c.hoppityCard = v).recommended().note("While you hunt eggs"))
 				.group("Chocolate Factory", "",
 						feature("Card beside the menu, best upgrade framed", c -> c.chocolateHelper, (c, v) -> c.chocolateHelper = v).recommended(),

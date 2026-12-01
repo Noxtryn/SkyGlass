@@ -173,6 +173,7 @@ public abstract class HudMixin {
 		dev.skyglass.mining.MiningFx.render(graphics);
 		dev.skyglass.combat.DamageNumbers.render(graphics);
 		dev.skyglass.foraging.Shards.render(graphics);
+		dev.skyglass.events.Diana.render(graphics);
 		dev.skyglass.gui.LuckShow.render(graphics);
 		dev.skyglass.gui.DropFly.render(graphics);
 		dev.skyglass.combat.GhostMoney.render(graphics);
@@ -187,7 +188,6 @@ public abstract class HudMixin {
 		dev.skyglass.foraging.Foraging.render(graphics);
 		dev.skyglass.foraging.SafariRun.render(graphics);
 		dev.skyglass.foraging.LassoHud.render(graphics);
-		dev.skyglass.events.Diana.render(graphics);
 		dev.skyglass.events.Hoppity.render(graphics);
 		if (BoardOverlay.render(graphics)) ci.cancel();
 	}

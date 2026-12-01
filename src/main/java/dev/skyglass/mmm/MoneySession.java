@@ -60,6 +60,9 @@ public final class MoneySession {
 	private long shownFrame;
 	/** Until then the number stands still: the coins of a drop are still on their way to it (GhostMoney). */
 	private long holdUntil;
+	/** Only methods using arrival-timed swarms populate this list. Real profit is never deferred. */
+	private record Incoming(double value, MoneyFlight flight) {}
+	private final List<Incoming> incoming = new ArrayList<>();
 	private long shownRounded = -1;
 	private String shownText = "0";
 
@@ -108,6 +111,13 @@ public final class MoneySession {
 		deltaAt = now + ms;
 	}
 
+	/** Keep each visual gain independent, including overlapping swarms. */
+	public void arriving(double value, MoneyFlight flight) {
+		if (flight == null || !Double.isFinite(value) || value <= 0) return;
+		incoming.add(new Incoming(value, flight));
+		deltaAt = Math.max(deltaAt, flight.firstLanding());
+	}
+
 	/** A new session: the goals start again, the records stay. */
 	public void reset() {
 		items.clear();
@@ -119,7 +129,10 @@ public final class MoneySession {
 		badge = "";
 		sessionRecordSaid = false;
 		bestHourBefore = -1;
+		holdUntil = shownFrame = 0;
+		incoming.clear();
 		shownRounded = -1;
+		shownText = "0";
 	}
 
 	/** Once a second: prices, the total, the pace - and whether a goal or a record was reached. */
@@ -205,37 +218,91 @@ public final class MoneySession {
 		return lines;
 	}
 
-	String paceText() {
+	public String paceText() {
 		return paceText;
 	}
 
-	String bestText() {
+	public String bestText() {
 		return bestText;
 	}
 
-	int paceKind() {
+	/** 0 below your best hour, 1 near it, 2 above it. */
+	public int paceKind() {
 		return paceKind;
 	}
 
+	/** The number the card shows this frame, as a number (after {@link #shownText}): for a card that adds its own base to it. */
+	public double shownValue() {
+		return shown;
+	}
+
+	/** When the last goal was reached (0: none yet). */
+	public long milestoneAt() {
+		return milestoneAt;
+	}
+
+	/** The record line while it is fresh (a minute), else "". */
+	public String badge(long now) {
+		return !badge.isEmpty() && now - badgeAt < 60_000 ? badge : "";
+	}
+
+	/** 1 right after a gain (once its coins have arrived), fading to 0 over two seconds. */
+	public float fresh(long now) {
+		return now >= deltaAt && deltaAt > 0 ? Math.max(0f, 1f - (now - deltaAt) / 2200f) : 0f;
+	}
+
+	/** The last gain in coins (gains shortly after each other added up). */
+	public double delta() {
+		return delta;
+	}
+
+	/** Whether the shown number is still on its way to the profit (or waits for flying coins): the card is drawn anew more often then. */
+	public boolean counting(long now) {
+		return !incoming.isEmpty() || (now < holdUntil + 2500 && holdUntil > 0) || Math.abs(profit - shown) >= 1;
+	}
+
 	/** The goal you are working towards (the last one once all are reached) and the one before it. */
-	double nextGoal() {
+	public double nextGoal() {
 		return GOALS[Math.min(goal, GOALS.length - 1)];
 	}
 
-	double lastGoal() {
+	public double lastGoal() {
 		return goal == 0 ? 0 : GOALS[Math.min(goal, GOALS.length) - 1];
+	}
+
+	/** The goal displayed by the animated amount, not the already booked profit. */
+	public double shownGoal(boolean effects) {
+		double value = effects ? shown : profit;
+		for (double threshold : GOALS) if (value < threshold) return threshold;
+		return GOALS[GOALS.length - 1];
+	}
+
+	public float shownGoalProgress(boolean effects) {
+		double value = effects ? shown : profit, next = shownGoal(effects), previous = 0;
+		for (double threshold : GOALS) {
+			if (threshold >= next) break;
+			previous = threshold;
+		}
+		return (float) Math.max(0, Math.min(1, (value - previous) / (next - previous)));
 	}
 
 	/**
 	 * The number as it stands this frame: it runs towards the profit instead of jumping there, so a drop is seen to pay in. The text
 	 * is made anew only when the number changed.
 	 */
-	String shownText(long now) {
+	public String shownText(long now) {
 		float dt = shownFrame == 0 ? 0f : Math.min(0.1f, (now - shownFrame) / 1000f);
 		shownFrame = now;
 		if (now < holdUntil) return shownText;
-		double gap = profit - shown;
-		shown = Math.abs(gap) < 1 ? profit : shown + gap * Math.min(1f, dt * 5f);
+		// Only the visual number waits for the particles; stats and saved rewards remain exact.
+		if (dev.skyglass.gui.Fx.none()) incoming.clear();
+		boolean inFlight = !incoming.isEmpty();
+		incoming.removeIf(gain -> now >= gain.flight().lastLanding());
+		double pending = 0;
+		for (Incoming gain : incoming) pending += gain.flight().remaining(gain.value(), now);
+		double target = Math.max(0, profit - pending);
+		double gap = target - shown;
+		shown = Math.abs(gap) < 1 ? target : shown + gap * Math.min(1f, dt * (inFlight ? 16f : 5f));
 		long r = Math.round(shown);
 		if (r != shownRounded) {
 			shownRounded = r;

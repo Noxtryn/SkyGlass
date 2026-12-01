@@ -44,6 +44,8 @@ public final class Widget {
 		int[][] chipAt = new int[0][];
 		int chipLines = 1;
 		boolean big;
+		/** When something came in on this line (3.2): it glows in its label's colour for a few seconds. 0 = never. */
+		long litAt;
 
 		Row(ItemStack icon, String label, int labelColor, String value, String extra, float frac, int barColor) {
 			this.icon = icon;
@@ -75,6 +77,11 @@ public final class Widget {
 	private List<String> footFit = List.of();
 	private String titleFit = "", heroFit = "", captionFit = "";
 	private int trailingW, heroW, height;
+	/** A short light around the whole card (3.2: a goal reached, a rare drop): when, and in which colour. */
+	private long flashAt;
+	private int flashRgb;
+	private boolean anyLit;
+	private static final long LIT_MS = 4000, FLASH_MS = 1500;
 
 	private Widget(String id, Symbols.Glyph symbol, int tint, String title, int width) {
 		this.id = id;
@@ -165,6 +172,22 @@ public final class Widget {
 		return this;
 	}
 
+	/**
+	 * (3.2) The line added last glows in its label's colour, fading over four seconds from {@code at} - "this just came in". Nothing with
+	 * Effects: Off. Cheap: one more shape in the card's batch while it fades.
+	 */
+	public Widget lit(long at) {
+		if (!rows.isEmpty()) rows.get(rows.size() - 1).litAt = at;
+		return this;
+	}
+
+	/** (3.2) The card's edge lights up in {@code rgb} for a moment from {@code at} (a goal, a rare drop). Nothing with Effects: Off. */
+	public Widget flash(long at, int rgb) {
+		flashAt = at;
+		flashRgb = rgb & 0xFFFFFF;
+		return this;
+	}
+
 	/** (2.2) A row of pills (wraps when they do not fit). */
 	public Widget chips(List<Chip> c) {
 		if (c == null || c.isEmpty()) return this;
@@ -196,6 +219,8 @@ public final class Widget {
 	/** Measures and cuts every text to the room it has (call once after building, not every frame). */
 	public Widget layout(Font font) {
 		int inner = width - 2 * PAD;
+		anyLit = false;
+		for (Row r : rows) anyLit |= r.litAt > 0;
 		trailingW = trailing.isEmpty() ? 0 : font.width(trailing);
 		titleFit = Texts.fit(font, title, inner - 13 - (trailingW > 0 ? trailingW + 6 : 0));
 		int h = 21;
@@ -290,9 +315,19 @@ public final class Widget {
 		Glass.begin();
 		try {
 			GlassKit.pane(g, x, y, w, height, radius());
+			long now = flashAt > 0 || anyLit ? System.currentTimeMillis() : 0;
+			boolean fx = now > 0 && !dev.skyglass.gui.Fx.none();
+			if (fx && flashAt > 0) {
+				float f = 1f - Ui.clamp01((now - flashAt) / (float) FLASH_MS);
+				if (f > 0.01f && now >= flashAt) Glass.outline(g, x, y, w, height, radius(), Glass.argb(Math.round(235 * f), flashRgb));
+			}
 			Symbols.draw(g, symbol, x + PAD, y + 6, head);
 			int ry = rowsY;
 			for (Row r : rows) {
+				if (fx && r.litAt > 0 && now >= r.litAt) {
+					float lit = 1f - Ui.clamp01((now - r.litAt) / (float) LIT_MS);
+					if (lit > 0.01f) Glass.round(g, x + 3, ry - 1, w - 6, r.h(), 4, Glass.argb(Math.round(0x4C * lit), r.labelColor & 0xFFFFFF));
+				}
 				if (r.kind == 1) {
 					int accent = Ui.accent();
 					for (int i = 0; i < r.chips.size(); i++) {

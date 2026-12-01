@@ -35,8 +35,16 @@ public abstract class ClientPacketListenerMixin {
 	private void skyglass$particle(net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket packet, CallbackInfo ci) {
 		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.particle(packet.getParticle(), packet.getCount());
 		dev.skyglass.mining.PowderChests.onParticle(packet);
+		dev.skyglass.events.Diana.onParticle(packet); // 3.2: the spade's trail
+		dev.skyglass.events.DianaScan.onParticle(packet); // 3.2: the burrows around you, and the recorder
 		dev.skyglass.mining.HollowsSolvers.onParticle(packet);
 		dev.skyglass.desert.GlowingMushrooms.onParticle(packet); // 1.59.39: a mushroom with particles is a glowing one
+	}
+
+	/** 3.2: sounds as the server sends them - for Diana's recorder (the spade's tone tells how far the burrow is). */
+	@Inject(method = "handleSoundEvent", at = @At("TAIL"))
+	private void skyglass$sound(net.minecraft.network.protocol.game.ClientboundSoundPacket packet, CallbackInfo ci) {
+		dev.skyglass.events.DianaScan.onSound(packet);
 	}
 
 	/** 1.56.11: the answer to SkyGlass's own ping request (network thread, at arrival) - the real round trip to the server. */

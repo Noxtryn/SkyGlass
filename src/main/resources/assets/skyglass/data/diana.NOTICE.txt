@@ -1,0 +1,16 @@
+SkyGlass - Diana's ritual (events/SpadeCurve, events/DianaScan)
+
+The shape of the spade's particle trail (a cubic Bezier curve from one block in front of the eyes to the top of the burrow's
+block, its control points and its step length of 1.8875 blocks) and the exact shapes of the particles a burrow sends (start,
+mob, treasure, dug) were measured in the game by the makers of SBO - SkyblockOverhaul:
+
+    https://github.com/SkyblockOverhaul/SBO
+    Licensed under the Apache License, Version 2.0 - http://www.apache.org/licenses/LICENSE-2.0
+
+SkyGlass uses these measured facts with thanks. No source code of SBO is part of SkyGlass: the solver and everything around it
+are written anew (MIT, like the rest of SkyGlass). SBO's arrow guess is not used - its authors credit it to SkyHanni (LGPL).
+
+Hub footprint data (measured November 2026): live coordinate bounds from ArrowGuessBurrow.kt and main-island chunk ranges
+from HubIsland.kt, SkyblockOverhaul/SBO commit 5e3d2119f6b1081d2d5098a0b57369b46474680c (Apache-2.0).
+The ranges combine live and Alpha measurements; SkyGlass intersects them with the live bounds, without a neighbor ring.
+These are measured map facts, not a block-exact terrain snapshot. SkyGlass implements its own validation.

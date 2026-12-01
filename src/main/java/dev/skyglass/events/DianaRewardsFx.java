@@ -1,0 +1,104 @@
+package dev.skyglass.events;
+
+import dev.skyglass.combat.GhostMoney;
+import dev.skyglass.config.GlassConfig;
+import dev.skyglass.data.Icons;
+import dev.skyglass.data.Rarity;
+import dev.skyglass.gui.DropFly;
+import dev.skyglass.gui.Fx;
+import dev.skyglass.gui.LuckShow;
+import dev.skyglass.gui.Titles;
+import dev.skyglass.mmm.MoneySession;
+import java.text.NumberFormat;
+import java.util.Locale;
+import net.minecraft.client.Minecraft;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+
+final class DianaRewardsFx {
+	private static final int GOLD = 0xFFC93A;
+	private static final String CARD = "diana";
+	private static long flashAt;
+
+	private DianaRewardsFx() {
+	}
+
+	static void coins(double amount, MoneySession money) {
+		var flight = GhostMoney.earnedSwarm(amount, CARD, null, GOLD, 0);
+		if (flight != null) {
+			LuckShow.say("+" + NumberFormat.getNumberInstance(Locale.ROOT).format(amount) + " coins", GOLD);
+			money.arriving(amount, flight);
+			GhostMoney.earnedPulse(GOLD, false);
+		}
+	}
+
+	static void item(String id, String name, long amount, long totalAmount, String mob, long waited, long magicFind, MoneySession money) {
+		// Enchanted Gold is tracked normally, without any loot animation.
+		if (id.equals("ENCHANTED_GOLD")) return;
+		if (id.equals("ANCIENT_CLAW") || id.equals("ENCHANTED_ANCIENT_CLAW")) return;
+		GlassConfig cfg = GlassConfig.get();
+		boolean feather = id.equals("GRIFFIN_FEATHER");
+		boolean mythos = id.equals("MYTHOS_FRAGMENT");
+		String tier = Icons.tier(id);
+		boolean rare = mob != null || magicFind >= 0 || switch (tier) {
+			case "EPIC", "LEGENDARY", "MYTHIC", "DIVINE", "SPECIAL", "VERY_SPECIAL", "ULTIMATE", "SUPREME" -> true;
+			default -> false;
+		};
+		boolean moment = feather || mythos || rare;
+		boolean big = feather || rare; // Mythos: the smaller Plasma flight unless rare.
+		int rgb = Rarity.rgbOf(tier, GOLD);
+		String label = "+" + format(amount) + " " + name;
+		String sub = feather || mythos ? format(totalAmount) + " total" : "";
+		if (mob != null && waited > 0) sub = "after " + format(waited) + " " + mob + (waited == 1 ? "" : "s");
+		if (magicFind >= 0) sub += (sub.isEmpty() ? "" : " · ") + "+" + format(magicFind) + "% Magic Find";
+		if (cfg.dropFly && !Fx.none()) {
+			ItemStack icon = Icons.of(id);
+			if (moment && (icon == null || icon.isEmpty())) {
+				icon = new ItemStack(switch (id) {
+					case "GRIFFIN_FEATHER" -> Items.FEATHER;
+					case "MYTHOS_FRAGMENT" -> Items.PRISMARINE_SHARD;
+					case "ENCHANTMENT_ULTIMATE_CHIMERA_1", "ULTIMATE_CHIMERA;1" -> Items.ENCHANTED_BOOK;
+					default -> Items.NETHER_STAR;
+				});
+			}
+			DropFly.show(icon, label, sub, rgb, big);
+		} else if (moment && !Fx.none()) {
+			Titles.show(label, sub, rgb);
+		}
+		if (moment) {
+			flashAt = System.currentTimeMillis();
+			GhostMoney.earnedPulse(rgb, big);
+		}
+		if (rare && cfg.luckSounds) rareTone(cfg.dianaDropSound);
+	}
+
+	static long flashAt() {
+		return flashAt;
+	}
+
+	static void reset() {
+		flashAt = 0;
+		GhostMoney.clearEarnedCoins(CARD);
+	}
+
+	private static String format(long amount) {
+		return String.format(Locale.ROOT, "%,d", amount);
+	}
+
+	private static void rareTone(int tone) {
+		var player = Minecraft.getInstance().player;
+		if (player == null) return;
+		switch (tone) {
+			case 0 -> {
+				player.playSound(SoundEvents.PLAYER_LEVELUP, 0.8f, 1.2f);
+				player.playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1f, 1.4f);
+			}
+			case 1 -> player.playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1f, 1.2f);
+			case 2 -> player.playSound(SoundEvents.NOTE_BLOCK_BELL.value(), 1f, 1f);
+			case 3 -> player.playSound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 0.8f, 1f);
+			default -> {
+			}
+		}
+	}
+}

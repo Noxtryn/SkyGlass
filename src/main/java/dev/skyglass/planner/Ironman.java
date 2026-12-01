@@ -39,6 +39,7 @@ public final class Ironman {
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> {
 			PlannerStore.flush();
 			dev.skyglass.combat.Ghosts.flush();
+			dev.skyglass.events.Diana.flush();
 		});
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
 			if (mc.player == null || ++ticks % 40 != 0) return; // twice a second is plenty: the forge shows minutes

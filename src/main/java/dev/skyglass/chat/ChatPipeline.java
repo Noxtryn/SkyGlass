@@ -66,6 +66,15 @@ public final class ChatPipeline {
 	/** The last powder chest line (1.59.35): a chest without a drop takes its place with the amounts added up. */
 	private static GuiMessage powderLine;
 
+	/** The ghost drops' line (3.2): common drops join it while it is in the chat. */
+	private static GuiMessage ghostLine;
+
+	private static boolean shown(GuiMessage line) {
+		if (line == null || chat == null) return false;
+		for (GuiMessage m : chat.skyglass$all()) if (m == line) return true;
+		return false;
+	}
+
 	/** Whether the last powder chest line is still in the chat. */
 	static boolean powderLineShown() {
 		if (powderLine == null || chat == null) return false;
@@ -148,6 +157,24 @@ public final class ChatPipeline {
 					return true;
 				}
 			}
+			// 3.2: the player's own rules first - hide the line, replace a text in it, or let it through with a title or a sound
+			ChatRules.Hit rule = ChatRules.isEmpty() ? null : ChatRules.match(plain);
+			if (rule != null) {
+				switch (rule.rule().action()) {
+					case HIDE -> {
+						return took("ChatRules.hide", plain);
+					}
+					case REPLACE -> {
+						add(access, new Pending(Component.literal(rule.line()), sig, src, tag));
+						return took("ChatRules.replace", plain);
+					}
+					case TITLE -> dev.skyglass.gui.Titles.show(plain.length() > 36 ? plain.substring(0, 35) + "…" : plain, "", cfg.accent);
+					case SOUND -> {
+						net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+						if (mc.player != null) mc.player.playSound(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_PLING.value(), 1f, 1.3f);
+					}
+				}
+			}
 			Component fishLine = dev.skyglass.fishing.FishingChat.rewrite(plain, c);
 			if (fishLine == dev.skyglass.fishing.FishingChat.HIDE) return took("FishingChat.hide", plain);
 			if (fishLine != null) {
@@ -164,6 +191,21 @@ public final class ChatPipeline {
 				List<GuiMessage> all = access.skyglass$all();
 				RECENT.put(hunt.key(), new Dup(all.isEmpty() ? null : all.get(0), 1, System.currentTimeMillis()));
 				return took("HuntingChat.rewrite", plain);
+			}
+			// 3.2: a ghost drop in the Mist as one coloured line that later drops join (before the step that hides a flying drop's line)
+			dev.skyglass.combat.GhostChat.Out ghost = dev.skyglass.combat.GhostChat.rewrite(plain, shown(ghostLine));
+			if (ghost != null) {
+				if (ghost.replace()) remove(access, ghostLine);
+				add(access, new Pending(ghost.line(), sig, src, tag));
+				List<GuiMessage> all = access.skyglass$all();
+				ghostLine = ghost.group() && !all.isEmpty() ? all.get(0) : null;
+				return took("GhostChat.rewrite", plain);
+			}
+			Component dig = dev.skyglass.events.DianaChat.rewrite(plain);
+			if (dig != null) {
+				if (dig == dev.skyglass.events.DianaChat.HIDE) return took("DianaChat.hide", plain);
+				add(access, new Pending(dig, sig, src, tag));
+				return took("DianaChat.rewrite", plain);
 			}
 			if (ChatFilter.hidden(plain)) return took("ChatFilter.hidden", plain);
 			if (dev.skyglass.combat.Alerts.dropLineHidden(plain)) return took("Alerts.dropLineHidden", plain); // the drop flies into the inventory instead (1.56.10)

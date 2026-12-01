@@ -776,6 +776,8 @@ public final class GlassConfig {
 	public boolean mmmGoals = true;
 	/** Ghosts: a drop bursts into coins that fly into the money number (1.56.16). */
 	public boolean ghostCoins = true;
+	/** (3.2) Ghost drops in the Mist as one coloured chat line that later drops join. */
+	public boolean ghostChat = true;
 	/** Light boxes on the next blocks of the followed commission (only ones in sight). */
 	public boolean commHighlight = false;
 	/** The outline of the commission's blocks takes the colour of the block itself instead of the accent colour. */
@@ -811,6 +813,30 @@ public final class GlassConfig {
 	public boolean chatCoords = true;
 	/** Fairy souls: box through walls, and the nearest one as navigation target with /skyglass souls. */
 	public boolean fairySouls = true;
+	/** (3.2) A ring where the Gyrokinetic Wand pulls and where the Fire Veil burns, while the wand is in your hand. */
+	public boolean wandRadius = true;
+	/** (3.2) Diana: the spade's trail as a line, and the place two lines meet at as the burrow. */
+	public boolean dianaGuess = true;
+	/** (3.2) Diana: burrows near you, found by their particles and boxed by kind (start, mob, treasure). */
+	public boolean dianaBurrows = true;
+	/** (3.2) Diana: the four rare mobs near you - box, health, the loot share ring, titles. */
+	public boolean dianaMobs = true;
+	/** (3.2) Diana: what you dig out as one coloured chat line. */
+	public boolean dianaChat = true;
+	/** (3.2) Diana: the way to the next burrow as a rainbow arc that glides with you (off: a plain gold line). */
+	public boolean dianaRainbow = true;
+	/** (3.2) Diana: a tone when the spade found a burrow, when a burrow's kind is known, when it waits to be closed. */
+	public boolean dianaSounds = true;
+	/** Diana's enabled warps and the minimum distance saved to show the warp hint. */
+	public boolean dianaWarpHub = true, dianaWarpCastle = true, dianaWarpCrypt = true, dianaWarpDa = true,
+			dianaWarpMuseum = true, dianaWarpWizard = true, dianaWarpStonks = true, dianaWarpTaylor = true;
+	public int dianaWarpMin = 40;
+	/** Multi-burrow limits: at most four open chains are recommended and at most five markers are visible. */
+	public int dianaMaxChains = 4, dianaMaxShown = 5;
+	/** (3.2, D6) Diana: the tone of a big drop - 0 level up with a chime, 1 chime, 2 bell, 3 fanfare, 4 none. */
+	public int dianaDropSound = 0;
+	/** (3.2, soft) Diana: the rare mobs also through walls, with a line. */
+	public boolean dianaMobEsp = true;
 	/** Skin texture ids of the fairy soul head (the last part of its texture URL). */
 	public java.util.List<String> fairySoulTextures = new java.util.ArrayList<>(java.util.List.of("299ea120bd83d0c81a3c4627f5bce1b12fb03bcb57779c63dcc77e3f4ae8a793"));
 	/** Garden: pest boxes, infested plot borders. */
@@ -1160,6 +1186,10 @@ public final class GlassConfig {
 			aliases.putIfAbsent("h", "hub");
 			aliases.putIfAbsent("d", "warp dungeon_hub");
 			rev = 15;
+		}
+		if (rev < 16) { // 3.2 (asked for: "guess warp soll wirklich funktionieren"): the Diana warp had no key - Z, once, unless one was chosen
+			keybinds.putIfAbsent("@dianaWarp", 90);
+			rev = 16;
 		}
 		if (accessoryBag == null) accessoryBag = new java.util.HashMap<>();
 		if (honeyhives == null) honeyhives = new java.util.HashMap<>();

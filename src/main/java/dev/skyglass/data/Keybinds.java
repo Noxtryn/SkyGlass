@@ -46,6 +46,9 @@ public final class Keybinds {
 		if (name.equals("@dashboard")) mc.gui.setScreen(new dev.skyglass.planner.DashboardScreen(null));
 		if (name.equals("@items")) mc.gui.setScreen(new dev.skyglass.inventory.ItemBrowserScreen(null, ""));
 		if (name.equals("@safariGuide")) dev.skyglass.foraging.SafariGuide.toggle();
+		// 3.2, Diana: one key, one command - the warp nearest to the burrow or the shared mob, and your rare mob's place to the party
+		if (name.equals("@dianaWarp")) dev.skyglass.gui.LuckShow.say(dev.skyglass.events.Diana.warp(), 0xFFAA00);
+		if (name.equals("@dianaShare")) dev.skyglass.gui.LuckShow.say(dev.skyglass.events.Diana.share(), 0xFFAA00);
 		if (name.equals("@hideouts")) dev.skyglass.foraging.ForagingSpots.togglePop(); // the Hideonleaf / Hideonsun route (a pop, no chat line)
 		if (dev.skyglass.Addons.key(name)) return; // an extra part's own key (1.59.38: none in the public build)
 		if (name.equals("@pestPlot")) dev.skyglass.nav.GardenPests.plotKey(); // one /plottp to an infested plot

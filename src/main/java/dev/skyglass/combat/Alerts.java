@@ -113,7 +113,8 @@ public final class Alerts {
 	public static boolean dropLineHidden(String plain) {
 		if (!GlassConfig.get().dropFly || dev.skyglass.gui.Fx.none()) return false;
 		String[] d = dropOf(plain);
-		return d != null && worthShowing(d[0], dev.skyglass.garden.Visitors.idOf(d[2]), Integer.parseInt(d[1]));
+		return d != null && !dev.skyglass.events.DianaChat.ownsLoot(plain)
+				&& worthShowing(d[0], dev.skyglass.garden.Visitors.idOf(d[2]), Integer.parseInt(d[1]));
 	}
 
 	/**
@@ -245,7 +246,7 @@ public final class Alerts {
 		if (dev.skyglass.foraging.Shards.onChat(t)) return; // a shard line: its own moment, nothing else
 		dev.skyglass.fishing.FishingExtras.onChat(t);
 		dev.skyglass.mining.MetalDetector.onChat(t);
-		dev.skyglass.events.Diana.onChat(t);
+		boolean dianaDrop = dev.skyglass.events.Diana.onChat(t);
 		dev.skyglass.events.CrimsonAlerts.onChat(t);
 		dev.skyglass.events.HeavyPearls.onChat(t);
 		dev.skyglass.events.Hoppity.onChat(t);
@@ -314,7 +315,7 @@ public final class Alerts {
 				Titles.show(kind.toUpperCase(Locale.ROOT) + " DRAGON", "has spawned", col);
 			}
 		}
-		String[] drop = ghostDrop ? null : dropOf(t);
+		String[] drop = ghostDrop || dianaDrop ? null : dropOf(t);
 		if (drop != null) {
 			String kind = drop[0], item = drop[2];
 			int n = Integer.parseInt(drop[1]);

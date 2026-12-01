@@ -85,6 +85,10 @@ in einem Mod, in einem eigenen, einheitlichen Stil:
 
 1. **Eigener Code, MIT-Lizenz.** Nichts aus Skyblocker (LGPL) oder SkyHanni (LGPL) kopieren. Deren Feature-Listen darf man
    lesen („was gibt es“), aber nicht „wie es programmiert ist“. **Keine Mod-Jars dekompilieren.**
+   Ausnahme auf Wunsch des Besitzers (1.12.2026, Diana): der Quellcode von **SBO** (SkyblockOverhaul, Apache-2.0) darf gelesen
+   werden, um zu verstehen, wie das Spiel sich verhält (Form der Spaten-Spur, Partikel der Burrows). Übernommen werden nur diese
+   gemessenen Fakten, mit Dank in `data/diana.NOTICE.txt` – der Code bleibt eigener. Was SBO selbst aus SkyHanni hat (der
+   Pfeil-Guess), bleibt tabu.
 2. **Daten nur aus MIT-Quellen, Lizenztext mitliefern** (`src/main/resources/assets/skyglass/data/*.LICENSE.txt`):
    SkyHanni-REPO (Regex-/Daten-JSONs, MIT), NotEnoughUpdates-REPO (MIT), SkyblockRepo (MIT). Ausnahme auf Wunsch des Besitzers
    (29.11.2026): `data/rare_catches.json` (welche Seekreaturen beim Fang einen Titel bekommen, in welcher Farbe) aus Feesh

@@ -3,6 +3,123 @@
 What changed in each version of SkyGlass, newest first. The section of a version is also its release note on GitHub.
 **Next** collects what the coming version brings - it is not released yet.
 
+## 3.3 - Diana rebuilt: the next burrow without the spade, several chains, a tracker that pauses
+
+- **Efficiency V on a shovel is maxed** (asked for): on shovels - Diana's spades too - Efficiency stops at V, so it now shows in the
+  rainbow of a maxed enchantment, like on axes.
+- **Diana, rebuilt** (asked for: "voll auf Diana" - first step of docs/DIANA-PLAN.md):
+  - **The card** in the look of the powder card: what the session made - the coins you dug out plus every drop at its price - big,
+    counting up, with coins per hour; burrows and burrows per hour; where you are in the chain; mobs; each of the four rare ones
+    (Minos Inquisitor, Sphinx, King Minos, Manticore) with how many you dug out and how many mobs since the last; the loot, most
+    valuable first, each bold in its colour; the best Magic Find a big drop came with. A line glows when it just got more. The
+    all-time numbers are kept.
+  - **The Sphinx's answer** shows as a title when she asks her riddle.
+  - **Rare mobs:** the title says after how many mobs it came; `/sg diana share` tells your party where it is (one line, only when you
+    say so). A mob your party shares is a waypoint, and the title names the warp that gets you there.
+  - **The spade:** one use is enough. Its trail of particles is a curve that ends on the burrow; from the first two or three
+    particles SkyGlass starts working out where it ends. It marks the block with its distance once the trail fits and the terrain
+    checks pass. Settings: Events > Diana > "Burrow from the spade's trail". The curve's shape and numbers were
+    measured by the makers of SBO (Apache-2.0) - thank you; the solver is SkyGlass's own.
+  - `/sg diana reset` starts a new session.
+  - **Several chains at once** (asked for): start a few burrows and every use of the spade adds the burrow it points at - all of them
+    stay marked until they are dug. The line from your feet always leads to the **nearest** place to dig ("Next"), whether the spade
+    found it or its own particles did, and `/sg diana warp` goes for that one.
+  - **A curved way in the burrow's colour** (asked for): the way to the next place to dig is no straight line but an arc from your
+    feet up and over to the burrow, as thick as the commission path and always in the colour of the burrow it leads to - a start
+    blue, a mob red, a treasure gold, and one to close pink. A soft light runs along it, and it
+    glides with you every frame instead of jumping with the game's ticks. Settings: Events > Diana > "Curved way to the next
+    burrow" (off: a straight line in the same colour).
+  - **The way is always on your screen** (asked for): it starts a little ahead of you, just under the crosshair, wherever you look -
+    not at your feet, where it was out of sight as soon as you looked up. And there is no BURROW title any more when the spade found
+    its burrow: the tone, the box and the way say it.
+  - **Sounds everywhere in Diana** (asked for): a burrow you close has its own sound; a mob coming out always rings the bell; a rare
+    mob gets a deep bell with a rising tone; a rare mob going down, a spot your party shared, reaching the place to dig, the warp and
+    the party line each have a tone, and a key that can do nothing answers low. All with "Burrow tones" (the rare mob always).
+  - **The next burrow without the spade** (asked for): when you close a burrow of a chain, SkyGlass reads the arrow the game draws
+    above it and marks the burrow it points at right away - box, distance and the way. Worked out from the owner's own recording
+    (five arrows, each pointing exactly at the burrow dug next). Only the first burrow of a chain still needs the spade - the game
+    draws no arrow for it, and SkyGlass never clicks for you.
+  - **No more burrows that are none:** a block the spade points at is only shown once four particles fit it (the first ones pointed
+    anywhere, and a spade used while flying left a wrong box for minutes); a marked place you stand on for three seconds without a
+    burrow there disappears. A burrow shows what its particles say now - a treasure burrow you emptied no longer says "Treasure" -
+    and stays as **Close** after a treasure too, until you clicked it again.
+  - **Burrow colours and beams:** plain burrows are blue, treasures gold, mobs fox red, and Close markers pink. A marker's vertical
+    beam disappears within five blocks and reappears when you move away. Close markers always show without a beam. Burrow guesses
+    are checked against the terrain so buried or blocked spots do not get marked.
+  - **Several chains at once** (asked for): at most five places are marked at once. With four chains open, the way leads to their
+    burrows first and start burrows wait until a chain is closed. Arrows of several chains are read side by side.
+    Settings: Events > Diana > "chains open at once", "burrows marked at once".
+  - **The warp is shown and has a key** (asked for): the key or command selects the enabled warp with the closest landing point to
+    the target. The minimum savings setting controls the on-screen hint. The default key is Z (Settings > Events > Diana).
+  - **The play clock pauses** (asked for): it runs from one burrow you clicked (or one use of the spade) to the next and stands still
+    15 seconds after the last - burrows per hour are per hour of digging. `/sg diana reset card` sets the tracker and the play time
+    to zero (the numbers before are kept in diana-before-reset.json).
+  - **Fast clicks keep the burrow visible:** SkyGlass associates the spade trail with its click and uses the clicked block to keep the
+    Close marker when the server confirms a mob or treasure.
+  - **Griffin Feathers, rare drops, and coins:** items use the Ghost grinding drop animation with their confirmed quantity. Coins
+    you dig out fly from the centre of the screen into the Diana tracker and play a cash sound as they land.
+  - **Burrows that are gone go at once:** with the spade in your hand next to a marked place that sends no particles for 2.5 seconds,
+    the mark disappears (a guess from an arrow moves on to the next block on its line).
+  - **Burrows near you, by kind:** a burrow whose particles reach you is boxed through walls - a start green, a mob red, a treasure
+    gold - until it is dug. Settings: Events > Diana > "Burrows near you, by kind".
+  - **Rare mobs near you** (Minos Inquisitor, Sphinx, King Minos, Manticore - yours or anyone's): a box around the mob with its name and
+    health, a ring of 30 blocks around it - where a kill still gives you loot share, green while you stand inside -, a title when it is
+    almost dead and when it is down. With the soft cheats unlocked also through walls, with a line to it.
+  - **Numbers:** `/sg diana stats` - the session, this event and all time, and how long you have waited for each big drop
+    ("23 Minos Inquisitor since Chimera"); the card shows "Inquisitors since Chimera" too. `/sg diana events` lists the events before
+    this one. `/sg diana chances <magic find> <tracking>` - how often each rare mob comes and how many of its mob a Chimera, Stick,
+    Relic, Wool, Core, Stinger or Brain Food takes on average. `/sg diana guide` - where Magic Find and Tracking come from.
+  - **A big drop is a moment:** a Chimera, Daedalus Stick, Minos Relic, Shimmering Wool, Crown of Greed, Manti-core, Fateful Stinger or
+    Brain Food flies into your inventory with its name, after how many of its mob it came and the Magic Find; the card's edge lights
+    up gold and a rising tone plays.
+  - **Separate chat confirmations:** every opened burrow shows its chain progress. Griffin Feathers, coins, and rare loot get their
+    own confirmation when received. The tracker counts quantities from chat, inventory, and sacks and reconciles overlapping reports.
+  - `/sg diana party` tells your party this session's numbers (one line, only when you say so).
+  - **Warps your way:** choose which warps may be suggested (Castle, Crypt, Dark Auction, Museum, Wizard, Stonks, Taylor) and how many
+    blocks one has to save (Events > Diana). Two keys under Settings > Keys: "Diana: warp to the burrow or the shared mob" and
+    "Diana: tell the party where my rare mob is" - one key, one command.
+  - **A shared mob is a pillar:** a gold pillar through walls where your party's rare mob is, with a line from your feet, for five
+    minutes or until you are there.
+  - **The tone of a big drop** is yours to choose: level up, chime, bell, fanfare or none.
+  - `/sg diana record` writes five minutes of what the ritual sends (particles, sounds, spade uses) into a file on your computer
+    (config/skyglass/debug) - what the exact burrow finder will be built from.
+- **Enigma Souls in the Rift** (new, first step of closing the gaps to SkyHanni and Skyblocker - docs/PHASES-3X.md): `/sg enigma` in the
+  Rift shows all 52 souls you have not found - a purple box with the soul's name - and guides you to the nearest one; a soul counts as
+  found when Hypixel says so while you stand at it. `/sg enigma` again hides them, `/sg enigma reset` starts over. The places are from
+  the SkyHanni-REPO's list (MIT).
+- **Where Hoppity's eggs can lie** (new): `/sg eggs` shows the fifteen places an egg may appear at on the island you are on (the Hub
+  seventeen) as pink boxes and leads you to the nearest one you have not been to; a place you checked goes dim until the next egg
+  appears. It shows where to look - not at which place the egg is. The places are from the SkyHanni-REPO's list (MIT).
+- **Your own chat rules** (new): `/sg rule hide <text>` leaves every line with that text out of the chat, `/sg rule title <text>` shows
+  such a line as a title, `/sg rule sound <text>` plays a tone, `/sg rule replace <text> => <new text>` changes the text. The text is
+  found in any case; between slashes it is a regular expression (`/sg rule hide /^\[NPC\] .* Bal/`). `/sg rule list`, `/sg rule del 2`.
+- **Wand reach as a ring** (new): with a Gyrokinetic Wand in your hand a ring of 10 blocks shows around the block you look at - what
+  Gravity Storm will pull in; with a Fire Veil Wand a ring of 5 blocks around you. Settings: Combat > "Wand reach as a ring" (on).
+- **Ghost grinding: Plasma flies in too.** A Plasma drop now flies into your inventory like a Sorrow or Ghostly Boots, a little smaller
+  (Effects Minimal and Full; switch: Drop animation).
+- **Ghost grinding: a new card, in the look of the powder card** (asked for). The money of the session big and ice blue, counting up
+  as a drop pays in (gold for a moment on a goal, a breath of green on a gain) with your coins per hour under it; then every drop on a
+  line of its own - its picture, its name **bold in its own colour**, what they brought and how many. A line glows when it just got
+  more; a Sorrow or Ghostly Boots lights the card's edge.
+- **Ghost grinding: Flawed and Fine gemstones show now.** A gemstone a ghost drops is told in the chat with a sign of Hypixel's font
+  in front of its name ("RARE DROP! ☘ Fine Jade Gemstone") - with it the drop found no row and was counted nowhere. Now every kind
+  from Flawed up has its own line (Flawed Jade, Fine Jade ...) in the gem's colour, the Rough ones stand together on one grey line,
+  and the item arriving in your sack a moment later is not counted twice. The Personal Compactor's work is still counted in.
+- **Ghost grinding: the grind on the card.** "Pace" - your kills of the last minute against your best minute, gold and "On fire" while
+  you are at your best; the way to the next goal; the way to the next Sorrow (gold when it is due); every 100 kills the kills line
+  lights up; and a gold line for a minute when a Sorrow came lucky ("Lucky! Sorrow after only 87 kills"), fastest ever, or a dry streak
+  ended.
+- **Ghost grinding: more to feel a drop.** Every drop lets its own colour breathe in from the top and bottom edge of the screen - softly
+  for a Volta, stronger for a Sorrow; with Effects: Full a Sorrow or Ghostly Boots also sends two rings out when it bursts into coins.
+  (Effects Minimal: only the two soft edges. Switch: Drops burst into coins.)
+- **Ghost grinding: drops as one chat line.** In the Mist a drop is no longer "RARE DROP! Volta (+114 Magic Find)" over and over but
+  **◆ Ghosts  Volta x3 • Plasma • Fine Jade • 1,000,000 coins · MF 114** - bold, each in its colour, and the same drop counts up
+  while the line is in the chat (two minutes). A Sorrow or Ghostly Boots gets its own line with after how many kills it came.
+  Settings: Money Making Methods > Ghosts > "Drops as one chat line" (on).
+- **Ghost grinding: the Mist reaches further.** Hypixel's "The Mist" ends before the ghosts do: the tracker, the ghost outlines and the
+  low-health warning now keep going up to 24 blocks past where the board last said "The Mist", and anywhere in the Dwarven Mines with
+  a ghost within 24 blocks.
+
 ## 3.1 - SkyGlass AI the SkyBlock expert, a pet that listens and talks, READY for the pickaxe
 
 - **SkyGlass AI: the SkyBlock expert** (asked for: "die beste KI für SkyBlock"). Much more behind one question:

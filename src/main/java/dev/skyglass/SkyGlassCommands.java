@@ -300,6 +300,93 @@ public final class SkyGlassCommands {
 							c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.nav.FairySouls.toggle()));
 							return 1;
 						}))
+						.then(ClientCommands.literal("enigma") // 3.2: the Rift's Enigma Souls - show and guide, like /sg souls
+								.executes(c -> {
+									c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.nav.EnigmaSouls.toggle()));
+									return 1;
+								})
+								.then(ClientCommands.literal("reset").executes(c -> {
+									c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.nav.EnigmaSouls.reset()));
+									return 1;
+								})))
+						.then(ClientCommands.literal("diana") // 3.2: Diana's ritual (events/Diana)
+								.then(ClientCommands.literal("share").executes(c -> {
+									c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.events.Diana.share()));
+									return 1;
+								}))
+								.then(ClientCommands.literal("warp").executes(c -> {
+									c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.events.Diana.warp()));
+									return 1;
+								}))
+								.then(ClientCommands.literal("party").executes(c -> {
+									c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.events.Diana.partyStats()));
+									return 1;
+								}))
+								.then(ClientCommands.literal("stats").executes(c -> {
+									for (String l : dev.skyglass.events.Diana.stats()) c.getSource().sendFeedback(Component.literal("[SkyGlass] " + l));
+									return 1;
+								}))
+								.then(ClientCommands.literal("events").executes(c -> {
+									for (String l : dev.skyglass.events.Diana.events()) c.getSource().sendFeedback(Component.literal("[SkyGlass] " + l));
+									return 1;
+								}))
+								.then(ClientCommands.literal("guide").executes(c -> {
+									for (String l : dev.skyglass.events.DianaFacts.GUIDE) c.getSource().sendFeedback(Component.literal("[SkyGlass] " + l));
+									return 1;
+								}))
+								.then(ClientCommands.literal("chances")
+										.executes(c -> {
+											for (String l : dev.skyglass.events.DianaFacts.chances(dev.skyglass.events.Diana.bestMf(), 0)) c.getSource().sendFeedback(Component.literal("[SkyGlass] " + l));
+											return 1;
+										})
+										.then(ClientCommands.argument("magicfind", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 2000))
+												.executes(c -> {
+													for (String l : dev.skyglass.events.DianaFacts.chances(com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "magicfind"), 0))
+														c.getSource().sendFeedback(Component.literal("[SkyGlass] " + l));
+													return 1;
+												})
+												.then(ClientCommands.argument("tracking", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 500)).executes(c -> {
+													for (String l : dev.skyglass.events.DianaFacts.chances(com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "magicfind"),
+															com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "tracking"))) c.getSource().sendFeedback(Component.literal("[SkyGlass] " + l));
+													return 1;
+												}))))
+								.then(ClientCommands.literal("record").executes(c -> {
+									c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.events.DianaScan.toggleRecording()));
+									return 1;
+								}))
+								.then(ClientCommands.literal("reset")
+										.executes(c -> {
+											c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.events.Diana.reset()));
+											return 1;
+										})
+										.then(ClientCommands.literal("card").executes(c -> { // the tracker and the play time start at zero
+											c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.events.Diana.resetCard()));
+											return 1;
+										}))))
+						.then(ClientCommands.literal("eggs").executes(c -> { // 3.2: the places Hoppity's eggs can lie at on this island
+							c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.events.EggSpots.toggle()));
+							return 1;
+						}))
+						.then(ClientCommands.literal("rule") // 3.2: your own chat rules (chat/ChatRules)
+								.then(ClientCommands.literal("list").executes(c -> {
+									var rules = dev.skyglass.chat.ChatRules.rules();
+									if (rules.isEmpty()) c.getSource().sendFeedback(Component.literal("[SkyGlass] No chat rules. /sg rule hide <text> | title <text> | sound <text> | replace <text> => <new>"));
+									for (int i = 0; i < rules.size(); i++) c.getSource().sendFeedback(Component.literal("[SkyGlass] " + (i + 1) + ". " + dev.skyglass.chat.ChatRules.describe(rules.get(i))));
+									return 1;
+								}))
+								.then(ClientCommands.literal("del").then(ClientCommands.argument("number", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1)).executes(c -> {
+									c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.chat.ChatRules.remove(com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "number"))));
+									return 1;
+								})))
+								.then(ClientCommands.argument("what", StringArgumentType.word())
+										.suggests((c, b) -> {
+											for (String s : new String[]{"hide", "title", "sound", "replace"}) b.suggest(s);
+											return b.buildFuture();
+										})
+										.then(ClientCommands.argument("text", StringArgumentType.greedyString()).executes(c -> {
+											c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.chat.ChatRules.add(StringArgumentType.getString(c, "what"), StringArgumentType.getString(c, "text"))));
+											return 1;
+										}))))
 						.then(ClientCommands.literal("pests").executes(c -> {
 							c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.nav.GardenPests.guide()));
 							return 1;
