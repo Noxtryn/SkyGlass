@@ -12,7 +12,6 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.security.SecureRandom;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -27,9 +26,9 @@ import net.minecraft.client.User;
 /**
  * The people who use SkyGlass, from the service (3.4, docs/PARTY-ROLES-PLAN.md R1): who has which role and which look of the name.
  * <ul>
- * <li><b>Signing in</b> is the game's own handshake, as when joining a server: SkyGlass tells Mojang "this account joins
- * &lt;a random id&gt;", the service asks Mojang whether that is so - and then knows the account is real. The session itself goes to
- * Mojang only, never to the service. A token stands for the account for a week.</li>
+ * <li><b>Signing in</b> is a proof with the account's own chat key: Mojang signed that key for the account, SkyGlass signs a line
+ * with it, and the service checks both signatures - then it knows the account is real. Nothing of the session is sent. A token
+ * stands for the account for a week.</li>
  * <li><b>The beat</b>, every five minutes while you play: the time played with the mod, your name's look, your Diana numbers, what you
  * wear - what your role and your profile are made of.</li>
  * <li><b>The roster</b>, every five minutes: everyone's role and look in one small list - nothing about who is near you is asked.</li>
@@ -174,39 +173,94 @@ public final class RolesCloud {
 		return o;
 	}
 
+	/** Why the last sign-in did not work, in words for the window ("" - it did, or none was tried yet). */
+	private static volatile String problem = "";
+
+	public static String problem() {
+		return problem;
+	}
+
+	/** The line that is signed (the service builds the same one). */
+	static String loginLine(String uuid, String name, long ts) {
+		return "skyglass-login|" + uuid + "|" + name + "|" + ts;
+	}
+
+	/**
+	 * Signs in with the account's own chat key: Mojang signed that key for this account, SkyGlass signs a line with it, and the
+	 * service checks both signatures. (3.4 asked Mojang instead, the way a server does - but Mojang does not answer the service's
+	 * host at all, so nobody was ever signed in.) Nothing of the session is sent: the public key, Mojang's signature on it, and ours.
+	 */
 	private static void login(Minecraft mc, long now) {
 		User user = mc.getUser();
-		if (user == null || user.getProfileId() == null || user.getAccessToken() == null || user.getAccessToken().length() < 8) return; // an offline account
+		if (user == null || user.getProfileId() == null) return;
 		loginAt = now;
 		busy = true;
-		byte[] rnd = new byte[20];
-		new SecureRandom().nextBytes(rnd);
-		StringBuilder id = new StringBuilder(40);
-		for (byte b : rnd) id.append(String.format("%02x", b));
-		String serverId = id.toString(), name = user.getName();
-		CompletableFuture.runAsync(() -> {
+		String name = user.getName(), uuid = user.getProfileId().toString().replace("-", "");
+		mc.getProfileKeyPairManager().prepareKeyPair().whenCompleteAsync((pair, err) -> {
 			try {
-				// to Mojang, with the game's own library - exactly what joining a server does
-				mc.services().sessionService().joinServer(user.getProfileId(), user.getAccessToken(), serverId);
+				if (err != null || pair == null || pair.isEmpty()) {
+					problem = "No player key from Mojang (an offline account, or a mod that switches chat signing off).";
+					throw new IllegalStateException("no key pair");
+				}
+				var data = pair.get().publicKey().data();
+				long ts = System.currentTimeMillis();
+				java.security.Signature signer = java.security.Signature.getInstance("SHA256withRSA");
+				signer.initSign(pair.get().privateKey());
+				signer.update(loginLine(uuid, name, ts).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+				java.util.Base64.Encoder b64 = java.util.Base64.getEncoder();
 				JsonObject body = base();
+				body.addProperty("uuid", uuid);
 				body.addProperty("name", name);
-				body.addProperty("serverId", serverId);
+				body.addProperty("ts", ts);
+				body.addProperty("expires", data.expiresAt().toEpochMilli());
+				body.addProperty("key", b64.encodeToString(data.key().getEncoded()));
+				body.addProperty("keySig", b64.encodeToString(data.keySignature()));
+				body.addProperty("sig", b64.encodeToString(signer.sign()));
 				body.addProperty("mod", SkyGlass.version());
 				HttpResponse<String> r = HTTP.send(post("/v1/users/login", body), HttpResponse.BodyHandlers.ofString());
-				if (r.statusCode() != 200) throw new IllegalStateException("status " + r.statusCode());
+				if (r.statusCode() != 200) {
+					problem = why(r.statusCode(), r.body());
+					throw new IllegalStateException("status " + r.statusCode());
+				}
 				JsonObject o = JsonParser.parseString(r.body()).getAsJsonObject();
 				token = o.get("token").getAsString();
+				problem = "";
 				me(o);
 				retryMs = 30_000;
 				beatAt = System.currentTimeMillis() - BEAT_MS + 5000; // the first beat soon: your look and numbers
 				rosterAt = 0;
 			} catch (Exception e) {
-				retryMs = Math.min(30 * 60_000, retryMs * 2); // not reachable, an offline account, an old service: later, and rarely
-				SkyGlass.LOGGER.debug("SkyGlass roles: sign-in failed: {}", e.toString());
+				if (problem.isEmpty()) problem = "The SkyGlass service could not be reached.";
+				retryMs = Math.min(30 * 60_000, retryMs * 2); // later, and rarely
+				SkyGlass.LOGGER.info("SkyGlass roles: sign-in failed ({}): {}", e.getMessage(), problem);
 			} finally {
 				busy = false;
 			}
-		});
+		}, java.util.concurrent.ForkJoinPool.commonPool());
+	}
+
+	/** The service's no, in words. */
+	private static String why(int status, String body) {
+		String why = "";
+		try {
+			JsonObject o = JsonParser.parseString(body).getAsJsonObject();
+			if (o.has("why")) why = o.get("why").getAsString();
+		} catch (RuntimeException ignored) {
+			// no reason given
+		}
+		return switch (why) {
+			case "clock" -> "Your computer's clock is off by more than ten minutes - set it and try again.";
+			case "expired" -> "Your player key has run out - restart the game.";
+			case "key" -> "The service does not know Mojang's key that signed yours (it needs an update).";
+			case "sig" -> "The signature did not match.";
+			default -> status == 404 ? "The SkyGlass service does not know roles yet (it needs an update)." : "The service answered " + status + ".";
+		};
+	}
+
+	/** Try to sign in again now (the window's button). */
+	public static void retry() {
+		loginAt = 0;
+		retryMs = 30_000;
 	}
 
 	/** What the service says about you. */

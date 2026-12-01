@@ -26,9 +26,10 @@ SkyGlass runs on your computer. Almost everything it does stays there. Only thes
 
 - **On unless you switch it off** (Settings > Roles > "Show me to other SkyGlass users"). The first time, a line on the screen says
   so. Off: nothing is sent, and your entry on the service is deleted.
-- **Signing in** is the game's own handshake, the same as joining a server: SkyGlass tells Mojang "this account joins <a random
-  id>", and the service asks Mojang whether that is true. Your session never leaves the game for the service; the service only
-  learns that the account is yours.
+- **Signing in** is a proof with your account's own chat key: Mojang has signed that key for your account, SkyGlass signs one line
+  with it, and the service checks both signatures. What is sent: your account id and name, the public half of that key with
+  Mojang's signature, and SkyGlass's signature. Your session and the private key never leave the game; the service only learns
+  that the account is yours.
 - **What the service keeps about you:** your Minecraft account id and name, when you first signed in and were last seen, the time
   played with SkyGlass, the version of the mod, your role, your achievements, the look you gave your name (Chroma) - and, with "My
   Diana numbers and what I wear on my profile" on, the numbers of your Diana card and the names of the armour you wear and the item

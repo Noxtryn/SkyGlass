@@ -33,7 +33,7 @@ import net.minecraft.network.chat.Component;
 public final class RolesScreen extends Screen {
 	public static final int ROLE = 0, NAME = 1, USERS = 2;
 	private static final int H_NONE = 0, H_TAB = 1, H_DONE = 2, H_SLOT = 3, H_COLOR = 4, H_MOTION = 5, H_BOLD = 6, H_ITALIC = 7, H_SIGN = 8, H_TEXT = 9, H_SPEED = 10, H_USER = 11,
-			H_MENU_ITEM = 12, H_DISMISS = 13, H_CLEAR = 14;
+			H_MENU_ITEM = 12, H_DISMISS = 13, H_CLEAR = 14, H_RETRY = 15;
 	private static final int[] PALETTE = {0xFF3B3B, 0xFF8A3D, 0xFFC93A, 0xFFF36B, 0xB6F36B, 0x5BEA6A, 0x35E0A0, 0x35E0FF, 0x4DA3FF, 0x6B7CFF, 0xA06BFF, 0xD26BFF, 0xFF5FC8,
 			0xFF69B4, 0xFF9EC4, 0xFFFFFF, 0xC9D3E3, 0x9AA5B1, 0x5A6470, 0x8B5A2B, 0x00A86B, 0x0068FB, 0x7A1FA2, 0x101014};
 	private static final String[] SIGNS = {"", "★", "✦", "❖", "♛", "⚡", "♥", "✿", "☄", "❄", "☯", "⚔", "✪", "♪", "☀", "☾"};
@@ -102,7 +102,17 @@ public final class RolesScreen extends Screen {
 			hits.add(wx + ww - dw - 14, wy + 14, dw, Controls.CONTROL_H, H_DONE, 0, null);
 			texts.add("Roles", wx + 18, wy + 18, Ui.LABEL);
 			if (!RolesCloud.on()) texts.add("Roles are switched off (Settings > Roles).", x, top + 4, Ui.argb(0xFF, Ui.ORANGE));
-			else if (!RolesCloud.signedIn()) texts.add("Signing in" + ".".repeat((int) (now / 350 % 4)), x, top + 4, Ui.SECONDARY);
+			else if (!RolesCloud.signedIn()) {
+				String why = RolesCloud.problem();
+				if (why.isEmpty()) texts.add("Signing in" + ".".repeat((int) (now / 350 % 4)), x, top + 4, Ui.SECONDARY);
+				else {
+					texts.add("Not signed in.", x, top + 4, Ui.argb(0xFF, Ui.ORANGE));
+					texts.add(Texts.fit(font, why, w), x, top + 18, Ui.SECONDARY);
+					int rw = font.width("Try again") + 18;
+					Controls.button(g, font, texts, x, top + 36, rw, Controls.CONTROL_H, "Try again", Controls.Style.TINTED, motion.fade("retry", inside(mx, my, x, top + 36, rw, Controls.CONTROL_H), 12f), 1f);
+					hits.add(x, top + 36, rw, Controls.CONTROL_H, H_RETRY, 0, null);
+				}
+			}
 			else if (view == ROLE) role(g, x, top, w, bottom, now);
 			else if (view == NAME) name(g, mx, my, x, top, w, now);
 			else users(g, mx, my, x, top, w, bottom, now);
@@ -319,6 +329,7 @@ public final class RolesScreen extends Screen {
 		int idx = hits.index(i);
 		switch (hits.kind(i)) {
 			case H_DONE -> onClose();
+			case H_RETRY -> RolesCloud.retry();
 			case H_TAB -> {
 				view = idx;
 				scroll = scrollTarget = 0;

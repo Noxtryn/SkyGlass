@@ -3,6 +3,13 @@
 What changed in each version of SkyGlass, newest first. The section of a version is also its release note on GitHub.
 **Next** collects what the coming version brings - it is not released yet.
 
+## 3.5 - Roles: signing in works
+
+- **Roles: signing in works** (reported: "Signing in" forever). 3.4 had the service ask Mojang the way a server does - but Mojang
+  does not answer the service's host at all, so nobody was ever signed in. Now SkyGlass proves the account with its own chat key:
+  Mojang signed that key for the account, SkyGlass signs a line with it, the service checks both signatures (PRIVACY.md). When a
+  sign-in does not work, `/sg roles` says why and has a "Try again" button.
+
 ## 3.4 - Diana in a party, the loot roll, roles and Chroma
 
 - **Roles** (asked for): everyone who uses SkyGlass has a role - New, Member, Regular, Veteran, Elite, Legend, Mythic - that grows
