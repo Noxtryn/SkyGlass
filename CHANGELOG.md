@@ -3,6 +3,16 @@
 What changed in each version of SkyGlass, newest first. The section of a version is also its release note on GitHub.
 **Next** collects what the coming version brings - it is not released yet.
 
+## 4.1 - Diana Shuriken HUD and per-account Chroma
+
+- **Diana Shuriken HUD:** a small blue pill above the crosshair shows pale red “No shuriken” or mint green “Shuriken on mob”
+  for the closest visible Minos Inquisitor, Sphinx, King Minos or Manticore nearby. It disappears when the mob dies. Toggle it
+  under Settings > Events > Diana.
+
+- **Chroma per Minecraft account:** your name text, colours, effects and symbols are saved by account UUID. Switching Minecraft
+  accounts in one instance or switching SkyGlass settings profiles keeps each account's own look. A previously synced look is
+  restored from the account's record when needed.
+
 ## 4.0 - Diana and SkyGlass Connected
 
 - **Diana and Connected on the website:** explore Diana's burrows, tracker and loot roll, then see how roles, Chroma, the

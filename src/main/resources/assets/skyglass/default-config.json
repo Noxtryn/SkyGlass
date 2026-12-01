@@ -208,6 +208,7 @@
   "dianaGuess": true,
   "dianaBurrows": true,
   "dianaMobs": true,
+  "dianaShurikenHud": true,
   "dianaChat": true,
   "dianaRainbow": true,
   "dianaSounds": true,

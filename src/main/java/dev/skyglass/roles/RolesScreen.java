@@ -138,7 +138,7 @@ public final class RolesScreen extends Screen {
 	}
 
 	private RolesCloud.Entry me() {
-		NameStyle s = GlassConfig.get().nameStyle.allowed(RolesCloud.myRole());
+		NameStyle s = RolesCloud.nameStyle().allowed(RolesCloud.myRole());
 		return new RolesCloud.Entry(minecraft.getUser().getProfileId(), minecraft.getUser().getName(), RolesCloud.myRole(), s);
 	}
 
@@ -181,9 +181,8 @@ public final class RolesScreen extends Screen {
 
 	// ------------------------------------------------------------------------------------------------ the name (Chroma)
 
-	private void changed() {
-		GlassConfig.save();
-		RolesCloud.styleChanged();
+	private void changed(NameStyle style) {
+		RolesCloud.styleChanged(style);
 	}
 
 	private String from(Role.Right right) {
@@ -193,7 +192,7 @@ public final class RolesScreen extends Screen {
 
 	private void name(GuiGraphicsExtractor g, int mx, int my, int x, int y, int w, long now) {
 		Role role = RolesCloud.myRole();
-		NameStyle s = GlassConfig.get().nameStyle;
+		NameStyle s = RolesCloud.nameStyle();
 		rich(Badges.styled(me(), minecraft.getUser().getName(), now), x, y + 2, 2f);
 		texts.add("How you and everyone with SkyGlass see your name. More opens with your role (" + role.title + ").", x, y + 24, Ui.SECONDARY);
 		int ry = y + 42;
@@ -337,7 +336,7 @@ public final class RolesScreen extends Screen {
 		boolean wasTyping = typing;
 		typing = false;
 		if (i < 0) return true;
-		NameStyle s = GlassConfig.get().nameStyle;
+		NameStyle s = RolesCloud.nameStyle();
 		int idx = hits.index(i);
 		switch (hits.kind(i)) {
 			case H_DONE -> onClose();
@@ -354,28 +353,28 @@ public final class RolesScreen extends Screen {
 					s.colors.add(PALETTE[idx]);
 					slot = s.colors.size() - 1;
 				}
-				changed();
+				changed(s);
 			}
 			case H_CLEAR -> {
 				s.colors.clear();
 				slot = 0;
-				changed();
+				changed(s);
 			}
 			case H_MOTION -> {
 				s.motion = idx;
-				changed();
+				changed(s);
 			}
 			case H_SPEED -> {
 				s.speed = idx == 0 ? 0.5f : idx == 2 ? 2f : 1f;
-				changed();
+				changed(s);
 			}
 			case H_BOLD -> {
 				s.bold = !s.bold;
-				changed();
+				changed(s);
 			}
 			case H_ITALIC -> {
 				s.italic = !s.italic;
-				changed();
+				changed(s);
 			}
 			case H_SIGN -> {
 				if (wasTyping && idx > 0) { // the text field has the keys: the sign goes into the text, where the caret stands
@@ -384,7 +383,7 @@ public final class RolesScreen extends Screen {
 				} else {
 					if (e.button() == 1) s.suffix = SIGNS[idx];
 					else s.prefix = SIGNS[idx];
-					changed();
+					changed(s);
 				}
 			}
 			case H_TEXT -> {
@@ -432,12 +431,12 @@ public final class RolesScreen extends Screen {
 		caret = ed.caret();
 		if (ed.text().equals(s.text)) return;
 		s.text = ed.text();
-		changed();
+		changed(s);
 	}
 
 	/** The text field's keys: the caret (arrows, Home, End), Backspace and Delete, and copy, cut, paste, select all. */
 	private void fieldKey(KeyEvent e) {
-		NameStyle s = GlassConfig.get().nameStyle;
+		NameStyle s = RolesCloud.nameStyle();
 		int k = e.key();
 		caret = Math.max(0, Math.min(s.text.length(), caret));
 		if (e.isEscape() || e.isConfirmation()) typing = false;
@@ -474,7 +473,7 @@ public final class RolesScreen extends Screen {
 		caret = at;
 		if (text.equals(s.text)) return;
 		s.text = text;
-		changed();
+		changed(s);
 	}
 
 	@Override
@@ -493,13 +492,12 @@ public final class RolesScreen extends Screen {
 	@Override
 	public boolean charTyped(CharacterEvent e) {
 		if (!typing || !e.isAllowedChatCharacter()) return false;
-		put(GlassConfig.get().nameStyle, e.codepointAsString());
+		put(RolesCloud.nameStyle(), e.codepointAsString());
 		return true;
 	}
 
 	@Override
 	public void onClose() {
-		GlassConfig.save();
 		minecraft.gui.setScreen(parent);
 	}
 

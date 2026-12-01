@@ -47,8 +47,7 @@ public final class Achievements {
 
 	/** The ids reached right now. */
 	static List<String> reached(long playMs) {
-		dev.skyglass.config.GlassConfig cfg = dev.skyglass.config.GlassConfig.get();
-		boolean styled = cfg.nameStyle != null && !cfg.nameStyle.cleaned().isDefault();
+		boolean styled = !RolesCloud.nameStyle().cleaned().isDefault();
 		return reached(dev.skyglass.events.Diana.achievementNumbers(styled), playMs);
 	}
 }

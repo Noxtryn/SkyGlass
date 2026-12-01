@@ -14,3 +14,7 @@ Hub footprint data (measured November 2026): live coordinate bounds from ArrowGu
 from HubIsland.kt, SkyblockOverhaul/SBO commit 5e3d2119f6b1081d2d5098a0b57369b46474680c (Apache-2.0).
 The ranges combine live and Alpha measurements; SkyGlass intersects them with the live bounds, without a neighbor ring.
 These are measured map facts, not a block-exact terrain snapshot. SkyGlass implements its own validation.
+
+Rare-mob name tag observations from DianaMobDetect.kt at the same SBO commit: the Shuriken icon uses U+E01A or the legacy
+U+272F, and King Minos may display a remaining hit count during its shield phase. SkyGlass uses these game data conventions
+in its own Shuriken HUD.

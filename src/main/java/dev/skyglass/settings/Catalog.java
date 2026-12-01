@@ -1425,6 +1425,8 @@ public final class Catalog {
 								.keywords("diana mythological ritual burrow inquisitor sphinx manticore king minos chimera tracker loot sbo"),
 						feature("Rare mobs: health, loot share ring, titles", c -> c.dianaMobs, (c, v) -> c.dianaMobs = v).recommended().when(c -> c.diana)
 								.note("Inquisitor, Sphinx, King Minos, Manticore - green inside the 30 blocks of loot share").keywords("diana inquisitor sphinx king minos manticore lootshare ring health"),
+						feature("Shuriken status above the crosshair", c -> c.dianaShurikenHud, (c, v) -> c.dianaShurikenHud = v).recommended().when(c -> c.diana)
+								.note("Shows whether the nearest visible rare Diana mob is tagged").keywords("diana shuriken magic find rare mob crosshair"),
 						feature("Rare mobs through walls, with a line", c -> c.dianaMobEsp, (c, v) -> c.dianaMobEsp = v).soft().recommended().when(c -> c.diana && c.dianaMobs)
 								.keywords("diana inquisitor esp glow line walls"),
 						key("Diana: warp to the burrow or the shared mob", "@dianaWarp"),

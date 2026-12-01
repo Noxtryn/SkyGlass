@@ -821,6 +821,8 @@ public final class GlassConfig {
 	public boolean dianaBurrows = true;
 	/** (3.2) Diana: the four rare mobs near you - box, health, the loot share ring, titles. */
 	public boolean dianaMobs = true;
+	/** Diana: a small shuriken status above the crosshair. */
+	public boolean dianaShurikenHud = true;
 	/** (3.2) Diana: what you dig out as one coloured chat line. */
 	public boolean dianaChat = true;
 	/** (3.2) Diana: the way to the next burrow as a rainbow arc that glides with you (off: a plain gold line). */
@@ -850,8 +852,6 @@ public final class GlassConfig {
 	public boolean rolesOnline = true, rolesProfile = true, roleBadges = true, roleNames = true;
 	/** (3.8) The chat between SkyGlass users (/sgc), and a line when one of them comes online. */
 	public boolean ircChat = true, ircOnline = true;
-	/** (3.4, Chroma) How your own name looks; what of it is used depends on your role. */
-	public dev.skyglass.roles.NameStyle nameStyle = new dev.skyglass.roles.NameStyle();
 	/** (3.4) The one-time note that SkyGlass users see each other was shown. */
 	public boolean rolesNoticed = false;
 	/** (3.4) Diana: the loot of a rare mob as a three-second roll; its chat line comes when the roll has stopped. */
@@ -1021,8 +1021,10 @@ public final class GlassConfig {
 		boolean fresh = true;
 		if (Files.exists(file)) {
 			try {
-				GlassConfig loaded = GSON.fromJson(Files.readString(file), GlassConfig.class);
+				com.google.gson.JsonObject json = GSON.fromJson(Files.readString(file), com.google.gson.JsonObject.class);
+				GlassConfig loaded = GSON.fromJson(json, GlassConfig.class);
 				if (loaded != null) {
+					archiveLegacyNameStyle(json);
 					instance = loaded;
 					fresh = false;
 				}
@@ -1033,6 +1035,21 @@ public final class GlassConfig {
 		if (fresh) instance = startSettings();
 		instance.sanitize();
 		save();
+	}
+
+	/** The old shared look has no account identity. Keep it available for recovery without picking an owner. */
+	private static void archiveLegacyNameStyle(com.google.gson.JsonObject json) {
+		if (!json.has("nameStyle") || !json.get("nameStyle").isJsonObject()) return;
+		try {
+			dev.skyglass.roles.NameStyle legacy = GSON.fromJson(json.get("nameStyle"), dev.skyglass.roles.NameStyle.class);
+			if (legacy == null || legacy.cleaned().isDefault()) return;
+			Path directory = Files.createDirectories(dir().resolve("chroma"));
+			Files.writeString(directory.resolve("legacy-unassigned.json"), GSON.toJson(legacy), java.nio.file.StandardOpenOption.CREATE_NEW);
+		} catch (java.nio.file.FileAlreadyExistsException ignored) {
+			// A previous start already saved the original shared look.
+		} catch (IOException | com.google.gson.JsonParseException e) {
+			SkyGlass.LOGGER.warn("Could not archive the shared Chroma style", e);
+		}
 	}
 
 	/** Back to the factory look and behaviour; favourites are kept. */
@@ -1215,11 +1232,6 @@ public final class GlassConfig {
 			rev = 16;
 		}
 		if (dianaPartyMobs == null) dianaPartyMobs = new java.util.HashSet<>(java.util.List.of("Minos Inquisitor", "Sphinx", "King Minos", "Manticore", "Coordinates"));
-		if (nameStyle == null) nameStyle = new dev.skyglass.roles.NameStyle();
-		if (nameStyle.colors == null) nameStyle.colors = new java.util.ArrayList<>();
-		if (nameStyle.text == null) nameStyle.text = "";
-		if (nameStyle.prefix == null) nameStyle.prefix = "";
-		if (nameStyle.suffix == null) nameStyle.suffix = "";
 		if (rev < 17) { // 3.4: telling the party where your rare mob is had no key either - M, once, unless one was chosen
 			keybinds.putIfAbsent("@dianaShare", 77);
 			rev = 17;

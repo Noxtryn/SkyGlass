@@ -52,6 +52,10 @@ public final class RolesCloud {
 	private static final Gson GSON = new Gson();
 	private static final long BEAT_MS = 5 * 60_000, ROSTER_MS = 5 * 60_000;
 
+	private static final class LocalStyles {
+		static final AccountNameStyles STORE = new AccountNameStyles(GlassConfig.dir().resolve("chroma"));
+	}
+
 	private static volatile Map<UUID, Entry> byId = Map.of();
 	private static volatile Map<String, Entry> byName = Map.of();
 	/** Counts up whenever the roster or your own look changed: what was built from it is built anew. */
@@ -62,7 +66,7 @@ public final class RolesCloud {
 	private static volatile long first, play, loginAt, beatAt, rosterAt, retryMs = 30_000;
 	private static volatile List<String> achievements = List.of();
 	private static long played, tickAt;
-	private static boolean styleDirty = true, wasOn;
+	private static boolean wasOn;
 	private static int ticks;
 
 	public static boolean on() {
@@ -110,9 +114,18 @@ public final class RolesCloud {
 		return !byId.isEmpty();
 	}
 
-	/** Your look changed in the settings: it shows at once here and goes out with the next beat. */
-	public static void styleChanged() {
-		styleDirty = true;
+	private static UUID account() {
+		User user = Minecraft.getInstance().getUser();
+		return user == null ? null : user.getProfileId();
+	}
+
+	static NameStyle nameStyle() {
+		return LocalStyles.STORE.style(account());
+	}
+
+	/** Your look changed in the settings: save it for your account and send it with the next beat. */
+	static void styleChanged(NameStyle style) {
+		LocalStyles.STORE.edit(account(), style);
 		beatAt = Math.min(beatAt, System.currentTimeMillis() - BEAT_MS + 3000);
 		self();
 		version++;
@@ -123,7 +136,7 @@ public final class RolesCloud {
 		Minecraft mc = Minecraft.getInstance();
 		User u = mc.getUser();
 		if (u == null || u.getProfileId() == null || token == null) return;
-		NameStyle style = GlassConfig.get().nameStyle == null ? new NameStyle() : GlassConfig.get().nameStyle.allowed(myRole);
+		NameStyle style = LocalStyles.STORE.style(u.getProfileId()).allowed(myRole);
 		Entry me = new Entry(u.getProfileId(), u.getName(), myRole, style);
 		Map<UUID, Entry> ids = new HashMap<>(byId);
 		Map<String, Entry> names = new HashMap<>(byName);
@@ -225,7 +238,7 @@ public final class RolesCloud {
 				JsonObject o = JsonParser.parseString(r.body()).getAsJsonObject();
 				token = o.get("token").getAsString();
 				problem = "";
-				me(o);
+				me(o, user.getProfileId(), null);
 				retryMs = 30_000;
 				beatAt = System.currentTimeMillis() - BEAT_MS + 5000; // the first beat soon: your look and numbers
 				rosterAt = 0;
@@ -264,10 +277,10 @@ public final class RolesCloud {
 	}
 
 	/** What the service says about you. */
-	private static void me(JsonObject o) {
-		owner = o.has("owner") && o.get("owner").getAsBoolean();
+	private static void me(JsonObject o, UUID id, AccountNameStyles.Saved sentStyle) {
 		JsonObject me = o.getAsJsonObject("me");
-		if (me == null) return;
+		if (me == null || id == null || !id.toString().replace("-", "").equalsIgnoreCase(me.get("uuid").getAsString())) return;
+		owner = o.has("owner") && o.get("owner").getAsBoolean();
 		Role r = Role.of(me.get("role").getAsString());
 		Role before = myRole;
 		if (r != null) myRole = r;
@@ -276,7 +289,11 @@ public final class RolesCloud {
 		List<String> ach = new ArrayList<>();
 		if (me.has("ach")) for (JsonElement a : me.getAsJsonArray("ach")) ach.add(a.getAsString());
 		achievements = List.copyOf(ach);
+		NameStyle cloudStyle = me.has("style") && me.get("style").isJsonObject() ? GSON.fromJson(me.get("style"), NameStyle.class) : null;
 		Minecraft.getInstance().execute(() -> {
+			if (!id.equals(account())) return;
+			LocalStyles.STORE.acknowledge(id, sentStyle);
+			LocalStyles.STORE.restore(id, cloudStyle);
 			self();
 			version++;
 			// a step up while you play (not the first answer of a session, which only tells what you are)
@@ -301,11 +318,13 @@ public final class RolesCloud {
 		body.addProperty("play", add);
 		body.addProperty("mod", SkyGlass.version());
 		GlassConfig cfg = GlassConfig.get();
-		if (styleDirty) {
-			NameStyle s = cfg.nameStyle == null ? new NameStyle() : cfg.nameStyle.allowed(myRole);
+		UUID id = account();
+		AccountNameStyles.Saved saved = LocalStyles.STORE.saved(id);
+		AccountNameStyles.Saved sentStyle = saved != null && saved.pending() ? saved : null;
+		if (sentStyle != null) {
+			NameStyle s = sentStyle.style().allowed(myRole);
 			body.add("style", s.isDefault() ? com.google.gson.JsonNull.INSTANCE : GSON.toJsonTree(s));
 		}
-		boolean sentStyle = styleDirty;
 		if (cfg.rolesProfile) {
 			body.add("diana", dev.skyglass.events.Diana.cloudNumbers());
 			JsonArray gear = new JsonArray();
@@ -319,10 +338,7 @@ public final class RolesCloud {
 			try {
 				if (e != null || r == null) Minecraft.getInstance().execute(() -> played += add); // it did not arrive: counted again next time
 				else if (r.statusCode() == 401) token = null; // the week is over: sign in again
-				else if (r.statusCode() == 200) {
-					if (sentStyle) styleDirty = false;
-					me(JsonParser.parseString(r.body()).getAsJsonObject());
-				}
+				else if (r.statusCode() == 200) me(JsonParser.parseString(r.body()).getAsJsonObject(), id, sentStyle);
 			} catch (Exception ignored) {
 				// an answer that cannot be read changes nothing
 			} finally {

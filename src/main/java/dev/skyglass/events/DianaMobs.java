@@ -3,7 +3,10 @@ package dev.skyglass.events;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.Island;
 import dev.skyglass.config.GlassConfig;
+import dev.skyglass.gui.Glass;
+import dev.skyglass.gui.Theme;
 import dev.skyglass.gui.Titles;
+import dev.skyglass.world.NameCache;
 import dev.skyglass.world.Soft;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.util.Locale;
@@ -11,6 +14,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.gizmos.Gizmos;
 import net.minecraft.gizmos.TextGizmo;
@@ -28,16 +33,25 @@ import net.minecraft.world.phys.Vec3;
  * <li>a ring of 30 blocks around it - where a kill still gives you loot share - green while you stand inside;</li>
  * <li>a title when it is almost dead (hit it now for your share), and when it is down, after how long.</li>
  * </ul>
- * Looked for four times a second, only in the Hub and only while you dug in the last ten minutes. It shows and tells; it never aims or
- * hits.
+ * The rare-mob and Shuriken displays share a name-tag scan four times a second in the Hub.
  */
 public final class DianaMobs {
 	private DianaMobs() {
 	}
 
-	private static final Pattern HP = Pattern.compile("([\\d.,]+)([kKmMbB]?)/([\\d.,]+)([kKmMbB]?)❤");
+	private static final Pattern HP = Pattern.compile("([\\d.,]+)([kKmMbB]?)\\s*/\\s*([\\d.,]+)([kKmMbB]?)");
+	private static final Pattern KING_HITS = Pattern.compile("\\b\\d+\\s+Hits\\b");
 	private static final int GOLD = 0xFFAA00, GREEN = 0x5BEA6A, RED = 0xFF5555;
 	private static final double SHARE = 30;
+
+	enum ShurikenStatus {
+		INACTIVE, MISSING, TAGGED
+	}
+
+	private record ShurikenTarget(ArmorStand stand, Component name, ShurikenStatus status) {
+	}
+
+	private static ShurikenTarget shurikenTarget;
 
 	private static final class Mob {
 		final String name;
@@ -118,12 +132,25 @@ public final class DianaMobs {
 		return null;
 	}
 
-	/** The share of health left in a name tag ("... 12.5M/50M❤"), or -1 when it shows none. */
-	static float healthLeft(String tag) {
-		Matcher m = HP.matcher(tag);
-		if (!m.find()) return -1;
+	/** The health fraction in a matched name tag, or -1 for an invalid value. */
+	private static float healthLeft(Matcher m) {
 		double now = amount(m.group(1), m.group(2)), max = amount(m.group(3), m.group(4));
 		return now < 0 || max <= 0 ? -1 : (float) Math.max(0, Math.min(1, now / max));
+	}
+
+	static ShurikenStatus shurikenStatus(String tag) {
+		String rare = rareIn(tag);
+		if (rare == null) return ShurikenStatus.INACTIVE;
+		Matcher hp = HP.matcher(tag);
+		float health = hp.find(tag.indexOf(rare) + rare.length()) ? healthLeft(hp) : -1;
+		return shurikenStatus(rare, tag, health);
+	}
+
+	/** The server marks the mob's name tag with the current Magic Find glyph or the legacy star. */
+	private static ShurikenStatus shurikenStatus(String rare, String tag, float health) {
+		if (health == 0 || health < 0 && !("King Minos".equals(rare) && KING_HITS.matcher(tag).find()))
+			return ShurikenStatus.INACTIVE;
+		return tag.indexOf('\uE01A') >= 0 || tag.indexOf('✯') >= 0 ? ShurikenStatus.TAGGED : ShurikenStatus.MISSING;
 	}
 
 	private static void tick(Minecraft mc) {
@@ -132,31 +159,45 @@ public final class DianaMobs {
 		long now = System.currentTimeMillis();
 		boolean inHub = mc.player != null && mc.level != null && cfg.diana && BoardReader.island() == Island.HUB;
 		DianaParty.flush(now, inHub && cfg.dianaAutoHealth);
-		// Scan for your own mob or a party waypoint, even when your own mob highlights are off.
-		if (!inHub || !((cfg.dianaMobs || cfg.dianaAutoHealth) && Diana.recent()
-				|| cfg.dianaShared && DianaParty.latest(now) != null)) {
-			if (!MOBS.isEmpty()) MOBS.clear();
-			looking = false;
-			return;
-		}
-		looking = true;
-		for (Entity e : mc.level.entitiesForRendering()) {
-			if (!(e instanceof ArmorStand) || !e.hasCustomName()) continue;
-			Component c = e.getCustomName();
+		// A party waypoint also needs the rare-mob scan when your own highlights are off.
+		looking = inHub && ((cfg.dianaMobs || cfg.dianaAutoHealth) && Diana.recent()
+				|| cfg.dianaShared && DianaParty.latest(now) != null);
+		boolean scanShuriken = inHub && cfg.dianaShurikenHud;
+		shurikenTarget = null;
+		if (!looking) MOBS.clear();
+		if (!looking && !scanShuriken) return;
+		double nearestShuriken = SHARE * SHARE;
+		Iterable<Entity> entities = looking ? mc.level.entitiesForRendering()
+				: mc.level.getEntities(mc.player, mc.player.getBoundingBox().inflate(SHARE), e -> e instanceof ArmorStand);
+		for (Entity e : entities) {
+			if (!(e instanceof ArmorStand stand) || !stand.hasCustomName()) continue;
+			double distance = scanShuriken ? mc.player.distanceToSqr(stand) : Double.MAX_VALUE;
+			boolean checkShuriken = distance < nearestShuriken && stand.isAlive();
+			if (!looking && !checkShuriken) continue;
+			Component c = stand.getCustomName();
 			if (c == null) continue;
-			String tag = c.getString();
-			if (tag.length() < 6 || tag.indexOf('❤') < 0) continue; // a mob's tag carries its health
+			String tag = NameCache.plain(stand);
+			boolean trackHealth = looking && tag.indexOf('❤') >= 0;
+			if (!trackHealth && !checkShuriken) continue;
 			String rare = rareIn(tag);
 			if (rare == null) continue;
+			Matcher hp = HP.matcher(tag);
+			float f = hp.find(tag.indexOf(rare) + rare.length()) ? healthLeft(hp) : -1;
+			if (checkShuriken) {
+				ShurikenStatus status = shurikenStatus(rare, tag, f);
+				if (status != ShurikenStatus.INACTIVE && mc.player.hasLineOfSight(stand)) {
+					shurikenTarget = new ShurikenTarget(stand, c, status);
+					nearestShuriken = distance;
+				}
+			}
+			if (!trackHealth) continue;
 			Mob m = MOBS.get(e.getId());
 			if (m == null) MOBS.put(e.getId(), m = new Mob(rare, now));
 			m.pos = e.position();
 			m.lastSeen = now;
-			float f = healthLeft(tag);
 			if (f >= 0) {
 				m.frac = f;
-				Matcher hm = HP.matcher(tag);
-				if (hm.find()) m.hp = hm.group(1) + hm.group(2);
+				m.hp = hp.group(1) + hp.group(2);
 			}
 			// your own mob: its health goes to the party by itself at half, a quarter and a tenth (asked for; one line each)
 			if (cfg.dianaAutoHealth && m.frac > 0 && rare.equals(Diana.myRare(now))) {
@@ -187,6 +228,46 @@ public final class DianaMobs {
 				DianaScan.tone(net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP, 1.6f);
 			}
 		}
+	}
+
+	/** A small blue capsule just above the crosshair, while a live rare mob is nearby. */
+	public static void renderShuriken(GuiGraphicsExtractor g) {
+		ShurikenTarget target = shurikenTarget;
+		if (target == null) return;
+		Minecraft mc = Minecraft.getInstance();
+		GlassConfig cfg = GlassConfig.get();
+		ArmorStand stand = target.stand();
+		if (!cfg.diana || !cfg.dianaShurikenHud || mc.gui.screen() != null || mc.player == null || !mc.player.isAlive()
+				|| mc.level != stand.level() || !stand.isAlive() || mc.player.distanceToSqr(stand) > SHARE * SHARE) return;
+		Component name = stand.getCustomName();
+		if (name == null) return;
+		if (name != target.name()) {
+			// A zero-HP update can arrive between scans. Read the new name once before drawing.
+			ShurikenStatus status = shurikenStatus(name.getString());
+			if (status == ShurikenStatus.INACTIVE) {
+				shurikenTarget = null;
+				return;
+			}
+			shurikenTarget = target = new ShurikenTarget(stand, name, status);
+		}
+		boolean tagged = target.status() == ShurikenStatus.TAGGED;
+		String text = tagged ? "Shuriken on mob" : "No shuriken";
+		Font font = mc.font;
+		float scale = 0.9f;
+		int w = Math.round(font.width("Shuriken on mob") * scale) + 22;
+		int h = 14, x = (g.guiWidth() - w) / 2, y = g.guiHeight() / 2 - 25;
+		int textX = x + (w - Math.round(font.width(text) * scale) + 9) / 2;
+		int alpha = Math.round(255 * Theme.dense(0.82f));
+		Glass.begin();
+		try {
+			Glass.round(g, x, y, w, h, h / 2, Glass.argb(alpha, Glass.lerp(Theme.tint(), 0x235589, 0.8f)), Glass.argb(alpha, 0x102541));
+			Glass.outline(g, x, y, w, h, h / 2, 0xAD69B3FF);
+			Glass.sheenLine(g, x, y, w, h / 2, 0x657CCBFF);
+			Theme.star(g, textX - 6, y + h / 2f, 2.6f, 0xFF9CD6FF);
+		} finally {
+			Glass.end(g);
+		}
+		Glass.textScaled(g, font, text, textX, y + (h - font.lineHeight * scale) / 2f, scale, tagged ? 0xFFA8FFBE : 0xFFFFAAAA);
 	}
 
 	public static void emit() {
