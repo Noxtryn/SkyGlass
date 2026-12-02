@@ -10,7 +10,9 @@ import dev.skyglass.ui.Widget;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
-import java.util.regex.Pattern;
+import dev.skyglass.board.BestiaryText.Progress;
+import dev.skyglass.gui.Titles;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
@@ -23,13 +25,11 @@ import net.minecraft.world.item.Items;
 
 public final class BestiaryHud {
 	public record Mob(String area, String name, String texture, String item) { }
-	record Progress(String name, long left, String value, float fraction) { }
 	static final Comparator<Progress> PRIORITY = Comparator.comparingLong(
 			(Progress row) -> row.left() == 0 ? Long.MAX_VALUE - 1 : row.left()).thenComparing(Progress::name);
-	private static final Pattern PROGRESS = Pattern.compile("^(.+?)(?: (?:[IVXLCDM]+|[0-9]+))?\\s*:\\s*(?:([\\d,]+)\\s*/\\s*([\\d,]+)|(MAX(?:ED)?)(?: OUT)?)$", Pattern.CASE_INSENSITIVE);
-	private static final Pattern MAXED = Pattern.compile("^(.+?)\\s+MAX(?:ED)?(?: OUT)?$", Pattern.CASE_INSENSITIVE);
 	private static final Map<String, ItemStack> HEADS = new HashMap<>();
 	private static final int AUTOMATIC_ROWS = 8;
+	private static final BestiaryText.LevelUps LEVEL_UPS = new BestiaryText.LevelUps();
 	private static Widget card;
 	private static Object world;
 	private static boolean diana;
@@ -85,6 +85,14 @@ public final class BestiaryHud {
 
 	public static void init() {
 		ClientTickEvents.END_CLIENT_TICK.register(BestiaryHud::tick);
+		ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+			if (overlay) return;
+			syncWorld(Minecraft.getInstance());
+			if (!GlassConfig.get().bestiaryLevelUpTitle) { LEVEL_UPS.reset(); return; }
+			for (var up : LEVEL_UPS.read(message.getString(), System.currentTimeMillis())) {
+				Titles.showBestiary(up.name(), up.to());
+			}
+		});
 		UseItemCallback.EVENT.register((player, level, hand) -> spade(player, level, hand));
 		UseBlockCallback.EVENT.register((player, level, hand, hit) -> spade(player, level, hand));
 	}
@@ -94,7 +102,7 @@ public final class BestiaryHud {
 		if (player == mc.player && level == mc.level && hand == InteractionHand.MAIN_HAND && GlassConfig.get().bestiaryHud && BoardReader.island() == Island.HUB) {
 			String id = SbKey.idOf(player.getItemInHand(hand));
 			if (id != null && id.matches("(ANCESTRAL|ARCHAIC|DEIFIC)_SPADE")) {
-				world = mc.level;
+				syncWorld(mc);
 				diana = true;
 			}
 		}
@@ -140,8 +148,18 @@ public final class BestiaryHud {
 		return areas.contains(area(island)) || island == Island.WINTER && areas.contains("winter");
 	}
 
+	private static void syncWorld(Minecraft mc) {
+		if (mc.level == world) return;
+		world = mc.level;
+		diana = false;
+		card = null;
+		LEVEL_UPS.reset();
+		Titles.clearBestiary();
+	}
+
 	private static void tick(Minecraft mc) {
-		if (mc.level != world) { world = mc.level; diana = false; card = null; }
+		syncWorld(mc);
+		if (!GlassConfig.get().bestiaryLevelUpTitle) Titles.clearBestiary();
 		if (!GlassConfig.get().bestiaryHud || mc.player == null || mc.level == null) { card = null; diana = false; return; }
 		if (++ticks % 10 != 0) return;
 		Island island = BoardReader.island();
@@ -182,15 +200,15 @@ public final class BestiaryHud {
 			if (shown >= (automatic ? AUTOMATIC_ROWS : 7)) break;
 			if (!visible.add(key(p.name()))) continue;
 			ItemStack head = icon(Catalog.BY_NAME.get(key(p.name())));
-			if (p.left() == Long.MAX_VALUE) next.row(head, p.name(), Ui.SECONDARY, p.value(), "", Ui.SECONDARY);
-			else next.bar(head, p.name(), Ui.LABEL, p.value(), "", p.fraction(), Ui.MINT);
+			if (p.left() == Long.MAX_VALUE) next.row(head, p.name(), Ui.SECONDARY, p.value(), p.levelLabel(), Ui.SECONDARY);
+			else next.bar(head, p.name(), Ui.LABEL, p.value(), p.levelLabel(), p.fraction(), Ui.MINT);
 			shown++;
 		}
 		if (automatic && shown < AUTOMATIC_ROWS) {
 			for (Mob mob : mobs()) {
 				if (shown >= AUTOMATIC_ROWS) break;
 				if (!include(mob.name(), island, slayer, diana) || !visible.add(key(mob.name()))) continue;
-				next.row(icon(mob), mob.name(), Ui.SECONDARY, "—", "");
+				next.row(icon(mob), mob.name(), Ui.SECONDARY, "—", "Lv. —");
 				shown++;
 			}
 			for (; shown < AUTOMATIC_ROWS; shown++) next.row("—", "");
@@ -198,22 +216,7 @@ public final class BestiaryHud {
 		card = next.layout(mc.font);
 	}
 
-	static Progress parse(String raw) {
-		String text = raw.replaceAll("§.", "").strip();
-		var match = PROGRESS.matcher(text);
-		if (!match.matches()) {
-			var max = MAXED.matcher(text);
-			return max.matches() ? new Progress(max.group(1).strip(), Long.MAX_VALUE, "MAX", 1) : null;
-		}
-		String name = match.group(1).strip();
-		if (match.group(4) != null) return new Progress(name, Long.MAX_VALUE, "MAX", 1);
-		try {
-			long current = Long.parseLong(match.group(2).replace(",", "")), target = Long.parseLong(match.group(3).replace(",", ""));
-			if (target <= 0) return null;
-			return new Progress(name, Math.max(0, target - current), match.group(2) + "/" + match.group(3),
-					Math.min(1, (float) current / target));
-		} catch (NumberFormatException ignored) { return null; }
-	}
+	static Progress parse(String raw) { return BestiaryText.progress(raw); }
 
 	public static void render(GuiGraphicsExtractor graphics) {
 		if (card != null && GlassConfig.get().bestiaryHud) card.show(graphics, Minecraft.getInstance().font, graphics.guiWidth() - 179, 110);

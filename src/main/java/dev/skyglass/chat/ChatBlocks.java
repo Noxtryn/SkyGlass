@@ -1,6 +1,5 @@
 package dev.skyglass.chat;
 
-import dev.skyglass.mining.PowderChests;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -71,7 +70,6 @@ final class ChatBlocks {
 			plainRewards.add(p);
 		}
 		if (rewards.isEmpty()) return null;
-		if (h.contains("CHEST LOCKPICKED") || h.contains("LOOT CHEST")) PowderChests.onRewards(plainRewards);
 		// 1.59.35: every reward in its colour, and a chest without a drop joins the last powder chest line ("(2x)")
 		if (h.contains("CHEST LOCKPICKED")) return dev.skyglass.mining.PowderLoot.chatLine(plainRewards, ChatPipeline.powderLineShown());
 		MutableComponent out = Component.literal("\u25c6 ").withStyle(colour).append(Component.literal(title).withStyle(colour, ChatFormatting.BOLD));

@@ -172,6 +172,7 @@ public abstract class HudMixin {
 		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.frame();
 		StatsHud.render(graphics);
 		dev.skyglass.board.BestiaryHud.render(graphics);
+		dev.skyglass.board.CrimsonReputation.render(graphics);
 		dev.skyglass.nav.Route.renderHud(graphics);
 		dev.skyglass.nav.Navigator.renderHud(graphics);
 		dev.skyglass.mining.HollowsMap.render(graphics);

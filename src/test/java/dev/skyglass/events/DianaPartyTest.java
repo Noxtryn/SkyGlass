@@ -67,4 +67,23 @@ class DianaPartyTest {
 		assertNull(DianaParty.command("!"));
 		assertNull(DianaParty.command("!1"));
 	}
+
+	@Test
+	void remoteDeathIdentity() {
+		var anchor = DianaParty.share("x: 10, y: 70, z: -4 | Sphinx | server: mini12A");
+		var moved = DianaParty.share("Sphinx 10% | x: 25, y: 70, z: -4");
+		String line = "Sphinx down | x: 10, y: 70, z: -4 | owner: InquisKing | server: mini12A";
+		var death = DianaParty.share(line);
+		assertEquals("Sphinx", death.mob()); // metadata names must not change mob identity
+		assertEquals("InquisKing", DianaParty.owner(line));
+		assertEquals("mini12A", DianaParty.server(line));
+		org.junit.jupiter.api.Assertions.assertTrue(DianaParty.down(line));
+		org.junit.jupiter.api.Assertions.assertTrue(DianaParty.deathMatches("InquisKing", anchor, moved, "mini12A", "inquisking", death, "mini12A", true));
+		org.junit.jupiter.api.Assertions.assertFalse(DianaParty.deathMatches("Another", anchor, moved, "mini12A", "InquisKing", death, "mini12A", true));
+		org.junit.jupiter.api.Assertions.assertFalse(DianaParty.deathMatches("InquisKing", anchor, moved, "mini12B", "InquisKing", death, "mini12A", true));
+		org.junit.jupiter.api.Assertions.assertFalse(DianaParty.deathMatches("InquisKing", moved, moved, "mini12A", "InquisKing", death, "mini12A", true));
+		org.junit.jupiter.api.Assertions.assertTrue(DianaParty.deathMatches("InquisKing", anchor, moved, "mini12A", "InquisKing", moved, "", false));
+		org.junit.jupiter.api.Assertions.assertFalse(DianaParty.deathMatches("InquisKing", anchor, moved, "mini12A", "InquisKing", DianaParty.share("Minos Inquisitor down | x: 10, y: 70, z: -4"), "", false));
+		org.junit.jupiter.api.Assertions.assertFalse(DianaParty.down("x: 10, y: 70, z: -4 | Sphinx | server: down"));
+	}
 }

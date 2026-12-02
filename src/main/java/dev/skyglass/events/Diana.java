@@ -515,6 +515,10 @@ public final class Diana {
 	}
 
 	/** The rare mob you dug out in the last five minutes ("" - none): its health is yours to tell. */
+	static void sharedMobDied(String mob) {
+		if (mob.equals(rareMob)) { rareMob = ""; rarePos = null; rareAt = 0; }
+	}
+
 	static String myRare(long now) {
 		return now - rareAt < 300_000 ? rareMob : "";
 	}
@@ -609,7 +613,8 @@ public final class Diana {
 		Minecraft mc = Minecraft.getInstance();
 		long now = System.currentTimeMillis();
 		if (mc.player == null || rareMob.isEmpty() || rarePos == null || now - rareAt > 300_000) return no("You dug out no rare mob in the last five minutes.");
-		mc.player.connection.sendCommand("pc x: " + (int) Math.floor(rarePos.x) + ", y: " + (int) Math.floor(rarePos.y) + ", z: " + (int) Math.floor(rarePos.z) + " | " + rareMob);
+		mc.player.connection.sendCommand("pc x: " + (int) Math.floor(rarePos.x) + ", y: " + (int) Math.floor(rarePos.y) + ", z: " + (int) Math.floor(rarePos.z) + " | " + rareMob + DianaParty.serverSuffix(dev.skyglass.board.ModApi.server()));
+		DianaParty.ownShare(rareMob, rarePos, now);
 		DianaScan.tone(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_PLING.value(), 1.8f);
 		return "Told your party where the " + rareMob + " is.";
 	}

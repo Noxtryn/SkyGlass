@@ -39,7 +39,9 @@ public final class BoardTracker {
 		Map<String, Double> slayer = new TreeMap<>();
 		String power = "";
 		int magicalPower = -1;
+		double powderBuff = -1;
 		List<String> tunings = new ArrayList<>(); // "name|icon|value"
+		CrimsonReputation.State crimson = new CrimsonReputation.State();
 		String arrow = "";
 		int arrows = -1;
 	}
@@ -115,6 +117,17 @@ public final class BoardTracker {
 		return store.profiles.computeIfAbsent(profile, k -> new Profile());
 	}
 
+	static CrimsonReputation.State crimsonReputation() { return prof().crimson; }
+	static void crimsonChanged() { dirty = true; }
+
+	public static double powderBuff() { return prof().powderBuff; }
+
+	public static void powderBuff(double percent) {
+		if (percent < 0 || !Double.isFinite(percent) || percent == prof().powderBuff) return;
+		prof().powderBuff = percent;
+		dirty = true;
+	}
+
 	private static void useProfile(String name) {
 		profile = name;
 		Profile p = prof();
@@ -125,6 +138,7 @@ public final class BoardTracker {
 		hotfBoardNow = Double.NaN;
 		power = p.power == null ? "" : p.power;
 		magicalPower = p.magicalPower;
+		clearTuningPoints();
 		tunings.clear();
 		if (p.tunings != null) {
 			for (String s : p.tunings) {
@@ -297,6 +311,7 @@ public final class BoardTracker {
 		hotfBoardNow = Double.NaN;
 		power = "";
 		magicalPower = -1;
+		clearTuningPoints();
 		tunings.clear();
 		arrow = "";
 		arrows = -1;
@@ -338,6 +353,7 @@ public final class BoardTracker {
 		if (tab != null) {
 			String p = profileKey(tab.get("profile"));
 			if (!p.equals(profile) && !p.equals("default")) useProfile(p);
+			if (CrimsonReputation.observe(crimsonReputation(), tab)) crimsonChanged();
 		}
 		if (st != null) {
 			// the board's "HOTF: 28k" on Galatea (1.59.36): it grows with the HotF EXP you gain
@@ -478,6 +494,23 @@ public final class BoardTracker {
 
 	static int tuningFree() {
 		return tuningFree;
+	}
+
+	static Map<String, Integer> maxwellTuning() {
+		Map<String, Integer> points = new java.util.HashMap<>();
+		for (MenuData.Tuning entry : tunings) {
+			int count = tuningPoints(entry);
+			if (count > 0) points.put(entry.name(), count);
+		}
+		points.putAll(tuningPts);
+		if (!points.containsKey("Attack Speed") && points.containsKey("Bonus Attack Speed")) points.put("Attack Speed", points.get("Bonus Attack Speed"));
+		if (!points.containsKey("Speed") && points.containsKey("Walk Speed")) points.put("Speed", points.get("Walk Speed"));
+		return Map.copyOf(points);
+	}
+
+	private static void clearTuningPoints() {
+		tuningPts.clear();
+		tuningAll = tuningFree = -1;
 	}
 
 	/** The Stats Tuning page: the points on each stat, the points in all and the free ones. */

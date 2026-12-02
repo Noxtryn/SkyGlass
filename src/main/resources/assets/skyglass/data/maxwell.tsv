@@ -1,0 +1,34 @@
+# Powers and numerical bonuses at 250 Accessory Power. Source: https://hypixelskyblock.minecraft.wiki/w/Accessory_Powers
+# Starter/intermediate values are raw coefficients; stone values are scaled at 250 AP.
+Fortuitous	-	0	Health=3.35;Defense=1.2;Strength=4.8;Crit Chance=4.35;Crit Damage=4.8	-
+Pretty	-	0	Health=1.65;Defense=1.2;Speed=0.65;Strength=4.8;Intelligence=10.8;Crit Chance=0.475;Crit Damage=1.2	-
+Protected	-	0	Health=11.75;Defense=10.8;Strength=2.4;Crit Chance=0.475;Crit Damage=1.2	-
+Simple	-	0	Health=5.02;Defense=3.6;Speed=1.2;Strength=3.6;Intelligence=5.4;Crit Chance=1.45;Crit Damage=3.6	-
+Warrior	-	0	Health=3.35;Defense=1.2;Strength=8.4;Crit Chance=2.4;Crit Damage=6	-
+Commando	-	15	Health=5.02;Defense=2.4;Strength=8.4;Crit Chance=0.475;Crit Damage=8.4	-
+Disciplined	-	15	Health=5.02;Defense=2.4;Strength=7.2;Crit Chance=1.45;Crit Damage=7.2	-
+Inspired	-	15	Health=1.65;Defense=1.2;Strength=4.8;Intelligence=16.2;Crit Chance=0.95;Crit Damage=3.6	-
+Ominous	-	15	Health=5.02;Speed=0.95;Strength=3.6;Intelligence=6.1;Crit Chance=1.45;Crit Damage=3.6;Attack Speed=0.9	-
+Prepared	-	15	Health=12.4;Defense=11.3;Strength=1.95;Crit Chance=0.4;Crit Damage=0.95	-
+Forceful	Acacia Birdhouse	20	Crit Damage=46.28;Strength=173.56;Health=16.2	Ferocity=4
+Bloody	Beating Heart	20	Crit Damage=104.13;Strength=104.13;Intelligence=34.71	Attack Speed=10
+Bubba	Bubba Blister	25	Defense=-92.56;Health=48.6;Crit Damage=104.13;True Defense=7.87;Strength=46.28;Attack Speed=17.36;Crit Chance=9.26	Combat Wisdom=2
+Shaded	Dark Orb	20	Speed=5.79;Crit Damage=173.56;Strength=46.28	Attack Speed=3;Ferocity=3
+Sanguisuge	Displaced Leech	10	Crit Chance=9.26;Crit Damage=46.28;Health=32.4;Strength=138.85	Intelligence=100
+Bizarre	Eccentric Painting	25	Crit Damage=-23.14;Intelligence=416.54;Strength=-23.14	Ability Damage=5
+Adept	End Stone Shulker	20	Defense=92.56;Intelligence=34.71;Health=161.99	Health=100;Defense=50
+Sighted	Ender Monocle	15	Intelligence=347.11	Ability Damage=3
+Crumbly	Fang-tastic Chocolate Chip	20	Health=97.19;Crit Chance=4.63;Attack Speed=6.94;Intelligence=52.07;True Defense=15.74	Speed=25
+Itchy	Furball	20	Speed=5.79;Crit Damage=80.99;Strength=69.42;Attack Speed=20.83	Strength=15;Crit Damage=15
+Frozen	Glacite Chunk	20	True Defense=17.7;Defense=127.27	True Defense=10;Crit Damage=25;Strength=25
+Slender	Hazmat Enderman	30	Crit Damage=57.85;Health=80.99;Attack Speed=10.41;Speed=5.79;Intelligence=86.78;Strength=57.85;Defense=57.85	Strength=50;Defense=100
+Demonic	Horns of Torment	25	Strength=53.22;Intelligence=267.28	Crit Damage=50
+Silky	Luxurious Spool	15	Speed=5.79;Crit Damage=219.84	Attack Speed=5
+Hurtful	Magma Urchin	25	Strength=46.28;Crit Damage=185.13	Attack Speed=15
+Strong	Mandraa	30	Strength=115.7;Crit Damage=115.7	Strength=25;Crit Damage=25
+Mythical	Obsidian Tablet	20	Defense=39.34;Health=55.08;Crit Damage=39.34;Speed=9.26;Strength=39.34;Intelligence=59.01;Crit Chance=15.74	Strength=40;Health=150
+Pleasant	Precious Pearl	25	Health=129.59;Defense=138.85	-
+Sweet	Rock Candy	15	Speed=11.57;Defense=104.13;Health=145.79	Speed=5
+Scorching	Scorched Books	35	Crit Damage=92.56;Strength=80.99;Attack Speed=17.36	Ferocity=7
+Buttery	Sunflower Butter	20	Speed=23.14;Attack Speed=20.83	Attack Speed=5
+Healthy	Vitamin Death	30	Health=323.97	Health=200

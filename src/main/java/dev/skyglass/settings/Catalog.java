@@ -169,7 +169,6 @@ public final class Catalog {
 	private static final int[] ACCENTS = {0x62C4FF, 0x0A84FF, 0xB48CFF, 0xBF5AF2, 0xFF7AB6, 0xFF453A, 0xFFB454, 0xFFD60A, 0x6BE88A, 0x8E8E93};
 	/** The whip beam: soul cyan, flame, red, violet, pink, gold, green, white. */
 	private static final int[] WHIP_COLORS = {0x62E6FF, 0xFF7A2E, 0xFF453A, 0xBF5AF2, 0xFF7AB6, 0xFFD60A, 0x6BE88A, 0xFFFFFF};
-	private static final int[] CHEST_COLORS = {0xFF9D62, 0xFFD60A, 0xFF7AB6, 0xBF5AF2, 0x6BE88A, 0x62E6FF, 0xFF453A, 0xFFFFFF};
 	private static final int[] TINTS = {0x0C1424, 0x120C1C, 0x0C1C16, 0x1C1410, 0x101010, 0x1A2234, 0x050507};
 	private static final String[] POSITIONS = {"Right middle", "Right top", "Left middle", "Left top"};
 
@@ -1089,15 +1088,11 @@ public final class Catalog {
 						feature("Powder chests: glow, seconds, lock", c -> c.powderChests, (c, v) -> c.powderChests = v).soft().recommended()
 								.note("They glow through walls; a point shows where to aim").keywords("powder chest treasure lockpick glow esp timer"),
 						sw("Line to the chest with the least time", c -> c.powderChestLine, (c, v) -> c.powderChestLine = v).soft().when(c -> c.powderChests)
-								.note("In your accent colour, chest after chest").keywords("powder chest line tracer route"),
+								.note("Matches the chest countdown colour").keywords("powder chest line tracer route gradient"),
 						sw("How many wait, over the crosshair", c -> c.powderChestCount, (c, v) -> c.powderChestCount = v).soft().when(c -> c.powderChests)
 								.keywords("powder chest count number crosshair"),
 						sw("Title at 25 s left, then 30 s quiet", c -> c.powderChestAlert, (c, v) -> c.powderChestAlert = v).soft().when(c -> c.powderChests)
 								.note("With a soft chime: time to open them all").keywords("powder chest alert title sound despawn"),
-						sw("Glow: opposite of the accent colour", c -> c.powderChestAutoColor, (c, v) -> c.powderChestAutoColor = v).soft().when(c -> c.powderChests)
-								.keywords("powder chest glow color colour"),
-						swatches("Glow colour", CHEST_COLORS, c -> c.powderChestColor, (c, v) -> c.powderChestColor = v).soft().when(c -> c.powderChests && !c.powderChestAutoColor)
-								.keywords("powder chest glow color colour"),
 						feature("Powder card: powder per hour and chest drops", c -> c.powderCard, (c, v) -> c.powderCard = v).recommended()
 								.note("Only what the chests gave, most valuable first").keywords("powder card tracker gemstone powder per hour drops chest profit"),
 						feature("Metal detector solver", c -> c.metalDetector, (c, v) -> c.metalDetector = v).recommended(),
@@ -1481,6 +1476,8 @@ public final class Catalog {
 								.note("One party line with the place, by itself - only the mobs chosen below").keywords("diana party share auto announce inquisitor"),
 						feature("Tell the party my rare mob's health", c -> c.dianaAutoHealth, (c, v) -> c.dianaAutoHealth = v).recommended().when(c -> c.diana)
 								.note("At half, a quarter and a tenth, and when the mob goes down - one party line each").keywords("diana party health hp auto inquisitor low"),
+						feature("Sync shared mob deaths", c -> c.dianaSharedDeath, (c, v) -> c.dianaSharedDeath = v).recommended().when(c -> c.diana)
+								.note("Confirmed kills remove party waypoints even for distant players").keywords("diana shared waypoint death party sync"),
 						feature("Answer party commands (!burrows, !since ...)", c -> c.dianaPartyCommands, (c, v) -> c.dianaPartyCommands = v).recommended().when(c -> c.diana)
 								.note("!playtime !burrows !mobs !since !chim !stick !relic !feathers !profit !stats - one party line with your numbers").keywords("diana party command chat stats playtime since chim sbo"),
 						sw("Party mob: Minos Inquisitor", c -> dev.skyglass.events.DianaParty.on(c, "Minos Inquisitor"), (c, v) -> dev.skyglass.events.DianaParty.set(c, "Minos Inquisitor", v)).when(c -> c.diana),
@@ -1499,6 +1496,9 @@ public final class Catalog {
 						feature("Card beside the menu, best upgrade framed", c -> c.chocolateHelper, (c, v) -> c.chocolateHelper = v).recommended(),
 						feature("Stray rabbits framed, with sound and title", c -> c.chocolateStray, (c, v) -> c.chocolateStray = v).recommended())
 				.group("Crimson Isle", "",
+						screen("Reputation Helper", dev.skyglass.board.CrimsonReputationScreen::new, () -> "Open")
+								.keywords("mage barbarian faction town board kuudra dailies reputation"),
+						feature("Crimson Reputation HUD", c -> c.crimsonReputationHud, (c, v) -> c.crimsonReputationHud = v),
 						feature("Miniboss spawning / down, Pablo's flower", c -> c.crimsonAlerts, (c, v) -> c.crimsonAlerts = v).recommended(),
 						feature("Heavy Pearls: the shortest round and the way out", c -> c.heavyPearls, (c, v) -> c.heavyPearls = v).recommended()
 								.note("In the Belly of the Beast: on foot and over jumps, upwards, then to the pigs")
@@ -1623,26 +1623,32 @@ public final class Catalog {
 				.group("Mob display", "Enable Bestiary and all details in /widget on each island.",
 						feature("Bestiary HUD", c -> c.bestiaryHud, (c, v) -> c.bestiaryHud = v),
 						menu("Mob selection", new String[] {"Automatic", "Selected mobs"}, c -> c.bestiaryMode, (c, v) -> c.bestiaryMode = v),
-						screen("Choose mobs", dev.skyglass.board.BestiaryPicker::new, () -> "Open"));
+						screen("Choose mobs", dev.skyglass.board.BestiaryPicker::new, () -> "Open"))
+				.group("Level-up alerts", "Show a smaller gold and glass-white title for each mob level-up.",
+						feature("Bestiary level-up title", c -> c.bestiaryLevelUpTitle, (c, v) -> c.bestiaryLevelUpTitle = v).essential());
 		Page waypoints = page("Waypoints", "Saved routes and waypoint markers.", Symbols.ARROW, Ui.BLUE)
 				.group("Route library", "",
 						screen("Waypoint library", dev.skyglass.nav.RouteScreen::new, () -> "Open"),
 						sw("Automatically skip missed waypoints", c -> c.routeAutoSkip, (c, v) -> c.routeAutoSkip = v));
+		Page maxwell = page("Maxwell", "Compare Accessory Powers and preview stat tuning.", Symbols.GEM, Ui.INDIGO)
+				.group("Accessory Powers", "",
+						screen("Maxwell Simulator", dev.skyglass.board.MaxwellScreen::new, () -> "Open")
+								.keywords("magical power accessory power stones tuning points optimizer thaumaturgy"));
 		List<App> core = List.of(
 				new App("General", App.GENERAL, Ui.GRAY, List.of(general, keys)),
 				new App("Look", App.LOOK, Ui.INDIGO, List.of(appearance)),
-				new App("Aetherion", App.AETHERION, Ui.TEAL, List.of(aetherion)),
 				new App("Chat", App.CHAT, Ui.GREEN, List.of(chat)),
-				new App("Items", App.ITEMS, Ui.ORANGE, List.of(inventory, storage)));
+				new App("Items", App.ITEMS, Ui.ORANGE, List.of(inventory, storage)),
+				new App("Money", App.MONEY, Ui.PINK, List.of(trackers, mmm)),
+				new App("Events", App.EVENTS, Ui.ORANGE, List.of(events)),
+				new App("Profiles", App.PROFILES, Ui.INDIGO, List.of()));
 		List<App> overlays = List.of(
 				new App("HUD & Widgets", App.SCREEN, Ui.PURPLE, List.of(hud, board, tab, notifications)),
 				new App("Bestiary", App.BESTIARY, Ui.MINT, List.of(bestiary)));
 		List<App> tools = List.of(
 				new App("Waypoints", App.WAYPOINTS, Ui.BLUE, List.of(waypoints)),
 				new App("Navigation", App.TRAVEL, Ui.BLUE, List.of(nav)),
-				new App("Money", App.MONEY, Ui.PINK, List.of(trackers, mmm)));
-		List<App> personal = List.of(
-				new App("Profiles", App.PROFILES, Ui.INDIGO, List.of()),
+				new App("Maxwell", App.SKYATTRIBUTE, Ui.INDIGO, List.of(maxwell)),
 				new App("Roles", App.ROLES, Ui.PINK, List.of(roles)),
 				new App("Chroma", App.CHROMA, Ui.PURPLE, List.of(chroma)));
 		List<App> isles = List.of(
@@ -1653,9 +1659,10 @@ public final class Catalog {
 				new App("Foraging", App.FORAGING, Ui.GREEN, List.of(foraging)),
 				new App("Desert", App.DESERT, Ui.ORANGE, List.of(desert)),
 				new App("The End", App.END, Ui.PURPLE, List.of(end)),
-				new App("Dungeons", App.DUNGEONS, 0x6E6E73, List.of(dungeons)),
-				new App("Events", App.EVENTS, Ui.ORANGE, List.of(events)));
-		List<App> more = new ArrayList<>(List.of(new App("About", App.ABOUT, Ui.GRAY, List.of(about))));
+				new App("Dungeons", App.DUNGEONS, 0x6E6E73, List.of(dungeons)));
+		List<App> more = new ArrayList<>(List.of(
+				new App("Aetherion", App.AETHERION, Ui.TEAL, List.of(aetherion)),
+				new App("About", App.ABOUT, Ui.GRAY, List.of(about))));
 		for (Page p : extra) more.add(new App(p.title, App.EXTRA, p.color, List.of(p)));
 		List<App> aiTools = List.of(new App("SkyGlass AI", App.AI, Ui.PURPLE, List.of(ai)), new App("SkyAttribute", App.SKYATTRIBUTE, Ui.PURPLE, List.of(skyAttribute)),
 				new App("SkyForge", App.SKYFORGE, Ui.ORANGE, List.of(skyForge)));
@@ -1665,7 +1672,6 @@ public final class Catalog {
 				new App.Section("Tools", tools),
 				new App.Section("AI Tools", aiTools),
 				new App.Section("Islands & Skills", isles),
-				new App.Section("Personal", personal),
 				new App.Section("More", List.copyOf(more)));
 		apps = home.stream().flatMap(section -> section.apps().stream()).toList();
 

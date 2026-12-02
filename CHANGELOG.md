@@ -3,6 +3,20 @@
 What changed in each version of SkyGlass, newest first. The section of a version is also its release note on GitHub.
 **Next** collects what the coming version brings - it is not released yet.
 
+## 4.5 - Maxwell, Crimson Reputation and Mining
+
+- **Powder chests:** glow and tracer share a 60-second colour gradient, with yellow starting below 25 seconds. The countdown is bold and neutral for readability.
+- **Powder tracker:** read rewards from server chat even when the compact chest messages are off. Account for 2x Powder and apply the Heart of the Mountain buff only to explicit base amounts.
+- **Goblin titles:** only Diamond Goblin spawns show a title.
+- **Bestiary:** show mob levels in the HUD and announce level-ups.
+- **Diana:** improve shared party markers and mob detection.
+
+- **Crimson Isle Reputation:** see Mage and Barbarian reputation from the tab list, track the next rank, and check off daily Town Board quests, bosses and Kuudra tiers. Open it with `/sg reputation`.
+
+- **Maxwell Simulator:** compare Accessory Powers and preview Tuning Points at any Accessory Power. Open it under Tools or with `/sg maxwell`.
+
+- **Settings navigation:** Roles and Chroma are under Tools, Money and Events are under SkyGlass, and Aetherion is under More.
+
 ## 4.4 - Settings Navigation
 
 - **HUDs & Overlays:** Bestiary has its own entry beside HUD & Widgets. The HUD editor, route progress, navigation target, scoreboard, tab list and notifications are grouped here.

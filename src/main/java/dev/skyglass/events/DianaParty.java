@@ -1,6 +1,9 @@
 package dev.skyglass.events;
 
 import dev.skyglass.config.GlassConfig;
+import dev.skyglass.board.ModApi;
+import java.util.ArrayDeque;
+import java.util.UUID;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -78,6 +81,7 @@ public final class DianaParty {
 	record Share(int x, int y, int z, String mob, String health) {
 	}
 
+	private static final Pattern DOWN = Pattern.compile("\\b(?:down|dead|killed)\\b", Pattern.CASE_INSENSITIVE);
 	private static final Pattern HEALTH = Pattern.compile("\\b(\\d{1,3})%");
 
 	/** "12%" as 12; 100 for anything else. */
@@ -91,8 +95,7 @@ public final class DianaParty {
 
 	/** Whether a line says the mob is dead ("Sphinx down | x: ..."). */
 	static boolean down(String text) {
-		String low = text.toLowerCase(Locale.ROOT);
-		return low.contains(" down") || low.contains(" dead") || low.contains(" killed");
+		return DOWN.matcher(payload(text)).find();
 	}
 
 	/** The health a line tells ("Minos Inquisitor 12% - 1.2M left | x: ..."), or "". */
@@ -124,7 +127,7 @@ public final class DianaParty {
 		try {
 			double dx = Double.parseDouble(x), dy = Double.parseDouble(y), dz = Double.parseDouble(z);
 			if (Math.abs(dx) > 30_000_000 || Math.abs(dz) > 30_000_000 || dy < -64 || dy > 400) return null;
-			return new Share((int) Math.floor(dx), (int) Math.floor(dy), (int) Math.floor(dz), mob(text), health(text));
+			return new Share((int) Math.floor(dx), (int) Math.floor(dy), (int) Math.floor(dz), mob(payload(text)), health(payload(text)));
 		} catch (NumberFormatException e) {
 			return null;
 		}
@@ -150,14 +153,173 @@ public final class DianaParty {
 	/** One shared mob as it is drawn. */
 	private static final class Shared {
 		String mob, who, label = "", health = "";
-		/** When its health was last told, and since when you stand at it without seeing the mob (0: you do not). */
-		long healthAt, emptySince;
+		/** Last health report and last local positive observation (not a death timeout). */
+		long healthAt, observedAt;
+		Vec3 observedPos;
+		Share anchor;
+		String server = "";
+		UUID tag;
 		Vec3 pos, beamTop, labelAt;
 		AABB box;
 		long at;
 	}
 
 	private static final List<Shared> SHARED = new ArrayList<>();
+	private static Shared own;
+	private record Death(String owner, Share anchor, String server, long at) {
+		String line() {
+			return anchor.mob() + " down | " + coords(anchor) + " | owner: " + owner + serverSuffix(server);
+		}
+	}
+	private static final ArrayDeque<Death> DEATHS = new ArrayDeque<>();
+	private static final ArrayDeque<Death> RECENT_DEATHS = new ArrayDeque<>();
+	private static final Pattern OWNER = Pattern.compile("(?:^|\\|)\\s*owner: (\\w{2,16})(?=\\s*(?:\\||$))", Pattern.CASE_INSENSITIVE);
+	private static final Pattern SERVER = Pattern.compile("(?:^|\\|)\\s*server: ([a-zA-Z0-9_-]{1,32})(?=\\s*(?:\\||$))", Pattern.CASE_INSENSITIVE);
+
+	private static String payload(String text) {
+		Matcher owner = OWNER.matcher(text), server = SERVER.matcher(text);
+		int end = text.length();
+		if (owner.find()) end = Math.min(end, owner.start());
+		if (server.find()) end = Math.min(end, server.start());
+		return text.substring(0, end);
+	}
+
+	static String owner(String text) {
+		Matcher m = OWNER.matcher(text);
+		return m.find() ? m.group(1) : null;
+	}
+
+	static String server(String text) {
+		Matcher m = SERVER.matcher(text);
+		return m.find() ? m.group(1) : "";
+	}
+
+	static boolean sameAnchor(Share a, Share b) {
+		return a != null && b != null && a.mob() != null && a.mob().equals(b.mob())
+				&& a.x() == b.x() && a.y() == b.y() && a.z() == b.z();
+	}
+
+	static boolean compatibleServer(String a, String b) {
+		return a.isEmpty() || b.isEmpty() || a.equalsIgnoreCase(b);
+	}
+
+	private static String coords(Share s) {
+		return "x: " + s.x() + ", y: " + s.y() + ", z: " + s.z();
+	}
+
+	static String serverSuffix(String server) {
+		return server.matches("[a-zA-Z0-9_-]{1,32}") ? " | server: " + server : "";
+	}
+
+	private static Share at(String mob, Vec3 pos) {
+		return new Share((int) Math.floor(pos.x), (int) Math.floor(pos.y), (int) Math.floor(pos.z), mob, "");
+	}
+
+	private static boolean near(Share a, Share b, int radius) {
+		if (a == null || b == null || a.mob() == null || !a.mob().equals(b.mob())) return false;
+		double x = (double) a.x() - b.x(), y = (double) a.y() - b.y(), z = (double) a.z() - b.z();
+		return x*x + y*y + z*z <= radius*radius;
+	}
+
+	static boolean deathMatches(String actualOwner, Share anchor, Share current, String actualServer,
+			String reportedOwner, Share reported, String reportedServer, boolean explicitOwner) {
+		return actualOwner.equalsIgnoreCase(reportedOwner) && compatibleServer(actualServer, reportedServer)
+				&& (sameAnchor(anchor, reported) || !explicitOwner && (near(anchor, reported, 60) || near(current, reported, 60)));
+	}
+
+	private static boolean matches(Shared w, String who, Share s, String server, boolean explicit) {
+		return deathMatches(w.who, w.anchor, at(w.mob, w.pos), w.server, who, s, server, explicit);
+	}
+
+	private static void rememberDeath(Death d) {
+		RECENT_DEATHS.addLast(d);
+		while (RECENT_DEATHS.size() > 32) RECENT_DEATHS.removeFirst();
+	}
+
+	private static void receiveDeath(String who, Share s, String server, boolean explicit, long now) {
+		rememberDeath(new Death(who, s, server, now));
+		SHARED.removeIf(w -> matches(w, who, s, server, explicit));
+		if (own != null && matches(own, who, s, server, explicit)) { Diana.sharedMobDied(own.mob); own = null; waiting = ""; }
+		DEATHS.removeIf(d -> deathMatches(d.owner(), d.anchor(), d.anchor(), d.server(), who, s, server, explicit));
+	}
+
+	/** Only a positive death observation may relay; losing an entity from tracking is not a death. */
+	private static void confirm(Shared w, long now) {
+		if (w.anchor == null || w.anchor.mob() == null) return;
+		SHARED.remove(w);
+		if (own == w) { own = null; waiting = ""; Diana.sharedMobDied(w.mob); }
+		Death d = new Death(w.who, w.anchor, w.server, now);
+		rememberDeath(d);
+		if (!GlassConfig.get().dianaSharedDeath || noParty) return;
+		if (DEATHS.stream().noneMatch(o -> o.owner().equalsIgnoreCase(d.owner()) && sameAnchor(o.anchor(), d.anchor()))) {
+			DEATHS.addLast(d);
+			if (DEATHS.size() > 16) DEATHS.removeFirst();
+		}
+	}
+
+	static boolean watching(long now) {
+		return own != null && now - own.at < KEEP_MS || GlassConfig.get().dianaShared && latest(now) != null;
+	}
+
+	static void ownShare(String mob, Vec3 pos, long now) {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player == null || mob == null || pos == null) return;
+		own = new Shared();
+		own.mob = mob;
+		own.who = mc.player.getGameProfile().name();
+		own.pos = pos;
+		own.anchor = at(mob, pos);
+		own.server = ModApi.server();
+		own.at = now;
+	}
+
+	record Observation(String mob, UUID tag, Vec3 pos, boolean dead) { }
+
+	private static boolean nearObservation(Shared w, Observation o) {
+		return w.mob.equals(o.mob()) && w.pos.distanceToSqr(o.pos()) <= 16 * 16;
+	}
+
+	/** Bind only an unambiguous nearby name tag; follow its UUID even when the mob moves. */
+	static void observe(List<Observation> observations, long now) {
+		if (!GlassConfig.get().dianaSharedDeath || observations.isEmpty()) return;
+		String server = ModApi.server();
+		List<Shared> candidates = new ArrayList<>();
+		if (GlassConfig.get().dianaShared) candidates.addAll(SHARED);
+		if (own != null) candidates.add(own);
+		candidates.removeIf(w -> now - w.at >= KEEP_MS || !compatibleServer(w.server, server));
+		for (Shared w : candidates) {
+			Observation found = null;
+			if (w.tag != null) {
+				for (Observation o : observations) if (w.tag.equals(o.tag()) && w.mob.equals(o.mob())) { found = o; break; }
+			} else {
+				for (Observation o : observations) {
+					if (!nearObservation(w, o)) continue;
+					boolean ambiguous = false;
+					for (Shared other : candidates) if (other != w && (o.tag().equals(other.tag)
+							|| other.tag == null && nearObservation(other, o))) { ambiguous = true; break; }
+					if (ambiguous || found != null) { found = null; break; }
+					found = o;
+				}
+			}
+			if (found == null) continue;
+			w.tag = found.tag();
+			w.observedAt = now;
+			w.observedPos = found.pos();
+			if (w.server.isEmpty()) w.server = server;
+			if (found.dead()) confirm(w, now);
+		}
+	}
+
+	static void disconnect() {
+		SHARED.clear(); own = null; DEATHS.clear(); RECENT_DEATHS.clear();
+		waiting = ""; noParty = false; inParty = false; sentAt = 0; lastSent = "";
+	}
+
+	static void resetObservations() {
+		own = null;
+		for (Shared w : SHARED) { w.tag = null; w.observedPos = null; w.observedAt = 0; }
+	}
+
 	/**
 	 * Whether you are in a party: not known until the chat says so. While it is not known SkyGlass tells anyway (asked for: "soll
 	 * immer geschickt werden") - Hypixel answers "You are not in a party" once, that line is left out, and from then on nothing is
@@ -194,6 +356,10 @@ public final class DianaParty {
 			inParty = false;
 			noParty = true;
 			waiting = "";
+			DEATHS.clear();
+			RECENT_DEATHS.clear();
+			SHARED.clear();
+			own = null;
 			return null;
 		}
 		if (t.startsWith("You have joined ") && t.contains("party") || t.contains(" joined the party.") || t.startsWith("Party Members") || t.startsWith("Party Leader")) {
@@ -204,7 +370,15 @@ public final class DianaParty {
 		if (as.find()) {
 			SHARES.merge(as.group(1), 1, Integer::sum);
 			String helped = as.group(1);
-			SHARED.removeIf(o -> o.who.equals(helped)); // you got your share: their mob is dead
+			Minecraft client = Minecraft.getInstance();
+			// A local loot-share confirmation is useful even if the name tag disappeared before 0 HP.
+			if (client.player != null && dev.skyglass.board.BoardReader.island() == dev.skyglass.board.Island.HUB) {
+				for (Shared w : new ArrayList<>(SHARED)) {
+					if (w.who.equalsIgnoreCase(helped) && w.anchor != null && w.anchor.mob() != null
+							&& now - w.at < KEEP_MS && compatibleServer(w.server, ModApi.server())
+							&& (w.pos.distanceToSqr(client.player.position()) <= 36 * 36 || w.observedPos != null && now - w.observedAt < 5000 && w.observedPos.distanceToSqr(client.player.position()) <= 36 * 36)) confirm(w, now);
+				}
+			}
 			return null;
 		}
 		Line l = line(t);
@@ -222,26 +396,34 @@ public final class DianaParty {
 			}
 			return null;
 		}
-		if (!cfg.dianaShared || l.who().equals(mc.player.getGameProfile().name())) return null;
 		Share s = share(l.text());
 		if (s != null && s.mob() != null && down(l.text())) { // "Sphinx down": its waypoint goes (asked for)
-			String who = l.who(), mob = s.mob();
-			SHARED.removeIf(o -> o.who.equals(who) && mob.equals(o.mob));
+			String owner = owner(l.text());
+			receiveDeath(owner == null ? l.who() : owner, s, server(l.text()), owner != null, now);
 			return null;
 		}
+		if (!cfg.dianaShared || l.who().equalsIgnoreCase(mc.player.getGameProfile().name())) return null;
 		if (s == null || !chosen(s.mob()) || s.mob() == null && !recent) return null;
+		// A delayed HP line must not recreate a waypoint which just received a death confirmation.
+		RECENT_DEATHS.removeIf(d -> now - d.at() > 15_000);
+		if (!s.health().isEmpty() && RECENT_DEATHS.stream().anyMatch(d -> d.owner().equalsIgnoreCase(l.who())
+				&& compatibleServer(d.server(), server(l.text())) && near(d.anchor(), s, 60))) return null;
+		if (s.health().isEmpty()) RECENT_DEATHS.removeIf(d -> d.owner().equalsIgnoreCase(l.who()) && sameAnchor(d.anchor(), s));
 		Shared w = null;
 		// told again: the same player at the same place - or the same player's same mob, which has moved (a line with its health)
-		for (Shared o : SHARED) if (o.who.equals(l.who()) && (Math.abs(o.pos.x - s.x()) < 6 && Math.abs(o.pos.z - s.z()) < 6
-				|| s.mob() != null && s.mob().equals(o.mob) && Math.abs(o.pos.x - s.x()) < 60 && Math.abs(o.pos.z - s.z()) < 60)) w = o;
+		for (Shared o : SHARED) if (o.who.equalsIgnoreCase(l.who()) && compatibleServer(o.server, server(l.text()))
+				&& (sameAnchor(o.anchor, s) || s.mob() == null && o.anchor.mob() == null && o.pos.distanceToSqr(new Vec3(s.x(), s.y(), s.z())) < 36
+				|| !s.health().isEmpty() && near(at(o.mob, o.pos), s, 60))) w = o;
 		boolean again = w != null && !s.health().isEmpty(); // its health, told while they fight: no title for every line
 		if (w == null) {
 			String sender = l.who();
-			SHARED.removeIf(o -> o.who.equals(sender)); // a new mob of theirs: the one before is over (asked for: the old ones go)
+			SHARED.removeIf(o -> o.who.equalsIgnoreCase(sender)); // a new mob of theirs: the one before is over (asked for: the old ones go)
 			if (SHARED.size() >= 6) SHARED.remove(0);
 			SHARED.add(w = new Shared());
 		}
 		if (w.mob == null && s.mob() != null) TOLD.computeIfAbsent(l.who(), k -> new java.util.LinkedHashMap<>()).merge(s.mob(), 1, Integer::sum);
+		if (w.anchor == null) w.anchor = s;
+		if (!server(l.text()).isEmpty()) w.server = server(l.text());
 		w.mob = s.mob() == null ? "Shared spot" : s.mob();
 		w.who = l.who();
 		w.pos = new Vec3(s.x() + 0.5, s.y(), s.z() + 0.5);
@@ -251,7 +433,6 @@ public final class DianaParty {
 		w.at = now;
 		w.health = s.health();
 		w.healthAt = s.health().isEmpty() ? 0 : now;
-		w.emptySince = 0;
 		labelsAt = 0;
 		return again ? null : new String[] {w.mob, w.who, s.x() + " " + s.y() + " " + s.z()};
 	}
@@ -261,7 +442,8 @@ public final class DianaParty {
 		GlassConfig cfg = GlassConfig.get();
 		Minecraft mc = Minecraft.getInstance();
 		if (!cfg.dianaAutoShare || noParty || mc.player == null || pos == null || !chosen(mob)) return false;
-		if (!say(mc, "x: " + (int) Math.floor(pos.x) + ", y: " + (int) Math.floor(pos.y) + ", z: " + (int) Math.floor(pos.z) + " | " + mob, now)) return false;
+		if (!say(mc, coords(at(mob, pos)) + " | " + mob + serverSuffix(ModApi.server()), now)) return false;
+		ownShare(mob, pos, now);
 		autoAt = now;
 		return true;
 	}
@@ -283,10 +465,20 @@ public final class DianaParty {
 		}
 	}
 
-	/** Sends the line that had to wait (events/DianaMobs calls it four times a second). */
+	/** Sends queued party messages, prioritizing death reports (called each client tick). */
 	static void flush(long now, boolean enabled) {
-		if (waiting.isEmpty()) return;
 		Minecraft mc = Minecraft.getInstance();
+		if (!GlassConfig.get().diana || !GlassConfig.get().dianaSharedDeath || mc.player == null || noParty) DEATHS.clear();
+
+		while (!DEATHS.isEmpty() && now - DEATHS.peekFirst().at() > 10_000) DEATHS.removeFirst();
+		if (!DEATHS.isEmpty()) {
+			if (say(mc, DEATHS.peekFirst().line(), now)) {
+				autoAt = now;
+				DEATHS.removeFirst();
+			}
+			return; // deaths take priority over health announcements
+		}
+		if (waiting.isEmpty()) return;
 		if (!enabled || mc.player == null || noParty || now - waitingSince > 10_000) waiting = "";
 		else if (say(mc, waiting, now)) {
 			autoAt = now;
@@ -331,20 +523,15 @@ public final class DianaParty {
 
 	/** The shared mobs: box, name with the player and how far, and the line up - which hides within five blocks, like a burrow's. */
 	static void emit(Minecraft mc, long now) {
-		if (SHARED.isEmpty() || mc.player == null) return;
+		if (SHARED.isEmpty() || mc.player == null || !GlassConfig.get().dianaShared) return;
 		Vec3 me = mc.player.position();
 		boolean labels = now - labelsAt > 250;
 		if (labels) labelsAt = now;
 		for (int i = SHARED.size() - 1; i >= 0; i--) {
 			Shared w = SHARED.get(i);
 			double d2 = w.pos.distanceToSqr(me);
-			// it goes when it is old - when it was almost dead and nothing was heard of it for twenty seconds - or when you stand
-			// there and the mob is not (seen only while the rare mobs are looked for)
-			boolean lowAndSilent = w.healthAt > 0 && now - w.healthAt > 20_000 && percent(w.health) <= 10;
-			if (d2 < 24 * 24 && DianaMobs.looking() && !DianaMobs.sees(w.mob)) {
-				if (w.emptySince == 0) w.emptySince = now;
-			} else w.emptySince = 0;
-			if (now - w.at > KEEP_MS || lowAndSilent || w.emptySince > 0 && now - w.emptySince > 4000) {
+			// Never infer a death from distance, a missing name tag or old health. Party death lines remove it immediately.
+			if (now - w.at > KEEP_MS) {
 				SHARED.remove(i);
 				continue;
 			}

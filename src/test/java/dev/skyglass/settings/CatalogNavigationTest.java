@@ -9,15 +9,19 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class CatalogNavigationTest {
 	@Test void showsBestiaryAndWaypointsInTheirSectionsAndIndexesTheirSettings() {
 		assertEquals(List.of("HUD & Widgets", "Bestiary"), apps("HUDs & Overlays"));
-		assertEquals(List.of("Waypoints", "Navigation", "Money"), apps("Tools"));
-		assertEquals(List.of("Profiles", "Roles", "Chroma"), apps("Personal"));
-		assertEquals("SkyGlass", Catalog.sectionOf(Catalog.page("Aetherion")));
+		assertEquals(List.of("Waypoints", "Navigation", "Maxwell", "Roles", "Chroma"), apps("Tools"));
+		assertEquals("More", Catalog.sectionOf(Catalog.page("Aetherion")));
+		assertEquals("SkyGlass", Catalog.sectionOf(Catalog.page("Events")));
+		assertEquals("SkyGlass", Catalog.sectionOf(Catalog.page("Trackers & Planner")));
+		assertEquals("SkyGlass", Catalog.sectionOf(Catalog.page("Money Making Methods")));
 		assertEquals("HUDs & Overlays", Catalog.sectionOf(Catalog.page("Notifications")));
 		checkSetting("HUDs & Overlays", "Bestiary", "Bestiary HUD");
+		checkSetting("HUDs & Overlays", "Bestiary", "Bestiary level-up title");
 		checkSetting("HUDs & Overlays", "Bestiary", "Choose mobs");
 		checkSetting("HUDs & Overlays", "HUD & Widgets", "Route progress HUD");
 		checkSetting("HUDs & Overlays", "HUD & Widgets", "Navigation target capsule");
 		checkSetting("Tools", "Waypoints", "Waypoint library");
+		checkSetting("Tools", "Maxwell", "Maxwell Simulator");
 		checkSetting("Tools", "Waypoints", "Automatically skip missed waypoints");
 	}
 

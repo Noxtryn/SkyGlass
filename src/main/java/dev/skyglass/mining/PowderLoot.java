@@ -70,6 +70,10 @@ public final class PowderLoot {
 	/** The reward lines of the chest being read (null: none). */
 	private static List<String> collecting;
 	private static long collectAt;
+	private static double chestBuff;
+	private static boolean chestDouble;
+	private static Object eventWorld;
+	private static long doubleUntil, doubleEnded;
 	private static Widget card;
 	private static long builtAt;
 
@@ -91,6 +95,11 @@ public final class PowderLoot {
 	/** "⸕ Rough Amber Gemstone x64" → ⸕, Rough Amber Gemstone, 64; null for a line that is no reward. */
 	static Reward parse(String line) {
 		String s = dev.skyglass.util.Rx.noCodes(line).strip();
+		PowderReward.Credit powder = PowderReward.parse(s);
+		if (powder != null) {
+			String name = Character.toUpperCase(powder.name().charAt(0)) + powder.name().substring(1).replace(" powder", " Powder");
+			return new Reward("", name, powder.amount());
+		}
 		if (s.isEmpty() || s.indexOf('!') >= 0 || s.equalsIgnoreCase("REWARDS")) return null; // "SERENDIPITOUS! ..." is no reward
 		int i = 0;
 		while (i < s.length() && (s.charAt(i) <= ' ' || s.charAt(i) > 0x7F)) i++; // the symbol in front is no part of the name
@@ -130,9 +139,21 @@ public final class PowderLoot {
 
 	private static void onLine(String raw) {
 		String p = dev.skyglass.util.Rx.noCodes(raw).strip();
+		Minecraft mc = Minecraft.getInstance();
+		checkWorld(mc);
+		if (PowderReward.mentionsDouble(p)) {
+			String upper = p.toUpperCase(Locale.ROOT);
+			long now = System.currentTimeMillis();
+			if (upper.endsWith("STARTED!")) { doubleUntil = now + 900_000; doubleEnded = 0; }
+			else if (upper.endsWith("ENDED!")) { doubleUntil = 0; doubleEnded = now; }
+		}
 		if (p.contains("CHEST LOCKPICKED")) {
+			if (collecting != null) finish();
 			collecting = new ArrayList<>();
 			collectAt = System.currentTimeMillis();
+			chestDouble = doubled(mc, collectAt);
+			chestBuff = dev.skyglass.board.BoardTracker.powderBuff();
+			lastAt = collectAt;
 			return;
 		}
 		if (collecting == null) {
@@ -147,13 +168,21 @@ public final class PowderLoot {
 		List<String> lines = collecting;
 		collecting = null;
 		if (lines == null) return;
+		PowderChests.opened++;
 		boolean any = false;
 		for (String l : lines) {
+			PowderReward.Credit powder = PowderReward.parse(l);
+			if (powder != null) {
+				long gain = powder.credited(chestBuff, chestDouble);
+				PowderChests.onReward(powder.name(), gain);
+				if (powder.name().equals("gemstone powder")) gemstone += gain;
+				any = true;
+				continue;
+			}
 			Reward r = parse(l);
 			if (r == null) continue;
 			any = true;
-			if (r.name().equalsIgnoreCase("Gemstone Powder")) gemstone += r.count();
-			else if (kind(r.name()) != 3) ITEMS.computeIfAbsent(r.name(), Item::new).count += r.count(); // other powder: not this card's
+			if (kind(r.name()) != 3) ITEMS.computeIfAbsent(r.name(), Item::new).count += r.count();
 		}
 		if (!any) return;
 		chests++;
@@ -162,6 +191,7 @@ public final class PowderLoot {
 	}
 
 	private static void tick(Minecraft mc) {
+		checkWorld(mc);
 		long now = System.currentTimeMillis();
 		if (collecting != null && now - collectAt > 1500) finish(); // the closing line never came
 		if (tickAt > 0 && lastAt > 0 && now - lastAt < ACTIVE_MS && dev.skyglass.board.BoardReader.island() == dev.skyglass.board.Island.HOLLOWS)
@@ -171,12 +201,35 @@ public final class PowderLoot {
 
 	/** /skyglass profit reset. */
 	public static void reset() {
+		collecting = null;
 		ITEMS.clear();
 		gemstone = 0;
 		chests = 0;
 		activeMs = 0;
 		lastAt = 0;
 		card = null;
+	}
+
+	public static void observeBuff(List<String> lore) {
+		dev.skyglass.board.BoardTracker.powderBuff(PowderReward.hotmPercent(lore));
+	}
+
+	private static void checkWorld(Minecraft mc) {
+		if (eventWorld == mc.level) return;
+		if (collecting != null) finish();
+		eventWorld = mc.level;
+		doubleUntil = doubleEnded = 0;
+	}
+
+	private static boolean doubled(Minecraft mc, long now) {
+		if (now < doubleUntil) return true;
+		if (now - doubleEnded < 2000) return false;
+		if (!(mc.gui.hud.getBossOverlay() instanceof dev.skyglass.gui.BossBars.Access access)) return false;
+		for (var event : access.skyglass$events()) {
+			String title = event.getName().getString();
+			if (PowderReward.mentionsDouble(title) && title.toUpperCase(Locale.ROOT).contains("RUNNING")) return true;
+		}
+		return false;
 	}
 
 	// ------------------------------------------------------------------------------------------------ colours --

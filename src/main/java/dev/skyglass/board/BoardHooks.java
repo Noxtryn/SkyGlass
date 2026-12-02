@@ -77,6 +77,8 @@ public final class BoardHooks {
 			ItemStack stack = slot.getItem();
 			if (stack.isEmpty() || (mc.player != null && slot.container == mc.player.getInventory())) continue;
 			String name = ItemUtil.name(stack);
+			if (!forest && name.equalsIgnoreCase("Powder Buff"))
+				dev.skyglass.mining.PowderLoot.observeBuff(ItemUtil.lore(stack));
 			int n = HotmCalc.tierItem(name);
 			if (n > 0) tiers.put(n, ItemUtil.lore(stack));
 			else if (!forest && name.toLowerCase(Locale.ROOT).contains("heart of the mountain")) {

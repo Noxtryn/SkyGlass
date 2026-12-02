@@ -149,9 +149,12 @@ public final class BlockGlow {
 			Map.Entry<BlockPos, Shown> e = it.next();
 			Integer color = want.get(e.getKey());
 			Shown s = e.getValue();
-			if (color == null || color != s.color || level.getBlockState(e.getKey()) != s.state || s.parts.isEmpty() || s.parts.get(0).isRemoved()) {
+			if (color == null || level.getBlockState(e.getKey()) != s.state || s.parts.isEmpty() || s.parts.get(0).isRemoved()) {
 				drop(s);
 				it.remove();
+			} else if (color != s.color) {
+				s.color = color;
+				for (Display.ItemDisplay part : s.parts) part.setGlowColorOverride(color & 0xFFFFFF);
 			}
 		}
 		for (Map.Entry<BlockPos, Integer> e : want.entrySet()) {

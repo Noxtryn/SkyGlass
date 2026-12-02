@@ -27,7 +27,7 @@ import net.minecraft.world.item.Items;
 /**
  * Mining that feels lucky. Every pristine proc bursts into sparkles of its gemstone's colour at the crosshair with a "+2 Flawed Ruby" that
  * floats up, and a combo counter that climbs (with a chime that climbs too). The big moments get a show: a Glacite Mineshaft portal or a
- * Golden / Diamond Goblin brings light rays, the name popping in letter by letter and a rain of sparkles; a Suspicious Scrap, a key saved
+ * A Diamond Goblin brings light rays, the name popping in letter by letter and a rain of sparkles; a Suspicious Scrap, a key saved
  * by Resourceful, a Mayhem buff or a King Talisman slam in as a stamp. Mining events (2x Powder, Goblin Raid ...) slide in as a banner, a
  * finished commission rains confetti, a powder chest throws its loot out in a fan of icons, and a pickaxe ability that is ready again
  * flashes a ring around the crosshair. Golden and Diamond Goblins glow.
@@ -123,13 +123,12 @@ public final class MiningFx {
 			dev.skyglass.gui.LuckShow.alert("MINESHAFT", "a Glacite Mineshaft portal!", 0x55E6FF);
 			return;
 		}
-		// a Golden or Diamond Goblin is something to act on too - kill it before it runs - so a title comes with the goblin glow's switch,
+		// A Diamond Goblin is something to act on, so its title also follows the goblin glow's switch,
 		// archived moments or not (1.57.0: it was only a moment); with the moments on it keeps its bigger show
-		boolean golden = t.equals("A Golden Goblin has spawned!"), diamond = t.equals("A Diamond Goblin has spawned!");
-		if ((golden || diamond) && GlassConfig.get().goblinGlow) {
-			int c = golden ? 0xFFC93A : 0x6FF2FF;
-			if (on() && GlassConfig.get().miningLuckFx) luck(golden ? "GOLDEN GOBLIN" : "DIAMOND GOBLIN", "has spawned near you", c, false);
-			else dev.skyglass.gui.LuckShow.alert(golden ? "GOLDEN GOBLIN" : "DIAMOND GOBLIN", "has spawned near you", c);
+		boolean diamond = t.equals("A Diamond Goblin has spawned!");
+		if (diamond && GlassConfig.get().goblinGlow) {
+			if (on() && GlassConfig.get().miningLuckFx) luck("DIAMOND GOBLIN", "has spawned near you", 0x6FF2FF, false);
+			else dev.skyglass.gui.LuckShow.alert("DIAMOND GOBLIN", "has spawned near you", 0x6FF2FF);
 			return;
 		}
 		if (!on()) return;
@@ -141,11 +140,7 @@ public final class MiningFx {
 			return;
 		}
 		if (cfg.miningLuckFx) {
-			if (t.equals("A Golden Goblin has spawned!")) {
-				luck("GOLDEN GOBLIN", "has spawned near you", 0xFFC93A, false);
-				return;
-			}
-			if (t.equals("A Diamond Goblin has spawned!")) {
+			if (diamond) {
 				luck("DIAMOND GOBLIN", "has spawned near you", 0x6FF2FF, false);
 				return;
 			}

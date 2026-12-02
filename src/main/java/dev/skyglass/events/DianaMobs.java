@@ -21,6 +21,8 @@ import net.minecraft.gizmos.Gizmos;
 import net.minecraft.gizmos.TextGizmo;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -40,6 +42,7 @@ public final class DianaMobs {
 	}
 
 	private static final Pattern HP = Pattern.compile("([\\d.,]+)([kKmMbB]?)\\s*/\\s*([\\d.,]+)([kKmMbB]?)");
+	private static final Pattern ZERO = Pattern.compile("(?:^|\\s)0(?:\\.0+)?[kKmMbB]?\\s*❤");
 	private static final Pattern KING_HITS = Pattern.compile("\\b\\d+\\s+Hits\\b");
 	private static final int GOLD = 0xFFAA00, GREEN = 0x5BEA6A, RED = 0xFF5555;
 	private static final double SHARE = 30;
@@ -72,6 +75,7 @@ public final class DianaMobs {
 	/** By the name tag's entity id. */
 	private static final Int2ObjectOpenHashMap<Mob> MOBS = new Int2ObjectOpenHashMap<>();
 	private static int ticks;
+	private static Level observedLevel;
 
 	private static boolean looking;
 
@@ -88,6 +92,7 @@ public final class DianaMobs {
 
 	public static void init() {
 		ClientTickEvents.END_CLIENT_TICK.register(DianaMobs::tick);
+		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> DianaParty.disconnect());
 	}
 
 	/**
@@ -153,15 +158,36 @@ public final class DianaMobs {
 		return tag.indexOf('\uE01A') >= 0 || tag.indexOf('✯') >= 0 ? ShurikenStatus.TAGGED : ShurikenStatus.MISSING;
 	}
 
+	/** Named Diana mob with a server-confirmed zero HP tag, not a missing or rounded percentage. */
+	static boolean zeroHealth(String tag, String mob) {
+		int start = tag.indexOf(mob);
+		if (start < 0) return false;
+		String tail = tag.substring(start + mob.length());
+		Matcher hp = HP.matcher(tail);
+		if (hp.find()) return healthLeft(hp) == 0f;
+		return ZERO.matcher(tail).find();
+	}
+
+	private static String sharedMobIn(String tag) {
+		for (String mob : DianaParty.MOBS) if (tag.contains(mob)) return mob;
+		return null;
+	}
+
 	private static void tick(Minecraft mc) {
-		if (++ticks % 5 != 0) return;
 		GlassConfig cfg = GlassConfig.get();
 		long now = System.currentTimeMillis();
 		boolean inHub = mc.player != null && mc.level != null && cfg.diana && BoardReader.island() == Island.HUB;
+		if (observedLevel != mc.level) {
+			observedLevel = mc.level;
+			MOBS.clear();
+			DianaParty.resetObservations();
+		}
 		DianaParty.flush(now, inHub && cfg.dianaAutoHealth);
-		// A party waypoint also needs the rare-mob scan when your own highlights are off.
+		boolean watching = inHub && cfg.dianaSharedDeath && DianaParty.watching(now);
+		// Check explicit deaths every client tick while a share is active. The regular HUD scan stays at 4 Hz otherwise.
+		if (++ticks % 5 != 0 && !watching) return;
 		looking = inHub && ((cfg.dianaMobs || cfg.dianaAutoHealth) && Diana.recent()
-				|| cfg.dianaShared && DianaParty.latest(now) != null);
+				|| cfg.dianaShared && DianaParty.latest(now) != null || watching);
 		boolean scanShuriken = inHub && cfg.dianaShurikenHud;
 		shurikenTarget = null;
 		if (!looking) MOBS.clear();
@@ -169,7 +195,16 @@ public final class DianaMobs {
 		double nearestShuriken = SHARE * SHARE;
 		Iterable<Entity> entities = looking ? mc.level.entitiesForRendering()
 				: mc.level.getEntities(mc.player, mc.player.getBoundingBox().inflate(SHARE), e -> e instanceof ArmorStand);
+		java.util.List<DianaParty.Observation> observations = watching ? new java.util.ArrayList<>() : java.util.List.of();
 		for (Entity e : entities) {
+			if (watching && e.hasCustomName()) {
+				String named = NameCache.plain(e);
+				String mob = sharedMobIn(named);
+				if (mob != null && (named.indexOf('❤') >= 0 || !(e instanceof ArmorStand) && e instanceof LivingEntity)) {
+					boolean dead = zeroHealth(named, mob) || !(e instanceof ArmorStand) && e instanceof LivingEntity le && le.isDeadOrDying();
+					observations.add(new DianaParty.Observation(mob, e.getUUID(), e.position(), dead));
+				}
+			}
 			if (!(e instanceof ArmorStand stand) || !stand.hasCustomName()) continue;
 			double distance = scanShuriken ? mc.player.distanceToSqr(stand) : Double.MAX_VALUE;
 			boolean checkShuriken = distance < nearestShuriken && stand.isAlive();
@@ -214,14 +249,13 @@ public final class DianaMobs {
 				mc.player.playSound(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_PLING.value(), 1f, 1.6f);
 			}
 		}
+		if (watching) DianaParty.observe(observations, now);
 		var it = MOBS.int2ObjectEntrySet().iterator();
 		while (it.hasNext()) {
 			Mob m = it.next().getValue();
 			if (now - m.lastSeen < 1500) continue;
 			it.remove();
-			// your own mob, gone while it was nearly through: the party hears that it is down (their waypoint goes)
-			if (cfg.dianaAutoHealth && m.frac <= 0.25f && m.name.equals(Diana.myRare(now)) && mc.player.position().distanceTo(m.pos) < 64)
-				DianaParty.autoHealth(m.name + " down | x: " + (int) Math.floor(m.pos.x) + ", y: " + (int) Math.floor(m.pos.y) + ", z: " + (int) Math.floor(m.pos.z), now);
+			// A vanished tag is not proof of death: do not send a remote deletion from this heuristic.
 			// gone while you stood near and it was nearly through: it died (one that walked out of sight is just gone)
 			if (cfg.dianaMobs && m.frac <= 0.25f && mc.player.position().distanceTo(m.pos) < 48) {
 				Titles.show(m.name.toUpperCase(Locale.ROOT) + " DOWN", "after " + Math.max(1, (m.lastSeen - m.firstSeen) / 1000) + " s in your sight", GOLD);

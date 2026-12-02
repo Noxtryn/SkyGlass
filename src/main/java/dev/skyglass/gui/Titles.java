@@ -30,6 +30,9 @@ public final class Titles {
 	private static final class Slot {
 		String title = "", sub = "";
 		int color = BLUE;
+		float scale = 4f, subScale = 1f;
+		int subColor = 0xE4EAF4;
+		boolean boldSub;
 		long shownAt, life;
 		boolean middle, instant;
 
@@ -37,6 +40,10 @@ public final class Titles {
 			title = t;
 			sub = s == null ? "" : s;
 			color = rgb;
+			scale = 4f;
+			subScale = 1f;
+			subColor = 0xE4EAF4;
+			boldSub = false;
 			middle = mid;
 			instant = inst;
 			life = lifeMs;
@@ -54,6 +61,45 @@ public final class Titles {
 	 * wiped out a title that had just come - a rare sea creature's title never stayed when it came during the bite.
 	 */
 	private static final Slot HELD = new Slot(), SHOWN = new Slot();
+	private static final Slot BESTIARY = new Slot();
+	private record BestiaryNotice(String mob, int level) { }
+	private static final java.util.ArrayDeque<BestiaryNotice> BESTIARY_QUEUE = new java.util.ArrayDeque<>();
+	private static long bestiaryElapsed, bestiaryFrame;
+	private static boolean bestiaryWasDrawn;
+
+	/** A smaller title using the same halo, bold face and entrance animation as the other titles. */
+	public static void showBestiary(String mob, int level) {
+		BESTIARY_QUEUE.addLast(new BestiaryNotice(mob, level));
+	}
+
+	public static void clearBestiary() {
+		BESTIARY_QUEUE.clear();
+		BESTIARY.title = "";
+		bestiaryElapsed = bestiaryFrame = 0;
+		bestiaryWasDrawn = false;
+	}
+
+	/** Wait behind another top title instead of losing simultaneous Bestiary level-ups. */
+	private static void drawBestiary(GuiGraphicsExtractor g, Font font, long now, boolean busy) {
+		if (bestiaryWasDrawn) bestiaryElapsed += Math.max(0, now - bestiaryFrame);
+		bestiaryFrame = now;
+		bestiaryWasDrawn = false;
+		if (bestiaryElapsed >= LIFE) BESTIARY.title = "";
+		if (busy) return;
+		if (BESTIARY.title.isEmpty()) {
+			BestiaryNotice next = BESTIARY_QUEUE.pollFirst();
+			if (next == null) return;
+			BESTIARY.set("BESTIARY LEVEL UP", next.mob() + " · Lv. " + next.level(), 0xE4EAF4, false, false, LIFE);
+			BESTIARY.scale = 3.2f;
+			BESTIARY.subScale = 1.45f;
+			BESTIARY.subColor = 0xFFD36B;
+			BESTIARY.boldSub = true;
+			bestiaryElapsed = 0;
+		}
+		BESTIARY.shownAt = now - bestiaryElapsed;
+		draw(g, font, BESTIARY, now);
+		bestiaryWasDrawn = true;
+	}
 
 	/** A title that is simply there and simply gone: no pop when it comes, no fading when it goes. */
 	public static void showInstant(String t, String s, int rgb) {
@@ -120,13 +166,14 @@ public final class Titles {
 	public static void render(GuiGraphicsExtractor g) {
 		long now = System.currentTimeMillis();
 		boolean held = HELD.visible(now), shown = SHOWN.visible(now);
-		if (!held && !shown) return;
+		if (!held && !shown && BESTIARY.title.isEmpty() && BESTIARY_QUEUE.isEmpty()) return;
 		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.hit("hud.Titles.render");
 		Font font = Minecraft.getInstance().font;
 		// both at once: they sit apart (the held one in the middle, the event title in the upper third); where they would share a place
 		// the held one wins - a warning or a countdown is what you have to act on now - and the event title waits behind it
 		if (shown && !(held && HELD.middle == SHOWN.middle)) draw(g, font, SHOWN, now);
 		if (held) draw(g, font, HELD, now);
+		drawBestiary(g, font, now, (held && !HELD.middle) || (shown && !SHOWN.middle));
 	}
 
 	private static final int[][] HALO = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
@@ -136,13 +183,14 @@ public final class Titles {
 		float in = s.instant ? 1f : Math.min(1f, age / 120f);
 		float out = s.instant ? 1f : Math.min(1f, (s.life - age) / 400f);
 		float a = Math.min(in, out);
-		float scale = 4f + (1f - in) * 1.2f; // a small pop when it appears
+		float scale = s.scale + (1f - in) * s.scale * 0.3f; // a small pop when it appears
 		int cx = g.guiWidth() / 2, cy = s.middle ? g.guiHeight() / 2 : Math.round(g.guiHeight() * 0.3f);
 		// the fishing countdown and bite can be moved in the HUD editor (their own spot is the exact middle)
 		if (s.middle) dev.skyglass.hud.HudLayout.begin(g, "bite", g.guiWidth() / 2f - 55, g.guiHeight() / 2f - 20, 110, 40);
 		try {
 			Component bold = Component.literal(s.title).withStyle(Style.EMPTY.withBold(true));
 			int w = font.width(bold);
+			if (s == BESTIARY && w > 0) scale = Math.min(scale, Math.max(1f, (g.guiWidth() - 16f) / w));
 			g.pose().pushMatrix();
 			g.pose().translate(g.guiWidth() / 2f - (w % 2) * scale / 2f, cy); // odd widths: half a text pixel, so it is centred exactly
 			g.pose().scale(scale, scale);
@@ -152,7 +200,19 @@ public final class Titles {
 			g.text(font, bold, -w / 2 + 1, -3, Glass.mulAlpha(0xFF000000 | Glass.lerp(s.color, 0x000000, 0.55f), a), false);
 			g.text(font, bold, -w / 2, -4, Glass.mulAlpha(0xFF000000 | s.color, a), false);
 			g.pose().popMatrix();
-			if (!s.sub.isEmpty()) g.text(font, s.sub, cx - font.width(s.sub) / 2, cy + 22, Glass.mulAlpha(0xFFE4EAF4, a), true);
+			if (!s.sub.isEmpty()) {
+				if (!s.boldSub) g.text(font, s.sub, cx - font.width(s.sub) / 2, cy + 22, Glass.mulAlpha(0xFF000000 | s.subColor, a), true);
+				else {
+					Component sub = Component.literal(s.sub).withStyle(Style.EMPTY.withBold(true));
+					int sw = font.width(sub);
+					float subScale = Math.min(s.subScale, (g.guiWidth() - 16f) / Math.max(1, sw));
+					g.pose().pushMatrix();
+					g.pose().translate(g.guiWidth() / 2f - sw * subScale / 2f, cy + 22);
+					g.pose().scale(subScale, subScale);
+					g.text(font, sub, 0, 0, Glass.mulAlpha(0xFF000000 | s.subColor, a), true);
+					g.pose().popMatrix();
+				}
+			}
 		} finally {
 			if (s.middle) dev.skyglass.hud.HudLayout.end(g);
 		}

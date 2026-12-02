@@ -5,10 +5,7 @@ import dev.skyglass.hud.HudLayout;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.client.Minecraft;
@@ -43,7 +40,8 @@ public final class PowderChests {
 	private PowderChests() {
 	}
 
-	private static final long LIFETIME_MS = 62_000;
+	private static final long LIFETIME_MS = 60_000;
+	private static final int BLUE = 0x4295FF, GREEN = 0x55E580, YELLOW = 0xFFDC50, RED = 0xFF4545;
 	/** The title comes when the first chest has this little time left; after it, this long nothing (the round is on). */
 	private static final long WARN_LEFT_MS = 25_000, QUIET_MS = 30_000;
 	private static final int LOCK = 0x7CFF5A;
@@ -78,8 +76,6 @@ public final class PowderChests {
 	public static long mithril;
 	public static long glacite;
 
-	private static final Pattern POWDER = Pattern.compile("(Gemstone|Mithril|Glacite) Powder x?([\\d,]+)", Pattern.CASE_INSENSITIVE);
-
 	public static void init() {
 		ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
 			if (!overlay) onChat(message.getString());
@@ -93,7 +89,6 @@ public final class PowderChests {
 			uncovered = Math.min(uncovered + 1, 4);
 			scanTicks = 40;
 		}
-		if (t.contains("CHEST LOCKPICKED")) opened++;
 	}
 
 	/** Every block change (from the mixin): chests that appear are noted for a few seconds. */
@@ -104,16 +99,11 @@ public final class PowderChests {
 	}
 
 	/** The reward lines of a powder / loot chest (from the chat block): the powder in them is added up. */
-	public static void onRewards(List<String> lines) {
-		for (String l : lines) {
-			Matcher m = POWDER.matcher(l);
-			if (!m.find()) continue;
-			long n = Long.parseLong(m.group(2).replace(",", ""));
-			switch (m.group(1).toLowerCase(java.util.Locale.ROOT)) {
-				case "gemstone" -> gemstone += n;
-				case "mithril" -> mithril += n;
-				default -> glacite += n;
-			}
+	static void onReward(String name, long amount) {
+		switch (name.toLowerCase(java.util.Locale.ROOT)) {
+			case "gemstone powder" -> gemstone += amount;
+			case "mithril powder" -> mithril += amount;
+			case "glacite powder" -> glacite += amount;
 		}
 	}
 
@@ -129,15 +119,16 @@ public final class PowderChests {
 		glacite = 0;
 	}
 
-	/** The glow: the opposite of the accent colour (its hue turned half way round), or the colour chosen for it. */
-	public static int color() {
-		GlassConfig cfg = GlassConfig.get();
-		if (!cfg.powderChestAutoColor) return cfg.powderChestColor & 0xFFFFFF;
-		int a = dev.skyglass.ui.Ui.accent();
-		int r = a >> 16 & 0xFF, g = a >> 8 & 0xFF, b = a & 0xFF;
-		int sum = Math.max(r, Math.max(g, b)) + Math.min(r, Math.min(g, b)); // max + min - c: the same lightness, the other side of the wheel
-		int c = (sum - r) << 16 | (sum - g) << 8 | (sum - b);
-		return c == a ? 0xFF9D62 : c; // a grey accent has no opposite: the chests' warm orange
+	static int color(long left) {
+		if (left >= 30_000) return blend(BLUE, GREEN, 60_000 - left, 30_000);
+		if (left >= WARN_LEFT_MS) return GREEN;
+		if (left >= 12_500) return blend(GREEN, YELLOW, WARN_LEFT_MS - left, 12_500);
+		return blend(YELLOW, RED, 12_500 - left, 12_500);
+	}
+
+	private static int blend(int from, int to, long elapsed, long duration) {
+		float fraction = Math.clamp((float) elapsed / duration, 0f, 1f);
+		return dev.skyglass.gui.Glass.lerp(from, to, fraction);
 	}
 
 	private static void tick(Minecraft mc) {
@@ -160,13 +151,12 @@ public final class PowderChests {
 		}
 		for (Iterator<Chest> it = CHESTS.values().iterator(); it.hasNext(); ) {
 			Chest ch = it.next();
-			if (now - ch.spawned > LIFETIME_MS + 8000 || (level.isLoaded(ch.pos) && !level.getBlockState(ch.pos).is(Blocks.CHEST))) it.remove();
+			if (now - ch.spawned > LIFETIME_MS || (level.isLoaded(ch.pos) && !level.getBlockState(ch.pos).is(Blocks.CHEST))) it.remove();
 		}
 		if (cfg.powderChestAlert) warn(mc, now);
 		Map<BlockPos, Integer> want = new HashMap<>();
 		if (!CHESTS.isEmpty()) {
-			int c = color();
-			for (BlockPos p : CHESTS.keySet()) want.put(p, c);
+			for (Chest chest : CHESTS.values()) want.put(chest.pos, color(LIFETIME_MS - (now - chest.spawned)));
 		}
 		glow(want);
 	}
@@ -206,7 +196,7 @@ public final class PowderChests {
 			if (now < quietUntil) continue;
 			quietUntil = now + QUIET_MS;
 			int n = CHESTS.size();
-			dev.skyglass.gui.LuckShow.alert("OPEN CHESTS", "25 s left · " + n + (n == 1 ? " chest" : " chests"), color());
+			dev.skyglass.gui.LuckShow.alert("OPEN CHESTS", "25 s left · " + n + (n == 1 ? " chest" : " chests"), YELLOW);
 			if (mc.player != null) { // a soft major chord, not one of the game's warning sounds
 				mc.player.playSound(SoundEvents.NOTE_BLOCK_CHIME.value(), 0.7f, 1.0f);
 				mc.player.playSound(SoundEvents.NOTE_BLOCK_CHIME.value(), 0.55f, 1.26f);
@@ -248,32 +238,34 @@ public final class PowderChests {
 		ClientLevel level = mc.level;
 		if (level == null || mc.player == null) return;
 		long now = System.currentTimeMillis();
-		int color = color();
 		Chest first = null;
 		for (Chest ch : CHESTS.values()) {
 			if (level.getBlockState(ch.pos).isAir()) continue; // opened: gone this frame
 			if (first == null || ch.spawned < first.spawned) first = ch;
 			long left = Math.max(0, LIFETIME_MS - (now - ch.spawned));
-			Gizmos.billboardTextOverBlock((left / 1000) + "s", ch.pos, 0, 0xFF000000 | color, 0.9f).setAlwaysOnTop();
+			long seconds = (left + 999) / 1000;
+			String label = "§f§l" + seconds + "§7§ls";
+			Gizmos.billboardTextOverBlock("§l" + seconds + "s", ch.pos, 0, 0xFF18181B, 0.94f).setAlwaysOnTop();
+			Gizmos.billboardTextOverBlock(label, ch.pos, 0, 0xFFFFFFFF, 0.85f).setAlwaysOnTop();
 			if (ch.lock != null && now - ch.lockAt < 1600) {
 				Vec3 l = ch.lock.add(0, 0.07, 0); // aim a pixel above the particles
 				Gizmos.cuboid(new AABB(l.x - 0.07, l.y - 0.07, l.z - 0.07, l.x + 0.07, l.y + 0.07, l.z + 0.07), GizmoStyle.strokeAndFill(0xFF000000 | Colors.border(LOCK), 2.0f, 0xE0000000 | LOCK)).setAlwaysOnTop();
 			}
 		}
-		if (first != null && GlassConfig.get().powderChestLine) line(mc, first);
+		if (first != null && GlassConfig.get().powderChestLine) line(mc, first, color(LIFETIME_MS - (now - first.spawned)));
 	}
 
 	/**
 	 * The line to the chest with the least time left, from just under the crosshair. Not while you stand at that chest or aim at it: there
 	 * it would only cover the lock.
 	 */
-	private static void line(Minecraft mc, Chest to) {
+	private static void line(Minecraft mc, Chest to, int color) {
 		Vec3 target = Vec3.atCenterOf(to.pos);
 		Vec3 eye = mc.gameRenderer.mainCamera().position();
 		if (eye.distanceToSqr(target) < 2.5 * 2.5) return;
 		if (mc.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(to.pos)) return;
 		Vec3 from = eye.add(mc.player.getViewVector(1f).scale(0.6)).add(0, -0.08, 0);
-		Gizmos.line(from, target, 0xFF000000 | dev.skyglass.ui.Ui.accent(), 4f).setAlwaysOnTop();
+		Gizmos.line(from, target, 0xFF000000 | color, 4f).setAlwaysOnTop();
 	}
 
 	/** How many chests wait (their block is still there). */

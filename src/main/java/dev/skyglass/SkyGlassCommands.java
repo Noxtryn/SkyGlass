@@ -299,6 +299,16 @@ public final class SkyGlassCommands {
 							mc.execute(() -> mc.gui.setScreen(dev.skyglass.garden.Greenhouse.screen(null)));
 							return 1;
 						}))
+						.then(ClientCommands.literal("maxwell").executes(c -> {
+							Minecraft mc = c.getSource().getClient();
+							mc.execute(() -> mc.gui.setScreen(new dev.skyglass.board.MaxwellScreen(null)));
+							return 1;
+						}))
+						.then(ClientCommands.literal("reputation").executes(c -> {
+							Minecraft mc = c.getSource().getClient();
+							mc.execute(() -> mc.gui.setScreen(new dev.skyglass.board.CrimsonReputationScreen(null)));
+							return 1;
+						}))
 						.then(ClientCommands.literal("souls").executes(c -> {
 							c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.nav.FairySouls.toggle()));
 							return 1;

@@ -363,6 +363,7 @@ public final class GlassConfig {
 	public boolean diana = true;
 	public boolean dianaShared = true;
 	public boolean crimsonAlerts = true;
+	public boolean crimsonReputationHud = false;
 	/** 1.59.27: Heavy Pearls in the Belly of the Beast - the path to every pearl in the shortest order, then to the way out. */
 	public boolean heavyPearls = true;
 	/** Another way out of the Belly of the Beast {x, y, z}, set with /sg pearl exit. Null: the known spots under the towers of pigs. */
@@ -800,9 +801,6 @@ public final class GlassConfig {
 	public boolean powderChestCount = true;
 	/** 1.59.35: a title with a soft chime when a chest has 25 s left - then 30 s quiet (the round is on). */
 	public boolean powderChestAlert = true;
-	/** 1.59.35: the chests glow in the opposite of the accent colour, else in {@link #powderChestColor}. */
-	public boolean powderChestAutoColor = true;
-	public int powderChestColor = 0xFF9D62;
 	/** 1.59.35: the powder card - gemstone powder per hour, then what the chests gave, most valuable first. */
 	public boolean powderCard = true;
 	/** Navigation: the path line on the ground, the capsule at the top, pathfinding steps per tick. */
@@ -845,6 +843,8 @@ public final class GlassConfig {
 	public boolean dianaAutoShare = true, dianaPartyCommands = true;
 	/** (3.7) Diana: your own rare mob's health goes to the party by itself at half, a quarter and a tenth. */
 	public boolean dianaAutoHealth = true;
+	/** Relay confirmed shared-mob deaths via party chat, independently of health updates. */
+	public boolean dianaSharedDeath = true;
 	/**
 	 * (3.4) Roles: sign in to the service so other SkyGlass users see your role's diamond (off: nothing is sent, your row is taken
 	 * away) - your Diana numbers and what you wear for your profile - show the diamonds - show the looks others gave their names.
@@ -857,6 +857,7 @@ public final class GlassConfig {
 	/** (3.4) Diana: the loot of a rare mob as a three-second roll; its chat line comes when the roll has stopped. */
 	public boolean dianaRoll = true;
 	public boolean bestiaryHud = false;
+	public boolean bestiaryLevelUpTitle = true;
 	public boolean routeHud = true;
 	public boolean routeAutoSkip = true;
 	public int bestiaryMode;
