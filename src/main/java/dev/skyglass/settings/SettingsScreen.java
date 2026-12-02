@@ -295,6 +295,11 @@ public final class SettingsScreen extends Screen {
 
 	private static App appNamed(String title) {
 		if (title == null) return null;
+		title = switch (title) {
+			case "Screen" -> "HUD & Widgets";
+			case "Travel" -> "Navigation";
+			default -> title;
+		};
 		for (App a : Catalog.apps()) if (a.title.equals(title)) return a;
 		return null;
 	}
@@ -536,7 +541,8 @@ public final class SettingsScreen extends Screen {
 
 	/** One group: its heading, the rounded field with the rows, the sentence under it. */
 	private void block(GuiGraphicsExtractor g, Block b, int mx, int my, int ix, int oy, int iw, int top, int bottom, float pa, boolean searching) {
-		if (!b.header.isEmpty()) texts.add(searching ? b.header : b.header.toUpperCase(Locale.ROOT), ix + 6, oy + b.headerY, Ui.fade(Ui.SECONDARY, pa));
+		if (!b.header.isEmpty()) texts.add(Texts.fit(font, searching ? b.header : b.header.toUpperCase(Locale.ROOT), iw - 12),
+				ix + 6, oy + b.headerY, Ui.fade(Ui.SECONDARY, pa));
 		int gy = oy + b.y;
 		if (!b.rows.isEmpty() && gy + b.h > top && gy < bottom) {
 			Controls.group(g, ix, gy, iw, b.h, pa);
@@ -833,8 +839,8 @@ public final class SettingsScreen extends Screen {
 	private static String place(Opt o) {
 		StringBuilder s = new StringBuilder();
 		Page p = o.owner();
-		App a = p == null ? null : Catalog.appOf(p);
-		if (a != null && a.pages.size() > 1) s.append(a.title).append(" › ");
+		String section = p == null ? "" : Catalog.sectionOf(p);
+		if (!section.isEmpty()) s.append(section).append(" › ");
 		if (p != null && p.parent() != null) s.append(p.parent().title).append(" › ");
 		if (p != null) s.append(p.title);
 		if (o.group() != null && !o.group().header().isEmpty()) s.append(" › ").append(o.group().header());

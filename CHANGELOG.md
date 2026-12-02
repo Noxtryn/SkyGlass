@@ -3,6 +3,12 @@
 What changed in each version of SkyGlass, newest first. The section of a version is also its release note on GitHub.
 **Next** collects what the coming version brings - it is not released yet.
 
+## 4.4 - Settings Navigation
+
+- **HUDs & Overlays:** Bestiary has its own entry beside HUD & Widgets. The HUD editor, route progress, navigation target, scoreboard, tab list and notifications are grouped here.
+- **Tools:** Waypoints, Navigation and Money have direct entries. Aetherion sits beside Look, and Personal holds Profiles, Roles and Chroma.
+- **Settings search:** results show their section and page. Existing settings and saved routes carry over.
+
 ## 4.3 - Waypoints, Bestiary and Greenhouse
 
 - **Waypoint library:** edit and save waypoints and routes, follow the active route in the HUD, and skip missed stops automatically. Paste route data or a Waypointer catalog link into `/sg wp`.

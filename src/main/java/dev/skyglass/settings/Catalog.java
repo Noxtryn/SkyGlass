@@ -62,6 +62,13 @@ public final class Catalog {
 		return null;
 	}
 
+	static String sectionOf(Page page) {
+		App app = appOf(page);
+		if (app == null) return "";
+		for (App.Section section : home()) if (section.apps().contains(app)) return section.title();
+		return "";
+	}
+
 	public static List<Entry> sidebar() {
 		if (sidebar == null) build();
 		return sidebar;
@@ -679,6 +686,11 @@ public final class Catalog {
 				.group("Top of the screen", "",
 						feature("FPS · Ping · TPS · CPS", c -> c.statsHud, (c, v) -> c.statsHud = v).note("Ping measured, TPS from the server where it tells it"),
 						feature("Boss bars and event banner", c -> c.bossGlass, (c, v) -> c.bossGlass = v).essential())
+				.group("Navigation HUD", "",
+						feature("Navigation target capsule", c -> c.navHud, (c, v) -> c.navHud = v).essential()
+								.keywords("path target capsule at the top"),
+						feature("Route progress HUD", c -> c.routeHud, (c, v) -> c.routeHud = v).essential()
+								.keywords("waypoints route tracker progress navigation"))
 				.group("Minecraft", "",
 						sw("Hide status effect icons", c -> c.hideEffects, (c, v) -> c.hideEffects = v));
 
@@ -927,8 +939,7 @@ public final class Catalog {
 				.group("Path", "The path shows while you go somewhere: a [Go] in chat or a guide.",
 						feature("Path line", c -> c.navPath, (c, v) -> c.navPath = v).essential(),
 						sw("Path line in the air, from your view", c -> c.navAir, (c, v) -> c.navAir = v),
-						sw("Shortest way through the air (teleport)", c -> c.navFly, (c, v) -> c.navFly = v),
-						feature("Target capsule at the top", c -> c.navHud, (c, v) -> c.navHud = v).essential())
+						sw("Shortest way through the air (teleport)", c -> c.navFly, (c, v) -> c.navFly = v))
 				.group("Waypoints", "",
 						feature("[Go] on coordinates in chat", c -> c.chatCoords, (c, v) -> c.chatCoords = v).essential(),
 						feature("Fairy souls", c -> c.fairySouls, (c, v) -> c.fairySouls = v).note("/sg souls - in the Rift: /sg enigma for the Enigma Souls")
@@ -1608,61 +1619,32 @@ public final class Catalog {
 						button("Open the Release Page", () -> net.minecraft.util.Util.getPlatform().openUri(dev.skyglass.data.UpdateCheck.PAGE))
 								.when(c -> dev.skyglass.data.UpdateCheck.available()).keywords("download update release"));
 
-		side.add(new Entry(null, general));
-		side.add(new Entry(null, appearance));
-		side.add(new Entry(null, aetherion));
-		side.add(new Entry(null, notifications));
-		side.add(new Entry("Screen", hud));
-		side.add(new Entry(null, board));
-		side.add(new Entry(null, tab));
-		side.add(new Entry(null, chat));
-		side.add(new Entry("Items", inventory));
-		side.add(new Entry(null, storage));
-		side.add(new Entry("Play", nav));
-		side.add(new Entry(null, trackers));
-		side.add(new Entry(null, mmm));
-		side.add(new Entry(null, keys));
-		for (Page p : extra) side.add(new Entry(null, p));
-		side.add(new Entry("AI Tools", ai));
-		side.add(new Entry(null, skyAttribute));
-		side.add(new Entry(null, skyForge));
-		side.add(new Entry("Islands & Skills", mining));
-		side.add(new Entry(null, combat));
-		side.add(new Entry(null, fishing));
-		side.add(new Entry(null, farming));
-		side.add(new Entry(null, desert));
-		side.add(new Entry(null, foraging));
-		side.add(new Entry(null, dungeons));
-		side.add(new Entry(null, end));
-		side.add(new Entry(null, events));
-		side.add(new Entry(null, roles));
-		side.add(new Entry(null, chroma));
-		side.add(new Entry("", about));
-		sidebar = List.copyOf(side);
-
-		// 2.4: the home screen - the pages summed up into apps (docs/SETTINGS-DASHBOARD.md)
-		List<App> core = new ArrayList<>(List.of(
-				new App("General", App.GENERAL, Ui.GRAY, List.of(general, keys)),
-				new App("Look", App.LOOK, Ui.INDIGO, List.of(appearance, notifications)),
-				new App("Screen", App.SCREEN, Ui.PURPLE, List.of(hud, board, tab)),
-				new App("Chat", App.CHAT, Ui.GREEN, List.of(chat)),
-				new App("Items", App.ITEMS, Ui.ORANGE, List.of(inventory, storage)),
-				new App("Travel", App.TRAVEL, Ui.BLUE, List.of(nav)),
-				new App("Money", App.MONEY, Ui.PINK, List.of(trackers, mmm)),
-				new App("Profiles", App.PROFILES, Ui.INDIGO, List.of())));
-		// asked for (1.12.2026): Roles and Chroma with their own icons, in a section of their own together with Aetherion
 		Page bestiary = page("Bestiary", "Progress from Hypixel's tab widget.", Symbols.SKULL, Ui.MINT)
-				.group("Bestiary", "Enable Bestiary and all details in /widget on each island.",
+				.group("Mob display", "Enable Bestiary and all details in /widget on each island.",
 						feature("Bestiary HUD", c -> c.bestiaryHud, (c, v) -> c.bestiaryHud = v),
 						menu("Mob selection", new String[] {"Automatic", "Selected mobs"}, c -> c.bestiaryMode, (c, v) -> c.bestiaryMode = v),
 						screen("Choose mobs", dev.skyglass.board.BestiaryPicker::new, () -> "Open"));
 		Page waypoints = page("Waypoints", "Saved routes and waypoint markers.", Symbols.ARROW, Ui.BLUE)
-				.group("Waypoints", "",
+				.group("Route library", "",
 						screen("Waypoint library", dev.skyglass.nav.RouteScreen::new, () -> "Open"),
-						feature("Route progress HUD", c -> c.routeHud, (c, v) -> c.routeHud = v),
-						feature("Automatically skip missed waypoints", c -> c.routeAutoSkip, (c, v) -> c.routeAutoSkip = v));
-		List<App> personal = List.of(new App("Waypoints", App.WAYPOINTS, Ui.BLUE, List.of(waypoints)), new App("Bestiary", App.BESTIARY, Ui.MINT, List.of(bestiary)), new App("Roles", App.ROLES, Ui.PINK, List.of(roles)), new App("Chroma", App.CHROMA, Ui.PURPLE, List.of(chroma)),
-				new App("Aetherion", App.AETHERION, Ui.TEAL, List.of(aetherion)));
+						sw("Automatically skip missed waypoints", c -> c.routeAutoSkip, (c, v) -> c.routeAutoSkip = v));
+		List<App> core = List.of(
+				new App("General", App.GENERAL, Ui.GRAY, List.of(general, keys)),
+				new App("Look", App.LOOK, Ui.INDIGO, List.of(appearance)),
+				new App("Aetherion", App.AETHERION, Ui.TEAL, List.of(aetherion)),
+				new App("Chat", App.CHAT, Ui.GREEN, List.of(chat)),
+				new App("Items", App.ITEMS, Ui.ORANGE, List.of(inventory, storage)));
+		List<App> overlays = List.of(
+				new App("HUD & Widgets", App.SCREEN, Ui.PURPLE, List.of(hud, board, tab, notifications)),
+				new App("Bestiary", App.BESTIARY, Ui.MINT, List.of(bestiary)));
+		List<App> tools = List.of(
+				new App("Waypoints", App.WAYPOINTS, Ui.BLUE, List.of(waypoints)),
+				new App("Navigation", App.TRAVEL, Ui.BLUE, List.of(nav)),
+				new App("Money", App.MONEY, Ui.PINK, List.of(trackers, mmm)));
+		List<App> personal = List.of(
+				new App("Profiles", App.PROFILES, Ui.INDIGO, List.of()),
+				new App("Roles", App.ROLES, Ui.PINK, List.of(roles)),
+				new App("Chroma", App.CHROMA, Ui.PURPLE, List.of(chroma)));
 		List<App> isles = List.of(
 				new App("Mining", App.MINING, Ui.MINT, List.of(mining)),
 				new App("Combat", App.COMBAT, Ui.RED, List.of(combat)),
@@ -1677,14 +1659,26 @@ public final class Catalog {
 		for (Page p : extra) more.add(new App(p.title, App.EXTRA, p.color, List.of(p)));
 		List<App> aiTools = List.of(new App("SkyGlass AI", App.AI, Ui.PURPLE, List.of(ai)), new App("SkyAttribute", App.SKYATTRIBUTE, Ui.PURPLE, List.of(skyAttribute)),
 				new App("SkyForge", App.SKYFORGE, Ui.ORANGE, List.of(skyForge)));
-		home = List.of(new App.Section("SkyGlass", List.copyOf(core)), new App.Section("Personal", personal), new App.Section("AI Tools", aiTools), new App.Section("Islands & Skills", isles),
+		home = List.of(
+				new App.Section("SkyGlass", core),
+				new App.Section("HUDs & Overlays", overlays),
+				new App.Section("Tools", tools),
+				new App.Section("AI Tools", aiTools),
+				new App.Section("Islands & Skills", isles),
+				new App.Section("Personal", personal),
 				new App.Section("More", List.copyOf(more)));
-		List<App> every = new ArrayList<>(core);
-		every.addAll(personal);
-		every.addAll(aiTools);
-		every.addAll(isles);
-		every.addAll(more);
-		apps = List.copyOf(every);
+		apps = home.stream().flatMap(section -> section.apps().stream()).toList();
+
+		for (App.Section section : home) {
+			String heading = section.title();
+			for (App app : section.apps()) {
+				for (Page page : app.pages) {
+					side.add(new Entry(heading, page));
+					heading = null;
+				}
+			}
+		}
+		sidebar = List.copyOf(side);
 
 		List<Opt> list = new ArrayList<>();
 		for (Entry e : side) collect(e.page(), list);
