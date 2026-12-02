@@ -32,6 +32,7 @@ public final class ClientTools {
 		List<String> out = new ArrayList<>();
 		for (String mod : PLANNERS) if (canAsk(AiTools.of(mod))) out.add(mod);
 		out.add("my_items");
+		out.add(RouteTools.NAME);
 		return out;
 	}
 
@@ -50,6 +51,7 @@ public final class ClientTools {
 
 	/** A new question: what the planners proposed for the last one is dropped. */
 	public static void begin() {
+		RouteTools.begin();
 		synchronized (proposed) {
 			proposed.clear();
 		}
@@ -72,6 +74,7 @@ public final class ClientTools {
 				one = switch (c.name()) {
 					case "skyforge", "skyattribute" -> planner(c.name(), c.arg("say"));
 					case "my_items" -> CompletableFuture.completedFuture(items(c.arg("name")));
+					case RouteTools.NAME -> CompletableFuture.completedFuture(route(c));
 					default -> CompletableFuture.completedFuture("This mod has no tool called " + c.name() + ".");
 				};
 			} catch (RuntimeException | LinkageError e) {
@@ -90,10 +93,24 @@ public final class ClientTools {
 	/** What the model sees while a tool runs ("Asking SkyForge"). */
 	public static String label(List<ChatRequest.Call> calls) {
 		for (ChatRequest.Call c : calls) {
+			if (c.name().equals(RouteTools.NAME)) return "Checking the waypoint library";
 			if (c.name().equals("skyforge")) return "Asking SkyForge";
 			if (c.name().equals("skyattribute")) return "Asking SkyAttribute";
 		}
 		return "Looking through your items";
+	}
+
+	private static String route(ChatRequest.Call call) {
+		String before = RouteTools.summary();
+		String result = RouteTools.ask(call);
+		String summary = RouteTools.summary();
+		if (!summary.isBlank() && (!summary.equals(before) || result.startsWith("Proposal ready"))) {
+			synchronized (proposed) {
+				proposed.removeIf(p -> p.mod().equals(RouteTools.NAME));
+				proposed.add(new Proposal(RouteTools.NAME, "Waypoints", summary));
+			}
+		}
+		return result;
 	}
 
 	private static CompletableFuture<String> planner(String mod, String say) {
@@ -146,18 +163,21 @@ public final class ClientTools {
 
 	/** Whether the planner still holds this proposal (a newer question or a restart drops it). */
 	public static boolean waiting(Proposal p) {
+		if (p.mod().equals(RouteTools.NAME)) return RouteTools.waiting(p);
 		AiTools.Tool t = AiTools.of(p.mod());
 		return canAsk(t) && bridge(t, "ask-pending") instanceof String s && s.strip().equals(p.text());
 	}
 
 	/** The player pressed the button: the planner makes the change. Returns what it says (one line), or null when nothing waited. */
 	public static String apply(Proposal p) {
+		if (p.mod().equals(RouteTools.NAME)) return RouteTools.apply(p);
 		if (!waiting(p)) return null;
 		return bridge(AiTools.of(p.mod()), "ask-apply") instanceof String s && !s.isBlank() ? oneLine(s) : null;
 	}
 
 	/** Takes the last applied change back. */
 	public static String undo(Proposal p) {
+		if (p.mod().equals(RouteTools.NAME)) return RouteTools.undo(p);
 		AiTools.Tool t = AiTools.of(p.mod());
 		if (!canAsk(t)) return null;
 		return bridge(t, "ask-undo") instanceof String s && !s.isBlank() ? oneLine(s) : null;

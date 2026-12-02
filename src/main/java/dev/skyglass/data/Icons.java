@@ -215,7 +215,7 @@ public final class Icons {
 		return st;
 	}
 
-	private static ItemStack head(String seed, String skin) {
+	public static ItemStack head(String seed, String skin) {
 		ItemStack st = new ItemStack(Items.PLAYER_HEAD);
 		String value = skin.startsWith("#")
 				? Base64.getEncoder().encodeToString(("{\"textures\":{\"SKIN\":{\"url\":\"http://textures.minecraft.net/texture/" + skin.substring(1) + "\"}}}").getBytes(StandardCharsets.UTF_8))

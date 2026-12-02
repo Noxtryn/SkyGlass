@@ -12,12 +12,16 @@ import net.minecraft.resources.Identifier;
 public final class App {
 	/** The icon sheet (tools/icons/apps.html): 8 columns of 192 pixels, drawn smooth. */
 	private static final Identifier SHEET = Identifier.fromNamespaceAndPath("skyglass", "textures/gui/apps.png");
+	private static final Identifier BESTIARY_ICON = Identifier.fromNamespaceAndPath("skyglass", "textures/gui/bestiary.png");
+	private static final Identifier WAYPOINT_ICON = Identifier.fromNamespaceAndPath("skyglass", "textures/gui/waypoints.png");
+	private static final Identifier ROUTE_ICON = Identifier.fromNamespaceAndPath("skyglass", "textures/gui/route.png");
 	private static final int CELL = 192, COLS = 8, SHEET_W = 1536, SHEET_H = 768;
 
 	// the cells of the sheet, in the order of tools/icons/apps.html
 	static final int GENERAL = 0, LOOK = 1, SCREEN = 2, CHAT = 3, ITEMS = 4, TRAVEL = 5, MONEY = 6, PROFILES = 7, MINING = 8, COMBAT = 9,
 			FISHING = 10, FARMING = 11, FORAGING = 12, DESERT = 13, END = 14, DUNGEONS = 15, EVENTS = 16, AETHERION = 17, ABOUT = 18, EXTRA = 19,
-			AI = 20, SKYATTRIBUTE = 21, SKYFORGE = 22, ROLES = 23, CHROMA = 24;
+			AI = 20, SKYATTRIBUTE = 21, SKYFORGE = 22, ROLES = 23, CHROMA = 24, BESTIARY = 25;
+	public static final int WAYPOINTS = 26, ROUTE = 27;
 
 	public final String title;
 	public final int icon;
@@ -56,7 +60,14 @@ public final class App {
 		g.pose().pushMatrix();
 		g.pose().translate(x, y);
 		g.pose().scale(size / 64f, size / 64f);
-		g.blit(RenderPipelines.GUI_TEXTURED, SHEET, 0, 0, u, v, 64, 64, CELL, CELL, SHEET_W, SHEET_H, argb);
+		Identifier custom = switch (icon) {
+			case BESTIARY -> BESTIARY_ICON;
+			case WAYPOINTS -> WAYPOINT_ICON;
+			case ROUTE -> ROUTE_ICON;
+			default -> null;
+		};
+		if (custom != null) g.blit(RenderPipelines.GUI_TEXTURED, custom, 0, 0, 0, 0, 64, 64, 1024, 1024, 1024, 1024, argb);
+		else g.blit(RenderPipelines.GUI_TEXTURED, SHEET, 0, 0, u, v, 64, 64, CELL, CELL, SHEET_W, SHEET_H, argb);
 		g.pose().popMatrix();
 	}
 

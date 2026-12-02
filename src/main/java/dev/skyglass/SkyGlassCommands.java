@@ -217,6 +217,7 @@ public final class SkyGlassCommands {
 															return 1;
 														})))))
 						.then(ClientCommands.literal("wp")
+								.executes(c -> openWaypoints(c.getSource().getClient()))
 								.then(ClientCommands.literal("add").then(ClientCommands.argument("name", StringArgumentType.greedyString()).executes(c -> {
 									Minecraft mc = c.getSource().getClient();
 									String name = StringArgumentType.getString(c, "name");
@@ -247,10 +248,7 @@ public final class SkyGlassCommands {
 									return 1;
 								})))
 						.then(ClientCommands.literal("route") // AI 15: the route loaded from a SkyGlass AI answer ("Load route" under it)
-								.executes(c -> {
-									c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.nav.Route.status()));
-									return 1;
-								})
+								.executes(c -> openWaypoints(c.getSource().getClient()))
 								.then(ClientCommands.literal("stop").executes(c -> {
 									boolean was = dev.skyglass.nav.Route.active();
 									dev.skyglass.nav.Route.stop();
@@ -294,6 +292,11 @@ public final class SkyGlassCommands {
 						.then(ClientCommands.literal("hud").executes(c -> {
 							Minecraft mc = c.getSource().getClient();
 							mc.execute(() -> mc.gui.setScreen(new dev.skyglass.hud.HudEditorScreen(null)));
+							return 1;
+						}))
+						.then(ClientCommands.literal("greenhouse").executes(c -> {
+							Minecraft mc = c.getSource().getClient();
+							mc.execute(() -> mc.gui.setScreen(dev.skyglass.garden.Greenhouse.screen(null)));
 							return 1;
 						}))
 						.then(ClientCommands.literal("souls").executes(c -> {
@@ -530,6 +533,11 @@ public final class SkyGlassCommands {
 				return 1;
 			}).redirect(root));
 		});
+	}
+
+	private static int openWaypoints(Minecraft mc) {
+		mc.execute(() -> mc.gui.setScreen(new dev.skyglass.nav.RouteScreen(null)));
+		return 1;
 	}
 
 	private static int openProfile(Minecraft mc, String name) {

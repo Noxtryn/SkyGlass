@@ -856,6 +856,11 @@ public final class GlassConfig {
 	public boolean rolesNoticed = false;
 	/** (3.4) Diana: the loot of a rare mob as a three-second roll; its chat line comes when the roll has stopped. */
 	public boolean dianaRoll = true;
+	public boolean bestiaryHud = false;
+	public boolean routeHud = true;
+	public boolean routeAutoSkip = true;
+	public int bestiaryMode;
+	public java.util.Set<String> bestiaryMobs = new java.util.HashSet<>();
 	/** (3.2, D6) Diana: the tone of a big drop - 0 level up with a chime, 1 chime, 2 bell, 3 fanfare, 4 none. */
 	public int dianaDropSound = 0;
 	/** (3.2, soft) Diana: the rare mobs also through walls, with a line. */
@@ -1148,6 +1153,8 @@ public final class GlassConfig {
 	}
 
 	private void sanitize() {
+		if (bestiaryMobs == null) bestiaryMobs = new java.util.HashSet<>();
+		if (bestiaryMode != 1) bestiaryMode = 0;
 		if (rev < 1) { // 1.39: the ring around the crosshair while fishing is gone (asked for)
 			fishingBiteRing = false;
 			rev = 1;

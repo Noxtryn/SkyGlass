@@ -1270,6 +1270,9 @@ public final class Catalog {
 								.note("Tooltip: have / need, stacks, craftable - sacks, storage, inventory").keywords("visitor stock have need items required sacks ironman craftable stacks"),
 						feature("Rare reward: gold frame, Refuse locked", c -> c.visitorRareGuard, (c, v) -> c.visitorRareGuard = v).recommended()
 								.note("Hold Ctrl to refuse anyway").keywords("visitor rare reward refuse lock bouquet bandana dedication overgrown grass"))
+				.group("Greenhouse", "",
+						screen("Mutation planner", dev.skyglass.garden.Greenhouse::screen, () -> "Open")
+								.keywords("greenhouse mutation bed layout scan plants crops"))
 				.group("Composter", "",
 						feature("Card: what to feed it (organic matter, fuel)", c -> c.composterCard, (c, v) -> c.composterCard = v)
 								.note("The cheapest per 1,000 - on Ironman what you hold").keywords("composter organic matter fuel compost cheapest"))
@@ -1648,7 +1651,17 @@ public final class Catalog {
 				new App("Money", App.MONEY, Ui.PINK, List.of(trackers, mmm)),
 				new App("Profiles", App.PROFILES, Ui.INDIGO, List.of())));
 		// asked for (1.12.2026): Roles and Chroma with their own icons, in a section of their own together with Aetherion
-		List<App> personal = List.of(new App("Roles", App.ROLES, Ui.PINK, List.of(roles)), new App("Chroma", App.CHROMA, Ui.PURPLE, List.of(chroma)),
+		Page bestiary = page("Bestiary", "Progress from Hypixel's tab widget.", Symbols.SKULL, Ui.MINT)
+				.group("Bestiary", "Enable Bestiary and all details in /widget on each island.",
+						feature("Bestiary HUD", c -> c.bestiaryHud, (c, v) -> c.bestiaryHud = v),
+						menu("Mob selection", new String[] {"Automatic", "Selected mobs"}, c -> c.bestiaryMode, (c, v) -> c.bestiaryMode = v),
+						screen("Choose mobs", dev.skyglass.board.BestiaryPicker::new, () -> "Open"));
+		Page waypoints = page("Waypoints", "Saved routes and waypoint markers.", Symbols.ARROW, Ui.BLUE)
+				.group("Waypoints", "",
+						screen("Waypoint library", dev.skyglass.nav.RouteScreen::new, () -> "Open"),
+						feature("Route progress HUD", c -> c.routeHud, (c, v) -> c.routeHud = v),
+						feature("Automatically skip missed waypoints", c -> c.routeAutoSkip, (c, v) -> c.routeAutoSkip = v));
+		List<App> personal = List.of(new App("Waypoints", App.WAYPOINTS, Ui.BLUE, List.of(waypoints)), new App("Bestiary", App.BESTIARY, Ui.MINT, List.of(bestiary)), new App("Roles", App.ROLES, Ui.PINK, List.of(roles)), new App("Chroma", App.CHROMA, Ui.PURPLE, List.of(chroma)),
 				new App("Aetherion", App.AETHERION, Ui.TEAL, List.of(aetherion)));
 		List<App> isles = List.of(
 				new App("Mining", App.MINING, Ui.MINT, List.of(mining)),

@@ -171,6 +171,8 @@ public abstract class HudMixin {
 	private void skyglass$board(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
 		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.frame();
 		StatsHud.render(graphics);
+		dev.skyglass.board.BestiaryHud.render(graphics);
+		dev.skyglass.nav.Route.renderHud(graphics);
 		dev.skyglass.nav.Navigator.renderHud(graphics);
 		dev.skyglass.mining.HollowsMap.render(graphics);
 		dev.skyglass.mining.CommissionHud.render(graphics);

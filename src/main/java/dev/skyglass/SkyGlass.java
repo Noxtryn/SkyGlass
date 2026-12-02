@@ -36,6 +36,8 @@ public class SkyGlass implements ClientModInitializer {
 		dev.skyglass.combat.Ghosts.init();
 		dev.skyglass.garden.Visitors.init();
 		dev.skyglass.garden.ComposterCard.init();
+		dev.skyglass.garden.Greenhouse.init();
+		dev.skyglass.board.BestiaryHud.init();
 		dev.skyglass.teleport.SmoothTeleport.init();
 		dev.skyglass.world.LavaTint.init();
 		dev.skyglass.combat.Cooldowns.init();
@@ -79,7 +81,9 @@ public class SkyGlass implements ClientModInitializer {
 		dev.skyglass.data.Museum.init();
 		dev.skyglass.events.EventPanel.init();
 		dev.skyglass.nav.Navigator.init();
+		dev.skyglass.nav.RouteLibrary.init();
 		dev.skyglass.nav.Waypoints.init();
+		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(dev.skyglass.nav.Route::tick);
 		dev.skyglass.nav.FairySouls.init();
 		dev.skyglass.nav.EnigmaSouls.init();
 		dev.skyglass.events.EggSpots.init();

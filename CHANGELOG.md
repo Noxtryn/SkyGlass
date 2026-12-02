@@ -3,6 +3,13 @@
 What changed in each version of SkyGlass, newest first. The section of a version is also its release note on GitHub.
 **Next** collects what the coming version brings - it is not released yet.
 
+## 4.3 - Waypoints, Bestiary and Greenhouse
+
+- **Waypoint library:** edit and save waypoints and routes, follow the active route in the HUD, and skip missed stops automatically. Paste route data or a Waypointer catalog link into `/sg wp`.
+- **AI routes:** save routes directly from chat to the waypoint library.
+- **Bestiary HUD:** the automatic mode has eight slots and switches between the island, Diana and active Slayer quests. A searchable list lets you choose mobs manually. Enable full Bestiary details in Hypixel's `/widget` for live kill counts.
+- **Greenhouse Planner:** capture your 10 × 10 bed in the Garden, select a mutation and mark planting steps in the world with `/sg greenhouse`.
+
 ## 4.2 - Diana Profile Viewer and Loot Reveal
 
 - **Diana dashboard:** `/sg diana profile <name>` opens five categories with charts, a SkyBlock profile switcher and new 1024 × 1024 icons in the Settings style.

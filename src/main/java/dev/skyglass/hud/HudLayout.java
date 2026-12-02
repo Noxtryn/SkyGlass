@@ -52,6 +52,8 @@ public final class HudLayout {
 			new Element("slayersession", "Slayer session", 170, 150),
 			new Element("foraging", "Foraging", 150, 72),
 			new Element("lasso", "Lasso", 120, 18),
+			new Element("bestiary", "Bestiary", 172, 154),
+			new Element("route", "Waypoints", 145, 57),
 			new Element("diana", "Diana", 140, 81),
 			new Element("trophies", "Trophy collection", 242, 123),
 			new Element("sacks", "Sack value", 150, 112),
@@ -242,6 +244,7 @@ public final class HudLayout {
 	private static Box guess(Element e, float sw, float sh) {
 		float w = e.w(), h = e.h();
 		return switch (e.id()) {
+			case "route" -> new Box(8, 92, w, h);
 			case "bite" -> new Box((sw - w) / 2, (sh - h) / 2, w, h);
 			case "end" -> new Box(6, Math.round(sh * 0.36f), w, h);
 			case "fishing" -> new Box(6, Math.round(sh * 0.30f), w, h);

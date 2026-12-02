@@ -113,7 +113,12 @@ const DIANA = [
 	['gear', '#8DCBFF', '#415BDA', `<path d="M390 236 210 335l52 175 90-33v246a48 48 0 0 0 48 48h224a48 48 0 0 0 48-48V477l90 33 52-175-180-99c-29 60-70 92-122 92s-93-32-122-92z" fill="${W}"/><path d="m380 388 132 108 132-108M512 496v229" fill="none" stroke="#6684ED" stroke-width="28" stroke-linecap="round" stroke-linejoin="round" opacity=".75"/>`],
 	['tracking', '#CA9EFF', '#6D3DC8', `<rect x="252" y="286" width="520" height="488" rx="74" fill="none" stroke="${W}" stroke-width="58"/><rect x="382" y="225" width="260" height="130" rx="48" fill="${W}"/><path d="m315 581 87-60 72 35 58-112 74 168 104-100" fill="none" stroke="${W}" stroke-width="45" stroke-linecap="round" stroke-linejoin="round"/>`],
 ];
-const icons = q.get('set') === 'diana' ? DIANA : ICONS;
+const BESTIARY = [['bestiary', '#7BE8BD', '#177968', `<path d="M512 322c-102-76-200-91-292-53v420c97-35 197-21 292 57 95-78 195-92 292-57V269c-92-38-190-23-292 53z" fill="${W}"/><path d="M512 338v370M310 419q49-7 121 18m-121 78q49-7 121 18m167-95q72-25 121-18m-121 114q72-25 121-18" fill="none" stroke="#38A585" stroke-width="30" stroke-linecap="round"/>`]];
+const WAYPOINTS = [
+	['waypoints', '#6CDFFC', '#3349AE', `<path d="M512 696S289 489 289 363a223 223 0 0 1 446 0c0 126-223 333-223 333Z" fill="${W}"/><circle cx="512" cy="362" r="79" fill="#4082D7"/><path d="M363 668c-86 12-139 39-139 70 0 43 129 78 288 78s288-35 288-78c0-31-53-58-139-70" fill="none" stroke="${W}" stroke-linecap="round" stroke-width="36"/>`],
+	['route', '#82A8FF', '#5934B0', `<path d="M317 702h259c79 0 133-40 133-109 0-66-54-109-133-109H446c-67 0-110-36-110-90 0-64 44-105 111-105h169" fill="none" stroke="${W}" stroke-width="55" stroke-linecap="round"/><circle cx="300" cy="702" r="71" fill="${W}"/><circle cx="699" cy="288" r="75" fill="${W}"/><circle cx="699" cy="288" r="32" fill="#6554C4"/>`],
+];
+const icons = q.get('set') === 'diana' ? DIANA : q.get('set') === 'bestiary' ? BESTIARY : q.get('set') === 'waypoints' ? WAYPOINTS : ICONS;
 icons.forEach(([name, a, b, sym], i) => {
 	if (only >= 0 && i !== only) return;
 	const id = 'i' + i;

@@ -37,7 +37,7 @@ import net.minecraft.util.Util;
 public final class AiScreen extends Screen {
 	private static final int H_NEW = 1, H_SEARCH = 2, H_NEW_PROJECT = 3, H_PROJECT = 4, H_CHAT = 5, H_PROJECT_BTN = 6, H_RENAME = 7, H_DELETE = 8,
 			H_MENU = 9, H_INPUT = 10, H_SEND = 11, H_ATTACH = 12, H_DROP_PIC = 13, H_SOURCE = 14, H_SUGGEST = 15, H_ALLOW = 16, H_TOOL = 17, H_EDIT = 18,
-			H_PROJECT_DEL = 19, H_TODOS = 20, H_COPY = 21, H_ROUTE = 22, H_LINK = 23, H_APPLY = 24;
+			H_PROJECT_DEL = 19, H_TODOS = 20, H_COPY = 21, H_ROUTE = 22, H_LINK = 23, H_APPLY = 24, H_ROUTE_SAVE = 25;
 	private static final int SIDE = 136, ROW = 18, HEAD = 28, BAR = 22, PAD = 10, WIN_W = 720, WIN_H = 480;
 	private static final String[] SUGGEST = {"What should I do next on my profile?", "Give me a ruby route for the Crystal Hollows",
 			"Plan a Divan's Drill with SkyForge", "Find a texture pack for SkyBlock"};
@@ -534,7 +534,10 @@ public final class AiScreen extends Screen {
 			int cy = ty + c.y();
 			if (cy > bottom || cy + MdLayout.CODE_HEAD < top) continue;
 			int right = small(g, mx, my, tx + inner, cy + 2, "Copy", Controls.Style.GRAY, H_COPY, c.code(), top, bottom);
-			if (c.lang().equals("route")) right = small(g, mx, my, right, cy + 2, "Load route", Controls.Style.FILLED, H_ROUTE, c, top, bottom);
+			if (c.lang().equals("route")) {
+				right = small(g, mx, my, right, cy + 2, "Load route", Controls.Style.FILLED, H_ROUTE, c, top, bottom);
+				if (right - tx > 65) right = small(g, mx, my, right, cy + 2, "Save route", Controls.Style.GRAY, H_ROUTE_SAVE, c, top, bottom);
+			}
 			texts.add(Texts.fit(font, b.codeLabels().get(k), Math.max(10, right - tx - 4)), tx + 3, cy + 5, Ui.SECONDARY);
 		}
 		for (MdLayout.Link l : b.laid().links()) {
@@ -847,6 +850,17 @@ public final class AiScreen extends Screen {
 			}
 			case H_ROUTE -> { // a route block: its waypoints go into the world (nav.Route) - the player walks them
 				if (hits.ref(i) instanceof MdLayout.Code c) say(dev.skyglass.nav.Route.load(RouteText.parse(c.code()), c.info()));
+			}
+			case H_ROUTE_SAVE -> {
+				if (hits.ref(i) instanceof MdLayout.Code c) {
+					try {
+						var imported = dev.skyglass.nav.RouteImport.read(c.code(), c.info());
+						dev.skyglass.nav.RouteLibrary.putAll(imported);
+						minecraft.gui.setScreen(new dev.skyglass.nav.RouteScreen(this, imported.getFirst().id()));
+					} catch (IllegalArgumentException | IllegalStateException invalid) {
+						say(invalid.getMessage());
+					}
+				}
 			}
 			case H_LINK -> {
 				if (hits.ref(i) instanceof String url && url.startsWith("https://")) Util.getPlatform().openUri(url);

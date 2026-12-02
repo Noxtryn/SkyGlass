@@ -12,24 +12,19 @@ import net.minecraft.gizmos.TextGizmo;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-/**
- * A route of numbered waypoints in the world (AI 15, 30.11.2026, the owner: "mining Routen in Code Format"): loaded from a
- * {@code ```route} block of a SkyGlass AI answer ("Load route" under it). Shown are the waypoint to go to (box, its number, a line
- * from your feet), the one after it and the one before, dimmer; standing at a waypoint moves on to the next, and after the last comes
- * the first again (gemstone routes are loops). Only on the island the route is for. It only shows the way - the player walks it.
- * {@code /skyglass route} tells where you are, {@code next} / {@code back} / {@code here} / {@code stop} change it. One route at a
- * time, not kept over a restart (the chat keeps it).
- */
+/** Tracks the active route on its island and renders navigation hints and progress. */
 public final class Route {
 	private Route() {
 	}
 
-	private static final double REACH = 3.2, BIND = 120;
+	private static final double BIND = 120;
 
 	private static List<RouteText.Point> points = List.of();
 	private static String[] labels = new String[0];
 	private static Island island;
 	private static int next;
+	private static int last = -1;
+	private static RouteLibrary.Saved saved;
 
 	public static boolean active() {
 		return !points.isEmpty();
@@ -38,7 +33,15 @@ public final class Route {
 	/** Loads a route and says so (one sentence for the window). {@code hint}: the island it is for, as the answer wrote it, or "". */
 	public static String load(List<RouteText.Point> pts, String hint) {
 		if (pts == null || pts.isEmpty()) return "That route could not be read.";
-		points = List.copyOf(pts);
+		return start(RouteLibrary.create("AI route", hint, pts));
+	}
+
+	public static String start(RouteLibrary.Saved route) {
+		if (route.points().isEmpty()) return "Add waypoints before starting this route.";
+		Island zone = RouteText.island(route.island());
+		if (zone == null && !route.island().isBlank()) return "Unknown island. Edit the route island before starting.";
+		saved = route;
+		points = route.points();
 		labels = new String[points.size()];
 		boolean numbered = true;
 		for (RouteText.Point p : points) numbered &= p.name().matches("\\d{1,4}");
@@ -46,8 +49,9 @@ public final class Route {
 			String n = points.get(i).name();
 			labels[i] = numbered || n.isEmpty() ? (i + 1) + "/" + labels.length : (i + 1) + "  " + n;
 		}
-		island = RouteText.island(hint);
+		island = zone;
 		next = 0;
+		last = -1;
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player != null && (island == null || island == here())) { // start at the waypoint that is closest, if one is near
 			int near = nearest(mc.player.position());
@@ -57,6 +61,7 @@ public final class Route {
 	}
 
 	public static void stop() {
+		saved = null;
 		points = List.of();
 		labels = new String[0];
 		island = null;
@@ -66,7 +71,8 @@ public final class Route {
 	/** Moves on by {@code by} waypoints (negative: back). */
 	public static void skip(int by) {
 		if (points.isEmpty()) return;
-		next = Math.floorMod(next + by, points.size());
+		next = saved.loop() ? Math.floorMod(next + by, points.size()) : Math.clamp(next + by, 0, points.size() - 1);
+		last = -1;
 	}
 
 	/** Makes this island the route's (when the answer did not say which one it is for). */
@@ -79,7 +85,7 @@ public final class Route {
 
 	/** One line for {@code /skyglass route}. */
 	public static String status() {
-		if (points.isEmpty()) return "No route loaded. Ask SkyGlass AI for one (/sg ai) and press \"Load route\" under the answer.";
+		if (points.isEmpty()) return "No route loaded. Open the waypoint library with /sg wp.";
 		RouteText.Point p = points.get(next);
 		return "Route: waypoint " + (next + 1) + " of " + points.size() + " at " + p.x() + " " + p.y() + " " + p.z()
 				+ (island != null ? " (" + island.display + ")" : " (shows once you are near it - or /sg route here)") + ".";
@@ -92,6 +98,46 @@ public final class Route {
 		} catch (RuntimeException e) {
 			return null;
 		}
+	}
+
+	public static void tick(Minecraft mc) {
+		if (!active() || mc.player == null || island == null || here() != island) return;
+		Vec3 me = mc.player.position();
+		if (last >= 0 && dist(points.get(last), me) > saved.radius()) last = -1;
+		int reached = reached(points, next, last, me, saved.radius(), GlassConfig.get().routeAutoSkip, saved.loop());
+		if (reached < 0) return;
+		last = reached;
+		if (!saved.loop() && reached == points.size() - 1) stop();
+		else next = (reached + 1) % points.size();
+	}
+
+	static int reached(List<RouteText.Point> points, int next, int last, Vec3 me, double radius, boolean autoSkip, boolean loop) {
+		if (next != last && dist(points.get(next), me) <= radius) return next;
+		if (!autoSkip) return -1;
+		int best = -1;
+		double closest = radius;
+		for (int step = 1; step <= Math.min(12, points.size() - 1); step++) {
+			int index = next + step;
+			if (index >= points.size() && !loop) break;
+			index %= points.size();
+			if (index == last) continue;
+			double distance = dist(points.get(index), me);
+			if (distance < closest) {
+				best = index;
+				closest = distance;
+			}
+		}
+		return best;
+	}
+
+	public static void renderHud(net.minecraft.client.gui.GuiGraphicsExtractor g) {
+		var mc = Minecraft.getInstance();
+		if (!active() || !GlassConfig.get().routeHud || mc.player == null || island == null || here() != island) return;
+		var p = points.get(next);
+		dev.skyglass.ui.Widget.of("route", dev.skyglass.ui.Symbols.ARROW, dev.skyglass.ui.Ui.BLUE, "Waypoints", 145)
+				.trailing((next + 1) + "/" + points.size())
+				.bar(p.name().isBlank() ? saved.name() : p.name(), Math.round(dist(p, mc.player.position())) + " m", (next + 1f) / points.size())
+				.show(g, mc.font, 8, 92);
 	}
 
 	private static double dist(RouteText.Point p, Vec3 me) {
@@ -129,14 +175,15 @@ public final class Route {
 		}
 		if (now != island) return;
 		int n = points.size();
-		if (dist(points.get(next), me) < REACH) next = (next + 1) % n;
-		int accent = GlassConfig.get().accent & 0xFFFFFF;
+		int accent = saved.color() < 0 ? GlassConfig.get().accent & 0xFFFFFF : saved.color();
 		RouteText.Point cur = points.get(next);
 		if (n > 1) {
 			RouteText.Point prev = points.get(Math.floorMod(next - 1, n)), after = points.get((next + 1) % n);
-			if (n > 2) box(prev, colour(prev, accent), 0x50, null);
-			box(after, colour(after, accent), 0x90, labels[(next + 1) % n]);
-			Gizmos.line(centre(cur), centre(after), 0x80000000 | colour(after, accent), 1.5f).setAlwaysOnTop();
+			if (n > 2 && (saved.loop() || next > 0)) box(prev, colour(prev, accent), 0x50, null);
+			if (saved.loop() || next + 1 < n) {
+				box(after, colour(after, accent), 0x90, labels[(next + 1) % n]);
+				Gizmos.line(centre(cur), centre(after), 0x80000000 | colour(after, accent), 1.5f).setAlwaysOnTop();
+			}
 		}
 		box(cur, colour(cur, accent), 0xFF, labels[next]);
 		Gizmos.line(me.add(0, 0.15, 0), centre(cur), 0xE0000000 | colour(cur, accent), 2.5f).setAlwaysOnTop();

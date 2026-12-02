@@ -3,7 +3,7 @@ plugins {
 }
 
 repositories {
-	mavenCentral() // only for the tests (JUnit)
+	mavenCentral()
 }
 
 // 1.59.38: parts that are not in the public SkyGlass live in src/private (not in the repository, see .gitignore). Where that folder
@@ -29,6 +29,8 @@ dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	implementation "org.brotli:dec:0.1.2"
+	include "org.brotli:dec:0.1.2"
 	// The official Hypixel Mod API (MIT, libs/mod-api-1.0.2.LICENSE.txt): only to compile against. SkyGlass uses it when the mod
 	// "hypixel-mod-api" is installed and runs without it; it is not packed into the jar.
 	compileOnly files("libs/mod-api-1.0.2.jar")

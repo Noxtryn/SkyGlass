@@ -285,7 +285,14 @@ public final class AiCloud {
 		}
 		stage = "";
 		String body = ChatRequest.body(install(), SkyGlass.version(), context, turns, jpegBase64, player, profile, tools, gameVersion()).toString();
-		return post(body).thenCompose(r -> step(r, 0)).exceptionally(e -> {
+		String legacyBody = tools.contains(RouteTools.NAME) ? ChatRequest.body(install(), SkyGlass.version(), context, turns, jpegBase64,
+				player, profile, tools.stream().filter(t -> !t.equals(RouteTools.NAME)).toList(), gameVersion()).toString() : null;
+		return post(body).thenCompose(r -> {
+			if (legacyBody != null && r.status() == 400 && r.json() != null
+					&& "tools".equals(r.json().has("error") ? r.json().get("error").getAsString() : ""))
+				return post(legacyBody);
+			return CompletableFuture.completedFuture(r);
+		}).thenCompose(r -> step(r, 0)).exceptionally(e -> {
 			SkyGlass.LOGGER.warn("SkyGlass AI: the question failed", e);
 			return new Result(null, "Something went wrong - try again.");
 		}).whenComplete((r, e) -> stage = "");

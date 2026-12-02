@@ -122,6 +122,22 @@ public final class RouteText {
 		if (h.isEmpty()) return null;
 		if (h.contains("glacite") || h.contains("dwarven")) return Island.DWARVEN;
 		if (h.contains("hollows")) return Island.HOLLOWS;
+		Island shortId = switch (h) {
+			case "dynamic" -> Island.PRIVATE;
+			case "farming1" -> Island.FARMING;
+			case "combat1" -> Island.SPIDER;
+			case "combat2" -> Island.CRIMSON;
+			case "combat3" -> Island.END;
+			case "mining1" -> Island.GOLD_MINE;
+			case "mining2" -> Island.DEEP_CAVERNS;
+			case "mining3" -> Island.DWARVEN;
+			case "foraging1" -> Island.PARK;
+			case "foraging2" -> Island.GALATEA;
+			case "foraging3" -> Island.TORRHUS;
+			case "jerry", "winterisland" -> Island.WINTER;
+			default -> null;
+		};
+		if (shortId != null) return shortId;
 		for (Island i : Island.values()) {
 			if (i == Island.UNKNOWN) continue;
 			String d = norm(i.display), n = norm(i.name());
@@ -131,7 +147,7 @@ public final class RouteText {
 	}
 
 	private static String norm(String s) {
-		return s == null ? "" : s.toLowerCase(Locale.ROOT).replaceAll("island\\s*=", "").replaceAll("[^a-z]", "");
+		return s == null ? "" : s.toLowerCase(Locale.ROOT).replaceAll("island\\s*=", "").replaceAll("[^a-z0-9]", "");
 	}
 
 	/** "37 waypoints" for the head of the code block. */

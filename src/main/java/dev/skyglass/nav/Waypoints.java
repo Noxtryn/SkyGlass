@@ -6,13 +6,12 @@ import dev.skyglass.SkyGlass;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.config.GlassConfig;
 import java.io.Reader;
-import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.ChatFormatting;
@@ -40,13 +39,25 @@ public final class Waypoints {
 	public record Wp(String name, String island, int x, int y, int z) {
 	}
 
-	private static List<Wp> list = new ArrayList<>();
-	private static Path file;
+	private static List<Wp> legacy = List.of();
 	private static final Pattern COORDS = Pattern.compile("(?i)\\bx:?\\s*(-?\\d{1,5})[,\\s]+y:?\\s*(-?\\d{1,3})[,\\s]+z:?\\s*(-?\\d{1,5})");
 
 	public static void init() {
-		file = GlassConfig.dir().resolve("waypoints.json");
-		load();
+		Path file = GlassConfig.dir().resolve("waypoints.json");
+		Path migrated = file.resolveSibling("waypoints-migrated");
+		if (!Files.isRegularFile(file) || Files.exists(migrated)) return;
+		try (Reader r = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+			List<Wp> loaded = new Gson().fromJson(r, new TypeToken<List<Wp>>() { }.getType());
+			if (loaded == null || loaded.isEmpty()) return;
+			legacy = List.copyOf(loaded);
+			RouteLibrary.putAll(legacy.stream().map(w -> new RouteLibrary.Saved(
+					UUID.nameUUIDFromBytes(w.toString().getBytes(StandardCharsets.UTF_8)).toString(), w.name(), w.island(),
+					false, 1.5, -1, List.of(new dev.skyglass.ai.RouteText.Point(w.x(), w.y(), w.z(), w.name(), -1)))).toList());
+			legacy = List.of();
+			Files.writeString(migrated, "Migrated to routes.json");
+		} catch (Exception e) {
+			SkyGlass.LOGGER.warn("Could not migrate waypoint data", e);
+		}
 	}
 
 	public static String island() {
@@ -55,34 +66,40 @@ public final class Waypoints {
 	}
 
 	public static List<Wp> here() {
-		String is = island();
-		List<Wp> out = new ArrayList<>();
-		for (Wp w : list) if (w.island().equals(is)) out.add(w);
-		return out;
+		var zone = BoardReader.island();
+		if (zone == null || zone == dev.skyglass.board.Island.UNKNOWN) return List.of();
+		return all().stream().filter(w -> dev.skyglass.ai.RouteText.island(w.island()) == zone).toList();
 	}
 
+	private static boolean marker(RouteLibrary.Saved r) { return !r.loop() && r.points().size() == 1; }
+
 	public static List<Wp> all() {
-		return list;
+		var saved = RouteLibrary.all().stream().filter(Waypoints::marker).map(r -> {
+			var p = r.points().getFirst();
+			return new Wp(r.name(), r.island(), p.x(), p.y(), p.z());
+		});
+		return java.util.stream.Stream.concat(saved, legacy.stream()).distinct().toList();
 	}
 
 	public static void add(String name, int x, int y, int z) {
-		list.removeIf(w -> w.name().equalsIgnoreCase(name) && w.island().equals(island()));
-		list.add(new Wp(name, island(), x, y, z));
-		save();
+		var p = new dev.skyglass.ai.RouteText.Point(x, y, z, name, -1);
+		var matches = RouteLibrary.all().stream().filter(Waypoints::marker)
+				.filter(r -> r.name().equalsIgnoreCase(name) && r.island().equals(island())).findFirst();
+		RouteLibrary.put(matches.isPresent() ? matches.get().withPoints(List.of(p)) : RouteLibrary.marker(name, island(), List.of(p)));
 	}
 
 	public static boolean remove(String name) {
-		boolean r = list.removeIf(w -> w.name().equalsIgnoreCase(name) && w.island().equals(island()));
-		if (!r) r = list.removeIf(w -> w.name().equalsIgnoreCase(name));
-		if (r) save();
-		return r;
+		var matches = RouteLibrary.all().stream().filter(Waypoints::marker).filter(r -> r.name().equalsIgnoreCase(name)).toList();
+		if (matches.isEmpty()) return false;
+		RouteLibrary.remove(matches.stream().filter(r -> r.island().equals(island())).findFirst().orElse(matches.getFirst()).id());
+		return true;
 	}
 
 	public static Wp find(String name) {
 		String low = name.toLowerCase(Locale.ROOT);
 		for (Wp w : here()) if (w.name().toLowerCase(Locale.ROOT).equals(low)) return w;
 		for (Wp w : here()) if (w.name().toLowerCase(Locale.ROOT).contains(low)) return w;
-		for (Wp w : list) if (w.name().toLowerCase(Locale.ROOT).contains(low)) return w;
+		for (Wp w : all()) if (w.name().toLowerCase(Locale.ROOT).contains(low)) return w;
 		return null;
 	}
 
@@ -91,8 +108,11 @@ public final class Waypoints {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player == null) return;
 		Vec3 me = mc.player.position();
-		int accent = GlassConfig.get().accent;
 		for (Wp w : here()) {
+			int accent = RouteLibrary.all().stream().filter(Waypoints::marker)
+					.filter(r -> r.name().equals(w.name()) && r.island().equals(w.island()))
+					.mapToInt(r -> r.points().getFirst().rgb() >= 0 ? r.points().getFirst().rgb() : r.color())
+					.filter(rgb -> rgb >= 0).findFirst().orElse(GlassConfig.get().accent);
 			Vec3 p = new Vec3(w.x() + 0.5, w.y(), w.z() + 0.5);
 			if (p.distanceTo(me) > 200) continue;
 			Gizmos.cuboid(new AABB(p.x - 0.15, p.y, p.z - 0.15, p.x + 0.15, p.y + 3, p.z + 0.15), GizmoStyle.strokeAndFill(0xE0000000 | accent, 1.6f, 0x50000000 | accent)).setAlwaysOnTop();
@@ -117,21 +137,4 @@ public final class Waypoints {
 		return line.copy().append(go);
 	}
 
-	private static void load() {
-		if (!Files.exists(file)) return;
-		try (Reader r = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
-			List<Wp> l = new Gson().fromJson(r, new TypeToken<List<Wp>>() { }.getType());
-			if (l != null) list = new ArrayList<>(l);
-		} catch (Exception e) {
-			SkyGlass.LOGGER.warn("Could not read waypoints.json: {}", e.toString());
-		}
-	}
-
-	private static void save() {
-		try (Writer w = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
-			new Gson().toJson(list, w);
-		} catch (Exception e) {
-			SkyGlass.LOGGER.warn("Could not save waypoints.json: {}", e.toString());
-		}
-	}
 }

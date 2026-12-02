@@ -63,6 +63,7 @@ public abstract class LevelRendererMixin {
 			dev.skyglass.fishing.BobberTimer.emit();
 			if (rec) dev.skyglass.debug.DebugLog.scope("esp.mining.HollowsSolvers");
 			dev.skyglass.mining.HollowsSolvers.emit();
+			dev.skyglass.garden.Greenhouse.emit();
 			// the Voidgloom's beacon: a mechanic you must act on, not an ESP (2.1: line and timer)
 			if (rec) dev.skyglass.debug.DebugLog.scope("esp.combat.Alerts");
 			dev.skyglass.combat.Alerts.emit();
