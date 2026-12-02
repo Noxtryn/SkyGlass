@@ -7,6 +7,8 @@
       (four rows since 1.12.2026: 25 icons; settings/App.SHEET_H follows)
     The 1024 x 1024 masters (docs/brand/app-icons/<name>.png):
       node tools/icons/render-apps.mjs
+    Diana's 1024 x 1024 icons (set=diana, indices 0 to 4, files named below):
+      node tools/site/render.mjs "tools/icons/apps.html?set=diana&only=0&size=512" src/main/resources/assets/skyglass/textures/gui/diana/overview.png 512 512 --scale 2 --clear --wait 300
 -->
 <html><head><meta charset="utf-8"><style>
 html,body{margin:0;background:transparent;overflow:hidden}
@@ -104,7 +106,15 @@ const ICONS = [
 ];
 
 const g = document.getElementById('g');
-ICONS.forEach(([name, a, b, sym], i) => {
+const DIANA = [
+	['overview', '#76E3C6', '#198B7A', `<g fill="${W}"><rect x="220" y="535" width="132" height="220" rx="34"/><rect x="446" y="415" width="132" height="340" rx="34"/><rect x="672" y="288" width="132" height="467" rx="34"/></g><path d="M250 424l210-118 107 12 145-106" fill="none" stroke="${W}" stroke-width="42" stroke-linecap="round" stroke-linejoin="round" opacity=".8"/>`],
+	['bestiary', '#FF998B', '#C63E59', `<g fill="${W}"><ellipse cx="285" cy="433" rx="65" ry="96" transform="rotate(-28 285 433)"/><ellipse cx="430" cy="337" rx="65" ry="100" transform="rotate(-10 430 337)"/><ellipse cx="595" cy="337" rx="65" ry="100" transform="rotate(10 595 337)"/><ellipse cx="740" cy="433" rx="65" ry="96" transform="rotate(28 740 433)"/><path d="M512 464c-77 0-122 71-169 118-81 83-42 179 41 179 53 0 84-26 128-26s75 26 128 26c83 0 122-96 41-179-47-47-92-118-169-118z"/></g>`],
+	['loot', '#FFDA76', '#E08022', `<path d="M214 511h596v174a70 70 0 0 1-70 70H284a70 70 0 0 1-70-70zM214 464v-40a115 115 0 0 1 115-115h366a115 115 0 0 1 115 115v40z" fill="${W}"/><rect x="450" y="457" width="124" height="142" rx="28" fill="#E79A30"/><path d="${star(744, 240, 100, 34, 4)}" fill="${W}"/>`],
+	['gear', '#8DCBFF', '#415BDA', `<path d="M390 236 210 335l52 175 90-33v246a48 48 0 0 0 48 48h224a48 48 0 0 0 48-48V477l90 33 52-175-180-99c-29 60-70 92-122 92s-93-32-122-92z" fill="${W}"/><path d="m380 388 132 108 132-108M512 496v229" fill="none" stroke="#6684ED" stroke-width="28" stroke-linecap="round" stroke-linejoin="round" opacity=".75"/>`],
+	['tracking', '#CA9EFF', '#6D3DC8', `<rect x="252" y="286" width="520" height="488" rx="74" fill="none" stroke="${W}" stroke-width="58"/><rect x="382" y="225" width="260" height="130" rx="48" fill="${W}"/><path d="m315 581 87-60 72 35 58-112 74 168 104-100" fill="none" stroke="${W}" stroke-width="45" stroke-linecap="round" stroke-linejoin="round"/>`],
+];
+const icons = q.get('set') === 'diana' ? DIANA : ICONS;
+icons.forEach(([name, a, b, sym], i) => {
 	if (only >= 0 && i !== only) return;
 	const id = 'i' + i;
 	g.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -118,5 +128,5 @@ ICONS.forEach(([name, a, b, sym], i) => {
 		<path d="${SQ}" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="6"/>
 		<g filter="url(#${id}sh)">${sym}</g></svg>`);
 });
-window.ICON_NAMES = ICONS.map(i => i[0]);
+window.ICON_NAMES = icons.map(i => i[0]);
 </script></body></html>

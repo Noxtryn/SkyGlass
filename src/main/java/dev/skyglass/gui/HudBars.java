@@ -3,6 +3,7 @@ package dev.skyglass.gui;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.BoardState;
 import dev.skyglass.config.GlassConfig;
+import dev.skyglass.events.DianaRoll;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -15,6 +16,8 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * The status bars above the hotbar, in three layers: the hotbar at the bottom, the experience bar on top of it (same width), and above
@@ -430,6 +433,7 @@ public final class HudBars {
 	}
 
 	private static void slots(GuiGraphicsExtractor g, Minecraft mc, LocalPlayer p, int x, int y) {
+		Inventory inventory = p.getInventory();
 		// the panel, the 27 wells and the rarity tiles as one element; the items after it
 		Glass.begin();
 		try {
@@ -439,7 +443,8 @@ public final class HudBars {
 					int sx = x + 2 + col * 20;
 					int sy = y + 2 + row * 20;
 					GlassKit.tile(g, sx, sy, 18, 18, 3);
-					net.minecraft.world.item.ItemStack s = p.getInventory().getItem(9 + row * 9 + col);
+					int slot = 9 + row * 9 + col;
+					ItemStack s = DianaRoll.hudItem(inventory, slot, inventory.getItem(slot));
 					if (!s.isEmpty()) dev.skyglass.data.Rarity.paint(g, s, sx, sy, 18, 18);
 				}
 			}
@@ -449,7 +454,8 @@ public final class HudBars {
 		Font font = mc.font;
 		for (int row = 0; row < 3; row++) {
 			for (int col = 0; col < 9; col++) {
-				net.minecraft.world.item.ItemStack s = p.getInventory().getItem(9 + row * 9 + col);
+				int slot = 9 + row * 9 + col;
+				ItemStack s = DianaRoll.hudItem(inventory, slot, inventory.getItem(slot));
 				if (s.isEmpty()) continue;
 				int sx = x + 2 + col * 20;
 				int sy = y + 2 + row * 20;

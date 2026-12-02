@@ -1,0 +1,108 @@
+package dev.skyglass.events;
+
+import dev.skyglass.data.SbKey;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
+
+/** A render-only view of the inventory while Diana loot is being revealed. */
+final class DianaRollInventory {
+	// Inventory updates can reach the client just before the drop line or the inventory tracker starts the roll.
+	private static final long RECEIPT_MS = 250;
+	private static final int SLOTS = Inventory.INVENTORY_SIZE;
+	private record Hold(int visibleBefore, int amount, long until) { }
+
+	private final Map<String, Integer> previous = new HashMap<>(), current = new HashMap<>(), allowance = new HashMap<>();
+	private final Map<String, Hold> holds = new HashMap<>();
+	private final String[] slotKeys = new String[SLOTS], lastKeys = new String[SLOTS];
+	private final int[] shownCounts = new int[SLOTS], counts = new int[SLOTS];
+	private Inventory owner;
+
+	void hold(Inventory inventory, String key, long amount, long now, long revealAt) {
+		if (owner != inventory) prepare(inventory, now, false);
+		Hold incoming = holds.get(key);
+		int before = incoming == null ? previous.getOrDefault(key, 0) : incoming.visibleBefore();
+		holds.put(key, new Hold(before, (int) Math.min(Integer.MAX_VALUE, amount), revealAt));
+	}
+
+	void prepare(Inventory inventory, long now, boolean waitForReceipt) {
+		boolean sameInventory = owner == inventory;
+		if (!sameInventory) clear();
+		owner = inventory;
+		holds.values().removeIf(hold -> hold.until() <= now);
+		current.clear();
+		for (int slot = 0; slot < SLOTS; slot++) {
+			ItemStack stack = inventory.getItem(slot);
+			String key = lootKey(stack);
+			slotKeys[slot] = key;
+			counts[slot] = key == null ? 0 : stack.getCount();
+			if (key != null) current.merge(key, counts[slot], Integer::sum);
+		}
+		if (sameInventory && waitForReceipt) current.forEach((key, total) -> {
+			int before = previous.getOrDefault(key, 0);
+			if (total <= before) return;
+			Hold incoming = holds.get(key);
+			if (incoming == null) holds.put(key, new Hold(before, total - before, now + RECEIPT_MS));
+			else holds.put(key, new Hold(incoming.visibleBefore(), total - incoming.visibleBefore(), incoming.until()));
+		});
+		previous.clear();
+		previous.putAll(current);
+
+		allowance.clear();
+		holds.forEach((key, hold) -> {
+			int total = current.getOrDefault(key, 0);
+			int visible = Math.max(hold.visibleBefore(), total - hold.amount());
+			if (total > visible) allowance.put(key, visible);
+		});
+		// Give the units already drawn in each slot first claim on the visible count. Moving or splitting a stack
+		// can change the slot carrying the hidden units, but cannot expose extra units of the reward.
+		for (int slot = 0; slot < SLOTS; slot++) {
+			String key = slotKeys[slot];
+			Integer remaining = allowance.get(key);
+			int visible = counts[slot];
+			if (remaining != null) {
+				visible = key.equals(lastKeys[slot]) ? Math.min(remaining, Math.min(visible, shownCounts[slot])) : 0;
+				allowance.put(key, remaining - visible);
+			}
+			lastKeys[slot] = key;
+			shownCounts[slot] = visible;
+		}
+		if (allowance.isEmpty()) return;
+		for (int slot = 0; slot < SLOTS; slot++) {
+			String key = slotKeys[slot];
+			int remaining = allowance.getOrDefault(key, 0);
+			int extra = Math.min(remaining, counts[slot] - shownCounts[slot]);
+			if (extra == 0) continue;
+			shownCounts[slot] += extra;
+			allowance.put(key, remaining - extra);
+		}
+	}
+
+	ItemStack visible(Inventory inventory, int slot, ItemStack stack) {
+		if (owner != inventory || slot < 0 || slot >= SLOTS || shownCounts[slot] >= counts[slot]) return stack;
+		if (shownCounts[slot] == 0) return ItemStack.EMPTY;
+		ItemStack visible = stack.copyWithCount(shownCounts[slot]);
+		visible.setPopTime(0);
+		return visible;
+	}
+
+	void clear() {
+		if (owner == null) return;
+		owner = null;
+		previous.clear();
+		holds.clear();
+		Arrays.fill(lastKeys, null);
+	}
+
+	private static String lootKey(ItemStack stack) {
+		String id = SbKey.idOf(stack);
+		if (id.equals("ENCHANTED_BOOK")) {
+			SbKey priced = SbKey.of(stack);
+			if (priced != null && priced.auction() != null) id = priced.auction();
+		}
+		id = DianaRewards.canonicalKey(id);
+		return DianaRewards.known(id) && DianaRewards.canRoll(id) ? id : null;
+	}
+}

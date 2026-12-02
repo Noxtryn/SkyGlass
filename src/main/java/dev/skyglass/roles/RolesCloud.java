@@ -330,6 +330,9 @@ public final class RolesCloud {
 			JsonArray gear = new JsonArray();
 			for (String g : gear(mc)) gear.add(g);
 			body.add("gear", gear);
+		} else {
+			body.add("diana", com.google.gson.JsonNull.INSTANCE);
+			body.add("gear", new JsonArray());
 		}
 		JsonArray ach = new JsonArray();
 		for (String a : Achievements.reached(play + add)) ach.add(a);
@@ -449,11 +452,54 @@ public final class RolesCloud {
 		});
 	}
 
-	/** A SkyGlass user's profile by name: {user: {...}, bestiary?: {...}}. */
+	/** Look up the Minecraft identity before asking SkyGlass for that UUID's profile. */
 	public static CompletableFuture<Answer> profile(String name) {
-		JsonObject b = base();
-		b.addProperty("name", name);
-		return ask("/v1/users/profile", b).thenApply(a -> a.error() != null && a.error().equals("Not found.") ? new Answer(null, name + " does not use SkyGlass (or has roles switched off).") : a);
+		if (!name.matches("[A-Za-z0-9_]{2,16}")) return CompletableFuture.completedFuture(new Answer(null, "Enter a valid Minecraft name."));
+		if (!AiCloud.available()) return CompletableFuture.completedFuture(new Answer(null, "SkyGlass Cloud is unavailable in this build."));
+		JsonObject body = on() ? base() : new JsonObject();
+		body.addProperty("v", 1);
+		return profileIdentity(name).thenCompose(identity -> {
+			if (identity.error() != null) return CompletableFuture.completedFuture(identity);
+			body.add("uuid", identity.json().get("id"));
+			body.add("name", identity.json().get("name"));
+			return HTTP.sendAsync(post("/v1/users/diana-profile", body), HttpResponse.BodyHandlers.ofString()).handle((r, e) -> {
+				if (e != null || r == null) return new Answer(null, "SkyGlass Cloud did not answer.");
+				if (r.statusCode() == 401 || r.statusCode() == 404) return new Answer(null, "SkyGlass Cloud needs the Diana profile update.");
+				if (r.statusCode() == 429) return new Answer(null, "Too many profile requests. Try again shortly.");
+				if (r.statusCode() != 200) return new Answer(null, "SkyGlass Cloud answered " + r.statusCode() + ".");
+				try {
+					return new Answer(JsonParser.parseString(r.body()).getAsJsonObject(), null);
+				} catch (RuntimeException ex) {
+					return new Answer(null, "The profile response could not be read.");
+				}
+			});
+		});
+	}
+
+	private static CompletableFuture<Answer> profileIdentity(String name) {
+		User own = Minecraft.getInstance().getUser();
+		if (own != null && own.getProfileId() != null && own.getName().equalsIgnoreCase(name)) {
+			JsonObject identity = new JsonObject();
+			identity.addProperty("id", own.getProfileId().toString().replace("-", ""));
+			identity.addProperty("name", own.getName());
+			return CompletableFuture.completedFuture(new Answer(identity, null));
+		}
+		HttpRequest lookup = HttpRequest.newBuilder(URI.create("https://api.mojang.com/users/profiles/minecraft/" + name))
+				.timeout(Duration.ofSeconds(6)).header("Accept", "application/json").GET().build();
+		return HTTP.sendAsync(lookup, HttpResponse.BodyHandlers.ofString()).handle((r, e) -> {
+			if (r != null && (r.statusCode() == 404 || r.statusCode() == 204)) return new Answer(null, "No Minecraft account named " + name + ".");
+			if (e == null && r != null && r.statusCode() == 200) {
+				try {
+					JsonObject identity = JsonParser.parseString(r.body()).getAsJsonObject();
+					if (identity.get("id").getAsString().matches("[0-9a-f]{32}") && identity.get("name").getAsString().equalsIgnoreCase(name)) {
+						return new Answer(identity, null);
+					}
+				} catch (RuntimeException ignored) {
+					// An incomplete response has no usable account identity.
+				}
+			}
+			return new Answer(null, "Minecraft's account service is temporarily unavailable.");
+		});
 	}
 
 	/** Everyone, for the owner. */

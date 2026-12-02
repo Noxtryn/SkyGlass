@@ -5,6 +5,7 @@ import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.BoardTracker;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.data.Rarity;
+import dev.skyglass.events.DianaRoll;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
@@ -15,10 +16,12 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.contextualbar.ContextualBar;
 import net.minecraft.client.gui.contextualbar.ExperienceBar;
 import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.Hud;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
@@ -87,6 +90,17 @@ public abstract class HudMixin {
 		}
 	}
 
+	/** The hotbar and inventory HUD use the same loot snapshot for this frame. */
+	@Inject(method = "extractHotbarAndDecorations", at = @At("HEAD"))
+	private void skyglass$prepareLoot(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+		DianaRoll.prepareHud(Minecraft.getInstance());
+	}
+
+	@WrapOperation(method = "extractItemHotbar", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Inventory;getItem(I)Lnet/minecraft/world/item/ItemStack;"))
+	private ItemStack skyglass$hotbarItem(Inventory inventory, int slot, Operation<ItemStack> original) {
+		return DianaRoll.hudItem(inventory, slot, original.call(inventory, slot));
+	}
+
 	/** The three layers above the hotbar: experience, and health + mana over it. */
 	@Inject(method = "extractHotbarAndDecorations", at = @At("TAIL"))
 	private void skyglass$bars(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
@@ -102,6 +116,12 @@ public abstract class HudMixin {
 	/** With the inventory panel on, the name of the selected item pops up above it instead of inside it. */
 	@WrapOperation(method = "extractHotbarAndDecorations", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Hud;extractSelectedItemName(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
 	private void skyglass$itemName(Hud self, GuiGraphicsExtractor g, Operation<Void> original) {
+		Player player = Minecraft.getInstance().player;
+		if (player != null) {
+			Inventory inventory = player.getInventory();
+			ItemStack selected = inventory.getSelectedItem();
+			if (!selected.isEmpty() && DianaRoll.hudItem(inventory, inventory.getSelectedSlot(), selected).isEmpty()) return;
+		}
 		if (!HudBars.inventoryShown()) {
 			original.call(self, g);
 			return;

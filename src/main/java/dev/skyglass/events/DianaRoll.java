@@ -10,13 +10,14 @@ import java.util.Random;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
  * The loot roll (3.4, docs/PARTY-ROLES-PLAN.md P2 - asked for, 1.12.2026): what a rare mob left you is shown like a slot machine. A
  * row of items runs through the middle of the screen for three seconds, slows down and stops with your real loot in the marked slot;
- * then the drop flies into your inventory as always, and its chat line - held back until then - appears.
+ * then the drop flies into your inventory, its chat line appears and the HUD shows the new items.
  * <p>
  * It changes nothing about the loot: the server has decided it before the roll begins, the roll only shows it. The other items in
  * the row are the things the ritual can give - decoration. No background, at most nine item pictures a frame, nothing at all with
@@ -35,22 +36,33 @@ public final class DianaRoll {
 
 	private static final List<ItemStack> ROW = new ArrayList<>(STRIP);
 	private static final Random RND = new Random();
+	private static final DianaRollInventory INVENTORY = new DianaRollInventory();
 	private static long startAt;
 	private static int rgb, lastTick;
-	private static String label = "";
+	private static String label = "", rewardKey = "";
 	private static Runnable after;
 
 	/** Whether a roll is running (its last moment, when the loot stands still, included). */
 	public static boolean active() {
-		return startAt > 0 && System.currentTimeMillis() - startAt < ROLL_MS + STAND_MS;
+		return active(System.currentTimeMillis());
+	}
+
+	private static boolean active(long now) {
+		return startAt > 0 && now < revealAt();
+	}
+
+	private static long revealAt() {
+		return startAt + ROLL_MS + STAND_MS;
 	}
 
 	/**
 	 * Until when a chat line is held back: a mob's drop line while its roll runs - it appears when the roll has stopped. 0: show it now.
 	 */
 	public static long holdUntil(String plain) {
-		if (!active() || DianaRewards.mobDrop(plain) == null) return 0;
-		return startAt + ROLL_MS + STAND_MS;
+		if (!active()) return 0;
+		DianaRewards.Item drop = DianaRewards.mobDrop(plain);
+		if (drop == null) drop = DianaRewards.treasure(plain);
+		return drop != null && rewardKey.equals(drop.key()) ? revealAt() : 0;
 	}
 
 	/**
@@ -59,12 +71,11 @@ public final class DianaRoll {
 	 * @return false when no roll is shown (switched off, effects off, one is running, no picture): the caller does it the plain way
 	 */
 	static boolean start(String id, String name, long amount, int color, Runnable then) {
-		GlassConfig cfg = GlassConfig.get();
 		Minecraft mc = Minecraft.getInstance();
-		if (!cfg.dianaRoll || Fx.none() || active() || mc.player == null) return false;
+		if (!enabled() || active() || mc.player == null) return false;
 		ItemStack won = icon(id);
 		if (won == null) return false;
-		ROW.clear();
+		finish();
 		String before = "";
 		for (int i = 0; i < STRIP; i++) {
 			if (i == LAND) {
@@ -82,11 +93,52 @@ public final class DianaRoll {
 			ROW.add(st == null ? new ItemStack(Items.GOLD_NUGGET) : st);
 		}
 		startAt = System.currentTimeMillis();
+		rewardKey = id;
+		INVENTORY.hold(mc.player.getInventory(), id, amount, startAt, revealAt());
 		rgb = color & 0xFFFFFF;
 		label = "+" + amount + " " + name;
 		after = then;
 		lastTick = -1;
 		return true;
+	}
+
+	private static boolean enabled() {
+		return GlassConfig.get().dianaRoll && !Fx.none();
+	}
+
+	/** Snapshot once before the hotbar and inventory HUD draw. All reads below are display-only. */
+	public static void prepareHud(Minecraft mc) {
+		long now = System.currentTimeMillis();
+		boolean rolling = active(now);
+		boolean waitForReceipt = !rolling && enabled() && Diana.trackingLoot(now);
+		if (mc.player == null || !(rolling || waitForReceipt)) {
+			INVENTORY.clear();
+			return;
+		}
+		INVENTORY.prepare(mc.player.getInventory(), now, waitForReceipt);
+	}
+
+	public static ItemStack hudItem(Inventory inventory, int slot, ItemStack stack) {
+		return INVENTORY.visible(inventory, slot, stack);
+	}
+
+	/** Ends the roll even if the HUD is hidden or the player opens a menu. */
+	static void tick(Minecraft mc) {
+		if (mc.player == null) {
+			INVENTORY.clear();
+			if (startAt > 0) {
+				after = null;
+				finish();
+			}
+		} else if (startAt > 0 && !active()) finish();
+	}
+
+	private static void finish() {
+		startAt = 0;
+		ROW.clear();
+		Runnable r = after;
+		after = null;
+		if (r != null) r.run();
 	}
 
 	private static ItemStack icon(String id) {
@@ -99,18 +151,11 @@ public final class DianaRoll {
 
 	/** Called every frame of the HUD (mixin/HudMixin). */
 	public static void render(GuiGraphicsExtractor g) {
-		if (startAt == 0) return;
-		long t = System.currentTimeMillis() - startAt;
+		long now = System.currentTimeMillis();
+		if (!active(now)) return;
+		long t = now - startAt;
 		Minecraft mc = Minecraft.getInstance();
-		if (t >= ROLL_MS + STAND_MS || mc.player == null) { // it has stopped: the drop flies in, the line appears
-			startAt = 0;
-			ROW.clear();
-			Runnable r = after;
-			after = null;
-			if (r != null) r.run();
-			return;
-		}
-		if (mc.gui.screen() != null) return; // a menu is open: the roll goes on unseen and ends in time
+		if (mc.player == null || mc.gui.screen() != null) return;
 		int w = g.guiWidth(), h = g.guiHeight();
 		float cx = w / 2f, cy = h * 0.40f;
 		// where the row stands: it starts fast and comes to rest on the loot (ease out), slot LAND in the middle at the end

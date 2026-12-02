@@ -142,6 +142,10 @@ final class DianaRewards {
 		return LOOT.contains(id);
 	}
 
+	static boolean canRoll(String id) {
+		return !id.equals("ENCHANTED_GOLD") && !id.equals("ANCIENT_CLAW") && !id.equals("ENCHANTED_ANCIENT_CLAW");
+	}
+
 	/** Match chat with its inventory or sack receipt once, regardless of which reaches the client first. */
 	static final class Receipts {
 		private static final long WINDOW_MS = 8_000;

@@ -172,6 +172,7 @@ public final class Diana {
 			SkyGlass.LOGGER.warn("Diana numbers could not be read: {}", e.toString());
 		}
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(Diana::cacheHubTerrain);
+		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(DianaRoll::tick);
 		UseItemCallback.EVENT.register((player, lvl, hand) -> {
 			Minecraft mc = Minecraft.getInstance();
 			if (lvl.isClientSide() && player == mc.player && hand == InteractionHand.MAIN_HAND && GlassConfig.get().diana && GlassConfig.get().dianaGuess && inHub()) {
@@ -412,7 +413,7 @@ public final class Diana {
 		final String fmob = mob;
 		final long fwaited = waited;
 		boolean great = mob != null || id.equals(DianaRewards.LOOTING);
-		boolean rolls = (great || mobDrop) && !id.equals("ENCHANTED_GOLD") && !id.equals("ANCIENT_CLAW") && !id.equals("ENCHANTED_ANCIENT_CLAW");
+		boolean rolls = (great || mobDrop) && DianaRewards.canRoll(id);
 		int rgb = dev.skyglass.data.Rarity.rgbOf(Icons.tier(id), GOLD);
 		if (rolls && DianaRoll.start(id, name, delta, rgb, () -> {
 			DianaRewardsFx.item(id, name, delta, totalAmount, fmob, fwaited, magicFind, MONEY);

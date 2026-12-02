@@ -3,6 +3,12 @@
 What changed in each version of SkyGlass, newest first. The section of a version is also its release note on GitHub.
 **Next** collects what the coming version brings - it is not released yet.
 
+## 4.2 - Diana Profile Viewer and Loot Reveal
+
+- **Diana dashboard:** `/sg diana profile <name>` opens five categories with charts, a SkyBlock profile switcher and new 1024 × 1024 icons in the Settings style.
+- **Player lookup:** the viewer loads the searched account's data by Minecraft UUID. Public Hypixel statistics and gear are available for players without SkyGlass when the API provides them. Loot, profit and active Diana time come from the searched player's shared SkyGlass tracker.
+- **Loot roll:** the new drop appears in the inventory HUD and hotbar when the roll finishes, alongside its chat line. Existing stacks show their previous count until the reveal.
+
 ## 4.1 - Diana Shuriken HUD and per-account Chroma
 
 - **Diana Shuriken HUD:** a small blue pill above the crosshair shows pale red “No shuriken” or mint green “Shuriken on mob”
