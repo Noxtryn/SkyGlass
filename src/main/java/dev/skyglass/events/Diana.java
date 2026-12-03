@@ -123,6 +123,11 @@ public final class Diana {
 	 */
 	private static final long PAUSE_MS = 15_000;
 	private static long playAt;
+
+	/** True while the Diana activity clock is still running (15 seconds after the last burrow action). */
+	public static boolean burrowActive(long now) {
+		return playAt > 0 && now - playAt < PAUSE_MS;
+	}
 	/** When each chain that is still open was begun ("(1/4)"); its last burrow takes the oldest out. */
 	private static final java.util.ArrayDeque<Long> OPEN = new java.util.ArrayDeque<>();
 
@@ -316,12 +321,7 @@ public final class Diana {
 		if (active(now)) {
 			DianaRewards.Item drop = DianaRewards.mobDrop(t);
 			if (drop != null && inHub()) {
-				mobDrop = true;
-				try {
-					confirmLoot(drop, now);
-				} finally {
-					mobDrop = false;
-				}
+				confirmLoot(drop, now, t);
 				return true;
 			}
 			if (now < sphinxUntil) {
@@ -361,7 +361,7 @@ public final class Diana {
 		String id = itemKey(key, name);
 		if (!DianaRewards.known(id)) return;
 		long now = System.currentTimeMillis();
-		if (trackingLoot(now)) loot(id, lootName(id, name), RECEIPTS.newAmount(id, delta, false, now), -1, now);
+		if (trackingLoot(now)) loot(id, lootName(id, name), RECEIPTS.newAmount(id, delta, false, now), -1, now, null);
 	}
 
 	/** Shards can arrive directly in the Hunting Box without going through the inventory. */
@@ -378,7 +378,9 @@ public final class Diana {
 		return DianaRewards.known(id) ? id : DianaRewards.keyForName(name);
 	}
 
-	private static void confirmLoot(DianaRewards.Item item, long now) {
+	private static void confirmLoot(DianaRewards.Item item, long now) { confirmLoot(item, now, null); }
+
+	private static void confirmLoot(DianaRewards.Item item, long now, String chat) {
 		String id = item.key();
 		for (Stats stats : new Stats[] {session, total}) {
 			if (item.magicFind() <= stats.bestMf) continue;
@@ -387,13 +389,14 @@ public final class Diana {
 			dirty = true;
 			cardAt = 0;
 		}
-		loot(id, item.name(), RECEIPTS.newAmount(id, item.amount(), true, now), item.magicFind(), now);
+		loot(id, item.name(), RECEIPTS.newAmount(id, item.amount(), true, now), item.magicFind(), now, chat);
 	}
 
-	private static void loot(String id, String name, long delta, long magicFind, long now) {
+	private static void loot(String id, String name, long delta, long magicFind, long now, String chat) {
+		boolean rolling = DianaRoll.offer(id, name, delta, chat, now);
 		if (delta <= 0) return;
 		session.loot.merge(id, delta, Long::sum);
-		long totalAmount = total.loot.merge(id, delta, Long::sum);
+		total.loot.merge(id, delta, Long::sum);
 		String mob = null;
 		long waited = 0;
 		for (String[] d : DianaFacts.BIG_DROPS) if (d[0].equals(id)) {
@@ -408,22 +411,8 @@ public final class Diana {
 		if (!id.equals(DianaRewards.HILT)) LIT.put(id, now);
 		dirty = true;
 		cardAt = 0;
-		// the loot of a mob as a roll (3.4, asked for): the row runs, stops on what you got - then the drop flies in as always, with a
-		// title for the great ones. Not for what every mob leaves; without the roll: the plain way at once
-		final String fmob = mob;
-		final long fwaited = waited;
-		boolean great = mob != null || id.equals(DianaRewards.LOOTING);
-		boolean rolls = (great || mobDrop) && DianaRewards.canRoll(id);
-		int rgb = dev.skyglass.data.Rarity.rgbOf(Icons.tier(id), GOLD);
-		if (rolls && DianaRoll.start(id, name, delta, rgb, () -> {
-			DianaRewardsFx.item(id, name, delta, totalAmount, fmob, fwaited, magicFind, MONEY);
-			if (great && GlassConfig.get().dropFly) Titles.show(name.toUpperCase(Locale.ROOT), fmob != null && fwaited > 0 ? "after " + fwaited + " " + fmob + "s" : "", rgb);
-		})) return;
-		DianaRewardsFx.item(id, name, delta, totalAmount, mob, waited, magicFind, MONEY);
+		if (!rolling) DianaRewardsFx.item(id, name, delta, mob, waited, magicFind);
 	}
-
-	/** The loot being counted came from a mob's drop line (not from a burrow). */
-	private static boolean mobDrop;
 
 	private static String lootName(String id, String observed) {
 		if (id.equals(DianaRewards.CHIMERA)) return "Chimera I";
@@ -731,6 +720,7 @@ public final class Diana {
 		MONEY.reset();
 		RECEIPTS.clear();
 		DianaRewardsFx.reset();
+		dev.skyglass.hud.CrownAvariceHud.reset();
 		activeMs = 0;
 		chainNow = chainMax = 0;
 		OPEN.clear();
@@ -738,6 +728,12 @@ public final class Diana {
 		clearGuess();
 		cardAt = 0;
 		return "Diana: a new session.";
+	}
+
+	/** Resets only the Crown of Avarice HUD baseline, without touching Diana statistics. */
+	public static String resetCrown() {
+		dev.skyglass.hud.CrownAvariceHud.reset();
+		return "Crown of Avarice HUD reset.";
 	}
 
 	/**

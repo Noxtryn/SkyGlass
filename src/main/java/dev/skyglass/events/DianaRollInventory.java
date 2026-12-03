@@ -15,23 +15,29 @@ final class DianaRollInventory {
 	private record Hold(int visibleBefore, int amount, long until) { }
 
 	private final Map<String, Integer> previous = new HashMap<>(), current = new HashMap<>(), allowance = new HashMap<>();
-	private final Map<String, Hold> holds = new HashMap<>();
+	private final Map<String, java.util.List<Hold>> holds = new HashMap<>();
+	private final Map<String, Hold> pending = new HashMap<>();
 	private final String[] slotKeys = new String[SLOTS], lastKeys = new String[SLOTS];
 	private final int[] shownCounts = new int[SLOTS], counts = new int[SLOTS];
 	private Inventory owner;
 
 	void hold(Inventory inventory, String key, long amount, long now, long revealAt) {
-		if (owner != inventory) prepare(inventory, now, false);
-		Hold incoming = holds.get(key);
+		if (owner != inventory) prepare(inventory, now, ignored -> false);
+		Hold incoming = pending.remove(key);
 		int before = incoming == null ? previous.getOrDefault(key, 0) : incoming.visibleBefore();
-		holds.put(key, new Hold(before, (int) Math.min(Integer.MAX_VALUE, amount), revealAt));
+		holds.computeIfAbsent(key, ignored -> new java.util.ArrayList<>())
+				.add(new Hold(before, (int) Math.min(Integer.MAX_VALUE, amount), revealAt));
 	}
 
-	void prepare(Inventory inventory, long now, boolean waitForReceipt) {
+	void prepare(Inventory inventory, long now, java.util.function.Predicate<String> waitForReceipt) {
 		boolean sameInventory = owner == inventory;
 		if (!sameInventory) clear();
 		owner = inventory;
-		holds.values().removeIf(hold -> hold.until() <= now);
+		holds.values().removeIf(list -> {
+			list.removeIf(hold -> hold.until() <= now);
+			return list.isEmpty();
+		});
+		pending.values().removeIf(hold -> hold.until() <= now);
 		current.clear();
 		for (int slot = 0; slot < SLOTS; slot++) {
 			ItemStack stack = inventory.getItem(slot);
@@ -40,21 +46,27 @@ final class DianaRollInventory {
 			counts[slot] = key == null ? 0 : stack.getCount();
 			if (key != null) current.merge(key, counts[slot], Integer::sum);
 		}
-		if (sameInventory && waitForReceipt) current.forEach((key, total) -> {
+		if (sameInventory) current.forEach((key, total) -> {
+			if (!waitForReceipt.test(key) || holds.containsKey(key)) return;
 			int before = previous.getOrDefault(key, 0);
 			if (total <= before) return;
-			Hold incoming = holds.get(key);
-			if (incoming == null) holds.put(key, new Hold(before, total - before, now + RECEIPT_MS));
-			else holds.put(key, new Hold(incoming.visibleBefore(), total - incoming.visibleBefore(), incoming.until()));
+			Hold incoming = pending.get(key);
+			if (incoming == null) pending.put(key, new Hold(before, total - before, now + RECEIPT_MS));
+			else pending.put(key, new Hold(incoming.visibleBefore(), total - incoming.visibleBefore(), incoming.until()));
 		});
 		previous.clear();
 		previous.putAll(current);
 
 		allowance.clear();
-		holds.forEach((key, hold) -> {
-			int total = current.getOrDefault(key, 0);
-			int visible = Math.max(hold.visibleBefore(), total - hold.amount());
-			if (total > visible) allowance.put(key, visible);
+		pending.forEach((key, hold) -> setAllowance(key, hold.visibleBefore(), hold.amount()));
+		holds.forEach((key, list) -> {
+			int before = Integer.MAX_VALUE;
+			long amount = 0;
+			for (Hold hold : list) {
+				before = Math.min(before, hold.visibleBefore());
+				amount += hold.amount();
+			}
+			setAllowance(key, before, amount);
 		});
 		// Give the units already drawn in each slot first claim on the visible count. Moving or splitting a stack
 		// can change the slot carrying the hidden units, but cannot expose extra units of the reward.
@@ -80,6 +92,12 @@ final class DianaRollInventory {
 		}
 	}
 
+	private void setAllowance(String key, int before, long amount) {
+		int total = current.getOrDefault(key, 0);
+		int visible = (int) Math.max(before, total - amount);
+		if (total > visible) allowance.put(key, visible);
+	}
+
 	ItemStack visible(Inventory inventory, int slot, ItemStack stack) {
 		if (owner != inventory || slot < 0 || slot >= SLOTS || shownCounts[slot] >= counts[slot]) return stack;
 		if (shownCounts[slot] == 0) return ItemStack.EMPTY;
@@ -93,6 +111,7 @@ final class DianaRollInventory {
 		owner = null;
 		previous.clear();
 		holds.clear();
+		pending.clear();
 		Arrays.fill(lastKeys, null);
 	}
 
@@ -103,6 +122,6 @@ final class DianaRollInventory {
 			if (priced != null && priced.auction() != null) id = priced.auction();
 		}
 		id = DianaRewards.canonicalKey(id);
-		return DianaRewards.known(id) && DianaRewards.canRoll(id) ? id : null;
+		return DianaRollLoot.eligible(id) ? id : null;
 	}
 }

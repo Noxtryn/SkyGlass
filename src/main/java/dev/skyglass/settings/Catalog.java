@@ -941,6 +941,7 @@ public final class Catalog {
 				.group("Menus with extras", "Each only shows in its menu.",
 						feature("Calendar times in your clock time", c -> c.eventPanel, (c, v) -> c.eventPanel = v).essential(),
 						feature("Search overlay (AH, Bazaar, Museum)", c -> c.signHelper, (c, v) -> c.signHelper = v).essential(),
+						feature("Auction House & Bazaar menus", c -> c.marketOverlay, (c, v) -> c.marketOverlay = v),
 						feature("Museum: missing items", c -> c.museumHelper, (c, v) -> c.museumHelper = v).essential(),
 						feature("Experimentation Table solver", c -> c.experimentSolver, (c, v) -> c.experimentSolver = v),
 						sw("Superpairs: only the RNG items stay uncovered", c -> c.pairsRngOnly, (c, v) -> c.pairsRngOnly = v).when(c -> c.experimentSolver)
@@ -1069,8 +1070,14 @@ public final class Catalog {
 								.keywords("mmm money making ghost ghosts mist sorrow plasma volta"),
 						feature("Ghost card", c -> c.ghostCard, (c, v) -> c.ghostCard = v).note("Money, every drop, gemstones, your pace - instead of the profit card")
 								.when(c -> ghosts()).keywords("ghost tracker card"),
+						feature("Ghost area texture pack", c -> c.ghostAreaPack, (c, v) -> c.ghostAreaPack = v)
+								.note("Automatically on in the Mist, automatically off everywhere else; includes the Ghost and Vacuum looks")
+								.when(c -> ghosts()).keywords("ghost area pack vacuum texture mist automatically"),
+						feature("Vacuum Gemstone Gauntlet", c -> c.ghostVacuumGauntlet, (c, v) -> c.ghostVacuumGauntlet = v)
+								.note("Show the custom vacuum model for your Gemstone Gauntlet in the Mist")
+								.when(c -> ghosts()).keywords("ghost vacuum gemstone gauntlet skin model texture"),
 						menu("Ghosts look like", dev.skyglass.combat.GhostLook.NAMES, c -> dev.skyglass.combat.GhostLook.preset(), (c, i) -> c.ghostLook = i)
-								.note("Drawn in full instead of invisible").when(c -> ghosts())
+								.note("Drawn in full instead of invisible").when(c -> ghosts() && !c.ghostAreaPack)
 								.keywords("ghost visible invisible texture look preset smoke black pink creeper aurora ember gold esp"),
 						slider("Ghost size", 1.0, 1.6, 0.05, c -> c.ghostSize, (c, v) -> c.ghostSize = (float) v, v -> Math.round(v * 100) + "%")
 								.when(c -> ghosts() && c.ghostLook != 0).keywords("ghost size bigger scale wide"),

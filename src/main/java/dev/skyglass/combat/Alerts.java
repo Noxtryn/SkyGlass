@@ -363,6 +363,7 @@ public final class Alerts {
 			} else if (t.contains("TROPHY FISH!") || t.contains("TROPHY FROG!")) {
 				java.util.regex.Matcher m = TROPHY.matcher(t);
 				if (m.find()) {
+					if (m.group(1).equalsIgnoreCase("Golden Fish")) dev.skyglass.tools.AutoFish.goldenFishCaught();
 					String tier = m.group(2) == null ? "" : m.group(2);
 					int col = switch (tier) {
 						case "DIAMOND" -> 0x55FFFF;
@@ -389,6 +390,7 @@ public final class Alerts {
 			} else if (t.contains("Golden Fish")) {
 				Minecraft mc = Minecraft.getInstance();
 				if (t.startsWith("You spot a Golden Fish")) {
+					dev.skyglass.tools.AutoFish.goldenFishSpotted();
 					dev.skyglass.fishing.SeaCreatures.goldenFish();
 					if (GlassConfig.get().fishingMoments) {
 						dev.skyglass.gui.LuckShow.alert("GOLDEN FISH", "throw your rod at it", 0xFFAA00);
@@ -397,11 +399,14 @@ public final class Alerts {
 					}
 					if (mc.player != null) mc.player.playSound(SoundEvents.PLAYER_LEVELUP, 1f, 1.2f);
 				} else if (t.contains("is weak")) {
+					dev.skyglass.tools.AutoFish.goldenFishWeak();
 					Titles.showInstant("GOLDEN FISH", "weak - reel it in!", 0x55FF55);
 					if (mc.player != null) mc.player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 1f, 1.8f);
 				} else if (t.contains("escapes your hook")) {
+					dev.skyglass.tools.AutoFish.goldenFishEscaped();
 					Titles.showInstant("GOLDEN FISH", "hit - again", 0xFFE066);
 				} else if (t.contains("swims back")) {
+					dev.skyglass.tools.AutoFish.goldenFishCaught();
 					Titles.showInstant("GOLDEN FISH", "gone", 0xFF5555);
 				}
 			}

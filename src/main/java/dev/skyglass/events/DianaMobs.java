@@ -159,6 +159,12 @@ public final class DianaMobs {
 	}
 
 	/** Named Diana mob with a server-confirmed zero HP tag, not a missing or rounded percentage. */
+	static float rollHealth(String tag, String mob) {
+		int start = tag.indexOf(mob);
+		Matcher hp = HP.matcher(tag);
+		return start >= 0 && hp.find(start + mob.length()) ? healthLeft(hp) : -1;
+	}
+
 	static boolean zeroHealth(String tag, String mob) {
 		int start = tag.indexOf(mob);
 		if (start < 0) return false;

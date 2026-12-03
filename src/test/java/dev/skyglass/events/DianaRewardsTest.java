@@ -51,7 +51,20 @@ class DianaRewardsTest {
 			assertTrue(DianaRewards.known(key));
 			assertFalse(DianaRewards.canRoll(key));
 		}
-		assertTrue(DianaRewards.canRoll("CRETAN_URN"));
+		assertFalse(DianaRewards.canRoll("CRETAN_URN"));
+		assertFalse(DianaRewards.canRoll("ANTIQUE_REMEDIES"));
+		assertTrue(DianaRewards.canRoll("MINOS_RELIC"));
+	}
+
+	@Test
+	void rollPoolsAreSpecificToTheSixMobs() {
+		assertEquals(DianaRollLoot.CHAMPION, DianaRollLoot.uniqueDrop("MINOS_RELIC"));
+		assertEquals(DianaRollLoot.MINOTAUR, DianaRollLoot.uniqueDrop("DAEDALUS_STICK"));
+		assertEquals(3000, DianaRollLoot.MINOTAUR.duration);
+		assertEquals(5000, DianaRollLoot.MANTICORE.duration);
+		assertTrue(DianaRollLoot.SPHINX.pool.contains(DianaRewards.LOOTING));
+		assertFalse(DianaRollLoot.SPHINX.pool.contains(DianaRewards.CHIMERA));
+		assertNull(DianaRollLoot.uniqueDrop("DYE_MYTHOLOGICAL"));
 	}
 
 	@Test

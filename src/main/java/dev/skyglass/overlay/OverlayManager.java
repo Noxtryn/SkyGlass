@@ -79,6 +79,11 @@ public final class OverlayManager {
 	}
 
 	private static Overlay create(ContainerScreen screen) {
+		var server = Minecraft.getInstance().getCurrentServer();
+		if (GlassConfig.get().marketOverlay && server != null && MarketOverlay.hypixel(server.ip)) {
+			String market = MarketOverlay.detect(screen.getTitle().getString());
+			if (market != null) return new MarketOverlay(screen, market);
+		}
 		ScreenKind.Match m = ScreenKind.detect(screen.getTitle().getString());
 		if (m == null) return null;
 		GlassConfig c = GlassConfig.get();

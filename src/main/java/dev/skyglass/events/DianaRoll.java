@@ -2,202 +2,273 @@ package dev.skyglass.events;
 
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.data.Icons;
+import dev.skyglass.data.Rarity;
 import dev.skyglass.gui.Fx;
 import dev.skyglass.gui.Glass;
+import dev.skyglass.world.NameCache;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
-import java.util.Random;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 
-/**
- * The loot roll (3.4, docs/PARTY-ROLES-PLAN.md P2 - asked for, 1.12.2026): what a rare mob left you is shown like a slot machine. A
- * row of items runs through the middle of the screen for three seconds, slows down and stops with your real loot in the marked slot;
- * then the drop flies into your inventory, its chat line appears and the HUD shows the new items.
- * <p>
- * It changes nothing about the loot: the server has decided it before the roll begins, the roll only shows it. The other items in
- * the row are the things the ritual can give - decoration. No background, at most nine item pictures a frame, nothing at all with
- * Effects: Off or with the switch off (Events > Diana > "Loot roll").
- */
+/** A display-only roll for one Diana mob's loot, with a shared reveal time for chat and both inventory HUDs. */
 public final class DianaRoll {
-	private DianaRoll() {
-	}
-
-	private static final long ROLL_MS = 3000, STAND_MS = 650;
-	private static final int SLOT = 26, SHOWN = 9, STRIP = 46, LAND = STRIP - 5;
-	/** What the ritual can leave: the row is made of these. */
-	private static final String[] POOL = {"ANCIENT_CLAW", "ENCHANTED_GOLD", "ENCHANTED_ANCIENT_CLAW", "GRIFFIN_FEATHER", "DAEDALUS_STICK", "MINOS_RELIC",
-			DianaRewards.CHIMERA, "BRAIN_FOOD", "CROWN_OF_GREED", "SHIMMERING_WOOL", "MANTI_CORE", "FATEFUL_STINGER", "DWARF_TURTLE_SHELMET", "ANTIQUE_REMEDIES",
-			"CROCHET_TIGER_PLUSHIE", "WASHED_UP_SOUVENIR", "MYTHOS_FRAGMENT", "ENCHANTED_IRON", "CRETAN_URN"};
-
-	private static final List<ItemStack> ROW = new ArrayList<>(STRIP);
-	private static final Random RND = new Random();
+	private static final int SLOT = 26, HALF = 4, STRIP = 46, LAND = STRIP - 5;
+	private static final long RECEIPT_MS = 1400, STAND_MS = 480;
 	private static final DianaRollInventory INVENTORY = new DianaRollInventory();
-	private static long startAt;
-	private static int rgb, lastTick;
-	private static String label = "", rewardKey = "";
-	private static Runnable after;
+	private static final ArrayDeque<Roll> ROLLS = new ArrayDeque<>();
+	private static final Map<UUID, Seen> NEARBY = new HashMap<>();
+	private static final Map<UUID, Long> SEEN_DEAD = new HashMap<>();
+	private static final Map<DianaRollLoot, Seen> LAST_DEATH = new HashMap<>();
+	private static final Map<String, Long> CHAT_REVEALS = new HashMap<>();
+	private static Level level;
+	private static int lastTick = -1;
 
-	/** Whether a roll is running (its last moment, when the loot stands still, included). */
-	public static boolean active() {
-		return active(System.currentTimeMillis());
-	}
+	private record Seen(DianaRollLoot mob, Vec3 pos, boolean low, long at) { }
 
-	private static boolean active(long now) {
-		return startAt > 0 && now < revealAt();
-	}
+	private static final class Roll {
+		final DianaRollLoot mob;
+		final long observedAt, starts, reveals;
+		final List<ItemStack> strip = new ArrayList<>(STRIP);
+		boolean death;
+		String winner, name;
+		long amount;
 
-	private static long revealAt() {
-		return startAt + ROLL_MS + STAND_MS;
-	}
-
-	/**
-	 * Until when a chat line is held back: a mob's drop line while its roll runs - it appears when the roll has stopped. 0: show it now.
-	 */
-	public static long holdUntil(String plain) {
-		if (!active()) return 0;
-		DianaRewards.Item drop = DianaRewards.mobDrop(plain);
-		if (drop == null) drop = DianaRewards.treasure(plain);
-		return drop != null && rewardKey.equals(drop.key()) ? revealAt() : 0;
-	}
-
-	/**
-	 * Starts the roll for a loot you got. {@code then} runs when it has stopped (the drop flying in, the title, the tone).
-	 *
-	 * @return false when no roll is shown (switched off, effects off, one is running, no picture): the caller does it the plain way
-	 */
-	static boolean start(String id, String name, long amount, int color, Runnable then) {
-		Minecraft mc = Minecraft.getInstance();
-		if (!enabled() || active() || mc.player == null) return false;
-		ItemStack won = icon(id);
-		if (won == null) return false;
-		finish();
-		String before = "";
-		for (int i = 0; i < STRIP; i++) {
-			if (i == LAND) {
-				ROW.add(won);
-				continue;
-			}
-			String pick;
-			ItemStack st;
-			int tries = 0;
-			do { // never the same twice in a row, never the loot itself right beside its slot
-				pick = POOL[RND.nextInt(POOL.length)];
-				st = icon(pick);
-			} while ((st == null || pick.equals(before) || Math.abs(i - LAND) <= 2 && pick.equals(id)) && ++tries < 12);
-			before = pick;
-			ROW.add(st == null ? new ItemStack(Items.GOLD_NUGGET) : st);
+		Roll(DianaRollLoot mob, long observedAt, long starts, boolean death) {
+			this.mob = mob;
+			this.observedAt = observedAt;
+			this.starts = starts;
+			this.reveals = starts + mob.duration;
+			this.death = death;
+			ItemStack[] choices = mob.pool.stream().map(DianaRoll::icon).toArray(ItemStack[]::new);
+			var random = ThreadLocalRandom.current();
+			for (int i = 0; i < STRIP; i++)
+				strip.add(i == LAND || random.nextInt(5) == 0 ? ItemStack.EMPTY : choices[random.nextInt(choices.length)]);
 		}
-		startAt = System.currentTimeMillis();
-		rewardKey = id;
-		INVENTORY.hold(mc.player.getInventory(), id, amount, startAt, revealAt());
-		rgb = color & 0xFFFFFF;
-		label = "+" + amount + " " + name;
-		after = then;
-		lastTick = -1;
+
+		void receive(String id, String label, long delta) {
+			if (id.equals(winner)) {
+				amount += delta;
+			} else if (winner == null || mob.pool.indexOf(id) > mob.pool.indexOf(winner)) {
+				winner = id;
+				name = label;
+				amount = delta;
+			}
+			strip.set(LAND, winner == null ? ItemStack.EMPTY : icon(winner));
+		}
+	}
+
+	private DianaRoll() { }
+
+	private static boolean enabled() {
+		var cfg = GlassConfig.get();
+		return cfg.diana && cfg.dianaRoll && Fx.light();
+	}
+
+	public static long holdUntil(String plain) {
+		Long reveal = CHAT_REVEALS.remove(plain);
+		return reveal == null ? 0L : reveal;
+	}
+
+	static boolean offer(String id, String name, long amount, String chat, long now) {
+		if (!enabled() || !DianaRollLoot.eligible(id)) return false;
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player == null || !Diana.trackingLoot(now)) return false;
+		refreshLevel(mc);
+		DianaRollLoot source = DianaRollLoot.uniqueDrop(id);
+		if (source == null && chat != null) {
+			int from = Math.max(chat.lastIndexOf(" for assisting "), chat.lastIndexOf(" from "));
+			if (from >= 0) source = DianaRollLoot.named(chat.substring(from));
+		}
+		if (source == null && (ROLLS.isEmpty() || now - ROLLS.getLast().observedAt > RECEIPT_MS)) scanDeaths(mc, now);
+		Roll roll = null;
+		for (var it = ROLLS.descendingIterator(); it.hasNext();) {
+			Roll candidate = it.next();
+			if (now - candidate.observedAt > RECEIPT_MS || now >= candidate.reveals - STAND_MS) continue;
+			if ((source == null || source == candidate.mob) && candidate.mob.pool.contains(id)) {
+				roll = candidate;
+				break;
+			}
+		}
+		if (roll == null && source != null && (source.trigger == null || source.trigger.equals(id)))
+			roll = enqueue(source, now, false);
+		if (roll == null) return false;
+		if (amount > 0) {
+			roll.receive(id, name, amount);
+			INVENTORY.hold(mc.player.getInventory(), id, amount, now, roll.reveals);
+		}
+		if (chat != null) CHAT_REVEALS.put(chat, roll.reveals);
 		return true;
 	}
 
-	private static boolean enabled() {
-		return GlassConfig.get().dianaRoll && !Fx.none();
+	private static Roll enqueue(DianaRollLoot mob, long now, boolean death) {
+		var tail = ROLLS.peekLast();
+		var roll = new Roll(mob, now, tail == null ? now : Math.max(now, tail.reveals), death);
+		ROLLS.addLast(roll);
+		return roll;
 	}
 
-	/** Snapshot once before the hotbar and inventory HUD draw. All reads below are display-only. */
+	private static void recordDeath(UUID uuid, DianaRollLoot mob, Vec3 pos, long now) {
+		if (SEEN_DEAD.putIfAbsent(uuid, now) != null) return;
+		Seen previous = LAST_DEATH.get(mob);
+		// The named mob and its health hologram can report the same death.
+		if (previous != null && now - previous.at < 450 && previous.pos.distanceToSqr(pos) < 9) return;
+		LAST_DEATH.put(mob, new Seen(mob, pos, false, now));
+		for (var it = ROLLS.descendingIterator(); it.hasNext();) {
+			Roll recent = it.next();
+			if (recent.mob == mob && !recent.death && now - recent.observedAt <= RECEIPT_MS) {
+				recent.death = true;
+				return;
+			}
+		}
+		enqueue(mob, now, true);
+	}
+
+	private static void refreshLevel(Minecraft mc) {
+		if (level == mc.level) return;
+		level = mc.level;
+		ROLLS.clear();
+		NEARBY.clear();
+		SEEN_DEAD.clear();
+		LAST_DEATH.clear();
+		CHAT_REVEALS.clear();
+		INVENTORY.clear();
+		lastTick = -1;
+	}
+
+	/** Snapshot once before the redesigned hotbar and inventory HUD draw. */
 	public static void prepareHud(Minecraft mc) {
+		refreshLevel(mc);
 		long now = System.currentTimeMillis();
-		boolean rolling = active(now);
-		boolean waitForReceipt = !rolling && enabled() && Diana.trackingLoot(now);
-		if (mc.player == null || !(rolling || waitForReceipt)) {
+		if (mc.player == null || !enabled() || !Diana.trackingLoot(now)) {
 			INVENTORY.clear();
 			return;
 		}
-		INVENTORY.prepare(mc.player.getInventory(), now, waitForReceipt);
+		INVENTORY.prepare(mc.player.getInventory(), now, key -> {
+			var source = DianaRollLoot.uniqueDrop(key);
+			if (source != null && (source.trigger == null || key.equals(source.trigger))) return true;
+			for (Roll roll : ROLLS)
+				if (now - roll.observedAt <= RECEIPT_MS && roll.mob.pool.contains(key)) return true;
+			return false;
+		});
 	}
 
 	public static ItemStack hudItem(Inventory inventory, int slot, ItemStack stack) {
 		return INVENTORY.visible(inventory, slot, stack);
 	}
 
-	/** Ends the roll even if the HUD is hidden or the player opens a menu. */
 	static void tick(Minecraft mc) {
-		if (mc.player == null) {
-			INVENTORY.clear();
-			if (startAt > 0) {
-				after = null;
-				finish();
-			}
-		} else if (startAt > 0 && !active()) finish();
+		refreshLevel(mc);
+		long now = System.currentTimeMillis();
+		while (!ROLLS.isEmpty() && ROLLS.getFirst().reveals <= now) {
+			ROLLS.removeFirst();
+			lastTick = -1;
+		}
+		CHAT_REVEALS.values().removeIf(until -> until <= now);
+		if (!enabled() || mc.player == null || mc.level == null || !Diana.trackingLoot(now)) {
+			NEARBY.clear();
+			return;
+		}
+		scanDeaths(mc, now);
 	}
 
-	private static void finish() {
-		startAt = 0;
-		ROW.clear();
-		Runnable r = after;
-		after = null;
-		if (r != null) r.run();
+	private static void scanDeaths(Minecraft mc, long now) {
+		Set<UUID> present = new HashSet<>();
+		for (var entity : mc.level.getEntities(mc.player, mc.player.getBoundingBox().inflate(30),
+				e -> e instanceof LivingEntity && e.hasCustomName())) {
+			String tag = NameCache.plain(entity);
+			var mob = DianaRollLoot.named(tag);
+			if (mob == null || mob.trigger != null) continue;
+			UUID uuid = entity.getUUID();
+			present.add(uuid);
+			if (DianaMobs.zeroHealth(tag, mob.name) || (!(entity instanceof ArmorStand) && ((LivingEntity) entity).isDeadOrDying())) {
+				recordDeath(uuid, mob, entity.position(), now);
+				NEARBY.remove(uuid);
+			} else if (entity instanceof ArmorStand && tag.contains("❤")) {
+				float hp = DianaMobs.rollHealth(tag, mob.name);
+				NEARBY.put(uuid, new Seen(mob, entity.position(), hp > 0 && hp <= .15f, now));
+			}
+		}
+		NEARBY.entrySet().removeIf(entry -> {
+			if (present.contains(entry.getKey())) return false;
+			Seen seen = entry.getValue();
+			if (now - seen.at < 180) return false;
+			if (seen.low && now - seen.at <= RECEIPT_MS && mc.player.position().distanceToSqr(seen.pos) <= 24 * 24)
+				recordDeath(entry.getKey(), seen.mob, seen.pos, now);
+			return true;
+		});
+		SEEN_DEAD.values().removeIf(at -> now - at > 10_000);
 	}
 
 	private static ItemStack icon(String id) {
-		ItemStack st = Icons.of(id);
-		if (st != null && !st.isEmpty()) return st;
-		if (id.equals(DianaRewards.CHIMERA) || id.equals(DianaRewards.LOOTING)) return new ItemStack(Items.ENCHANTED_BOOK);
-		if (id.equals(DianaRewards.FEATHER)) return new ItemStack(Items.FEATHER);
-		return null;
+		ItemStack stack = Icons.of(id);
+		if (stack != null && !stack.isEmpty()) return stack;
+		return new ItemStack(switch (id) {
+			case DianaRewards.CHIMERA, DianaRewards.LOOTING -> Items.ENCHANTED_BOOK;
+			case "ENCHANTED_GOLD" -> Items.GOLD_INGOT;
+			case "ANCIENT_CLAW", "ENCHANTED_ANCIENT_CLAW" -> Items.BONE;
+			case "DYE_MYTHOLOGICAL" -> Items.FIREWORK_STAR;
+			case "DAEDALUS_STICK", "FATEFUL_STINGER" -> Items.STICK;
+			case "CROWN_OF_GREED" -> Items.GOLDEN_HELMET;
+			case "SHIMMERING_WOOL" -> Items.STRING;
+			default -> Items.NETHER_STAR;
+		});
 	}
 
-	/** Called every frame of the HUD (mixin/HudMixin). */
 	public static void render(GuiGraphicsExtractor g) {
-		long now = System.currentTimeMillis();
-		if (!active(now)) return;
-		long t = now - startAt;
+		Roll roll = ROLLS.peekFirst();
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.player == null || mc.gui.screen() != null) return;
-		int w = g.guiWidth(), h = g.guiHeight();
-		float cx = w / 2f, cy = h * 0.40f;
-		// where the row stands: it starts fast and comes to rest on the loot (ease out), slot LAND in the middle at the end
-		float p = Math.min(1f, t / (float) ROLL_MS), e = 1 - (1 - p) * (1 - p) * (1 - p) * (1 - p);
-		float pos = e * LAND; // the slot that is in the middle, as a number with a fraction
+		long now = System.currentTimeMillis();
+		if (!enabled() || roll == null || now < roll.starts || now >= roll.reveals || mc.player == null || mc.gui.screen() != null) return;
+		float cx = g.guiWidth() / 2f, cy = g.guiHeight() * .40f;
+		float p = Math.min(1f, (now - roll.starts) / (float) (roll.mob.duration - STAND_MS));
+		float pos = (1 - (float) Math.pow(1 - p, 4)) * LAND;
 		int mid = Math.round(pos);
-		if (mid != lastTick && p < 1f) { // a slot passes the mark: a tick, higher towards the end
+		if (mid != lastTick && p < 1f) {
 			lastTick = mid;
-			if (GlassConfig.get().luckSounds) mc.player.playSound(SoundEvents.UI_BUTTON_CLICK.value(), 0.18f, 0.9f + 0.9f * p);
+			if (GlassConfig.get().luckSounds) mc.player.playSound(SoundEvents.UI_BUTTON_CLICK.value(), .18f, .9f + .9f * p);
 		}
-		boolean stopped = p >= 1f;
-		float pop = stopped ? Math.min(1f, (t - ROLL_MS) / 180f) : 0f;
-		int half = SHOWN / 2;
-		int x0 = Math.round(cx - (half + 0.5f) * SLOT), x1 = Math.round(cx + (half + 0.5f) * SLOT);
-		// the mark: two thin lines above and below the middle slot and its frame in the loot's colour once it stands
-		Glass.begin();
-		try {
-			int mx = Math.round(cx - SLOT / 2f), my = Math.round(cy - SLOT / 2f);
-			int line = stopped ? 0xFF000000 | Glass.lighten(rgb, 0.25f) : 0xE6FFFFFF;
-			Glass.outline(g, mx, my, SLOT, SLOT, 6, line);
-			Glass.round(g, Math.round(cx) - 1, my - 7, 2, 5, 1, line);
-			Glass.round(g, Math.round(cx) - 1, my + SLOT + 2, 2, 5, 1, line);
-		} finally {
-			Glass.end(g);
-		}
+		int rgb = roll.winner == null ? 0xD6DBE6 : Rarity.rgbOf(Icons.tier(roll.winner), 0xFFD25A);
+		int accent = p >= 1 ? 0xFF000000 | rgb : 0xE6FFFFFF;
+		int mx = Math.round(cx - SLOT / 2f), my = Math.round(cy - SLOT / 2f);
+		Glass.outline(g, mx, my, SLOT, SLOT, 6, accent);
+		int x0 = Math.round(cx - (HALF + .5f) * SLOT), x1 = Math.round(cx + (HALF + .5f) * SLOT);
 		g.enableScissor(x0, Math.round(cy - SLOT), x1, Math.round(cy + SLOT));
-		for (int i = Math.max(0, mid - half - 1); i <= Math.min(STRIP - 1, mid + half + 1); i++) {
-			float dx = (i - pos) * SLOT, far = Math.abs(dx) / (half * SLOT);
-			if (far > 1.15f) continue;
-			// larger in the middle, smaller towards the ends (an item cannot fade, so it shrinks away)
-			float scale = (i == LAND && stopped ? 1.35f + 0.35f * pop : 1.25f) * Math.max(0.25f, 1f - far * far * 0.75f);
-			g.pose().pushMatrix();
-			g.pose().translate(cx + dx, cy);
-			g.pose().scale(scale, scale);
-			g.pose().translate(-8, -8);
-			g.item(ROW.get(i), 0, 0);
-			g.pose().popMatrix();
+		try {
+			for (int i = Math.max(0, mid - HALF - 1); i <= Math.min(STRIP - 1, mid + HALF + 1); i++) {
+				ItemStack item = roll.strip.get(i);
+				if (item.isEmpty()) continue;
+				float dx = (i - pos) * SLOT, far = Math.abs(dx) / (HALF * SLOT);
+				if (far > 1.15f) continue;
+				float scale = (i == LAND && p >= 1 ? 1.55f : 1.25f) * Math.max(.25f, 1 - far * far * .75f);
+				g.pose().pushMatrix();
+				g.pose().translate(cx + dx, cy);
+				g.pose().scale(scale, scale);
+				g.item(item, -8, -8);
+				g.pose().popMatrix();
+			}
+		} finally {
+			g.disableScissor();
 		}
-		g.disableScissor();
-		if (stopped && pop > 0.05f) {
-			int tw = mc.font.width(label);
-			Glass.textScaled(g, mc.font, label, cx - tw * 0.6f, cy + SLOT / 2f + 10, 1.2f, (Math.round(255 * pop) << 24) | Glass.lighten(rgb, 0.2f));
+		g.text(mc.font, roll.mob.name, Math.round(cx - mc.font.width(roll.mob.name) / 2f), my - 15, 0xFFFFFFFF, false);
+		if (p >= 1) {
+			String label = roll.winner == null ? "No loot confirmed" : "+" + roll.amount + " " + roll.name;
+			g.text(mc.font, label, Math.round(cx - mc.font.width(label) / 2f), my + SLOT + 8, accent, false);
 		}
 	}
 }

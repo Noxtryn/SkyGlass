@@ -9,4 +9,7 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 public interface MinecraftInvoker {
 	@Invoker("startUseItem")
 	void skyglass$startUseItem();
+
+	@Invoker("startAttack")
+	boolean skyglass$startAttack();
 }

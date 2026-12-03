@@ -3,6 +3,14 @@
 What changed in each version of SkyGlass, newest first. The section of a version is also its release note on GitHub.
 **Next** collects what the coming version brings - it is not released yet.
 
+## 4.8 - Diana, Markets and Ghosts
+
+- **Diana drops:** mob-specific loot pools and roll timings, with empty slots. Chat and the inventory HUD reveal the actual drop together. Pet-item pickups use a quiet animation.
+- **Auction House and Bazaar:** custom SkyGlass market views and a scoped search overlay. Suggestions stay within the current market, and only a clicked suggestion replaces the typed search.
+- **Ghost area:** the bundled Vacuum Gemstone Gauntlet skin and Ghost-area resource pack switch on in the Mist and off elsewhere. Sorrow uses the same compact drop animation as Plasma and Volta; Ghostly Boots keep the larger animation.
+
+## Next
+
 ## 4.7 - Crown of Avarice
 
 - **Crown of Avarice:** an equipment HUD shows the worn crown's exact consumed coins, progress to the next milestone and coins per hour, with a gold count-up when the crown gains coins.

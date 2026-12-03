@@ -47,6 +47,8 @@ public final class GhostLook {
 
 	/** The chosen look: 0 = as Hypixel shows them. */
 	public static int preset() {
+		// The bundled resource pack supplies the Ghost's charged-creeper texture while it is active in the Mist.
+		if (GlassConfig.get().ghostAreaPack && Ghosts.inMist()) return 0;
 		int p = GlassConfig.get().ghostLook;
 		return p < 0 || p >= NAMES.length ? 0 : p;
 	}

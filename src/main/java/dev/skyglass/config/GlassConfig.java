@@ -243,6 +243,7 @@ public final class GlassConfig {
 	public boolean enchantNumbers = false;
 	/** Auction / Bazaar search suggestions and the amount calculator on SkyBlock's sign inputs. */
 	public boolean signHelper = true;
+	public boolean marketOverlay = true;
 	/** The last Auction / Bazaar searches (newest first). */
 	public java.util.List<String> searchHistory = new java.util.ArrayList<>();
 	/** Museum menus: the not-yet-donated items, cheapest first. */
@@ -775,6 +776,10 @@ public final class GlassConfig {
 	public boolean todayHud = true;
 	/** Ghost grinding (the Mist): the card with kills and drops per hour, drops that fly into the inventory, ghosts outlined. */
 	public boolean ghostCard = true;
+	/** Automatically apply the bundled Ghost-area resource pack only in the Mist. */
+	public boolean ghostAreaPack = true;
+	/** The Gemstone Gauntlet is drawn as the Vacuum skin while Ghost grinding in the Mist. */
+	public boolean ghostVacuumGauntlet = true;
 	/** In the Mist: a "LOW HEALTH" title while you are at 15% of your health or less (1.56.10). */
 	public boolean ghostLowHealth = true;
 	public boolean ghostEsp = true;

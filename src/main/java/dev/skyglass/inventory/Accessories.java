@@ -137,6 +137,11 @@ public final class Accessories {
 		if (accessories != null && !accessories.isEmpty()) live = Map.copyOf(accessories);
 	}
 
+	public static boolean isAccessoryId(String id) {
+		load();
+		return live.containsKey(id) || table.containsKey(id);
+	}
+
 	/** Accessory Power for a rarity (the wiki's table: Common 3 ... Mythic 22, Divine 28); the Hegemony Artifact counts twice. */
 	static int power(Rarity r, String id) {
 		int p = switch (r) {

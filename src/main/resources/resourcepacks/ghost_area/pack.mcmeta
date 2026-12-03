@@ -1,0 +1,19 @@
+{
+  "pack": {
+    "pack_format": 88,
+    "min_format": 88,
+    "max_format": 88,
+    "supported_formats": {
+      "min_inclusive": 88,
+      "max_inclusive": 88
+    },
+    "description": "SkyGlass · Ghost Area Textures"
+  },
+  "catharsis:pack/v1": {
+    "id": "skyglass_ghost_area",
+    "version": "1.0.0",
+    "dependencies": {
+      "catharsis": ">=1.0.0-beta.23"
+    }
+  }
+}

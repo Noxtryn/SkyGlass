@@ -45,6 +45,7 @@
 		"FishingHookMixin",
 		"ParticleEngineMixin",
 		"ItemInHandRendererMixin",
+		"GhostVacuumItemModelMixin",
 		"DefaultTooltipPositionerMixin",
 		"MouseHandlerAccessor"
 	],

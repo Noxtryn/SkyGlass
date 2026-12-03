@@ -78,6 +78,17 @@ public final class CrownAvariceHud {
 	/** Also supplies the existing Diana tracker when its standalone crown HUD is switched off. */
 	public static long equippedCoins() { return coins; }
 
+	/** Resets the local Crown HUD session and its coins/hour baseline. */
+	public static void reset() {
+		coins = -1;
+		observed = ItemStack.EMPTY;
+		observedData = null;
+		observedLore = null;
+		equippedKey = null;
+		session.reset();
+		nextLayout = 0;
+	}
+
 	static long storedCoins(CompoundTag data) {
 		long value = data == null ? -1 : data.getLongOr("collected_coins", -1);
 		return value >= 0 && value <= CAP ? value : -1;
@@ -155,7 +166,8 @@ public final class CrownAvariceHud {
 			widget.bar(label, Prices.fmt(reached ? session.goal : goal), reached ? 1f : progress);
 		}
 		if (reached) widget.flash(session.goalAt, GOLD);
-		long rate = session.perHour(now);
+		// Diana's productivity clock pauses after 15 seconds without a burrow action.
+		long rate = dev.skyglass.events.Diana.burrowActive(now) ? session.perHour(now) : -1;
 		widget.row("Coins / h", rate >= 0 ? Prices.fmt(rate) : coins >= CAP ? "0" : "Measuring…");
 		return widget;
 	}
@@ -166,6 +178,12 @@ public final class CrownAvariceHud {
 		private Object item;
 		private long baseline, last = -1, started, previousDisplay;
 		private long gain, gainAt, goal, goalAt;
+
+		void reset() {
+			item = null;
+			baseline = last = -1;
+			started = previousDisplay = gain = gainAt = goal = goalAt = 0;
+		}
 
 		void observe(Object key, long count, long now) {
 			boolean switched = !Objects.equals(key, item);

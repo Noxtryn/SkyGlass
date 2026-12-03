@@ -143,9 +143,16 @@ final class DianaRewards {
 		return LOOT.contains(id);
 	}
 
-	static boolean canRoll(String id) {
-		return !id.equals("ENCHANTED_GOLD") && !id.equals("ANCIENT_CLAW") && !id.equals("ENCHANTED_ANCIENT_CLAW")
-				&& !id.equals(HILT) && !id.equals(FEATHER);
+	static boolean canRoll(String id) { return DianaRollLoot.eligible(id); }
+
+	static boolean petItem(String id) {
+		if (id == null) return false;
+		String key = canonicalKey(id);
+		return switch (key) {
+			case "ANTIQUE_REMEDIES", "CROCHET_TIGER_PLUSHIE", "DWARF_TURTLE_SHELMET", "WASHED_UP_SOUVENIR",
+				"PET_ITEM_ANTIQUE_REMEDIES", "PET_ITEM_CROCHET_TIGER_PLUSHIE", "PET_ITEM_DWARF_TURTLE_SHELMET", "PET_ITEM_WASHED_UP_SOUVENIR" -> true;
+			default -> false;
+		};
 	}
 
 	/** Match chat with its inventory or sack receipt once, regardless of which reaches the client first. */

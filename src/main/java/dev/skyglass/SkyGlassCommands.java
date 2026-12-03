@@ -391,7 +391,11 @@ public final class SkyGlassCommands {
 										.then(ClientCommands.literal("card").executes(c -> { // the tracker and the play time start at zero
 											c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.events.Diana.resetCard()));
 											return 1;
-										}))))
+						}))
+						.then(ClientCommands.literal("crown").executes(c -> {
+							c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.events.Diana.resetCrown()));
+							return 1;
+						}))))
 						.then(ClientCommands.literal("roles").executes(c -> { // 3.4: your role, Chroma, and the owner's list
 							Minecraft mc = c.getSource().getClient();
 							mc.execute(() -> mc.gui.setScreen(new dev.skyglass.roles.RolesScreen(null, dev.skyglass.roles.RolesScreen.ROLE)));

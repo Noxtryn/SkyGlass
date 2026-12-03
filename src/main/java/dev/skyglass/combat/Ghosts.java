@@ -104,6 +104,7 @@ public final class Ghosts {
 	private static final List<Entity> GHOSTS = new ArrayList<>();
 
 	public static void init() {
+		GhostAreaPack.init();
 		file = GlassConfig.dir().resolve("ghosts.json");
 		try {
 			if (Files.exists(file)) {
@@ -122,6 +123,13 @@ public final class Ghosts {
 	/** Whether you are in the Mist right now (worked out a few times a second). */
 	public static boolean inMist() {
 		return inMist;
+	}
+
+	/** The optional Vacuum skin is local-only, and only changes a Gemstone Gauntlet in the Mist. */
+	public static boolean vacuumGauntlet(ItemStack stack) {
+		GlassConfig cfg = GlassConfig.get();
+		return inMist && cfg.ghostAreaPack && cfg.ghostVacuumGauntlet && stack != null && !stack.isEmpty()
+				&& "GEMSTONE_GAUNTLET".equals(dev.skyglass.data.SbKey.idOf(stack));
 	}
 
 	/** Where the board said "The Mist" this game (min x, y, z, max x, y, z), or null - the area, a little wider (3.2). */
@@ -193,7 +201,10 @@ public final class Ghosts {
 	}
 
 	private static void tick(Minecraft mc) {
-		if (mc.player == null || mc.level == null) return;
+		if (mc.player == null || mc.level == null) {
+			GhostAreaPack.sync(false);
+			return;
+		}
 		lowHealth(mc); // every tick: the warning is there and gone with its cause
 		if (inMist && dev.skyglass.gui.Fx.full() && GhostLook.preset() != 0) { // a ghost that began to die this tick: its puff (1.56.20)
 			for (Entity e : mc.level.entitiesForRendering()) {
@@ -203,6 +214,7 @@ public final class Ghosts {
 		if (++ticks % 10 != 0) return;
 		long now = System.currentTimeMillis();
 		inMist = mistNow();
+		GhostAreaPack.sync(inMist && GlassConfig.get().ghostAreaPack);
 		if (lastTickAt > 0 && inMist && now - lastKillAt < 120_000) { // active: in the Mist and killing (two quiet minutes stop the clock)
 			long add = Math.min(2000, now - lastTickAt);
 			session.activeMs += add;
@@ -418,9 +430,11 @@ public final class Ghosts {
 			double h = session.activeMs / 3_600_000.0;
 			sub = String.format(Locale.ROOT, "%.1f/h this session", session.drop(item) / h);
 		}
-		// 2.1: only Sorrow and Ghostly Boots flew; 3.1 (owner): Plasma too, a little smaller. Without a picture: the words alone
-		boolean fly = big || item.equalsIgnoreCase("Plasma");
-		if (GlassConfig.get().dropFly && fly) DropFly.show(pic, "+1 " + item, sub, rgb, big);
+		// The common Ghost drops share one compact pickup animation. Keep the larger rare-drop effects separate from its size.
+		boolean fly = item.equalsIgnoreCase("Sorrow") || item.equalsIgnoreCase("Plasma") || item.equalsIgnoreCase("Volta")
+				|| item.equalsIgnoreCase("Ghostly Boots");
+		boolean largeFly = item.equalsIgnoreCase("Ghostly Boots");
+		if (GlassConfig.get().dropFly && fly) DropFly.show(pic, "+1 " + item, sub, rgb, largeFly);
 		GhostMoney.burst(dev.skyglass.track.Tracker.price(id), big, big ? 1000 : 600); // and bursts into coins that fly into the card
 		if (GhostMoney.on()) MONEY.hold((big ? 1000 : 600) + 700); // the number counts up as they arrive
 		GhostMoney.pulse(rgb, big); // 3.2: every drop breathes its colour in from the screen's edge; a rare one also sends a ring out

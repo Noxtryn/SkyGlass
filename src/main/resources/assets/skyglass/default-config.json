@@ -445,6 +445,8 @@
   "commGuide": false,
   "todayHud": false,
   "ghostCard": true,
+  "ghostAreaPack": true,
+  "ghostVacuumGauntlet": true,
   "ghostLowHealth": true,
   "ghostEsp": false,
   "ghostLook": 7,
