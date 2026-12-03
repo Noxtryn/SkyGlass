@@ -1,7 +1,9 @@
 package dev.skyglass.events;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -41,6 +43,15 @@ class DianaRewardsTest {
 		assertEquals(DianaRewards.CHIMERA, DianaRewards.canonicalKey("ULTIMATE_CHIMERA;1"));
 		assertEquals("SHARD_SPHINX", DianaRewards.canonicalKey("ATTRIBUTE_SHARD_BIG_GAME_HUNTER;1"));
 		assertNull(DianaRewards.mobDrop("RARE DROP! Foul Flesh (+120 Magic Find)"));
+	}
+
+	@Test
+	void hiltAndFeathersRemainTrackedButNeverEnterTheLootRoll() {
+		for (String key : new String[] {DianaRewards.HILT, DianaRewards.FEATHER}) {
+			assertTrue(DianaRewards.known(key));
+			assertFalse(DianaRewards.canRoll(key));
+		}
+		assertTrue(DianaRewards.canRoll("CRETAN_URN"));
 	}
 
 	@Test

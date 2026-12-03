@@ -496,18 +496,6 @@ public final class BoardTracker {
 		return tuningFree;
 	}
 
-	static Map<String, Integer> maxwellTuning() {
-		Map<String, Integer> points = new java.util.HashMap<>();
-		for (MenuData.Tuning entry : tunings) {
-			int count = tuningPoints(entry);
-			if (count > 0) points.put(entry.name(), count);
-		}
-		points.putAll(tuningPts);
-		if (!points.containsKey("Attack Speed") && points.containsKey("Bonus Attack Speed")) points.put("Attack Speed", points.get("Bonus Attack Speed"));
-		if (!points.containsKey("Speed") && points.containsKey("Walk Speed")) points.put("Speed", points.get("Walk Speed"));
-		return Map.copyOf(points);
-	}
-
 	private static void clearTuningPoints() {
 		tuningPts.clear();
 		tuningAll = tuningFree = -1;

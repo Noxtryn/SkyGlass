@@ -48,8 +48,33 @@ public enum Theme {
 	}
 
 	/** The colour of the surfaces: the chosen glass tint. */
+	private static boolean darkTarget;
+	private static float darkFrom;
+	private static long darkAt;
+
 	public static int tint() {
-		return GlassConfig.get().tint;
+		GlassConfig cfg = GlassConfig.get();
+		long now = System.nanoTime();
+		if (!cfg.visualDarkAnimation || cfg.effects == 0) {
+			darkTarget = cfg.visualDarkMode;
+			darkFrom = darkTarget ? 1f : 0f;
+			darkAt = 0L;
+			return darkTarget ? Glass.lerp(cfg.tint, 0x141720, .78f) : cfg.tint;
+		}
+		if (darkTarget != cfg.visualDarkMode) {
+			darkFrom = darkWeight(now);
+			darkTarget = cfg.visualDarkMode;
+			darkAt = now;
+		}
+		return Glass.lerp(cfg.tint, 0x141720, .78f * darkWeight(now));
+	}
+
+	private static float darkWeight(long now) {
+		float target = darkTarget ? 1 : 0;
+		if (darkAt == 0L) return target;
+		float t = Math.clamp((now - darkAt) / 220_000_000f, 0f, 1f);
+		if (t >= 1f) { darkAt = 0L; return target; }
+		return darkFrom + (target - darkFrom) * t * t * (3 - 2 * t);
 	}
 
 	/** How strong the soft shadows are. */

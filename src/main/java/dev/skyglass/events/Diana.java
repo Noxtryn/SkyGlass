@@ -405,7 +405,7 @@ public final class Diana {
 		}
 		NAMES.putIfAbsent(id, name);
 		MONEY.gain(id, name, delta);
-		LIT.put(id, now);
+		if (!id.equals(DianaRewards.HILT)) LIT.put(id, now);
 		dirty = true;
 		cardAt = 0;
 		// the loot of a mob as a roll (3.4, asked for): the row runs, stops on what you got - then the drop flies in as always, with a

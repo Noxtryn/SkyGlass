@@ -35,28 +35,30 @@ final class DianaRewardsFx {
 
 	static void item(String id, String name, long amount, long totalAmount, String mob, long waited, long magicFind, MoneySession money) {
 		// Enchanted Gold is tracked normally, without any loot animation.
-		if (id.equals("ENCHANTED_GOLD")) return;
+		if (id.equals("ENCHANTED_GOLD") || id.equals(DianaRewards.HILT)) return;
+		if (id.equals(DianaRewards.FEATHER)) {
+			if (Fx.light()) LuckShow.say("+" + format(amount) + " " + name, Rarity.rgbOf(Icons.tier(id), GOLD));
+			return;
+		}
 		if (id.equals("ANCIENT_CLAW") || id.equals("ENCHANTED_ANCIENT_CLAW")) return;
 		GlassConfig cfg = GlassConfig.get();
-		boolean feather = id.equals("GRIFFIN_FEATHER");
 		boolean mythos = id.equals("MYTHOS_FRAGMENT");
 		String tier = Icons.tier(id);
 		boolean rare = mob != null || magicFind >= 0 || switch (tier) {
 			case "EPIC", "LEGENDARY", "MYTHIC", "DIVINE", "SPECIAL", "VERY_SPECIAL", "ULTIMATE", "SUPREME" -> true;
 			default -> false;
 		};
-		boolean moment = feather || mythos || rare;
-		boolean big = feather || rare; // Mythos: the smaller Plasma flight unless rare.
+		boolean moment = mythos || rare;
+		boolean big = rare; // Mythos: the smaller Plasma flight unless rare.
 		int rgb = Rarity.rgbOf(tier, GOLD);
 		String label = "+" + format(amount) + " " + name;
-		String sub = feather || mythos ? format(totalAmount) + " total" : "";
+		String sub = mythos ? format(totalAmount) + " total" : "";
 		if (mob != null && waited > 0) sub = "after " + format(waited) + " " + mob + (waited == 1 ? "" : "s");
 		if (magicFind >= 0) sub += (sub.isEmpty() ? "" : " · ") + "+" + format(magicFind) + "% Magic Find";
 		if (cfg.dropFly && !Fx.none()) {
 			ItemStack icon = Icons.of(id);
 			if (moment && (icon == null || icon.isEmpty())) {
 				icon = new ItemStack(switch (id) {
-					case "GRIFFIN_FEATHER" -> Items.FEATHER;
 					case "MYTHOS_FRAGMENT" -> Items.PRISMARINE_SHARD;
 					case "ENCHANTMENT_ULTIMATE_CHIMERA_1", "ULTIMATE_CHIMERA;1" -> Items.ENCHANTED_BOOK;
 					default -> Items.NETHER_STAR;

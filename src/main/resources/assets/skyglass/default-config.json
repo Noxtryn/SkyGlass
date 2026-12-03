@@ -228,6 +228,7 @@
   "ircOnline": true,
   "dianaMobEsp": true,
   "crimsonAlerts": true,
+  "crimsonSuccess": true,
   "heavyPearls": true,
   "huntingTrajectory": false,
   "capsuleSpeed": 150,

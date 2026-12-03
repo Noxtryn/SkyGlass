@@ -1,5 +1,8 @@
 package dev.skyglass.mining;
 
+import dev.skyglass.board.BoardReader;
+import dev.skyglass.board.BoardState.Stat;
+import dev.skyglass.board.Island;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.data.Icons;
 import dev.skyglass.data.Prices;
@@ -7,6 +10,7 @@ import dev.skyglass.ui.Ui;
 import dev.skyglass.ui.Widget;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -74,6 +78,9 @@ public final class PowderLoot {
 	private static boolean chestDouble;
 	private static Object eventWorld;
 	private static long doubleUntil, doubleEnded;
+	private static final PowderBalance BALANCE = new PowderBalance();
+	private static final Stat[] POWDERS = {Stat.GEMSTONE, Stat.MITHRIL, Stat.GLACITE};
+	private static String balanceProfile = "";
 	private static Widget card;
 	private static long builtAt;
 
@@ -153,6 +160,7 @@ public final class PowderLoot {
 			collectAt = System.currentTimeMillis();
 			chestDouble = doubled(mc, collectAt);
 			chestBuff = dev.skyglass.board.BoardTracker.powderBuff();
+			if (BoardReader.island() == Island.HOLLOWS) BALANCE.open(collectAt);
 			lastAt = collectAt;
 			return;
 		}
@@ -170,11 +178,14 @@ public final class PowderLoot {
 		if (lines == null) return;
 		PowderChests.opened++;
 		boolean any = false;
+		Map<Stat, Long> credits = new EnumMap<>(Stat.class);
 		for (String l : lines) {
 			PowderReward.Credit powder = PowderReward.parse(l);
 			if (powder != null) {
 				long gain = powder.credited(chestBuff, chestDouble);
 				PowderChests.onReward(powder.name(), gain);
+				Stat stat = Stat.byLabel(powder.name());
+				if (stat != null && gain > 0) credits.merge(stat, gain, Long::sum);
 				if (powder.name().equals("gemstone powder")) gemstone += gain;
 				any = true;
 				continue;
@@ -184,6 +195,7 @@ public final class PowderLoot {
 			any = true;
 			if (kind(r.name()) != 3) ITEMS.computeIfAbsent(r.name(), Item::new).count += r.count();
 		}
+		if (BoardReader.island() == Island.HOLLOWS) BALANCE.close(credits, System.currentTimeMillis());
 		if (!any) return;
 		chests++;
 		lastAt = System.currentTimeMillis();
@@ -193,7 +205,9 @@ public final class PowderLoot {
 	private static void tick(Minecraft mc) {
 		checkWorld(mc);
 		long now = System.currentTimeMillis();
+		if (BoardReader.island() == Island.HOLLOWS && !BoardReader.isDemo()) sampleBalances(now);
 		if (collecting != null && now - collectAt > 1500) finish(); // the closing line never came
+		BALANCE.update(now);
 		if (tickAt > 0 && lastAt > 0 && now - lastAt < ACTIVE_MS && dev.skyglass.board.BoardReader.island() == dev.skyglass.board.Island.HOLLOWS)
 			activeMs += Math.min(1000, now - tickAt);
 		tickAt = now;
@@ -202,6 +216,7 @@ public final class PowderLoot {
 	/** /skyglass profit reset. */
 	public static void reset() {
 		collecting = null;
+		BALANCE.reset();
 		ITEMS.clear();
 		gemstone = 0;
 		chests = 0;
@@ -218,7 +233,31 @@ public final class PowderLoot {
 		if (eventWorld == mc.level) return;
 		if (collecting != null) finish();
 		eventWorld = mc.level;
+		BALANCE.reset();
 		doubleUntil = doubleEnded = 0;
+	}
+
+	private static void sampleBalances(long now) {
+		String profile = dev.skyglass.board.BoardTracker.profileName();
+		if (!profile.equals(balanceProfile)) {
+			BALANCE.reset();
+			balanceProfile = profile;
+		}
+		var sidebar = BoardReader.state();
+		var tab = BoardReader.tab();
+		var rows = tab == null ? Map.<String, String>of() : tab.pairs("powders");
+		for (Stat stat : POWDERS) {
+			Long full = null;
+			for (var row : rows.entrySet()) {
+				if (Stat.byLabel(row.getKey()) == stat) full = PowderBalance.parseExact(row.getValue());
+			}
+			if (full != null) {
+				BALANCE.sample(stat, new PowderBalance.Reading(full, true), now);
+			} else if (sidebar != null && sidebar.stats.containsKey(stat)) {
+				full = PowderBalance.parseExact(sidebar.stats.get(stat).value());
+				if (full != null) BALANCE.sample(stat, new PowderBalance.Reading(full, false), now);
+			}
+		}
 	}
 
 	private static boolean doubled(Minecraft mc, long now) {
@@ -400,6 +439,14 @@ public final class PowderLoot {
 		long sec = activeMs / 1000;
 		String time = (sec >= 3600 ? sec / 3600 + "h " : "") + (sec / 60 % 60) + "m" + (now - lastAt > ACTIVE_MS ? " · paused" : "");
 		w.caption(String.format(Locale.ROOT, "%,d", gemstone) + " in total · " + time);
+		if (BALANCE.result().isEmpty()) w.row("Balance check", BALANCE.pending() ? "Waiting…" : "No exact comparison");
+		else for (Stat stat : POWDERS) {
+			var check = BALANCE.result().get(stat);
+			if (check == null) continue;
+			String observed = String.format(Locale.ROOT, "%+,d", check.observed());
+			String details = check.matches() ? "Matches chest chat" : String.format(Locale.ROOT, "Chest chat %+,d", check.estimated());
+			w.row(stat.shown + " balance", observed, details);
+		}
 		List<Object[]> valued = new ArrayList<>(); // each price looked up once, not in every comparison
 		for (Item it : ITEMS.values()) valued.add(new Object[] {it, it.id == null ? 0.0 : dev.skyglass.track.Tracker.price(it.id) * it.count});
 		valued.sort((a, b) -> Double.compare((Double) b[1], (Double) a[1]));

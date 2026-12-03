@@ -33,13 +33,13 @@ public final class Clean {
 		GlassConfig c = GlassConfig.get();
 		if (c.hideLightning && e instanceof LightningBolt) return true;
 		if (e instanceof ArmorStand stand) {
-			if (c.hideEmptyStands && empty(stand)) return true;
+			if ((c.hideEmptyStands || c.visualRenderOptimizer) && empty(stand) && !Minecraft.getInstance().shouldEntityAppearGlowing(e)) return true;
 			if (c.hidePetTags && stand.isCustomNameVisible() && petTag(NameCache.plain(stand))) return true;
 		}
-		if (!c.hideFarEntities) return false;
+		if (!c.hideFarEntities && !c.visualRenderOptimizer) return false;
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player == null || e == mc.player || e == mc.player.getVehicle() || e == mc.player.fishing) return false;
-		double r = c.farEntityRange;
+		double r = c.hideFarEntities ? c.farEntityRange : 64;
 		if (mc.player.distanceToSqr(e) <= r * r) return false;
 		return !mc.shouldEntityAppearGlowing(e); // an outline of SkyGlass (or the server's) is wanted from far away
 	}
@@ -78,7 +78,7 @@ public final class Clean {
 	/** Whether a particle of this kind is not made at all (asked once per particle: a look-up by its type). */
 	public static boolean hidesParticle(ParticleOptions options) {
 		GlassConfig c = GlassConfig.get();
-		if (!(c.hideExplosionParticles || c.hideSmokeParticles || c.hideHitParticles || c.hideEffectParticles) || options == null) return false;
+		if (!(c.visualRenderOptimizer || c.hideExplosionParticles || c.hideSmokeParticles || c.hideHitParticles || c.hideEffectParticles) || options == null) return false;
 		Map<ParticleType<?>, Byte> g = groups;
 		if (g == null) {
 			g = new IdentityHashMap<>();
@@ -92,7 +92,7 @@ public final class Clean {
 		Byte group = g.get(options.getType());
 		if (group == null) return false;
 		return switch (group) {
-			case EXPLOSION -> c.hideExplosionParticles;
+			case EXPLOSION -> c.hideExplosionParticles || c.visualRenderOptimizer;
 			case SMOKE -> c.hideSmokeParticles;
 			case HIT -> c.hideHitParticles;
 			case EFFECT -> c.hideEffectParticles;

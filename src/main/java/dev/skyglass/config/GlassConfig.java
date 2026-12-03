@@ -364,6 +364,7 @@ public final class GlassConfig {
 	public boolean dianaShared = true;
 	public boolean crimsonAlerts = true;
 	public boolean crimsonReputationHud = false;
+	public boolean crimsonSuccess = true;
 	/** 1.59.27: Heavy Pearls in the Belly of the Beast - the path to every pearl in the shortest order, then to the way out. */
 	public boolean heavyPearls = true;
 	/** Another way out of the Belly of the Beast {x, y, z}, set with /sg pearl exit. Null: the known spots under the towers of pigs. */
@@ -568,6 +569,17 @@ public final class GlassConfig {
 	public boolean hideEffectParticles = false;
 	/** The item in your hand does not dip when only its data changes (drill fuel, cooldowns, counters). */
 	public boolean steadyHand = false;
+	public boolean visualShader = false;
+	public float visualSaturation = 1.15f;
+	public float visualMotionBlur = 0.25f;
+	public float visualVibrance = .12f, visualContrast = 1.06f, visualExposure = 0f, visualTemperature = -.08f;
+	public float visualBlurRadius = .022f, visualBlurEdge = .8f, visualSharpen = .12f, visualVignette = .10f;
+	public int visualBlurQuality = 1;
+	public boolean visualDarkMode = false;
+	public boolean visualDarkAnimation = true;
+	public boolean visualRenderOptimizer = false;
+	public boolean visualHandEnabled = false;
+	public float visualHandX = 0f, visualHandY = 0f, visualHandZ = 0f, visualHandScale = 1f, visualHandSwing = 1f;
 	/** An enchanted book's short name in the slot's top left corner ("Sha"), ultimate ones with a star. */
 	public boolean bookShort = true;
 	/** Under a cost in experience levels: how many levels you have. */

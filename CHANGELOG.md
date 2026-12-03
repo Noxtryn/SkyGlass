@@ -3,6 +3,16 @@
 What changed in each version of SkyGlass, newest first. The section of a version is also its release note on GitHub.
 **Next** collects what the coming version brings - it is not released yet.
 
+## 4.6 - Crimson Isle and Visuals
+
+- **Crimson Isle:** a dedicated page under Islands & Skills with a new volcano icon. The Reputation Helper reads faction quest posters, shows rank progress and gives Rescue waypoints. Recognized Fetch quests show inventory counts and a button to withdraw missing supplies. The Dojo page shows known personal bests and belt thresholds.
+- **Bosses and NPC quests:** five boss waypoints, fight tips, nearby boss health when available, NPC reward guidance, and compact animations for confirmed quest completions and nearby boss defeats.
+- **Visuals:** configurable saturation, vibrance, contrast, exposure, temperature, vignette and sharpening, with depth-aware camera blur. The shader pauses during world loading. Visuals also includes animated dark mode, render culling and first-person item layout.
+- **Diana loot:** Griffin Feathers use a quiet pickup line. Hilt of Revelations has no loot animation. Both appear immediately in the inventory HUD and hotbar.
+- **Powder balance:** compare chest chat credits with exact changes in the Hypixel tab list or scoreboard and display unexplained differences separately.
+- **Item tooltips:** backgrounds follow the Glass density setting.
+- **Settings:** Player holds Roles and Chroma above Tools. Bestiary moves to Tools and HUD & Widgets moves to SkyGlass. The Maxwell Simulator has been removed.
+
 ## 4.5 - Maxwell, Crimson Reputation and Mining
 
 - **Powder chests:** glow and tracer share a 60-second colour gradient, with yellow starting below 25 seconds. The countdown is bold and neutral for readability.

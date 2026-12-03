@@ -8,21 +8,33 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class CatalogNavigationTest {
 	@Test void showsBestiaryAndWaypointsInTheirSectionsAndIndexesTheirSettings() {
-		assertEquals(List.of("HUD & Widgets", "Bestiary"), apps("HUDs & Overlays"));
-		assertEquals(List.of("Waypoints", "Navigation", "Maxwell", "Roles", "Chroma"), apps("Tools"));
+		assertEquals(List.of("Roles", "Chroma"), apps("Player"));
+		assertEquals(List.of("Waypoints", "Navigation", "Bestiary"), apps("Tools"));
+		assertEquals("SkyGlass", Catalog.sectionOf(Catalog.page("Visuals")));
 		assertEquals("More", Catalog.sectionOf(Catalog.page("Aetherion")));
 		assertEquals("SkyGlass", Catalog.sectionOf(Catalog.page("Events")));
 		assertEquals("SkyGlass", Catalog.sectionOf(Catalog.page("Trackers & Planner")));
 		assertEquals("SkyGlass", Catalog.sectionOf(Catalog.page("Money Making Methods")));
-		assertEquals("HUDs & Overlays", Catalog.sectionOf(Catalog.page("Notifications")));
-		checkSetting("HUDs & Overlays", "Bestiary", "Bestiary HUD");
-		checkSetting("HUDs & Overlays", "Bestiary", "Bestiary level-up title");
-		checkSetting("HUDs & Overlays", "Bestiary", "Choose mobs");
-		checkSetting("HUDs & Overlays", "HUD & Widgets", "Route progress HUD");
-		checkSetting("HUDs & Overlays", "HUD & Widgets", "Navigation target capsule");
+		assertEquals("SkyGlass", Catalog.sectionOf(Catalog.page("Notifications")));
+		checkSetting("Tools", "Bestiary", "Bestiary HUD");
+		checkSetting("Tools", "Bestiary", "Bestiary level-up title");
+		checkSetting("Tools", "Bestiary", "Choose mobs");
+		checkSetting("SkyGlass", "HUD & Widgets", "Route progress HUD");
+		checkSetting("SkyGlass", "HUD & Widgets", "Navigation target capsule");
+		checkSetting("SkyGlass", "Visuals", "Motion blur");
+		checkSetting("SkyGlass", "Render Optimizer", "Render optimizer");
+		checkSetting("SkyGlass", "Hand Item Tools", "Item scale");
 		checkSetting("Tools", "Waypoints", "Waypoint library");
-		checkSetting("Tools", "Maxwell", "Maxwell Simulator");
 		checkSetting("Tools", "Waypoints", "Automatically skip missed waypoints");
+	}
+
+	@Test void keepsCrimsonIsleSettingsTogether() {
+		assertEquals("Islands & Skills", Catalog.sectionOf(Catalog.page("Crimson Isle")));
+		for (String title : List.of("Reputation Helper", "Dojo progress", "Crimson Reputation HUD", "Quest and boss success animations",
+				"Vanquisher alert", "Heavy Pearls: the shortest round and the way out", "Trophy collection card", "Golden fish timer",
+				"Hide repeat trophies")) {
+			checkSetting("Islands & Skills", "Crimson Isle", title);
+		}
 	}
 
 	@Test void everyTopLevelPageAppearsOnceInTheSidebar() {

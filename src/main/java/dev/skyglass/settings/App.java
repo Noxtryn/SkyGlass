@@ -15,6 +15,8 @@ public final class App {
 	private static final Identifier BESTIARY_ICON = Identifier.fromNamespaceAndPath("skyglass", "textures/gui/bestiary.png");
 	private static final Identifier WAYPOINT_ICON = Identifier.fromNamespaceAndPath("skyglass", "textures/gui/waypoints.png");
 	private static final Identifier ROUTE_ICON = Identifier.fromNamespaceAndPath("skyglass", "textures/gui/route.png");
+	private static final Identifier VISUALS_ICON = Identifier.fromNamespaceAndPath("skyglass", "textures/gui/visuals.png");
+	private static final Identifier CRIMSON_ICON = Identifier.fromNamespaceAndPath("skyglass", "textures/gui/crimson-isle.png");
 	private static final int CELL = 192, COLS = 8, SHEET_W = 1536, SHEET_H = 768;
 
 	// the cells of the sheet, in the order of tools/icons/apps.html
@@ -22,6 +24,7 @@ public final class App {
 			FISHING = 10, FARMING = 11, FORAGING = 12, DESERT = 13, END = 14, DUNGEONS = 15, EVENTS = 16, AETHERION = 17, ABOUT = 18, EXTRA = 19,
 			AI = 20, SKYATTRIBUTE = 21, SKYFORGE = 22, ROLES = 23, CHROMA = 24, BESTIARY = 25;
 	public static final int WAYPOINTS = 26, ROUTE = 27;
+	static final int VISUALS = 28, CRIMSON = 29;
 
 	public final String title;
 	public final int icon;
@@ -64,6 +67,8 @@ public final class App {
 			case BESTIARY -> BESTIARY_ICON;
 			case WAYPOINTS -> WAYPOINT_ICON;
 			case ROUTE -> ROUTE_ICON;
+			case VISUALS -> VISUALS_ICON;
+			case CRIMSON -> CRIMSON_ICON;
 			default -> null;
 		};
 		if (custom != null) g.blit(RenderPipelines.GUI_TEXTURED, custom, 0, 0, 0, 0, 64, 64, 1024, 1024, 1024, 1024, argb);

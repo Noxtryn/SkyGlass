@@ -573,9 +573,6 @@ public final class Catalog {
 								.keywords("crit enchanted hit damage sweep particles fps"),
 						feature("Potion swirls", c -> c.hideEffectParticles, (c, v) -> c.hideEffectParticles = v).keywords("potion effect swirl witch particles fps"));
 		Page general = page("General", "How SkyGlass behaves everywhere.", Symbols.GEAR, Ui.GRAY)
-				.group("Motion", "Minimal keeps every animation short and cheap. Full adds glows, sparkles and rings. Off shows everything at once.",
-						seg("Effects", new String[] {"Off", "Minimal", "Full"}, c -> Math.max(0, Math.min(2, c.effects)), (c, i) -> c.effects = i)
-								.keywords("animation particles fps"))
 				.group("Soft cheats", "ESP: mobs, blocks and drops shown through walls. Hypixel does not allow it - use it at your own risk. Click the SkyGlass card 15 times within two seconds to lock and hide all of it again.",
 						sw("Streamer mode", c -> c.streamerMode, (c, v) -> c.streamerMode = v).soft().note("Only what is in sight - nothing shows through walls")
 								.keywords("streamer stream mode esp walls sight highlight record video"))
@@ -583,11 +580,20 @@ public final class Catalog {
 						slider("ESP range", 16, 160, 16, c -> c.espRange, (c, v) -> c.espRange = (int) v, unit(" blocks")).soft().keywords("esp outline glow"),
 						sw("Boxes instead of glow", c -> c.espBoxes, (c, v) -> c.espBoxes = v).soft().note("Off: mobs glow with an outline")
 								.keywords("esp box hitbox outline glow"))
-				.group("See more", "Only on your screen - nothing is sent. A key for it: Keys.",
-						feature("Fullbright: everything bright", c -> c.fullbright, (c, v) -> c.fullbright = v).note("Night, caves, the Safari's dark corners")
-								.keywords("fullbright gamma night vision bright dark cave"))
-				.group("Screen", "",
-						sw("Hide overlays while Tab is held", c -> c.hudHideOnTab, (c, v) -> c.hudHideOnTab = v))
+				.group("Advanced", "",
+						sw("Keep the item list and prices between starts", c -> c.persistCache, (c, v) -> c.persistCache = v),
+						stepper("Path search budget", 500, 10000, 500, c -> c.navBudget, (c, v) -> c.navBudget = (int) v, NUM),
+						stepper("Pause between commands", 0, 3000, 100, c -> c.commandCooldownMs, (c, v) -> c.commandCooldownMs = (int) v, unit(" ms")))
+				.group("", "1.48 turned off everything but what players need. This brings your features back as they were before.",
+						button("Bring Back My Old Features", Catalog::restoreFeatures).when(c -> GlassConfig.hasBackup())
+								.confirm("Bring back your old features?", "Every feature goes back to how it was before 1.48. Your look and layout stay.", "Bring Back"))
+				.group("", "Every setting goes back to how SkyGlass starts. Favourite pages and sets stay.",
+						danger("Reset All Settings", GlassConfig::resetSettings).confirm("Reset all settings?", "Every SkyGlass setting goes back to its start value. This cannot be undone.", "Reset"));
+
+		Page renderOptimizer = page("Render Optimizer", "Reduce how much the client draws.", Symbols.GRID, Ui.TEAL)
+				.group("Performance", "",
+						feature("Render optimizer", c -> c.visualRenderOptimizer, (c, v) -> c.visualRenderOptimizer = v)
+								.note("Reduces distant entities, empty armor stands and explosion effects").keywords("performance culling fps"))
 				.group("Cleaner screen", "Less to draw: a calmer picture and more frames.",
 						feature("Hide the fire in front of you", c -> c.hideFire, (c, v) -> c.hideFire = v).essential().keywords("burning flames overlay fps"),
 						feature("Hide dying mobs at once", c -> c.hideDeadMobs, (c, v) -> c.hideDeadMobs = v).keywords("dead entities fps"),
@@ -602,18 +608,49 @@ public final class Catalog {
 						feature("Hide pet name tags", c -> c.hidePetTags, (c, v) -> c.hidePetTags = v).keywords("pets nametag lvl fps"),
 						feature("Hide lightning", c -> c.hideLightning, (c, v) -> c.hideLightning = v).note("The bolt and the sky's flicker")
 								.keywords("lightning thunder storm flash moonglade"),
-						feature("Steady hand", c -> c.steadyHand, (c, v) -> c.steadyHand = v).note("No dip when your item only updates: drill fuel, cooldowns")
-								.keywords("hand bob swap animation item update drill reequip"),
-						link("Particles", particles).keywords("particles explosion smoke crit potion fps"))
-				.group("Advanced", "",
-						sw("Keep the item list and prices between starts", c -> c.persistCache, (c, v) -> c.persistCache = v),
-						stepper("Path search budget", 500, 10000, 500, c -> c.navBudget, (c, v) -> c.navBudget = (int) v, NUM),
-						stepper("Pause between commands", 0, 3000, 100, c -> c.commandCooldownMs, (c, v) -> c.commandCooldownMs = (int) v, unit(" ms")))
-				.group("", "1.48 turned off everything but what players need. This brings your features back as they were before.",
-						button("Bring Back My Old Features", Catalog::restoreFeatures).when(c -> GlassConfig.hasBackup())
-								.confirm("Bring back your old features?", "Every feature goes back to how it was before 1.48. Your look and layout stay.", "Bring Back"))
-				.group("", "Every setting goes back to how SkyGlass starts. Favourite pages and sets stay.",
-						danger("Reset All Settings", GlassConfig::resetSettings).confirm("Reset all settings?", "Every SkyGlass setting goes back to its start value. This cannot be undone.", "Reset"));
+						link("Particles", particles).keywords("particles explosion smoke crit potion fps"));
+		Page hand = page("Hand Item Tools", "Adjust held items in first person.", Symbols.BAG, Ui.INDIGO)
+				.group("Held items", "",
+						feature("Customize held items", c -> c.visualHandEnabled, (c, v) -> c.visualHandEnabled = v),
+						slider("Offset sideways", -.5, .5, .05, c -> c.visualHandX, (c, v) -> c.visualHandX = (float) v, Catalog::signedOffset).when(c -> c.visualHandEnabled),
+						slider("Offset up and down", -.5, .5, .05, c -> c.visualHandY, (c, v) -> c.visualHandY = (float) v, Catalog::signedOffset).when(c -> c.visualHandEnabled),
+						slider("Offset depth", -.5, .5, .05, c -> c.visualHandZ, (c, v) -> c.visualHandZ = (float) v, Catalog::signedOffset).when(c -> c.visualHandEnabled),
+						slider("Item scale", .5, 1.5, .05, c -> c.visualHandScale, (c, v) -> c.visualHandScale = (float) v, PCT).when(c -> c.visualHandEnabled),
+						slider("Swing intensity", 0, 1, .05, c -> c.visualHandSwing, (c, v) -> c.visualHandSwing = (float) v, PCT).when(c -> c.visualHandEnabled),
+						feature("Steady hand", c -> c.steadyHand, (c, v) -> c.steadyHand = v)
+								.note("Keeps the hand steady when item data updates").keywords("hand bob swap animation item update drill reequip"));
+		Page visuals = page("Visuals", "World shaders, interface motion and first-person rendering.", Symbols.APPEARANCE, Ui.INDIGO)
+				.group("World shader", "",
+						feature("SkyGlass shader", c -> c.visualShader, (c, v) -> c.visualShader = v).note("Pauses while an Iris shader pack is active"),
+						button("Aurora-inspired preset", () -> visualPreset(true)).when(c -> c.visualShader),
+						button("Neutral preset", () -> visualPreset(false)).when(c -> c.visualShader))
+				.group("Color grading", "",
+						slider("Saturation", 0, 2, .05, c -> c.visualSaturation, (c, v) -> c.visualSaturation = (float) v, PCT).when(c -> c.visualShader),
+						slider("Vibrance", 0, 1, .05, c -> c.visualVibrance, (c, v) -> c.visualVibrance = (float) v, PCT).when(c -> c.visualShader),
+						slider("Contrast", .65, 1.55, .05, c -> c.visualContrast, (c, v) -> c.visualContrast = (float) v, PCT).when(c -> c.visualShader),
+						slider("Exposure", -1, 1, .05, c -> c.visualExposure, (c, v) -> c.visualExposure = (float) v, v -> signedOffset(v) + " EV").when(c -> c.visualShader),
+						slider("Color temperature", -1, 1, .05, c -> c.visualTemperature, (c, v) -> c.visualTemperature = (float) v, Catalog::signedOffset).when(c -> c.visualShader),
+						slider("Vignette", 0, .6, .05, c -> c.visualVignette, (c, v) -> c.visualVignette = (float) v, PCT).when(c -> c.visualShader),
+						slider("Sharpen", 0, .6, .05, c -> c.visualSharpen, (c, v) -> c.visualSharpen = (float) v, PCT).when(c -> c.visualShader))
+				.group("Camera motion blur", "",
+						slider("Motion blur", 0, 1, .05, c -> c.visualMotionBlur, (c, v) -> c.visualMotionBlur = (float) v, PCT)
+								.when(c -> c.visualShader).note("Blurs camera turns; zero disables the filter"),
+						menu("Blur quality", new String[] {"Fast · 5 taps", "Balanced · 9 taps", "High · 13 taps"},
+								c -> Math.clamp(c.visualBlurQuality, 0, 2), (c, v) -> c.visualBlurQuality = v).when(c -> c.visualShader && c.visualMotionBlur > 0),
+						slider("Blur radius limit", .004, .05, .002, c -> c.visualBlurRadius, (c, v) -> c.visualBlurRadius = (float) v,
+								v -> String.format(Locale.ROOT, "%.1f%%", v * 100)).when(c -> c.visualShader && c.visualMotionBlur > 0),
+						slider("Edge protection", 0, 1, .05, c -> c.visualBlurEdge, (c, v) -> c.visualBlurEdge = (float) v, PCT)
+								.when(c -> c.visualShader && c.visualMotionBlur > 0).note("Reduces bleed across depth and contrast edges"))
+				.group("Dark mode", "",
+						sw("Darken glass surfaces", c -> c.visualDarkMode, (c, v) -> c.visualDarkMode = v),
+						sw("Animate dark mode", c -> c.visualDarkAnimation, (c, v) -> c.visualDarkAnimation = v))
+				.group("Animation", "Minimal keeps every animation short and cheap. Full adds glows, sparkles and rings. Off shows everything at once.",
+						seg("Effects", new String[] {"Off", "Minimal", "Full"}, c -> Math.max(0, Math.min(2, c.effects)), (c, i) -> c.effects = i)
+								.keywords("animation particles fps"))
+				.group("Rendering", "",
+						feature("Fullbright: everything bright", c -> c.fullbright, (c, v) -> c.fullbright = v).keywords("fullbright gamma night vision bright dark cave"),
+						link("Render Optimizer", renderOptimizer).keywords("culling fps particles"),
+						link("Hand Item Tools", hand).keywords("swing viewmodel animation item scale"));
 
 		// ---------------------------------------------------------------- Appearance
 		Page appearance = page("Appearance", "One look for everything SkyGlass draws.", Symbols.APPEARANCE, Ui.BLUE);
@@ -624,7 +661,8 @@ public final class Catalog {
 						swatches("Accent colour", ACCENTS, c -> c.accent, (c, v) -> c.accent = v).keywords("color"),
 						swatches("Glass tint", TINTS, c -> c.tint, (c, v) -> c.tint = v).keywords("color"))
 				.group("Glass", "",
-						slider("Glass density", 0.15, 1.0, 0.05, c -> c.glassOpacity, (c, v) -> c.glassOpacity = (float) v, PCT).keywords("opacity transparency"),
+						slider("Glass density", 0.15, 1.0, 0.05, c -> c.glassOpacity, (c, v) -> c.glassOpacity = (float) v, PCT)
+								.note("Also controls item tooltip backgrounds").keywords("opacity transparency tooltip hover background"),
 						stepper("Corner radius", 0, 12, 1, c -> c.cornerRadius, (c, v) -> c.cornerRadius = (int) v, NUM),
 						sw("Background blur", c -> c.blur, (c, v) -> c.blur = v))
 				.group("Minecraft's own menus", "",
@@ -683,6 +721,7 @@ public final class Catalog {
 						feature("Inventory panel (27 slots)", c -> c.hudInventory, (c, v) -> c.hudInventory = v),
 						feature("Pet tile with level ring", c -> c.petHud, (c, v) -> c.petHud = v))
 				.group("Top of the screen", "",
+						sw("Hide overlays while Tab is held", c -> c.hudHideOnTab, (c, v) -> c.hudHideOnTab = v),
 						feature("FPS · Ping · TPS · CPS", c -> c.statsHud, (c, v) -> c.statsHud = v).note("Ping measured, TPS from the server where it tells it"),
 						feature("Boss bars and event banner", c -> c.bossGlass, (c, v) -> c.bossGlass = v).essential())
 				.group("Navigation HUD", "",
@@ -1182,7 +1221,7 @@ public final class Catalog {
 				"Slayer", "Slayer bosses and fights. The cards show while your quest runs.");
 
 		// ---------------------------------------------------------------- Fishing
-		Page fishing = area(page("Fishing", "Bites, sea creatures and trophy fish.", Symbols.FISH, Ui.TEAL)
+		Page fishing = area(page("Fishing", "Bites, sea creatures and fishing sessions.", Symbols.FISH, Ui.TEAL)
 				.group("Alerts", "",
 						feature("Bite alert, timer, rare creatures", c -> c.fishingAlerts, (c, v) -> c.fishingAlerts = v).recommended(),
 						feature("Big entrance for mythic catches", c -> c.fishingCinematic, (c, v) -> c.fishingCinematic = v).recommended()
@@ -1190,7 +1229,6 @@ public final class Catalog {
 								.keywords("jawbus thunder mythic rare catch animation cinematic entrance title"),
 						feature("Catches as moments", c -> c.fishingMoments, (c, v) -> c.fishingMoments = v).recommended().when(c -> c.moments),
 						feature("Good / great / outstanding catches", c -> c.fishingTreasureTitles, (c, v) -> c.fishingTreasureTitles = v),
-						feature("Vanquisher alert", c -> c.vanquisherAlert, (c, v) -> c.vanquisherAlert = v).recommended(),
 						feature("Rare catch: tell your party where", c -> c.partyCatchShare, (c, v) -> c.partyCatchShare = v).recommended()
 								.note("One short party line with your coordinates - Feesh and SkyHanni understand it. A Yeti adds \"Lootshare!\"")
 								.when(c -> c.fishingAlerts)
@@ -1202,9 +1240,7 @@ public final class Catalog {
 						stepper("Sea creature cap", 5, 60, 1, c -> c.fishingCap, (c, v) -> c.fishingCap = (int) v, NUM).when(c -> c.fishingCapAlert),
 						feature("Running out of air", c -> c.fishingAirAlert, (c, v) -> c.fishingAirAlert = v)
 								.note("Also when you dive without a rod").keywords("air breath bubbles dive diving underwater drown galatea sea lumies"),
-						feature("Hotspot near you / gone", c -> c.fishingHotspots, (c, v) -> c.fishingHotspots = v),
-						feature("Golden fish timer", c -> c.fishingGoldenTimer, (c, v) -> c.fishingGoldenTimer = v).recommended()
-								.note("Lava fishing time on the Crimson Isle").keywords("golden fish timer lava crimson"))
+						feature("Hotspot near you / gone", c -> c.fishingHotspots, (c, v) -> c.fishingHotspots = v))
 				.group("Bite", "",
 						feature("Bell sound on a bite", c -> c.fishingBiteSound, (c, v) -> c.fishingBiteSound = v).recommended(),
 						feature("Ring around the crosshair", c -> c.fishingBiteRing, (c, v) -> c.fishingBiteRing = v),
@@ -1225,12 +1261,6 @@ public final class Catalog {
 						feature("Rows while you fish", c -> c.fishingBoardRows, (c, v) -> c.fishingBoardRows = v).recommended()
 								.note("Nearby 7/10 · 4:12, Lord Jawbus 45%, Totem, Festival, Spirit Mask")
 								.keywords("scoreboard board rows sidebar golden fish totem nearby cap despawn clock jawbus thunder health last kill festival marina sharks spirit mask cooldown"))
-				.group("Trophy fish", "",
-						feature("Trophy show", c -> c.trophyShow, (c, v) -> c.trophyShow = v).recommended().note("Minimal effects: gold and diamond only").when(c -> c.moments),
-						sw("Title for bronze too", c -> c.fishingTrophyBronze, (c, v) -> c.fishingTrophyBronze = v),
-						feature("Trophy collection card", c -> c.trophyCard, (c, v) -> c.trophyCard = v).recommended(),
-						feature("Geyser square (Steaming-Hot Flounder)", c -> c.geyserBox, (c, v) -> c.geyserBox = v),
-						sw("Hide geyser smoke", c -> c.geyserHideParticles, (c, v) -> c.geyserHideParticles = v))
 				.group("Rings", "",
 						feature("Lootshare ring around rare creatures", c -> c.fishingLootshareRing, (c, v) -> c.fishingLootshareRing = v).recommended(),
 						feature("Totem of Corruption: time left", c -> c.fishingTotem, (c, v) -> c.fishingTotem = v).recommended()
@@ -1245,9 +1275,6 @@ public final class Catalog {
 				.group("Chat and session", "",
 						feature("Compact catch lines in chat", c -> c.fishingCompactChat, (c, v) -> c.fishingCompactChat = v).recommended()
 								.note("Hover: Hypixel's line, what a trophy fish needs").keywords("chat catch line compact trophy condition requirement needs hover slugfish"),
-						seg("Hide repeat trophies", new String[] {"Off", "Bronze", "Both"}, c -> c.fishingTrophyHide, (c, i) -> c.fishingTrophyHide = i)
-								.when(c -> c.fishingCompactChat && c.fishingAlerts).note("Bronze, or bronze and silver you have - never a new tier")
-								.keywords("trophy fish duplicate repeat bronze silver hide chat spam lava"),
 						feature("Since the last one of each", c -> c.fishingSinceEach, (c, v) -> c.fishingSinceEach = v).recommended()
 								.note("LORD JAWBUS · after 312, Radioactive Vial · after 23 Jawbus")
 								.keywords("since last jawbus thunder rare catch drop radioactive vial after count"),
@@ -1495,21 +1522,42 @@ public final class Catalog {
 				.group("Chocolate Factory", "",
 						feature("Card beside the menu, best upgrade framed", c -> c.chocolateHelper, (c, v) -> c.chocolateHelper = v).recommended(),
 						feature("Stray rabbits framed, with sound and title", c -> c.chocolateStray, (c, v) -> c.chocolateStray = v).recommended())
-				.group("Crimson Isle", "",
-						screen("Reputation Helper", dev.skyglass.board.CrimsonReputationScreen::new, () -> "Open")
-								.keywords("mage barbarian faction town board kuudra dailies reputation"),
-						feature("Crimson Reputation HUD", c -> c.crimsonReputationHud, (c, v) -> c.crimsonReputationHud = v),
-						feature("Miniboss spawning / down, Pablo's flower", c -> c.crimsonAlerts, (c, v) -> c.crimsonAlerts = v).recommended(),
-						feature("Heavy Pearls: the shortest round and the way out", c -> c.heavyPearls, (c, v) -> c.heavyPearls = v).recommended()
-								.note("In the Belly of the Beast: on foot and over jumps, upwards, then to the pigs")
-								.keywords("heavy pearl pearls matriarch belly beast route path exit balls crimson"))
 				.group("Rift", "",
 						feature("Title when the Rift time runs low", c -> c.riftTimeWarnings, (c, v) -> c.riftTimeWarnings = v).recommended())
 				.group("Jerry's Workshop", "",
 						feature("Frozen treasures in the Glacial Cave (ESP)", c -> c.frozenTreasureEsp, (c, v) -> c.frozenTreasureEsp = v).soft().recommended()
 								.note("Through the ice, with their name - gold for the rare ones (Red Gift, Talisman, Frozen Bait)")
 								.keywords("jerry workshop winter glacial cave frozen treasure gift bait ice talisman esp highlight")),
-				"Events", "Events, the Crimson Isle and the Rift. Each shows only where and while it runs.");
+				"Events", "Seasonal events and the Rift. Each shows only where and while it runs.");
+
+		// ---------------------------------------------------------------- Crimson Isle
+		Page crimsonIsle = area(page("Crimson Isle", "Faction quests, bosses, Dojo, Heavy Pearls and trophy fishing.", Symbols.STAR, Ui.RED)
+				.group("Faction reputation", "",
+						screen("Reputation Helper", dev.skyglass.board.CrimsonReputationScreen::new, () -> "Open")
+								.keywords("mage barbarian faction town board kuudra dailies reputation rescue fetch"),
+						screen("Dojo progress", dev.skyglass.board.CrimsonReputationScreen::dojo, () -> "Open")
+								.keywords("master tao score rank belt force stamina mastery discipline swiftness control tenacity"),
+						feature("Crimson Reputation HUD", c -> c.crimsonReputationHud, (c, v) -> c.crimsonReputationHud = v),
+						feature("Quest and boss success animations", c -> c.crimsonSuccess, (c, v) -> c.crimsonSuccess = v)
+								.note("Uses your Effects setting"),
+						feature("Pablo's requested flower and nearby boss spawn", c -> c.crimsonAlerts, (c, v) -> c.crimsonAlerts = v).recommended())
+				.group("Minibosses and Matriarch", "",
+						feature("Vanquisher alert", c -> c.vanquisherAlert, (c, v) -> c.vanquisherAlert = v).recommended(),
+						feature("Heavy Pearls: the shortest round and the way out", c -> c.heavyPearls, (c, v) -> c.heavyPearls = v).recommended()
+								.note("In the Belly of the Beast: on foot and over jumps, upwards, then to the pigs")
+								.keywords("heavy pearl pearls matriarch belly beast route path exit balls crimson"))
+				.group("Trophy fish", "",
+						feature("Trophy show", c -> c.trophyShow, (c, v) -> c.trophyShow = v).recommended().note("Minimal effects: gold and diamond only").when(c -> c.moments),
+						sw("Title for bronze too", c -> c.fishingTrophyBronze, (c, v) -> c.fishingTrophyBronze = v),
+						feature("Trophy collection card", c -> c.trophyCard, (c, v) -> c.trophyCard = v).recommended(),
+						feature("Geyser square (Steaming-Hot Flounder)", c -> c.geyserBox, (c, v) -> c.geyserBox = v),
+						sw("Hide geyser smoke", c -> c.geyserHideParticles, (c, v) -> c.geyserHideParticles = v),
+						feature("Golden fish timer", c -> c.fishingGoldenTimer, (c, v) -> c.fishingGoldenTimer = v).recommended()
+								.note("Lava fishing time on the Crimson Isle").keywords("golden fish timer lava crimson"),
+						seg("Hide repeat trophies", new String[] {"Off", "Bronze", "Both"}, c -> c.fishingTrophyHide, (c, i) -> c.fishingTrophyHide = i)
+								.when(c -> c.fishingCompactChat && c.fishingAlerts).note("Bronze, or bronze and silver you have - never a new tier")
+								.keywords("trophy fish duplicate repeat bronze silver hide chat spam lava")),
+				"Crimson Isle", "Island-specific helpers and the faction planner.");
 
 		// ---------------------------------------------------------------- Debug (1.57.9, for testers: whole parts off and on)
 		Page debug = page("Debug", "For testing and bug reports: switch whole parts of SkyGlass off and on.", Symbols.INFO, Ui.GRAY)
@@ -1517,7 +1565,7 @@ public final class Catalog {
 						button("Turn everything off", Catalog::allOff).keywords("debug disable all features esp off test bug"),
 						button("Bring everything back", Catalog::allBack).keywords("debug enable all features restore"))
 				.group("Islands and skills", "One switch per page. Off remembers what was on; on brings that back.",
-						part(mining), part(combat), part(fishing), part(farming), part(desert), part(foraging), part(dungeons), part(end), part(events))
+						part(mining), part(combat), part(fishing), part(farming), part(desert), part(foraging), part(dungeons), part(end), part(crimsonIsle), part(events))
 				.group("General", "",
 						generalParts(extra, part(hud), part(board), part(tab), part(chat), part(inventory), part(storage), part(nav), part(trackers),
 								part(mmm), part(notifications), part(general)));
@@ -1630,27 +1678,23 @@ public final class Catalog {
 				.group("Route library", "",
 						screen("Waypoint library", dev.skyglass.nav.RouteScreen::new, () -> "Open"),
 						sw("Automatically skip missed waypoints", c -> c.routeAutoSkip, (c, v) -> c.routeAutoSkip = v));
-		Page maxwell = page("Maxwell", "Compare Accessory Powers and preview stat tuning.", Symbols.GEM, Ui.INDIGO)
-				.group("Accessory Powers", "",
-						screen("Maxwell Simulator", dev.skyglass.board.MaxwellScreen::new, () -> "Open")
-								.keywords("magical power accessory power stones tuning points optimizer thaumaturgy"));
 		List<App> core = List.of(
 				new App("General", App.GENERAL, Ui.GRAY, List.of(general, keys)),
 				new App("Look", App.LOOK, Ui.INDIGO, List.of(appearance)),
+				new App("Visuals", App.VISUALS, Ui.INDIGO, List.of(visuals)),
+				new App("HUD & Widgets", App.SCREEN, Ui.PURPLE, List.of(hud, board, tab, notifications)),
 				new App("Chat", App.CHAT, Ui.GREEN, List.of(chat)),
 				new App("Items", App.ITEMS, Ui.ORANGE, List.of(inventory, storage)),
 				new App("Money", App.MONEY, Ui.PINK, List.of(trackers, mmm)),
 				new App("Events", App.EVENTS, Ui.ORANGE, List.of(events)),
 				new App("Profiles", App.PROFILES, Ui.INDIGO, List.of()));
-		List<App> overlays = List.of(
-				new App("HUD & Widgets", App.SCREEN, Ui.PURPLE, List.of(hud, board, tab, notifications)),
-				new App("Bestiary", App.BESTIARY, Ui.MINT, List.of(bestiary)));
+		List<App> player = List.of(
+				new App("Roles", App.ROLES, Ui.PINK, List.of(roles)),
+				new App("Chroma", App.CHROMA, Ui.PURPLE, List.of(chroma)));
 		List<App> tools = List.of(
 				new App("Waypoints", App.WAYPOINTS, Ui.BLUE, List.of(waypoints)),
 				new App("Navigation", App.TRAVEL, Ui.BLUE, List.of(nav)),
-				new App("Maxwell", App.SKYATTRIBUTE, Ui.INDIGO, List.of(maxwell)),
-				new App("Roles", App.ROLES, Ui.PINK, List.of(roles)),
-				new App("Chroma", App.CHROMA, Ui.PURPLE, List.of(chroma)));
+				new App("Bestiary", App.BESTIARY, Ui.MINT, List.of(bestiary)));
 		List<App> isles = List.of(
 				new App("Mining", App.MINING, Ui.MINT, List.of(mining)),
 				new App("Combat", App.COMBAT, Ui.RED, List.of(combat)),
@@ -1659,6 +1703,7 @@ public final class Catalog {
 				new App("Foraging", App.FORAGING, Ui.GREEN, List.of(foraging)),
 				new App("Desert", App.DESERT, Ui.ORANGE, List.of(desert)),
 				new App("The End", App.END, Ui.PURPLE, List.of(end)),
+				new App("Crimson Isle", App.CRIMSON, Ui.RED, List.of(crimsonIsle)),
 				new App("Dungeons", App.DUNGEONS, 0x6E6E73, List.of(dungeons)));
 		List<App> more = new ArrayList<>(List.of(
 				new App("Aetherion", App.AETHERION, Ui.TEAL, List.of(aetherion)),
@@ -1668,7 +1713,7 @@ public final class Catalog {
 				new App("SkyForge", App.SKYFORGE, Ui.ORANGE, List.of(skyForge)));
 		home = List.of(
 				new App.Section("SkyGlass", core),
-				new App.Section("HUDs & Overlays", overlays),
+				new App.Section("Player", player),
 				new App.Section("Tools", tools),
 				new App.Section("AI Tools", aiTools),
 				new App.Section("Islands & Skills", isles),
@@ -1689,6 +1734,22 @@ public final class Catalog {
 		List<Opt> list = new ArrayList<>();
 		for (Entry e : side) collect(e.page(), list);
 		all = List.copyOf(list);
+	}
+
+	private static void visualPreset(boolean aurora) {
+		GlassConfig cfg = GlassConfig.get();
+		cfg.visualSaturation = aurora ? 1.18f : 1f;
+		cfg.visualVibrance = aurora ? .15f : 0f;
+		cfg.visualContrast = aurora ? 1.07f : 1f;
+		cfg.visualExposure = 0f;
+		cfg.visualTemperature = aurora ? -.15f : 0f;
+		cfg.visualVignette = aurora ? .12f : 0f;
+		cfg.visualSharpen = aurora ? .12f : 0f;
+		GlassConfig.save();
+	}
+
+	private static String signedOffset(double value) {
+		return String.format(Locale.ROOT, "%+.2f", value);
 	}
 
 	private static void collect(Page p, List<Opt> out) {

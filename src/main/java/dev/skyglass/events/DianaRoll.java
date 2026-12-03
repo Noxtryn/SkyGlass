@@ -32,7 +32,7 @@ public final class DianaRoll {
 	/** What the ritual can leave: the row is made of these. */
 	private static final String[] POOL = {"ANCIENT_CLAW", "ENCHANTED_GOLD", "ENCHANTED_ANCIENT_CLAW", "GRIFFIN_FEATHER", "DAEDALUS_STICK", "MINOS_RELIC",
 			DianaRewards.CHIMERA, "BRAIN_FOOD", "CROWN_OF_GREED", "SHIMMERING_WOOL", "MANTI_CORE", "FATEFUL_STINGER", "DWARF_TURTLE_SHELMET", "ANTIQUE_REMEDIES",
-			"CROCHET_TIGER_PLUSHIE", "WASHED_UP_SOUVENIR", "MYTHOS_FRAGMENT", "ENCHANTED_IRON", "HILT_OF_REVELATIONS", "CRETAN_URN"};
+			"CROCHET_TIGER_PLUSHIE", "WASHED_UP_SOUVENIR", "MYTHOS_FRAGMENT", "ENCHANTED_IRON", "CRETAN_URN"};
 
 	private static final List<ItemStack> ROW = new ArrayList<>(STRIP);
 	private static final Random RND = new Random();

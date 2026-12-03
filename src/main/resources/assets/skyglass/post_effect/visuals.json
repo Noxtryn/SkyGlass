@@ -1,0 +1,30 @@
+{
+  "targets": { "graded": {} },
+  "passes": [
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "skyglass:post/visuals",
+      "inputs": [
+        { "sampler_name": "In", "target": "minecraft:main", "bilinear": true },
+        { "sampler_name": "SceneDepth", "target": "minecraft:main", "use_depth_buffer": true }
+      ],
+      "output": "graded",
+      "uniforms": {
+        "SkyGlassVisuals": [
+          { "name": "Grade", "type": "vec4", "value": [1.0, 1.0, 0.0, 0.0] },
+          { "name": "Motion", "type": "vec4", "value": [0.0, 0.0, 0.8, 1.0] },
+          { "name": "Detail", "type": "vec4", "value": [0.0, 0.0, 0.0, 0.0] }
+        ]
+      }
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "minecraft:post/blit",
+      "inputs": [{ "sampler_name": "In", "target": "graded" }],
+      "output": "minecraft:main",
+      "uniforms": {
+        "BlitConfig": [{ "name": "ColorModulate", "type": "vec4", "value": [1.0, 1.0, 1.0, 1.0] }]
+      }
+    }
+  ]
+}

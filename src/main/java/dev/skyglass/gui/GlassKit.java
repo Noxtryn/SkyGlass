@@ -86,7 +86,7 @@ public final class GlassKit {
 
 	/**
 	 * An item tooltip: rounded frosted glass in the tint, its border in the item's rarity colour (or a light accent rim without one), a sheen
-	 * on top, a soft shadow, the rarity washed in at the top - dense enough that the lore reads on any background.
+	 * on top, a soft shadow, and the same adjustable glass density as the rest of the interface.
 	 */
 	public static void tooltip(GuiGraphicsExtractor g, int x, int y, int w, int h, int rarityRgb) {
 		Glass.begin();
@@ -95,11 +95,13 @@ public final class GlassKit {
 			int rim = rarityRgb >= 0 ? rarityRgb : Glass.lerp(0xFFFFFF, cfg.accent, 0.5f);
 			int tint = Theme.tint();
 			int r = Math.max(4, Math.min(cfg.cornerRadius, 8));
-			// frosted glass in the tint, the lore still reads on anything
-			Glass.shadow(g, x, y, w, h, r, 6, 64);
-			Glass.round(g, x, y, w, h, r, Glass.argb(0xD2, Glass.lerp(Glass.lighten(tint, 0.10f), 0x000000, 0.18f)), Glass.argb(0xE4, Glass.lerp(tint, 0x000000, 0.42f)));
-			Glass.round(g, x, y, w, Math.max(6, Math.min(h * 2 / 5, 22)), r, 0x26FFFFFF, 0x00FFFFFF); // the frosted sheen
-			if (rarityRgb >= 0) Glass.round(g, x, y, w, 16, r, Glass.argb(0x34, rim), Glass.argb(0x00, rim)); // the rarity washed in at the top
+			float density = Theme.opacity();
+			int fillAlpha = Math.round(255 * density);
+			Glass.shadow(g, x, y, w, h, r, 6, Math.round(64 * density));
+			Glass.round(g, x, y, w, h, r, Glass.argb(fillAlpha, Glass.lerp(Glass.lighten(tint, 0.10f), 0x000000, 0.18f)),
+					Glass.argb(fillAlpha, Glass.lerp(tint, 0x000000, 0.42f)));
+			Glass.round(g, x, y, w, Math.max(6, Math.min(h * 2 / 5, 22)), r, Glass.mulAlpha(0x26FFFFFF, density), 0x00FFFFFF);
+			if (rarityRgb >= 0) Glass.round(g, x, y, w, Math.min(h, 16), r, Glass.argb(Math.round(0x34 * density), rim), Glass.argb(0, rim));
 			Glass.outline(g, x, y, w, h, r, Glass.argb(rarityRgb >= 0 ? 0xE6 : 0xA0, rim));
 			Glass.outline(g, x + 1, y + 1, w - 2, h - 2, Math.max(1, r - 1), 0x18FFFFFF);
 			Glass.sheenLine(g, x, y, w, r, 0x90FFFFFF);

@@ -65,9 +65,9 @@ public final class SackFetch {
 	}
 
 	/** Exactly one /gfs for what is missing in the inventory - or a short answer why none was sent. */
-	private static void fetch(ForgeData.Ing ing) {
+	public static void fetch(ForgeData.Ing ing) {
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.player == null) return;
+		if (mc.player == null || mc.getConnection() == null) return;
 		String name = ForgeData.name(ing.id());
 		long missing = ing.amount() - Stock.inInventory(ing.id());
 		if (missing <= 0) {

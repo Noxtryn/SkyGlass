@@ -23,7 +23,11 @@ public final class BoardHooks {
 		BoardTracker.init(GlassConfig.dir().resolve("board-state.json"));
 		ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
 			try {
-				if (!overlay && !BoardReader.isDemo()) BoardTracker.onMessage(message.getString(), false); // action bar lines come through HudMixin
+				if (!overlay && !BoardReader.isDemo()) {
+					String text = message.getString();
+					BoardTracker.onMessage(text, false);
+					CrimsonReputation.observeDialogue(text);
+				} // action bar lines come through HudMixin
 			} catch (Throwable dbgEx) {
 				dev.skyglass.debug.DebugLog.error("board.BoardHooks:27", dbgEx);
 				// a odd message must never break chat
@@ -48,6 +52,10 @@ public final class BoardHooks {
 		if (title.contains("thaumaturgy")) BoardTracker.onThaumaturgy(items);
 		else if (title.equals("stats tuning")) BoardTracker.onStatsTuning(items);
 		else if (title.equals("quiver")) BoardTracker.onQuiver(all);
+		else if (townBoard(title) || dojo(title)) {
+			if (townBoard(title)) CrimsonReputation.observeTownBoard(items, title);
+			if (dojo(title)) DojoProgress.observe(items);
+		}
 		else {
 			for (MenuData.Item it : items.values()) {
 				if (it.name().toLowerCase(Locale.ROOT).contains("accessory bag")) {
@@ -58,12 +66,21 @@ public final class BoardHooks {
 		}
 	}
 
+	private static boolean townBoard(String title) {
+		return BoardReader.island() == Island.CRIMSON
+				&& (title.equals("town board") || title.equals("mage town board") || title.equals("barbarian town board") || CrimsonReputation.questCategory(title) != null);
+	}
+
+	private static boolean dojo(String title) {
+		return BoardReader.island() == Island.CRIMSON && DojoProgress.menu(title);
+	}
+
 	private static void tick(Minecraft mc) {
 		if (BoardReader.isDemo() || !(mc.gui.screen() instanceof AbstractContainerScreen<?> screen)) return;
 		long now = System.currentTimeMillis();
 		if (now - lastHotm < 400) return;
 		String title = screen.getTitle().getString().toLowerCase(Locale.ROOT);
-		if (title.contains("accessory bag thaumaturgy") || title.equals("stats tuning") || title.equals("your bags") || title.equals("quiver")) {
+		if (title.contains("accessory bag thaumaturgy") || title.equals("stats tuning") || title.equals("your bags") || title.equals("quiver") || townBoard(title) || dojo(title)) {
 			lastHotm = now;
 			menus(screen, title);
 			return;

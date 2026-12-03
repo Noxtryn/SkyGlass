@@ -13,9 +13,10 @@ final class DianaRewards {
 	static final String CHIMERA = "ENCHANTMENT_ULTIMATE_CHIMERA_1";
 	static final String LOOTING = "ENCHANTMENT_LOOTING_NEW_7";
 	static final String FEATHER = "GRIFFIN_FEATHER";
+	static final String HILT = "HILT_OF_REVELATIONS";
 	private static final Set<String> LOOT = Set.of("ANCIENT_CLAW", "ANTIQUE_REMEDIES", "CROCHET_TIGER_PLUSHIE",
 			"CROWN_OF_GREED", "DAEDALUS_STICK", "DWARF_TURTLE_SHELMET", "ENCHANTED_ANCIENT_CLAW", "ENCHANTED_GOLD",
-			"ENCHANTED_IRON", FEATHER, "MINOS_RELIC", "WASHED_UP_SOUVENIR", "HILT_OF_REVELATIONS", "CRETAN_URN", "MANTI_CORE",
+			"ENCHANTED_IRON", FEATHER, "MINOS_RELIC", "WASHED_UP_SOUVENIR", HILT, "CRETAN_URN", "MANTI_CORE",
 			"SHIMMERING_WOOL", "BRAIN_FOOD", "FABLED_STINGER", "FATEFUL_STINGER", "DYE_MYTHOLOGICAL", "MYTHOS_FRAGMENT",
 			"BRAIDED_GRIFFIN_FEATHER", "MYTH_THE_FISH", CHIMERA, LOOTING, "SHARD_MINOS_HUNTER", "SHARD_CRETAN_BULL",
 			"SHARD_HARPY", "SHARD_MINOTAUR", "SHARD_SPHINX", "SHARD_KING_MINOS");
@@ -143,7 +144,8 @@ final class DianaRewards {
 	}
 
 	static boolean canRoll(String id) {
-		return !id.equals("ENCHANTED_GOLD") && !id.equals("ANCIENT_CLAW") && !id.equals("ENCHANTED_ANCIENT_CLAW");
+		return !id.equals("ENCHANTED_GOLD") && !id.equals("ANCIENT_CLAW") && !id.equals("ENCHANTED_ANCIENT_CLAW")
+				&& !id.equals(HILT) && !id.equals(FEATHER);
 	}
 
 	/** Match chat with its inventory or sack receipt once, regardless of which reaches the client first. */

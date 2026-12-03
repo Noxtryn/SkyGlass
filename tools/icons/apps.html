@@ -118,7 +118,10 @@ const WAYPOINTS = [
 	['waypoints', '#6CDFFC', '#3349AE', `<path d="M512 696S289 489 289 363a223 223 0 0 1 446 0c0 126-223 333-223 333Z" fill="${W}"/><circle cx="512" cy="362" r="79" fill="#4082D7"/><path d="M363 668c-86 12-139 39-139 70 0 43 129 78 288 78s288-35 288-78c0-31-53-58-139-70" fill="none" stroke="${W}" stroke-linecap="round" stroke-width="36"/>`],
 	['route', '#82A8FF', '#5934B0', `<path d="M317 702h259c79 0 133-40 133-109 0-66-54-109-133-109H446c-67 0-110-36-110-90 0-64 44-105 111-105h169" fill="none" stroke="${W}" stroke-width="55" stroke-linecap="round"/><circle cx="300" cy="702" r="71" fill="${W}"/><circle cx="699" cy="288" r="75" fill="${W}"/><circle cx="699" cy="288" r="32" fill="#6554C4"/>`],
 ];
-const icons = q.get('set') === 'diana' ? DIANA : q.get('set') === 'bestiary' ? BESTIARY : q.get('set') === 'waypoints' ? WAYPOINTS : ICONS;
+const VISUALS = [['visuals', '#A78BFF', '#3744A2', `<path d="M512 253c171 0 295 177 295 259S683 771 512 771 217 594 217 512s124-259 295-259z" fill="none" stroke="${W}" stroke-width="46"/><path d="M250 512q262-298 524 0-262 298-524 0z" fill="${W}"/><circle cx="512" cy="512" r="118" fill="#604FC5"/><path d="m512 417 23 72 73 23-73 23-23 72-23-72-73-23 73-23z" fill="${W}"/>`]];
+const CRIMSON = [['crimson-isle', '#FF8B70', '#9E2946', `<path d="M239 649 425 433h174l186 216c16 19 3 48-22 48H261c-25 0-38-29-22-48Z" fill="${W}"/><path d="M444 466h136l37 44-52 60c-11 13-29 12-40 0l-30-32-37 34-51-62Z" fill="#DA5260"/><path d="M525 206c10 48-16 66-37 92-17 20-26 39-21 65 6 29 28 44 51 44 44 0 73-36 66-76-5-27-23-50-23-76-11 17-11 36-8 51-19-24-26-57-28-100Z" fill="${W}"/><path d="M298 755h428" fill="none" stroke="${W}" stroke-opacity=".72" stroke-width="31" stroke-linecap="round"/>`]];
+const sets = { diana: DIANA, bestiary: BESTIARY, waypoints: WAYPOINTS, visuals: VISUALS, crimson: CRIMSON };
+const icons = sets[q.get('set')] ?? ICONS;
 icons.forEach(([name, a, b, sym], i) => {
 	if (only >= 0 && i !== only) return;
 	const id = 'i' + i;
