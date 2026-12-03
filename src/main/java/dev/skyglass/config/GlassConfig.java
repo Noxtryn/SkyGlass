@@ -905,6 +905,7 @@ public final class GlassConfig {
 	public boolean hudBarsOnlySkyblock = true;
 	/** An extra panel with the 27 slots of the main inventory above the status bars. */
 	public boolean hudInventory = true;
+	public boolean crownAvariceHud = true;
 	/** Hides SkyBlock's own action bar (the numbers are on the bars). */
 	public boolean hudHideActionBar = true;
 	/** The small cards beside the hotbar: vitality, charges and drill fuel on the right, arrows or bait on the left (1.57.3). */

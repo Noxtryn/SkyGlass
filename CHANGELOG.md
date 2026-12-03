@@ -3,6 +3,10 @@
 What changed in each version of SkyGlass, newest first. The section of a version is also its release note on GitHub.
 **Next** collects what the coming version brings - it is not released yet.
 
+## 4.7 - Crown of Avarice
+
+- **Crown of Avarice:** an equipment HUD shows the worn crown's exact consumed coins, progress to the next milestone and coins per hour, with a gold count-up when the crown gains coins.
+
 ## 4.6 - Crimson Isle and Visuals
 
 - **Crimson Isle:** a dedicated page under Islands & Skills with a new volcano icon. The Reputation Helper reads faction quest posters, shows rank progress and gives Rescue waypoints. Recognized Fetch quests show inventory counts and a button to withdraw missing supplies. The Dojo page shows known personal bests and belt thresholds.

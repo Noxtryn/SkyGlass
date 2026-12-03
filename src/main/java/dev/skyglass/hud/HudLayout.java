@@ -55,6 +55,7 @@ public final class HudLayout {
 			new Element("bestiary", "Bestiary", 172, 154),
 			new Element("crimson-reputation", "Crimson Reputation", 158, 66),
 			new Element("route", "Waypoints", 145, 57),
+			new Element("crown-avarice", "Crown of Avarice", 154, 65),
 			new Element("diana", "Diana", 140, 81),
 			new Element("trophies", "Trophy collection", 242, 123),
 			new Element("sacks", "Sack value", 150, 112),
@@ -259,6 +260,7 @@ public final class HudLayout {
 			case "safari" -> new Box(6, Math.round(sh * 0.28f), w, h);
 			case "lasso" -> new Box((sw - w) / 2, sh / 2 + 14, w, h);
 			case "treetitle" -> new Box((sw - w) / 2, sh / 2 - 58, w, h);
+			case "crown-avarice" -> new Box(6, Math.max(26, Math.round(sh * .62f) - h), w, h);
 			case "diana" -> new Box(6, Math.round(sh * 0.36f), w, h);
 			case "trophies" -> new Box(6, Math.round(sh * 0.55f), w, h);
 			case "sacks" -> new Box(6, Math.round(sh * 0.10f), w, h);

@@ -1494,8 +1494,8 @@ public final class Diana {
 		long inqs = total.rare.getOrDefault("Minos Inquisitor", 0L), sinceChim = total.sinceDrop.getOrDefault(DianaRewards.CHIMERA, 0L);
 		if (inqs > 0 && sinceChim > 0) w.row(null, "§oInquisitors since Chimera", sinceChim >= 40 ? 0xFFFF6A5C : 0xFFFFD25A, String.valueOf(sinceChim), "");
 		if (total.coins > 0) w.row(null, "§lCoins dug out", 0xFFFFC93A, Prices.fmt(total.coins), "").lit(LIT.getOrDefault("coins", 0L));
-		String crown = crown();
-		if (!crown.isEmpty()) w.row(null, "§oCrown of Avarice", 0xFFFFD25A, crown, "§ocollected");
+		long crown = dev.skyglass.hud.CrownAvariceHud.equippedCoins();
+		if (!GlassConfig.get().crownAvariceHud && crown >= 0) w.row(null, "§oCrown of Avarice", 0xFFFFD25A, fmt(crown), "§ocollected");
 		// the loot of all time, the most valuable first, each bold in its rarity's colour
 		int max = Math.max(3, GlassConfig.get().profitItems), shownRows = 0, rest = 0;
 		double restValue = 0;
@@ -1519,28 +1519,6 @@ public final class Diana {
 		if (session.burrows > 0) parts.add("§othis session " + fmt(session.burrows) + " burrows, " + Prices.fmt(MONEY.profit()));
 		if (!parts.isEmpty()) w.foot(String.join(" · ", parts));
 		return w.layout(font);
-	}
-
-	private static net.minecraft.world.item.ItemStack crownStack;
-	private static String crownValue = "";
-	private static final Pattern CROWN = Pattern.compile("Collected Coins:? ([\\d,.]+[kKmMbB]?)");
-
-	/** The coins the Crown of Avarice on your head has collected, as its own lore says it ("" without the crown). Read once per item. */
-	private static String crown() {
-		Minecraft mc = Minecraft.getInstance();
-		if (mc.player == null) return "";
-		net.minecraft.world.item.ItemStack head = mc.player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD);
-		if (head != crownStack) {
-			crownStack = head;
-			crownValue = "";
-			if (!head.isEmpty() && head.getHoverName().getString().contains("Crown of Avarice")) {
-				for (String line : dev.skyglass.data.ItemUtil.lore(head)) {
-					Matcher m = CROWN.matcher(line);
-					if (m.find()) crownValue = m.group(1);
-				}
-			}
-		}
-		return crownValue;
 	}
 
 	private static void save() {

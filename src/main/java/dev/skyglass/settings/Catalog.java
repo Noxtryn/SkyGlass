@@ -724,6 +724,10 @@ public final class Catalog {
 						sw("Hide overlays while Tab is held", c -> c.hudHideOnTab, (c, v) -> c.hudHideOnTab = v),
 						feature("FPS · Ping · TPS · CPS", c -> c.statsHud, (c, v) -> c.statsHud = v).note("Ping measured, TPS from the server where it tells it"),
 						feature("Boss bars and event banner", c -> c.bossGlass, (c, v) -> c.bossGlass = v).essential())
+				.group("Equipment", "",
+						feature("Crown of Avarice HUD", c -> c.crownAvariceHud, (c, v) -> c.crownAvariceHud = v)
+								.note("While equipped: coins consumed, milestones and coins per hour")
+								.keywords("crown helmet mask diana mythological progress tracker"))
 				.group("Navigation HUD", "",
 						feature("Navigation target capsule", c -> c.navHud, (c, v) -> c.navHud = v).essential()
 								.keywords("path target capsule at the top"),

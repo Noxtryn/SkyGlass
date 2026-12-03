@@ -88,6 +88,7 @@ public class SkyGlass implements ClientModInitializer {
 		dev.skyglass.nav.EnigmaSouls.init();
 		dev.skyglass.events.EggSpots.init();
 		dev.skyglass.events.Diana.init();
+		dev.skyglass.hud.CrownAvariceHud.init();
 		dev.skyglass.events.DianaMobs.init();
 		dev.skyglass.chat.ChatRules.init(dev.skyglass.config.GlassConfig.dir());
 		dev.skyglass.nav.GardenPests.init();

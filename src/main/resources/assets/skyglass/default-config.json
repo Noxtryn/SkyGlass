@@ -484,6 +484,7 @@
   "hudBars": true,
   "hudBarsOnlySkyblock": true,
   "hudInventory": true,
+  "crownAvariceHud": true,
   "hudHideActionBar": true,
   "hudSideBars": true,
   "hudSkillBar": true,
