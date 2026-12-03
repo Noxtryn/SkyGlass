@@ -53,6 +53,19 @@ public final class Addons {
 			return false;
 		}
 
+		/** Fishing lines that the private auto-fishing tool can react to. */
+		default void goldenFishSpotted() {
+		}
+
+		default void goldenFishWeak() {
+		}
+
+		default void goldenFishEscaped() {
+		}
+
+		default void goldenFishCaught() {
+		}
+
 		/** A glow colour this part wants on an entity, or -1. */
 		default int glow(Entity e) {
 			return -1;
@@ -123,6 +136,22 @@ public final class Addons {
 	public static boolean watchesBite() {
 		for (Addon a : all) if (a.watchesBite()) return true;
 		return false;
+	}
+
+	public static void goldenFishSpotted() {
+		for (Addon a : all) run(a::goldenFishSpotted);
+	}
+
+	public static void goldenFishWeak() {
+		for (Addon a : all) run(a::goldenFishWeak);
+	}
+
+	public static void goldenFishEscaped() {
+		for (Addon a : all) run(a::goldenFishEscaped);
+	}
+
+	public static void goldenFishCaught() {
+		for (Addon a : all) run(a::goldenFishCaught);
 	}
 
 	public static int glow(Entity e) {
