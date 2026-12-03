@@ -198,6 +198,7 @@ public abstract class HudMixin {
 		dev.skyglass.foraging.Shards.render(graphics);
 		dev.skyglass.events.Diana.render(graphics);
 		dev.skyglass.hud.CrownAvariceHud.render(graphics);
+		dev.skyglass.hud.PlayerHud.render(graphics);
 		dev.skyglass.events.DianaMobs.renderShuriken(graphics);
 		dev.skyglass.events.DianaRoll.render(graphics); // 3.4: the loot of a rare mob as a roll
 		dev.skyglass.gui.LuckShow.render(graphics);

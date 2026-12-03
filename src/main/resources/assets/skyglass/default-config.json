@@ -360,7 +360,7 @@
   "tooltipScroll": false,
   "keepCursor": true,
   "updateCheck": true,
-  "accessoryHelper": false,
+  "accessoryHelper": true,
   "petXpTooltip": false,
   "commGlaciteTitle": true,
   "skyblockLevelShow": true,

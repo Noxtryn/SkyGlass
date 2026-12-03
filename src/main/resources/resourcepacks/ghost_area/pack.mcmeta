@@ -1,13 +1,25 @@
 {
   "pack": {
-    "pack_format": 88,
-    "min_format": 88,
-    "max_format": 88,
-    "supported_formats": {
-      "min_inclusive": 88,
-      "max_inclusive": 88
-    },
-    "description": "SkyGlass · Ghost Area Textures"
+    "min_format": [
+      84,
+      0
+    ],
+    "max_format": [
+      97,
+      1
+    ],
+    "description": {
+      "text": "✦ HYPIXEL SKYBLOCK ✦",
+      "color": "#8CE7FA",
+      "bold": true,
+      "extra": [
+        {
+          "text": "\n       • BY FREELOCS •",
+          "color": "gray",
+          "bold": false
+        }
+      ]
+    }
   },
   "catharsis:pack/v1": {
     "id": "skyglass_ghost_area",

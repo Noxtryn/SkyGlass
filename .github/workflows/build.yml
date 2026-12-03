@@ -134,4 +134,9 @@ jobs:
           case "$TAG" in *-*) PRE="--prerelease" ;; esac
           # the jar's SHA-256 beside it: SkyGlass's updater (1.59.38) installs a download only when it matches
           sha256sum "$JAR" | cut -d' ' -f1 > "$JAR.sha256"
-          gh release create "$TAG" "$JAR" "$JAR.sha256" --title "SkyGlass $VERSION" --notes-file notes.md $PRE
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$JAR" "$JAR.sha256" --clobber
+            gh release edit "$TAG" --title "SkyGlass $VERSION" --notes-file notes.md
+          else
+            gh release create "$TAG" "$JAR" "$JAR.sha256" --title "SkyGlass $VERSION" --notes-file notes.md $PRE
+          fi

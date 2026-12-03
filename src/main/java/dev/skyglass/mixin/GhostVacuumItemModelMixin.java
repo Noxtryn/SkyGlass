@@ -21,7 +21,8 @@ public abstract class GhostVacuumItemModelMixin {
 	@WrapMethod(method = "appendItemLayers")
 	private void skyglass$ghostVacuum(ItemStackRenderState state, ItemStack stack, ItemDisplayContext context, Level level,
 			ItemOwner owner, int seed, Operation<Void> original) {
-		if (!Ghosts.vacuumGauntlet(stack)) {
+		if (!Ghosts.vacuumGauntlet(stack) || Identifier.fromNamespaceAndPath("skyglass", "ghost_vacuum_gauntlet_hud")
+				.equals(stack.get(DataComponents.ITEM_MODEL))) {
 			original.call(state, stack, context, level, owner, seed);
 			return;
 		}

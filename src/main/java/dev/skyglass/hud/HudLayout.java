@@ -26,6 +26,7 @@ public final class HudLayout {
 
 	/** Every place of the HUD editor. Extra parts of a build of their own add theirs at start ({@link #add}; 1.59.38). */
 	public static volatile List<Element> ELEMENTS = List.of(
+			new Element("live-player", "Live player", 76, 116),
 			new Element("board", "Scoreboard", 148, 180),
 			new Element("commissions", "Commissions", 150, 84),
 			new Element("stats", "FPS / Ping / TPS / CPS", 240, 17),

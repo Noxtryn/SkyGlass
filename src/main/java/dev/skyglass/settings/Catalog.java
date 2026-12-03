@@ -725,6 +725,8 @@ public final class Catalog {
 						feature("FPS · Ping · TPS · CPS", c -> c.statsHud, (c, v) -> c.statsHud = v).note("Ping measured, TPS from the server where it tells it"),
 						feature("Boss bars and event banner", c -> c.bossGlass, (c, v) -> c.bossGlass = v).essential())
 				.group("Equipment", "",
+						feature("Live player HUD", c -> c.livePlayerHud, (c, v) -> c.livePlayerHud = v).note("Your skin, equipment and live movement viewed from the front"),
+						feature("Player HUD glass background", c -> c.livePlayerHudBackground, (c, v) -> c.livePlayerHudBackground = v),
 						feature("Crown of Avarice HUD", c -> c.crownAvariceHud, (c, v) -> c.crownAvariceHud = v)
 								.note("While equipped: coins consumed, milestones and coins per hour")
 								.keywords("crown helmet mask diana mythological progress tracker"))
@@ -1070,14 +1072,8 @@ public final class Catalog {
 								.keywords("mmm money making ghost ghosts mist sorrow plasma volta"),
 						feature("Ghost card", c -> c.ghostCard, (c, v) -> c.ghostCard = v).note("Money, every drop, gemstones, your pace - instead of the profit card")
 								.when(c -> ghosts()).keywords("ghost tracker card"),
-						feature("Ghost area texture pack", c -> c.ghostAreaPack, (c, v) -> c.ghostAreaPack = v)
-								.note("Automatically on in the Mist, automatically off everywhere else; includes the Ghost and Vacuum looks")
-								.when(c -> ghosts()).keywords("ghost area pack vacuum texture mist automatically"),
-						feature("Vacuum Gemstone Gauntlet", c -> c.ghostVacuumGauntlet, (c, v) -> c.ghostVacuumGauntlet = v)
-								.note("Show the custom vacuum model for your Gemstone Gauntlet in the Mist")
-								.when(c -> ghosts()).keywords("ghost vacuum gemstone gauntlet skin model texture"),
 						menu("Ghosts look like", dev.skyglass.combat.GhostLook.NAMES, c -> dev.skyglass.combat.GhostLook.preset(), (c, i) -> c.ghostLook = i)
-								.note("Drawn in full instead of invisible").when(c -> ghosts() && !c.ghostAreaPack)
+								.note("Drawn in full instead of invisible; works with the Ghost area texture pack").when(c -> ghosts())
 								.keywords("ghost visible invisible texture look preset smoke black pink creeper aurora ember gold esp"),
 						slider("Ghost size", 1.0, 1.6, 0.05, c -> c.ghostSize, (c, v) -> c.ghostSize = (float) v, v -> Math.round(v * 100) + "%")
 								.when(c -> ghosts() && c.ghostLook != 0).keywords("ghost size bigger scale wide"),

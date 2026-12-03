@@ -15,6 +15,10 @@ What changed in each version of SkyGlass, newest first. The section of a version
 - Missing accessories rank by lowest BIN coins per additional Accessory Power, with recipe access and a scrolling glass panel.
 - Recomb suggestions show application cost per additional AP. Recombobulated listing prices are not available in the current price feed.
 
+- Live player HUD with moving and scaling model, current equipment and compact Vacuum held-item model.
+- Complete optional SkyGlass Ghost Overlay with highest selected-pack priority, custom pack icon and manual activation. Ghost themes remain available.
+- Accessory Bag page-title detection and Ghost tracker refresh fixes.
+
 ## Next
 
 ## 4.7 - Crown of Avarice

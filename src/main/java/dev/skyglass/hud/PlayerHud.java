@@ -1,0 +1,60 @@
+package dev.skyglass.hud;
+
+import dev.skyglass.config.GlassConfig;
+import dev.skyglass.gui.GlassKit;
+import dev.skyglass.mixin.PlayerHudStateInvoker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+import org.joml.Vector2f;
+
+/** A live front-facing render snapshot; never changes the player's entity or camera. */
+public final class PlayerHud {
+    private PlayerHud() {}
+    public static void render(GuiGraphicsExtractor g) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!GlassConfig.get().livePlayerHud || mc.player == null || mc.level == null) return;
+        int x = 8, y = Math.max(8, g.guiHeight() - 132), w = 76, h = 116;
+        HudLayout.begin(g, "live-player", x, y, w, h);
+        try {
+            if (GlassConfig.get().livePlayerHudBackground) GlassKit.pane(g, x, y, w, h, GlassConfig.get().cornerRadius);
+            var state = PlayerHudStateInvoker.skyglass$extract(mc.player);
+            if (state instanceof net.minecraft.client.renderer.entity.state.ArmedEntityRenderState armed) {
+                refreshVacuumHand(mc, armed.rightHandItemState, armed.rightHandItemStack,
+                        net.minecraft.world.item.ItemDisplayContext.THIRD_PERSON_RIGHT_HAND);
+                refreshVacuumHand(mc, armed.leftHandItemState, armed.leftHandItemStack,
+                        net.minecraft.world.item.ItemDisplayContext.THIRD_PERSON_LEFT_HAND);
+            }
+            if (state instanceof LivingEntityRenderState living) {
+                // Lock the observer in front of the body; retain relative head/pitch and all live animations.
+                living.bodyRot = 180f;
+                living.boundingBoxWidth /= living.scale;
+                living.boundingBoxHeight /= living.scale;
+                living.scale = 1f;
+            }
+            // Entity picture-in-picture ignores the GUI pose: resolve its screen rectangle explicitly.
+            var pose = g.pose();
+            Vector2f topLeft = pose.transformPosition(new Vector2f(x + 3, y + 3));
+            Vector2f bottomRight = pose.transformPosition(new Vector2f(x + w - 3, y + h - 3));
+            float hudScale = (float) Math.hypot(pose.m00(), pose.m01());
+            g.entity(state, 47f * hudScale, new Vector3f(0, state.boundingBoxHeight / 2f + 0.0625f, 0),
+                    new Quaternionf().rotateZ((float) Math.PI), new Quaternionf(), Math.round(topLeft.x), Math.round(topLeft.y),
+                    Math.round(bottomRight.x), Math.round(bottomRight.y));
+        } finally {
+            HudLayout.end(g);
+        }
+    }
+    /** Resolve the HUD's own hand snapshot after entity extraction, including custom item-model components. */
+    private static void refreshVacuumHand(Minecraft mc,
+            net.minecraft.client.renderer.item.ItemStackRenderState target,
+            net.minecraft.world.item.ItemStack stack, net.minecraft.world.item.ItemDisplayContext context) {
+        if (stack == null || !dev.skyglass.combat.Ghosts.vacuumGauntlet(stack)) return;
+        var rendered = stack.copy();
+        rendered.set(net.minecraft.core.component.DataComponents.ITEM_MODEL,
+                net.minecraft.resources.Identifier.fromNamespaceAndPath("skyglass", "ghost_vacuum_gauntlet_hud"));
+        mc.getItemModelResolver().updateForLiving(target, rendered, context, mc.player);
+    }
+
+}

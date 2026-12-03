@@ -12,6 +12,7 @@
 		"HudMixin",
 		"ScreenMixin",
 		"InventoryScreenMixin",
+		"PlayerHudStateInvoker",
 		"GuiGraphicsExtractorMixin",
 		"TooltipRenderUtilMixin",
 		"MinecraftMixin",
@@ -46,6 +47,7 @@
 		"ParticleEngineMixin",
 		"ItemInHandRendererMixin",
 		"GhostVacuumItemModelMixin",
+		"GhostPackPriorityMixin",
 		"DefaultTooltipPositionerMixin",
 		"MouseHandlerAccessor"
 	],

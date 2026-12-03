@@ -101,6 +101,8 @@ public final class Ghosts {
 	private static int bestiaryLevel = -1;
 	private static long bestiaryKills = -1;
 	private static long bestiaryAt;
+	private static long bestiaryTarget;
+	private static long pendingXpKills;
 	private static final List<Entity> GHOSTS = new ArrayList<>();
 
 	public static void init() {
@@ -128,7 +130,7 @@ public final class Ghosts {
 	/** The optional Vacuum skin is local-only, and only changes a Gemstone Gauntlet in the Mist. */
 	public static boolean vacuumGauntlet(ItemStack stack) {
 		GlassConfig cfg = GlassConfig.get();
-		return inMist && cfg.ghostAreaPack && cfg.ghostVacuumGauntlet && stack != null && !stack.isEmpty()
+		return GhostAreaPack.selected() && stack != null && !stack.isEmpty()
 				&& "GEMSTONE_GAUNTLET".equals(dev.skyglass.data.SbKey.idOf(stack));
 	}
 
@@ -202,7 +204,8 @@ public final class Ghosts {
 
 	private static void tick(Minecraft mc) {
 		if (mc.player == null || mc.level == null) {
-			GhostAreaPack.sync(false);
+			inMist = false;
+			lastTickAt = 0;
 			return;
 		}
 		lowHealth(mc); // every tick: the warning is there and gone with its cause
@@ -214,7 +217,6 @@ public final class Ghosts {
 		if (++ticks % 10 != 0) return;
 		long now = System.currentTimeMillis();
 		inMist = mistNow();
-		GhostAreaPack.sync(inMist && GlassConfig.get().ghostAreaPack);
 		if (lastTickAt > 0 && inMist && now - lastKillAt < 120_000) { // active: in the Mist and killing (two quiet minutes stop the clock)
 			long add = Math.min(2000, now - lastTickAt);
 			session.activeMs += add;
@@ -222,7 +224,7 @@ public final class Ghosts {
 		}
 		lastTickAt = now;
 		if (inMist) {
-			if (ticks % 40 == 0) readBestiary();
+			readBestiary();
 			GHOSTS.clear(); // the ghosts near you, for their outline: invisible creepers, only in the Mist
 			if (GlassConfig.get().ghostEsp || GlassConfig.get().ghostTracer) {
 				double r = GlassConfig.get().espRange;
@@ -242,18 +244,26 @@ public final class Ghosts {
 	private static void readBestiary() {
 		TabInfo tab = BoardReader.tab();
 		if (tab == null) return;
-		for (String l : tab.lines("bestiary")) {
-			Matcher m = BESTIARY.matcher(l);
+		TabInfo.Widget widget = tab.wPrefix("bestiary");
+		if (widget == null) return;
+		for (String l : widget.lines()) {
+			Matcher m = BESTIARY.matcher(l.replaceAll("§.", ""));
 			if (!m.find()) continue;
 			int level = level(m.group(1));
-			long k = num(m.group(2));
+			long k = num(m.group(2)), target = num(m.group(3));
 			if (bestiaryKills >= 0) {
-				long add = level == bestiaryLevel ? k - bestiaryKills : level > bestiaryLevel ? k : 0;
-				if (add > 0 && add < 500) kill((int) add);
+				long add = level == bestiaryLevel ? k - bestiaryKills
+						: level == bestiaryLevel + 1 ? bestiaryTarget - bestiaryKills + k : 0;
+				if (add > 0 && add < 500) {
+					long credited = Math.min(add, pendingXpKills);
+					pendingXpKills -= credited;
+					if (add > credited) kill((int) (add - credited));
+					bestiaryAt = System.currentTimeMillis();
+				} else if (add < 0 || level < bestiaryLevel) pendingXpKills = 0;
 			}
 			bestiaryLevel = level;
 			bestiaryKills = k;
-			bestiaryAt = System.currentTimeMillis();
+			bestiaryTarget = target;
 			return;
 		}
 	}
@@ -276,7 +286,7 @@ public final class Ghosts {
 
 	/** The action bar: a new combat XP gain in the Mist is a kill (unless the bestiary widget already counts them). */
 	public static void onActionBar(String plain) {
-		if (!inMist || plain == null || System.currentTimeMillis() - bestiaryAt < 15_000) return;
+		if (!inMist || plain == null || System.currentTimeMillis() - bestiaryAt < 2_500) return;
 		Matcher m = COMBAT_XP.matcher(plain);
 		if (!m.find()) return;
 		String key = m.group(1) + "|" + m.group(2);
@@ -287,6 +297,7 @@ public final class Ghosts {
 		}
 		lastXpKey = key;
 		lastXpAt = now;
+		if (bestiaryKills >= 0) pendingXpKills++;
 		kill(1);
 	}
 
@@ -308,6 +319,7 @@ public final class Ghosts {
 		session.sinceSorrow += n;
 		total.sinceSorrow += n;
 		lastKillAt = System.currentTimeMillis();
+		cardAt = 0;
 		dirty = true;
 		// 3.2, the grind: your pace - the kills of the last minute, in six parts of ten seconds - against the best minute of the session
 		int slot = (int) (lastKillAt / 10_000 % PACE.length);

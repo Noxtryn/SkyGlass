@@ -177,6 +177,8 @@ public final class GlassConfig {
 	public boolean wardrobeHotkeys = true;
 	/** Wardrobe and loadouts show the player wearing the armor instead of four symbols. */
 	public boolean playerModels = true;
+	public boolean livePlayerHud = true;
+	public boolean livePlayerHudBackground = true;
 	/** Loadouts: cards per row (the rows continue downwards). */
 	public int loadoutColumns = 6;
 	/** Loadouts: rows shown (columns x rows cards at most, 6 x 4 = 24). */
