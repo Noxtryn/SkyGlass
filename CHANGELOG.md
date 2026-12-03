@@ -9,6 +9,12 @@ What changed in each version of SkyGlass, newest first. The section of a version
 - **Auction House and Bazaar:** custom SkyGlass market views and a scoped search overlay. Suggestions stay within the current market, and only a clicked suggestion replaces the typed search.
 - **Ghost area:** the bundled Vacuum Gemstone Gauntlet skin and Ghost-area resource pack switch on in the Mist and off elsewhere. Sorrow uses the same compact drop animation as Plasma and Volta; Ghostly Boots keep the larger animation.
 
+## 4.9 - Accessory Value
+
+- Auction creation opens the inventory selector by default.
+- Missing accessories rank by lowest BIN coins per additional Accessory Power, with recipe access and a scrolling glass panel.
+- Recomb suggestions show application cost per additional AP. Recombobulated listing prices are not available in the current price feed.
+
 ## Next
 
 ## 4.7 - Crown of Avarice

@@ -82,6 +82,7 @@ public final class MarketOverlay extends Overlay {
 	MarketOverlay(ContainerScreen screen, String market) {
 		super(screen, null);
 		bazaar = market.equals("Bazaar");
+		showInventory = !bazaar && screen.getTitle().getString().toLowerCase(Locale.ROOT).matches(".*(?:creat|list).*auction.*|auction creation");
 		var connection = mc.getConnection();
 		String title = screen.getTitle().getString().strip().toLowerCase(Locale.ROOT);
 		if (categoryConnection != connection || title.matches("(?:co-op )?auction house")) {

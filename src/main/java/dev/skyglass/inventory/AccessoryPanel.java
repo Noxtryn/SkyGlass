@@ -26,7 +26,7 @@ import net.minecraft.world.item.ItemStack;
  * get it, "+16". A row with a recipe has a "›": a click shows the recipe right of the menu ({@link RecipePanel}). One per open bag page.
  */
 final class AccessoryPanel {
-	private static final int ROW = 20, PAD = 8, TINT = Ui.PURPLE;
+	private static final int ROW = 32, PAD = 8, TINT = Ui.PURPLE;
 	private static final String[] SEGMENTS = {"Missing", "Upgrades", "Recomb"};
 
 	private final Texts texts = new Texts();
@@ -74,7 +74,7 @@ final class AccessoryPanel {
 		float dt = frameAt == 0 ? 0f : Math.min(0.1f, (now - frameAt) / 1000f);
 		frameAt = now;
 		List<Accessories.Row> rows = rows(sum);
-		int head = 0xFF000000 | Theme.titleColor(TINT);
+		int head = 0xFF000000 | Theme.titleColor(Ui.accent() & 0xFFFFFF);
 		int heroY = py + 20, capY = heroY + 19;
 		segY = capY + 13;
 		listTop = segY + 21;
@@ -178,7 +178,14 @@ final class AccessoryPanel {
 				int gw = font.width(gain), cw = link ? font.width("›") + 4 : 0;
 				int textW = pw - 28 - PAD - gw - cw - 6;
 				g.text(font, Texts.fit(font, r.name(), textW), px + 28, r.sub().isEmpty() ? ry + 6 : ry + 2, 0xFF000000 | Glass.lighten(r.rgb(), 0.15f), false);
-				if (!r.sub().isEmpty()) g.text(font, Texts.fit(font, r.sub(), textW), px + 28, ry + 11, Ui.SECONDARY, false);
+				if (!r.sub().isEmpty()) {
+					int lineY = ry + 12;
+					for (String line : Texts.wrap(font, r.sub(), pw - 36)) {
+						if (lineY > ry + 23) break;
+						g.text(font, line, px + 28, lineY, Ui.SECONDARY, false);
+						lineY += 10;
+					}
+				}
 				g.text(font, gain, px + pw - PAD - cw - gw, ry + 6, 0xFF000000 | Ui.GREEN, false);
 				if (link) g.text(font, "›", px + pw - PAD - font.width("›"), ry + 6, Ui.SECONDARY, false);
 			}
