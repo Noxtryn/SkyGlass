@@ -50,9 +50,9 @@ class RouteImportTest {
 	@Test void autoSkipContinuesAtThirteenAfterVisitingTwelve() {
 		var points = java.util.stream.IntStream.rangeClosed(1, 13).mapToObj(i -> new Point(i * 12, 70, 0, "" + i, -1)).toList();
 		var atTwelve = new Vec3(144.5, 70, 0.5);
-		assertEquals(-1, Route.reached(points, 10, 9, atTwelve, 3.2, false, false));
-		assertEquals(11, Route.reached(points, 10, 9, atTwelve, 3.2, true, false));
-		assertEquals(-1, Route.reached(points, 12, 11, atTwelve, 3.2, true, false));
+		assertEquals(-1, RouteBrain.reached(points, 10, 9, 1, atTwelve, 3.2, false, false, i -> true));
+		assertEquals(11, RouteBrain.reached(points, 10, 9, 1, atTwelve, 3.2, true, false, i -> true));
+		assertEquals(-1, RouteBrain.reached(points, 12, 11, 1, atTwelve, 3.2, true, false, i -> true));
 	}
 
 	@Test void rejectsUnknownOrNonFiniteData() {

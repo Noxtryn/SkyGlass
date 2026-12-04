@@ -202,10 +202,9 @@ public final class Aetherion {
 		loading = true;
 		got = 0;
 		Path target = Minecraft.getInstance().getResourcePackDirectory().resolve(FILE);
-		String agent = "SkyGlass/" + SkyGlass.version() + " (Fabric mod)";
 		Thread t = new Thread(() -> {
 			try {
-				Download.fetch(URL, target, SIZE, SHA256, agent, n -> got = n);
+				Download.fetch(URL, target, SIZE, SHA256, "SkyGlass", n -> got = n);
 				Minecraft.getInstance().execute(Aetherion::arrived);
 			} catch (Exception e) {
 				SkyGlass.LOGGER.warn("Could not download Aetherion: {}", e.toString());

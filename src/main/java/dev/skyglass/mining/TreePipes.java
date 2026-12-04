@@ -19,6 +19,8 @@ import net.minecraft.world.item.Items;
  * liquid - pink in the mountain, orange in the forest - and a maxed one another - blue in the mountain, green in the forest. The
  * liquid moves (not with Effects off). The game's coal / emerald / diamond only said the same three things, so nothing is lost; the
  * level number and the tooltip stay.
+ * <p>The menu shows five tiers at a time. Rows seen while scrolling are remembered by their tier (the pane in the left column says
+ * "Tier 6"), so a pipe that goes on above or below the window ends open at the edge - only where that row was really seen.
  * <p>What a perk is, is read from the menu once per change (the item, else its lore), never per frame. A tile is one GUI element.
  */
 public final class TreePipes {
@@ -34,6 +36,11 @@ public final class TreePipes {
 	private static boolean tree, forest;
 	private static final byte[] state = new byte[54], kind = new byte[54];
 	private static final boolean[] off = new boolean[54];
+	private static final byte[] NEXT = new byte[4];
+	/** The tier of each visible row (0: unknown), and every row seen so far by tree and tier: its seven cells' states. */
+	private static final int[] tier = new int[6];
+	private static final byte[][][] seen = new byte[2][64][];
+	private static final java.util.regex.Pattern TIER = java.util.regex.Pattern.compile("^Tier (\\d{1,2})$");
 
 	/** Paints the pipe tile of this slot over its item, when the open menu is one of the two trees. After the item, before its number. */
 	public static void paint(GuiGraphicsExtractor g, Screen screen, Slot slot) {
@@ -73,17 +80,31 @@ public final class TreePipes {
 		rows = Math.min(6, cs.getMenu().getRowCount());
 		var slots = cs.getMenu().slots;
 		for (int r = 0; r < rows - 1; r++) {
+			tier[r] = 0;
 			for (int c = 1; c <= 7; c++) {
 				int i = r * 9 + c;
 				if (i >= slots.size() || !slots.get(i).hasItem()) continue;
 				classify(i, slots.get(i).getItem());
 			}
+			if (r * 9 < slots.size() && slots.get(r * 9).hasItem()) {
+				var m = TIER.matcher(dev.skyglass.util.Rx.noCodes(ItemUtil.name(slots.get(r * 9).getItem())).strip());
+				if (m.matches()) tier[r] = Integer.parseInt(m.group(1));
+			}
+			if (tier[r] > 0) seen[forest ? 1 : 0][tier[r]] = java.util.Arrays.copyOfRange(state, r * 9, r * 9 + 9);
 		}
 	}
 
-	private static void classify(int i, ItemStack s) {
+	/** What {@link #read} found of a perk beside its state. */
+	static final int OFF = 8, IS_ABILITY = 16;
+
+	/**
+	 * A perk's state from the game's item and its lore lines: 0 none (a filler or a button), 1 not unlocked, 2 unlocked, 3 maxed -
+	 * with {@link #OFF} added when it is switched off and {@link #IS_ABILITY} when its lore calls it an ability. {@code gem}: what
+	 * the item is - 1 coal, 2 emerald, 3 diamond (or their blocks), 0 anything else, which is then judged by its lore alone.
+	 */
+	static int perk(int gem, Iterable<String> lore) {
 		boolean unlocked = false, cost = false, upgrade = false, level = false, levelOf = false, disabled = false, ability = false;
-		for (String raw : ItemUtil.lore(s)) {
+		for (String raw : lore) {
 			String l = raw.strip();
 			if (l.equals("ENABLED") || l.equals("SELECTED") || l.equals("UNLOCKED") || l.startsWith("Click to select") || l.startsWith("Left-click to upgrade")) unlocked = true;
 			else if (l.equals("DISABLED")) unlocked = disabled = true;
@@ -95,22 +116,35 @@ public final class TreePipes {
 				levelOf = l.indexOf('/') > 0;
 			}
 		}
-		byte st;
-		if (s.is(Items.COAL) || s.is(Items.COAL_BLOCK)) st = LOCKED;
-		else if (s.is(Items.EMERALD) || s.is(Items.EMERALD_BLOCK)) st = OPEN;
-		else if (s.is(Items.DIAMOND) || s.is(Items.DIAMOND_BLOCK)) st = MAXED;
+		int st;
+		if (gem == 1) st = LOCKED;
+		else if (gem == 2) st = OPEN;
+		else if (gem == 3) st = MAXED;
 		else if (unlocked) st = upgrade || levelOf ? OPEN : MAXED; // another item: what its lore says
 		else if (cost) st = LOCKED;
-		else return; // a filler pane or a button
+		else return NONE; // a filler pane or a button
+		return st | (disabled ? OFF : 0) | (ability ? IS_ABILITY : 0);
+	}
+
+	private static void classify(int i, ItemStack s) {
+		boolean block = s.is(Items.COAL_BLOCK) || s.is(Items.EMERALD_BLOCK) || s.is(Items.DIAMOND_BLOCK);
+		int gem = s.is(Items.COAL) || s.is(Items.COAL_BLOCK) ? 1 : s.is(Items.EMERALD) || s.is(Items.EMERALD_BLOCK) ? 2 : s.is(Items.DIAMOND) || s.is(Items.DIAMOND_BLOCK) ? 3 : 0;
+		int found = perk(gem, ItemUtil.lore(s));
+		if ((found & 7) == NONE) return;
 		String name = dev.skyglass.util.Rx.noCodes(ItemUtil.name(s)).strip();
-		state[i] = st;
-		off[i] = disabled;
-		kind[i] = name.startsWith("Core of the") || s.is(Items.REDSTONE_BLOCK) ? CORE
-				: ability || s.is(Items.COAL_BLOCK) || s.is(Items.EMERALD_BLOCK) || s.is(Items.DIAMOND_BLOCK) ? ABILITY : PERK;
+		state[i] = (byte) (found & 7);
+		off[i] = (found & OFF) != 0;
+		kind[i] = name.startsWith("Core of the") || s.is(Items.REDSTONE_BLOCK) ? CORE : (found & IS_ABILITY) != 0 || block ? ABILITY : PERK;
 	}
 
 	private static byte at(int row, int col) {
-		return row < 0 || row >= rows - 1 || col < 1 || col > 7 ? NONE : state[row * 9 + col];
+		if (col < 1 || col > 7) return NONE;
+		if (row >= 0 && row < rows - 1) return state[row * 9 + col];
+		// one row beyond the window: what was seen of that tier (tiers count down from the top row)
+		int t = row < 0 ? tier[0] > 0 ? tier[0] + 1 : 0 : rows >= 2 && tier[rows - 2] > 1 ? tier[rows - 2] - 1 : 0;
+		if (row < -1 || row > rows - 1 || t <= 0 || t >= 64) return NONE;
+		byte[] beyond = seen[forest ? 1 : 0][t];
+		return beyond == null ? NONE : beyond[col];
 	}
 
 	private static int liquid(int i) {
@@ -131,7 +165,11 @@ public final class TreePipes {
 	private static void tile(GuiGraphicsExtractor g, int i, int x, int y) {
 		int row = i / 9, col = i % 9;
 		byte me = state[i];
-		byte[] next = {at(row - 1, col), at(row, col + 1), at(row + 1, col), at(row, col - 1)}; // up, right, down, left
+		byte[] next = NEXT; // up, right, down, left - one array for all tiles (only ever drawn on the game's own thread)
+		next[0] = at(row - 1, col);
+		next[1] = at(row, col + 1);
+		next[2] = at(row + 1, col);
+		next[3] = at(row, col - 1);
 		float t = Fx.none() ? 0f : (System.nanoTime() / 1_000_000 % 1_000_000) / 1000f;
 		boolean wet = me != LOCKED;
 		int juice = wet ? liquid(i) : 0;

@@ -907,6 +907,10 @@ public final class GlassConfig {
 	public boolean bestiaryLevelUpTitle = true;
 	public boolean routeHud = true;
 	public boolean routeAutoSkip = true;
+	/** 5.1: the way to the next waypoint as it really is - walk, warp or wall (nav/RoutePath); off: a straight line. */
+	public boolean routePath = true;
+	/** 5.1: the banners of route cards move (nav/RouteBanner); with Effects Minimal only the card under the mouse, with Off none. */
+	public boolean routeBanners = true;
 	public int bestiaryMode;
 	public java.util.Set<String> bestiaryMobs = new java.util.HashSet<>();
 	/** (3.2, D6) Diana: the tone of a big drop - 0 level up with a chime, 1 chime, 2 bell, 3 fanfare, 4 none. */

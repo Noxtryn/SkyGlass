@@ -27,6 +27,17 @@ class SkinNamesTest {
 		assertNull(SkinNames.of(""));
 	}
 
+	/** 5.1: buttons found without an icon when all recorded menus were checked against the table (sacks, calendar, Thaumaturgy, the bank). */
+	@Test void buttonsOfTheRecordedMenus() {
+		assertEquals("claim", SkinNames.of("Pickup All"));
+		assertEquals("filter", SkinNames.of("Filter"));
+		assertEquals("calendar", SkinNames.of("Calendar"));
+		assertEquals("accessory_bag", SkinNames.of("Accessory Bag Shortcut"));
+		assertEquals("bank", SkinNames.of("Personal Bank Account"));
+		assertEquals("bank_coop", SkinNames.of("Co-op Bank Account"));
+		assertEquals("bank_upgrades", SkinNames.of("Bank Upgrades"));
+	}
+
 	/** The names as the recorded market menus of Hypixel have them. */
 	@Test void theMarketsRealButtons() {
 		assertEquals("cat_weapons", SkinNames.of("§6Weapons"));

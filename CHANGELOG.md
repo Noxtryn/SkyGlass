@@ -3,6 +3,31 @@
 What changed in each version of SkyGlass, newest first. The section of a version is also its release note on GitHub.
 **Next** collects what the coming version brings - it is not released yet (there is none while everything is in a version).
 
+## 5.1 - The routes dashboard
+
+Waypoints and routes are one window now, with cards that move, the real way drawn in the world and a HUD card that thinks along.
+Minecraft 26.3 is level with 26.2, and the jar is a megabyte smaller.
+
+### Routes
+
+- **Routes dashboard:** `/sg wp` is one window now, with a sidebar - Active, Library, Catalog, Editor. Routes are cards: a banner in the colour of the route's material with the game's own block for it, then title, author, points and the length of the way. "Active" shows the route you follow large, with its points from above and where you are. The editor is part of the window: a route's settings and its points side by side, changed in place. Everything the old window did is still there (start, stop, skip, paste, copy, mark a spot, reorder, sort).
+- **Moving banners:** the banner of a route card is a small live scene for its material - facets and glints for gemstones, glittering specks for ores, falling leaves for wood, snow for ice, embers for the Crimson Isle - with a band of light that crosses now and then, and the item floats. With Effects on Minimal only the card under the mouse moves, with Full all of them, with Off none; "Motion" in the window switches it.
+- **The technical path:** a route no longer draws a line through the rock. To the next waypoint it shows the way as it is: a solid line with running arrows where you can walk it, a dashed straight line where the block lies open to your eye (warp or fly), and a dotted line up to the first block in the way where neither works - that block is framed. Marks every ten blocks say how far it still is; the waypoint is a thin frame, a ring as wide as the route's reach, and a pillar. Only a drawing: SkyGlass does not walk, aim or click. Switch under Waypoints.
+- **A route card that thinks along:** the route's HUD card is a small pill while you are in rhythm - a ring that fills with the route, an arrow in it that points at the next waypoint, the distance and the lap's time. When the next waypoint is far or you reached none for a while it grows: the waypoint's name, the distance large, and "Back to the route" once you have left it. It lights up for a moment when you reach a waypoint, and steps aside while a menu is open. Laps are timed from the waypoint you began at.
+- **Routes are followed the way you walk them:** you join at the waypoint next to you and go on the way you face - walk a loop the other way and it turns round, also later (two waypoints behind you in a row). A route whose places have no order (relics, bee hives) leads you to the nearest one you have not been to; this is found out by itself, and the editor's "Order" says it for a route. A waypoint behind a wall no longer counts as reached. After a warp or a death you go on where you are, and while you are on another island the route and its lap wait. The window shows the lap's time, the last, the best and the average lap, and about how long this one still takes.
+- **A shorter order:** "Shorter order" in the editor saves a copy of a route with the same waypoints and less way between them, and says how much - the route itself stays as it is.
+- **Route catalog:** "Island" keeps the list to the island you are on. A click on a row tells you what is in the route before you install it - how many routes and points, the length of the way, and what its author wrote. Installed routes show who made them. Routes you installed that are newer in the catalog stand on top as "Update"; installing one replaces your old copy. SkyGlass AI can start a saved route and install one and start it in one go.
+- **Catalog:** the chosen route also says how far its waypoints lie apart ("made for a teleport item" or "walkable") and whether it is for the island you are on. SkyGlass AI can describe a route and compare two.
+
+### Everything else
+
+- **Minecraft 26.3:** the hand's place and size (General > Visuals > Hand) work there too now - 26.3 is level with 26.2.
+- **HotM and HotF pipes:** a pipe that goes on above or below the window ends open at the edge, once you have scrolled past that tier.
+- **SkyGlass Icons:** four more buttons have their icon - "Pickup All" in the sacks, "Filter" in the gemstones sack, "Calendar", and the Accessory Bag shortcut in Thaumaturgy. The bank's first menu is checked against the game.
+- **Smaller and steadier:** the jar is about a megabyte smaller - its pictures are packed tighter without a pixel changed, and one texture that was in it twice is in it once. A route's way on foot is no longer searched again every five seconds where there is none (warp routes).
+- **Fixed:** catalog routes for a mineshaft or for several islands could not be started ("Unknown island").
+
+
 ## 5.0 - Markets, SkyGlass Icons, an AI that works the mod
 
 The biggest SkyGlass so far - and the first one that also comes to Modrinth and CurseForge (as the store edition, without ESP).

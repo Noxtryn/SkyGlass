@@ -78,10 +78,20 @@ SkyGlass runs on your computer. Almost everything it does stays there. Only thes
   lines in Hypixel's party chat, sent by your own game: your party sees them, and so does Hypixel. Nothing of it passes the
   SkyGlass service. Each has its own switch in the settings.
 
+## Minecraft connection (26.2 and 26.3)
+
+- Fabric loads SkyGlass's mod ID and version from its local jar. SkyGlass does not send its metadata, a mod list or a SkyGlass
+  plugin message through the Minecraft connection. The `minecraft:brand` message and channel registrations come from Minecraft
+  and Fabric.
+- If the optional Hypixel Mod API is installed, SkyGlass subscribes to location updates. The API can send a `hypixel:register`
+  message with the subscribed event IDs. SkyGlass also uses ordinary game traffic for commands, party chat and its HUD's latency
+  measurement. The server sees that traffic and the player's in-game actions.
+
 ## Waypoint routes from the web
 
-- **Only when you ask for one:** searching the route catalog or installing from it (yourself, or SkyGlass AI when you ask it for a
-  route), or pasting a waypointermod.com link, downloads that list or route from
+- **Only when you ask for one:** opening the route catalog (it asks for the version of the routes you installed from it), searching
+  it, clicking a route or installing one (yourself, or SkyGlass AI when you ask it for a route), or pasting a waypointermod.com link,
+  downloads that list or route from
   waypointermod.com. The site sees the request (your address, like any website you open) - nothing about your account or your game.
 
 ## The wiki key
@@ -91,8 +101,8 @@ SkyGlass runs on your computer. Almost everything it does stays there. Only thes
 
 ## Other online parts
 
-These only download public data; nothing about you goes with them. Each site sees the request itself (your address), as with any
-download.
+These download public data. Each site sees the request itself, including your address and what was requested. Price and item feeds,
+the GitHub updater and the Aetherion download use the product name `SkyGlass` as their HTTP user agent.
 
 - **Prices:** hysky.de (Bazaar, lowest BINs, averages, NPC and motes prices), with Hypixel's public API and moulberry.codes as a
   fallback. Kept in `config/skyglass/prices.json`.

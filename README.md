@@ -22,6 +22,18 @@
 <table>
   <tr>
     <td width="50%" valign="top">
+      <img src="docs/store/gallery/05-auction.png" alt="The Auction House as a glass window, with the price under every offer">
+      <h3>Markets</h3>
+      <p>The Auction House and the Bazaar as glass windows: the lowest BIN and the Bazaar price under every offer, a search that remembers, and buying or selling without leaving the window.</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/store/gallery/06-icons.png" alt="SkyBlock menus with the SkyGlass Icons">
+      <h3>SkyGlass Icons</h3>
+      <p>More than 120 menu icons in one style, as their own resource pack inside the jar. The Heart of the Mountain and the Heart of the Forest are drawn as pipes that fill as you unlock perks.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
       <a href="https://noxtryn.github.io/SkyGlass/#diana"><img src="docs/readme/card-diana.webp" alt="Diana's tracker with session rates, chain progress and Chimera loot"></a>
       <h3>Diana</h3>
       <p>Follow the next burrow without using the spade again, track several chains, and see the loot roll land on your drop. The tracker counts active time. Party waypoints show shared mobs and disappear when they go down.</p>
@@ -131,8 +143,8 @@ Everything that changed, version by version: [CHANGELOG.md](CHANGELOG.md).
 
 ## Install
 
-1. **Minecraft 26.2** with **Fabric Loader 0.20.1** or newer and **Java 25**.
-2. Put **Fabric API** (0.161.0+26.2 or newer) and `skyglass-<version>.jar` from
+1. **Minecraft 26.2 or 26.3** with **Fabric Loader 0.20.1** or newer and **Java 25**.
+2. Put **Fabric API** and `skyglass-<version>.jar` (for 26.3: `skyglass-<version>+mc26.3.jar`) from
    [Releases](https://github.com/Noxtryn/SkyGlass/releases/latest) into your `mods` folder. SkyAttribute and SkyForge are inside -
    if you still have their own jars there, you can remove them.
 3. In the game, type `/sg`. The settings open, and from here on SkyGlass updates itself.
@@ -195,7 +207,7 @@ SkyForge compute their numbers themselves; their assistants only pick what to sh
 <details>
 <summary><b>Which Minecraft versions does it support?</b></summary>
 
-Minecraft 26.2 with Fabric. Other versions are not planned.
+Minecraft 26.2 and 26.3 with Fabric. Other versions are not planned.
 </details>
 
 ## More by Freelocs

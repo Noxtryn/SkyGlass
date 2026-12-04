@@ -115,6 +115,8 @@ if (store || mc != "26.2") {
 	sourceSets.main.java.setSrcDirs(dirs)
 	// the updater is not in the store edition, so neither is its test
 	if (store) sourceSets.test.java.exclude("dev/skyglass/data/UpdateRetryTest.java")
+	// ... and a class of it left over from an earlier build of the full edition is not run either
+	if (store) tasks.withType(Test).configureEach { exclude "**/UpdateRetryTest*" }
 }
 // whole resource files of another Minecraft version take the place of those of the same name
 if (file("src/mc${mc}/resources").isDirectory()) {

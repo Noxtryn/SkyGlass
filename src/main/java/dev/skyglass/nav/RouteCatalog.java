@@ -20,8 +20,14 @@ import java.util.regex.Pattern;
  * (data/route_picks.json, pointers only). Routes belong to their authors and are downloaded when the player asks, never shipped.
  */
 public final class RouteCatalog {
-	/** One route as the catalog lists it. material: what a pick is for ("" in a search). */
-	public record Listing(String id, String title, String author, String zone, int points, int downloads, String material) {
+	/**
+	 * One route as the catalog lists it. material: what a pick is for, or "Update" ("" in a search). version and about (what its
+	 * author wrote, one line) are 0 and "" for a pick - the mod ships only the pointer.
+	 */
+	public record Listing(String id, String title, String author, String zone, int points, int downloads, String material, int version, String about) {
+		public Listing(String id, String title, String author, String zone, int points, int downloads, String material) {
+			this(id, title, author, zone, points, downloads, material, 0, "");
+		}
 		/** "crystal_hollows" as "Crystal Hollows". */
 		public String zoneName() {
 			StringBuilder b = new StringBuilder();
@@ -69,16 +75,169 @@ public final class RouteCatalog {
 			for (var e : page.getAsJsonArray("routes")) {
 				JsonObject o = e.getAsJsonObject();
 				out.add(new Listing(o.get("id").getAsString(), text(o, "title"), text(o, "authorName"), text(o, "zoneId"),
-						o.get("waypointCount").getAsInt(), o.get("downloads").getAsInt(), ""));
+						o.get("waypointCount").getAsInt(), o.get("downloads").getAsInt(), "", number(o, "version"), text(o, "description", 160)));
 			}
 			return List.copyOf(out);
 		});
 	}
 
 	private static String text(JsonObject o, String key) {
+		return text(o, key, 80);
+	}
+
+	/** A text of the site: one line, no colour codes, cut - it is someone's words, shown and never followed. */
+	private static String text(JsonObject o, String key, int max) {
 		String s = o.has(key) && !o.get(key).isJsonNull() ? o.get(key).getAsString() : "";
-		s = s.replaceAll("[\\p{Cntrl}\u00a7]", " ").strip();
-		return s.length() > 80 ? s.substring(0, 80) : s;
+		s = s.replaceAll("[\\p{Cntrl}\u00a7]", " ").replaceAll(" {2,}", " ").strip();
+		return s.length() > max ? s.substring(0, max) : s;
+	}
+
+	private static int number(JsonObject o, String key) {
+		try {
+			return o.has(key) && !o.get(key).isJsonNull() ? o.get(key).getAsInt() : 0;
+		} catch (RuntimeException e) {
+			return 0;
+		}
+	}
+
+	/** The site's zone id of an island ("" where it has several or none: the mineshafts, an unknown island). */
+	public static String zone(dev.skyglass.board.Island island) {
+		if (island == null) return "";
+		return switch (island) {
+			case HUB -> "hub";
+			case PRIVATE -> "private_island";
+			case GARDEN -> "garden";
+			case FARMING -> "the_farming_isles";
+			case GOLD_MINE -> "gold_mine";
+			case DEEP_CAVERNS -> "deep_caverns";
+			case DWARVEN -> "dwarven_mines";
+			case HOLLOWS -> "crystal_hollows";
+			case SPIDER -> "spiders_den";
+			case END -> "the_end";
+			case CRIMSON -> "crimson_isle";
+			case DUNGEON_HUB -> "dungeon_hub";
+			case CATACOMBS -> "dungeon";
+			case KUUDRA -> "kuudra";
+			case WINTER -> "winter";
+			case PARK -> "the_park";
+			case GALATEA -> "galatea";
+			case TORRHUS -> "torrhus_canyon";
+			case BAYOU -> "backwater_bayou";
+			case LOTUS -> "lotus_atoll";
+			case RIFT -> "rift";
+			case DARK_AUCTION -> "dark_auction";
+			case SAFARI -> "safari";
+			default -> "";
+		};
+	}
+
+	/** "4 routes · 138 points · 1,240 blocks · loops · by Name, version 2". */
+	public static String summary(List<RouteLibrary.Saved> routes) {
+		int points = 0;
+		long length = 0;
+		boolean loop = false;
+		for (RouteLibrary.Saved r : routes) {
+			points += r.points().size();
+			length += r.length();
+			loop |= r.loop();
+		}
+		RouteLibrary.Saved first = routes.getFirst();
+		return (routes.size() == 1 ? "" : routes.size() + " routes  ·  ") + points + " points  ·  " + String.format(java.util.Locale.ROOT, "%,d", length) + " blocks"
+				+ (loop ? "  ·  loops" : "") + (first.author().isEmpty() ? "" : "  ·  by " + first.author()) + (first.version() > 0 ? ", version " + first.version() : "");
+	}
+
+	/**
+	 * What a route is like for you (R6), after its summary: how far its waypoints lie apart - legs of more than sixteen blocks are
+	 * made for a teleport item, shorter ones can be walked - and whether it is for the island you are on. Read from its coordinates.
+	 */
+	public static String fit(List<RouteLibrary.Saved> routes, dev.skyglass.board.Island here) {
+		double longest = 0;
+		for (RouteLibrary.Saved r : routes) longest = Math.max(longest, RouteBrain.longestLeg(r.points()));
+		dev.skyglass.board.Island island = dev.skyglass.ai.RouteText.island(routes.getFirst().island());
+		String legs = longest <= 0 ? "" : "  ·  legs up to " + Math.round(longest) + " blocks: " + (longest > 16 ? "made for a teleport item" : "walkable");
+		return legs + (island != null && island == here ? "  ·  on your island" : "");
+	}
+
+	/** The facts of a route for SkyGlass AI (R6): what it can say about it or compare with another - names and words in it are data. */
+	public static String facts(List<RouteLibrary.Saved> routes) {
+		StringBuilder b = new StringBuilder();
+		for (RouteLibrary.Saved r : routes) {
+			List<dev.skyglass.ai.RouteText.Point> p = r.points();
+			RouteBrain.Order order = RouteBrain.order(p, r.loop(), r.mode());
+			b.append(b.isEmpty() ? "" : "\n").append("Route: ").append(r.name()).append("\n  island: ").append(r.island().isBlank() ? "any" : r.island())
+					.append("\n  author: ").append(r.author().isEmpty() ? "the player" : r.author() + (r.version() > 0 ? " (catalog version " + r.version() + ")" : ""))
+					.append("\n  waypoints: ").append(p.size()).append("\n  length: ").append(r.length()).append(" blocks")
+					.append("\n  kind: ").append(order == RouteBrain.Order.LOOP ? "a loop" : order == RouteBrain.Order.SET ? "places in any order" : "a line from start to end")
+					.append("\n  legs: longest ").append(Math.round(RouteBrain.longestLeg(p))).append(", typical ").append(Math.round(RouteBrain.medianLeg(p)))
+					.append(" blocks (over 16: needs a teleport item or flying; under: can be walked)").append("\n  reach radius: ").append(r.radius());
+			if (!p.isEmpty()) {
+				var first = p.getFirst();
+				b.append("\n  starts at: ").append(first.x()).append(' ').append(first.y()).append(' ').append(first.z());
+				int named = 0;
+				for (var q : p) {
+					if (q.name().isBlank() || q.name().matches("\\d{1,4}") || named >= 8) continue;
+					b.append(named++ == 0 ? "\n  named waypoints: " : ", ").append(q.name());
+				}
+			}
+		}
+		return b.toString();
+	}
+
+	// ------------------------------------------------------------------------------------------------ what is installed
+
+	/** The catalog's newest version of a route, as last asked (see {@link #check}). */
+	private static final java.util.Map<String, Integer> LATEST = new java.util.concurrent.ConcurrentHashMap<>();
+	private static volatile long checkedAt;
+
+	/** Whether the catalog is known to have a newer version of this installed route (known only after the catalog was opened). */
+	public static boolean outdated(RouteLibrary.Saved route) {
+		Integer latest = route.source().isEmpty() ? null : LATEST.get(route.source());
+		return latest != null && route.version() > 0 && latest > route.version();
+	}
+
+	/**
+	 * Asks the catalog for the version of every installed catalog route (at most twelve, at most every ten minutes) and gives the ones
+	 * that are newer there, as rows for the catalog window. Only called when the player opens the catalog.
+	 */
+	public static CompletableFuture<List<Listing>> check(List<RouteLibrary.Saved> library) {
+		java.util.Map<String, RouteLibrary.Saved> mine = new java.util.LinkedHashMap<>();
+		for (RouteLibrary.Saved r : library) if (!r.source().isEmpty() && ID.matcher(r.source()).matches() && mine.size() < 12) mine.putIfAbsent(r.source(), r);
+		long now = System.currentTimeMillis();
+		boolean fresh = now - checkedAt < 10 * 60_000 && LATEST.keySet().containsAll(mine.keySet());
+		List<CompletableFuture<Listing>> asked = new ArrayList<>();
+		for (var e : mine.entrySet()) {
+			RouteLibrary.Saved have = e.getValue();
+			CompletableFuture<JsonObject> detail = fresh ? null : get(API + e.getKey());
+			asked.add(fresh ? CompletableFuture.completedFuture(update(have, null)) : detail.thenApply(d -> update(have, d.getAsJsonObject("route"))).exceptionally(x -> null));
+		}
+		if (!fresh) checkedAt = now;
+		return CompletableFuture.allOf(asked.toArray(new CompletableFuture[0])).thenApply(v -> asked.stream().map(CompletableFuture::join).filter(java.util.Objects::nonNull).toList());
+	}
+
+	/** The row "Update" for an installed route when the catalog's version is newer; null otherwise. route: the site's answer, or null (use what is known). */
+	private static Listing update(RouteLibrary.Saved have, JsonObject route) {
+		if (route != null) LATEST.put(have.source(), number(route, "version"));
+		if (!outdated(have)) return null;
+		String title = route != null ? text(route, "title") : have.name().replaceAll(" · \\d+$", "");
+		return new Listing(have.source(), title, have.author(), route != null ? text(route, "zoneId") : "", route != null ? number(route, "waypointCount") : 0,
+				-1, "Update", LATEST.get(have.source()), "Version " + have.version() + " is installed, version " + LATEST.get(have.source()) + " is in the catalog.");
+	}
+
+	/** Routes read a moment ago (the preview of a row, then its install): one download, not two. */
+	private static final java.util.Map<String, CompletableFuture<List<RouteLibrary.Saved>>> READ = java.util.Collections.synchronizedMap(
+			new java.util.LinkedHashMap<>(16, .75f, true) {
+				@Override protected boolean removeEldestEntry(java.util.Map.Entry<String, CompletableFuture<List<RouteLibrary.Saved>>> eldest) {
+					return size() > 12;
+				}
+			});
+
+	/** As {@link #read}, kept for the next time the same route is asked for (a failed download is asked again). */
+	public static CompletableFuture<List<RouteLibrary.Saved>> readOnce(String id) {
+		CompletableFuture<List<RouteLibrary.Saved>> have = READ.get(id);
+		if (have != null && !have.isCompletedExceptionally()) return have;
+		CompletableFuture<List<RouteLibrary.Saved>> now = read(id);
+		READ.put(id, now);
+		return now;
 	}
 
 	private static final String API = "https://waypointermod.com/api/routes/";
@@ -96,7 +255,11 @@ public final class RouteCatalog {
 			if (preview.get("truncated").getAsBoolean()) throw new IllegalArgumentException("The catalog preview is incomplete.");
 			JsonObject route = detail.getAsJsonObject("route");
 			String name = route.get("title").getAsString();
-			String zone = route.get("zoneId").getAsString();
+			String site = route.get("zoneId").getAsString();
+			String zone = site.equals("multiple") ? "" : site; // several islands in one route: it shows where you are near it
+			String author = text(route, "authorName");
+			int version = number(route, "version");
+			LATEST.put(id, version);
 			JsonArray groups = preview.getAsJsonArray("groups");
 			List<RouteLibrary.Saved> result = new ArrayList<>();
 			for (int i = 0; i < groups.size(); i++) {
@@ -107,7 +270,7 @@ public final class RouteCatalog {
 				data.addProperty("name", name + (groups.size() == 1 ? "" : " · " + (i + 1)));
 				data.addProperty("island", zone);
 				data.add("points", group.getAsJsonArray("points"));
-				result.addAll(RouteImport.read(data.toString(), zone));
+				for (RouteLibrary.Saved saved : RouteImport.read(data.toString(), zone)) result.add(saved.withOrigin(id, author, version));
 			}
 			if (result.isEmpty()) throw new IllegalArgumentException("The catalog route has no waypoints.");
 			return List.copyOf(result);

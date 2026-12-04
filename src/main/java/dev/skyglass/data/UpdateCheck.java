@@ -129,7 +129,7 @@ public final class UpdateCheck {
 	}
 
 	private static HttpRequest.Builder request(String url) {
-		return HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(60)).header("User-Agent", "SkyGlass/" + SkyGlass.version() + " (Fabric mod)");
+		return HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(60)).header("User-Agent", "SkyGlass");
 	}
 
 	/** One question to GitHub (on the updater's thread): which release is the newest? A newer one is downloaded at once. */

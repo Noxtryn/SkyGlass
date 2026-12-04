@@ -122,6 +122,8 @@ public final class RouteText {
 		if (h.isEmpty()) return null;
 		if (h.contains("glacite") || h.contains("dwarven")) return Island.DWARVEN;
 		if (h.contains("hollows")) return Island.HOLLOWS;
+		if (h.startsWith("mineshaft")) return Island.MINESHAFT; // the Waypointer catalog: mineshaft_jasper, mineshaft_topaz_1 ...
+		if (h.equals("thefarmingisles") || h.equals("farmingisles")) return Island.FARMING;
 		Island shortId = switch (h) {
 			case "dynamic" -> Island.PRIVATE;
 			case "farming1" -> Island.FARMING;

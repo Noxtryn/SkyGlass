@@ -196,7 +196,7 @@ public final class Prices {
 		if (!BUSY.compareAndSet(false, true)) return;
 		String url = f.urls[f.source % f.urls.length];
 		if (http == null) http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).followRedirects(HttpClient.Redirect.NORMAL).build();
-		HttpRequest req = HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(30)).header("User-Agent", "SkyGlass/" + SkyGlass.version() + " (Fabric mod)").GET().build();
+		HttpRequest req = HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(30)).header("User-Agent", "SkyGlass").GET().build();
 		http.sendAsync(req, HttpResponse.BodyHandlers.ofInputStream()).whenComplete((res, err) -> {
 			try {
 				if (err != null) throw err;

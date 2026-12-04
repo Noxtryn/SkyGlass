@@ -2,7 +2,7 @@
 
 ## Bauen
 - JDK 25, dann `gradlew.bat build` (Windows) bzw. `./gradlew build`. Ergebnis: `build/libs/skyglass-<version>.jar`.
-- Mod-Abhängigkeiten: Fabric Loader 0.20.1, Loom 1.19-SNAPSHOT (`gradle.properties`); Fabric API je Minecraft-Version
+- Mod-Abhängigkeiten: Fabric Loader 0.20.1, Loom **1.19.7, fest** (`gradle.properties`; seit 4.12.2026 kein SNAPSHOT mehr - derselbe Bau morgen wie heute); Fabric API je Minecraft-Version
   (`targets` in `build.gradle`: 26.2 → 0.161.0+26.2, 26.3 → 0.168.0+26.3).
 
 ## Alle Ausgaben auf einmal (seit 5.0, Wunsch des Besitzers: bei jedem Build)
@@ -53,8 +53,9 @@ Lieber eine Stelle als viele: was sich zwischen den Versionen unterscheidet, geh
   `VisualGameRendererMixin`/`VisualPostPassMixin`. Der Shader liegt für 26.3 **doppelt**: `src/mc26.3/resources/.../post/visuals.fsh`
   (26.3 verlangt `#extension GL_ARB_separate_shader_objects` und `layout(location = 0)` an `in`/`out`) - Änderungen am Shader in
   beiden Dateien machen.
-- **In 26.3 fehlt (noch):** Platz und Größe der Hand (26.3 zeichnet Hände aus einem Render-State, das Item läuft nicht mehr durch eine verschiebbare Methode).
-  Die ruhige Hand und die Schwung-Stärke gibt es: `FirstPersonHandsMixin`, `FirstPersonRendererMixin` (nur 26.3).
+- **Hand in 26.3 (seit 4.12.2026 vollständig):** ruhige Hand in `FirstPersonHandsMixin`; Schwung, Platz und Größe in
+  `FirstPersonRendererMixin` (um die Übergabe `ItemStackRenderState.submit` in `submitArmWithItem`). In 26.3 fehlt nichts mehr
+  gegenüber 26.2 - außer der privaten Ausgabe (nur 26.2, Wort des Besitzers).
 - **SkyAttribute und SkyForge sind seit 4.12. portiert**: in ihren Ordnern `gradlew build -Pmc=26.3`, die Jars nach
   `libs/nested/mc26.3/skyattribute.jar` und `skyforge.jar` (dort uncommittet, nie gestartet). Ohne diese Dateien baut SkyGlass 26.3
   ohne die beiden - mit den 26.2-Jars drin würde Fabric auf 26.3 nicht starten.

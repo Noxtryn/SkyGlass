@@ -5,14 +5,20 @@ import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.Island;
 import dev.skyglass.config.GlassConfig;
 import java.util.List;
+import java.util.function.IntPredicate;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.gizmos.Gizmos;
 import net.minecraft.gizmos.TextGizmo;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-/** Tracks the active route on its island and renders navigation hints and progress. */
+/**
+ * The route that is followed: where you are in it, and what is drawn of it. How it is followed is decided in {@link RouteBrain}
+ * (5.1: the kind of route, which way round, what counts as reached, coming back after a warp); the way to the next waypoint is
+ * {@link RoutePath}, the HUD card {@link RouteHud}. While you are on another island the route waits, and its lap clock with it.
+ */
 public final class Route {
 	private Route() {
 	}
@@ -25,9 +31,57 @@ public final class Route {
 	private static int next;
 	private static int last = -1;
 	private static RouteLibrary.Saved saved;
+	// how it is followed (RouteBrain): the kind of route, the way round, and in a set where you have been
+	private static RouteBrain.Order order = RouteBrain.Order.LINE;
+	private static int dir = 1, visited;
+	private static boolean[] done = new boolean[0];
+	/** The two waypoints after the next one (-1: none), for the path's preview. */
+	private static int ahead1 = -1, ahead2 = -1;
+	private static Vec3 lastPos;
+	private static long awayAt;
+	// the lap: where and when it began, how many waypoints since, and the times of the last laps
+	private static int lapAnchor = -1, sinceLap, laps;
+	private static long lapStart, lastLap, bestLap, reachedAt;
+	private static final long[] recent = new long[5];
+
+	/** The route that is followed (null: none), and the index of the point it leads to. */
+	public static RouteLibrary.Saved current() {
+		return saved;
+	}
+
+	public static int index() {
+		return next;
+	}
 
 	public static boolean active() {
 		return !points.isEmpty();
+	}
+
+	/** Which waypoint of the route you are at, counted the way you go: 1 for the first one. */
+	public static int number() {
+		if (points.isEmpty()) return 0;
+		if (order == RouteBrain.Order.SET) return Math.min(points.size(), visited + 1);
+		return dir > 0 ? next + 1 : points.size() - next;
+	}
+
+	/** Whether this waypoint lies behind you (a set: you have been there). */
+	public static boolean passed(int i) {
+		if (order == RouteBrain.Order.SET) return i < done.length && done[i];
+		return dir > 0 ? i < next : i > next;
+	}
+
+	/** Whether the route has no order (a set of places): no lines between its waypoints. */
+	public static boolean anyOrder() {
+		return order == RouteBrain.Order.SET;
+	}
+
+	/** "Loop", "Line", "Any order" - and "backwards" when you walk it the other way round. */
+	public static String kind() {
+		return switch (order) {
+			case LOOP -> dir > 0 ? "Loop" : "Loop, backwards";
+			case LINE -> dir > 0 ? "Line" : "Line, backwards";
+			default -> "Any order";
+		};
 	}
 
 	/** Loads a route and says so (one sentence for the window). {@code hint}: the island it is for, as the answer wrote it, or "". */
@@ -40,6 +94,7 @@ public final class Route {
 		if (route.points().isEmpty()) return "Add waypoints before starting this route.";
 		Island zone = RouteText.island(route.island());
 		if (zone == null && !route.island().isBlank()) return "Unknown island. Edit the route island before starting.";
+		RoutePath.clear();
 		saved = route;
 		points = route.points();
 		labels = new String[points.size()];
@@ -50,29 +105,70 @@ public final class Route {
 			labels[i] = numbered || n.isEmpty() ? (i + 1) + "/" + labels.length : (i + 1) + "  " + n;
 		}
 		island = zone;
+		order = RouteBrain.order(points, route.loop(), route.mode());
+		done = new boolean[points.size()];
+		visited = 0;
 		next = 0;
-		last = -1;
+		last = lastReached = -1;
+		backSteps = 0;
+		dir = 1;
+		lastPos = null;
+		awayAt = 0;
+		lapAnchor = -1;
+		sinceLap = laps = 0;
+		lapStart = System.currentTimeMillis();
+		lastLap = bestLap = reachedAt = 0;
+		java.util.Arrays.fill(recent, 0);
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.player != null && (island == null || island == here())) { // start at the waypoint that is closest, if one is near
-			int near = nearest(mc.player.position());
-			if (near >= 0 && dist(points.get(near), mc.player.position()) < 60) next = near;
-		}
+		if (mc.player != null && (island == null || island == here())) join(mc, 60);
+		ahead();
 		return "Route loaded: " + RouteText.count(points) + (island != null ? " - it shows in the " + island.display : "") + ". /sg route stop ends it.";
 	}
 
+	/**
+	 * Joins the route where you stand: at the waypoint next to you (when one is within {@code within} blocks), going the way you
+	 * face - or, in a set, simply at the nearest place you have not been to.
+	 */
+	private static void join(Minecraft mc, double within) {
+		Vec3 me = mc.player.position();
+		if (order == RouteBrain.Order.SET) {
+			next = Math.max(0, RouteBrain.nearestOpen(points, done, me));
+			return;
+		}
+		int near = nearest(me);
+		if (near < 0 || dist(points.get(near), me) >= within) return;
+		next = near;
+		last = -1;
+		Vec3 look = mc.player.getLookAngle(), move = mc.player.getDeltaMovement();
+		boolean moving = move.x * move.x + move.z * move.z > 0.01; // walking: the way you go; standing: the way you look
+		dir = RouteBrain.direction(points, near, saved.loop(), me.x, me.z, moving ? move.x : look.x, moving ? move.z : look.z);
+	}
+
 	public static void stop() {
+		RoutePath.clear();
 		saved = null;
 		points = List.of();
 		labels = new String[0];
 		island = null;
 		next = 0;
+		ahead1 = ahead2 = -1;
 	}
 
-	/** Moves on by {@code by} waypoints (negative: back). */
+	/** Moves on by {@code by} waypoints the way you go (negative: back). In a set: forward ticks the waypoint off. */
 	public static void skip(int by) {
 		if (points.isEmpty()) return;
-		next = saved.loop() ? Math.floorMod(next + by, points.size()) : Math.clamp(next + by, 0, points.size() - 1);
+		if (order == RouteBrain.Order.SET) {
+			Minecraft mc = Minecraft.getInstance();
+			if (by > 0 && mc.player != null) tick(next, mc.player.position());
+			return;
+		}
+		for (int i = 0; i < Math.abs(by); i++) {
+			int to = RouteBrain.after(next, by > 0 ? dir : -dir, points.size(), saved.loop());
+			if (to < 0) break;
+			next = to;
+		}
 		last = -1;
+		ahead();
 	}
 
 	/** Makes this island the route's (when the answer did not say which one it is for). */
@@ -80,14 +176,15 @@ public final class Route {
 		Island h = here();
 		if (h != null) island = h;
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.player != null && !points.isEmpty()) next = Math.max(0, nearest(mc.player.position()));
+		if (mc.player != null && !points.isEmpty()) join(mc, Double.MAX_VALUE);
+		ahead();
 	}
 
 	/** One line for {@code /skyglass route}. */
 	public static String status() {
 		if (points.isEmpty()) return "No route loaded. Open the waypoint library with /sg wp.";
 		RouteText.Point p = points.get(next);
-		return "Route: waypoint " + (next + 1) + " of " + points.size() + " at " + p.x() + " " + p.y() + " " + p.z()
+		return "Route: waypoint " + number() + " of " + points.size() + " at " + p.x() + " " + p.y() + " " + p.z()
 				+ (island != null ? " (" + island.display + ")" : " (shows once you are near it - or /sg route here)") + ".";
 	}
 
@@ -100,49 +197,185 @@ public final class Route {
 		}
 	}
 
-	public static void tick(Minecraft mc) {
-		if (!active() || mc.player == null || island == null || here() != island) return;
-		Vec3 me = mc.player.position();
-		if (last >= 0 && dist(points.get(last), me) > saved.radius()) last = -1;
-		int reached = reached(points, next, last, me, saved.radius(), GlassConfig.get().routeAutoSkip, saved.loop());
-		if (reached < 0) return;
-		last = reached;
-		if (!saved.loop() && reached == points.size() - 1) stop();
-		else next = (reached + 1) % points.size();
+	/** The two waypoints after the next one, the way you go (a set: the nearest open ones, each from the one before). */
+	private static void ahead() {
+		ahead1 = ahead2 = -1;
+		int n = points.size();
+		if (n < 2 || saved == null) return;
+		if (order == RouteBrain.Order.SET) {
+			boolean[] taken = done.clone();
+			taken[next] = true;
+			ahead1 = RouteBrain.nearestOpen(points, taken, centre(points.get(next)));
+			if (ahead1 >= 0) {
+				taken[ahead1] = true;
+				ahead2 = RouteBrain.nearestOpen(points, taken, centre(points.get(ahead1)));
+			}
+			return;
+		}
+		ahead1 = RouteBrain.after(next, dir, n, saved.loop());
+		if (ahead1 == next) ahead1 = -1;
+		if (ahead1 >= 0) ahead2 = RouteBrain.after(ahead1, dir, n, saved.loop());
+		if (ahead2 == next || ahead2 == ahead1) ahead2 = -1;
 	}
 
-	static int reached(List<RouteText.Point> points, int next, int last, Vec3 me, double radius, boolean autoSkip, boolean loop) {
-		if (next != last && dist(points.get(next), me) <= radius) return next;
-		if (!autoSkip) return -1;
-		int best = -1;
-		double closest = radius;
-		for (int step = 1; step <= Math.min(12, points.size() - 1); step++) {
-			int index = next + step;
-			if (index >= points.size() && !loop) break;
-			index %= points.size();
-			if (index == last) continue;
-			double distance = dist(points.get(index), me);
-			if (distance < closest) {
-				best = index;
-				closest = distance;
+	public static void tick(Minecraft mc) {
+		if (!active() || mc.player == null || island == null) return;
+		long now = System.currentTimeMillis();
+		if (here() != island) { // on another island: the route waits, and so does its lap
+			if (awayAt == 0) awayAt = now;
+			lastPos = null;
+			return;
+		}
+		Vec3 me = mc.player.position();
+		boolean back = awayAt != 0;
+		if (back) {
+			lapStart += now - awayAt;
+			awayAt = 0;
+		}
+		if (back || RouteBrain.jumped(lastPos, me)) { // you were moved (a warp, a death, back from another island): go on where you are
+			int was = next;
+			if (order == RouteBrain.Order.SET) next = Math.max(0, RouteBrain.nearestOpen(points, done, me));
+			else next = RouteBrain.rejoin(points, next, me);
+			if (next != was) {
+				last = -1;
+				ahead();
 			}
 		}
-		return best;
+		lastPos = me;
+		if (GlassConfig.get().routePath) RoutePath.tick(mc, saved, points, next, ahead1, ahead2);
+		double radius = saved.radius();
+		// a waypoint that is not right beside you counts only when it lies open to your eye - not through a wall
+		Sight.Cells cells = Sight.of(mc.level);
+		Vec3 eye = mc.player.getEyePosition();
+		IntPredicate seen = i -> {
+			RouteText.Point p = points.get(i);
+			return Sight.sees(cells, eye.x, eye.y, eye.z, new BlockPos(p.x(), p.y(), p.z()));
+		};
+		if (order == RouteBrain.Order.SET) {
+			int reached = RouteBrain.reachedAny(points, done, me, radius, seen);
+			if (reached >= 0) tick(reached, me);
+			else {
+				int to = RouteBrain.target(points, done, next, me);
+				if (to >= 0 && to != next) {
+					next = to;
+					ahead();
+				}
+			}
+			return;
+		}
+		if (last >= 0 && dist(points.get(last), me) > radius) last = -1;
+		boolean skip = GlassConfig.get().routeAutoSkip;
+		int reached = RouteBrain.reached(points, next, last, dir, me, radius, skip, saved.loop(), seen);
+		if (reached < 0 && skip && lastReached >= 0) {
+			// nothing ahead - but a waypoint behind you: one step back is just a step back (a block you missed); a second one
+			// behind that, and you walk the route the other way round
+			int behind = RouteBrain.reachedBehind(points, lastReached, dir, me, radius, saved.loop(), seen);
+			if (behind >= 0) {
+				lastReached = behind;
+				if (++backSteps >= 2) {
+					dir = -dir;
+					reached = behind;
+					lapAnchor = -1; // laps are counted anew, the other way round
+				}
+			}
+		}
+		if (reached < 0) return;
+		backSteps = 0;
+		last = lastReached = reached;
+		lap(reached, points.size(), now);
+		int to = RouteBrain.after(reached, dir, points.size(), saved.loop());
+		if (to < 0) stop();
+		else {
+			next = to;
+			ahead();
+		}
 	}
 
+	/** The waypoint reached last, kept after you walked away from it, and how many waypoints behind it you reached since. */
+	private static int lastReached = -1, backSteps;
+
+	/** In a set: this waypoint is done. The lap ends when all are; a loop then begins again, anything else is over. */
+	private static void tick(int index, Vec3 me) {
+		if (index < 0 || index >= done.length || done[index]) return;
+		long now = System.currentTimeMillis();
+		done[index] = true;
+		visited++;
+		reachedAt = now;
+		if (visited >= done.length) {
+			lapTimed(now);
+			if (!saved.loop()) {
+				stop();
+				return;
+			}
+			java.util.Arrays.fill(done, false);
+			done[index] = true; // you stand on it: the new round starts with the others
+			visited = 1;
+		}
+		next = Math.max(0, RouteBrain.nearestOpen(points, done, me));
+		ahead();
+	}
+
+	/** A waypoint was reached: the lap ends when it is the one the lap began at, and at least half of the route lies in between. */
+	private static void lap(int reached, int size, long now) {
+		reachedAt = now;
+		if (lapAnchor < 0) { // the first waypoint of this run: laps are counted from here
+			lapAnchor = reached;
+			lapStart = now;
+			sinceLap = 0;
+			return;
+		}
+		sinceLap++;
+		if (saved.loop() && lapDone(reached, lapAnchor, sinceLap, size)) {
+			lapTimed(now);
+			sinceLap = 0;
+		}
+	}
+
+	private static void lapTimed(long now) {
+		lastLap = now - lapStart;
+		lapStart = now;
+		bestLap = bestLap == 0 ? lastLap : Math.min(bestLap, lastLap);
+		recent[laps++ % recent.length] = lastLap;
+	}
+
+	static boolean lapDone(int reached, int anchor, int sinceLap, int size) {
+		return reached == anchor && sinceLap >= Math.max(2, size / 2);
+	}
+
+	/** The average of the last laps (up to five), or 0 before one was timed. */
+	static long average(long[] times, int laps) {
+		int n = Math.min(laps, times.length);
+		if (n <= 0) return 0;
+		long sum = 0;
+		for (int i = 0; i < n; i++) sum += times[i];
+		return sum / n;
+	}
+
+	/** The running lap's time (it waits while you are on another island). */
+	public static long lapMs() {
+		return (awayAt != 0 ? awayAt : System.currentTimeMillis()) - lapStart;
+	}
+
+	/** "Lap 1:42  ·  last 3:05  ·  best 2:58  ·  average 3:02  ·  about 1:20 left" - what is known of it. */
+	public static String tempo() {
+		if (points.isEmpty()) return "";
+		long running = lapMs(), avg = average(recent, laps);
+		StringBuilder b = new StringBuilder(saved.loop() ? "Lap " : "Time ").append(RouteHud.clock(running));
+		if (lastLap > 0) b.append("  ·  last ").append(RouteHud.clock(lastLap)).append("  ·  best ").append(RouteHud.clock(bestLap));
+		if (laps > 1) b.append("  ·  average ").append(RouteHud.clock(avg));
+		if (avg > running) b.append("  ·  about ").append(RouteHud.clock(avg - running)).append(" left");
+		return b.toString();
+	}
+
+	/** The route's HUD card ({@link RouteHud}): small while you are in rhythm, larger when you are away from the route. */
 	public static void renderHud(net.minecraft.client.gui.GuiGraphicsExtractor g) {
 		var mc = Minecraft.getInstance();
 		if (!active() || !GlassConfig.get().routeHud || mc.player == null || island == null || here() != island) return;
-		var p = points.get(next);
-		dev.skyglass.ui.Widget.of("route", dev.skyglass.ui.Symbols.ARROW, dev.skyglass.ui.Ui.BLUE, "Waypoints", 145)
-				.trailing((next + 1) + "/" + points.size())
-				.bar(p.name().isBlank() ? saved.name() : p.name(), Math.round(dist(p, mc.player.position())) + " m", (next + 1f) / points.size())
-				.show(g, mc.font, 8, 92);
+		RouteHud.render(g, saved, points, next, number(), reachedAt, lapMs(), lastLap);
 	}
 
 	private static double dist(RouteText.Point p, Vec3 me) {
-		double dx = p.x() + 0.5 - me.x, dy = p.y() + 0.5 - me.y, dz = p.z() + 0.5 - me.z;
-		return Math.sqrt(dx * dx + dy * dy + dz * dz);
+		return RouteBrain.dist(p, me);
 	}
 
 	private static int nearest(Vec3 me) {
@@ -158,7 +391,7 @@ public final class Route {
 		return best;
 	}
 
-	/** Called every frame with the other world drawings: moves on when you stand at the waypoint, then draws three of them. */
+	/** Called every frame with the other world drawings: the way to the next waypoint and what comes after it. */
 	public static void emit() {
 		if (points.isEmpty()) return;
 		Minecraft mc = Minecraft.getInstance();
@@ -171,19 +404,20 @@ public final class Route {
 			int near = nearest(me);
 			if (near < 0 || dist(points.get(near), me) > BIND) return;
 			island = now;
-			next = near;
+			join(mc, Double.MAX_VALUE);
+			ahead();
 		}
 		if (now != island) return;
-		int n = points.size();
 		int accent = saved.color() < 0 ? GlassConfig.get().accent & 0xFFFFFF : saved.color();
+		if (GlassConfig.get().routePath) { // 5.1: the way as it really is (walk, warp, wall), see RoutePath
+			RoutePath.draw(mc, saved, points, labels, next, ahead1, ahead2, accent);
+			return;
+		}
 		RouteText.Point cur = points.get(next);
-		if (n > 1) {
-			RouteText.Point prev = points.get(Math.floorMod(next - 1, n)), after = points.get((next + 1) % n);
-			if (n > 2 && (saved.loop() || next > 0)) box(prev, colour(prev, accent), 0x50, null);
-			if (saved.loop() || next + 1 < n) {
-				box(after, colour(after, accent), 0x90, labels[(next + 1) % n]);
-				Gizmos.line(centre(cur), centre(after), 0x80000000 | colour(after, accent), 1.5f).setAlwaysOnTop();
-			}
+		if (ahead1 >= 0) {
+			RouteText.Point after = points.get(ahead1);
+			box(after, colour(after, accent), 0x90, labels[ahead1]);
+			if (order != RouteBrain.Order.SET) Gizmos.line(centre(cur), centre(after), 0x80000000 | colour(after, accent), 1.5f).setAlwaysOnTop();
 		}
 		box(cur, colour(cur, accent), 0xFF, labels[next]);
 		Gizmos.line(me.add(0, 0.15, 0), centre(cur), 0xE0000000 | colour(cur, accent), 2.5f).setAlwaysOnTop();

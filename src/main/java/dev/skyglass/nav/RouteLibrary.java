@@ -15,14 +15,40 @@ import java.util.List;
 import java.util.UUID;
 
 public final class RouteLibrary {
-	public record Saved(String id, String name, String island, boolean loop, double radius, int color, List<Point> points) {
+	/**
+	 * A saved route. Since 5.1 it knows where it came from: {@code source} is the id of the route in the Waypointer catalog ("" for
+	 * your own), {@code author} who made it there, {@code version} the catalog's version it was downloaded at (0: none).
+	 * {@code mode}: whether its waypoints have an order - "fixed", "any" (a set of places), or "" to find out.
+	 */
+	public record Saved(String id, String name, String island, boolean loop, double radius, int color, List<Point> points,
+			String source, String author, int version, String mode) {
 		public Saved {
+			mode = "any".equals(mode) || "fixed".equals(mode) ? mode : ""; // "" - found out when it is followed (RouteBrain.order)
+			source = source == null ? "" : source;
+			author = author == null ? "" : author;
 			points = List.copyOf(points);
 			radius = Double.isFinite(radius) ? Math.clamp(radius, 0.5, 24) : 3.2;
 			name = name == null || name.isBlank() ? "New route" : name.strip();
 			island = island == null ? "" : island.strip();
 		}
-		public Saved withPoints(List<Point> replacement) { return new Saved(id, name, island, loop, radius, color, replacement); }
+		/** A route of your own (no catalog behind it). */
+		public Saved(String id, String name, String island, boolean loop, double radius, int color, List<Point> points) {
+			this(id, name, island, loop, radius, color, points, "", "", 0, "");
+		}
+		public Saved withPoints(List<Point> replacement) { return new Saved(id, name, island, loop, radius, color, replacement, source, author, version, mode); }
+		public Saved withOrigin(String from, String by, int at) { return new Saved(id, name, island, loop, radius, color, points, from, by, at, mode); }
+		public Saved withMode(String order) { return new Saved(id, name, island, loop, radius, color, points, source, author, version, order); }
+		/** The length of the way through all points, in blocks (a loop: back to the first one too). */
+		public long length() {
+			double sum = 0;
+			for (int i = 1; i < points.size(); i++) sum += dist(points.get(i - 1), points.get(i));
+			if (loop && points.size() > 2) sum += dist(points.getLast(), points.getFirst());
+			return Math.round(sum);
+		}
+		private static double dist(Point a, Point b) {
+			double x = a.x() - b.x(), y = a.y() - b.y(), z = a.z() - b.z();
+			return Math.sqrt(x * x + y * y + z * z);
+		}
 	}
 
 	private static final Gson JSON = new Gson();
@@ -61,6 +87,16 @@ public final class RouteLibrary {
 			if (index < 0) next.add(route);
 			else next.set(index, route);
 		}
+		write(next);
+	}
+	/**
+	 * Puts routes from the catalog into the library; what was installed from the same catalog route before is replaced (an update,
+	 * or the same route installed twice), your own routes stay.
+	 */
+	public static void install(String source, List<Saved> incoming) {
+		List<Saved> next = new ArrayList<>(routes);
+		if (source != null && !source.isBlank()) next.removeIf(r -> source.equals(r.source()));
+		next.addAll(incoming);
 		write(next);
 	}
 	public static void remove(String id) {

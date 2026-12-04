@@ -24,7 +24,9 @@ Markt (`gui/SignHelper`), der Fix am Accessory-Panel („Left-click to remove!�
 
 **Wartet auf den Besitzer**
 1. 4.40 im Spiel testen (Checkliste: `docs/PHASES-4X.md`), Fehler als Screenshot.
-2. Aufzeichnungen der Bank-Menüs (Konto, Einzahlen, Abheben) und was „Bank Search“ sein soll → dann das **Bank-Overlay**.
+2. Aufzeichnungen der Bank-Menüs **innerhalb eines Kontos** (Konto, Einzahlen, Abheben, letzte Buchungen) und was „Bank Search“ sein
+   soll → dann das **Bank-Overlay**. Stand 4.12.2026 abends: aufgezeichnet ist nur das erste Menü „Bank“ (zwei Konten, Upgrades;
+   Namen geprüft). Ohne die Konto-Menüs wird kein Overlay gebaut: es würde Slots anklicken, die Münzen bewegen.
 3. Aufzeichnungen von Power-Menü (Thaumaturgy), Collections → Namen der Icons prüfen (bisher aus dem Gedächtnis).
 4. Für 5.0: 8–10 echte Screenshots (Liste in `RELEASE-5.0.md`; für die Webseite nach `site/assets/shots/`), Herkunft der
    Ghost-Texturen, Modrinth vorab fragen (KI-Regel §6), Hypixel **Production Key**, Tagesgrenze für die KI-Kosten.
@@ -33,7 +35,7 @@ Markt (`gui/SignHelper`), der Fix am Accessory-Panel („Left-click to remove!�
 - **26.3 fertig portieren** (Stand und Liste: `docs/WORKFLOW.md`, "Zwei Minecraft-Versionen"): SkyAttribute und SkyForge für 26.3,
   Bild-Filter und Hand-Mixin neu, `build.yml` für beide Versionen. Der Besitzer hat 26.3 am 4.12. in der Instanz "SkyGlass" gestartet ("es geht alles, nichts auffällig") - ebenso die Neuheiten vom 4.12.: Routen-Katalog (`nav/RouteCatalog*`, KI-Operationen search/install), HotM/HotF-Rohre (`mining/TreePipes`), Rollen-Anmeldung ohne Spielerschlüssel (No Chat Reports). Die private Ausgabe bleibt nur 26.2 (sein Wort, 4.12.). In den Stores liegen noch die Jars vom 4.12. mittags, ohne diese Neuheiten.
 - Changelog `## Next` für Spieler ordnen (wird beim Release `## 5.0 - …`).
-- Jar kleiner (≈13 MB), Loom auf feste Version.
+- ~~Jar kleiner, Loom auf feste Version~~ - erledigt 4.12.2026 abends: Bilder verlustfrei dichter gepackt (`tools/dev/png_squeeze.mjs`), doppelte Ghost-Textur nur noch einmal, Loom 1.19.7. Größter Rest: die beiden eingebetteten Add-on-Jars (3,4 MB).
 - README-Karten für Märkte, Icons, zwei Ausgaben (heute nur Text).
 
 ## Regeln, die man leicht bricht
@@ -92,3 +94,10 @@ eingetragen werden).
 
 Alles seit 4.10. Besonders heikel, weil ohne Aufzeichnung gebaut: Markt-Overlay (Kaufen/Verkaufen), Crimson-Reputation, die
 Money-Making-Methoden, Namen der Icons für Collections, Power-Menü und Bank. Die ältere Liste steht im Archiv.
+
+## Stand 4.12.2026 nachts: 5.1
+
+5.0 ist am 4.12. auf GitHub erschienen (Tag `v5.0`), 5.1 am selben Abend: das Routen-Dashboard (`docs/ROUTES-DASHBOARD.md`, R1-R6 gebaut),
+HotM/HotF als Rohre, Hand in 26.3, Jar kleiner, Loom fest. **Im Spiel ungetestet** ist alles seit 5.0 - der Besitzer testet nach.
+In den Stores (Modrinth, CurseForge) liegt weiter 5.0 vom Mittag; eine neue Datei dort lädt nur der Besitzer hoch.
+Die private Ausgabe gibt es nur für 26.2 (sein Wort). Offen: Bank-Overlay (Aufzeichnungen der Konto-Menüs fehlen), Collections-Icons.

@@ -35,7 +35,7 @@ weg; `verifyStore` prüft die Jar). `Edition` sagt zur Laufzeit, welche Ausgabe 
 | `fishing`, `foraging`, `garden`, `desert`, `dungeon` | Feature-Module je Tätigkeit (Dungeon: nur Bestand, nichts Neues) |
 | `mmm` | Money Making: `Method`, `Grind`/`Grinds` (was man gerade grindet, aus dem Profit-Tracker gespeist), `MoneySession`, `MoneyHud`/`MoneyCards`, `MoneyRecords` |
 | `track` | `Tracker` (Profit-Tracker: Sacks, Drops, Regeln `ProfitRules`), `TrackerCard` |
-| `nav` | `Navigator`/`Pathfinder`/`IslandGraph` (Weg-Linie), `Waypoints`, `Route*` (Bibliothek, Import, Katalog von waypointermod.com, Editor), `FairySouls`, `EnigmaSouls`, `Areas` |
+| `nav` | `Navigator`/`Pathfinder`/`IslandGraph` (Weg-Linie), `Waypoints`, `Route*` (das Dashboard-Fenster `RouteScreen` mit Aktiv/Bibliothek/Katalog/Editor, `RouteArt` für die Banner, Import, Katalog von waypointermod.com; Plan: `docs/ROUTES-DASHBOARD.md`), `FairySouls`, `EnigmaSouls`, `Areas` |
 | `overlay`, `storage`, `sets` | Vollbild-Ersatz für Menüs: `Overlay` + `OverlayManager` + `ScreenKind`; `OverlayStyle` (**ein** Look für Storage/Wardrobe/Equipment: Glas des Spielers, dunkler); `StorageOverlay`, `SetsOverlay`, `EquipmentOverlay`; `MarketOverlay` (AH und Bazaar) |
 | `inventory` | An-Ort-und-Stelle-Daten: `Accessories`/`AccessoryPanel`, `RecipePanel`/`RecipeView`, `ItemBrowserScreen`, `MenuSearch`, `QuickNav`, `ShopValue`, `SlotMarks`, `MinionCard`, `ReforgeHelper`, `WikiLookup` |
 | `planner` | Dashboard (`/sg dashboard`): `ForgeData`, `ForgePlan` (reine Rechnung), `Stock`, `PlannerStore`, `Ironman`, `DashboardScreen` |

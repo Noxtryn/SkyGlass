@@ -8,19 +8,19 @@ next	Next Page
 previous	Previous Page
 search	Search|Search Items|Search Recipes|Search Bestiary
 sort	Sort
-filter	BIN Filter|Item Tier
+filter	BIN Filter|Item Tier|Filter
 settings	Settings|SkyBlock Settings|Bazaar Settings
 info	Information|Auction Stats|⚑ SkyBlock XP Guide
 confirm	Confirm|Confirm Purchase
 cancel	Cancel|Cancel Order
-claim	Claim All|Claim
+claim	Claim All|Claim|Pickup All
 profile	Your SkyBlock Profile
 skills	Your Skills|Skills
 collections	Collections
 recipes	Recipe Book
 trades	Trades
 quests	Quest Log|Quests & Chapters
-calendar	Calendar and Events
+calendar	Calendar and Events|Calendar
 storage	Storage
 bags	Your Bags
 pets	Pets
@@ -33,7 +33,7 @@ profiles	Profile Management
 potions	Potion Bag
 quiver	Quiver
 fishing_bag	Fishing Bag
-accessory_bag	Accessory Bag
+accessory_bag	Accessory Bag|Accessory Bag Shortcut
 sacks	Sack of Sacks
 museum	Museum
 bestiary	Bestiary|Slayer Recipes
@@ -71,7 +71,9 @@ cat_combat	Combat	market
 cat_woods	Woods & Fishes	market
 cat_oddities	Oddities	market
 # ---- the SkyBlock menu's sub windows (4.32). A name ending in " #" is that word and a level after it ("Farming LX", "Mining 60").
-# The skills, Loadouts, Stats Tuning and the hearts are checked against recorded menus; Collections, the bank and the stats pages are not.
+# The skills, Loadouts, Stats Tuning and the hearts are checked against recorded menus, the bank's first menu too (5.1: "Bank" with
+# its two accounts and the upgrades). Not recorded yet: Collections, the stats pages, and the menus inside a bank account (Deposit
+# Coins, Withdraw Coins, Recent Transactions - their names here are from memory).
 loadouts	Loadouts|Loadout|Equipment Sets
 equipment	Your Equipment and Stats|Your Equipment|Equipment|Stats & Equipment
 skill_farming	Farming #|Farming Collections|Farming Recipes|Farming Stats

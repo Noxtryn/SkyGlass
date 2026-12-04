@@ -145,7 +145,9 @@ final class CatalogMore {
 		Page waypoints = page("Waypoints", "Saved routes and waypoint markers.", Symbols.ARROW, Ui.BLUE)
 				.group("Route library", "",
 						screen("Waypoint library", dev.skyglass.nav.RouteScreen::new, () -> "Open"),
-						sw("Automatically skip missed waypoints", c -> c.routeAutoSkip, (c, v) -> c.routeAutoSkip = v));
+						sw("Automatically skip missed waypoints", c -> c.routeAutoSkip, (c, v) -> c.routeAutoSkip = v),
+						sw("Show the real way: walk, warp or wall", c -> c.routePath, (c, v) -> c.routePath = v),
+						sw("Moving banners on route cards", c -> c.routeBanners, (c, v) -> c.routeBanners = v));
 		return new Pages(aetherion, ai, skyAttribute, skyForge, roles, chroma, about, bestiary, waypoints);
 	}
 }
