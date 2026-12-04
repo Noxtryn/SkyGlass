@@ -60,12 +60,13 @@ public abstract class AbstractContainerScreenMixin implements GlassContainers.Ac
 	@Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
 	private void skyglass$itemKeys(net.minecraft.client.input.KeyEvent event, org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Boolean> cir) {
 		if (((Screen) (Object) this).getFocused() instanceof net.minecraft.client.gui.components.EditBox) return;
-		if (dev.skyglass.inventory.WikiLookup.key(event.key(), hoveredSlot) || dev.skyglass.inventory.RecipePanel.key((Screen) (Object) this, event.key(), hoveredSlot)
-				|| dev.skyglass.inventory.SackFetch.key((Screen) (Object) this, event.key(), hoveredSlot)) cir.setReturnValue(true);
+		int saved = dev.skyglass.util.Mc.saved(event.key());
+		if (dev.skyglass.inventory.WikiLookup.key(saved, hoveredSlot) || dev.skyglass.inventory.RecipePanel.key((Screen) (Object) this, saved, hoveredSlot)
+				|| dev.skyglass.inventory.SackFetch.key((Screen) (Object) this, saved, hoveredSlot)) cir.setReturnValue(true);
 	}
 
 	/** A locked item is not thrown: not with the drop key over its slot, not by clicking it out of the window. */
-	@Inject(method = "slotClicked", at = @At("HEAD"), cancellable = true)
+	@Inject(method = "slotClicked(Lnet/minecraft/world/inventory/Slot;IILnet/minecraft/world/inventory/ContainerInput;)V", at = @At("HEAD"), cancellable = true)
 	private void skyglass$noThrow(Slot slot, int slotId, int button, net.minecraft.world.inventory.ContainerInput type, CallbackInfo ci) {
 		boolean rec = dev.skyglass.debug.DebugLog.on;
 		if (rec) dev.skyglass.debug.DebugProbe.click((Screen) (Object) this, slot, slotId, button, type);
@@ -201,6 +202,7 @@ public abstract class AbstractContainerScreenMixin implements GlassContainers.Ac
 	/** A level number on pets, books, minions and skill / collection items (see SlotText), after the item itself. */
 	@Inject(method = "extractSlot", at = @At("TAIL"))
 	private void skyglass$slotText(GuiGraphicsExtractor graphics, Slot slot, int mouseX, int mouseY, CallbackInfo ci) {
+		dev.skyglass.mining.TreePipes.paint(graphics, (Screen) (Object) this, slot); // HotM / HotF: the pipe tile over the item
 		dev.skyglass.gui.SlotText.draw(graphics, slot.getItem(), (Screen) (Object) this, slot.x - 1, slot.y - 1);
 	}
 

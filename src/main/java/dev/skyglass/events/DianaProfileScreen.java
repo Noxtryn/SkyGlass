@@ -444,7 +444,7 @@ public final class DianaProfileScreen extends Screen {
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent e, boolean doubleClick) {
-		if (e.button() != 0) return super.mouseClicked(e, doubleClick);
+		if (dev.skyglass.util.Mc.button(e) != 0) return super.mouseClicked(e, doubleClick);
 		int hit = hits.find(e.x(), e.y());
 		if (hit < 0) return super.mouseClicked(e, doubleClick);
 		switch (hits.kind(hit)) {
@@ -464,7 +464,7 @@ public final class DianaProfileScreen extends Screen {
 
 	@Override
 	public boolean keyPressed(KeyEvent e) {
-		if (search.isFocused() && (e.key() == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER || e.key() == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER)) {
+		if (search.isFocused() && (e.key() == com.mojang.blaze3d.platform.InputConstants.KEY_RETURN || e.key() == com.mojang.blaze3d.platform.InputConstants.KEY_NUMPADENTER)) {
 			load(search.getValue());
 			return true;
 		}

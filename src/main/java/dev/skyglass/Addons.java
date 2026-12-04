@@ -53,7 +53,7 @@ public final class Addons {
 			return false;
 		}
 
-		/** Fishing lines that the private auto-fishing tool can react to. */
+		/** The golden fish of trophy fishing, as the chat tells it: seen, weak, escaped, caught. */
 		default void goldenFishSpotted() {
 		}
 

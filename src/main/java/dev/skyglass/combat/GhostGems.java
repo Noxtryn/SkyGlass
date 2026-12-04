@@ -21,7 +21,7 @@ final class GhostGems {
 	static String id(String key, String name) {
 		java.util.regex.Matcher m = key == null ? null : BY_KEY.matcher(key.strip().toUpperCase(Locale.ROOT).replace(' ', '_'));
 		if (m != null && m.matches()) return m.group(1) + "_" + m.group(2) + "_GEM";
-		m = name == null ? null : BY_NAME.matcher(name.replaceAll("§.", ""));
+		m = name == null ? null : BY_NAME.matcher(dev.skyglass.util.Rx.noCodes(name));
 		if (m != null && m.find()) return (m.group(1) + "_" + m.group(2) + "_GEM").toUpperCase(Locale.ROOT);
 		return null;
 	}

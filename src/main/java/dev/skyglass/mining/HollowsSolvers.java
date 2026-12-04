@@ -68,11 +68,11 @@ public final class HollowsSolvers {
 	}
 
 	public static void onParticle(ClientboundLevelParticlesPacket packet) {
-		if (compassUsedAt == 0 || packet.getParticle().getType() != ParticleTypes.HAPPY_VILLAGER) return;
+		if (compassUsedAt == 0 || dev.skyglass.util.Pk.particle(packet).getType() != ParticleTypes.HAPPY_VILLAGER) return;
 		if (System.currentTimeMillis() - compassUsedAt > TRAIL_MS) return;
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player == null) return;
-		Vec3 p = new Vec3(packet.getX(), packet.getY(), packet.getZ());
+		Vec3 p = new Vec3(dev.skyglass.util.Pk.x(packet), dev.skyglass.util.Pk.y(packet), dev.skyglass.util.Pk.z(packet));
 		// the trail starts at you and runs on in small steps: a particle far from its last point is someone else's
 		Vec3 from = TRAIL.isEmpty() ? mc.player.getEyePosition() : TRAIL.get(TRAIL.size() - 1);
 		if (p.distanceTo(from) > (TRAIL.isEmpty() ? 4 : 2.5)) return;

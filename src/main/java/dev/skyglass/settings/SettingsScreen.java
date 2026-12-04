@@ -92,6 +92,24 @@ public final class SettingsScreen extends Screen {
 	private String resultsFor;
 	private String searchLine = "";
 
+	/** The setting the app was opened on (4.25): scrolled to, and lit for a moment. */
+	private Opt spot;
+	private long spotAt;
+	private boolean spotScroll;
+
+	/** The settings app on the page of {@code o}, with that setting in view. */
+	static SettingsScreen at(Screen parent, Opt o) {
+		SettingsScreen s = new SettingsScreen(parent);
+		App a = Catalog.appOf(o.owner());
+		if (a != null) {
+			s.app = a;
+			s.page = o.owner();
+			s.spot = o;
+			s.spotScroll = true;
+		}
+		return s;
+	}
+
 	public SettingsScreen(Screen parent) {
 		super(Component.literal("SkyGlass Settings"));
 		this.parent = parent;
@@ -562,6 +580,11 @@ public final class SettingsScreen extends Screen {
 	private void row(GuiGraphicsExtractor g, Opt o, int mx, int my, int x, int y, int w, int h, int top, int bottom, float a) {
 		boolean inRow = inside(mx, my, x, y, w, h) && my >= top && my < bottom && menuOpt == null && sheetOpt == null;
 		if (inRow) hoverOpt = o;
+		if (o == spot) { // the one asked for: lit, fading after two seconds
+			long age = System.currentTimeMillis() - spotAt;
+			if (age > 3500) spot = null;
+			else Glass.round(g, x + 2, y + 2, w - 4, h - 4, Ui.R_HOVER, Ui.fade(Ui.argb(0x60, Ui.accent()), Math.min(1f, (3500 - age) / 1500f) * a));
+		}
 		int right = x + w - 12;
 		int ty = o.note().isEmpty() ? y + (h - 8) / 2 : y + 7;
 		boolean clickRow = o.kind == Opt.Kind.SWITCH || o.kind == Opt.Kind.BUTTON || o.kind == Opt.Kind.LINK || o.kind == Opt.Kind.SCREEN || o.kind == Opt.Kind.FOLD;
@@ -803,6 +826,14 @@ public final class SettingsScreen extends Screen {
 			}
 		}
 		contentH = y;
+		if (spotScroll && !searching) {
+			spotScroll = false;
+			spotAt = System.currentTimeMillis();
+			for (Block b : blocks) {
+				int i = b.rows.indexOf(spot);
+				if (i >= 0) scroll = scrollTarget = Math.max(0, b.rowY[i] - 70);
+			}
+		}
 	}
 
 	private int add(int iw, int y, String header, String footer, List<Opt> opts, boolean all) {
@@ -1039,7 +1070,7 @@ public final class SettingsScreen extends Screen {
 	public boolean keyPressed(KeyEvent e) {
 		int k = e.key();
 		if (listening != null) {
-			listening.bindKey(k == InputConstants.KEY_ESCAPE ? -1 : k);
+			listening.bindKey(k == InputConstants.KEY_ESCAPE ? -1 : dev.skyglass.util.Mc.saved(k));
 			listening = null;
 			GlassConfig.save();
 			return true;
@@ -1239,6 +1270,7 @@ public final class SettingsScreen extends Screen {
 	 * settings appear and they work as set - and fifteen more lock them again (world/Soft). A rising tone says unlocked, a falling one locked.
 	 */
 	private void tap() {
+		// #full
 		long now = System.currentTimeMillis();
 		taps[tapCount % taps.length] = now;
 		tapCount++;
@@ -1255,6 +1287,7 @@ public final class SettingsScreen extends Screen {
 		App general = appNamed("General");
 		if (general != null) open(general, null); // where the soft cheats' own group is (and is gone again when locked)
 		page = general == null ? page : general.pages.get(0);
+		// #end
 	}
 
 	private void click(float pitch) {

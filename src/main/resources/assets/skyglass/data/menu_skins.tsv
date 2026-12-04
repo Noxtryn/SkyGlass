@@ -1,0 +1,131 @@
+# SkyGlass menu icons (4.20): icon file, then the menu button names it stands for (exact, without colour codes), separated by "|".
+# A name ending in "*" is the beginning of a name ("Duration: 6 Hours"). A third column "market": an Auction House or Bazaar
+# icon (they have their own switch and show over Aetherion too). "skyblock_menu" is the SkyBlock menu's star, by its id.
+# Own drawings (tools/pack/icons.html). Only items without a SkyBlock id are ever replaced.
+close	Close
+back	Go Back
+next	Next Page
+previous	Previous Page
+search	Search|Search Items|Search Recipes|Search Bestiary
+sort	Sort
+filter	BIN Filter|Item Tier
+settings	Settings|SkyBlock Settings|Bazaar Settings
+info	Information|Auction Stats|⚑ SkyBlock XP Guide
+confirm	Confirm|Confirm Purchase
+cancel	Cancel|Cancel Order
+claim	Claim All|Claim
+profile	Your SkyBlock Profile
+skills	Your Skills|Skills
+collections	Collections
+recipes	Recipe Book
+trades	Trades
+quests	Quest Log|Quests & Chapters
+calendar	Calendar and Events
+storage	Storage
+bags	Your Bags
+pets	Pets
+crafting	Crafting Table
+wardrobe	Wardrobe
+bank	Personal Bank|Personal Bank Account
+travel	Fast Travel
+cookie	Booster Cookie
+profiles	Profile Management
+potions	Potion Bag
+quiver	Quiver
+fishing_bag	Fishing Bag
+accessory_bag	Accessory Bag
+sacks	Sack of Sacks
+museum	Museum
+bestiary	Bestiary|Slayer Recipes
+leveling	SkyBlock Leveling|Ways to Level Up
+effects	Active Effects
+orders	Manage Orders	market
+auctions	Manage Auctions	market
+bids	Your Bids|View Bids|Manage Bids	market
+create_auction	Create Auction	market
+browse	Auctions Browser	market
+sell_now	Sell Instantly|Sell Inventory Now|Sell Sacks Now	market
+buy_now	Buy Instantly	market
+buy_order	Create Buy Order	market
+sell_offer	Create Sell Offer	market
+amount	Custom Amount	market
+# ---- the market, from the recorded menus (4.29)
+auction_house	Auction House|Co-op Auction House	market
+bazaar	Bazaar	market
+history	Bazaar History|Order History|Order History	market
+reset	Reset Settings	market
+switch_auction	Switch to Auction|Switch to BIN	market
+price	Item price:*|Starting bid:*	market
+duration	Duration:*	market
+select_item	Click an item in your inventory!	market
+cat_weapons	Weapons	market
+cat_armor	Armor	market
+cat_accessories	Accessories	market
+cat_consumables	Consumables	market
+cat_cosmetics	Cosmetics	market
+cat_blocks	Blocks	market
+cat_misc	Tools & Misc	market
+cat_farming	Farming	market
+cat_mining	Mining	market
+cat_combat	Combat	market
+cat_woods	Woods & Fishes	market
+cat_oddities	Oddities	market
+# ---- the SkyBlock menu's sub windows (4.32). A name ending in " #" is that word and a level after it ("Farming LX", "Mining 60").
+# The skills, Loadouts, Stats Tuning and the hearts are checked against recorded menus; Collections, the bank and the stats pages are not.
+loadouts	Loadouts|Loadout|Equipment Sets
+equipment	Your Equipment and Stats|Your Equipment|Equipment|Stats & Equipment
+skill_farming	Farming #|Farming Collections|Farming Recipes|Farming Stats
+skill_mining	Mining #|Mining Collections|Mining Recipes|Mining Stats
+skill_combat	Combat #|Combat Collections|Combat Recipes|Combat Stats
+skill_foraging	Foraging #|Foraging Collections|Foraging Recipes|Foraging Stats
+skill_fishing	Fishing #|Fishing Collections|Fishing Recipes|Fishing Settings|Fishing Stats
+skill_enchanting	Enchanting #|Enchanting Recipes
+skill_alchemy	Alchemy #|Alchemy Recipes
+skill_carpentry	Carpentry #|Carpentry Recipes
+skill_runecrafting	Runecrafting #
+skill_social	Social #
+skill_taming	Taming #
+skill_hunting	Hunting #|Hunting Recipes|Hunting Stats
+skill_dungeoneering	Dungeoneering|Dungeoneering #|Catacombs #|Boss Collections
+hotm	Heart of the Mountain|Heart of the Mountain Slot
+hotf	Heart of the Forest|Heart of the Forest Slot
+stats	Miscellaneous Stats|Show Skill Rankings|Your SkyBlock Level Ranking
+tuning	Stats Tuning
+deposit	Deposit Coins
+withdraw	Withdraw Coins
+transactions	Recent Transactions
+# ---- checked against the recorded menus of 4.12.2026 (SkyBlock Menu, Your Bags, Settings, Recipe Book, SkyBlock Leveling)
+time_pocket	Time Pocket
+set_personal	Personal Settings
+set_comms	Comms Settings
+set_chat	Chat Settings|SkyBlock Levels in Chat
+set_ui	User Interface Settings
+set_api	API Settings
+set_island	Island Management
+set_garden	Island/Garden Settings
+set_sounds	Sounds Settings
+widgets	Tablist Widgets
+gift	Advent Calendar*|Leveling Rewards
+emblem	Prefix Emblems|Bestiary Milestone*
+special	Special Recipes|SkyBlock Achievements
+bank_coop	Co-op Bank Account
+bank_upgrades	Bank Upgrades
+wisdom	Wisdom Stats
+# ---- 4.38: checked against recorded menus (The Hex, Bestiary, Loadouts)
+anvil	Apply Modifiers|Anvil
+enchant	Enchant Item|Enchantment Table
+xp	Experience Bottles
+eye	Toggle Families Completed Display
+# the Booster Cookie menu: names from game knowledge, not recorded yet
+hex	The Hex
+fame	Fame Rank
+shop	Community Shop
+bits	Bits
+# ---- 4.39: checked against the recorded Booster Cookie, Bazaar and Accessory Bag menus
+graph	View Graphs	market
+ignore	Instasell Ignore|Instasell Ignore List	market
+advanced	Advanced Mode	market
+room	Need more room?
+gems	SkyBlock Gems
+toggle_effects	Toggle Potion Effects
+sell_item	Sell Item

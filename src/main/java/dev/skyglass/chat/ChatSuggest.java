@@ -104,7 +104,7 @@ public final class ChatSuggest {
 		// friends from the chat
 		ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
 			if (overlay) return;
-			for (String line : message.getString().replaceAll("§.", "").split("\n")) {
+			for (String line : dev.skyglass.util.Rx.noCodes(message.getString()).split("\n")) {
 				String t = line.strip();
 				Matcher m;
 				if ((m = FRIEND_JOIN.matcher(t)).matches() || (m = FRIEND_NOW.matcher(t)).find() || (m = FRIEND_LIST.matcher(t)).find()) learnFriend(m.group(1));
@@ -126,7 +126,7 @@ public final class ChatSuggest {
 				for (Slot slot : cs.getMenu().slots) {
 					if (slot.container == mc.player.getInventory() || !slot.hasItem()) continue;
 					if (phone) {
-						String n = slot.getItem().getHoverName().getString().replaceAll("§.", "").strip();
+						String n = dev.skyglass.util.Rx.noCodes(slot.getItem().getHoverName().getString()).strip();
 						String first = n.split(" ")[0].toLowerCase(Locale.ROOT);
 						if (NAME.matcher(first).matches() && !first.equals("close") && !first.equals("go") && !GlassConfig.get().learntContacts.contains(first)) {
 							GlassConfig.get().learntContacts.add(first);
@@ -137,7 +137,7 @@ public final class ChatSuggest {
 					ItemLore lore = slot.getItem().get(DataComponents.LORE);
 					if (lore == null) continue;
 					for (Component l : lore.lines()) {
-						String t = l.getString().replaceAll("§.", "").strip();
+						String t = dev.skyglass.util.Rx.noCodes(l.getString()).strip();
 						Matcher m = Pattern.compile("/warp (\\S+)").matcher(t);
 						if (m.find() && !GlassConfig.get().learntWarps.contains(m.group(1).toLowerCase(Locale.ROOT))) {
 							GlassConfig.get().learntWarps.add(m.group(1).toLowerCase(Locale.ROOT));

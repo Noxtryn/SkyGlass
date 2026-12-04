@@ -1,25 +1,121 @@
 # Changelog
 
 What changed in each version of SkyGlass, newest first. The section of a version is also its release note on GitHub.
-**Next** collects what the coming version brings - it is not released yet.
+**Next** collects what the coming version brings - it is not released yet (there is none while everything is in a version).
 
-## 4.8 - Diana, Markets and Ghosts
+## 5.0 - Markets, SkyGlass Icons, an AI that works the mod
 
-- **Diana drops:** mob-specific loot pools and roll timings, with empty slots. Chat and the inventory HUD reveal the actual drop together. Pet-item pickups use a quiet animation.
-- **Auction House and Bazaar:** custom SkyGlass market views and a scoped search overlay. Suggestions stay within the current market, and only a clicked suggestion replaces the typed search.
-- **Ghost area:** the bundled Vacuum Gemstone Gauntlet skin and Ghost-area resource pack switch on in the Mist and off elsewhere. Sorrow uses the same compact drop animation as Plasma and Volta; Ghostly Boots keep the larger animation.
+The biggest SkyGlass so far - and the first one that also comes to Modrinth and CurseForge (as the store edition, without ESP).
+
+**The short version**
+
+- **Markets rebuilt:** the Auction House and the Bazaar as glass windows, with the price under every offer and a search that remembers.
+- **SkyGlass Icons:** more than 120 menu icons as their own resource pack, and the diamond in your hotbar.
+- **SkyGlass AI** shows every step, reads your profile and works the mod for you - each change with Undo.
+- **Money making:** one card for what you grind right now, with coins per hour and your own goal.
+- **Crimson Isle:** reputation and daily quests, tracked by themselves.
+- **Storage, wardrobe and equipment** redrawn in finer glass; HUD cards stay exactly where you put them.
+- **Minecraft 26.3** is supported beside 26.2 (new, and not played much yet).
+
+### Markets
+
+- **Search overlay:** empty, it lists your last 8 searches of that market exactly as you sent them (also a word like "divan", before only whole item names) - the Auction House and the Bazaar each have their own list; a right click or Del removes one. New: "Keep the previous search".
+- **The market windows wear the new icons too:** the Auction House and Bazaar overlays (title, categories, search, orders, sell) no longer show the older glass icons. Bank accounts, bank upgrades and the stat pages of Stats & Equipment have icons.
+- **Markets, checked against real menus:** the open category in the Auctions Browser carries its ring ("Currently browsing!"), "Manage Bids" has its icon, and "Create BIN Auction" keeps its own red or green button so you see whether it is ready.
+- **Auction House and Bazaar:** under every offer stands the price it is listed at - green when it lies clearly under the lowest BIN, red when clearly over. A card beside the market compares the offer under your mouse with lowest BIN, the Bazaar and the NPC (it follows your price settings, so on Ironman it shows the NPC only). Your inventory now sits below the market in every market menu; the "Inventory" button in the head switches it and is remembered. Two new switches under Items: "Markets: prices on the offers" and "Markets: your inventory below".
+- **Markets, yes or no:** a menu that only asks you to confirm (a purchase, a bid, an order) is now a dialog: what it is about, what the server says, and two large buttons - red on the left, green on the right. Each is the real slot's click.
+- **Markets, your orders:** in "Manage Orders" every order says how it stands - "filled", "outbid" (someone's buy order pays more), "undercut" (someone sells for less), or how many percent are filled.
+- **Markets, more:** the chosen category and sort order carry a ring in your accent colour. An item of your own under the mouse shows what it and its stack are worth. While you put an item up for auction, its lowest BIN stays in view beside the menu.
+- **Markets, frames:** all cells of a market go to the game as one element, and what a slot shows is worked out once per stack instead of every frame.
+- **Search overlay:** it no longer goes dead when the window is resized while it is open; what you typed stays.
+
+### SkyGlass Icons
+
+- **Icons:** the power stone icons (the accessory bag's powers and the loadouts' Power Stone) are gone; those items look as Hypixel sends them.
+- **Booster Cookie:** the cookie itself wears the SkyGlass cookie icon, in menus, the inventory and the markets.
+- **Icons:** the rest of the Booster Cookie menu, the Bazaar's View Graphs, Instasell Ignore and Advanced Mode, "Need more room?", and "Need more room?".
+- **More icons:** The Hex (Apply Modifiers, Enchant Item, Experience Bottles), the Bestiary's milestone and its display switch, and the Booster Cookie menu (Fame Rank, Community Shop, Bits, Anvil).
+- **More icons from your real menus:** Time Pocket, every entry of Settings, the recipe book's categories, Quests & Chapters, Stats & Equipment, the Advent Calendar and the SkyBlock Leveling menu.
+- **SkyGlass Icons is its own resource pack:** the menu icons come as the pack "SkyGlass Icons" in the game's pack list (on from the start). Put it above Aetherion; taking it out switches the icons off.
+- **SkyGlass icons over Aetherion:** every menu icon and the quiet filler panes now show while Aetherion is on (each has its switch under Visuals > SkyGlass Pack).
+- **Icons in the sub windows too:** every skill (in Your Skills and Collections), Loadouts, Equipment, the Heart of the Mountain and of the Forest, stats, tuning and the bank's buttons wear SkyGlass icons.
+- **New pack picture:** the SkyGlass pack in the resource pack list shows the glass diamond.
+- **New icons, new market icons, your diamond:** all menu icons are redrawn in the look of the settings' app icons (a coloured squircle with a white symbol). The Auction House and the Bazaar get their own icons (categories, orders, bids, sorting, price, duration ...), and the SkyBlock menu's nether star is SkyGlass's diamond. The diamond and the market icons show over Aetherion too (switches under Visuals > SkyGlass Pack).
+- **SkyGlass Pack, menu icons:** 47 buttons of SkyBlock's menus have SkyGlass icons of their own - Close, Go Back, the arrows, Search and Sort, the entries of the SkyBlock menu, the bags, and the Auction House and Bazaar buttons - and the empty filler panes are drawn as a quiet glass. Only the picture changes; your own items are never touched. Switches under Visuals > SkyGlass Pack, off by itself while Aetherion is on.
+
+### SkyGlass AI
+
+- **Glassy tells you:** close the AI window while a question runs - the pet shows the current step and the seconds. When the answer is ready: a soft chime, the pet hops and shows the first sentence (with "Read answers aloud" it says "Done" and reads it). A short tap on the talk key, a click on the pet while the chat is open, or /sg ai opens the answer. No titles, no chat lines. Switch: Settings > SkyGlass AI > "Tell me when an answer is ready"; the volume is the pet's.
+- **SkyGlass AI works the mod:** ask it to change something and it does it - switches, choices and sliders, HUD cards (move, size), a way to a place or a saved route. Every change shows under the answer with **Undo**. Windows (a setting highlighted in the settings, planner, HUD editor, waypoints, Diana profile, SkyAttribute, SkyForge) open with one click. It never touches soft cheats, privacy, accounts, updates, Debug, or anything that writes to other players. Switch it off in Settings > SkyGlass AI. (Needs the updated SkyGlass service.)
+- **SkyGlass AI knows you:** with "Send what SkyGlass knows" on, your profile is read before every answer - skills, slayers, Heart of the Mountain, money, pets, armour, equipment, your tools and weapons, your accessory bag. It can open everything in full (all tools with enchants and the wardrobe, every accessory, all pets and collections, the museum). It works out what you mean with "that", "there" or "my drill" from the talk, your place, your hotbar and your profile, and asks once only when it really cannot tell. Answers about your profile link your SkyCrypt page. (Needs the updated SkyGlass service with its Hypixel key.)
+- **SkyGlass AI shows its way:** while it works you see each step with its time - thinking, searching the web or the wiki, reading a page, looking at your profile, asking SkyForge - and a short summary of its thinking you can open. The answer appears while it is written. The Ask button turns into Stop. Above a finished answer a line opens the steps it took. (Needs the updated SkyGlass service; with the old one the answer comes at once, as before.)
+- **AI questions by role:** a day's questions to SkyGlass AI now go with your SkyGlass role - 5 without signing in and as New, 10 as Member, 15 as Regular, 20 as Veteran, 30 as Elite, 40 as Legend, 50 as Mythic; Friend and Owner are unlimited. Under the question field stands what is left and what your next role has, and the Roles window says it too. Signed in, the count belongs to your account, on every computer. (Needs the updated SkyGlass service.)
+
+### Money making
+
+- **Ghost overlay:** a switch in the same place puts the overlay pack on or off, without the resource pack screen. Its pack icon is much smaller, which takes about 1.7 MB off the download.
+- **Money cards say as much as the cards they replace:** the gemstone card is now a Mining card with every mining drop, commissions, corpses and powder chests; Farming shows pests; Zealots show armour kills, Ender Nodes and Summoning Eyes; the Slayer card shows the quest bar and the bosses to your next level, and takes off only the quest costs of its own session.
+- **New money making cards:** Zealots (drops, Zealots since the last special), Slayer profit (drops, bosses, quest costs, what is left), Gemstones, Farming and Fishing. Each counts the same drops as the profit tracker, with the number that counts up, coins that fly in for drops from 100k, goals and your records. A session ends half an hour after the last drop. Each has its switch under Money Making Methods; the powder chests card belongs to the same frame - one money card at a time.
+- **Money making:** Ghosts and Diana now stand behind one common frame - only the card of the method you are doing is shown, and the profit tracker card steps back while it is up. Positions you set in the HUD editor stay.
+- **Ghosts:** "Vacuum kill suction" - a dying ghost streams into the Gemstone Gauntlet in your hand (with Effects on Full; without the gauntlet the ghost keeps its puff). Mithril Powder that ghosts leave is counted on the Ghost card.
+
+### Crimson Isle
+
+- **Crimson quests, checked against a real town board:** objectives that run over two lines are read in one piece, so Fetch quests know their item again ("Bring 5x Gazing Pearl to the Town / Board."); Dojo quests name their test. Colour codes written into chat lines no longer hide a trophy catch, and market texts are read the same way.
+- **Crimson Isle reputation by itself:** your faction is found from the tab list. Open the Town Board once and today's quests are followed on their own: a Fetch quest counts what you hold in inventory and sacks, a Fishing quest counts your trophy catches, a Miniboss quest is done when its boss goes down near you, a Rescue quest says whether to go to the recruiter or the agent. Nothing is ticked by hand any more.
+- **Crimson Reputation HUD:** on the Crimson Isle a card shows your rank, the bar to the next one, today's quests with where each stands, and a boss close by. It is on now (Settings > Crimson Isle switches it) and can be moved in the HUD editor.
+- **Reputation Helper window:** the Kuudra tab is gone.
+
+### HUD, menus and items
+
+- **HotM and HotF as pipes:** the perks of both trees are joined glass pipes now. Not unlocked: grey and empty. Unlocked: a moving liquid, pink in the mountain and orange in the forest. Maxed: blue in the mountain, green in the forest. Level numbers and tooltips stay. Switch under Mining.
+- **Route catalog:** `/sg wp` > Catalog lists one route per material (ruby, jade, coal, fig …) and searches every public route of waypointermod.com; Install puts the chosen one into your library. SkyGlass AI can search the catalog too and offers the route with an Apply button. Routes stay their authors' - they are downloaded when you ask, not shipped with the mod.
+- **HUD:** cards no longer hang under one another or move when a card above grows - every card stays exactly where you put it.
+- **Accessory panel fixed:** it counted every accessory as missing and showed 0 Accessory Power - Hypixel now writes "Left-click to remove!" under the rarity line, and the panel only looked at the last line. Open each page of the bag once again.
+- **Storage, wardrobe and equipment look finer:** your own glass (tint and density of your look), a little darker and black instead of coloured, with your accent; a new header, cards with a light edge, slots set into the glass, round buttons, a new search field and scroll bar.
+- **A broken HUD card** no longer takes the whole screen with it: it is skipped, and after three failures stays off until the next start.
+- **Diana party commands:** `!` questions are answered only in the Hub while you dig, and each player at most every ten seconds - nobody can make you spam the party.
+- **Loot roll:** while you are being hit, your hotbar shows what is really there.
+- **Live player HUD:** only on SkyBlock, at the top left by default (the bottom left is the chat), and off for anyone who never chose it. If it ever fails to draw, only that card goes off.
+- **Accessory panel on Ironman:** with BIN prices off, missing accessories and upgrades are listed by the power they add, without auction prices.
+
+### Minecraft 26.3 and editions
+
+- **Minecraft 26.3:** SkyGlass now also runs on 26.3, the visual filters included. Not in 26.3 for now: the hand's place and size (the steady hand and the swing are there). SkyAttribute and SkyForge are inside. Saved keys work in both versions.
+- **Editions:** every build now makes the owner's jar and, for 26.2 and 26.3 each, GitHub, Modrinth and CurseForge - the store jars are called `skyglass-soft`.
+- **Website:** rebuilt for 5.0 - the mod's cards over the game, features with the in-game icons, SkyGlass Icons, the AI, both editions side by side, what is new, and a new link preview.
+- **A store edition** (for Modrinth and CurseForge, built from the same code): without the soft cheats and ESP, nothing is ever drawn through walls, no updater of its own, and the online features ask at the first start. The GitHub edition is as it was.
+
+### Safer and faster
+
+- **Roles with No Chat Reports:** when another mod switches the chat key off, SkyGlass asks Mojang for the key itself and signs in with it. The key is kept in memory only and signs nothing but the sign-in - no chat.
+- **Checked every phase again:** sack drops reach the money cards also with the profit tracker off; a money card steps aside when you clearly do something else; the slayer card counts the first boss and its cost; a full disk can no longer empty the settings file; reopening a chat while its answer is on the way keeps the answer; the AI cannot touch the settings of SkyAttribute and SkyForge or the shared-death party line; an old pet bubble no longer comes back in the chat; the AI service lets a continued question run only once.
+- **Tidied inside:** the settings catalog, Diana, the commission guide and the profit tracker are split into smaller files (the settings are exactly as before), unused code is gone, numbers and gemstone colours are formatted in one place each, and there are new tests for the scoreboard reader, the SkyBlock calendar and the chat filter. Nothing should look or behave differently.
+- **Menu copies (author builds only):** the market and Crimson menus are kept as text in config/skyglass/menus the first time you open them, so what SkyGlass reads there can be checked against the real thing. Switch under Items; the public SkyGlass never writes them.
+- **Checked again:** pets, enchanted books, runes and potions are compared in the markets under their own price keys (a pet below level 100 shows both BIN prices and no colour verdict); the yes-or-no dialog no longer covers its last line; the search overlay cannot take a key twice after a resize; the Crimson HUD always shows your own faction; mined ore is taken out of the outline once per tick instead of once per block.
+- **Frames:** the pickup log, the accessory panel, Diana's burrow labels and the loot roll's inventory view are no longer rebuilt every frame; wardrobe figures no longer copy their pieces every frame; the powder balance is read four times a second instead of twenty; colour codes are removed without compiling a pattern each time (45 places); Diana and ghost numbers are written to disk away from the game's thread.
+- **ESP:** a mined ore leaves its outline at once; the mineshaft outlines follow your ESP range; while the soft cheats are locked the dungeon and foraging outlines do no work.
+- **New players:** dungeon ESP and the reward chest card start off.
+- **Tidied:** settings that did nothing are gone ("Sets per row" among them), and "The looks others gave their names" stands in one place (Roles).
+- **Your settings are safer:** a config that cannot be read is no longer written over. It is kept beside the new one, and the last one that could be read comes back by itself. The file is now saved in one step, so a crash in the middle never leaves half of it. "Reset All Settings" keeps what belongs to you: accessory bag, slayer bests, pet items, learnt names, favourites.
+- **Profiles:** favourite pages, reforge targets and the pet's name are the same in every profile.
+- **Updater:** a download that did not check out is tried again after ten minutes and then less and less often - before, every minute. Of the replaced jars only the last one is kept.
+- **Frames:** the Vacuum skin no longer looks through the pack list for every item drawn.
 
 ## 4.9 - Accessory Value
 
 - Auction creation opens the inventory selector by default.
 - Missing accessories rank by lowest BIN coins per additional Accessory Power, with recipe access and a scrolling glass panel.
 - Recomb suggestions show application cost per additional AP. Recombobulated listing prices are not available in the current price feed.
-
 - Live player HUD with moving and scaling model, current equipment and compact Vacuum held-item model.
 - Complete optional SkyGlass Ghost Overlay with highest selected-pack priority, custom pack icon and manual activation. Ghost themes remain available.
 - Accessory Bag page-title detection and Ghost tracker refresh fixes.
 
-## Next
+## 4.8 - Diana, Markets and Ghosts
+
+- **Diana drops:** mob-specific loot pools and roll timings, with empty slots. Chat and the inventory HUD reveal the actual drop together. Pet-item pickups use a quiet animation.
+- **Auction House and Bazaar:** custom SkyGlass market views and a scoped search overlay. Suggestions stay within the current market, and only a clicked suggestion replaces the typed search.
+- **Ghost area:** the bundled Vacuum Gemstone Gauntlet skin and Ghost-area resource pack switch on in the Mist and off elsewhere. Sorrow uses the same compact drop animation as Plasma and Volta; Ghostly Boots keep the larger animation.
 
 ## 4.7 - Crown of Avarice
 

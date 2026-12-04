@@ -37,6 +37,7 @@ public abstract class EnergySwirlLayerMixin {
 		@SuppressWarnings("unchecked")
 		EntityModel<EntityRenderState> model = (EntityModel<EntityRenderState>) model();
 		collector.order(1).submitModel(model, state, pose, RenderTypes.entityCutout(tex), 0xF000F0, OverlayTexture.NO_OVERLAY,
-				GhostLook.tint(ghost.skyglass$ghost()), null, state.outlineColor, null);
+				GhostLook.tint(ghost.skyglass$ghost()), null, state.outlineColor, null); // #mc26.2
+				//#mc26.3 GhostLook.tint(ghost.skyglass$ghost()), null, state.outlineColor);
 	}
 }

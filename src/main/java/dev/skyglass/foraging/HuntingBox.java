@@ -38,7 +38,7 @@ public final class HuntingBox {
 
 	public static void init() {
 		ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
-			if (!(screen instanceof ContainerScreen cs) || !TITLE.matcher(screen.getTitle().getString().replaceAll("§.", "").strip()).matches()) return;
+			if (!(screen instanceof ContainerScreen cs) || !TITLE.matcher(dev.skyglass.util.Rx.noCodes(screen.getTitle().getString()).strip()).matches()) return;
 			int[] state = {Integer.MIN_VALUE};
 			Widget[] card = {null};
 			dev.skyglass.gui.UnderTooltip.register(screen, (s, g, mx, my, pt) -> {
@@ -67,7 +67,7 @@ public final class HuntingBox {
 		for (Slot slot : cs.getMenu().slots) {
 			if (slot.container == mc.player.getInventory() || !slot.hasItem()) continue;
 			ItemStack st = slot.getItem();
-			String name = ItemUtil.name(st).replaceAll("§.", "").strip();
+			String name = dev.skyglass.util.Rx.noCodes(ItemUtil.name(st)).strip();
 			if (!name.endsWith(" Shard")) continue;
 			int owned = -1, next = -1;
 			for (String l : ItemUtil.lore(st)) {

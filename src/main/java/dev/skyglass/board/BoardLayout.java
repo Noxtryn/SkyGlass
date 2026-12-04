@@ -232,8 +232,4 @@ final class BoardLayout {
 		int c = BoardReader.colorOf(line);
 		return c < 0 || c == 0xFFFFFF ? fallback : c;
 	}
-
-	private static String fmt(double v) {
-		return String.format(Locale.ROOT, "%,d", Math.round(v));
-	}
 }

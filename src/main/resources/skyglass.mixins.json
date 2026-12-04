@@ -17,6 +17,7 @@
 		"TooltipRenderUtilMixin",
 		"MinecraftMixin",
 		"MinecraftInvoker",
+		"MinecraftKeysAccessor",
 		"EntityMixin",
 		"LevelRendererMixin",
 		"VisualGameRendererMixin",

@@ -15,6 +15,8 @@ public final class Page {
 	Page parent;
 	/** The main switch of an area page (Mining, Fishing …) that turns all its features on and off, or null. */
 	Opt master;
+	/** A page of an extra part (a build of its own). */
+	boolean foreign;
 	/** The area's short name ("Slayer" for Combat & Slayer). */
 	String tile;
 	private List<Opt> features;

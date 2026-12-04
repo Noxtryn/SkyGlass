@@ -247,7 +247,7 @@ final class GreenhouseScreen extends Screen {
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
 		int hit = hits.find(event.x(), event.y());
-		if (event.button() != 0 || hit < 0) return super.mouseClicked(event, doubleClick);
+		if (dev.skyglass.util.Mc.button(event) != 0 || hit < 0) return super.mouseClicked(event, doubleClick);
 		switch (hits.kind(hit)) {
 			case DONE -> onClose();
 			case SCAN -> Greenhouse.beginScan(parent);

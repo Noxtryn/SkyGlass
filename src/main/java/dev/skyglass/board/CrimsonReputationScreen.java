@@ -19,7 +19,7 @@ import net.minecraft.world.phys.Vec3;
 
 public final class CrimsonReputationScreen extends Screen {
 	private enum View {
-		TOWN_BOARD("Town Board"), BOSSES("Bosses"), KUUDRA("Kuudra"), NPCS("NPCs"), DOJO("Dojo");
+		TOWN_BOARD("Town Board"), BOSSES("Bosses"), NPCS("NPCs"), DOJO("Dojo");
 		final String title;
 		View(String title) { this.title = title; }
 	}
@@ -39,13 +39,15 @@ public final class CrimsonReputationScreen extends Screen {
 	private final Screen parent;
 	private final List<Button> controls = new ArrayList<>();
 	private final Button[] rows = new Button[DojoProgress.Trial.values().length];
-	private final Button[] checks = new Button[5];
 	private final Button[] tabs = new Button[View.values().length];
 	private final Button[] factions = new Button[CrimsonReputation.Faction.values().length];
 	private View view = View.TOWN_BOARD;
 	private int selected;
-	private Button minus, plus, destination, supply;
+	private Button destination, supply;
 	private int questCount;
+	/** When the rows were last filled (every half second and after a click - not every frame). */
+	private long filled;
+	private final java.util.Set<Button> rowSet = new java.util.HashSet<>();
 
 	public CrimsonReputationScreen(Screen parent) {
 		super(Component.literal("Crimson Isle Reputation"));
@@ -67,6 +69,8 @@ public final class CrimsonReputationScreen extends Screen {
 
 	@Override protected void init() {
 		controls.clear();
+		rowSet.clear();
+		filled = 0;
 		int x = left(), y = top(), w = panelWidth(), column = (w - 20) / 3;
 		button("Done", x + w - 50, y + 6, 42, 15, this::onClose);
 		for (var faction : CrimsonReputation.Faction.values()) {
@@ -86,37 +90,20 @@ public final class CrimsonReputationScreen extends Screen {
 		}
 		for (int i = 0; i < rows.length; i++) {
 			int index = i, yy = y + 84 + i * rowHeight();
-			rows[i] = button("", x + 8, yy, w - 42, rowHeight() - 2, () -> {
-				selected = index;
-				if (view == View.KUUDRA) toggle("kuudra:" + CrimsonReputation.KUUDRA.get(index).name());
-			});
-			if (i < checks.length) checks[i] = button("✓", x + w - 30, yy, 22, rowHeight() - 2, () -> {
-				if (view == View.BOSSES) toggle("boss:" + CrimsonReputation.BOSSES.get(index).name());
-			});
+			rows[i] = button("", x + 8, yy, w - 16, rowHeight() - 2, () -> selected = index);
+			rowSet.add(rows[i]);
 		}
-		minus = button("−", x + w - 47, y + 84, 16, rowHeight() - 2, () -> count(-1));
-		plus = button("+", x + w - 28, y + 84, 17, rowHeight() - 2, () -> count(1));
 		destination = button("Navigate", x + w - 67, footer(), 59, 15, this::navigate);
 		supply = button("From sacks", x + w - 134, footer(), 62, 15, this::fetchSupply);
 	}
 
 	private Button button(String text, int x, int y, int w, int h, Runnable action) {
-		var button = addWidget(Button.builder(Component.literal(text), b -> action.run()).bounds(x, y, w, h).build());
+		var button = addWidget(Button.builder(Component.literal(text), b -> {
+			action.run();
+			filled = 0;
+		}).bounds(x, y, w, h).build());
 		controls.add(button);
 		return button;
-	}
-
-	private void toggle(String key) {
-		var checked = CrimsonReputation.current().checked;
-		if (!checked.add(key)) checked.remove(key);
-		BoardTracker.crimsonChanged();
-	}
-
-	private void count(int delta) {
-		var state = CrimsonReputation.current();
-		var faction = state.shown();
-		state.quests.put(faction, Math.clamp(state.quests.getOrDefault(faction, 0) + delta, 0, CrimsonReputation.QUEST_LIMIT));
-		BoardTracker.crimsonChanged();
 	}
 
 	private void navigate() {
@@ -127,7 +114,6 @@ public final class CrimsonReputationScreen extends Screen {
 				go(boss.name(), boss.position());
 			}
 			case DOJO -> go("Master Tao", new Vec3(-234, 108, -602));
-			case KUUDRA -> go("Kuudra Gatekeeper", new Vec3(-371, 114, -1042));
 			case NPCS -> {
 				var npc = npcs(faction).get(selected);
 				go(npc.name(), npc.point());
@@ -145,10 +131,6 @@ public final class CrimsonReputationScreen extends Screen {
 					}
 					if (quest.name().equalsIgnoreCase("Dojo")) {
 						go("Dojo", new Vec3(-234, 108, -602));
-						return;
-					}
-					if (quest.name().equalsIgnoreCase("Kuudra")) {
-						go("Kuudra Gatekeeper", new Vec3(-371, 114, -1042));
 						return;
 					}
 					for (var boss : CrimsonReputation.BOSSES) {
@@ -198,7 +180,11 @@ public final class CrimsonReputationScreen extends Screen {
 				y + 27, (w - 20) / 3 - 4, Ui.SECONDARY);
 		if (view == View.DOJO) drawDojo(graphics, state, x + 10, y + 44, w - 20);
 		else drawRank(graphics, state.totals.get(faction), x + 10, y + 44, w - 20);
-		refreshRows(state, faction);
+		long now = System.currentTimeMillis();
+		if (now - filled >= 500) {
+			filled = now;
+			refreshRows(state, faction);
+		}
 		boolean onIsland = BoardReader.island() == Island.CRIMSON;
 		destination.active = onIsland;
 		var needed = view == View.TOWN_BOARD ? CrimsonReputation.fetchSupply(selectedQuest(state, faction)) : null;
@@ -208,8 +194,8 @@ public final class CrimsonReputationScreen extends Screen {
 		supply.active = onIsland && ingredient != null && held < ingredient.amount();
 		String detail = switch (view) {
 			case TOWN_BOARD -> {
-				if (ingredient != null) yield needed.name() + " · " + CrimsonReputation.number(held) + "/"
-						+ CrimsonReputation.number(ingredient.amount()) + " in inventory";
+				if (ingredient != null) yield needed.name() + " · " + dev.skyglass.util.Num.grouped(held) + "/"
+						+ dev.skyglass.util.Num.grouped(ingredient.amount()) + " in inventory";
 				var quest = selectedQuest(state, faction);
 				String flower = faction == CrimsonReputation.Faction.MAGE ? CrimsonAlerts.requestedFlower() : null;
 				if (quest != null && quest.name().equalsIgnoreCase("Rescue") && quest.status() == CrimsonReputation.QuestStatus.ACTIVE)
@@ -222,7 +208,6 @@ public final class CrimsonReputationScreen extends Screen {
 				var health = boss.name().equals(CrimsonAlerts.nearby()) ? CrimsonAlerts.nearbyHealth() : null;
 				yield (health == null ? "" : health.text() + " HP · ") + boss.tip();
 			}
-			case KUUDRA -> "Reputation requirement + previous-tier completion.";
 			case NPCS -> npcDetail(state, npcs(faction).get(selected));
 			case DOJO -> DojoProgress.Trial.values()[selected].tip;
 		};
@@ -232,10 +217,10 @@ public final class CrimsonReputationScreen extends Screen {
 			int xx = control.getX(), yy = control.getY(), ww = control.getWidth(), hh = control.getHeight();
 			boolean hovered = mx >= xx && mx < xx + ww && my >= yy && my < yy + hh;
 			boolean active = control == factions[faction.ordinal()] || control == tabs[view.ordinal()]
-					|| ((view == View.BOSSES || view == View.NPCS || view == View.DOJO || (view == View.TOWN_BOARD && selected < questCount)) && control == rows[selected]);
+					|| ((view != View.TOWN_BOARD || selected < questCount) && control == rows[selected]);
 			Glass.card(graphics, xx, yy, ww, hh, Math.min(6, hh / 2), control.active && (hovered || control.isFocused()) ? 1f : 0f, active, faction.color);
 			String label = Texts.fit(font, control.getMessage().getString(), ww - 8);
-			boolean row = java.util.Arrays.asList(rows).contains(control);
+			boolean row = rowSet.contains(control);
 			int labelX = row ? xx + 4 : xx + (ww - font.width(label)) / 2;
 			draw(graphics, label, labelX, yy + (hh - 8) / 2, ww - 6, control.active ? Ui.LABEL : Ui.SECONDARY);
 		}
@@ -248,8 +233,8 @@ public final class CrimsonReputationScreen extends Screen {
 		}
 		var rank = CrimsonReputation.rank(total);
 		var goal = CrimsonReputation.next(total);
-		String line = CrimsonReputation.number(total) + " rep · " + rank.name();
-		if (goal != null) line += " · " + CrimsonReputation.number((long) goal.required() - total) + " to " + goal.name();
+		String line = dev.skyglass.util.Num.grouped(total) + " rep · " + rank.name();
+		if (goal != null) line += " · " + dev.skyglass.util.Num.grouped((long) goal.required() - total) + " to " + goal.name();
 		draw(g, line, x, y, w, Ui.LABEL);
 		Glass.progressBar(g, x, y + 12, w, 3, CrimsonReputation.progress(total), 1f);
 	}
@@ -258,8 +243,8 @@ public final class CrimsonReputationScreen extends Screen {
 		int score = state.dojo.values().stream().mapToInt(DojoProgress.Result::score).sum();
 		var next = DojoProgress.nextBelt(score);
 		String summary = state.dojo.isEmpty() ? "Open Master Tao's Challenges menu to read your scores."
-				: CrimsonReputation.number(score) + " known points · " + (next == null ? "Black Belt threshold reached"
-						: CrimsonReputation.number(next.points() - score) + " to " + next.name() + " Belt");
+				: dev.skyglass.util.Num.grouped(score) + " known points · " + (next == null ? "Black Belt threshold reached"
+						: dev.skyglass.util.Num.grouped(next.points() - score) + " to " + next.name() + " Belt");
 		draw(graphics, summary, x, y, w, Ui.LABEL);
 		Glass.progressBar(graphics, x, y + 12, w, 3, Math.min(1f, score / 7000f), 1f);
 	}
@@ -270,53 +255,39 @@ public final class CrimsonReputationScreen extends Screen {
 		var quests = synced ? new ArrayList<>(state.townBoard.values()) : List.<CrimsonReputation.Quest>of();
 		questCount = quests.size();
 		if (synced && selected >= questCount) selected = 0;
-		int manual = state.quests.getOrDefault(faction, 0);
-		minus.visible = plus.visible = town && !synced;
-		minus.active = manual > 0;
-		plus.active = manual < CrimsonReputation.QUEST_LIMIT;
 		for (int i = 0; i < rows.length; i++) {
-			Button row = rows[i], check = i < checks.length ? checks[i] : null;
-			if (check != null) check.visible = view == View.BOSSES;
+			Button row = rows[i];
 			row.visible = switch (view) {
-				case TOWN_BOARD -> i < (synced ? quests.size() : 2);
+				case TOWN_BOARD -> i < (synced ? quests.size() : 1);
 				case BOSSES -> i < CrimsonReputation.BOSSES.size();
-				case KUUDRA -> i < CrimsonReputation.KUUDRA.size();
 				case NPCS -> i < npcs(faction).size();
 				case DOJO -> true;
 			};
 			row.active = row.visible && (!town || synced);
-			row.setWidth(panelWidth() - (view == View.BOSSES ? 42 : town && !synced ? 58 : 16));
 			if (!row.visible) continue;
 			String label = switch (view) {
 				case TOWN_BOARD -> {
-					if (!synced) yield i == 0 ? "Manually checked · " + manual + "/5" : "Open the quest posters at Hypixel’s Town Board.";
+					if (!synced) yield "Open the quest posters at the Town Board once - the rest comes by itself.";
 					var quest = quests.get(i);
-					yield quest.status().label + " · " + quest.name() + (quest.reward() > 0 ? " +" + quest.reward() : "")
-							+ (quest.objective().isEmpty() ? "" : " · " + quest.objective());
+					yield CrimsonReputation.standing(state, quest, CrimsonReputation.held(quest)) + " · " + quest.name()
+							+ (quest.reward() > 0 ? " +" + quest.reward() : "") + (quest.objective().isEmpty() ? "" : " · " + quest.objective());
 				}
 				case BOSSES -> {
 					var boss = CrimsonReputation.BOSSES.get(i);
 					boolean seen = boss.name().equals(CrimsonAlerts.nearby());
 					long down = CrimsonAlerts.lastDefeat(boss.name());
-					check.setMessage(Component.literal(state.checked.contains("boss:" + boss.name()) ? "✓" : "○"));
-					yield boss.name() + " · " + boss.area() + " · +20" + (seen ? " · Nearby"
-							: down > 0 ? " · Down " + Math.max(0, (System.currentTimeMillis() - down) / 1000) + "s ago" : "");
+					yield (state.checked.contains("boss:" + boss.name()) ? "✓ " : "○ ") + boss.name() + " · " + boss.area() + " · +20"
+							+ (seen ? " · Nearby" : down > 0 ? " · Down " + Math.max(0, (System.currentTimeMillis() - down) / 1000) + "s ago" : "");
 				}
 				case DOJO -> {
 					var trial = DojoProgress.Trial.values()[i];
 					var result = state.dojo.get(trial);
-					yield trial.label() + " · " + (result == null ? "—" : CrimsonReputation.number(result.score()) + " pts"
+					yield trial.label() + " · " + (result == null ? "—" : dev.skyglass.util.Num.grouped(result.score()) + " pts"
 							+ (result.rank().isEmpty() ? "" : " · Rank " + result.rank()));
 				}
 				case NPCS -> {
 					var npc = npcs(faction).get(i);
 					yield npc.name() + " · +" + npc.reward() + " · " + npcDetail(state, npc);
-				}
-				case KUUDRA -> {
-					var tier = CrimsonReputation.KUUDRA.get(i);
-					int required = CrimsonReputation.RANKS.get(i).required();
-					yield (state.checked.contains("kuudra:" + tier.name()) ? "✓ " : "○ ") + tier.name() + " · +" + tier.reward()
-							+ " daily · " + CrimsonReputation.number(required) + " rep required";
 				}
 			};
 			row.setMessage(Component.literal(label));

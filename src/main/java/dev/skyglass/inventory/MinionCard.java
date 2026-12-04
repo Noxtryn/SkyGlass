@@ -27,7 +27,7 @@ public final class MinionCard {
 	public static void init() {
 		ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
 			if (!(screen instanceof ContainerScreen)) return;
-			Matcher m = TITLE.matcher(screen.getTitle().getString().replaceAll("§.", "").strip());
+			Matcher m = TITLE.matcher(dev.skyglass.util.Rx.noCodes(screen.getTitle().getString()).strip());
 			if (!m.matches()) return;
 			String base = m.group(1);
 			int tier = tier(m.group(2));

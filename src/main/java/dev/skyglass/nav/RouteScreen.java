@@ -40,6 +40,7 @@ public final class RouteScreen extends Screen {
 		button("Points", x + 68, 35, 52, () -> run(() -> { if (saved() != null) view(true); }));
 		button("New route", x + 124, 35, 65, () -> form(false, RouteLibrary.create("New route", Waypoints.island(), List.of())));
 		button("Paste import", x + 193, 35, 76, this::fromClipboard);
+		button("Catalog", x + 273, 35, 52, () -> minecraft.gui.setScreen(new RouteCatalogScreen(this)));
 		button("Done", x + w - 55, 12, 45, this::onClose);
 		button("Stop", x + w - 102, 12, 44, () -> { Route.stop(); status = "Route stopped."; });
 		button("‹", x + w - 146, 12, 19, () -> { Route.skip(-1); status = Route.status(); });
@@ -170,7 +171,7 @@ public final class RouteScreen extends Screen {
 	}
 
 	@Override public boolean mouseClicked(MouseButtonEvent e, boolean doubleClick) {
-		if (e.button() != 0 || e.x() < left() + 10 || e.x() >= left() + panelWidth() - 10 || e.y() < 81)
+		if (dev.skyglass.util.Mc.button(e) != 0 || e.x() < left() + 10 || e.x() >= left() + panelWidth() - 10 || e.y() < 81)
 			return super.mouseClicked(e, doubleClick);
 		int row = (int) (e.y() - 81) / 22;
 		if (row >= visible()) return super.mouseClicked(e, doubleClick);
@@ -238,6 +239,11 @@ public final class RouteScreen extends Screen {
 	}
 	private void form(boolean editPoint, Saved route) {
 		minecraft.gui.setScreen(new RouteEditScreen(this, route, editPoint, editPoint ? point : -1));
+	}
+	/** Routes that came from the catalog are in the library now. */
+	void installed(List<Saved> imported) {
+		selected = imported.getFirst().id(); query = ""; view(false);
+		status = "Installed " + imported.size() + " route(s) from the catalog.";
 	}
 	void saved(Saved route, boolean showPoints) {
 		RouteLibrary.put(route);

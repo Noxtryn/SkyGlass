@@ -111,7 +111,7 @@ public final class FrozenTreasure {
 
 	/** The treasure's name: the item's own, or from its SkyBlock id when it only says "Head". */
 	private static String nameOf(ItemStack head) {
-		String n = dev.skyglass.data.ItemUtil.name(head).replaceAll("§.", "").trim();
+		String n = dev.skyglass.util.Rx.noCodes(dev.skyglass.data.ItemUtil.name(head)).trim();
 		if (!n.isEmpty() && !n.endsWith("Head") && !n.equals("Air")) return n;
 		String id = dev.skyglass.data.SbKey.idOf(head);
 		if (id == null || id.isEmpty()) return "Treasure";

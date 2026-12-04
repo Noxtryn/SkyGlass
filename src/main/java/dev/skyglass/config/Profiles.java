@@ -47,7 +47,9 @@ public final class Profiles {
 	static final Set<String> DATA = Set.of("accessoryBag", "accessoryPages", "backpackTitle", "enderChestTitle", "equipmentSetsTitle",
 			"equipmentSlots", "equipmentTitle", "fairySoulTextures", "friends", "hinted", "honeyhives", "learntContacts", "learntWarps",
 			"loadoutArmorLine", "loadoutEquipmentLine", "loadoutExtraLines", "loadoutTitle", "petItems", "searchHistory", "slayerBest",
-			"slayerGoals", "slayerLevels", "softCheats", "storageTitle", "wardrobeTitle", "favoriteSets", "rev");
+			"slayerGoals", "slayerLevels", "softCheats", "storageTitle", "wardrobeTitle", "favoriteSets", "rev",
+			// 4.10: these belong to the player too - a "Minimal" profile or a reset emptied them
+			"favoritePages", "reforgeTargets", "aiPetName", "rolesNoticed");
 
 	/** The colours a profile can have (a new one gets the next in turn). */
 	public static final int[] COLORS = {0x0A84FF, 0x30D158, 0xFF9F0A, 0xBF5AF2, 0xFF375F, 0x64D2FF, 0xFFD60A, 0x8E8E93};

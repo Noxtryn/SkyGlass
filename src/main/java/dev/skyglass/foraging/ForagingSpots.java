@@ -148,7 +148,7 @@ public final class ForagingSpots {
 		CHECKED.clear();
 		next(mc);
 		return (is == Island.GALATEA ? "Hideonleaf" : "Hideonsun") + " route: " + spots.size()
-				+ " spots, always the nearest one next. The Mob ESP shows the critter. /sg hideonleaf again ends it.";
+				+ " spots, always the nearest one next." + (dev.skyglass.world.Soft.on() ? " The Mob ESP shows the critter." : "") + " /sg hideonleaf again ends it.";
 	}
 
 	/** The same from a key or the settings: a short pop instead of a chat line. */

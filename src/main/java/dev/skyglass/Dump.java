@@ -116,7 +116,8 @@ public final class Dump {
 		return b.toString();
 	}
 
-	public static void current() {
+	/** The open menu as text: title, rows and every filled slot with name, lore and item data; null when no menu of this kind is open. */
+	public static String describe() {
 		Minecraft mc = Minecraft.getInstance();
 		String title;
 		int count;
@@ -136,7 +137,7 @@ public final class Dump {
 			count = menu.slots.size();
 			sb.append("title: ").append(title).append('\n');
 		} else {
-			return;
+			return null;
 		}
 		for (int i = 0; i < count; i++) {
 			ItemStack s = menu.getSlot(i).getItem();
@@ -150,12 +151,20 @@ public final class Dump {
 				sb.append("      # ").append(d.length() > 1500 ? d.substring(0, 1500) + " …" : d).append('\n');
 			}
 		}
+		return sb.toString();
+	}
+
+	public static void current() {
+		Minecraft mc = Minecraft.getInstance();
+		String text = describe();
+		if (text == null) return;
+		String title = mc.gui.screen() instanceof ContainerScreen cs ? cs.getTitle().getString() : "Inventory";
 		try {
 			Path dir = GlassConfig.dir().resolve("dumps");
 			Files.createDirectories(dir);
 			String safe = title.replaceAll("[^A-Za-z0-9._-]+", "_");
 			Path f = dir.resolve(LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")) + "-" + safe + ".txt");
-			Files.writeString(f, sb.toString());
+			Files.writeString(f, text);
 			if (mc.player != null) mc.player.sendSystemMessage(Component.literal("[SkyGlass] Dumped \"" + title + "\" to " + f));
 		} catch (Exception e) {
 			SkyGlass.LOGGER.warn("Dump failed", e);

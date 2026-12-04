@@ -153,7 +153,7 @@ public final class CrownAvariceHud {
 		long shown = animate ? session.display(now) : coins;
 		float shine = gaining ? 1f - Math.clamp(age / 650f, 0f, 1f) : 0f;
 		int valueColor = Glass.lerp(0xFFFFD25A, 0xFFFFF3C3, shine);
-		widget.item(icon, "Coins", 0xFFFFD25A, number(shown), gaining ? "+" + Prices.fmt(session.gain) : "", valueColor);
+		widget.item(icon, "Coins", 0xFFFFD25A, dev.skyglass.util.Num.grouped(shown), gaining ? "+" + Prices.fmt(session.gain) : "", valueColor);
 
 		long goal = nextMilestone(coins);
 		boolean reached = animate && now - session.goalAt < MILESTONE_MS && session.goalAt != 0;
@@ -171,8 +171,6 @@ public final class CrownAvariceHud {
 		widget.row("Coins / h", rate >= 0 ? Prices.fmt(rate) : coins >= CAP ? "0" : "Measuring…");
 		return widget;
 	}
-
-	private static String number(long value) { return String.format(Locale.ROOT, "%,d", value); }
 
 	static final class Session {
 		private Object item;

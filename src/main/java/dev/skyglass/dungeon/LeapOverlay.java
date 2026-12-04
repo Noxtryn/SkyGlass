@@ -45,7 +45,7 @@ public final class LeapOverlay {
 		for (List<String> l : tab.sections.values()) all.addAll(l);
 		for (TabInfo.Widget w : tab.widgets.values()) all.addAll(w.lines());
 		for (String line : all) {
-			String t2 = line.replaceAll("§.", "");
+			String t2 = dev.skyglass.util.Rx.noCodes(line);
 			Matcher m = CLASS.matcher(t2);
 			if (m.find()) CLASSES.put(m.group(1), m.group(2));
 			Matcher d = DEAD.matcher(t2);
@@ -69,7 +69,7 @@ public final class LeapOverlay {
 		if (!GlassConfig.get().leapOverlay || slot.container instanceof net.minecraft.world.entity.player.Inventory || !slot.hasItem()) return;
 		detect(s);
 		if (!leap || !BuiltInRegistries.ITEM.getKey(slot.getItem().getItem()).getPath().equals("player_head")) return;
-		String name = slot.getItem().getHoverName().getString().replaceAll("§.", "").strip();
+		String name = dev.skyglass.util.Rx.noCodes(slot.getItem().getHoverName().getString()).strip();
 		int x = slot.x, y = slot.y;
 		if (DEADS.contains(name)) {
 			g.fill(x, y, x + 16, y + 16, 0xB0000000);

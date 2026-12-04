@@ -300,7 +300,7 @@ public final class BlockEsp {
 
 	/** Adds the shape to this frame's gizmos (through walls); only what is within 100 blocks of the camera in every direction is emitted. */
 	static void emit(Vec3 cam, int fill, int stroke, float width) {
-		emit(shape, cam, fill, stroke, width, RADIUS);
+		emit(shape, cam, fill, stroke, width, Math.min(RADIUS, dev.skyglass.config.GlassConfig.get().espRange));
 	}
 
 	/** Any shape, through walls; only what is within {@code radius} of the camera in every direction. */

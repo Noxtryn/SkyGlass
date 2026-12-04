@@ -60,7 +60,7 @@ public final class NucleusHelper {
 		ClientTickEvents.END_CLIENT_TICK.register(NucleusHelper::tick);
 		ClientReceiveMessageEvents.GAME.register((msg, overlay) -> {
 			if (overlay || BoardReader.island() != Island.HOLLOWS) return;
-			String t = msg.getString().replaceAll("§.", "").strip();
+			String t = dev.skyglass.util.Rx.noCodes(msg.getString()).strip();
 			if (t.contains("CRYSTAL NUCLEUS LOOT BUNDLE")) { // a run is done
 				long now = System.currentTimeMillis();
 				runs++;

@@ -1,6 +1,7 @@
 package dev.skyglass.gui;
 
-import com.mojang.blaze3d.buffers.GpuBuffer;
+import com.mojang.blaze3d.buffers.GpuBuffer; // #mc26.2
+//#mc26.3 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.blaze3d.resource.GraphicsResourceAllocator;
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.skyglass.SkyGlass;
@@ -80,7 +81,9 @@ public final class VisualShader {
 		if (!runThisFrame || failedLoad) return;
 		Minecraft mc = Minecraft.getInstance();
 		var target = renderer.mainRenderTarget();
-		if (renderer.currentPostEffect() != null || EXTERNAL_SHADER.getAsBoolean() || !renderer.mainCamera().isInitialized()
+		boolean other = renderer.currentPostEffect() != null; // #mc26.2
+		//#mc26.3 boolean other = renderer.spectatedEntityPostEffect() != null;
+		if (other || EXTERNAL_SHADER.getAsBoolean() || !renderer.mainCamera().isInitialized()
 				|| target == null || target.getDepthTextureView() == null || target.width < 2 || target.height < 2) {
 			lastFrame = 0;
 			return;

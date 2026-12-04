@@ -26,6 +26,11 @@ public final class EquipmentOverlay extends Overlay {
 	}
 
 	@Override
+	protected boolean premium() {
+		return true;
+	}
+
+	@Override
 	public void extract(GuiGraphicsExtractor g, int mx, int my) {
 		beginFrame(g, mx, my);
 		GlassConfig cfg = GlassConfig.get();
@@ -42,14 +47,14 @@ public final class EquipmentOverlay extends Overlay {
 		int invW = inventoryWidth(cellW);
 		int barH = 16;
 		int panelW = PAD + cardW + 10 + invW + PAD;
-		int panelH = HEAD_H + PAD + cardH + 6 + barH + PAD;
+		int panelH = dev.skyglass.overlay.OverlayStyle.HEAD + PAD + cardH + 6 + barH + PAD;
 		panelW = Math.max(panelW, 200);
 		int panelX = (W - panelW) / 2;
 		int panelY = (H - panelH) / 2;
 		float in = appear(0);
 		boolean scaled = in != 1f;
 		if (scaled) scaleAround(g, panelX + panelW / 2f, panelY + panelH / 2f, in);
-		Glass.panel(g, panelX, panelY, panelW, panelH, cfg.cornerRadius + 2);
+		dev.skyglass.overlay.OverlayStyle.window(g, panelX, panelY, panelW, panelH);
 
 		int worn = 0;
 		for (int i = 0; i < 4; i++) {
@@ -59,11 +64,11 @@ public final class EquipmentOverlay extends Overlay {
 		}
 		drawHead(g, panelX, panelY, panelW, new ItemStack(net.minecraft.world.item.Items.GOLDEN_CHESTPLATE), "Equipment", worn + " of 4 worn");
 		int bx = panelX + PAD;
-		int by = panelY + PAD + HEAD_H;
+		int by = panelY + PAD + dev.skyglass.overlay.OverlayStyle.HEAD;
 
 		// the card: necklace, cloak, belt, gloves as four small symbols
 		boolean cardHover = hovered(bx, by, cardW, cardH);
-		Glass.card(g, bx, by, cardW, cardH, Math.max(4, cfg.cornerRadius), anim.toward("card", cardHover), false, 0);
+		dev.skyglass.overlay.OverlayStyle.card(g, bx, by, cardW, cardH, anim.toward("card", cardHover), false, 0);
 		int sx = bx + (cardW - tileW) / 2;
 		int sy = by + top;
 		for (int i = 0; i < 4; i++) {
@@ -113,7 +118,7 @@ public final class EquipmentOverlay extends Overlay {
 		int editW = font.width("Edit") + 20 + Math.round((ws - 1f) * 24);
 		int ex = panelX + (panelW - editW) / 2;
 		int ey = by + cardH + 6;
-		Glass.button(g, font, ex, ey, editW, barH, "Edit", false, anim.toward("edit", hovered(ex, ey, editW, barH)));
+		dev.skyglass.overlay.OverlayStyle.button(g, font, ex, ey, editW, barH, "Edit", false, anim.toward("edit", hovered(ex, ey, editW, barH)));
 		addHit(ex, ey, editW, barH).onClick((b, s, c) -> vanilla = true);
 
 		if (scaled) g.pose().popMatrix();

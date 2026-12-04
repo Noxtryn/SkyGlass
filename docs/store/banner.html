@@ -1,0 +1,47 @@
+<!doctype html>
+<!-- The store pages' banner: the owner's real scoreboard screenshot (docs/store/raw/board.png), the pack's own icon textures as they
+     are in the game, and the hand-drawn diamond - on the gallery's ground. Nothing here is generated.
+       node tools/site/render.mjs docs/store/banner.html docs/store/gallery/00-banner.png 1600 900 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SkyGlass banner</title>
+<style>
+	html, body { margin: 0; width: 1600px; height: 900px; overflow: hidden; background: #0B0C10; font-family: -apple-system, "Segoe UI Variable Display", "Segoe UI", sans-serif; color: #F5F5F7; }
+	.glow { position: absolute; inset: 0; background: radial-gradient(900px 620px at 14% 0%, rgba(111, 214, 255, .16), transparent 62%), radial-gradient(820px 600px at 92% 100%, rgba(255, 134, 216, .13), transparent 62%), radial-gradient(1000px 700px at 50% 50%, rgba(156, 140, 255, .07), transparent 65%); }
+	.words { position: absolute; left: 96px; top: 0; bottom: 0; width: 560px; display: flex; flex-direction: column; justify-content: center; }
+	.brand { display: flex; align-items: center; gap: 22px; }
+	.brand img { width: 104px; height: 104px; filter: drop-shadow(0 16px 30px rgba(0, 0, 0, .55)); }
+	.brand b { font-size: 84px; font-weight: 700; letter-spacing: -.035em; }
+	h1 { margin: 34px 0 0; font-size: 50px; line-height: 1.08; font-weight: 700; letter-spacing: -.03em; }
+	h1 span { background: linear-gradient(100deg, #6FD6FF, #9C8CFF 55%, #FF86D8); -webkit-background-clip: text; background-clip: text; color: transparent; }
+	p { margin: 22px 0 0; font-size: 25px; line-height: 1.4; color: #A1A1AA; }
+	.meta { margin-top: 34px; display: flex; gap: 12px; }
+	.meta i { font-style: normal; font-size: 19px; font-weight: 600; padding: 9px 16px; border-radius: 99px; background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .12); color: #E4E4EA; }
+	.board { position: absolute; left: 700px; top: 58px; width: 422px; height: 774px; border-radius: 20px; overflow: hidden; box-shadow: 0 40px 90px -30px #000, 0 0 0 1px rgba(255, 255, 255, .08); }
+	.board img { position: absolute; width: 428px; left: -3px; top: -1px; }
+	.icons { position: absolute; left: 1176px; top: 100px; display: grid; grid-template-columns: repeat(4, 84px); gap: 18px; }
+	.icons img { width: 84px; height: 84px; filter: drop-shadow(0 10px 16px rgba(0, 0, 0, .5)); }
+	.note { position: absolute; left: 96px; bottom: 30px; font-size: 16px; color: #71717A; }
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<div class="words">
+	<div class="brand"><img src="icon.png" alt=""><b>SkyGlass</b></div>
+	<h1>Hypixel SkyBlock, <span>refined.</span></h1>
+	<p>HUD, menus, markets, trackers and helpers for every island - in one calm glass look.</p>
+	<div class="meta"><i>Minecraft 26.2</i><i>Fabric</i><i>Free · MIT</i></div>
+</div>
+<div class="board"><img src="raw/board.png" alt=""></div>
+<div class="icons" id="icons"></div>
+<div class="note">Scoreboard: real in-game screenshot · icons: SkyGlass Icons as in the game</div>
+<script>
+	const NAMES = ['skyblock_menu', 'storage', 'auction_house', 'bazaar', 'skills', 'collections', 'recipes', 'leveling', 'calendar', 'travel', 'bank', 'pets',
+		'wardrobe', 'equipment', 'accessory_bag', 'sacks', 'skill_mining', 'skill_farming', 'skill_fishing', 'skill_foraging', 'skill_combat',
+		'skill_enchanting', 'bestiary', 'quests', 'museum', 'hotm', 'settings', 'cookie'];
+	const base = '../../src/main/resources/resourcepacks/skyglass_icons/assets/skyglass/textures/item/gui/';
+	document.getElementById('icons').append(...NAMES.map(n => Object.assign(new Image(), { src: base + n + '.png' })));
+</script>
+</body>
+</html>

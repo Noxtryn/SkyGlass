@@ -1,0 +1,69 @@
+<!doctype html>
+<!-- The store pages' gallery pictures: the owner's real screenshots (docs/store/raw), cut to the card and laid on a plain dark ground.
+     Nothing is drawn or generated - only cropped, rounded and placed.
+       node tools/site/render.mjs "docs/store/gallery.html?g=hud" docs/store/gallery/01-hud.png 1600 900
+     g = hud | money | settings | storage | auction | icons | tooltip -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SkyGlass gallery</title>
+<style>
+	html, body { margin: 0; width: 1600px; height: 900px; overflow: hidden; background: #0B0C10; font: 600 22px -apple-system, "Segoe UI Variable Display", "Segoe UI", sans-serif; color: #F5F5F7; }
+	.glow { position: absolute; inset: 0; background: radial-gradient(900px 620px at 14% 0%, rgba(111, 214, 255, .16), transparent 62%), radial-gradient(820px 600px at 92% 100%, rgba(255, 134, 216, .13), transparent 62%), radial-gradient(1000px 700px at 50% 50%, rgba(156, 140, 255, .07), transparent 65%); }
+	.stage { position: absolute; inset: 0 0 64px 0; display: flex; align-items: center; justify-content: center; gap: 44px; }
+	.col { display: flex; flex-direction: column; gap: 34px; align-items: center; }
+	.cut { position: relative; overflow: hidden; flex: none; box-shadow: 0 30px 70px -28px #000, 0 0 0 1px rgba(255, 255, 255, .07); }
+	.cut img { position: absolute; display: block; max-width: none; }
+	.foot { position: absolute; left: 44px; right: 44px; bottom: 26px; display: flex; align-items: center; gap: 12px; color: #A1A1AA; font-size: 19px; font-weight: 500; }
+	.foot b { color: #F5F5F7; font-weight: 650; }
+	.foot img { width: 30px; height: 30px; }
+	.foot span { margin-left: auto; }
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<div class="stage" id="stage"></div>
+<div class="foot"><img src="icon.png" alt=""><b>SkyGlass</b><i id="what" style="font-style:normal"></i><span>Real in-game screenshot</span></div>
+<script>
+	// name: [file, width, height, left, top, right, bottom (what is cut away), corner radius]
+	const SHOT = {
+		board: ['board.png', 306, 561, 2, 1, 2, 7, 14],
+		commissions: ['commissions.png', 465, 266, 4, 4, 4, 4, 12],
+		ghosts: ['ghosts.png', 397, 626, 8, 13, 22, 10, 14],
+		diana: ['diana.png', 338, 592, 5, 10, 22, 8, 12],
+		crown: ['crown.png', 316, 140, 5, 4, 5, 5, 10],
+		fps: ['fps.png', 527, 60, 12, 8, 12, 10, 12],
+		settings: ['settings.png', 1498, 996, 23, 19, 0, 41, 22],
+		auction: ['auction.png', 827, 732, 16, 10, 37, 16, 10],
+		storage: ['storage.webp', 1192, 1172, 6, 0, 6, 24, 16],
+		menu: ['menu.png', 370, 267, 18, 8, 27, 12, 8],
+		tooltip: ['tooltip.png', 500, 1062, 6, 8, 14, 0, 8],
+		glassy: ['glassy.png', 165, 127, 4, 4, 4, 4, 18],
+	};
+	const cut = (name, zoom, crisp) => {
+		const [file, w, h, l, t, r, b, radius] = SHOT[name];
+		const box = document.createElement('div');
+		box.className = 'cut';
+		box.style.cssText = `width:${(w - l - r) * zoom}px;height:${(h - t - b) * zoom}px;border-radius:${radius * zoom}px`;
+		const img = document.createElement('img');
+		img.src = 'raw/' + file;
+		img.style.cssText = `width:${w * zoom}px;height:${h * zoom}px;left:${-l * zoom}px;top:${-t * zoom}px;${crisp ? 'image-rendering:pixelated' : ''}`;
+		box.append(img);
+		return box;
+	};
+	const col = (...els) => { const c = document.createElement('div'); c.className = 'col'; c.append(...els); return c; };
+	const SCENES = {
+		hud: ['The HUD: scoreboard, commissions and small cards', () => [cut('board', 1.42), col(cut('commissions', 1.45), cut('crown', 1.45), cut('fps', 1.25))]],
+		money: ['Money making: Ghosts and Diana with coins per hour', () => [cut('ghosts', 1.3), cut('diana', 1.36), col(cut('crown', 1.3), cut('glassy', 1.9))]],
+		settings: ['One settings app: /sg', () => [cut('settings', 0.86)]],
+		storage: ['Storage: every Ender Chest and backpack page in one view', () => [cut('storage', 0.71)]],
+		auction: ['Auction House: the price under every offer', () => [cut('auction', 1.14)]],
+		icons: ['SkyGlass Icons in the SkyBlock menu', () => [cut('menu', 3, true)]],
+		tooltip: ['Item tooltips: lowest BIN and estimated value', () => [cut('tooltip', 0.76), col(cut('commissions', 1.3), cut('fps', 1.15))]],
+	};
+	const [label, build] = SCENES[new URLSearchParams(location.search).get('g') || 'hud'];
+	document.getElementById('what').textContent = '· ' + label;
+	document.getElementById('stage').append(...build());
+</script>
+</body>
+</html>

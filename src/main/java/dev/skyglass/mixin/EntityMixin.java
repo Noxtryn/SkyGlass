@@ -9,6 +9,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(Entity.class)
 public abstract class EntityMixin {
+	// #full
 	/**
 	 * The outline colour of a glowing entity is its team colour: for an item it is the rarity colour. The colour comes from the one chain in
 	 * world/Glows - none while the soft cheats are locked.
@@ -22,6 +23,7 @@ public abstract class EntityMixin {
 			cir.setReturnValue(c);
 		}
 	}
+	// #end
 
 	/**
 	 * The mouse lock while farming (1.58, your own key): your mouse does not turn you while it is on. Only the mouse calls this, and only

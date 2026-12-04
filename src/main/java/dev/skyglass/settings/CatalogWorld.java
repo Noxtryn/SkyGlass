@@ -1,0 +1,177 @@
+package dev.skyglass.settings;
+
+import dev.skyglass.config.GlassConfig;
+import dev.skyglass.gui.Theme;
+import dev.skyglass.ui.Symbols;
+import dev.skyglass.ui.Ui;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.function.BiConsumer;
+import java.util.function.DoubleFunction;
+import java.util.function.Function;
+import java.util.function.ObjDoubleConsumer;
+import java.util.function.ObjIntConsumer;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
+import java.util.function.ToDoubleFunction;
+import java.util.function.ToIntFunction;
+import net.minecraft.client.gui.screens.Screen;
+
+import static dev.skyglass.settings.Catalog.*;
+
+/** The settings pages of dungeons, the End, events and the Crimson Isle (4.28: the catalog split by area; {@link Catalog} puts them together). */
+final class CatalogWorld {
+	private CatalogWorld() {
+	}
+
+	record Pages(Page dungeons, Page end, Page events, Page crimsonIsle) {
+	}
+
+	static Pages build() {
+		// ---------------------------------------------------------------- Dungeons, The End, Events
+		Page dungeons = area(page("Dungeons", "Secrets, keys and what the chests are worth.", Symbols.SKULL, 0x6E6E73)
+				.group("Solvers", "You click; SkyGlass marks what is right.",
+						feature("Terminals (Floor 7 / M7)", c -> c.terminalSolver, (c, v) -> c.terminalSolver = v)
+								.note("Panes, click in order, starts with, select colour: what to click framed, the rest dimmed").keywords("terminal f7 m7 goldor solver"),
+						feature("Three Weirdos: the right chest", c -> c.weirdosSolver, (c, v) -> c.weirdosSolver = v)
+								.keywords("three weirdos puzzle chest solver"),
+						feature("Spirit Leap: classes on the heads", c -> c.leapOverlay, (c, v) -> c.leapOverlay = v)
+								.note("Colour band and letter per class, dead players darkened").keywords("spirit leap infinileap class teammates"))
+				.group("Secrets", "",
+						feature("Secret ESP: chests, levers, essence, key", c -> c.dungeonSecretEsp, (c, v) -> c.dungeonSecretEsp = v).soft().recommended(),
+						feature("Bat ESP", c -> c.dungeonBatEsp, (c, v) -> c.dungeonBatEsp = v).soft(),
+						feature("Starred mobs and minibosses", c -> c.dungeonStarredEsp, (c, v) -> c.dungeonStarredEsp = v).soft().recommended(),
+						feature("Wither and Blood key", c -> c.dungeonKeyEsp, (c, v) -> c.dungeonKeyEsp = v).soft().recommended())
+				.group("Chests", "",
+						feature("Reward chest value, cost and profit", c -> c.rewardChestProfit, (c, v) -> c.rewardChestProfit = v).recommended()),
+				"Dungeons", "Everything for the Catacombs. It only shows in a run.");
+		Page end = area(page("The End", "Zealots, specials and dragons.", Symbols.EYE, Ui.PURPLE)
+				.group("Zealots", "",
+						feature("Rainbow glow around zealots", c -> c.zealotGlow, (c, v) -> c.zealotGlow = v).soft(),
+						feature("Special zealot title", c -> c.zealotAlert, (c, v) -> c.zealotAlert = v).recommended(),
+						feature("Counter card", c -> c.endKillsHud, (c, v) -> c.endKillsHud = v).recommended().note("Zealots, specials, armour kills"),
+						sw("Mute the enderman death sound", c -> c.muteEndermanDeath, (c, v) -> c.muteEndermanDeath = v))
+				.group("Dragon", "",
+						feature("Title when a dragon spawns", c -> c.dragonAlert, (c, v) -> c.dragonAlert = v).recommended()),
+				"The End", "Everything for the End. It only shows there.");
+		Page reminders = page("Reminders", "A title a minute before an event starts.", Symbols.BELL, Ui.ORANGE);
+		List<Opt> each = new ArrayList<>();
+		for (dev.skyglass.events.SbEvents.Event e : dev.skyglass.events.SbEvents.ALL) {
+			String name = e.name();
+			Opt o = sw(name, c -> dev.skyglass.events.EventReminders.on(c, name), (c, v) -> c.eventRemind.put(name, v));
+			if (e == dev.skyglass.events.SbEvents.FISHING_FESTIVAL) o.note("While Marina's perk runs (mayor or minister)").keywords("fishing festival marina sharks");
+			each.add(o);
+		}
+		reminders.group("Events", "Jacob's contest and the Dark Auction come every hour, so they start off.", each.toArray(new Opt[0]));
+		Page events = area(page("Events", "Diana, Hoppity, the Chocolate Factory and more.", Symbols.STAR, Ui.ORANGE)
+				.group("Reminders", "",
+						feature("Remind me a minute before events", c -> c.eventReminders, (c, v) -> c.eventReminders = v).recommended(),
+						link("Which Events", reminders).when(c -> c.eventReminders))
+				.group("Diana", "",
+						feature("Diana card and rare mob titles", c -> c.diana, (c, v) -> c.diana = v).recommended().note("Profit, burrows, mobs, loot, the Sphinx's answer - in the Hub, while you dig")
+								.keywords("diana mythological ritual burrow inquisitor sphinx manticore king minos chimera tracker loot sbo"),
+						feature("Rare mobs: health, loot share ring, titles", c -> c.dianaMobs, (c, v) -> c.dianaMobs = v).recommended().when(c -> c.diana)
+								.note("Inquisitor, Sphinx, King Minos, Manticore - green inside the 30 blocks of loot share").keywords("diana inquisitor sphinx king minos manticore lootshare ring health"),
+						feature("Shuriken status above the crosshair", c -> c.dianaShurikenHud, (c, v) -> c.dianaShurikenHud = v).recommended().when(c -> c.diana)
+								.note("Shows whether the nearest visible rare Diana mob is tagged").keywords("diana shuriken magic find rare mob crosshair"),
+						feature("Rare mobs through walls, with a line", c -> c.dianaMobEsp, (c, v) -> c.dianaMobEsp = v).soft().recommended().when(c -> c.diana && c.dianaMobs)
+								.keywords("diana inquisitor esp glow line walls"),
+						key("Diana: warp to the burrow or the shared mob", "@dianaWarp"),
+						key("Diana: tell the party where my rare mob is", "@dianaShare"),
+						key("Diana: tell the party the rare mob's health", "@dianaHp"),
+						stepper("Diana: show warp hint when it saves", 20, 150, 10, c -> c.dianaWarpMin, (c, v) -> c.dianaWarpMin = (int) v, unit(" blocks")).when(c -> c.diana),
+						sw("Diana warp: Hub", c -> c.dianaWarpHub, (c, v) -> c.dianaWarpHub = v).when(c -> c.diana),
+						sw("Diana warp: Castle", c -> c.dianaWarpCastle, (c, v) -> c.dianaWarpCastle = v).when(c -> c.diana),
+						sw("Diana warp: Crypt", c -> c.dianaWarpCrypt, (c, v) -> c.dianaWarpCrypt = v).when(c -> c.diana),
+						sw("Diana warp: Dark Auction", c -> c.dianaWarpDa, (c, v) -> c.dianaWarpDa = v).when(c -> c.diana),
+						sw("Diana warp: Museum", c -> c.dianaWarpMuseum, (c, v) -> c.dianaWarpMuseum = v).when(c -> c.diana),
+						sw("Diana warp: Wizard", c -> c.dianaWarpWizard, (c, v) -> c.dianaWarpWizard = v).when(c -> c.diana),
+						sw("Diana warp: Stonks", c -> c.dianaWarpStonks, (c, v) -> c.dianaWarpStonks = v).when(c -> c.diana),
+						sw("Diana warp: Taylor", c -> c.dianaWarpTaylor, (c, v) -> c.dianaWarpTaylor = v).when(c -> c.diana),
+						menu("Diana: tone of a big drop", new String[] {"Level up", "Chime", "Bell", "Fanfare", "None"}, c -> c.dianaDropSound, (c, i) -> c.dianaDropSound = i)
+								.when(c -> c.diana).keywords("diana sound tone chimera drop"),
+						feature("Curved way to the next burrow", c -> c.dianaRainbow, (c, v) -> c.dianaRainbow = v).recommended().when(c -> c.diana && c.dianaGuess)
+								.note("An arc in the burrow's colour that glides with you - off: a straight line").keywords("diana line arc way path burrow colour curve"),
+						feature("Burrow tones", c -> c.dianaSounds, (c, v) -> c.dianaSounds = v).recommended().when(c -> c.diana)
+								.note("The spade found one - its kind is known (a tone each) - it waits to be closed").keywords("diana sound tone burrow found close"),
+						feature("What you dig out as one chat line", c -> c.dianaChat, (c, v) -> c.dianaChat = v).recommended().when(c -> c.diana)
+								.note("Bold, in colour - mobs, feathers and coins count up, the chain's step at the end").keywords("diana chat line compact burrow coins feather"),
+						feature("Detected burrows, by kind", c -> c.dianaBurrows, (c, v) -> c.dianaBurrows = v).recommended().when(c -> c.diana)
+								.note("Verified Hub targets, even far away; blue, red, gold and pink for Close").keywords("diana burrow particles start mob treasure waypoint box"),
+						feature("Loot roll", c -> c.dianaRoll, (c, v) -> c.dianaRoll = v).recommended().when(c -> c.diana)
+								.note("A rare mob's loot runs through a row of items for three seconds and stops on what you got; its chat line comes after").keywords("diana roll slot machine loot animation chimera"),
+						feature("Burrow from the spade's trail", c -> c.dianaGuess, (c, v) -> c.dianaGuess = v).recommended().when(c -> c.diana)
+								.note("The spade and arrows mark verified Hub terrain; the path leads to the nearest eligible burrow").keywords("diana spade guess burrow line warp echo curve arrow next"),
+						menu("Diana: go for", new String[] {"All burrows", "Treasure", "Mobs"}, c -> c.dianaPrefer, (c, i) -> c.dianaPrefer = i).when(c -> c.diana)
+								.note("Treasure: mob burrows are left lying, a new start takes their place - Mobs: the other way round").keywords("diana prefer treasure mob skip burrow more less"),
+						stepper("Diana: chains open at once", 1, 8, 1, c -> c.dianaMaxChains, (c, v) -> c.dianaMaxChains = (int) v, unit(" chains")).when(c -> c.diana)
+								.note("With that many open, start burrows wait until a chain is finished").keywords("diana multi burrow chain start close"),
+						stepper("Diana: burrows marked at once", 1, 10, 1, c -> c.dianaMaxShown, (c, v) -> c.dianaMaxShown = (int) v, unit(" burrows")).when(c -> c.diana)
+								.keywords("diana multi burrow shown beam maximum"),
+						feature("Waypoints for mobs your party shares", c -> c.dianaShared, (c, v) -> c.dianaShared = v).recommended()
+								.note("With the mob's and the player's name - choose the mobs below").keywords("diana party share waypoint inquisitor lootshare friend"),
+						feature("Tell the party when I dig one of them out", c -> c.dianaAutoShare, (c, v) -> c.dianaAutoShare = v).recommended().when(c -> c.diana)
+								.note("One party line with the place, by itself - only the mobs chosen below").keywords("diana party share auto announce inquisitor").playersOwn(),
+						feature("Tell the party my rare mob's health", c -> c.dianaAutoHealth, (c, v) -> c.dianaAutoHealth = v).recommended().when(c -> c.diana)
+								.note("At half, a quarter and a tenth, and when the mob goes down - one party line each").keywords("diana party health hp auto inquisitor low").playersOwn(),
+						feature("Sync shared mob deaths", c -> c.dianaSharedDeath, (c, v) -> c.dianaSharedDeath = v).recommended().when(c -> c.diana)
+								.note("Confirmed kills remove party waypoints even for distant players").keywords("diana shared waypoint death party sync").playersOwn(),
+						feature("Answer party commands (!burrows, !since ...)", c -> c.dianaPartyCommands, (c, v) -> c.dianaPartyCommands = v).recommended().when(c -> c.diana)
+								.note("!playtime !burrows !mobs !since !chim !stick !relic !feathers !profit !stats - one party line with your numbers").keywords("diana party command chat stats playtime since chim sbo").playersOwn(),
+						sw("Party mob: Minos Inquisitor", c -> dev.skyglass.events.DianaParty.on(c, "Minos Inquisitor"), (c, v) -> dev.skyglass.events.DianaParty.set(c, "Minos Inquisitor", v)).when(c -> c.diana).playersOwn(),
+						sw("Party mob: Sphinx", c -> dev.skyglass.events.DianaParty.on(c, "Sphinx"), (c, v) -> dev.skyglass.events.DianaParty.set(c, "Sphinx", v)).when(c -> c.diana).playersOwn(),
+						sw("Party mob: King Minos", c -> dev.skyglass.events.DianaParty.on(c, "King Minos"), (c, v) -> dev.skyglass.events.DianaParty.set(c, "King Minos", v)).when(c -> c.diana).playersOwn(),
+						sw("Party mob: Manticore", c -> dev.skyglass.events.DianaParty.on(c, "Manticore"), (c, v) -> dev.skyglass.events.DianaParty.set(c, "Manticore", v)).when(c -> c.diana).playersOwn(),
+						sw("Party mob: Minotaur", c -> dev.skyglass.events.DianaParty.on(c, "Minotaur"), (c, v) -> dev.skyglass.events.DianaParty.set(c, "Minotaur", v)).when(c -> c.diana).playersOwn(),
+						sw("Party mob: Minos Champion", c -> dev.skyglass.events.DianaParty.on(c, "Minos Champion"), (c, v) -> dev.skyglass.events.DianaParty.set(c, "Minos Champion", v)).when(c -> c.diana).playersOwn(),
+						sw("Party mob: Gaia Construct", c -> dev.skyglass.events.DianaParty.on(c, "Gaia Construct"), (c, v) -> dev.skyglass.events.DianaParty.set(c, "Gaia Construct", v)).when(c -> c.diana).playersOwn(),
+						sw("Party: coordinates without a mob's name", c -> dev.skyglass.events.DianaParty.on(c, "Coordinates"), (c, v) -> dev.skyglass.events.DianaParty.set(c, "Coordinates", v)).when(c -> c.diana).playersOwn())
+				.group("Hoppity's Hunt", "",
+						feature("Eggs, new rabbits, duplicates, barn full", c -> c.hoppity, (c, v) -> c.hoppity = v).recommended()
+								.note("/sg eggs shows where eggs can lie on this island").keywords("hoppity egg eggs places locations where spots"),
+						feature("Eggs card", c -> c.hoppityCard, (c, v) -> c.hoppityCard = v).recommended().note("While you hunt eggs"))
+				.group("Chocolate Factory", "",
+						feature("Card beside the menu, best upgrade framed", c -> c.chocolateHelper, (c, v) -> c.chocolateHelper = v).recommended(),
+						feature("Stray rabbits framed, with sound and title", c -> c.chocolateStray, (c, v) -> c.chocolateStray = v).recommended())
+				.group("Rift", "",
+						feature("Title when the Rift time runs low", c -> c.riftTimeWarnings, (c, v) -> c.riftTimeWarnings = v).recommended())
+				.group("Jerry's Workshop", "",
+						feature("Frozen treasures in the Glacial Cave (ESP)", c -> c.frozenTreasureEsp, (c, v) -> c.frozenTreasureEsp = v).soft().recommended()
+								.note("Through the ice, with their name - gold for the rare ones (Red Gift, Talisman, Frozen Bait)")
+								.keywords("jerry workshop winter glacial cave frozen treasure gift bait ice talisman esp highlight")),
+				"Events", "Seasonal events and the Rift. Each shows only where and while it runs.");
+
+		// ---------------------------------------------------------------- Crimson Isle
+		Page crimsonIsle = area(page("Crimson Isle", "Faction quests, bosses, Dojo, Heavy Pearls and trophy fishing.", Symbols.STAR, Ui.RED)
+				.group("Faction reputation", "",
+						screen("Reputation Helper", dev.skyglass.board.CrimsonReputationScreen::new, () -> "Open")
+								.keywords("mage barbarian faction town board dailies reputation rescue fetch"),
+						screen("Dojo progress", dev.skyglass.board.CrimsonReputationScreen::dojo, () -> "Open")
+								.keywords("master tao score rank belt force stamina mastery discipline swiftness control tenacity"),
+						feature("Crimson Reputation HUD", c -> c.crimsonReputationHud, (c, v) -> c.crimsonReputationHud = v).recommended()
+								.note("On the Crimson Isle: your rank, the way to the next, today's quests and what you still need")
+								.keywords("crimson reputation hud card faction rank quests"),
+						feature("Quest and boss success animations", c -> c.crimsonSuccess, (c, v) -> c.crimsonSuccess = v)
+								.note("Uses your Effects setting"),
+						feature("Pablo's requested flower and nearby boss spawn", c -> c.crimsonAlerts, (c, v) -> c.crimsonAlerts = v).recommended())
+				.group("Minibosses and Matriarch", "",
+						feature("Vanquisher alert", c -> c.vanquisherAlert, (c, v) -> c.vanquisherAlert = v).recommended(),
+						feature("Heavy Pearls: the shortest round and the way out", c -> c.heavyPearls, (c, v) -> c.heavyPearls = v).recommended()
+								.note("In the Belly of the Beast: on foot and over jumps, upwards, then to the pigs")
+								.keywords("heavy pearl pearls matriarch belly beast route path exit balls crimson"))
+				.group("Trophy fish", "",
+						feature("Trophy show", c -> c.trophyShow, (c, v) -> c.trophyShow = v).recommended().note("Minimal effects: gold and diamond only").when(c -> c.moments),
+						sw("Title for bronze too", c -> c.fishingTrophyBronze, (c, v) -> c.fishingTrophyBronze = v),
+						feature("Trophy collection card", c -> c.trophyCard, (c, v) -> c.trophyCard = v).recommended(),
+						feature("Geyser square (Steaming-Hot Flounder)", c -> c.geyserBox, (c, v) -> c.geyserBox = v),
+						sw("Hide geyser smoke", c -> c.geyserHideParticles, (c, v) -> c.geyserHideParticles = v),
+						feature("Golden fish timer", c -> c.fishingGoldenTimer, (c, v) -> c.fishingGoldenTimer = v).recommended()
+								.note("Lava fishing time on the Crimson Isle").keywords("golden fish timer lava crimson"),
+						seg("Hide repeat trophies", new String[] {"Off", "Bronze", "Both"}, c -> c.fishingTrophyHide, (c, i) -> c.fishingTrophyHide = i)
+								.when(c -> c.fishingCompactChat && c.fishingAlerts).note("Bronze, or bronze and silver you have - never a new tier")
+								.keywords("trophy fish duplicate repeat bronze silver hide chat spam lava")),
+				"Crimson Isle", "Island-specific helpers and the faction planner.");
+		return new Pages(dungeons, end, events, crimsonIsle);
+	}
+}

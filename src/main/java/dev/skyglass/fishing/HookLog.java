@@ -66,7 +66,7 @@ public final class HookLog {
 		Vec3 p = hook.position(), v = hook.getDeltaMovement();
 		InterpolationHandler ih = hook.getInterpolation();
 		boolean lerp = ih != null && ih.hasActiveInterpolation();
-		Vec3 target = ih != null ? ih.position() : null;
+		Vec3 target = dev.skyglass.util.Mc.target(hook);
 		double apart = target == null ? 0 : target.distanceTo(p);
 		if (lerp && target != null) {
 			lastTarget = target;

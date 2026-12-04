@@ -84,6 +84,7 @@ public final class PowderChests {
 	}
 
 	public static void onChat(String text) {
+		if (text.indexOf("treasure chest") < 0) return; // the only line this looks for
 		String t = dev.skyglass.util.Rx.noCodes(text).strip();
 		if (t.equals("You uncovered a treasure chest!")) {
 			uncovered = Math.min(uncovered + 1, 4);
@@ -156,7 +157,8 @@ public final class PowderChests {
 		if (cfg.powderChestAlert) warn(mc, now);
 		Map<BlockPos, Integer> want = new HashMap<>();
 		if (!CHESTS.isEmpty()) {
-			for (Chest chest : CHESTS.values()) want.put(chest.pos, color(LIFETIME_MS - (now - chest.spawned)));
+			// in steps of a quarter second, so the glow is only synced when a colour really moved
+			for (Chest chest : CHESTS.values()) want.put(chest.pos, color((LIFETIME_MS - (now - chest.spawned)) / 250 * 250));
 		}
 		glow(want);
 	}
@@ -172,7 +174,18 @@ public final class PowderChests {
 			BlockPos best = null;
 			boolean bestFresh = false;
 			double bd = Double.MAX_VALUE;
-			for (BlockPos p : BlockPos.betweenClosed(c.offset(-7, -5, -7), c.offset(7, 5, 7))) {
+			// the chests that just appeared first - only without one is the box around you walked through, twice a second
+			for (Map.Entry<BlockPos, Long> seen : APPEARED.entrySet()) {
+				BlockPos p = seen.getKey();
+				if (seen.getValue() <= now - 4000 || CHESTS.containsKey(p) || !p.closerThan(c, 9) || !level.getBlockState(p).is(Blocks.CHEST)) continue;
+				double d = eye.distanceToSqr(Vec3.atCenterOf(p));
+				if (d < bd) {
+					bd = d;
+					best = p.immutable();
+					bestFresh = true;
+				}
+			}
+			if (best == null && scanTicks % 10 == 0) for (BlockPos p : BlockPos.betweenClosed(c.offset(-7, -5, -7), c.offset(7, 5, 7))) {
 				if (CHESTS.containsKey(p) || !level.getBlockState(p).is(Blocks.CHEST)) continue;
 				boolean fresh = APPEARED.getOrDefault(p, 0L) > now - 4000;
 				double d = eye.distanceToSqr(Vec3.atCenterOf(p));
@@ -213,8 +226,8 @@ public final class PowderChests {
 
 	/** Called for every particle packet: critical-hit particles right at a tracked chest are its lock. */
 	public static void onParticle(ClientboundLevelParticlesPacket packet) {
-		if (CHESTS.isEmpty() || packet.getParticle().getType() != ParticleTypes.CRIT) return;
-		Vec3 p = new Vec3(packet.getX(), packet.getY(), packet.getZ());
+		if (CHESTS.isEmpty() || dev.skyglass.util.Pk.particle(packet).getType() != ParticleTypes.CRIT) return;
+		Vec3 p = new Vec3(dev.skyglass.util.Pk.x(packet), dev.skyglass.util.Pk.y(packet), dev.skyglass.util.Pk.z(packet));
 		// the chest the particle belongs to is the nearest one - two chests side by side each keep their own lock
 		Chest best = null;
 		double bd = 1.4 * 1.4;
@@ -293,18 +306,5 @@ public final class PowderChests {
 		} finally {
 			HudLayout.end(g);
 		}
-	}
-
-	/** For the dev harness: what is tracked right now. */
-	public static String debugState() {
-		StringBuilder b = new StringBuilder();
-		long now = System.currentTimeMillis();
-		for (Chest ch : CHESTS.values()) b.append(ch.pos.toShortString()).append(" lock=").append(ch.lock).append(" age=").append(ch.lock == null ? -1 : now - ch.lockAt).append("; ");
-		return b.toString();
-	}
-
-	/** For the dev harness: pretend a chest appeared here. */
-	public static void debugAdd(BlockPos pos) {
-		CHESTS.put(pos.immutable(), new Chest(pos.immutable(), System.currentTimeMillis()));
 	}
 }

@@ -17,6 +17,7 @@ public abstract class MinecraftMixin {
 		if (((Minecraft) (Object) this).hitResult instanceof net.minecraft.world.phys.EntityHitResult eh) dev.skyglass.combat.MiniTag.onAttack(eh.getEntity()); // 1.57.12
 	}
 
+	// #full
 	/**
 	 * Outlines only up to the ESP range (Look > ESP range), dropped items only close by: every glowing model is drawn once more for the
 	 * outline, so far-away ones cost frames for little use.
@@ -41,4 +42,5 @@ public abstract class MinecraftMixin {
 		boolean ours = dev.skyglass.mining.BlockGlow.owns(entity) ? !dev.skyglass.mining.BlockGlow.stale(entity) : dev.skyglass.world.Glows.color(entity) >= 0;
 		if (ours && (!dev.skyglass.world.Soft.sightOnly() || dev.skyglass.world.Soft.sees(entity))) cir.setReturnValue(true);
 	}
+	// #end
 }

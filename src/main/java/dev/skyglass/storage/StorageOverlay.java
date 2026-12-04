@@ -42,14 +42,13 @@ public final class StorageOverlay extends Overlay {
 		UI.search = words == null ? "" : words.strip().toLowerCase(java.util.Locale.ROOT);
 		UI.focused = false;
 	}
-	private static final String[] TABS = {"All", "Ender", "Packs"};
 
 	private static final int PAD = 8;
 	private static final int CARD_PAD = 4;
 	private static final int CARD_HEADER = 13;
 	private static final int GAP = 6;
 	/** No header strip: the search field lives in the bottom band, so nothing sits at the top of the panel. */
-	private static final int HEADER = HEAD_H;
+	private static final int HEADER = dev.skyglass.overlay.OverlayStyle.HEAD;
 
 	private final PageStore store = PageStore.get();
 	private final String liveKey;
@@ -181,6 +180,11 @@ public final class StorageOverlay extends Overlay {
 	// ------------------------------------------------------------------------------------------ rendering --------
 
 	@Override
+	protected boolean premium() {
+		return true;
+	}
+
+	@Override
 	public void extract(GuiGraphicsExtractor g, int mx, int my) {
 		cardIndex = 0;
 		beginFrame(g, mx, my);
@@ -245,7 +249,7 @@ public final class StorageOverlay extends Overlay {
 		bodyY = panelY + HEADER + PAD;
 		bodyW = gridW;
 
-		Glass.panel(g, panelX, panelY, panelW, panelH, radius + 2);
+		dev.skyglass.overlay.OverlayStyle.window(g, panelX, panelY, panelW, panelH);
 		String storeTitle = screen.getTitle().getString().toLowerCase(java.util.Locale.ROOT).contains("backpack") ? "Backpacks"
 				: screen.getTitle().getString().toLowerCase(java.util.Locale.ROOT).contains("ender") ? "Ender Chest" : "Storage";
 		String storeRight = refs.size() + " pages" + (terms.length > 0 ? "  ·  " + matches + " found" : "");
@@ -294,7 +298,7 @@ public final class StorageOverlay extends Overlay {
 			Glass.text(g, font, footer, footerX, bandY + invH - 9, Glass.argb(toast ? 0xFF : 0x80, toast ? GlassConfig.get().accent : 0xB8C4D6));
 		} else if (toast) {
 			int tw = font.width(footer) + 14;
-			Glass.button(g, font, panelX + (panelW - tw) / 2, Math.min(panelY + panelH + 5, H - 20), tw, 14, footer, true, 0f);
+			dev.skyglass.overlay.OverlayStyle.button(g, font, panelX + (panelW - tw) / 2, Math.min(panelY + panelH + 5, H - 20), tw, 14, footer, true, 0f);
 		}
 
 		endFrame(g, mx, my);
@@ -334,13 +338,13 @@ public final class StorageOverlay extends Overlay {
 		GlassConfig cfg = GlassConfig.get();
 		boolean hover = hovered(x, y, sw, 14);
 		float h = anim.toward("search", hover || UI.focused);
-		Glass.pill(g, x, y, sw, 14, UI.focused, h);
+		dev.skyglass.overlay.OverlayStyle.field(g, x, y, sw, 14, UI.focused, h);
 		String shown = UI.search;
-		int tx = x + 7;
+		int tx = x + 17;
 		if (shown.isEmpty() && !UI.focused) {
 			Glass.text(g, font, "Search items...", tx, y + 3, Glass.argb(0x90, 0xB8C4D6));
 		} else {
-			String fit = font.plainSubstrByWidth(shown, sw - 18, true);
+			String fit = font.plainSubstrByWidth(shown, sw - 28, true);
 			Glass.text(g, font, fit, tx, y + 3, 0xFFFFFFFF);
 			if (UI.focused && (System.currentTimeMillis() / 500) % 2 == 0) {
 				int cx = tx + font.width(fit) + 1;
@@ -375,7 +379,7 @@ public final class StorageOverlay extends Overlay {
 		PageData data = store.page(r.key());
 		boolean hoverCard = hovered(cx, cy, cw, ch) && hovered(bodyX, bodyY, bodyW, bodyH);
 		float hv = anim.toward("card:" + r.key(), hoverCard);
-		Glass.card(g, cx, cy, cw, ch, Math.max(3, cfg.cornerRadius - 2), hv, live, 0);
+		dev.skyglass.overlay.OverlayStyle.card(g, cx, cy, cw, ch, hv, live, 0);
 
 		// header: label, live dot, age, star
 		int lx = cx + CARD_PAD + 1;
@@ -388,8 +392,10 @@ public final class StorageOverlay extends Overlay {
 		int starW = font.width("\u2665") + 4;
 		int starX = cx + cw - CARD_PAD - starW;
 		if (!right.isEmpty()) {
-			int col = live ? Glass.argb(0xFF, cfg.accent) : Glass.argb(0x90, 0xB8C4D6);
-			Glass.text(g, font, right, starX - font.width(right) - 3, ly, col);
+			int rx = starX - font.width(right) - 5;
+			// the open page wears a small filled pill, the others only say how old their picture is
+			if (live) Glass.round(g, rx - 4, ly - 2, font.width(right) + 8, 11, 5, Glass.argb(0xE0, cfg.accent), Glass.argb(0xB0, cfg.accent));
+			Glass.text(g, font, right, rx, ly, live ? 0xFFFFFFFF : Glass.argb(0x90, 0xC9D3E3));
 		}
 		Glass.text(g, font, "\u2665", starX, ly, fav ? 0xFFFF5A5A : Glass.argb(0x80, 0xB8C4D6));
 		clipped(starX - 1, cy + 1, starW + 2, CARD_HEADER - 1).onClick((b, s, c) -> cfg.toggleFavoritePage(r.key()));
@@ -415,7 +421,7 @@ public final class StorageOverlay extends Overlay {
 					if (y + cell < bodyY || y > bodyY + bodyH) continue;
 					ItemStack stack = live ? (idx < menu.slots.size() ? menu.getSlot(idx).getItem() : ItemStack.EMPTY) : data != null ? data.get(idx) : ItemStack.EMPTY;
 					boolean hov = hovered(x, y, cellW, cell) && hovered(bodyX, bodyY, bodyW, bodyH);
-					Glass.cell(g, x, y, cellW - 1, cell - 1, anim.toward("c" + r.key() + idx, hov));
+					dev.skyglass.overlay.OverlayStyle.slot(g, x, y, cellW - 1, cell - 1, anim.toward("c" + r.key() + idx, hov));
 					stackTile(g, stack, x + (int) ((cellW - 1 - (item - 0.5f)) / 2), y + 1, item - 0.5f);
 				}
 			}
@@ -468,7 +474,7 @@ public final class StorageOverlay extends Overlay {
 		int bx = x;
 		// "Edit" opens the normal menu, like in the other overlays
 		int ew = font.width("Edit") + 14;
-		Glass.button(g, font, bx, y, ew, 14, "Edit", false, anim.toward("edit", hovered(bx, y, ew, 14)));
+		dev.skyglass.overlay.OverlayStyle.button(g, font, bx, y, ew, 14, "Edit", false, anim.toward("edit", hovered(bx, y, ew, 14)));
 		addHit(bx, y, ew, 14).onClick((b, sh, c) -> vanilla = true);
 		bx += ew + 4;
 		// quick access to the two toolkit menus (they are normal chat commands, so they work from any storage page)
@@ -480,7 +486,7 @@ public final class StorageOverlay extends Overlay {
 					y += 17;
 				}
 				boolean hov = hovered(bx, y, tw, 14);
-				Glass.button(g, font, bx, y, tw, 14, t[0], false, anim.toward("tk" + t[1], hov));
+				dev.skyglass.overlay.OverlayStyle.button(g, font, bx, y, tw, 14, t[0], false, anim.toward("tk" + t[1], hov));
 				String cmd = t[1];
 				String name = t[0] + " Toolkit";
 				Hit hit = addHit(bx, y, tw, 14).onClick((b, sh, c) -> {
@@ -506,7 +512,7 @@ public final class StorageOverlay extends Overlay {
 				y += 17;
 			}
 			boolean hov = hovered(bx, y, bw, 14);
-			Glass.button(g, font, bx, y, bw, 14, shortLabel, false, anim.toward("nav" + slot, hov));
+			dev.skyglass.overlay.OverlayStyle.button(g, font, bx, y, bw, 14, shortLabel, false, anim.toward("nav" + slot, hov));
 			addHit(bx, y, bw, 14).slot(slot).tip(s);
 			bx += bw + 4;
 		}
@@ -517,8 +523,7 @@ public final class StorageOverlay extends Overlay {
 		float ratio = bodyH / (bodyH + maxScroll);
 		int barH = Math.max(16, Math.round(bodyH * ratio));
 		int barY = bodyY + Math.round((bodyH - barH) * (UI.scrollView / maxScroll));
-		Glass.round(g, x, bodyY, 3, bodyH, 1, 0x18FFFFFF);
-		Glass.round(g, x, barY, 3, barH, 1, Glass.argb(0xB0, GlassConfig.get().accent));
+		dev.skyglass.overlay.OverlayStyle.scrollbar(g, x, bodyY, bodyH, barY, barH);
 	}
 
 	/** A hit rectangle clipped to the scrolling body, or null when fully outside. */

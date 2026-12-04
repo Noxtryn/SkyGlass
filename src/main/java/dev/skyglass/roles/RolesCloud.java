@@ -70,7 +70,7 @@ public final class RolesCloud {
 	private static int ticks;
 
 	public static boolean on() {
-		return GlassConfig.get().rolesOnline && AiCloud.available();
+		return GlassConfig.get().rolesOnline && AiCloud.available() && dev.skyglass.Edition.online();
 	}
 
 	public static int version() {
@@ -79,6 +79,11 @@ public final class RolesCloud {
 
 	public static boolean signedIn() {
 		return token != null;
+	}
+
+	/** The sign-in for a request to the SkyGlass service (SkyGlass AI counts your role's questions with it), or null. */
+	public static String bearer() {
+		return GlassConfig.get().rolesOnline ? token : null;
 	}
 
 	public static boolean owner() {
@@ -198,6 +203,42 @@ public final class RolesCloud {
 		return "skyglass-login|" + uuid + "|" + name + "|" + ts;
 	}
 
+	/** What a sign-in needs of the account's key: the private half to sign with, and the public half as Mojang signed it. */
+	private record Proof(String uuid, java.security.PrivateKey privateKey, java.security.PublicKey key, byte[] keySignature, java.time.Instant expiresAt) {
+		static Proof of(net.minecraft.world.entity.player.ProfileKeyPair pair) {
+			var d = pair.publicKey().data();
+			return new Proof("", pair.privateKey(), d.key(), d.keySignature(), d.expiresAt());
+		}
+	}
+
+	/** The key SkyGlass asked Mojang for itself - kept in memory only, until it runs out. */
+	private static volatile Proof own;
+
+	/**
+	 * The account's key when the game has none - a mod such as No Chat Reports switches the game's own off. SkyGlass then asks Mojang
+	 * for it over the game's own line (the session goes to Mojang only, as always). The key signs the sign-in and nothing else: no
+	 * chat is signed with it, and it is never written to a file. Not on the client thread. null: Mojang gave none.
+	 */
+	private static Proof ownKey(Minecraft mc, String uuid) {
+		Proof have = own;
+		if (have != null && have.uuid().equals(uuid) && have.expiresAt().isAfter(java.time.Instant.now().plusSeconds(600))) return have;
+		try {
+			var r = ((dev.skyglass.mixin.MinecraftKeysAccessor) mc).skyglass$userApiService().getKeyPair();
+			if (r == null || r.keyPair() == null || r.publicKeySignature() == null) return null;
+			java.nio.ByteBuffer sig = r.publicKeySignature().duplicate();
+			byte[] signature = new byte[sig.remaining()];
+			sig.get(signature);
+			if (signature.length == 0) return null;
+			Proof p = new Proof(uuid, net.minecraft.util.Crypt.stringToPemRsaPrivateKey(r.keyPair().privateKey()),
+					net.minecraft.util.Crypt.stringToRsaPublicKey(r.keyPair().publicKey()), signature, java.time.Instant.parse(r.expiresAt()));
+			own = p;
+			return p;
+		} catch (Exception | LinkageError e) {
+			SkyGlass.LOGGER.info("SkyGlass roles: no key from Mojang ({})", e.toString());
+			return null;
+		}
+	}
+
 	/**
 	 * Signs in with the account's own chat key: Mojang signed that key for this account, SkyGlass signs a line with it, and the
 	 * service checks both signatures. (3.4 asked Mojang instead, the way a server does - but Mojang does not answer the service's
@@ -211,14 +252,14 @@ public final class RolesCloud {
 		String name = user.getName(), uuid = user.getProfileId().toString().replace("-", "");
 		mc.getProfileKeyPairManager().prepareKeyPair().whenCompleteAsync((pair, err) -> {
 			try {
-				if (err != null || pair == null || pair.isEmpty()) {
-					problem = "No player key from Mojang (an offline account, or a mod that switches chat signing off).";
+				Proof data = err == null && pair != null && pair.isPresent() ? Proof.of(pair.get()) : ownKey(mc, uuid);
+				if (data == null) {
+					problem = "No player key from Mojang (an offline account, or Mojang did not answer).";
 					throw new IllegalStateException("no key pair");
 				}
-				var data = pair.get().publicKey().data();
 				long ts = System.currentTimeMillis();
 				java.security.Signature signer = java.security.Signature.getInstance("SHA256withRSA");
-				signer.initSign(pair.get().privateKey());
+				signer.initSign(data.privateKey());
 				signer.update(loginLine(uuid, name, ts).getBytes(java.nio.charset.StandardCharsets.UTF_8));
 				java.util.Base64.Encoder b64 = java.util.Base64.getEncoder();
 				JsonObject body = base();
@@ -360,7 +401,7 @@ public final class RolesCloud {
 				net.minecraft.world.entity.EquipmentSlot.MAINHAND}) {
 			net.minecraft.world.item.ItemStack it = mc.player.getItemBySlot(s);
 			if (it.isEmpty()) continue;
-			String n = it.getHoverName().getString().replaceAll("§.", "").strip();
+			String n = dev.skyglass.util.Rx.noCodes(it.getHoverName().getString()).strip();
 			if (!n.isEmpty()) out.add(n.length() > 60 ? n.substring(0, 60) : n);
 		}
 		return out;

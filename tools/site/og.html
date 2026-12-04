@@ -8,55 +8,54 @@
 <link rel="stylesheet" href="../../site/styles.css">
 <style>
 	html, body { width: 1200px; height: 630px; overflow: hidden; }
-	.card { position: absolute; inset: 0; display: grid; grid-template-columns: 500px 1fr; align-items: center; gap: 40px; padding: 0 0 0 72px; }
+	.og { position: absolute; inset: 0; display: grid; grid-template-columns: 500px 1fr; align-items: center; gap: 40px; padding: 0 0 0 72px; }
 	.words { display: grid; gap: 22px; }
 	.words .brand { font-size: 34px; gap: 16px; }
 	.words .brand img { width: 62px; height: 62px; }
-	.words h1 { font-size: 86px; }
+	.words h1 { font-size: 84px; margin: 0; }
 	.words p { font-size: 27px; line-height: 1.35; color: #C9C9D2; }
-	.stage { width: 588px; animation: none; border-radius: 30px 0 0 30px; border-right: 0; }
-	.hero-copy > *, .stage { animation: none !important; }
+	.stage { width: 588px; height: 470px; aspect-ratio: auto; margin: 0; border-radius: 30px 0 0 30px; border-right: 0; }
+	.hud { font-size: 13px; }
+	.hud-board { right: 5%; }
+	.hud-menu { left: 6%; transform: none; }
+	.hud-bars { left: 6%; transform: none; }
+	.vital { width: 10em; }
 </style>
 </head>
 <body>
-<div class="aurora"></div>
-<div class="card">
+<div class="glow"></div>
+<div class="og">
 	<div class="words">
 		<span class="brand"><img src="../../site/assets/logo.png" alt=""><span>SkyGlass</span></span>
 		<h1>SkyBlock, <span class="gem-text">refined.</span></h1>
 		<p>One free mod for the whole game, in one calm glass look. Minecraft 26.2 · Fabric</p>
 	</div>
-	<div class="stage" id="stage">
-		<div class="stage-world">
-			<div class="live" data-live="hero">
-				<div class="live-move" style="--ar:1.6"><img src="../../site/assets/media/hero.webp" alt=""><div class="live-fx"></div></div>
-			</div>
-		</div>
+	<div class="stage">
+		<img class="stage-world" src="../../site/assets/media/hero.webp" alt="">
 		<div class="stage-shade"></div>
-		<div class="hud hud-title"><strong data-title>JADE 1</strong><span data-title-sub>Glacite Mineshaft</span></div>
-		<aside class="hud hud-board glass">
+		<aside class="hud hud-board card">
 			<header><span class="pill">SKYBLOCK</span><span class="dim">mini22A</span></header>
 			<p class="row"><span>Late Autumn 14th</span><span class="dim">10:40pm</span></p>
-			<p class="row place"><span>⏣ Dwarven Mines</span></p>
+			<p class="row"><span>⏣ Dwarven Mines</span></p>
 			<hr>
-			<p class="row"><span class="dim">Purse</span><b data-count="purse">12,480,210</b></p>
+			<p class="row"><span class="dim">Purse</span><b>12,480,210</b></p>
 			<p class="row"><span class="dim">Bits</span><b>18,402</b></p>
 			<hr>
 			<p class="row"><span class="dim">Commissions</span><b>2 / 4</b></p>
 			<div class="bar"><i style="--v:62%"></i><span>Mithril Miner</span><em>62%</em></div>
 			<div class="bar"><i style="--v:35%"></i><span>Goblin Slayer</span><em>35%</em></div>
-			<hr>
-			<p class="row"><span class="dim">Mithril Powder</span><b data-count="powder">4,215,644</b></p>
 		</aside>
-		<ul class="hud hud-log" data-log></ul>
-		<div class="hud hud-bars">
-			<div class="vital health glass"><i style="--v:100%"></i><span>2,480 / 2,480</span></div>
-			<div class="vital mana glass"><i style="--v:86%" data-mana></i><span data-mana-text>1,205 / 1,400</span></div>
+		<div class="hud hud-menu card">
+			<img src="../../site/assets/icons/storage.png" alt="">
+			<img src="../../site/assets/icons/auction_house.png" alt="">
+			<img src="../../site/assets/icons/skill_fishing.png" alt="">
+			<img src="../../site/assets/icons/skyblock_menu.png" alt="">
 		</div>
-		<div class="hud hud-nav glass" hidden><span></span><b data-nav-dist></b></div>
+		<div class="hud hud-bars">
+			<div class="vital health card"><i style="--v:100%"></i><span>2,480 / 2,480</span></div>
+			<div class="vital mana card"><i style="--v:86%"></i><span>1,205 / 1,400</span></div>
+		</div>
 	</div>
 </div>
-<header id="nav" hidden></header>
-<script src="../../site/app.js"></script>
 </body>
 </html>

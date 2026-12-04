@@ -188,7 +188,7 @@ public final class SafariRun {
 	private static String keyName(String command) {
 		Integer code = GlassConfig.get().keybinds.get(command);
 		if (code == null || code < 0) return null;
-		return com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM.getOrCreate(code).getDisplayName().getString();
+		return dev.skyglass.util.Mc.keyName(code);
 	}
 
 	// ------------------------------------------------------------------------------------------------ the card

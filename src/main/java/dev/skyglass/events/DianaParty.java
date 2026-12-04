@@ -390,7 +390,8 @@ public final class DianaParty {
 		if (mc.player == null) return null;
 		String cmd = command(l.text());
 		if (cmd != null) {
-			if (cfg.dianaPartyCommands) {
+			// 4.14: answered only in the Hub while you dig, and each player at most every ten seconds - nobody can make you spam
+			if (cfg.dianaPartyCommands && mayAnswer(l.who(), Diana.inHub(), Diana.recent(), now)) {
 				String reply = Diana.partyReply(cmd);
 				if (reply != null) say(mc, reply, now);
 			}
@@ -499,6 +500,16 @@ public final class DianaParty {
 		String line = DianaMobs.healthLine();
 		if (line == null) return "No rare mob in sight.";
 		return say(mc, line, System.currentTimeMillis()) ? "Told your party: " + line : "Just told them - wait a second.";
+	}
+
+	private static final java.util.Map<String, Long> ASKED = new java.util.HashMap<>();
+	static final long ASK_EVERY_MS = 10_000;
+
+	/** Whether a party command of {@code who} gets an answer now; saying yes counts. */
+	static boolean mayAnswer(String who, boolean hub, boolean digging, long now) {
+		if (!hub || !digging) return false;
+		ASKED.values().removeIf(at -> now - at >= ASK_EVERY_MS || now < at);
+		return ASKED.putIfAbsent(who.toLowerCase(java.util.Locale.ROOT), now) == null;
 	}
 
 	/** One line to the party - at most one a second, and never the same twice in a row within ten seconds. */

@@ -33,7 +33,7 @@ public final class Keybinds {
 			String name = e.getKey();
 			Integer key = e.getValue();
 			if (name == null || key == null || key < 0 || MENU_ONLY.contains(name)) continue;
-			boolean down = InputConstants.isKeyDown(mc.getWindow(), key);
+			boolean down = dev.skyglass.util.Mc.keyDown(key);
 			if (down && DOWN.add(name) && free) {
 				if (name.startsWith("@")) action(mc, name); // our own screens, not a command for the server
 				else mc.player.connection.sendCommand(name);

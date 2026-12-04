@@ -45,10 +45,6 @@ final class BoardModules {
 		return n >= 0 && n < r.length ? r[n] : String.valueOf(n);
 	}
 
-	private static String num(double v) {
-		return String.format(Locale.ROOT, "%,d", Math.round(v));
-	}
-
 	private static String pct(double f) {
 		return Math.round(f * 100) + "%";
 	}
@@ -77,19 +73,6 @@ final class BoardModules {
 
 	private static Matcher line(BoardState st, String regex) {
 		return st.find(dev.skyglass.util.Rx.p(regex));
-	}
-
-	/** Shows a sidebar line as "key: value" and marks it as handled so the generic list does not repeat it. */
-	private static void useLine(List<Row> rows, Set<String> used, BoardState st, String regex, String label, int color) {
-		Pattern p = dev.skyglass.util.Rx.p(regex, Pattern.CASE_INSENSITIVE);
-		for (String l : st.lines) {
-			Matcher m = p.matcher(l);
-			if (!m.find()) continue;
-			String v = m.groupCount() >= 1 && m.group(1) != null ? m.group(1).trim() : l;
-			rows.add(BoardLayout.kv("ln:" + label, label, v, color, ""));
-			used.add(l);
-			return;
-		}
 	}
 
 	// ---------------------------------------------------------------------------------------------- alerts ---
@@ -188,8 +171,8 @@ final class BoardModules {
 		rows.add(BoardLayout.bar("hotm:bar", "HotM " + roman(tier) + " → " + roman(tier + 1), pct(f), (float) f, 0xB48EFF));
 		double next = HotmCalc.xpToNext(xp);
 		double max = HotmCalc.xpToMax(xp);
-		rows.add(BoardLayout.kv("hotm:next", "To tier " + roman(tier + 1), Rates.compact(next) + " XP", TEXT, "≈ " + num(HotmCalc.commissionsFor(next)) + " comm."));
-		if (tier + 1 < HotmCalc.MAX_TIER) rows.add(BoardLayout.kv("hotm:max", "To tier X", Rates.compact(max) + " XP", 0xC9D3E3, "≈ " + num(HotmCalc.commissionsFor(max)) + " comm."));
+		rows.add(BoardLayout.kv("hotm:next", "To tier " + roman(tier + 1), Rates.compact(next) + " XP", TEXT, "≈ " + dev.skyglass.util.Num.grouped(HotmCalc.commissionsFor(next)) + " comm."));
+		if (tier + 1 < HotmCalc.MAX_TIER) rows.add(BoardLayout.kv("hotm:max", "To tier X", Rates.compact(max) + " XP", 0xC9D3E3, "≈ " + dev.skyglass.util.Num.grouped(HotmCalc.commissionsFor(max)) + " comm."));
 	}
 
 	/**
@@ -300,8 +283,6 @@ final class BoardModules {
 		}
 	}
 
-	private static final Pattern MINE_EVENT = Pattern.compile("^(Event|Zone|Tickets|Pool|Remaining|Your Tasty Mithril|Your kills|Nearby Players|Event Bonus|Fossil Dust|Wind Compass|Mithril Gourmand|Give Tasty Mithril)\\b.*", Pattern.CASE_INSENSITIVE);
-
 	private static void mineExtra(List<Row> rows, Set<String> used, BoardState st, TabInfo tab, Island isl) {
 		BoardState.Entry cold = st.stats.get(BoardState.Stat.COLD);
 		if (cold != null) {
@@ -334,7 +315,7 @@ final class BoardModules {
 				// with your own rate of the last ten minutes: about when it is full (1.57.1) - without a rate nothing, and the label gets
 				// shorter so the value keeps its room
 				String eta = pityEta(pity);
-				rows.add(BoardLayout.bar("pity", eta.isEmpty() ? "Mineshaft pity" : "Pity", num(pity[0]) + "/" + num(pity[1]) + eta, (float) (pity[0] / pity[1]), 0x76D8FF));
+				rows.add(BoardLayout.bar("pity", eta.isEmpty() ? "Mineshaft pity" : "Pity", dev.skyglass.util.Num.grouped(pity[0]) + "/" + dev.skyglass.util.Num.grouped(pity[1]) + eta, (float) (pity[0] / pity[1]), 0x76D8FF));
 			}
 			List<String> corpses = tab.lines("frozen corpses");
 			if (!corpses.isEmpty()) {
@@ -381,10 +362,10 @@ final class BoardModules {
 					rows.add(BoardLayout.text("sl:spawn", "Boss spawning...", WARN));
 				} else if (in.max() > 0) {
 					String unit = in.unitKills() ? "Kills" : "Combat XP";
-					rows.add(BoardLayout.bar("sl:bar", unit, num(in.cur()) + "/" + num(in.max()), (float) (in.cur() / in.max()), 0xFF6B6B));
+					rows.add(BoardLayout.bar("sl:bar", unit, dev.skyglass.util.Num.grouped(in.cur()) + "/" + dev.skyglass.util.Num.grouped(in.max()), (float) (in.cur() / in.max()), 0xFF6B6B));
 					if (in.killsLeft() >= 0) {
 						String eta = in.etaMs() >= 0 ? "  ~" + Rates.duration(in.etaMs()) : "";
-						rows.add(BoardLayout.kv("sl:left", "Left", num(in.killsLeft()) + " kills" + eta, TEXT, ""));
+						rows.add(BoardLayout.kv("sl:left", "Left", dev.skyglass.util.Num.grouped(in.killsLeft()) + " kills" + eta, TEXT, ""));
 					}
 				}
 			}
@@ -405,7 +386,7 @@ final class BoardModules {
 			double f = b > a ? (in.totalXp() - a) / (double) (b - a) : 0;
 			rows.add(BoardLayout.bar("sl:lvl", in.type().shortName + " " + in.level() + " → " + (in.level() + 1), pct(f), (float) f, 0xFFB347));
 			if (in.bossesToNext() >= 0) {
-				rows.add(BoardLayout.kv("sl:next", "To LVL " + (in.level() + 1), num(in.bossesToNext()) + " bosses", TEXT, ""));
+				rows.add(BoardLayout.kv("sl:next", "To LVL " + (in.level() + 1), dev.skyglass.util.Num.grouped(in.bossesToNext()) + " bosses", TEXT, ""));
 				if (in.coinsToNext() > 0) rows.add(BoardLayout.kv("sl:cost", "Cost", Rates.compact(in.coinsToNext()) + (in.type().motes() ? " motes" : ""), 0xFFB347, ""));
 			}
 		} else if (in.level() < 0 && in.type() != null) {
@@ -421,7 +402,7 @@ final class BoardModules {
 	private static void basicSlayer(List<Row> rows, BoardState st) {
 		if (!st.slayerBoss.isEmpty()) rows.add(BoardLayout.text("slayer:boss", st.slayerBoss, 0xFF7B7B));
 		if (st.slayerNeeded > 0) {
-			rows.add(BoardLayout.bar("slayer:bar", st.slayerStatus, num(st.slayerCurrent) + "/" + num(st.slayerNeeded), (float) (st.slayerCurrent / st.slayerNeeded), 0xFF6B6B));
+			rows.add(BoardLayout.bar("slayer:bar", st.slayerStatus, dev.skyglass.util.Num.grouped(st.slayerCurrent) + "/" + dev.skyglass.util.Num.grouped(st.slayerNeeded), (float) (st.slayerCurrent / st.slayerNeeded), 0xFF6B6B));
 		} else if (!st.slayerStatus.isEmpty()) {
 			rows.add(BoardLayout.text("slayer:status", st.slayerStatus, st.slayerStatus.toLowerCase(Locale.ROOT).contains("slay the boss") ? WARN : GOOD));
 		}

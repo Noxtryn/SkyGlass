@@ -20,7 +20,6 @@ final class BoardInfo {
 
 	private static final int DIM = 0x8A94A6;
 	private static final int TEXT = 0xE4EAF4;
-	private static final int GOOD = 0x6BE68A;
 	private static final int WARN = 0xFFD76B;
 	private static final int BAD = 0xFF6A5C;
 

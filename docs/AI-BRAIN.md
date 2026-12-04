@@ -13,7 +13,7 @@ Dieser Plan ergänzt `docs/AI-PLAN.md` (AI 1–AI 11). Der Dienst liegt in `../S
 |---|---|
 | Offizielles Wiki | `wiki.hypixel.net` ist seit **Juli 2026 geschlossen** (leitet auf einen Forum-Thread um). Die Community führt es als **hypixelskyblock.minecraft.wiki** weiter (MediaWiki, CC BY-NC-SA 3.0), mit offener Schnittstelle: Suche und Seitentext. |
 | Hypixel-Daten ohne Schlüssel | `api.hypixel.net/v2/resources/skyblock/{items,collections,skills,bingo,election}`, dazu `skyblock/bazaar`. Items: 4,8 MB. |
-| Spieler-Profile | Nur mit Hypixel-Schlüssel (`/v2/skyblock/profiles`). SkyCrypt blockt automatische Abrufe (403), die Elite-API verlangt für öffentliche Projekte eine Erlaubnis. **Also:** (1) was die Mod im Spiel sieht (Tab-Liste, Scoreboard, Pet, Rüstung), (2) Hypixels API, sobald der Besitzer einen Schlüssel als Geheimnis `HYPIXEL_KEY` setzt. |
+| Spieler-Profile | (seit 4.24 vor jeder Frage gelesen, mit Ausrüstung und Accessories) Nur mit Hypixel-Schlüssel (`/v2/skyblock/profiles`). SkyCrypt blockt automatische Abrufe (403), die Elite-API verlangt für öffentliche Projekte eine Erlaubnis. **Also:** (1) was die Mod im Spiel sieht (Tab-Liste, Scoreboard, Pet, Rüstung), (2) Hypixels API, sobald der Besitzer einen Schlüssel als Geheimnis `HYPIXEL_KEY` setzt. |
 | Preise | Coflnet (`sky.coflnet.com/api`): aktueller Preis, niedrigstes BIN, Bazaar; frei mit Namensnennung, 100 Anfragen/Minute. |
 | Rezepte | NotEnoughUpdates-REPO (MIT): je Item eine JSON mit Crafting-Rezept oder Forge-Rezept samt Dauer und Voraussetzung. |
 | Mods / Texturepacks | Modrinth (`api.modrinth.com/v2/search`), Filter nach Art (mod, resourcepack, shader), Version (26.2) und Lader. |

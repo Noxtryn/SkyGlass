@@ -144,7 +144,7 @@ public final class RouteImport {
 
 	private static Point point(double x, double y, double z, String name, int color) {
 		if (!(Math.abs(x) <= 30_000_000 && y >= -64 && y <= 400 && Math.abs(z) <= 30_000_000)) return null;
-		String clean = name.replaceAll("§.", "").replaceAll("\\p{Cntrl}", "").strip();
+		String clean = dev.skyglass.util.Rx.noCodes(name).replaceAll("\\p{Cntrl}", "").strip();
 		return new Point((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z),
 				clean.substring(0, Math.min(64, clean.length())), color);
 	}

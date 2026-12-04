@@ -69,8 +69,25 @@ public final class Swap {
 			}
 			log(log, "installed " + target.getFileName() + ", hash ok");
 			Files.deleteIfExists(newJar);
+			dropOlder(backup);
 		} catch (Exception e) {
 			log(log, "failed: " + e);
+		}
+	}
+
+	/** Of the jars kept in "old" only the one just replaced stays (4.10: before, every update left one more there). */
+	private static void dropOlder(Path keep) {
+		try (java.util.stream.Stream<Path> s = Files.list(keep.getParent())) {
+			for (Path p : (Iterable<Path>) s::iterator) {
+				if (p.equals(keep) || !Files.isRegularFile(p)) continue;
+				try {
+					Files.delete(p);
+				} catch (IOException ignored) {
+					// in use: the next update takes it
+				}
+			}
+		} catch (IOException ignored) {
+			// nothing to tidy
 		}
 	}
 

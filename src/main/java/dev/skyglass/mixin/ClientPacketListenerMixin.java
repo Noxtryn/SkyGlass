@@ -33,9 +33,9 @@ public abstract class ClientPacketListenerMixin {
 
 	@Inject(method = "handleParticleEvent", at = @At("TAIL"))
 	private void skyglass$particle(net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket packet, CallbackInfo ci) {
-		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.particle(packet.getParticle(), packet.getCount());
+		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.particle(dev.skyglass.util.Pk.particle(packet), dev.skyglass.util.Pk.count(packet));
 		dev.skyglass.mining.PowderChests.onParticle(packet);
-		dev.skyglass.events.Diana.onParticle(packet); // 3.2: the spade's trail
+		dev.skyglass.events.DianaSolver.onParticle(packet); // 3.2: the spade's trail
 		dev.skyglass.events.DianaScan.onParticle(packet); // 3.2: the burrows around you, and the recorder
 		dev.skyglass.mining.HollowsSolvers.onParticle(packet);
 		dev.skyglass.desert.GlowingMushrooms.onParticle(packet); // 1.59.39: a mushroom with particles is a glowing one

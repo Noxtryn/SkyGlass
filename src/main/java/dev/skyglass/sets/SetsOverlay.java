@@ -686,6 +686,11 @@ public final class SetsOverlay extends Overlay {
 
 	// ------------------------------------------------------------------------------------------ rendering --------
 
+	@Override
+	protected boolean premium() {
+		return true;
+	}
+
 	private static final String[] EXTRA_NAMES = {"Heart of the Mountain", "Heart of the Forest", "Power Stone", "Tuning"};
 	private static ItemStack[] extraIcons;
 
@@ -776,7 +781,7 @@ public final class SetsOverlay extends Overlay {
 
 		// ---- symbol size: the biggest one for which all rows fit the screen
 		int availW = W - 2 * margin - 2 * PAD;
-		int availH = H - 2 * margin - 2 * PAD - BAR_GAP - BAR_H - HEAD_H;
+		int availH = H - 2 * margin - 2 * PAD - BAR_GAP - BAR_H - dev.skyglass.overlay.OverlayStyle.HEAD;
 		int maxCell = look == Look.TRIPLE ? 30 : 36;
 		int cell = look == Look.TILE ? 16 : maxCell;
 		int widest = 1;
@@ -818,17 +823,17 @@ public final class SetsOverlay extends Overlay {
 		int panelW = Math.min(W - 2 * margin, Math.max(gridW, barW) + 2 * PAD);
 		bodyH = Math.min(contentH, availH);
 		panelW = Math.max(panelW, Math.min(W - 2 * margin, 220));
-		int panelH = HEAD_H + PAD + bodyH + BAR_GAP + BAR_H + PAD;
+		int panelH = dev.skyglass.overlay.OverlayStyle.HEAD + PAD + bodyH + BAR_GAP + BAR_H + PAD;
 		int panelX = (W - panelW) / 2;
 		int panelY = (H - panelH) / 2;
 		bodyW = gridW;
 		bodyX = panelX + (panelW - gridW) / 2;
-		bodyY = panelY + HEAD_H + PAD;
+		bodyY = panelY + dev.skyglass.overlay.OverlayStyle.HEAD + PAD;
 
 		float in = appear(0) * 0.5f + 0.5f; // the panel comes in a little before its cards
 		boolean scaledPanel = in < 1f;
 		if (scaledPanel) scaleAround(g, panelX + panelW / 2f, panelY + panelH / 2f, 0.97f + 0.03f * (in - 0.5f) * 2f);
-		Glass.panel(g, panelX, panelY, panelW, panelH, cfg.cornerRadius + 2);
+		dev.skyglass.overlay.OverlayStyle.window(g, panelX, panelY, panelW, panelH);
 		if (scaledPanel) g.pose().popMatrix();
 		String titleText = switch (mode) {
 			case WARDROBE -> "Wardrobe";
@@ -867,12 +872,12 @@ public final class SetsOverlay extends Overlay {
 
 		int by = bodyY + bodyH + BAR_GAP;
 		int bx = panelX + (panelW - barW) / 2;
-		Glass.button(g, font, bx, by, editW, BAR_H, "Edit", false, anim.toward("edit", hovered(bx, by, editW, BAR_H)));
+		dev.skyglass.overlay.OverlayStyle.button(g, font, bx, by, editW, BAR_H, "Edit", false, anim.toward("edit", hovered(bx, by, editW, BAR_H)));
 		addHit(bx, by, editW, BAR_H).onClick((b, s, c) -> vanilla = true);
 		if (heartButton) {
 			int hx = bx + editW + 4;
 			boolean over = hovered(hx, by, heartW, BAR_H);
-			Glass.button(g, font, hx, by, heartW, BAR_H, "", favMode, anim.toward("favs", over));
+			dev.skyglass.overlay.OverlayStyle.button(g, font, hx, by, heartW, BAR_H, "", favMode, anim.toward("favs", over));
 			String heart = "\u2665";
 			Glass.text(g, font, heart, hx + (heartW - font.width(heart)) / 2, by + 4, favMode ? Glass.argb(0xFF, HEART) : Glass.argb(0xC0, 0xB8C4D6));
 			Hit hit = addHit(hx, by, heartW, BAR_H).onClick((b, s, c) -> {
@@ -886,7 +891,7 @@ public final class SetsOverlay extends Overlay {
 			// short toast as a small glass pill just below the panel
 			int tw = font.width(status) + 14;
 			int tx = panelX + (panelW - tw) / 2, ty = Math.min(panelY + panelH + 5, H - 20);
-			Glass.button(g, font, tx, ty, tw, 14, status, true, 0f);
+			dev.skyglass.overlay.OverlayStyle.button(g, font, tx, ty, tw, 14, status, true, 0f);
 		}
 
 		endFrame(g, mx, my);
@@ -941,11 +946,10 @@ public final class SetsOverlay extends Overlay {
 		float hv = anim.toward("card" + c.page() + ":" + c.number(), hov);
 		boolean equipped = st == Status.EQUIPPED;
 		int radius = Math.max(4, cfg.cornerRadius);
-		Glass.card(g, x, y, w, h, radius, hv, equipped, equipped ? GREEN : 0);
+		dev.skyglass.overlay.OverlayStyle.card(g, x, y, w, h, hv, equipped, equipped ? GREEN : 0);
 		if (equipped) {
-			// the active set has to be obvious: green glass, a second outline ring, a check badge and a bottom bar
-			Glass.round(g, x, y, w, h, radius, Glass.argb(0x4A, GREEN), Glass.argb(0x26, GREEN));
-			Glass.outline(g, x + 1, y + 1, w - 2, h - 2, Math.max(2, radius - 1), Glass.argb(0xC0, GREEN));
+			// the active set has to be obvious: green glass and frame, a check badge and a bottom bar
+			Glass.round(g, x + 1, y + 1, w - 2, h - 2, Math.max(2, radius - 1), Glass.argb(0x30, GREEN), Glass.argb(0x1A, GREEN));
 		}
 
 		// the card itself is registered first, so heart and symbols on top of it win the hover
@@ -1121,7 +1125,7 @@ public final class SetsOverlay extends Overlay {
 	/** The player wearing the pieces, on a tall dark tile; hovering a part of the body shows that piece. */
 	private void drawFigure(GuiGraphicsExtractor g, List<ItemStack> pieces, int gx, int gy, int w, int h, boolean inBody, Hit card) {
 		boolean over = inBody && hovered(gx, gy, w, h);
-		Glass.cell(g, gx, gy, w, h, over ? 0.6f : 0f);
+		dev.skyglass.overlay.OverlayStyle.slot(g, gx, gy, w, h, over ? 0.6f : 0f);
 		boolean known = PlayerFigure.hasPieces(pieces);
 		// the box is a little wider than the tile, so the arms are not cut off
 		int bx1 = gx - 4, bx2 = gx + w + 4, by1 = gy + 1, by2 = gy + h - 1;
@@ -1168,8 +1172,8 @@ public final class SetsOverlay extends Overlay {
 		boolean inBody = hovered(bodyX, bodyY, bodyW, bodyH);
 		boolean hov = inBody && hovered(x, y, w, h);
 		// cheap on purpose: there can be dozens of these
-		Glass.round(g, x, y, w, h, radius, hov ? 0x26FFFFFF : 0x14FFFFFF);
-		Glass.outline(g, x, y, w, h, radius, hov ? Glass.argb(0xB0, GlassConfig.get().accent) : 0x26FFFFFF);
+		Glass.round(g, x, y, w, h, radius, hov ? 0x5A2A3462 : 0x34161E40);
+		Glass.outline(g, x, y, w, h, radius, hov ? Glass.argb(0xB0, GlassConfig.get().accent) : 0x1EC4D8FF);
 		if (look == Look.COLUMN && mode == Mode.WARDROBE && PlayerFigure.available()) {
 			drawFigure(g, List.of(), x + (w - tileW) / 2, y + header, tileW, 4 * cell + 3 * CARD_GAP, inBody, null);
 		}
@@ -1182,8 +1186,7 @@ public final class SetsOverlay extends Overlay {
 		float ratio = bodyH / (bodyH + maxScroll);
 		int barH = Math.max(16, Math.round(bodyH * ratio));
 		int barY = bodyY + Math.round((bodyH - barH) * (ui.scrollView / maxScroll));
-		Glass.round(g, x, bodyY, 3, bodyH, 1, 0x18FFFFFF);
-		Glass.round(g, x, barY, 3, barH, 1, Glass.argb(0xB0, GlassConfig.get().accent));
+		dev.skyglass.overlay.OverlayStyle.scrollbar(g, x, bodyY, bodyH, barY, barH);
 	}
 
 	/** Hit rectangle clipped to the scroll body; an unregistered dummy when fully outside. */
@@ -1205,7 +1208,7 @@ public final class SetsOverlay extends Overlay {
 	@Override
 	public boolean keyPressed(KeyEvent e) {
 		if (GlassConfig.get().wardrobeHotkeys) {
-			int d = e.getDigit();
+			int d = dev.skyglass.util.Mc.digit(e);
 			if (d >= 1 && d <= 9) {
 				for (int p = 1; p <= pages; p++) {
 					List<Card> cs = cards(p);

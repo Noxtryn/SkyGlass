@@ -33,13 +33,6 @@ public final class FishingRecap {
 		shownAt = now;
 	}
 
-	/** For the dev check and a command: show the recap now. */
-	public static void showNow() {
-		nums = SeaCreatures.sessionNumbers();
-		top = SeaCreatures.topCreature();
-		shownAt = System.currentTimeMillis();
-	}
-
 	private static float ease(float t) {
 		return 1 - (float) Math.pow(1 - t, 3);
 	}

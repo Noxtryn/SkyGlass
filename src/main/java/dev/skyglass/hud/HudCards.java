@@ -1,0 +1,102 @@
+package dev.skyglass.hud;
+
+import dev.skyglass.SkyGlass;
+import dev.skyglass.gui.Glass;
+import java.util.function.Consumer;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+
+/**
+ * Everything SkyGlass draws on the HUD above the vanilla sidebar's place, in drawing order (4.15: before, one long list in the mixin,
+ * where one card that threw took the whole frame with it). Each is drawn on its own: a card that fails is skipped for that frame, and
+ * after the third failure it stays off until the next start - the log says which one.
+ * <p>
+ * The list is built once; drawing it allocates nothing.
+ */
+public final class HudCards {
+	private HudCards() {
+	}
+
+	static final int TRIES = 3;
+
+	static final class Card {
+		final String name;
+		final Consumer<GuiGraphicsExtractor> draw;
+		int failures;
+
+		Card(String name, Consumer<GuiGraphicsExtractor> draw) {
+			this.name = name;
+			this.draw = draw;
+		}
+
+		/** Draws it unless it failed too often. True when it failed just now. */
+		boolean draw(GuiGraphicsExtractor g) {
+			if (failures >= TRIES) return false;
+			try {
+				draw.accept(g);
+				return false;
+			} catch (RuntimeException | LinkageError e) {
+				failures++;
+				SkyGlass.LOGGER.warn("HUD card \"{}\" could not be drawn{}", name, failures >= TRIES ? " - it stays off until the next start" : "", e);
+				dev.skyglass.debug.DebugLog.error("hud.HudCards:" + name, e);
+				return true;
+			}
+		}
+	}
+
+	private static final class List {
+		static final Card[] ALL = {
+				new Card("stats", dev.skyglass.gui.StatsHud::render),
+				new Card("bestiary", dev.skyglass.board.BestiaryHud::render),
+				new Card("crimson reputation", dev.skyglass.board.CrimsonReputation::render),
+				new Card("route", dev.skyglass.nav.Route::renderHud),
+				new Card("navigator", dev.skyglass.nav.Navigator::renderHud),
+				new Card("hollows map", dev.skyglass.mining.HollowsMap::render),
+				new Card("commissions", dev.skyglass.mining.CommissionHud::render),
+				new Card("tracker", dev.skyglass.track.TrackerCard::render),
+				new Card("titles", dev.skyglass.gui.Titles::render),
+				new Card("trophy show", dev.skyglass.fishing.TrophyShow::render),
+				new Card("bite", dev.skyglass.fishing.BiteRing::render),
+				new Card("rare catch", dev.skyglass.fishing.RareCatchFx::render),
+				new Card("trophy card", dev.skyglass.fishing.TrophyCard::render),
+				new Card("fishing recap", dev.skyglass.fishing.FishingRecap::render),
+				new Card("sacks", dev.skyglass.data.Sacks::render),
+				new Card("ironman", dev.skyglass.planner.Ironman::render),
+				new Card("ghosts", dev.skyglass.combat.Ghosts::render),
+				new Card("cold", dev.skyglass.mining.ColdMeter::render), // frost at the edges, under the cards
+				new Card("break timer", dev.skyglass.mining.BreakTimer::render),
+				new Card("powder chests", dev.skyglass.mining.PowderChests::renderCount),
+				new Card("worms", dev.skyglass.mining.WormTracker::render),
+				new Card("nucleus", dev.skyglass.mining.NucleusHelper::render),
+				new Card("mining effects", dev.skyglass.mining.MiningFx::render),
+				new Card("damage numbers", dev.skyglass.combat.DamageNumbers::render),
+				new Card("shards", dev.skyglass.foraging.Shards::render),
+				new Card("diana", dev.skyglass.events.DianaCard::render),
+				new Card("money making", dev.skyglass.mmm.MoneyHud::render),
+				new Card("crown", dev.skyglass.hud.CrownAvariceHud::render),
+				new Card("live player", dev.skyglass.hud.PlayerHud::render),
+				new Card("shuriken", dev.skyglass.events.DianaMobs::renderShuriken),
+				new Card("loot roll", dev.skyglass.events.DianaRoll::render),
+				new Card("moments", dev.skyglass.gui.LuckShow::render),
+				new Card("drop flight", dev.skyglass.gui.DropFly::render),
+				new Card("ghost money", dev.skyglass.combat.GhostMoney::render),
+				new Card("end", dev.skyglass.combat.EndHud::render),
+				new Card("sea creatures", dev.skyglass.fishing.SeaCreatures::render),
+				new Card("pet", dev.skyglass.hud.PetHud::render),
+				new Card("agent pet", dev.skyglass.ai.AgentPet::render),
+				new Card("deployables", dev.skyglass.combat.Deployables::render),
+				new Card("extra parts", dev.skyglass.Addons::render),
+				new Card("farming", dev.skyglass.garden.FarmingHud::render),
+				new Card("slayer", dev.skyglass.combat.SlayerHelper::render),
+				new Card("foraging", dev.skyglass.foraging.Foraging::render),
+				new Card("safari", dev.skyglass.foraging.SafariRun::render),
+				new Card("lasso", dev.skyglass.foraging.LassoHud::render),
+				new Card("hoppity", dev.skyglass.events.Hoppity::render),
+		};
+	}
+
+	public static void render(GuiGraphicsExtractor g) {
+		for (Card c : List.ALL) {
+			if (c.draw(g)) Glass.abort(); // a card that failed inside a batch must not swallow the next ones
+		}
+	}
+}

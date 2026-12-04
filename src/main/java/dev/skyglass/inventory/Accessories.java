@@ -76,7 +76,7 @@ public final class Accessories {
 	public static void init() {
 		ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
 			if (!(screen instanceof ContainerScreen cs)) return;
-			Matcher m = TITLE.matcher(screen.getTitle().getString().replaceAll("§.", "").strip());
+			Matcher m = TITLE.matcher(dev.skyglass.util.Rx.noCodes(screen.getTitle().getString()).strip());
 			if (!m.matches()) return;
 			String pageText = m.group(1) != null ? m.group(1) : m.group(3);
 			String pagesText = m.group(2) != null ? m.group(2) : m.group(4);
@@ -215,13 +215,21 @@ public final class Accessories {
 		GlassConfig.save();
 	}
 
-	/** An item whose rarity line says ACCESSORY (or HATCESSORY). */
+	/**
+	 * An item whose rarity line says ACCESSORY (or HATCESSORY). 4.39: in the bag Hypixel writes "Left-click to remove!" under it, so the
+	 * rarity line is one of the last few, not the very last (every accessory counted as missing and the power as 0).
+	 */
 	private static boolean accessory(ItemStack st) {
-		List<String> lore = ItemUtil.lore(st);
-		for (int i = lore.size() - 1; i >= 0; i--) {
+		return accessory(ItemUtil.lore(st));
+	}
+
+	static boolean accessory(List<String> lore) {
+		int looked = 0;
+		for (int i = lore.size() - 1; i >= 0 && looked < 4; i--) {
 			String l = lore.get(i).strip();
 			if (l.isEmpty()) continue;
-			return l.contains("ACCESSORY");
+			if (l.contains("ACCESSORY")) return true;
+			looked++;
 		}
 		return false;
 	}
@@ -369,19 +377,17 @@ public final class Accessories {
 		return b != null && !b.id().equals(id) ? 0 : power(r, id);
 	}
 
+	/** Coins per point of Accessory Power. Without BIN prices (Ironman) all count the same, so the list goes by the power it adds. */
 	private static double value(String id, int gain) {
+		if (!dev.skyglass.config.GlassConfig.get().priceBin) return Double.POSITIVE_INFINITY;
 		Double price = Prices.bin(id);
 		return price != null && price > 0 && gain > 0 ? price / gain : Double.POSITIVE_INFINITY;
 	}
 
 	private static String economy(String id, int gain) {
+		if (!dev.skyglass.config.GlassConfig.get().priceBin) return "up to +" + gain + " power";
 		Double price = Prices.bin(id);
 		return price == null || price <= 0 ? "No BIN listing" : String.format(Locale.ROOT, "BIN %,.0f  -  %,.0f coins/AP", price, price / gain);
-	}
-
-	private static String recombCost(int gain) {
-		double cost = dev.skyglass.track.Tracker.price("RECOMBOBULATOR_3000");
-		return cost > 0 ? String.format(Locale.ROOT, "Apply recomb %,.0f  -  %,.0f/AP", cost, cost / gain) : "Recomb price unavailable";
 	}
 
 	private static int tier(Map<String, Acc> all, String id) {

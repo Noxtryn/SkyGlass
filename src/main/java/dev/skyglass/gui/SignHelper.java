@@ -70,6 +70,8 @@ public final class SignHelper {
 	private static int selected;
 	private static int scroll;
 	private static List<Hit> hits = List.of();
+	/** The field holds the search of last time ("Keep the previous search"): the first letter typed starts a new one. */
+	private static boolean kept;
 	private static String hitsFor;
 	/** Five rows keep the search card readable and avoid doing more than five item renders per frame. */
 	private static final int VISIBLE = 5;
@@ -92,28 +94,42 @@ public final class SignHelper {
 					|| lastMenu.contains("auction") || lastMenu.contains("bazaar"));
 			boolean marketNumber = m == Mode.NUMBER && marketEnabled && market != null;
 			if (m == null || (!marketSearch && !marketNumber && !GlassConfig.get().signHelper)) return;
-			if (activeSearch == screen) return;
-			mode = m;
-			accessoriesOnly = m == Mode.AH && (MarketOverlay.pendingAccessorySearch()
-					|| lastMenu.contains("auction") && lastMenu.contains("accessories"));
-			returnMarket = marketSearch ? m.title : marketNumber ? market : null;
-			activeSearch = m != Mode.NUMBER || marketNumber ? screen : null;
-			numberTitle = numberTitle(lines);
-			query = marketNumber ? access.skyglass$first() : "";
-			selected = 0;
-			scroll = 0;
+			// 4.11: a resize sets the same screen up again and drops its handlers - they go back on, what was typed stays
+			if (activeSearch != screen) {
+				mode = m;
+				accessoriesOnly = m == Mode.AH && (MarketOverlay.pendingAccessorySearch()
+						|| lastMenu.contains("auction") && lastMenu.contains("accessories"));
+				returnMarket = marketSearch ? m.title : marketNumber ? market : null;
+				activeSearch = m != Mode.NUMBER || marketNumber ? screen : null;
+				numberTitle = numberTitle(lines);
+				query = marketNumber ? access.skyglass$first() : "";
+				kept = false;
+				if (m != Mode.NUMBER && GlassConfig.get().searchKeep && !history(m).isEmpty()) {
+					query = history(m).get(0);
+					kept = true;
+				}
+				selected = 0;
+				scroll = 0;
+			}
 			hitsFor = null;
-			ScreenKeyboardEvents.allowKeyPress(screen).register((s, e) -> !key(s, e));
-			ScreenKeyboardEvents.allowCharType(screen).register((s, e) -> !chr(e));
-			ScreenMouseEvents.allowMouseClick(screen).register((s, e) -> !click(s, e.x(), e.y()));
-			ScreenMouseEvents.allowMouseScroll(screen).register((s, mx, my, sx, sy) -> !scrolled(sy));
-			ScreenEvents.afterExtract(screen).register((s, g, mx, my, pt) -> render(s, g, mx, my));
+			// only the handlers of the latest set-up act: if a resize kept the old ones too, a key would otherwise count twice
+			int mine = ++setUp;
+			ScreenKeyboardEvents.allowKeyPress(screen).register((s, e) -> mine != setUp || !key(s, e));
+			ScreenKeyboardEvents.allowCharType(screen).register((s, e) -> mine != setUp || !chr(e));
+			ScreenMouseEvents.allowMouseClick(screen).register((s, e) -> mine != setUp || !click(s, e.x(), e.y(), dev.skyglass.util.Mc.button(e)));
+			ScreenMouseEvents.allowMouseScroll(screen).register((s, mx, my, sx, sy) -> mine != setUp || !scrolled(sy));
+			ScreenEvents.afterExtract(screen).register((s, g, mx, my, pt) -> {
+				if (mine == setUp) render(s, g, mx, my);
+			});
 			ScreenEvents.remove(screen).register(s -> {
+				if (mine != setUp) return;
 				if (activeSearch == s) activeSearch = null;
 				mode = null;
 			});
 		});
 	}
+
+	private static int setUp;
 
 	private static Mode detect(String lines, String market) {
 		boolean marker = lines.contains("^^^");
@@ -171,13 +187,16 @@ public final class SignHelper {
 		hitsFor = query;
 		List<Hit> out = new ArrayList<>();
 		if (query.isBlank()) {
-			for (String recent : GlassConfig.get().searchHistory) {
+			// the last searches of this market, exactly as they were sent - also a word that is no item's whole name ("divan")
+			for (String recent : history(mode)) {
+				String id = null;
 				for (var entry : Prices.names().entrySet()) {
 					if (recent.equalsIgnoreCase(entry.getValue()) && inMarket(entry.getKey())) {
-						out.add(new Hit(entry.getValue(), entry.getKey(), new Fuzzy.Result(0, new boolean[recent.length()]), price(entry.getKey())));
+						id = entry.getKey();
 						break;
 					}
 				}
+				out.add(new Hit(recent, id, new Fuzzy.Result(0, new boolean[recent.length()]), price(id)));
 			}
 		} else {
 			Set<String> seen = new HashSet<>();
@@ -197,12 +216,30 @@ public final class SignHelper {
 		return out;
 	}
 
-	private static void remember(String q) {
-		List<String> h = GlassConfig.get().searchHistory;
+	static final int HISTORY = 8;
+
+	/** The last searches of a market, the newest first: each market has its own (4.39). */
+	private static List<String> history(Mode m) {
+		GlassConfig c = GlassConfig.get();
+		return m == Mode.AH ? c.searchHistoryAh : m == Mode.BZ ? c.searchHistoryBz : c.searchHistory;
+	}
+
+	/** Only what was really sent is kept: the newest first, each once, at most {@link #HISTORY}. Pure (tests). */
+	static void remember(List<String> h, String q) {
 		h.removeIf(x -> x.equalsIgnoreCase(q));
 		h.add(0, q);
-		while (h.size() > 8) h.remove(h.size() - 1);
+		while (h.size() > HISTORY) h.remove(h.size() - 1);
+	}
+
+	private static void remember(String q) {
+		remember(history(mode), q);
 		GlassConfig.save();
+	}
+
+	/** Takes one of the last searches out of the list (a right click on it). */
+	private static void forget(String q) {
+		if (history(mode).removeIf(x -> x.equalsIgnoreCase(q))) GlassConfig.save();
+		hitsFor = null;
 	}
 
 	private static void submit(Screen s, String q) {
@@ -248,7 +285,11 @@ public final class SignHelper {
 		else if (k == InputConstants.KEY_UP && n > 0) select(selected <= 0 ? n - 1 : selected - 1);
 		else if (k == InputConstants.KEY_PAGEDOWN && n > 0) select(Math.min(n - 1, selected + VISIBLE));
 		else if (k == InputConstants.KEY_PAGEUP && n > 0) select(Math.max(0, selected - VISIBLE));
+		else if (k == InputConstants.KEY_DELETE && query.isBlank() && selected < n) forget(l.get(selected).name());
 		else if (k == InputConstants.KEY_BACKSPACE) {
+			if (e.hasControlDown() || kept) query = "";
+			kept = false;
+			if (query.isEmpty()) return true;
 			if (e.hasControlDown()) query = "";
 			else if (!query.isEmpty()) query = query.substring(0, query.length() - 1);
 		} else if (e.isPaste()) {
@@ -272,6 +313,8 @@ public final class SignHelper {
 		}
 		if (!searching()) return false;
 		if (e.isAllowedChatCharacter() && query.length() < 40) {
+			if (kept) query = ""; // typing over the search of last time
+			kept = false;
 			query += e.codepointAsString();
 			selected = 0;
 			scroll = 0;
@@ -313,7 +356,7 @@ public final class SignHelper {
 		return hit.price() > 0 ? Prices.fmt(hit.price()) : "";
 	}
 
-	private static boolean click(Screen s, double mx, double my) {
+	private static boolean click(Screen s, double mx, double my, int button) {
 		if (mode == Mode.NUMBER && replacesSign(s)) {
 			int[] box = numberPanel(s);
 			if (Glass.inside((int) mx, (int) my, box[0] + box[2] - 78, box[1] + 74, 66, 20)) {
@@ -329,7 +372,8 @@ public final class SignHelper {
 		for (int i = 0; i < VISIBLE && scroll + i < l.size(); i++) {
 			int ry = top + i * row;
 			if (mx >= p[0] + 8 && mx < p[0] + p[2] - 8 && my >= ry && my < ry + row - 2) {
-				submit(s, l.get(scroll + i).name());
+				if (button == 1 && query.isBlank()) forget(l.get(scroll + i).name()); // a recent search: gone with a right click
+				else if (button == 0) submit(s, l.get(scroll + i).name());
 				return true;
 			}
 		}
@@ -379,6 +423,7 @@ public final class SignHelper {
 		if (query.isEmpty()) Glass.text(g, font, "Type letters of the item: aote, hype, shortbow...", fx + 22, fy + 5, 0xFF7D889A);
 		else {
 			String fit = font.plainSubstrByWidth(query, fw - 34, true);
+			if (kept) Glass.round(g, fx + 20, fy + 3, font.width(fit) + 4, 12, 2, Glass.argb(0x60, cfg.accent)); // marked: typing replaces it
 			Glass.text(g, font, fit, fx + 22, fy + 5, 0xFFFFFFFF);
 			if ((System.currentTimeMillis() / 500) % 2 == 0) g.fill(fx + 22 + font.width(fit), fy + 4, fx + 23 + font.width(fit), fy + 14, Glass.argb(0xFF, cfg.accent));
 		}
@@ -410,7 +455,7 @@ public final class SignHelper {
 			int ty = top - 2 + (trackH - th) * scroll / Math.max(1, l.size() - VISIBLE);
 			g.fill(p[0] + p[2] - 4, ty, p[0] + p[2] - 2, ty + th, Glass.argb(0xA0, cfg.accent));
 		}
-		String hint = "Enter: search text   Click: search item   Esc: close";
+		String hint = query.isBlank() && !l.isEmpty() ? "Click: search again   Right click or Del: remove   Esc: close" : "Enter: search text   Click: search item   Esc: close";
 		Glass.text(g, font, Glass.ellipsize(font, hint, p[2] - 20), p[0] + 10, p[1] + p[3] - 12, 0xFF6F7A8C);
 	}
 

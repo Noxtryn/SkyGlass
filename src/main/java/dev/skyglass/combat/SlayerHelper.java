@@ -702,6 +702,7 @@ public final class SlayerHelper {
 
 	private static void sessionCard(GuiGraphicsExtractor g, Minecraft mc, GlassConfig cfg) {
 		long now = System.currentTimeMillis();
+		if (dev.skyglass.mmm.MoneyHud.running("slayer")) return; // the Slayer profit card is up
 		// 2.1 (asked for): only while a quest really runs - not after it failed, not once it is done and none follows
 		BoardState st = BoardReader.state();
 		if (st == null || st.slayerBoss == null || st.slayerBoss.isEmpty()) return;

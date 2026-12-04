@@ -311,7 +311,7 @@ public final class Prices {
 						o.has("color") ? o.get("color").getAsString() : null, o.has("tier") ? o.get("tier").getAsString() : "", o.has("name") ? o.get("name").getAsString().replaceAll("\u00a7.", "") : "",
 						o.has("item_model") && o.get("item_model").isJsonPrimitive() ? o.get("item_model").getAsString() : null);
 			}
-			if (o.has("name")) nm.put(id, o.get("name").getAsString().replaceAll("§.", ""));
+			if (o.has("name")) nm.put(id, dev.skyglass.util.Rx.noCodes(o.get("name").getAsString()));
 			if (o.has("museum_data") && o.get("museum_data").isJsonObject()) {
 				JsonObject m = o.getAsJsonObject("museum_data");
 				String cat = m.has("category") ? m.get("category").getAsString() : m.has("type") ? m.get("type").getAsString() : "";
@@ -323,7 +323,7 @@ public final class Prices {
 						xp = se.getValue().getAsInt();
 					}
 				}
-				String name = o.has("name") ? o.get("name").getAsString().replaceAll("§.", "") : id;
+				String name = o.has("name") ? dev.skyglass.util.Rx.noCodes(o.get("name").getAsString()) : id;
 				mu.put(id, new MuseumItem(id, name, cat, xp, set));
 			}
 		}

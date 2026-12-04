@@ -31,6 +31,11 @@ public final class MineshaftEsp {
 	}
 
 	public static final int RANGE = 100;
+
+	/** How far it looks and draws: your ESP range, at most {@link #RANGE}. */
+	private static int range() {
+		return Math.min(RANGE, dev.skyglass.config.GlassConfig.get().espRange);
+	}
 	static final int MOB = 0xFF5CC8; // pink
 	static final int ENTRANCE = 0x3CFF6B; // green
 	private static final int STROKE_ALPHA = 0xF2;
@@ -123,7 +128,7 @@ public final class MineshaftEsp {
 		ENTRANCES.clear();
 		java.util.Set<Integer> done = lootedKinds();
 		for (Entity e : level.entitiesForRendering()) {
-			if (Math.abs(e.getX() - self.getX()) > RANGE || Math.abs(e.getY() - self.getY()) > RANGE || Math.abs(e.getZ() - self.getZ()) > RANGE) continue;
+			if (Math.abs(e.getX() - self.getX()) > range() || Math.abs(e.getY() - self.getY()) > range() || Math.abs(e.getZ() - self.getZ()) > range()) continue;
 			if (e instanceof ArmorStand a) {
 				if (cfg.mineEspCorpses) {
 					int c = corpseColor(a.getItemBySlot(EquipmentSlot.HEAD));
@@ -275,6 +280,6 @@ public final class MineshaftEsp {
 	}
 
 	private static boolean far(Entity e, Vec3 cam) {
-		return Math.abs(e.getX() - cam.x) > RANGE || Math.abs(e.getY() - cam.y) > RANGE || Math.abs(e.getZ() - cam.z) > RANGE;
+		return Math.abs(e.getX() - cam.x) > range() || Math.abs(e.getY() - cam.y) > range() || Math.abs(e.getZ() - cam.z) > range();
 	}
 }

@@ -108,6 +108,15 @@
 
 **Also inside**
 
+- **Markets:** the Auction House and the Bazaar as glass windows - the price under every offer, a comparison card, your inventory
+  beside it, and a search that remembers your last searches per market.
+- **SkyGlass Icons:** more than 120 icons for SkyBlock's menus as their own resource pack. Put it above your texture pack, or take
+  it out; only pictures change.
+- **Money making:** one card for what you grind right now - mining, farming, fishing, slayer, Zealots, Ghosts - with coins per hour
+  and your own goal.
+- **Crimson Isle:** your reputation and the daily quests, tracked by themselves.
+- **The AI works the mod:** it reads your SkyBlock profile before it answers, shows every step while it works, and changes settings,
+  HUD cards and the shown way on your word - each with Undo. It never touches ESP or your privacy settings.
 - **AI Tools:** under Settings › AI Tools - SkyGlass AI, SkyAttribute and SkyForge. Chats are saved, searchable and can be put into
   projects; nothing goes online until you allow it once.
 - **Slayer:** a boss card with the time it takes, kills until the next level, and a goal that counts the bosses down for you.
@@ -128,8 +137,11 @@ Everything that changed, version by version: [CHANGELOG.md](CHANGELOG.md).
    if you still have their own jars there, you can remove them.
 3. In the game, type `/sg`. The settings open, and from here on SkyGlass updates itself.
 
+**Two editions.** The jar on GitHub is the full edition. On Modrinth and CurseForge there is a store edition from the same code:
+no ESP, no updater (your launcher updates it), and its online features ask on the first start.
+
 > [!WARNING]
-> SkyGlass contains **ESP**: mobs, blocks and secrets highlighted through walls. Since 2.0 it is locked and hidden until you
+> The full edition contains **ESP**: mobs, blocks and secrets highlighted through walls. Since 2.0 it is locked and hidden until you
 > unlock it yourself in the settings ([how](CHANGELOG.md#20---soft-cheats-locked-streamer-mode-mod-menu-aetherion)). Hypixel
 > does not allow it, and using it can get your account banned. Use at your own risk; each of these features has its own switch.
 
@@ -147,7 +159,8 @@ macros, no automation. It also contains ESP features, which Hypixel does not all
 
 SkyGlass downloads public game data - item prices (hysky.de, falling back to Hypixel's API and
 moulberry.codes), Hypixel's item list and mayor election, enchantment data from the SkyHanni-REPO, head textures from
-textures.minecraft.net like the game itself - and asks GitHub for the newest version.
+textures.minecraft.net like the game itself - and asks GitHub for the newest version. Waypoint routes come from waypointermod.com,
+only when you open the catalog or paste a link.
 
 When you ask SkyGlass AI, SkyAttribute or SkyForge something - and only after you allowed it once - the question goes to the
 SkyGlass service and to Claude by Anthropic, with the chat so far, a screenshot if you attached one, and what SkyGlass sees of your
@@ -221,7 +234,9 @@ Minecraft 26.2 with Fabric. Other versions are not planned.
 ## Licence
 
 MIT - SkyGlass, SkyAttribute and SkyForge alike. Item, chat and game data come from the NotEnoughUpdates-REPO, the SkyHanni-REPO
-and SkyblockRepo (all MIT; their licence texts are in `src/main/resources/assets/skyglass/data`). All code is original. The AI is
+and SkyblockRepo (MIT). Two things are not MIT: the list of rare catches is data from Feesh (Apache-2.0), and how Diana's spade
+trail and burrows behave was measured with the help of SBO's source (Apache-2.0; facts only, no code). Every licence text and
+notice is in `src/main/resources/assets/skyglass/data`. All code is original. The AI is
 Claude by Anthropic, reached through the SkyGlass service. SkyGlass is not affiliated with Hypixel Inc., Mojang, Microsoft or
 Anthropic.
 

@@ -172,7 +172,7 @@ public final class ShopValue {
 		}
 		if (unit == null || cost <= 0) return null;
 		double value = Math.max(0, value(st)); // 0: no price known (the tooltip still says what it costs in cookies)
-		String name = ItemUtil.name(st).replaceAll("§.", "").strip();
+		String name = dev.skyglass.util.Rx.noCodes(ItemUtil.name(st)).strip();
 		return new Offer(st.copyWithCount(1), name, unit, cost, value);
 	}
 

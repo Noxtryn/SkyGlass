@@ -9,7 +9,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 /**
  * The HUD editor ({@code /skyglass hud}, or HUD > Move HUD elements): every HUD element as a frame over the game. Drag one anywhere (it snaps
@@ -155,7 +155,6 @@ public final class HudEditorScreen extends Screen {
 			if (b[4] == 0) {
 				GlassConfig.get().hudPos.clear(); // back to the default layout
 				GlassConfig.get().hudPos.putAll(GlassConfig.defaultHudPos());
-				GlassConfig.get().hudStack.clear();
 				GlassConfig.save();
 			} else if (b[4] == 1) {
 				showAll = !showAll;
@@ -166,11 +165,11 @@ public final class HudEditorScreen extends Screen {
 		HudLayout.Element el = at(e.x(), e.y());
 		selected = el;
 		if (el == null) return true;
-		if (e.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
+		if (dev.skyglass.util.Mc.button(e) == 1) {
 			HudLayout.reset(el);
 			return true;
 		}
-		if (e.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+		if (dev.skyglass.util.Mc.button(e) == 0) {
 			HudLayout.Box b = HudLayout.shown(el, width, height);
 			dragging = el;
 			grabX = (float) e.x() - b.x();
@@ -219,11 +218,11 @@ public final class HudEditorScreen extends Screen {
 			int step = e.hasShiftDown() ? 10 : 1;
 			HudLayout.Box b = HudLayout.shown(selected, width, height);
 			switch (e.key()) {
-				case GLFW.GLFW_KEY_LEFT -> HudLayout.moveTo(selected, b.x() - step, b.y(), width, height);
-				case GLFW.GLFW_KEY_RIGHT -> HudLayout.moveTo(selected, b.x() + step, b.y(), width, height);
-				case GLFW.GLFW_KEY_UP -> HudLayout.moveTo(selected, b.x(), b.y() - step, width, height);
-				case GLFW.GLFW_KEY_DOWN -> HudLayout.moveTo(selected, b.x(), b.y() + step, width, height);
-				case GLFW.GLFW_KEY_R, GLFW.GLFW_KEY_DELETE, GLFW.GLFW_KEY_BACKSPACE -> HudLayout.reset(selected);
+				case InputConstants.KEY_LEFT -> HudLayout.moveTo(selected, b.x() - step, b.y(), width, height);
+				case InputConstants.KEY_RIGHT -> HudLayout.moveTo(selected, b.x() + step, b.y(), width, height);
+				case InputConstants.KEY_UP -> HudLayout.moveTo(selected, b.x(), b.y() - step, width, height);
+				case InputConstants.KEY_DOWN -> HudLayout.moveTo(selected, b.x(), b.y() + step, width, height);
+				case InputConstants.KEY_R, InputConstants.KEY_DELETE, InputConstants.KEY_BACKSPACE -> HudLayout.reset(selected);
 				default -> {
 					return super.keyPressed(e);
 				}

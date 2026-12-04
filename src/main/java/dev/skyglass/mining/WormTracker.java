@@ -54,7 +54,7 @@ public final class WormTracker {
 				if (DebugLog.on && msg.getString().contains("something approaching")) DebugLog.log("worm", "chat: the spawn line came, but island=" + BoardReader.island() + " -> ignored");
 				return;
 			}
-			String t = msg.getString().replaceAll("§.", "").strip();
+			String t = dev.skyglass.util.Rx.noCodes(msg.getString()).strip();
 			if (DebugLog.on && !t.equals(SPAWN) && t.toLowerCase(java.util.Locale.ROOT).contains("something approaching")) DebugLog.log("worm", "chat: looks like the spawn line but is not equal to it: \"" + t + "\"");
 			if (t.equals(SPAWN)) {
 				if (DebugLog.on) DebugLog.hit("chat.WormTracker.spawn");

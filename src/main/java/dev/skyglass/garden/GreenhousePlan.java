@@ -95,7 +95,7 @@ final class GreenhousePlan {
 
 	static Plant identify(String text) {
 		if (text == null || text.isBlank()) return Plant.UNKNOWN;
-		String clean = text.replaceAll("§.", "").toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]+", "_").replaceAll("^_+|_+$", "");
+		String clean = dev.skyglass.util.Rx.noCodes(text).toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]+", "_").replaceAll("^_+|_+$", "");
 		clean = clean.replaceFirst("^(?:GREENHOUSE_|MUTATION_)", "");
 		if (clean.equals("COCOA") || clean.equals("INK_SACK_3")) return Plant.COCOA_BEANS;
 		if (clean.equals("MELON_SLICE") || clean.equals("MELON_STEM") || clean.equals("ATTACHED_MELON_STEM")) return Plant.MELON;

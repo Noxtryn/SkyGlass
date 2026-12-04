@@ -58,7 +58,7 @@ public final class BestiaryPicker extends Screen {
 		super.extractRenderState(g, mx, my, partial);
 	}
 	@Override public boolean mouseClicked(MouseButtonEvent e, boolean doubleClick) {
-		if (e.button() == 0 && e.x() >= left() + 12 && e.x() < left() + panelWidth() - 12 && e.y() >= 66) {
+		if (dev.skyglass.util.Mc.button(e) == 0 && e.x() >= left() + 12 && e.x() < left() + panelWidth() - 12 && e.y() >= 66) {
 			int row = (int) (e.y() - 66) / 22;
 			if (row < visible() && offset + row < matches.size()) {
 				String key = BestiaryHud.key(matches.get(offset + row).name());

@@ -1,5 +1,6 @@
 package dev.skyglass.mixin;
 
+// #mc26.2
 import dev.skyglass.data.ItemLock;
 import net.minecraft.client.player.LocalPlayer;
 import org.spongepowered.asm.mixin.Mixin;
@@ -19,3 +20,4 @@ public abstract class LocalPlayerMixin {
 		}
 	}
 }
+// #end

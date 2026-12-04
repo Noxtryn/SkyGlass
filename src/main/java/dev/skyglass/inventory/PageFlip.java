@@ -37,7 +37,7 @@ public final class PageFlip {
 		Minecraft mc = Minecraft.getInstance();
 		for (Slot slot : menu.slots) {
 			if (slot.container == mc.player.getInventory() || !slot.hasItem()) continue;
-			if (!slot.getItem().getHoverName().getString().replaceAll("§.", "").strip().equals(want)) continue;
+			if (!dev.skyglass.util.Rx.noCodes(slot.getItem().getHoverName().getString()).strip().equals(want)) continue;
 			long now = System.currentTimeMillis();
 			if (now - lastAt < 300) return true;
 			lastAt = now;

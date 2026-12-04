@@ -37,14 +37,15 @@ import net.minecraft.util.Util;
 public final class AiScreen extends Screen {
 	private static final int H_NEW = 1, H_SEARCH = 2, H_NEW_PROJECT = 3, H_PROJECT = 4, H_CHAT = 5, H_PROJECT_BTN = 6, H_RENAME = 7, H_DELETE = 8,
 			H_MENU = 9, H_INPUT = 10, H_SEND = 11, H_ATTACH = 12, H_DROP_PIC = 13, H_SOURCE = 14, H_SUGGEST = 15, H_ALLOW = 16, H_TOOL = 17, H_EDIT = 18,
+			H_THINKING = 90, H_STEPS = 91,
 			H_PROJECT_DEL = 19, H_TODOS = 20, H_COPY = 21, H_ROUTE = 22, H_LINK = 23, H_APPLY = 24, H_ROUTE_SAVE = 25;
 	private static final int SIDE = 136, ROW = 18, HEAD = 28, BAR = 22, PAD = 10, WIN_W = 720, WIN_H = 480;
 	private static final String[] SUGGEST = {"What should I do next on my profile?", "Give me a ruby route for the Crystal Hollows",
 			"Plan a Divan's Drill with SkyForge", "Find a texture pack for SkyBlock"};
 	private static final String CONSENT = "Your questions go to the SkyGlass service and to Claude (Anthropic) with the chat so far, an attached "
 			+ "screenshot, and what SkyGlass sees of your game: island, Ironman, game language, your scoreboard and your own tab-list widgets (purse, skills, "
-			+ "stats, pet, commissions ...), your armour and held item, your todos, your SkyAttribute and SkyForge goals, and your Minecraft name and profile "
-			+ "name so your profile can be read (switch that off in Settings > AI Tools). To answer, the service looks things up: the SkyBlock wiki, Coflnet "
+			+ "stats, pet, commissions ...), your armour, held item and hotbar, your todos, your SkyAttribute and SkyForge goals, and your Minecraft name and profile "
+			+ "name - the service reads your profile from Hypixel with every question (switch that off in Settings > AI Tools). To answer, the service looks things up: the SkyBlock wiki, Coflnet "
 			+ "(prices), Modrinth, Hypixel's API and the web - and Claude may ask SkyForge, SkyAttribute and your item counts in this mod. Nothing is stored there. "
 			+ "Voice for the Agent Pet is a separate switch: only while you hold its key, the recording goes to the SkyGlass service and comes back as text.";
 
@@ -98,8 +99,8 @@ public final class AiScreen extends Screen {
 		this.parent = parent;
 		AiChats.reload();
 		AiCloud.refreshLeft();
-		ChatLog waiting = AiChats.waitingFor();
-		if (waiting != null) open(new AiChats.Item(waiting, AiChats.MOD, true));
+		ChatLog show = AiChats.waitingFor() != null ? AiChats.waitingFor() : AiNotify.unread(); // a running question, or an unread answer
+		if (show != null) open(new AiChats.Item(show, AiChats.MOD, true));
 		else newChat();
 	}
 
@@ -131,7 +132,12 @@ public final class AiScreen extends Screen {
 		return chat != null && !chat.isEmpty();
 	}
 
-	private void say(String s) {
+	/** Whether the window shows this chat. */
+	boolean shows(ChatLog c) {
+		return c != null && chat != null && chat.id().equals(c.id());
+	}
+
+	void say(String s) {
 		flash = s;
 		flashAt = System.currentTimeMillis();
 	}
@@ -153,6 +159,7 @@ public final class AiScreen extends Screen {
 			msgScroll = 0;
 			jump = true;
 		}
+		AiNotify.seen(chat);
 		int ww = Math.min(WIN_W, width - 24), wh = Math.min(WIN_H, height - 24), wx = (width - ww) / 2, wy = (height - wh) / 2;
 		Glass.panel(g, wx, wy, ww, wh, Ui.R_WINDOW);
 		sidebar(g, mx, my, wx, wy, wh);
@@ -362,8 +369,9 @@ public final class AiScreen extends Screen {
 				Glass.rect(g, cx, y + 5, cx + 1, y + BAR - 5, Ui.argb(0xD0, Ui.accent()));
 			}
 			hits.add(fx, y, fw, BAR, H_INPUT, 0, null);
-			boolean can = !busy && !input.isBlank() && left != 0;
-			Controls.button(g, font, texts, sx, y + 2, sw, 18, "Ask", Controls.Style.FILLED, motion.fade("send", in(mx, my, sx, y + 2, sw, 18), 10f), can ? 1f : 0.4f);
+			boolean can = busy || !input.isBlank() && left != 0;
+			Controls.button(g, font, texts, sx, y + 2, sw, 18, busy ? "Stop" : "Ask", busy ? Controls.Style.GRAY : Controls.Style.FILLED,
+					motion.fade("send", in(mx, my, sx, y + 2, sw, 18), 10f), can ? 1f : 0.4f);
 			hits.add(sx, y + 2, sw, 18, H_SEND, 0, null);
 			// above the bar: the attached picture, a short note, questions left today
 			int ly = y - 13;
@@ -374,8 +382,8 @@ public final class AiScreen extends Screen {
 				texts.add(p, fx + 6, ly, Ui.LABEL);
 				hits.add(fx, ly - 2, pw, 12, H_DROP_PIC, 0, null);
 			} else if (!flash.isEmpty() && System.currentTimeMillis() - flashAt < 5000) texts.add(Texts.fit(font, flash, fw), fx, ly, Ui.argb(0xFF, Ui.ORANGE));
-			if (left >= 0) {
-				String l = left == 0 ? "No questions left today" : left + (left == 1 ? " question" : " questions") + " left today";
+			String l = AiCloud.quota().line(left);
+			if (!l.isEmpty()) {
 				texts.add(l, x + w - PAD - font.width(l), ly, left == 0 ? Ui.argb(0xFF, Ui.ORANGE) : Ui.TERTIARY);
 			}
 		} finally {
@@ -473,7 +481,7 @@ public final class AiScreen extends Screen {
 			for (Block b : blocks) {
 				int by = base + b.y();
 				if (by > y + h || by + b.h() < y || b.rows().isEmpty()) continue;
-				int tx = x + b.x() + 8, ty = by + 7 + (b.thumb() != null ? thumbH(b) + 5 : 0);
+				int tx = x + b.x() + 8, ty = by + 7 + (b.thumb() != null ? thumbH(b) + 5 : 0) + head(b);
 				List<MdLayout.Line> lines = b.laid().lines();
 				for (int i = 0; i < lines.size(); i++) {
 					MdLayout.Line l = lines.get(i);
@@ -503,12 +511,23 @@ public final class AiScreen extends Screen {
 		Glass.round(g, bx, by, b.w(), b.h(), 9, fill);
 		int tx = bx + 8, ty = by + 7, inner = b.w() - 16;
 		if (b.waiting()) {
-			int dots = (int) ((System.currentTimeMillis() / 350) % 4);
-			String stage = AiCloud.stage();
-			texts.add((stage.isEmpty() ? "Searching and thinking" : stage) + ".".repeat(dots), tx, ty, Ui.SECONDARY);
-			return;
+			live(g, mx, my, b, tx, ty, top, bottom);
+			ty += liveHead;
+		} else {
+			if (b.thumb() != null) ty += thumbH(b) + 5;
+			AiChats.Steps steps = stepsOf.get(b.todoKey());
+			if (steps != null) { // what it took: a line that opens the steps
+				boolean open = openSteps.contains(b.todoKey());
+				boolean over = in(mx, my, tx, ty - 1, inner, 10) && my >= top && my < bottom;
+				texts.add((open ? "\u25be " : "\u25b8 ") + steps.summary(), tx, ty, over ? Ui.LABEL : Ui.TERTIARY);
+				if (ty >= top && ty + 10 <= bottom) hits.add(tx, ty - 1, inner, 10, H_STEPS, 0, b.todoKey());
+				ty += 12;
+				if (open) for (String line : steps.lines()) {
+					texts.add(Texts.fit(font, line, inner - 8), tx + 8, ty, Ui.SECONDARY);
+					ty += 10;
+				}
+			}
 		}
-		if (b.thumb() != null) ty += thumbH(b) + 5;
 		// behind the words: code boxes, the table's head and lines, list dots
 		for (MdLayout.Box box : b.laid().boxes()) {
 			int yy = ty + box.y();
@@ -563,8 +582,8 @@ public final class AiScreen extends Screen {
 			ty += 2;
 			for (ClientTools.Proposal p : b.proposals()) {
 				int st = AiChats.state(p);
-				texts.add(Texts.fit(font, p.text(), inner), tx, ty + 1, Ui.SECONDARY);
-				String label = st == AiChats.WAITING ? "Apply in " + p.name() : st == AiChats.APPLIED ? "Applied in " + p.name() + "  ·  Undo" : "No longer waiting in " + p.name();
+				texts.add(Texts.fit(font, lineText(p), inner), tx, ty + 1, Ui.SECONDARY);
+				String label = lineButton(p, st);
 				int pw = font.width(label) + 16, py = ty + 12;
 				Controls.button(g, font, texts, tx, py, pw, 16, label, st == AiChats.WAITING ? Controls.Style.FILLED : Controls.Style.GRAY,
 						st != AiChats.GONE && in(mx, my, tx, py, pw, 16) ? 1f : 0f, st == AiChats.GONE ? 0.45f : 1f);
@@ -594,6 +613,88 @@ public final class AiScreen extends Screen {
 			if (ty >= top && ty + 10 <= bottom) hits.add(cx - 2, ty - 1, cw + 4, 10, H_COPY, 0, b.copy());
 			if (!b.used().isEmpty()) texts.add(b.used(), tx, ty, Ui.TERTIARY);
 		}
+	}
+
+	// ------------------------------------------------------------------------------------------------ while it works (4.23)
+
+	private static final int LIVE_STEPS = 6, THINK_SHUT = 2, THINK_OPEN = 14;
+	private boolean thinkingOpen;
+	private final java.util.Set<String> openSteps = new java.util.HashSet<>();
+	/** The steps of the answers on screen, by block key (filled when the talk is laid out). */
+	private final java.util.Map<String, AiChats.Steps> stepsOf = new java.util.HashMap<>();
+	private AiLive.View liveView = new AiLive.View(List.of(), "", "", 0);
+	private List<String> thinkLines = List.of();
+	private int liveHead;
+	private long liveLaidAt;
+
+	/** How much stands above the words of a bubble besides its picture. */
+	private int head(Block b) {
+		if (b.waiting()) return liveHead;
+		AiChats.Steps steps = stepsOf.get(b.todoKey());
+		return steps == null ? 0 : 12 + (openSteps.contains(b.todoKey()) ? steps.lines().size() * 10 : 0);
+	}
+
+	/** The head of the running answer: the steps so far with their time, and the summary of the thinking (click to open it). */
+	private void live(GuiGraphicsExtractor g, int mx, int my, Block b, int tx, int ty, int top, int bottom) {
+		int inner = b.w() - 16;
+		long now = System.currentTimeMillis();
+		String dots = ".".repeat((int) ((now / 350) % 4));
+		List<AiLive.Step> steps = liveView.steps();
+		if (steps.isEmpty()) {
+			String stage = AiCloud.stage();
+			texts.add((stage.isEmpty() ? "Searching and thinking" : stage) + dots, tx, ty, Ui.SECONDARY);
+			return;
+		}
+		List<String> lines = AiLive.lines(steps, now);
+		for (int i = Math.max(0, lines.size() - LIVE_STEPS); i < lines.size(); i++) {
+			boolean running = i == lines.size() - 1;
+			Glass.round(g, tx + 1, ty + 3, 3, 3, 1, running ? Ui.argb(0xFF, Ui.accent()) : 0x66FFFFFF);
+			texts.add(Texts.fit(font, lines.get(i), inner - 24) + (running ? dots : ""), tx + 9, ty, running ? Ui.LABEL : Ui.SECONDARY);
+			ty += 10;
+		}
+		if (!thinkLines.isEmpty()) {
+			ty += 3;
+			boolean over = in(mx, my, tx, ty - 1, inner, 10) && my >= top && my < bottom;
+			texts.add((thinkingOpen ? "\u25be " : "\u25b8 ") + "Thinking", tx, ty, over ? Ui.LABEL : Ui.TERTIARY);
+			if (ty >= top && ty + 10 <= bottom) hits.add(tx, ty - 1, inner, 10, H_THINKING, 0, null);
+			ty += 11;
+			int show = Math.min(thinkLines.size(), thinkingOpen ? THINK_OPEN : THINK_SHUT);
+			for (int i = thinkLines.size() - show; i < thinkLines.size(); i++) {
+				texts.add(thinkLines.get(i), tx + 9, ty, Ui.TERTIARY);
+				ty += 10;
+			}
+		}
+	}
+
+	/** Lays out the running answer: the height of its head, and its text so far. */
+	private Block waitingBlock(int y, int w, MdLayout.Measure measure) {
+		liveView = AiCloud.live().view();
+		int max = w - 2 * PAD, inner = max - 16;
+		thinkLines = liveView.thinking().isBlank() ? List.of() : Texts.wrap(font, liveView.thinking().replace('\n', ' '), inner - 9);
+		if (liveView.empty()) {
+			liveHead = 10;
+			int bw = font.width("Working with SkyAttribute...") + 16;
+			return new Block(PAD, y, bw, 22, false, false, EMPTY, List.of(), List.of(), null, null, List.of(), List.of(), true, List.of(), "", List.of(), "", "");
+		}
+		liveHead = Math.max(1, Math.min(LIVE_STEPS, liveView.steps().size())) * 10
+				+ (thinkLines.isEmpty() ? 0 : 14 + Math.min(thinkLines.size(), thinkingOpen ? THINK_OPEN : THINK_SHUT) * 10) + (liveView.text().isEmpty() ? 0 : 5);
+		MdLayout.Laid laid = liveView.text().isEmpty() ? EMPTY : MdLayout.layout(Markdown.parse(liveView.text()), inner, measure);
+		List<FormattedCharSequence> rows = new ArrayList<>(laid.lines().size());
+		for (MdLayout.Line l : laid.lines()) rows.add(sequence(l));
+		List<String> codeLabels = new ArrayList<>();
+		for (MdLayout.Code c : laid.codes()) codeLabels.add(codeLabel(c));
+		return new Block(PAD, y, max, 12 + liveHead + laid.height(), false, false, laid, rows, codeLabels, null, null, List.of(), List.of(), true, List.of(), "", List.of(), "", "");
+	}
+
+	/** The grey line over a button under an answer. */
+	private static String lineText(ClientTools.Proposal p) {
+		return p.mod().equals(ClientTools.WINDOW) ? "Window" : p.mod().equals(ClientTools.DONE) ? p.name() + ": " + p.text() : p.text();
+	}
+
+	private static String lineButton(ClientTools.Proposal p, int state) {
+		if (p.mod().equals(ClientTools.WINDOW)) return "Open " + p.name();
+		if (p.mod().equals(ClientTools.DONE)) return state == AiChats.APPLIED ? "Undo" : "Taken back";
+		return state == AiChats.WAITING ? "Apply in " + p.name() : state == AiChats.APPLIED ? "Applied in " + p.name() + "  ·  Undo" : "No longer waiting in " + p.name();
 	}
 
 	/** A small button inside a bubble that grows to the left from {@code right}; returns where the next one ends. */
@@ -642,7 +743,13 @@ public final class AiScreen extends Screen {
 	private void layout(int w) {
 		boolean waiting = AiChats.waitingFor() == chat && chat != null;
 		int count = chat == null ? 0 : chat.messages().size();
-		if (!laidFor.isEmpty() && chat == laidChat && count == laidCount && w == laidW && waiting == laidWaiting && Ui.accent() == laidAccent) return;
+		// while an answer grows, it is laid out again - at most five times a second
+		boolean grown = waiting && AiCloud.live().view().version() != liveView.version() && System.currentTimeMillis() - liveLaidAt >= 200;
+		if (!grown && !laidFor.isEmpty() && chat == laidChat && count == laidCount && w == laidW && waiting == laidWaiting && Ui.accent() == laidAccent) return;
+		liveLaidAt = System.currentTimeMillis();
+		int heightBefore = contentH;
+		boolean sameTalk = chat == laidChat && w == laidW && waiting && laidWaiting;
+		stepsOf.clear();
 		// an answer came in (whoever took it from the service - this window or the pet): show where it begins
 		if (chat != null && chat == laidChat && count > laidCount && !chat.messages().getLast().user()) jump = true;
 		laidFor = "laid";
@@ -684,14 +791,20 @@ public final class AiScreen extends Screen {
 				List<AiTodos.Proposed> todos = split.todos();
 				for (AiTodos.Proposed t : todos) textW = Math.max(textW, Math.min(inner, font.width(t.text()) + 30));
 				if (!todos.isEmpty()) textW = Math.max(textW, font.width("Added to your todos  ·  Undo") + 16);
-				List<ClientTools.Proposal> proposals = answer ? AiChats.proposals(chat, m) : List.of();
-				for (ClientTools.Proposal p : proposals) textW = Math.max(textW, Math.min(inner, Math.max(font.width(p.text()), font.width("No longer waiting in " + p.name()) + 16)));
+				List<ClientTools.Proposal> proposals = user ? List.of() : AiChats.proposals(chat, m);
+				for (ClientTools.Proposal p : proposals) textW = Math.max(textW, Math.min(inner, Math.max(font.width(lineText(p)), font.width(lineButton(p, AiChats.state(p))) + 16)));
 				String used = answer && m.used() != null ? Texts.fit(font, "Looked up: " + m.used(), inner - 40) : "";
 				if (answer) textW = Math.max(textW, font.width(used) + 40);
 				int bw = Math.min(max, Math.max(textW + 16, thumb != null ? AiImages.THUMB + 12 : 40));
 				int bh = 12 + laid.height() + (todos.isEmpty() ? 0 : 3 + todos.size() * 10 + 24) + (proposals.isEmpty() ? 0 : 2 + proposals.size() * 32)
 						+ (src.isEmpty() ? 0 : 14 + src.size() * 10) + (answer ? 13 : 0);
 				String todoKey = item.mod() + "/" + chat.id() + "@" + m.at();
+				AiChats.Steps took = answer ? AiChats.steps(chat, m) : null;
+				if (took != null) {
+					stepsOf.put(todoKey, took);
+					bh += 12 + (openSteps.contains(todoKey) ? took.lines().size() * 10 : 0);
+					bw = Math.max(bw, Math.min(max, font.width("\u25b8 " + took.summary()) + 24));
+				}
 				Block b0 = new Block(0, 0, bw, 0, user, error, laid, rows, codeLabels, img, thumb, src, srcLabels, false, todos, todoKey, proposals, used, answer ? split.text() : "");
 				if (thumb != null) bh += thumbH(b0) + 5;
 				int bx = user ? w - PAD - bw : PAD;
@@ -700,11 +813,13 @@ public final class AiScreen extends Screen {
 			}
 		}
 		if (waiting) {
-			int bw = font.width("Working with SkyAttribute...") + 16;
-			blocks.add(new Block(PAD, y, bw, 22, false, false, EMPTY, List.of(), List.of(), null, null, List.of(), List.of(), true, List.of(), "", List.of(), "", ""));
-			y += 28;
+			Block b = waitingBlock(y, w, measure);
+			blocks.add(b);
+			y += b.h() + 6;
 		}
 		contentH = y + 2;
+		// the scroll counts from the bottom: whoever scrolled up to read keeps their place while the answer grows below
+		if (sameTalk && msgScroll > 0.5f) msgScroll = Math.max(0, msgScroll + contentH - heightBefore);
 	}
 
 	private static final MdLayout.Laid EMPTY = new MdLayout.Laid(0, 0, List.of(), List.of(), List.of(), List.of());
@@ -825,11 +940,24 @@ public final class AiScreen extends Screen {
 			}
 			case H_INPUT -> focus = Focus.INPUT;
 			case H_EDIT -> focus = Focus.EDIT;
-			case H_SEND -> send();
+			case H_SEND -> {
+				if (AiChats.busy()) AiChats.stop();
+				else send();
+			}
+			case H_THINKING -> {
+				thinkingOpen = !thinkingOpen;
+				laidFor = "";
+			}
+			case H_STEPS -> {
+				if (hits.ref(i) instanceof String key) {
+					if (!openSteps.remove(key)) openSteps.add(key);
+					laidFor = "";
+				}
+			}
 			case H_ATTACH -> attach();
 			case H_DROP_PIC -> picture = null;
 			case H_SOURCE -> {
-				if (hits.ref(i) instanceof String url && url.startsWith("https://")) Util.getPlatform().openUri(url);
+				if (hits.ref(i) instanceof String url && url.startsWith("https://")) dev.skyglass.util.Mc.openUri(url);
 			}
 			case H_TODOS -> {
 				if (hits.ref(i) instanceof Block b) {
@@ -863,10 +991,15 @@ public final class AiScreen extends Screen {
 				}
 			}
 			case H_LINK -> {
-				if (hits.ref(i) instanceof String url && url.startsWith("https://")) Util.getPlatform().openUri(url);
+				if (hits.ref(i) instanceof String url && url.startsWith("https://")) dev.skyglass.util.Mc.openUri(url);
 			}
 			case H_APPLY -> { // what SkyForge / SkyAttribute proposed: applied (or taken back) only by this click
 				if (hits.ref(i) instanceof ClientTools.Proposal p) {
+					if (p.mod().equals(ClientTools.WINDOW)) {
+						Screen s = ClientTools.screen(p, this);
+						if (s != null) minecraft.gui.setScreen(s);
+						break;
+					}
 					boolean was = AiChats.state(p) == AiChats.APPLIED;
 					String said = AiChats.click(p);
 					say(said != null ? said : was ? "That could not be taken back." : "That change is no longer waiting - ask again.");
@@ -964,7 +1097,7 @@ public final class AiScreen extends Screen {
 	private void send() {
 		if (!item.own() || AiChats.busy() || input.isBlank() || !GlassConfig.get().aiConsent) return;
 		if (AiCloud.left() == 0) {
-			say("No questions left today.");
+			say(AiCloud.quota().usedUp());
 			return;
 		}
 		String q = input.strip();

@@ -110,6 +110,7 @@ public final class OreEsp {
 	}
 
 	private static void tick(Minecraft mc) {
+		if (mined != 0) rebuildMined();
 		ClientLevel level = mc.level;
 		GlassConfig cfg = GlassConfig.get();
 		if (level == null || mc.player == null || !cfg.oreEspOn || !dev.skyglass.world.Soft.on()) { // 2.0: locked soft cheats scan nothing
@@ -217,11 +218,43 @@ public final class OreEsp {
 		}
 	}
 
+	/** Counts the mined blocks: a shape worked out before one of them is not taken any more. */
+	private static volatile int edits;
+	/** The kinds a block went from since the last tick (a bit each). In a busy mine many go in one tick: one new shape for all of them. */
+	private static long mined;
+
+	private static void rebuildMined() {
+		long which = mined;
+		mined = 0;
+		for (int i = 0; which != 0; i++, which >>>= 1) if ((which & 1) != 0) rebuild(i);
+	}
+
+	private static void rebuild(int kind) {
+		BlockEsp.Shape[] now = shapes;
+		if (kind >= now.length) return;
+		LongOpenHashSet cells = new LongOpenHashSet();
+		Minecraft mc = Minecraft.getInstance();
+		int pcx = mc.player == null ? 0 : mc.player.getBlockX() >> 4, pcz = mc.player == null ? 0 : mc.player.getBlockZ() >> 4;
+		for (int ring = 0; ring <= 12 && cells.size() < MAX_CELLS; ring++) { // the near columns first, as build() does
+			for (var en : COLUMNS.long2ObjectEntrySet()) {
+				int d = Math.max(Math.abs((int) (en.getLongKey() >> 32) - pcx), Math.abs((int) en.getLongKey() - pcz));
+				if (ring < 12 ? d != ring : d < 12) continue;
+				long[][] col = en.getValue();
+				if (kind < col.length && col[kind] != null) for (long l : col[kind]) cells.add(l);
+				if (cells.size() >= MAX_CELLS) break;
+			}
+		}
+		BlockEsp.Shape[] next = now.clone();
+		next[kind] = cells.isEmpty() ? BlockEsp.Shape.EMPTY : BlockEsp.shapeOf(cells);
+		shapes = next;
+	}
+
 	/** The shapes again, on a background thread (the cells are copied here; the shape is worked out there). */
 	private static void build() {
 		dirty = false;
 		building = true;
 		lastBuild = System.currentTimeMillis();
+		int before = edits;
 		int n = active.length;
 		LongOpenHashSet[] cells = new LongOpenHashSet[n];
 		// the columns nearest to you first: when a kind is everywhere (Mithril), the cap leaves out the far ones, not random ones
@@ -245,7 +278,8 @@ public final class OreEsp {
 			try {
 				BlockEsp.Shape[] out = new BlockEsp.Shape[n];
 				for (int i = 0; i < n; i++) out[i] = cells[i] == null ? BlockEsp.Shape.EMPTY : BlockEsp.shapeOf(cells[i]);
-				shapes = out;
+				if (before == edits) shapes = out;
+				else dirty = true; // a block went meanwhile: worked out again
 			} finally {
 				building = false;
 			}
@@ -284,7 +318,8 @@ public final class OreEsp {
 			System.arraycopy(a, at + 1, less, at, a.length - at - 1);
 			col[i] = less.length == 0 ? null : less;
 			dirty = true;
-			if (!building) build(); // now, not in a quarter second
+			edits++;
+			mined |= 1L << i; // at the end of this tick: the shape of this kind without the block
 		}
 	}
 

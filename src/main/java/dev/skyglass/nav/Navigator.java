@@ -88,11 +88,6 @@ public final class Navigator {
 		jumpFor = t;
 	}
 
-	/** Where the last search for this target ended: the target itself, or as close as it got. Null while none has finished. */
-	public static Vec3 pathEnd(Target t) {
-		return t != null && t == finishedFor && !path.isEmpty() ? path.get(path.size() - 1) : null;
-	}
-
 	/** The last search for this target ended without finding the way (too far, walled in, or not loaded yet). */
 	private static Target finishedFor;
 	private static boolean finishedOk;

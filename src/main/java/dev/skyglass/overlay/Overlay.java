@@ -52,6 +52,11 @@ public abstract class Overlay {
 		return 0.9f + 0.1f * (1 + c3 * (float) Math.pow(t - 1, 3) + c1 * (float) Math.pow(t - 1, 2));
 	}
 
+	/** The finer look of storage, wardrobe and equipment ({@link OverlayStyle}, 4.29). */
+	protected boolean premium() {
+		return false;
+	}
+
 	/** Height of the head of an overlay ({@link #drawHead}). */
 	protected static final int HEAD_H = 26;
 
@@ -60,6 +65,10 @@ public abstract class Overlay {
 	 * a soft glow of the accent colour along the top and a hairline under it.
 	 */
 	protected void drawHead(GuiGraphicsExtractor g, int x, int y, int w, ItemStack icon, String title, String right) {
+		if (premium()) {
+			OverlayStyle.header(g, font, x, y, w, icon, title, right);
+			return;
+		}
 		GlassConfig cfg = GlassConfig.get();
 		int accent = cfg.accent & 0xFFFFFF;
 		dev.skyglass.gui.Fx.sprite(g, dev.skyglass.gui.Fx.GLOW, x + w / 2f, y + 4, w * 0.8f, accent, 0.10f);
@@ -173,7 +182,8 @@ public abstract class Overlay {
 		GlassConfig c = GlassConfig.get();
 		if (c.blur) g.blurBeforeThisStratum();
 		float fade = Anim.easeOut((System.currentTimeMillis() - openedAt) / 140f);
-		g.fillGradient(0, 0, g.guiWidth(), g.guiHeight(), Glass.argb(Math.round(110 * fade), 0x03060C), Glass.argb(Math.round(150 * fade), 0x01030A));
+		if (premium()) OverlayStyle.backdrop(g, fade);
+		else g.fillGradient(0, 0, g.guiWidth(), g.guiHeight(), Glass.argb(Math.round(110 * fade), 0x03060C), Glass.argb(Math.round(150 * fade), 0x01030A));
 	}
 
 	/** Common end of a frame: tooltip of the hovered hit and the item on the cursor. */
@@ -234,7 +244,8 @@ public abstract class Overlay {
 
 	/** Same, as a (wide) rectangle; the item sits in the middle. */
 	protected void drawSymbolCell(GuiGraphicsExtractor g, int x, int y, int w, int h, ItemStack stack, boolean dim, boolean hover) {
-		Glass.cell(g, x, y, w, h, hover ? 1f : 0f);
+		if (premium()) OverlayStyle.slot(g, x, y, w, h, hover ? 1f : 0f);
+		else Glass.cell(g, x, y, w, h, hover ? 1f : 0f);
 		if (stack.isEmpty()) return;
 		if (!dim && GlassConfig.get().softGlow && dev.skyglass.gui.Fx.full()) { // a soft glow of the item's rarity behind it, brighter under the mouse
 			int rc = dev.skyglass.data.Rarity.colorOf(stack);
@@ -268,7 +279,8 @@ public abstract class Overlay {
 		int pad = 4;
 		int w = inventoryWidth(cellW);
 		int h = inventoryHeight(cell);
-		Glass.card(g, x, y, w, h, Math.max(3, cfg.cornerRadius - 2), 0, false, 0);
+		if (premium()) OverlayStyle.card(g, x, y, w, h, 0, false, 0);
+		else Glass.card(g, x, y, w, h, Math.max(3, cfg.cornerRadius - 2), 0, false, 0);
 		int rows = menu.getRowCount();
 		int gx = x + pad;
 		int gy = y + pad;
@@ -282,7 +294,9 @@ public abstract class Overlay {
 					if (slotId >= menu.slots.size()) continue;
 					int cx = gx + c * cellW;
 					int cy = gy + r * cell + (r == 3 ? 5 : 0);
-					Glass.cell(g, cx, cy, cellW - 1, cell - 1, anim.toward("inv" + slotId, hovered(cx, cy, cellW, cell)));
+					float lit = anim.toward("inv" + slotId, hovered(cx, cy, cellW, cell));
+					if (premium()) OverlayStyle.slot(g, cx, cy, cellW - 1, cell - 1, lit);
+					else Glass.cell(g, cx, cy, cellW - 1, cell - 1, lit);
 					stackTile(g, menu.getSlot(slotId).getItem(), cx + (int) ((cellW - 1 - item) / 2), cy + 1, item);
 				}
 			}
@@ -317,7 +331,7 @@ public abstract class Overlay {
 		if (h == null) return true; // swallow: never let a click reach the hidden vanilla slots
 		boolean shift = e.hasShiftDown();
 		boolean ctrl = e.hasControlDown();
-		int button = e.button();
+		int button = dev.skyglass.util.Mc.button(e);
 		if (h.action != null) {
 			h.action.click(button, shift, ctrl);
 		} else if (h.slot >= 0) {
@@ -341,7 +355,7 @@ public abstract class Overlay {
 	public boolean keyPressed(KeyEvent e) {
 		Hit h = hitAt(mouseX, mouseY);
 		if (h != null && h.slot >= 0 && h.action == null) {
-			int digit = e.getDigit();
+			int digit = dev.skyglass.util.Mc.digit(e);
 			if (digit >= 1 && digit <= 9) {
 				sendClick(h.slot, digit - 1, ContainerInput.SWAP);
 				return true;

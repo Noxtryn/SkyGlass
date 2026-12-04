@@ -128,7 +128,7 @@ public final class Icons {
 	 */
 	public static String clean(String name) {
 		if (name == null) return "";
-		String s = name.indexOf('§') >= 0 ? name.replaceAll("§.", "") : name;
+		String s = name.indexOf('§') >= 0 ? dev.skyglass.util.Rx.noCodes(name) : name;
 		int i = 0;
 		while (i < s.length() && (s.charAt(i) <= ' ' || (s.charAt(i) > 0x7F && !Character.isLetterOrDigit(s.charAt(i))))) i++;
 		return s.substring(i).strip();
@@ -203,7 +203,7 @@ public final class Icons {
 	public static ItemStack pet(String name, String rarity) {
 		if (name == null) return null;
 		load();
-		String key = name.replaceAll("§.", "").strip().toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]+", "_");
+		String key = dev.skyglass.util.Rx.noCodes(name).strip().toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]+", "_");
 		Map<String, String> r = PETS.get(key);
 		if (r == null || r.isEmpty()) return null;
 		String hash = rarity != null && r.containsKey(rarity) ? r.get(rarity) : r.values().iterator().next();

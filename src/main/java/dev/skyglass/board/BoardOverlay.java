@@ -82,7 +82,6 @@ public final class BoardOverlay {
 	private static int W = 164;
 	private static final int PAD_X = 7;
 	private static final int PAD_Y = 5;
-	private static final int GAP = 4;
 	private static final int MARGIN = 6;
 
 	/** One category: a title (null for the top card with the server name), its colour and its rows. */

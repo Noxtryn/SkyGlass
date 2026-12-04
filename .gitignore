@@ -27,6 +27,13 @@ desktop.ini
 brand-incoming/*
 !brand-incoming/README.md
 
+# Working folders of art and packs: sources and drafts, never into the repository (finished assets go to src/main/resources)
+/PET/
+/art/
+/Catharsis_Gemstone_Gauntlet_26.2/
+/_pack_restore/
+/logs/
+
 # Local, personal files
 .claude/settings.local.json
 CLAUDE.local.md
@@ -39,3 +46,9 @@ src/private/
 
 # AI Tools: the SkyAttribute and SkyForge jars that go inside the SkyGlass jar (they carry the cloud address) - put there before building
 libs/nested/
+
+# Every edition built by tools/build/all.mjs
+dist/
+
+# The owner's raw screenshots (other players may be in them); the cut pictures in docs/store/gallery are the public ones
+docs/store/raw/

@@ -134,7 +134,7 @@ public final class SlotText {
 
 	/** In Stats Tuning: the points on the stat (none shown on a stat without points, or on other items). */
 	private static String tuning(ItemStack s) {
-		int n = dev.skyglass.board.MenuData.tuningPointsOf(ItemUtil.name(s).replaceAll("§.", ""), ItemUtil.lore(s));
+		int n = dev.skyglass.board.MenuData.tuningPointsOf(dev.skyglass.util.Rx.noCodes(ItemUtil.name(s)), ItemUtil.lore(s));
 		return n > 0 ? String.valueOf(n) : null;
 	}
 

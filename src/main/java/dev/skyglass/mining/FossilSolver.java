@@ -224,7 +224,7 @@ public final class FossilSolver {
 	private static Tile kind(ItemStack st) {
 		if (st.isEmpty()) return Tile.OTHER;
 		String id = BuiltInRegistries.ITEM.getKey(st.getItem()).getPath();
-		String name = st.getHoverName().getString().replaceAll("§.", "").strip();
+		String name = dev.skyglass.util.Rx.noCodes(st.getHoverName().getString()).strip();
 		// the dirt: a brown pane with a name (a filler pane has none), or anything called Dirt
 		if (id.equals("brown_stained_glass_pane") && !name.isBlank() || name.equalsIgnoreCase("Dirt")) return Tile.DIRT;
 		String low = name.toLowerCase(Locale.ROOT);

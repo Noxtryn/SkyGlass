@@ -145,6 +145,7 @@ public final class PowderLoot {
 	}
 
 	private static void onLine(String raw) {
+		if (collecting == null && BoardReader.island() != Island.HOLLOWS) return; // chests are a thing of the Crystal Hollows
 		String p = dev.skyglass.util.Rx.noCodes(raw).strip();
 		Minecraft mc = Minecraft.getInstance();
 		checkWorld(mc);
@@ -202,10 +203,13 @@ public final class PowderLoot {
 		card = null; // built again with this chest
 	}
 
+	private static int sampleTick;
+
 	private static void tick(Minecraft mc) {
 		checkWorld(mc);
 		long now = System.currentTimeMillis();
-		if (BoardReader.island() == Island.HOLLOWS && !BoardReader.isDemo()) sampleBalances(now);
+		// four times a second is plenty: a balance settles over 850 ms
+		if (++sampleTick % 5 == 0 && BoardReader.island() == Island.HOLLOWS && !BoardReader.isDemo()) sampleBalances(now);
 		if (collecting != null && now - collectAt > 1500) finish(); // the closing line never came
 		BALANCE.update(now);
 		if (tickAt > 0 && lastAt > 0 && now - lastAt < ACTIVE_MS && dev.skyglass.board.BoardReader.island() == dev.skyglass.board.Island.HOLLOWS)
@@ -418,18 +422,34 @@ public final class PowderLoot {
 		return System.currentTimeMillis() - lastAt < 180_000 || Minecraft.getInstance().gui.screen() instanceof InventoryScreen;
 	}
 
-	public static void render(GuiGraphicsExtractor g) {
-		if (!active()) return;
-		Minecraft mc = Minecraft.getInstance();
-		long now = System.currentTimeMillis();
-		if (card == null || now - builtAt >= 1000) { // once a second (the clock, the prices), at once after a chest
-			builtAt = now;
-			card = build(mc.font, now);
+	/** The powder chests as a money making method: its card stands in {@link dev.skyglass.mmm.MoneyHud} (4.17). */
+	public static final dev.skyglass.mmm.Method METHOD = new dev.skyglass.mmm.Method() {
+		@Override public String key() {
+			return "powder";
 		}
-		int y = Math.round(g.guiHeight() * 0.62f);
-		if (y + card.height() > g.guiHeight() - 4) y = g.guiHeight() - 4 - card.height();
-		card.show(g, mc.font, 6, y);
-	}
+
+		@Override public boolean active(long now) {
+			return PowderLoot.active();
+		}
+
+		@Override public long activityAt() {
+			return lastAt;
+		}
+
+		@Override public Widget card(long now, Font font) {
+			if (card == null || now - builtAt >= 1000) { // once a second (the clock, the prices), at once after a chest
+				builtAt = now;
+				card = build(font, now);
+			}
+			return card;
+		}
+
+		@Override public int[] spot(GuiGraphicsExtractor g) {
+			int y = Math.round(g.guiHeight() * 0.62f);
+			if (card != null && y + card.height() > g.guiHeight() - 4) y = g.guiHeight() - 4 - card.height();
+			return new int[] {6, y};
+		}
+	};
 
 	private static Widget build(Font font, long now) {
 		GlassConfig cfg = GlassConfig.get();

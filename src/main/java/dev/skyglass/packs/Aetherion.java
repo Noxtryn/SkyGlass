@@ -263,7 +263,7 @@ public final class Aetherion {
 	// ------------------------------------------------------------------------------------------ the rest of the page
 
 	public static void openFolder() {
-		Util.getPlatform().openPath(Minecraft.getInstance().getResourcePackDirectory());
+		dev.skyglass.util.Mc.openPath(Minecraft.getInstance().getResourcePackDirectory());
 	}
 
 	public static boolean hasCatharsis() {

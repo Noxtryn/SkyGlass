@@ -25,6 +25,8 @@ import net.minecraft.resources.Identifier;
  * listens, opens what is asked from a fixed list ({@link PetCommands}: storage pages, backpacks, warps, menus, SkyGlass's windows - one
  * command, on your word, never a click) or asks SkyGlass AI in a new chat and says the start of the answer in a small bubble (the whole
  * answer is in /sg ai). No chat lines from SkyGlass: everything it says is in its bubble.
+ * Since 4.26: while a question runs the bubble says the step and the seconds, and when the answer is ready the pet hops
+ * ({@link AiNotify}).
  * <p>AI 10.1: push to talk ({@link PetVoice}) - while the key is held a red recording dot with the seconds sits above the pet; what it
  * heard goes the same way as "hey <name> …" ({@link #heard}). AI 10.2: with "Read answers aloud" it reads its bubble ({@link PetSpeech}).
  */
@@ -46,6 +48,11 @@ public final class AgentPet {
 	private static ChatLog asked;
 	/** The pet's last chat: a question within {@link #FOLLOW_UP_MS} of its last answer goes on there (AI 10.3, owner 30.11.2026). */
 	private static ChatLog talk;
+	/** When the pet last hopped for a ready answer; whether the bubble shows the running step right now. */
+	private static long hopAt;
+	private static boolean stepping;
+	/** The bubble of an answer that has not been looked at, or null: shown again while the chat is open. */
+	private static String waiting;
 	static final long FOLLOW_UP_MS = 2 * 60 * 1000L;
 
 	private AgentPet() {
@@ -181,6 +188,7 @@ public final class AgentPet {
 		mood = m;
 		moodUntil = now + ms;
 		if (say != null) {
+			stepping = false;
 			bubble = say;
 			bubbleWidth = -1;
 			bubbleUntil = now + Math.max(3500, Math.min(12000, 2500 + say.length() * 55L));
@@ -209,6 +217,7 @@ public final class AgentPet {
 	static void hush() {
 		bubble = "";
 		bubbleUntil = 0;
+		stepping = false;
 	}
 
 	/** What the pet heard by voice (AI 10.1): like "hey <name> …"; a question keeps the heard words in the bubble while it thinks. */
@@ -218,39 +227,70 @@ public final class AgentPet {
 		if (asked != null) {
 			bubble = "„" + text + "“";
 			bubbleWidth = -1;
+			moodUntil = System.currentTimeMillis() + 3000; // what it heard stays a moment before the steps
 		}
 	}
 
-	/** The answer to the pet's question arrived: its first words in the bubble, the rest in the chat. */
-	private static void answered() {
-		ChatLog c = asked;
+	/** No answer waits to be shown again (a new one is coming, or it was read). */
+	static void forget() {
+		waiting = null;
+	}
+
+	/** Whether this chat's question was the pet's own; if so, it is done with it (its "thinking" bubble goes). */
+	static boolean takes(ChatLog c) {
+		if (asked == null || c == null || !asked.id().equals(c.id())) return false;
 		asked = null;
-		if (c.isEmpty()) return;
-		ChatLog.Message last = c.messages().getLast();
-		if (last.user()) return;
-		if ("error".equals(last.via())) {
-			set(Mood.IDLE, 0, last.text());
-			return;
+		hush();
+		return true;
+	}
+
+	/** A ready answer in the bubble: its first sentence; {@code tell}: with a hop, and it stays longer. */
+	static void answer(String first, boolean failed, boolean tell) {
+		long now = System.currentTimeMillis();
+		String say = failed ? first : first + (de() ? "  (alles: /sg ai)" : "  (all of it: /sg ai)");
+		set(failed ? Mood.IDLE : Mood.TALK, failed ? 0 : 2500, say);
+		waiting = say;
+		if (tell) {
+			hopAt = now;
+			bubbleUntil = Math.max(bubbleUntil, now + 12000);
 		}
-		String text = Markdown.plain(AiTodos.split(last.text()).text()).replace('\n', ' ').replaceAll("\\s+", " ").strip();
-		if (text.length() > 150) text = text.substring(0, 147).stripTrailing() + "…";
-		set(Mood.TALK, 2500, text + (de() ? "  (alles: /sg ai)" : "  (all of it: /sg ai)"));
-		PetSpeech.say(text); // AI 10.2: reads the bubble aloud when "Read answers aloud" is on
+	}
+
+	/** While a question runs and nothing else is being said: the step and how long it has been. */
+	private static void step(long now) {
+		String stage = AiCloud.stage();
+		long s = Math.max(0, (now - AiChats.startedAt()) / 1000);
+		String line = (stage.isEmpty() ? de() ? "Ich denke nach" : "Thinking" : stage) + (s > 2 ? "  · " + s + " s" : "");
+		if (!stepping || !line.equals(bubble)) {
+			bubble = line;
+			bubbleWidth = -1;
+			stepping = true;
+		}
+		bubbleUntil = Long.MAX_VALUE;
 	}
 
 	public static void render(GuiGraphicsExtractor g) {
 		Minecraft mc = Minecraft.getInstance();
 		GlassConfig cfg = GlassConfig.get();
-		if (!cfg.aiPet || mc.player == null || mc.gui.screen() != null) return;
+		if (!cfg.aiPet || mc.player == null) return;
+		// over the open chat only while an answer waits to be read: there it can be clicked
+		boolean overChat = mc.gui.screen() instanceof net.minecraft.client.gui.screens.ChatScreen && AiNotify.unread() != null;
+		if (mc.gui.screen() != null && !overChat) return;
 		long now = System.currentTimeMillis();
-		if (asked != null) {
-			AiChats.poll();
-			if (!AiChats.busy()) answered();
+		boolean busy = AiChats.busy();
+		if (busy && now >= moodUntil && !PetVoice.recording() && !PetVoice.sending()) step(now);
+		else if (!busy && stepping) hush(); // stopped, or answered while the window was open
+		if (overChat && waiting != null && !busy) {
+			if (!waiting.equals(bubble)) {
+				bubble = waiting;
+				bubbleWidth = -1;
+			}
+			bubbleUntil = Math.max(bubbleUntil, now + 1000);
 		}
 		int fx = Fx.level();
 		boolean talking = PetSpeech.speaking();
 		if ((talking || PetSpeech.loading()) && bubbleUntil != Long.MAX_VALUE) bubbleUntil = Math.max(bubbleUntil, now + 1500); // the bubble stays while it reads
-		Mood m = PetVoice.recording() ? Mood.LISTEN : PetVoice.sending() || asked != null && AiChats.busy() ? Mood.THINK
+		Mood m = PetVoice.recording() ? Mood.LISTEN : PetVoice.sending() || busy && now >= moodUntil ? Mood.THINK
 				: talking ? (fx >= 2 && (now / 180) % 3 == 2 ? Mood.IDLE : Mood.TALK) // Full: the mouth moves a little
 				: now < moodUntil ? mood : Mood.IDLE;
 		if (m == Mood.IDLE && fx >= 2) { // blinking: Full only
@@ -274,7 +314,9 @@ public final class AgentPet {
 			float sy = 1f + 0.018f * b, sx = 1f - 0.008f * b;
 			float sway = fx >= 2 ? (float) Math.sin((now % 7000) / 7000.0 * Math.PI * 2) * 0.02f : 0f;
 			g.pose().pushMatrix();
-			g.pose().translate(x + size / 2f, y + size);
+			// a ready answer: three small hops, each lower (not with Effects off)
+			float hop = fx >= 1 && now - hopAt < 1200 ? (float) (Math.abs(Math.sin((now - hopAt) / 1200.0 * Math.PI * 3)) * 9 * (1 - (now - hopAt) / 1200.0)) : 0f;
+			g.pose().translate(x + size / 2f, y + size - hop);
 			if (sway != 0f) g.pose().rotate(sway * 0.5f);
 			g.pose().scale(sx * size / (float) CELL, sy * size / (float) CELL);
 			g.blit(RenderPipelines.GUI_TEXTURED, SHEET, -CELL / 2, -CELL, (float) (m.ordinal() * CELL), 0f, CELL, CELL, CELL, CELL, SHEET_W, CELL, 0xFFFFFFFF);

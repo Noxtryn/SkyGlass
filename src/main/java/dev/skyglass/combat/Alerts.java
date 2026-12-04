@@ -207,7 +207,7 @@ public final class Alerts {
 		}
 		ClientTickEvents.END_CLIENT_TICK.register(Alerts::tick);
 		net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
-			if (!overlay) for (String line : message.getString().replaceAll("§.", "").split("\n")) onChat(line); // one message can hold several lines
+			if (!overlay) for (String line : dev.skyglass.util.Rx.noCodes(message.getString()).split("\n")) onChat(line); // one message can hold several lines
 		});
 	}
 
@@ -489,7 +489,8 @@ public final class Alerts {
 					if (!(e instanceof ArmorStand) || !e.hasCustomName() || !dev.skyglass.world.NameCache.plain(e).contains("Zealot")) continue;
 					Entity body = under(mc, e);
 					if (body == null) continue;
-					boolean special = body instanceof net.minecraft.world.entity.monster.EnderMan em && em.getCarriedBlock() != null
+					boolean special = body instanceof net.minecraft.world.entity.monster.EnderMan em && em.getCarriedBlock() != null // #mc26.2
+					//#mc26.3 boolean special = body instanceof net.minecraft.world.entity.monster.Enderman em && em.getCarriedBlock() != null
 							&& em.getCarriedBlock().is(net.minecraft.world.level.block.Blocks.END_PORTAL_FRAME);
 					next.put(body.getId(), special ? 0xFFAA00 : RAINBOW);
 					seen.put(body.getId(), body.position());

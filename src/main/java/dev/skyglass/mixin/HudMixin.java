@@ -8,10 +8,10 @@ import dev.skyglass.data.Rarity;
 import dev.skyglass.events.DianaRoll;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline; // #mc26.2
+//#mc26.3 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import dev.skyglass.gui.GlassKit;
 import dev.skyglass.gui.HudBars;
-import dev.skyglass.gui.StatsHud;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.contextualbar.ContextualBar;
 import net.minecraft.client.gui.contextualbar.ExperienceBar;
@@ -62,7 +62,8 @@ public abstract class HudMixin {
 
 	/** The hotbar bar, its selection mark and the off-hand card as glass. */
 	@WrapOperation(method = "extractItemHotbar",
-			at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V"))
+			at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V")) // #mc26.2
+			//#mc26.3 at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V"))
 	private void skyglass$hotbar(GuiGraphicsExtractor g, RenderPipeline pipeline, Identifier id, int x, int y, int w, int h, Operation<Void> original) {
 		GlassConfig cfg = GlassConfig.get();
 		String path = cfg.glassHotbar ? id.getPath() : "";
@@ -170,52 +171,7 @@ public abstract class HudMixin {
 	@Inject(method = "extractScoreboardSidebar", at = @At("HEAD"), cancellable = true)
 	private void skyglass$board(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
 		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.frame();
-		StatsHud.render(graphics);
-		dev.skyglass.board.BestiaryHud.render(graphics);
-		dev.skyglass.board.CrimsonReputation.render(graphics);
-		dev.skyglass.nav.Route.renderHud(graphics);
-		dev.skyglass.nav.Navigator.renderHud(graphics);
-		dev.skyglass.mining.HollowsMap.render(graphics);
-		dev.skyglass.mining.CommissionHud.render(graphics);
-		dev.skyglass.track.Tracker.render(graphics);
-		dev.skyglass.mining.PowderLoot.render(graphics); // 1.59.35: the powder card
-		dev.skyglass.gui.Titles.render(graphics);
-		dev.skyglass.fishing.TrophyShow.render(graphics);
-		dev.skyglass.fishing.BiteRing.render(graphics);
-		dev.skyglass.fishing.RareCatchFx.render(graphics);
-		dev.skyglass.fishing.TrophyCard.render(graphics);
-		dev.skyglass.fishing.FishingRecap.render(graphics);
-		dev.skyglass.data.Sacks.render(graphics);
-		dev.skyglass.planner.Ironman.render(graphics);
-		dev.skyglass.combat.Ghosts.render(graphics);
-		dev.skyglass.mining.ColdMeter.render(graphics); // frost at the edges, under the cards
-		dev.skyglass.mining.BreakTimer.render(graphics);
-		dev.skyglass.mining.PowderChests.renderCount(graphics); // 1.59.35: how many powder chests wait, over the crosshair
-		dev.skyglass.mining.WormTracker.render(graphics);
-		dev.skyglass.mining.NucleusHelper.render(graphics);
-		dev.skyglass.mining.MiningFx.render(graphics);
-		dev.skyglass.combat.DamageNumbers.render(graphics);
-		dev.skyglass.foraging.Shards.render(graphics);
-		dev.skyglass.events.Diana.render(graphics);
-		dev.skyglass.hud.CrownAvariceHud.render(graphics);
-		dev.skyglass.hud.PlayerHud.render(graphics);
-		dev.skyglass.events.DianaMobs.renderShuriken(graphics);
-		dev.skyglass.events.DianaRoll.render(graphics); // 3.4: the loot of a rare mob as a roll
-		dev.skyglass.gui.LuckShow.render(graphics);
-		dev.skyglass.gui.DropFly.render(graphics);
-		dev.skyglass.combat.GhostMoney.render(graphics);
-		dev.skyglass.combat.EndHud.render(graphics);
-		dev.skyglass.fishing.SeaCreatures.render(graphics);
-		dev.skyglass.hud.PetHud.render(graphics);
-		dev.skyglass.ai.AgentPet.render(graphics); // AI 7: the Agent Pet bottom right
-		dev.skyglass.combat.Deployables.render(graphics);
-		dev.skyglass.Addons.render(graphics); // an extra part's own drawing (1.59.38: none in the public build)
-		dev.skyglass.garden.FarmingHud.render(graphics);
-		dev.skyglass.combat.SlayerHelper.render(graphics);
-		dev.skyglass.foraging.Foraging.render(graphics);
-		dev.skyglass.foraging.SafariRun.render(graphics);
-		dev.skyglass.foraging.LassoHud.render(graphics);
-		dev.skyglass.events.Hoppity.render(graphics);
+		dev.skyglass.hud.HudCards.render(graphics);
 		if (BoardOverlay.render(graphics)) ci.cancel();
 	}
 

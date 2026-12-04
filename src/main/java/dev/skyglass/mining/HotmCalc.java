@@ -254,7 +254,7 @@ public final class HotmCalc {
 		for (Slot slot : cs.getMenu().slots) {
 			if (slot.container == mc.player.getInventory() || !slot.hasItem()) continue;
 			ItemStack st = slot.getItem();
-			String name = ItemUtil.name(st).replaceAll("§.", "").strip();
+			String name = dev.skyglass.util.Rx.noCodes(ItemUtil.name(st)).strip();
 			if (lastIsForest) readForest(norm(name), st);
 			else if (perks.containsKey(name.toLowerCase(Locale.ROOT))) LEVELS.put(name.toLowerCase(Locale.ROOT), level(st));
 			for (String l : ItemUtil.lore(st)) {

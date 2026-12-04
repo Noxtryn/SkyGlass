@@ -126,6 +126,31 @@ final class AccessoryPanel {
 		return c;
 	}
 
+	/** What a row of the list shows, cut to the panel's width (4.15: worked out once, not every frame). */
+	private record Shown(boolean link, String name, java.util.List<String> lines, String gain, int gainWidth) {
+	}
+
+	private final java.util.Map<Accessories.Row, Shown> cut = new java.util.HashMap<>();
+	private Accessories.Summary cutFor;
+	private int cutWidth;
+
+	private Shown cut(Font font, Accessories.Summary sum, Accessories.Row r) {
+		if (cutFor != sum || cutWidth != pw) {
+			cut.clear();
+			cutFor = sum;
+			cutWidth = pw;
+		}
+		Shown known = cut.get(r);
+		if (known != null) return known;
+		boolean link = ForgeData.recipe(r.id()) != null;
+		String gain = "+" + r.gain();
+		int gw = font.width(gain), cw = link ? font.width("›") + 4 : 0;
+		java.util.List<String> lines = r.sub().isEmpty() ? java.util.List.of() : Texts.wrap(font, r.sub(), pw - 36);
+		Shown made = new Shown(link, Texts.fit(font, r.name(), pw - 28 - PAD - gw - cw - 6), lines.size() > 2 ? java.util.List.copyOf(lines.subList(0, 2)) : lines, gain, gw);
+		cut.put(r, made);
+		return made;
+	}
+
 	/** The list: only the rows in view; hover and separators in one batch, then the pictures, then the text. */
 	private void list(GuiGraphicsExtractor g, Font font, Accessories.Summary sum, List<Accessories.Row> rows, int heading, int mx, int my, float max) {
 		shown.clear();
@@ -152,7 +177,7 @@ final class AccessoryPanel {
 			try {
 				for (int i = first; i < last; i++) {
 					int ry = base + i * ROW;
-					boolean link = ForgeData.recipe(rows.get(i).id()) != null;
+					boolean link = cut(font, sum, rows.get(i)).link();
 					if (link && inside(mx, my, px + 4, ry, pw - 8, ROW) && my >= listTop && my < listBottom) Glass.round(g, px + 4, ry, pw - 8, ROW, Ui.R_HOVER, Ui.HOVER);
 					if (i < rows.size() - 1) Controls.separator(g, px + 28, px + pw - PAD, ry + ROW, 1f);
 				}
@@ -173,20 +198,16 @@ final class AccessoryPanel {
 				int ry = base + i * ROW;
 				shown.add(r);
 				shownY.add(ry);
-				boolean link = ForgeData.recipe(r.id()) != null;
-				String gain = "+" + r.gain();
-				int gw = font.width(gain), cw = link ? font.width("›") + 4 : 0;
-				int textW = pw - 28 - PAD - gw - cw - 6;
-				g.text(font, Texts.fit(font, r.name(), textW), px + 28, r.sub().isEmpty() ? ry + 6 : ry + 2, 0xFF000000 | Glass.lighten(r.rgb(), 0.15f), false);
-				if (!r.sub().isEmpty()) {
-					int lineY = ry + 12;
-					for (String line : Texts.wrap(font, r.sub(), pw - 36)) {
-						if (lineY > ry + 23) break;
-						g.text(font, line, px + 28, lineY, Ui.SECONDARY, false);
-						lineY += 10;
-					}
+				Shown t = cut(font, sum, r);
+				boolean link = t.link();
+				int cw = link ? font.width("›") + 4 : 0;
+				g.text(font, t.name(), px + 28, r.sub().isEmpty() ? ry + 6 : ry + 2, 0xFF000000 | Glass.lighten(r.rgb(), 0.15f), false);
+				int lineY = ry + 12;
+				for (String line : t.lines()) {
+					g.text(font, line, px + 28, lineY, Ui.SECONDARY, false);
+					lineY += 10;
 				}
-				g.text(font, gain, px + pw - PAD - cw - gw, ry + 6, 0xFF000000 | Ui.GREEN, false);
+				g.text(font, t.gain(), px + pw - PAD - cw - t.gainWidth(), ry + 6, 0xFF000000 | Ui.GREEN, false);
 				if (link) g.text(font, "›", px + pw - PAD - font.width("›"), ry + 6, Ui.SECONDARY, false);
 			}
 		} finally {

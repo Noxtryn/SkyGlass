@@ -46,7 +46,7 @@ public final class AiCloud {
 	/** What the question on its way is doing right now when it is more than thinking ("Working with SkyForge"), else "". */
 	private static volatile String stage = "";
 	/** How often the service may ask the mod's tools for one question (the service itself stops at three). */
-	private static final int MAX_ROUNDS = 4;
+	private static final int MAX_ROUNDS = 6;
 
 	private AiCloud() {
 	}
@@ -81,8 +81,67 @@ public final class AiCloud {
 		return left;
 	}
 
+	/** The questions a day of your role, as the service last said (4.21). */
+	public static AiQuota quota() {
+		return quota;
+	}
+
+	private static volatile AiQuota quota = AiQuota.UNKNOWN;
+
+	/** The sign-in of SkyGlass roles goes along as a header (an older service ignores it): the questions are then your role's. */
+	private static HttpRequest.Builder signed(HttpRequest.Builder b) {
+		String token = dev.skyglass.roles.RolesCloud.bearer();
+		return token == null ? b : b.header("Authorization", "Bearer " + token);
+	}
+
+	/** Takes what a reply says about the questions left and the role's limit. */
+	private static void takeQuota(JsonObject o, String field) {
+		if (o == null) return;
+		AiQuota q = AiQuota.read(o.get(field));
+		if (!q.known()) return;
+		quota = q;
+		if (q.unlimited()) left = -1;
+	}
+
 	public static String stage() {
 		return stage;
+	}
+
+	/** What the running question does: its steps, the summary of the thinking, the text as it grows (4.23). */
+	public static AiLive live() {
+		return LIVE;
+	}
+
+	private static final AiLive LIVE = new AiLive();
+	private static volatile boolean stopped;
+	private static volatile java.io.Closeable reading;
+	private static volatile CompletableFuture<?> sending;
+	/** Reads the answers' streams (a question can take minutes: never on a shared pool). */
+	private static final java.util.concurrent.ExecutorService READER = java.util.concurrent.Executors.newCachedThreadPool(r -> {
+		Thread t = new Thread(r, "SkyGlass AI stream");
+		t.setDaemon(true);
+		return t;
+	});
+
+	/** The player's "Stop": the question on its way ends; the service stops working on it. */
+	public static void stop() {
+		stopped = true;
+		CompletableFuture<?> s = sending;
+		if (s != null) s.cancel(true);
+		close(reading);
+	}
+
+	public static boolean stopped() {
+		return stopped;
+	}
+
+	private static void close(java.io.Closeable c) {
+		if (c == null) return;
+		try {
+			c.close();
+		} catch (java.io.IOException ignored) {
+			// closed already
+		}
 	}
 
 	/** A random id for this installation (config/skyglass/ai/install-id), made once. */
@@ -185,7 +244,7 @@ public final class AiCloud {
 	 * forges … - whatever the player has switched on with /widgets), the armour worn and the item held. Read when a question is asked,
 	 * nothing kept. No other player's name is in it: only widgets about the profile are taken.
 	 */
-	static String seen() {
+	static String seen() { // also the hotbar's SkyBlock items (4.24)
 		StringBuilder b = new StringBuilder();
 		try {
 			dev.skyglass.board.BoardState st = BoardReader.state();
@@ -228,6 +287,16 @@ public final class AiCloud {
 				if (!gear.isEmpty()) b.append("Wearing: ").append(cut(String.join(", ", gear), 260)).append(".\n");
 				net.minecraft.world.item.ItemStack held = p.getMainHandItem();
 				if (!held.isEmpty()) b.append("Holding: ").append(cut(clean(held.getHoverName().getString()), 80)).append(".\n");
+				// 4.24: the SkyBlock items of the hotbar, so "my drill" and "my sword" mean something even without the profile
+				List<String> bar = new ArrayList<>();
+				for (int i = 0; i < 9; i++) {
+					net.minecraft.world.item.ItemStack it = p.getInventory().getItem(i);
+					if (it.isEmpty() || it == held) continue;
+					String id = dev.skyglass.data.SbKey.idOf(it);
+					if (id.isEmpty() || id.equals("SKYBLOCK_MENU")) continue;
+					bar.add(clean(it.getHoverName().getString()));
+				}
+				if (!bar.isEmpty()) b.append("Hotbar: ").append(cut(String.join(", ", bar), 280)).append(".\n");
 			}
 		} catch (RuntimeException e) {
 			// no player
@@ -243,7 +312,7 @@ public final class AiCloud {
 
 	/** Without colour codes and odd signs, spaces single. */
 	private static String clean(String s) {
-		return s == null ? "" : s.replaceAll("§.", "").replaceAll("[\\p{Cntrl}\\uE000-\\uF8FF]", " ").replaceAll("\\s+", " ").strip();
+		return s == null ? "" : dev.skyglass.util.Rx.noCodes(s).replaceAll("[\\p{Cntrl}\\uE000-\\uF8FF]", " ").replaceAll("\\s+", " ").strip();
 	}
 
 	/** The Minecraft version ("26.2"), for mod and pack searches; null when it cannot be read. */
@@ -284,9 +353,13 @@ public final class AiCloud {
 			SkyGlass.LOGGER.warn("SkyGlass AI: the mod's tools are not offered", e);
 		}
 		stage = "";
+		stopped = false;
+		LIVE.reset();
 		String body = ChatRequest.body(install(), SkyGlass.version(), context, turns, jpegBase64, player, profile, tools, gameVersion()).toString();
-		String legacyBody = tools.contains(RouteTools.NAME) ? ChatRequest.body(install(), SkyGlass.version(), context, turns, jpegBase64,
-				player, profile, tools.stream().filter(t -> !t.equals(RouteTools.NAME)).toList(), gameVersion()).toString() : null;
+		// a service that does not know the newest tools turns the question away ("tools"): then it goes without them
+		List<String> older = tools.stream().filter(t -> !ModActions.is(t)).toList();
+		String legacyBody = older.size() < tools.size() ? ChatRequest.body(install(), SkyGlass.version(), context, turns, jpegBase64,
+				player, profile, older, gameVersion()).toString() : null;
 		return post(body).thenCompose(r -> {
 			if (legacyBody != null && r.status() == 400 && r.json() != null
 					&& "tools".equals(r.json().has("error") ? r.json().get("error").getAsString() : ""))
@@ -298,27 +371,68 @@ public final class AiCloud {
 		}).whenComplete((r, e) -> stage = "");
 	}
 
-	/** One POST to /v1/chat. The service thinks with Claude Opus, searches the web and reads whole pages: it gives up after 180 s. */
+	/**
+	 * One POST to /v1/chat. The service thinks with Claude Opus, searches the web and reads whole pages: it gives up after 180 s. It is
+	 * asked for the events of its way (4.23) - an older service answers at once as before.
+	 */
 	private static CompletableFuture<Reply> post(String body) {
-		HttpRequest req = HttpRequest.newBuilder(URI.create(url() + "/v1/chat")).timeout(Duration.ofSeconds(190))
-				.header("Content-Type", "application/json").header("User-Agent", "SkyGlass/" + SkyGlass.version() + " (Fabric mod)")
+		if (stopped) return CompletableFuture.completedFuture(new Reply(0, null, true, false));
+		HttpRequest req = signed(HttpRequest.newBuilder(URI.create(url() + "/v1/chat")).timeout(Duration.ofSeconds(190))
+				.header("Content-Type", "application/json").header("Accept", "text/event-stream, application/json")
+				.header("User-Agent", "SkyGlass/" + SkyGlass.version() + " (Fabric mod)"))
 				.POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8)).build();
-		return HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8)).handle((res, err) -> {
+		CompletableFuture<HttpResponse<InputStream>> sent = HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofInputStream());
+		sending = sent;
+		return sent.handleAsync((res, err) -> {
 			if (err != null) return new Reply(0, null, true, err instanceof java.net.http.HttpTimeoutException || err.getCause() instanceof java.net.http.HttpTimeoutException);
+			Reply reply = receive(res);
+			takeLeft(reply.json());
+			return reply;
+		}, READER);
+	}
+
+	/** The answer of a request: the events as they come, or the whole body of a service that does not send them. */
+	private static Reply receive(HttpResponse<InputStream> res) {
+		InputStream in = res.body();
+		reading = in;
+		// a stream that never ends is closed in the end (the service itself gives up after three minutes)
+		CompletableFuture<Void> watchdog = new CompletableFuture<Void>().completeOnTimeout(null, 200, TimeUnit.SECONDS);
+		watchdog.thenRun(() -> close(in));
+		try (in) {
+			if (stopped) return new Reply(0, null, true, false);
+			if (res.headers().firstValue("content-type").orElse("").contains("text/event-stream")) {
+				var lines = new java.io.BufferedReader(new java.io.InputStreamReader(in, StandardCharsets.UTF_8));
+				JsonObject done = AiLive.read(lines, e -> {
+					LIVE.event(e, System.currentTimeMillis());
+					if (e.has("t") && "step".equals(e.get("t").getAsString()) && e.has("label")) stage = e.get("label").getAsString();
+				});
+				if (done == null || !done.has("status") || !(done.get("body") instanceof JsonObject answer)) return new Reply(0, null, true, false);
+				return new Reply(done.get("status").getAsInt(), answer, false, false);
+			}
 			JsonObject o;
 			try {
-				o = JsonParser.parseString(res.body()).getAsJsonObject();
+				o = JsonParser.parseString(new String(in.readNBytes(2_000_000), StandardCharsets.UTF_8)).getAsJsonObject();
 			} catch (RuntimeException e) {
 				o = null;
 			}
-			int l = ChatRequest.left(o);
-			if (l >= 0) left = l;
 			return new Reply(res.statusCode(), o, false, false);
-		});
+		} catch (java.io.IOException | RuntimeException e) {
+			return new Reply(0, null, true, false);
+		} finally {
+			watchdog.cancel(false);
+			reading = null;
+		}
+	}
+
+	private static void takeLeft(JsonObject o) {
+		int l = ChatRequest.left(o);
+		if (l >= 0) left = l;
+		takeQuota(o, "quota");
 	}
 
 	/** What an answer of the service means: the answer, a failure, or tools to run and then the next request. */
 	private static CompletableFuture<Result> step(Reply r, int round) {
+		if (stopped) return CompletableFuture.completedFuture(new Result(null, "Stopped."));
 		if (r.failed()) return CompletableFuture.completedFuture(new Result(null, r.timeout() ? "No answer in time - try again." : ChatRequest.why(0, null)));
 		if (r.status() == 200) {
 			ChatRequest.Need need = ChatRequest.need(r.json());
@@ -334,18 +448,20 @@ public final class AiCloud {
 			ChatRequest.Answer a = ChatRequest.answer(r.json());
 			if (a != null) return CompletableFuture.completedFuture(new Result(a, null));
 		}
-		return CompletableFuture.completedFuture(new Result(null, ChatRequest.why(r.status(), r.json())));
+		boolean spent = r.status() == 429 && r.json() != null && r.json().has("error") && "limit".equals(r.json().get("error").getAsString());
+		return CompletableFuture.completedFuture(new Result(null, spent ? quota.usedUp() : ChatRequest.why(r.status(), r.json())));
 	}
 
 	/** Asks the service how many questions are left today (counts nothing). */
 	public static void refreshLeft() {
-		if (!available()) return;
-		HttpRequest req = HttpRequest.newBuilder(URI.create(url() + "/v1/status?mod=0.0.0&install=" + install())).timeout(Duration.ofSeconds(10))
-				.header("User-Agent", "SkyGlass/" + SkyGlass.version() + " (Fabric mod)").GET().build();
+		if (!available() || !GlassConfig.get().aiConsent) return; // nothing goes out before the player has allowed questions
+		HttpRequest req = signed(HttpRequest.newBuilder(URI.create(url() + "/v1/status?mod=0.0.0&install=" + install())).timeout(Duration.ofSeconds(10))
+				.header("User-Agent", "SkyGlass/" + SkyGlass.version() + " (Fabric mod)")).GET().build();
 		HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8)).thenAccept(res -> {
 			try {
 				JsonObject o = JsonParser.parseString(res.body()).getAsJsonObject();
-				if (o.get("chat") instanceof JsonObject c && c.get("left") != null) left = c.get("left").getAsInt();
+				if (o.get("chat") instanceof JsonObject c && c.get("left") != null && !c.get("left").isJsonNull()) left = c.get("left").getAsInt();
+				takeQuota(o, "chat");
 			} catch (RuntimeException ignored) {
 				// an old service without the chat: unknown
 			}

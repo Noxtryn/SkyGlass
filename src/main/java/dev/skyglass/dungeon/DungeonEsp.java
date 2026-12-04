@@ -61,7 +61,7 @@ public final class DungeonEsp {
 	}
 
 	private static boolean active() {
-		return BoardReader.island() == Island.CATACOMBS;
+		return BoardReader.island() == Island.CATACOMBS && dev.skyglass.world.Soft.on(); // locked: nothing is looked for
 	}
 
 	private static void tick(Minecraft mc) {

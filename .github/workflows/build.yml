@@ -47,13 +47,13 @@ jobs:
       - uses: actions/checkout@v5
         with:
           repository: Noxtryn/SkyAttribute
-          ref: 15632ef528d5bb4b7d91d11382197ede65d66d5d
+          ref: af7a748c96df189bc0fdd21e77be0a922f70ba52
           path: ai-tools/SkyAttribute
 
       - uses: actions/checkout@v5
         with:
           repository: Noxtryn/SkyForge
-          ref: 7e80813543328feefa49877a4ee512d34cf7670a
+          ref: 2fb85c3beaa5502f5719ad08a758295104cc6d33
           path: ai-tools/SkyForge
 
       - name: Build SkyAttribute and SkyForge
@@ -68,6 +68,16 @@ jobs:
             jar=$(ls "ai-tools/$m/build/libs/$id-"*.jar | grep -v -- '-sources' | head -1)
             test -f "$jar" || { echo "::error::$m was not built"; exit 1; }
             cp "$jar" "libs/nested/$id.jar"
+            # 5.0: the same mod for Minecraft 26.3, where its commit can build it (its build.gradle knows -Pmc)
+            if grep -q editionSources "ai-tools/$m/build.gradle"; then
+              (cd "ai-tools/$m" && ./gradlew build --no-daemon -x test -Pmc=26.3 -PcloudUrl="$CLOUD_URL")
+              jar3=$(ls "ai-tools/$m/build/libs/$id-"*"+mc26.3.jar" | head -1)
+              test -f "$jar3" || { echo "::error::$m was not built for Minecraft 26.3"; exit 1; }
+              mkdir -p libs/nested/mc26.3
+              cp "$jar3" "libs/nested/mc26.3/$id.jar"
+            else
+              echo "::warning::$m is not built for Minecraft 26.3 at this commit - SkyGlass 26.3 goes without it"
+            fi
           done
 
       - name: Build
@@ -101,6 +111,44 @@ jobs:
           name: skyglass-${{ env.VERSION }}
           path: ${{ env.JAR }}
 
+      # 5.0: the same for Minecraft 26.3 (skyglass-<version>+mc26.3.jar; docs/WORKFLOW.md "Zwei Minecraft-Versionen"). Its updater
+      # downloads exactly this file from a release, so it is attached there with its own checksum.
+      - name: Build for Minecraft 26.3
+        env:
+          CLOUD_URL: ${{ secrets.CLOUD_URL }}
+        run: |
+          ./gradlew build --no-daemon -Pmc=26.3 -PcloudUrl="$CLOUD_URL"
+          JAR3="build/libs/skyglass-$VERSION+mc26.3.jar"
+          test -f "$JAR3" || { echo "::error::$JAR3 is missing"; exit 1; }
+          unzip -p "$JAR3" fabric.mod.json | grep -q '~26.3' || { echo "::error::$JAR3 does not ask for Minecraft 26.3"; exit 1; }
+          if unzip -l "$JAR3" | grep -qE 'DevHarness|dev/skyglass/tools/|META-INF/services/dev\.skyglass\.Addons'; then
+            echo "::error::The dev harness or a private part is inside $JAR3"
+            exit 1
+          fi
+          echo "JAR3=$JAR3" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skyglass-${{ env.VERSION }}-mc26.3
+          path: ${{ env.JAR3 }}
+
+      # 4.27: the store edition (Modrinth, CurseForge; docs/STORE.md) from the same code. The build itself looks through its jar and
+      # fails when anything of the soft cheats or the updater is in it. It is kept with the run - never attached to the release (the
+      # GitHub edition's updater must only ever find the full jar there).
+      - name: Build the store edition
+        env:
+          CLOUD_URL: ${{ secrets.CLOUD_URL }}
+        run: |
+          for mc in 26.2 26.3; do
+            ./gradlew build --no-daemon -Pmc=$mc -Pstore=modrinth -PcloudUrl="$CLOUD_URL"
+            ./gradlew build --no-daemon -Pmc=$mc -Pstore=curseforge -x test -PcloudUrl="$CLOUD_URL"
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skyglass-${{ env.VERSION }}-store
+          path: build/libs/skyglass-soft-${{ env.VERSION }}*.jar
+
       - name: Release
         if: startsWith(github.ref, 'refs/tags/v')
         env:
@@ -122,7 +170,7 @@ jobs:
             echo "::warning::CHANGELOG.md has no section '## $VERSION' (is it still called Next?) - the release has no notes"
           fi
           {
-            echo "For **Minecraft 26.2** with Fabric Loader 0.20.1+, Fabric API and Java 25."
+            echo "For **Minecraft 26.2** (\`skyglass-$VERSION.jar\`) and **26.3** (\`skyglass-$VERSION+mc26.3.jar\`) with Fabric Loader 0.20.1+, Fabric API and Java 25."
             echo
             echo "> [!WARNING]"
             echo "> SkyGlass contains ESP (mobs, blocks and secrets highlighted through walls). It is locked until you unlock it in"
@@ -134,9 +182,10 @@ jobs:
           case "$TAG" in *-*) PRE="--prerelease" ;; esac
           # the jar's SHA-256 beside it: SkyGlass's updater (1.59.38) installs a download only when it matches
           sha256sum "$JAR" | cut -d' ' -f1 > "$JAR.sha256"
+          sha256sum "$JAR3" | cut -d' ' -f1 > "$JAR3.sha256"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$JAR" "$JAR.sha256" --clobber
+            gh release upload "$TAG" "$JAR" "$JAR.sha256" "$JAR3" "$JAR3.sha256" --clobber
             gh release edit "$TAG" --title "SkyGlass $VERSION" --notes-file notes.md
           else
-            gh release create "$TAG" "$JAR" "$JAR.sha256" --title "SkyGlass $VERSION" --notes-file notes.md $PRE
+            gh release create "$TAG" "$JAR" "$JAR.sha256" "$JAR3" "$JAR3.sha256" --title "SkyGlass $VERSION" --notes-file notes.md $PRE
           fi

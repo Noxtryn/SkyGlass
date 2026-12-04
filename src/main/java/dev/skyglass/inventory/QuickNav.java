@@ -83,7 +83,7 @@ public final class QuickNav {
 	}
 
 	private static boolean current(Screen s, Tab t) {
-		return s.getTitle().getString().replaceAll("§.", "").contains(t.title());
+		return dev.skyglass.util.Rx.noCodes(s.getTitle().getString()).contains(t.title());
 	}
 
 	private static void draw(GuiGraphicsExtractor g, Font font, Screen s, int mx, int my) {

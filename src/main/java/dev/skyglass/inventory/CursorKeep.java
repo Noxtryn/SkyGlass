@@ -40,7 +40,7 @@ public final class CursorKeep {
 		try {
 			((MouseHandlerAccessor) mc.mouseHandler).skyglass$setX(x);
 			((MouseHandlerAccessor) mc.mouseHandler).skyglass$setY(y);
-			InputConstants.grabOrReleaseMouse(mc.getWindow(), InputConstants.CURSOR_NORMAL, x, y);
+			dev.skyglass.util.Mc.releaseMouse(x, y);
 		} catch (RuntimeException e) {
 			dev.skyglass.SkyGlass.LOGGER.warn("The mouse could not be put back: {}", e.toString());
 		}

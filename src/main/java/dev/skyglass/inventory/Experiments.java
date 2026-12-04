@@ -169,7 +169,7 @@ public final class Experiments {
 	/** An enchanted book, a Titanic bottle, Experiment the Fish, the Serum, the Guardian pet, the dye or an endcap upgrade. */
 	static boolean rngItem(ItemStack s) {
 		if (s.getItem() == Items.ENCHANTED_BOOK) return true;
-		String name = s.getHoverName().getString().replaceAll("§.", "");
+		String name = dev.skyglass.util.Rx.noCodes(s.getHoverName().getString());
 		if (name.contains("Enchanted Book")) return true;
 		for (String r : RNG) if (name.contains(r)) return true;
 		return false;

@@ -76,7 +76,7 @@ public final class DianaScan {
 			int k = b.kind();
 			if (!includeNearby && !b.closing) continue;
 			if (k == 0 && b.enchant < 2 && !b.closing) continue;
-			if (!Diana.diggable(new BlockPos(b.x, b.y, b.z), true)) continue;
+			if (!DianaSolver.diggable(new BlockPos(b.x, b.y, b.z), true)) continue;
 			DianaPick.Spot s = new DianaPick.Spot();
 			s.x = b.x + 0.5;
 			s.y = b.y + 1;
@@ -172,14 +172,14 @@ public final class DianaScan {
 		if (!cfg.diana || !cfg.dianaBurrows) return;
 		if (!inHub()) return;
 		syncLevel(mc);
-		ParticleType<?> t = packet.getParticle().getType();
-		int count = packet.getCount();
-		float speed = packet.getMaxSpeed(), dx = r2(packet.getXDist()), dy = r2(packet.getYDist()), dz = r2(packet.getZDist());
+		ParticleType<?> t = dev.skyglass.util.Pk.particle(packet).getType();
+		int count = dev.skyglass.util.Pk.count(packet);
+		float speed = dev.skyglass.util.Pk.speed(packet), dx = r2(dev.skyglass.util.Pk.xDist(packet)), dy = r2(dev.skyglass.util.Pk.yDist(packet)), dz = r2(dev.skyglass.util.Pk.zDist(packet));
 		// the burrow is the block under the particles
-		int x = (int) Math.floor(packet.getX()), y = (int) Math.floor(packet.getY()) - 1, z = (int) Math.floor(packet.getZ());
+		int x = (int) Math.floor(dev.skyglass.util.Pk.x(packet)), y = (int) Math.floor(dev.skyglass.util.Pk.y(packet)) - 1, z = (int) Math.floor(dev.skyglass.util.Pk.z(packet));
 		long key = BlockPos.asLong(x, y, z);
 		long now = System.currentTimeMillis();
-		if (t == ParticleTypes.LARGE_SMOKE && speed == 0.01f && packet.getXDist() == 0f && packet.getYDist() == 0f && packet.getZDist() == 0f) {
+		if (t == ParticleTypes.LARGE_SMOKE && speed == 0.01f && dev.skyglass.util.Pk.xDist(packet) == 0f && dev.skyglass.util.Pk.yDist(packet) == 0f && dev.skyglass.util.Pk.zDist(packet) == 0f) {
 			if (BURROWS.remove(key) != null) DUG.put(key, now);
 			return;
 		}
@@ -193,7 +193,7 @@ public final class DianaScan {
 		if (dugAt != null && now - dugAt < DUG_MS) return;
 		Burrow b = BURROWS.get(key);
 		if (b == null) {
-			if (!Diana.diggable(new BlockPos(x, y, z), true)) return;
+			if (!DianaSolver.diggable(new BlockPos(x, y, z), true)) return;
 			BURROWS.put(key, b = new Burrow(x, y, z));
 			// the real burrow next to one that was only guessed there: it takes its place
 			for (Iterator<Burrow> it = BURROWS.values().iterator(); it.hasNext(); ) {
@@ -249,9 +249,9 @@ public final class DianaScan {
 
 	/** Whether a burrow that is sure of its kind is on the block under a place (the spade's guess found its burrow). */
 	static boolean at(Vec3 top) {
-		BlockPos pos = Diana.blockUnder(top);
+		BlockPos pos = DianaSolver.blockUnder(top);
 		Burrow b = BURROWS.get(pos.asLong());
-		return b != null && (b.kind() != 0 || b.closing) && Diana.diggable(pos, true);
+		return b != null && (b.kind() != 0 || b.closing) && DianaSolver.diggable(pos, true);
 	}
 
 	/** How closely a recent clicked block matches the server's acknowledgement. */
@@ -295,7 +295,7 @@ public final class DianaScan {
 		for (Burrow b : BURROWS.values()) {
 			if (b.kind() == 0) continue;
 			if (p.distanceToSqr(b.x + 0.5, b.y + 1, b.z + 0.5) < r * r
-					&& Diana.diggable(new BlockPos(b.x, b.y, b.z), true)) return true;
+					&& DianaSolver.diggable(new BlockPos(b.x, b.y, b.z), true)) return true;
 		}
 		return false;
 	}
@@ -381,16 +381,16 @@ public final class DianaScan {
 	}
 
 	private static void record(ClientboundLevelParticlesPacket p, Minecraft mc) {
-		if (mc.player.distanceToSqr(p.getX(), p.getY(), p.getZ()) > 80 * 80) return;
-		ParticleOptions o = p.getParticle();
+		if (mc.player.distanceToSqr(dev.skyglass.util.Pk.x(p), dev.skyglass.util.Pk.y(p), dev.skyglass.util.Pk.z(p)) > 80 * 80) return;
+		ParticleOptions o = dev.skyglass.util.Pk.particle(p);
 		var id = net.minecraft.core.registries.BuiltInRegistries.PARTICLE_TYPE.getKey(o.getType());
 		String colour = "";
 		if (o instanceof net.minecraft.core.particles.DustParticleOptions d) {
 			org.joml.Vector3f c = d.getColor();
 			colour = " | " + f(c.x()) + " " + f(c.y()) + " " + f(c.z());
 		}
-		write("P " + (id == null ? "?" : id.getPath()) + " " + f(p.getX()) + " " + f(p.getY()) + " " + f(p.getZ()) + " | " + f(p.getXDist()) + " " + f(p.getYDist()) + " "
-				+ f(p.getZDist()) + " | " + f(p.getMaxSpeed()) + " " + p.getCount() + colour);
+		write("P " + (id == null ? "?" : id.getPath()) + " " + f(dev.skyglass.util.Pk.x(p)) + " " + f(dev.skyglass.util.Pk.y(p)) + " " + f(dev.skyglass.util.Pk.z(p)) + " | " + f(dev.skyglass.util.Pk.xDist(p)) + " " + f(dev.skyglass.util.Pk.yDist(p)) + " "
+				+ f(dev.skyglass.util.Pk.zDist(p)) + " | " + f(dev.skyglass.util.Pk.speed(p)) + " " + dev.skyglass.util.Pk.count(p) + colour);
 	}
 
 	private static void record(ClientboundSoundPacket p) {

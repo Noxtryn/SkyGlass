@@ -33,6 +33,14 @@ public final class OverlayManager {
 			boolean own = screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen;
 			if (!own && !(screen instanceof ContainerScreen)) return;
 			if (DUMP_HOOKED.put(screen, Boolean.TRUE) == null) {
+				// the author's builds keep a copy of the market and Crimson menus once they have stood for a second (4.19)
+				if (!own) {
+					int[] stood = {0};
+					ScreenEvents.afterTick(screen).register(s -> {
+						if (++stood[0] != 20 || !dev.skyglass.debug.MenuSamples.on()) return;
+						dev.skyglass.debug.MenuSamples.offer(s.getTitle().getString(), () -> String.valueOf(dev.skyglass.Dump.describe()));
+					});
+				}
 				// Ctrl+Shift+D on any chest-like menu writes its title and slots to config/skyglass/dumps
 				ScreenKeyboardEvents.allowKeyPress(screen).register((s, e) -> {
 					if (e.hasControlDown() && e.hasShiftDown() && e.key() == com.mojang.blaze3d.platform.InputConstants.KEY_D) {

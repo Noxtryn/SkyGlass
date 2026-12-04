@@ -1,0 +1,207 @@
+package dev.skyglass.settings;
+
+import dev.skyglass.config.GlassConfig;
+import dev.skyglass.gui.Theme;
+import dev.skyglass.ui.Symbols;
+import dev.skyglass.ui.Ui;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.function.BiConsumer;
+import java.util.function.DoubleFunction;
+import java.util.function.Function;
+import java.util.function.ObjDoubleConsumer;
+import java.util.function.ObjIntConsumer;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
+import java.util.function.ToDoubleFunction;
+import java.util.function.ToIntFunction;
+import net.minecraft.client.gui.screens.Screen;
+
+import static dev.skyglass.settings.Catalog.*;
+
+/** The settings pages of items, storage, navigation, trackers and the planner (4.28: the catalog split by area; {@link Catalog} puts them together). */
+final class CatalogItems {
+	private CatalogItems() {
+	}
+
+	record Pages(Page inventory, Page storage, Page nav, Page trackers) {
+	}
+
+	static Pages build() {
+		// ---------------------------------------------------------------- Inventory & Items (+ item info)
+		ironman = sw("Ironman: NPC prices only", c -> !c.priceBazaar && !c.priceBin && !c.priceAvg, (c, v) -> {
+			c.priceBazaar = !v;
+			c.priceBin = !v;
+			c.priceAvg = !v;
+			if (v) c.sackBazaar = false;
+		}).when(c -> c.prices).keywords("ironman npc");
+		Page itemInfo = page("Item Info & Prices", "What item tooltips tell you.", Symbols.BAG, Ui.ORANGE)
+				.group("Prices", "Prices come from Skyblocker's public price service. Ironman profiles can't use the Bazaar or auctions, so only NPC prices are left.",
+						feature("Load prices", c -> c.prices, (c, v) -> c.prices = v).essential(),
+						ironman,
+						sw("NPC sell price", c -> c.priceNpc, (c, v) -> c.priceNpc = v).when(c -> c.prices),
+						sw("Bazaar buy / sell", c -> c.priceBazaar, (c, v) -> c.priceBazaar = v).when(c -> c.prices),
+						sw("Lowest BIN", c -> c.priceBin, (c, v) -> c.priceBin = v).when(c -> c.prices),
+						sw("Average BIN (1 / 3 days)", c -> c.priceAvg, (c, v) -> c.priceAvg = v).when(c -> c.prices),
+						sw("Motes price (Rift)", c -> c.priceMotes, (c, v) -> c.priceMotes = v).when(c -> c.prices),
+						feature("Estimated value (upgrades)", c -> c.itemEstValue, (c, v) -> c.itemEstValue = v),
+						sw("Estimated value: also what it is made of", c -> c.itemEstParts, (c, v) -> c.itemEstParts = v).when(c -> c.itemEstValue),
+						feature("Stars: next one and all, salvage", c -> c.itemStars, (c, v) -> c.itemStars = v).essential()
+								.note("From Hypixel's item list").keywords("star essence upgrade salvage dungeon"),
+						feature("Locked gemstone slots: the cost", c -> c.itemGemSlots, (c, v) -> c.itemGemSlots = v).essential()
+								.note("From Hypixel's item list, with what you hold").keywords("gemstone slot unlock cost"),
+						feature("Craft line: what it is made of", c -> c.itemCraft, (c, v) -> c.itemCraft = v).essential()
+								.note("Green what you have, red what is missing - not on items you carry").keywords("craft recipe ingredients forge can make ironman"),
+						feature("Chest value", c -> c.chestValue, (c, v) -> c.chestValue = v))
+				.group("Details", "",
+						sw("Museum: donated (green) or not (red)", c -> c.itemMuseum, (c, v) -> c.itemMuseum = v).keywords("museum donated category"),
+						sw("Obtained date", c -> c.itemObtained, (c, v) -> c.itemObtained = v),
+						sw("Stacking enchant progress", c -> c.itemStacking, (c, v) -> c.itemStacking = v),
+						sw("SkyBlock item ID", c -> c.priceShowId, (c, v) -> c.priceShowId = v))
+				.group("Enchantments", "",
+						sw("Colour by level", c -> c.enchantColors, (c, v) -> c.enchantColors = v),
+						sw("Max level in rainbow colours", c -> c.enchantChroma, (c, v) -> c.enchantChroma = v),
+						sw("Levels as numbers (Sharpness 7)", c -> c.enchantNumbers, (c, v) -> c.enchantNumbers = v).when(c -> c.enchantColors).keywords("roman numerals numbers level"),
+						sw("Hide enchantment descriptions", c -> c.enchantHideDesc, (c, v) -> c.enchantHideDesc = v));
+		Page inventory = page("Inventory & Items", "Your inventory, menus and what items are worth.", Symbols.BAG, Ui.ORANGE)
+				.group("Menus", "",
+						feature("Glass inventory and menus", c -> c.glassInventory, (c, v) -> c.glassInventory = v).essential(),
+						feature("Item tooltips in the theme", c -> c.glassTooltips, (c, v) -> c.glassTooltips = v).essential().note("Off: Minecraft's own"),
+						feature("Level numbers on items", c -> c.slotText, (c, v) -> c.slotText = v).essential()
+								.note("Pets, books, minions, potions, cakes, perks …").keywords("slot number level potion cake year"),
+						sw("Stars as a number on items", c -> c.slotStars, (c, v) -> c.slotStars = v).when(c -> c.slotText).keywords("stars number dungeon master crimson"),
+						sw("Books: short name in the corner", c -> c.bookShort, (c, v) -> c.bookShort = v).when(c -> c.slotText)
+								.note("Sha for Sharpness; ultimate enchantments pink with a star").keywords("enchanted book abbreviation ultimate name"),
+						feature("Long tooltips scroll with the mouse wheel", c -> c.tooltipScroll, (c, v) -> c.tooltipScroll = v).essential()
+								.note("Only a tooltip taller than the screen").keywords("tooltip scroll long wheel"),
+						feature("Item lock", c -> c.itemLock, (c, v) -> c.itemLock = v).essential().note("L over an item: it cannot be dropped"),
+						link("Item Info & Prices", itemInfo).keywords("tooltip price bin bazaar npc"))
+				.group("Rarity", "",
+						feature("Rarity backgrounds", c -> c.rarityBackground, (c, v) -> c.rarityBackground = v).essential(),
+						slider("Strength", 0.2, 1.0, 0.1, c -> c.rarityOpacity, (c, v) -> c.rarityOpacity = (float) v, PCT),
+						sw("Tint common items", c -> c.rarityShowCommon, (c, v) -> c.rarityShowCommon = v),
+						sw("Hotbar and off-hand", c -> c.rarityHotbar, (c, v) -> c.rarityHotbar = v),
+						sw("Inventory, menus, cursor", c -> c.rarityMenus, (c, v) -> c.rarityMenus = v),
+						sw("Tooltip border", c -> c.rarityTooltips, (c, v) -> c.rarityTooltips = v),
+						sw("Dropped items, item frames", c -> c.rarityDropped, (c, v) -> c.rarityDropped = v).soft())
+				.group("Items", "Every SkyBlock item with its recipe and its uses. /sg items finds one by name.",
+						screen("Item List", p -> new dev.skyglass.inventory.ItemBrowserScreen(p, ""), () -> "Open").keywords("recipes search all items"))
+				.group("In every menu", "",
+						feature("Search a menu with Ctrl+F", c -> c.menuSearch, (c, v) -> c.menuSearch = v).essential().note("The other items dim"),
+						feature("Mouse wheel turns the pages", c -> c.pageFlip, (c, v) -> c.pageFlip = v).essential().note("Presses Next Page / Previous Page"),
+						feature("Drill fuel as a bar on the item", c -> c.fuelBar, (c, v) -> c.fuelBar = v).essential().note("In the hotbar too"),
+						feature("Charges as a bar on the item", c -> c.chargeBar, (c, v) -> c.chargeBar = v).essential()
+								.note("Charges: 3/5 - cyan, in the hotbar too").keywords("charges weapon bar hotbar chisel"),
+						feature("Anvil: books that combine get a frame", c -> c.anvilHelper, (c, v) -> c.anvilHelper = v).essential()
+								.note("Green: it combines. Red: same enchantment, another level").keywords("anvil books combine level mismatch"),
+						feature("Your XP levels under a cost in levels", c -> c.xpCostLine, (c, v) -> c.xpCostLine = v).essential()
+								.note("Anvil, enchanting table, Hex: green when you have enough").keywords("xp experience levels cost anvil enchant hex"),
+						feature("The mouse stays between menus", c -> c.keepCursor, (c, v) -> c.keepCursor = v).essential()
+								.note("When a menu closes and the next one opens at once").keywords("mouse cursor position reset center menu"),
+						feature("Minion: next tier and what you have", c -> c.minionCard, (c, v) -> c.minionCard = v).essential(),
+						feature("Shops: coins per Bit, Copper, Mote …", c -> c.shopValue, (c, v) -> c.shopValue = v).essential()
+								.note("In the item's tooltip; NPC prices on Ironman").keywords("bits shop calculator copper motes north stars pelts essence coins per"),
+						sw("Shops: card with the best offers", c -> c.shopValueCard, (c, v) -> c.shopValueCard = v).when(c -> c.shopValue).keywords("shop value card best"))
+				.group("Accessories and pets", "Open each page of your Accessory Bag once - SkyGlass remembers them. Accessory Power was called Magical Power.",
+						feature("Accessory Power beside the bag", c -> c.accessoryHelper, (c, v) -> c.accessoryHelper = v).essential()
+								.note("Missing, upgrades, recombobulator - and a line in every accessory's tooltip").keywords("magical power mp accessory bag talisman ring artifact"),
+						feature("Pet XP in tooltips", c -> c.petXpTooltip, (c, v) -> c.petXpTooltip = v).essential().note("Total XP, how far to the last level, candy used")
+								.keywords("pet xp experience level candy"),
+						feature("Pets menu: your active pet framed", c -> c.petActiveFrame, (c, v) -> c.petActiveFrame = v).essential().keywords("pets menu active pet frame despawn"))
+				.group("Keys in menus", "The wiki key is F4 unless you change it under Keys.",
+						feature("Shortcuts above the inventory", c -> c.quickNav, (c, v) -> c.quickNav = v).essential().note("Storage, wardrobe, pets, crafting … one click"),
+						feature("Wiki key over an item", c -> c.wikiLookup, (c, v) -> c.wikiLookup = v).essential().note("Opens the item on the community wiki").keywords("wiki f4"),
+						feature("Recipes: R over an item, U for its uses", c -> c.recipeView, (c, v) -> c.recipeView = v).essential().note("Beside the menu; click an ingredient to go on").keywords("recipe craft forge usage"))
+				.group("Abilities", "",
+						feature("Ability cooldowns on items", c -> c.abilityCooldowns, (c, v) -> c.abilityCooldowns = v).essential(),
+						feature("Wand reach as a ring", c -> c.wandRadius, (c, v) -> c.wandRadius = v).essential()
+								.note("Gyrokinetic Wand: 10 blocks where you look - Fire Veil: 5 around you").keywords("gyro gyrokinetic wand fire veil radius range ring"))
+				.group("Menus with extras", "Each only shows in its menu.",
+						feature("Calendar times in your clock time", c -> c.eventPanel, (c, v) -> c.eventPanel = v).essential(),
+						feature("Search overlay (AH, Bazaar, Museum)", c -> c.signHelper, (c, v) -> c.signHelper = v).essential()
+								.note("Suggestions while you type; empty, it lists your last 8 searches of that market (right click removes one)"),
+						sw("Keep the previous search", c -> c.searchKeep, (c, v) -> c.searchKeep = v).when(c -> c.signHelper)
+								.note("The field opens with what you searched last; typing replaces it").keywords("search overlay history previous keep last auction bazaar"),
+						feature("Auction House & Bazaar menus", c -> c.marketOverlay, (c, v) -> c.marketOverlay = v)
+								.note("Both markets as glass - every click is still the real slot's click").keywords("ah bz auction house bazaar market menu glass"),
+						sw("Markets: prices on the offers", c -> c.marketPrices, (c, v) -> c.marketPrices = v).when(c -> c.marketOverlay)
+								.note("The listed price under each offer, and a card that compares the one under your mouse").keywords("ah bz market price lowest bin compare deal"),
+						sw("Keep copies of market and Crimson menus", c -> c.menuSamples, (c, v) -> c.menuSamples = v).when(c -> dev.skyglass.Addons.any())
+								.note("Text files in config/skyglass/menus, only on this computer - for fixing what SkyGlass reads there")
+								.keywords("menu dump sample record debug auction bazaar town board"),
+						sw("Markets: your inventory below", c -> c.marketInventory, (c, v) -> c.marketInventory = v).when(c -> c.marketOverlay)
+								.note("Also with the Inventory button in the market's head").keywords("ah bz market inventory sell"),
+						feature("Museum: missing items", c -> c.museumHelper, (c, v) -> c.museumHelper = v).essential(),
+						feature("Experimentation Table solver", c -> c.experimentSolver, (c, v) -> c.experimentSolver = v),
+						sw("Superpairs: only the RNG items stay uncovered", c -> c.pairsRngOnly, (c, v) -> c.pairsRngOnly = v).when(c -> c.experimentSolver)
+								.note("Books, Titanic bottle, Experiment the Fish, Serum, Guardian, upgrades").keywords("superpairs books rng experiment"),
+						feature("Reforge list beside the Blacksmith", c -> c.reforgeHelper, (c, v) -> c.reforgeHelper = v).essential().note("A target reforge stops the button"),
+						sw("Protect reforges from reforge stones", c -> c.reforgeProtect, (c, v) -> c.reforgeProtect = v))
+				.group("Sacks", "",
+						feature("Sack value beside a sack", c -> c.sackValue, (c, v) -> c.sackValue = v).essential(),
+						feature("Sack value card on the HUD", c -> c.sackHud, (c, v) -> c.sackHud = v).note("At home, and while your sacks fill"),
+						feature("Value on [Sacks] messages", c -> c.sackPrices, (c, v) -> c.sackPrices = v),
+						seg("Sack prices", new String[] {"Bazaar", "NPC"}, c -> c.sackBazaar ? 0 : 1, (c, i) -> c.sackBazaar = i == 0),
+						stepper("Items shown", 3, 20, 1, c -> c.sackRows, (c, v) -> c.sackRows = (int) v, NUM));
+
+		// ---------------------------------------------------------------- Storage & Sets
+		Page storage = page("Storage & Sets", "Ender chest, backpacks, wardrobe and equipment in one view.", Symbols.CHEST, Ui.BROWN)
+				.group("Storage", "",
+						feature("Storage overlay", c -> c.storageOverlay, (c, v) -> c.storageOverlay = v).essential(),
+						sw("Hide the menu's button row", c -> c.storageHideButtons, (c, v) -> c.storageHideButtons = v).when(c -> c.storageOverlay),
+						sw("Toolkit buttons", c -> c.storageToolkits, (c, v) -> c.storageToolkits = v).when(c -> c.storageOverlay),
+						stepper("Cards per row", 1, 6, 1, c -> c.storageColumns <= 0 ? 3 : c.storageColumns, (c, v) -> c.storageColumns = (int) v, NUM).when(c -> c.storageOverlay),
+						stepper("Visible rows", 1, 6, 1, c -> c.storageRows, (c, v) -> c.storageRows = (int) v, NUM).when(c -> c.storageOverlay),
+						slider("Item size", 0.6, 1.0, 0.05, c -> c.itemScale, (c, v) -> c.itemScale = (float) v, PCT).when(c -> c.storageOverlay))
+				.group("Wardrobe and equipment", "",
+						feature("Wardrobe overlay", c -> c.wardrobeOverlay, (c, v) -> c.wardrobeOverlay = v).essential(),
+						feature("Equipment overlay", c -> c.equipmentOverlay, (c, v) -> c.equipmentOverlay = v).essential(),
+						feature("Loadout overlay", c -> c.loadoutOverlay, (c, v) -> c.loadoutOverlay = v).essential(),
+						sw("Number keys pick a set", c -> c.wardrobeHotkeys, (c, v) -> c.wardrobeHotkeys = v),
+						sw("Player models on the set cards", c -> c.playerModels, (c, v) -> c.playerModels = v),
+						sw("Labels on the cards", c -> c.cardLabels, (c, v) -> c.cardLabels = v))
+				.group("Layout", "",
+						stepper("Loadout columns", 2, 9, 1, c -> c.loadoutColumns, (c, v) -> c.loadoutColumns = (int) v, NUM),
+						stepper("Loadout rows", 1, 8, 1, c -> c.loadoutRows, (c, v) -> c.loadoutRows = (int) v, NUM),
+						slider("Overlay width", 1.0, 2.5, 0.1, c -> c.widthScale, (c, v) -> c.widthScale = (float) v, PCT));
+
+		// ---------------------------------------------------------------- Navigation
+		Page nav = page("Navigation", "Paths, waypoints and teleports.", Symbols.ARROW, Ui.BLUE)
+				.group("Path", "The path shows while you go somewhere: a [Go] in chat or a guide.",
+						feature("Path line", c -> c.navPath, (c, v) -> c.navPath = v).essential(),
+						sw("Path line in the air, from your view", c -> c.navAir, (c, v) -> c.navAir = v),
+						sw("Shortest way through the air (teleport)", c -> c.navFly, (c, v) -> c.navFly = v))
+				.group("Waypoints", "",
+						feature("[Go] on coordinates in chat", c -> c.chatCoords, (c, v) -> c.chatCoords = v).essential(),
+						feature("Fairy souls", c -> c.fairySouls, (c, v) -> c.fairySouls = v).note("/sg souls - in the Rift: /sg enigma for the Enigma Souls")
+								.keywords("fairy soul enigma rift souls guide"))
+				.group("Teleport", "",
+						feature("Etherwarp: outline of the block you would land on", c -> c.tpPreview, (c, v) -> c.tpPreview = v).essential()
+								.note("Green when it works, red when there is no room").keywords("etherwarp ether transmission teleport preview block outline"),
+						feature("Smooth teleport camera", c -> c.tpSmooth, (c, v) -> c.tpSmooth = v),
+						slider("Glide length", 80, 500, 20, c -> c.tpSmoothMs, (c, v) -> c.tpSmoothMs = (int) v, unit(" ms")).when(c -> c.tpSmooth));
+
+		// ---------------------------------------------------------------- Trackers & Planner
+		Page trackers = page("Trackers & Planner", "What you gain, and what to do next.", Symbols.CHART, Ui.PINK)
+				.group("Dashboard", "Forge planner, Ironman goals and todos. /sg dashboard opens it too.",
+						screen("Dashboard", p -> {
+							GlassConfig.save();
+							return new dev.skyglass.planner.DashboardScreen(p);
+						}, () -> "Open").keywords("forge planner ironman todo"),
+						feature("\"Today\" card: the next three todos", c -> c.todayHud, (c, v) -> c.todayHud = v).note("At home and in the mines"),
+						sw("Count what SkyGlass sees", c -> dev.skyglass.planner.PlannerStore.get().autoStock, (c, v) -> {
+							dev.skyglass.planner.PlannerStore.get().autoStock = v;
+							dev.skyglass.planner.PlannerStore.changed();
+						}).note("Sacks, storage and inventory count as \"have\""))
+				.group("Profit tracker", "Per island, and on it per activity: mining, farming, foraging, fishing, combat, slayer. Only what fits what you do counts; crafts are followed by their recipe.",
+						feature("Profit tracker", c -> c.profitTracker, (c, v) -> c.profitTracker = v).keywords("profit tracker island skill grind coins per hour"),
+						seg("Shows", new String[] {"Session", "All time"}, c -> c.trackerAllTime ? 1 : 0, (c, i) -> c.trackerAllTime = i == 1).when(c -> c.profitTracker),
+						stepper("Items listed", 3, 15, 1, c -> c.profitItems, (c, v) -> c.profitItems = (int) v, NUM).when(c -> c.profitTracker))
+				.group("Item pickup log", "",
+						feature("Item pickup log", c -> c.pickupLog, (c, v) -> c.pickupLog = v).essential(),
+						sw("Sack items in the log", c -> c.pickupLogSacks, (c, v) -> c.pickupLogSacks = v).when(c -> c.pickupLog),
+						stepper("A line stays", 2, 20, 1, c -> c.pickupLogSeconds, (c, v) -> c.pickupLogSeconds = (int) v, unit(" s")).when(c -> c.pickupLog));
+		return new Pages(inventory, storage, nav, trackers);
+	}
+}

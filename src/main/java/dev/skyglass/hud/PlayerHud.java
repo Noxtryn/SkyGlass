@@ -15,8 +15,10 @@ public final class PlayerHud {
     private PlayerHud() {}
     public static void render(GuiGraphicsExtractor g) {
         Minecraft mc = Minecraft.getInstance();
-        if (!GlassConfig.get().livePlayerHud || mc.player == null || mc.level == null) return;
-        int x = 8, y = Math.max(8, g.guiHeight() - 132), w = 76, h = 116;
+        if (failed || !GlassConfig.get().livePlayerHud || mc.player == null || mc.level == null) return;
+        // 4.14: only on SkyBlock, and by default at the top left - the bottom left is where the chat is
+        if (!dev.skyglass.board.BoardReader.onHypixel() || dev.skyglass.board.BoardReader.island() == dev.skyglass.board.Island.UNKNOWN) return;
+        int x = 8, y = 8, w = 76, h = 116;
         HudLayout.begin(g, "live-player", x, y, w, h);
         try {
             if (GlassConfig.get().livePlayerHudBackground) GlassKit.pane(g, x, y, w, h, GlassConfig.get().cornerRadius);
@@ -42,10 +44,15 @@ public final class PlayerHud {
             g.entity(state, 47f * hudScale, new Vector3f(0, state.boundingBoxHeight / 2f + 0.0625f, 0),
                     new Quaternionf().rotateZ((float) Math.PI), new Quaternionf(), Math.round(topLeft.x), Math.round(topLeft.y),
                     Math.round(bottomRight.x), Math.round(bottomRight.y));
+        } catch (RuntimeException e) {
+            failed = true; // one broken figure must not take the rest of the HUD with it
+            dev.skyglass.SkyGlass.LOGGER.warn("The live player card could not be drawn and stays off until the next start", e);
         } finally {
             HudLayout.end(g);
         }
     }
+
+    private static boolean failed;
     /** Resolve the HUD's own hand snapshot after entity extraction, including custom item-model components. */
     private static void refreshVacuumHand(Minecraft mc,
             net.minecraft.client.renderer.item.ItemStackRenderState target,

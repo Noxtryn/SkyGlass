@@ -84,7 +84,7 @@ public final class DamageNumbers {
 			if (SEEN.contains(e.getId()) || e.tickCount > 20 || !isDamageTag(e)) continue;
 			SEEN.add(e.getId());
 			Component name = e.getCustomName();
-			String plain = name.getString().replaceAll("§.", "").strip();
+			String plain = dev.skyglass.util.Rx.noCodes(name.getString()).strip();
 			Matcher m = DAMAGE.matcher(plain);
 			if (!m.matches()) continue;
 			double v;

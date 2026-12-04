@@ -58,12 +58,19 @@ public final class EndHud {
 			readAt = now;
 			read(mc);
 		}
+		if (dev.skyglass.mmm.MoneyHud.running("zealots")) return; // the Zealot money card says it with the profit
 		if (kills < 0 && Alerts.zealotKills == 0 && Alerts.specials == 0 && nodes == 0) return;
 		if (card == null || now - cardAt > 500) {
 			cardAt = now;
 			card = build(mc.font, now);
 		}
 		card.show(g, mc.font, 6, Math.round(g.guiHeight() * 0.36f));
+	}
+
+	/** Armour kills and Ender Nodes for the Zealot money card, as far as this card has read them. */
+	public static void rows(dev.skyglass.ui.Widget w) {
+		if (kills >= 0) w.row("Armour kills", String.format(Locale.ROOT, "%,d", kills), "+" + String.format(Locale.ROOT, "%,d", Math.max(0, kills - startKills)));
+		if (nodes > 0) w.row("Ender Nodes", String.valueOf(nodes));
 	}
 
 	private static dev.skyglass.ui.Widget card;

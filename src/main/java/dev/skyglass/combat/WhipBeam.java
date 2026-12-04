@@ -146,7 +146,7 @@ public final class WhipBeam {
 		long now = System.currentTimeMillis();
 		if (origin == null || now - usedAt > WINDOW_MS || !GlassConfig.get().whipBeam) return false;
 		if (lastAt > 0 && now - lastAt > END_MS) return false; // the lash is over: later particles along the way are something else
-		double x = p.getX(), y = p.getY(), z = p.getZ();
+		double x = dev.skyglass.util.Pk.x(p), y = dev.skyglass.util.Pk.y(p), z = dev.skyglass.util.Pk.z(p);
 		double vx = x - origin.x, vy = y - origin.y, vz = z - origin.z;
 		double along = vx * dir.x + vy * dir.y + vz * dir.z;
 		if (along < 0.3 || along > REACH) return false;
@@ -154,7 +154,7 @@ public final class WhipBeam {
 		double near = NEAR + NEAR_PER_BLOCK * along;
 		if (ox * ox + oy * oy + oz * oz > near * near) return false;
 		// with a count, the offsets are the size of the cloud the particles are spread over; without one they are a single one's speed
-		float spread = p.getCount() > 0 ? (Math.abs(p.getXDist()) + Math.abs(p.getYDist()) + Math.abs(p.getZDist())) / 3f : 0f;
+		float spread = dev.skyglass.util.Pk.count(p) > 0 ? (Math.abs(dev.skyglass.util.Pk.xDist(p)) + Math.abs(dev.skyglass.util.Pk.yDist(p)) + Math.abs(dev.skyglass.util.Pk.zDist(p))) / 3f : 0f;
 		add(along, x, y, z, spread, now);
 		lastAt = now;
 		return true;

@@ -63,6 +63,25 @@ public final class GemColors {
 		};
 	}
 
+	/** A bright colour for a gemstone's name in words ("RUBY"): the pack's glass colours are too dark to read. */
+	public static int bright(String gem) {
+		return switch (gem) {
+			case "RUBY" -> 0xFF5A5A;
+			case "AMBER" -> 0xFFAA2A;
+			case "TOPAZ" -> 0xFFE35A;
+			case "JADE" -> 0x6BE68A;
+			case "SAPPHIRE" -> 0x5AB4FF;
+			case "AMETHYST" -> 0xC07AFF;
+			case "JASPER" -> 0xFF6AD5;
+			case "OPAL" -> 0xF2F2FF;
+			case "ONYX" -> 0x8A8A9A;
+			case "AQUAMARINE" -> 0x5AF0F0;
+			case "CITRINE" -> 0xFFC24A;
+			case "PERIDOT" -> 0x9AE65A;
+			default -> 0x9FE7FF;
+		};
+	}
+
 	/** The colour of a gemstone by its name, or -1. */
 	public static int ofGem(String gem) {
 		DyeColor d = dyeOf(gem);

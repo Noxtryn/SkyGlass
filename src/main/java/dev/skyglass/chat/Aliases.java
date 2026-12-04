@@ -63,7 +63,7 @@ public final class Aliases {
 		if (c.startsWith("/")) c = c.substring(1);
 		int code;
 		try {
-			code = InputConstants.getKey("key.keyboard." + keyName.toLowerCase(Locale.ROOT)).getValue();
+			code = dev.skyglass.util.Mc.saved(InputConstants.getKey("key.keyboard." + keyName.toLowerCase(Locale.ROOT)).getValue());
 		} catch (RuntimeException e) {
 			return -1;
 		}
@@ -86,7 +86,7 @@ public final class Aliases {
 		List<String> out = new ArrayList<>();
 		GlassConfig.get().keybinds.forEach((cmd, key) -> {
 			if (cmd.startsWith("@") || key == null || key < 0) return;
-			out.add(InputConstants.Type.KEYSYM.getOrCreate(key).getDisplayName().getString() + " → /" + cmd);
+			out.add(dev.skyglass.util.Mc.keyName(key) + " → /" + cmd);
 		});
 		out.sort(String::compareTo);
 		return out;

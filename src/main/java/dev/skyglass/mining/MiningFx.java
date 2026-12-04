@@ -95,23 +95,8 @@ public final class MiningFx {
 	}
 
 	static int gemColor(String gem) {
-		int pack = GemColors.ofGem(gem); // the colour of its glass in the texture pack
-		if (pack >= 0) return pack;
-		return switch (gem.toLowerCase(Locale.ROOT)) {
-			case "ruby" -> 0xFF4D5E;
-			case "amethyst" -> 0xC060FF;
-			case "jade" -> 0x55F07A;
-			case "sapphire" -> 0x4FA8FF;
-			case "amber" -> 0xFFA62E;
-			case "topaz" -> 0xFFE45C;
-			case "jasper" -> 0xFF5ACD;
-			case "opal" -> 0xF2F7FF;
-			case "aquamarine" -> 0x45E6E6;
-			case "citrine" -> 0xE8C547;
-			case "onyx" -> 0x9AA0AA;
-			case "peridot" -> 0x9ED44A;
-			default -> 0xFF7AD9;
-		};
+		int pack = GemColors.ofGem(gem); // the colour of its glass in the texture pack - every gemstone has one
+		return pack >= 0 ? pack : 0xFF7AD9;
 	}
 
 	// --------------------------------------------------------------------------------------------- input --

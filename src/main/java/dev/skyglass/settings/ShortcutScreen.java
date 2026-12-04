@@ -166,7 +166,7 @@ final class ShortcutScreen extends Screen {
 	public boolean keyPressed(KeyEvent e) {
 		int k = e.key();
 		if (waitingKey) { // the key for the command (Esc: the row is there without one, to be set later)
-			GlassConfig.get().keybinds.put(command(), k == InputConstants.KEY_ESCAPE ? -1 : k);
+			GlassConfig.get().keybinds.put(command(), k == InputConstants.KEY_ESCAPE ? -1 : dev.skyglass.util.Mc.saved(k));
 			GlassConfig.save();
 			close();
 			return true;

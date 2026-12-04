@@ -115,7 +115,7 @@ public final class PetFind {
 	}
 
 	private static String strip(String s) {
-		return s == null ? "" : s.replaceAll("§.", "").strip();
+		return s == null ? "" : dev.skyglass.util.Rx.noCodes(s).strip();
 	}
 
 	/** Levenshtein distance (short words only). */

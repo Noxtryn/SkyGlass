@@ -58,6 +58,72 @@ class CrimsonReputationTest {
 		assertNull(CrimsonReputation.fetchSupply(new CrimsonReputation.Quest("Fishing", "Blobfish x5", 50, status)));
 	}
 
+	@Test void findsYourFactionByItself() {
+		var one = new TabInfo();
+		one.kv.put("barbarian reputation", "1,200");
+		var state = new CrimsonReputation.State();
+		assertTrue(CrimsonReputation.observe(state, one));
+		assertEquals(CrimsonReputation.Faction.BARBARIAN, state.shown());
+		var both = new TabInfo();
+		both.kv.put("barbarian reputation", "1,200");
+		both.kv.put("mage reputation", "900");
+		CrimsonReputation.observe(state, both);
+		assertEquals(CrimsonReputation.Faction.BARBARIAN, state.shown(), "two at once say nothing new");
+	}
+
+	@Test void countsCatchesAndBossesTowardsTodaysQuests() {
+		var active = CrimsonReputation.QuestStatus.ACTIVE;
+		var fishing = new CrimsonReputation.Quest("Fishing", "Fish up 2x Blobfish.", 50, active);
+		var boss = new CrimsonReputation.Quest("Miniboss", "Defeat Ashfang", 100, active);
+		var state = new CrimsonReputation.State();
+		state.townBoard.put(1, fishing);
+		state.townBoard.put(2, boss);
+		assertEquals(new CrimsonReputation.Supply("Blobfish", 2), CrimsonReputation.catchNeed(fishing));
+		assertEquals("×2", CrimsonReputation.standing(state, fishing, -1));
+		assertFalse(CrimsonReputation.caught(state, "Slugfish"), "another fish does not count");
+		assertTrue(CrimsonReputation.caught(state, "Blobfish"));
+		assertEquals("1/2", CrimsonReputation.standing(state, fishing, -1));
+		assertTrue(CrimsonReputation.caught(state, "blobfish"));
+		assertEquals("claim it", CrimsonReputation.standing(state, fishing, -1));
+		assertEquals("open", CrimsonReputation.standing(state, boss, -1));
+		assertTrue(CrimsonReputation.bossDown(state, "Ashfang"));
+		assertTrue(CrimsonReputation.done(state, boss));
+		assertTrue(state.checked.contains("boss:Ashfang"));
+		assertEquals("Ashfang", CrimsonReputation.subject(boss));
+		assertEquals("Blobfish", CrimsonReputation.subject(fishing));
+		state.reset("2099-01-01");
+		assertTrue(state.caught.isEmpty() && state.finished.isEmpty());
+	}
+
+	@Test void saysWhetherYouHaveWhatAFetchQuestWants() {
+		var fetch = new CrimsonReputation.Quest("Fetch", "Bring 15x Blaze Ashes to the Town Board.", 50, CrimsonReputation.QuestStatus.ACTIVE);
+		var state = new CrimsonReputation.State();
+		assertEquals("4/15", CrimsonReputation.standing(state, fetch, 4));
+		assertEquals("have it", CrimsonReputation.standing(state, fetch, 20));
+		assertEquals("×15", CrimsonReputation.standing(state, fetch, -1));
+		assertEquals("Blaze Ashes", CrimsonReputation.subject(fetch));
+	}
+
+	/** The wording of the owner's own town board (3.12.2026): the game wraps the sentences over lines. */
+	@Test void readsObjectivesThatRunOverLines() {
+		var fetch = CrimsonReputation.parseQuest(new MenuData.Item("Ⓑ Gazing Pearl x5",
+				List.of("Bring 5x Gazing Pearl to the Town", "Board.", "", "Rewards:", "+50 Mage Reputation", "In progress")), "Fetch");
+		assertEquals("Bring 5x Gazing Pearl to the Town Board.", fetch.objective());
+		assertEquals(new CrimsonReputation.Supply("Gazing Pearl", 5), CrimsonReputation.fetchSupply(fetch));
+		assertEquals("Gazing Pearl", CrimsonReputation.subject(fetch));
+		var boss = CrimsonReputation.parseQuest(new MenuData.Item("Ⓒ Barbarian Duke X",
+				List.of("Kill the Barbarian Duke X miniboss 1", "time.", "", "Rewards:", "+50 Mage Reputation")), "Miniboss");
+		assertEquals("Kill the Barbarian Duke X miniboss 1 time.", boss.objective());
+		assertEquals("Barbarian Duke X", CrimsonReputation.subject(boss));
+		var dojo = CrimsonReputation.parseQuest(new MenuData.Item("Ⓓ Test of Force",
+				List.of("§7Complete the Test of Force with a", "§7C rank or higher.", "", "Rewards:", "+30 Mage Reputation")), "Dojo");
+		assertEquals("Complete the Test of Force with a C rank or higher.", dojo.objective());
+		assertEquals("Test of Force", CrimsonReputation.subject(dojo));
+		var fish = CrimsonReputation.parseQuest(new MenuData.Item("Ⓐ Volcanic Stonefish x4",
+				List.of("Fish up 4x Volcanic Stonefish.", "Rewards:", "+100 Mage Reputation")), "Fishing");
+		assertEquals(new CrimsonReputation.Supply("Volcanic Stonefish", 4), CrimsonReputation.catchNeed(fish));
+	}
+
 	@Test void tracksRankBoundariesAndResetsOnlyTheChecklistAtNewYorkMidnight() {
 		assertEquals("Honored", CrimsonReputation.rank(7000).name());
 		assertEquals(12000, CrimsonReputation.next(11999).required());

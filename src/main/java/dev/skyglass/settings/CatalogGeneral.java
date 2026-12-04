@@ -1,0 +1,195 @@
+package dev.skyglass.settings;
+
+import dev.skyglass.config.GlassConfig;
+import dev.skyglass.gui.Theme;
+import dev.skyglass.ui.Symbols;
+import dev.skyglass.ui.Ui;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.function.BiConsumer;
+import java.util.function.DoubleFunction;
+import java.util.function.Function;
+import java.util.function.ObjDoubleConsumer;
+import java.util.function.ObjIntConsumer;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
+import java.util.function.ToDoubleFunction;
+import java.util.function.ToIntFunction;
+import net.minecraft.client.gui.screens.Screen;
+
+import static dev.skyglass.settings.Catalog.*;
+
+/** The settings pages of General, Look and Notifications (4.28: the catalog split by area; {@link Catalog} puts them together). */
+final class CatalogGeneral {
+	private CatalogGeneral() {
+	}
+
+	record Pages(Page general, Page visuals, Page appearance, Page notifications) {
+	}
+
+	static Pages build() {
+		// ---------------------------------------------------------------- General
+		Page particles = page("Particles", "Kinds of particles that are not drawn. What reads them still works.", Symbols.GEAR, Ui.GRAY)
+				.group("Hide", "Block break particles have their switch under Cleaner screen.",
+						feature("Explosions", c -> c.hideExplosionParticles, (c, v) -> c.hideExplosionParticles = v).keywords("explosion poof particles fps"),
+						feature("Smoke, flames, lava", c -> c.hideSmokeParticles, (c, v) -> c.hideSmokeParticles = v).keywords("smoke flame fire lava ash particles fps"),
+						feature("Hits and crits", c -> c.hideHitParticles, (c, v) -> c.hideHitParticles = v).note("Diana's burrows show with these - leave them on for her")
+								.keywords("crit enchanted hit damage sweep particles fps"),
+						feature("Potion swirls", c -> c.hideEffectParticles, (c, v) -> c.hideEffectParticles = v).keywords("potion effect swirl witch particles fps"));
+		Page general = page("General", "How SkyGlass behaves everywhere.", Symbols.GEAR, Ui.GRAY)
+				.group("Soft cheats", "ESP: mobs, blocks and drops shown through walls. Hypixel does not allow it - use it at your own risk. Click the SkyGlass card 15 times within two seconds to lock and hide all of it again.",
+						sw("Streamer mode", c -> c.streamerMode, (c, v) -> c.streamerMode = v).soft().note("Only what is in sight - nothing shows through walls")
+								.keywords("streamer stream mode esp walls sight highlight record video"))
+				.group("Outlines", "How far outlines through walls reach. A shorter range costs less.",
+						slider("ESP range", 16, 160, 16, c -> c.espRange, (c, v) -> c.espRange = (int) v, unit(" blocks")).soft().keywords("esp outline glow"),
+						sw("Boxes instead of glow", c -> c.espBoxes, (c, v) -> c.espBoxes = v).soft().note("Off: mobs glow with an outline")
+								.keywords("esp box hitbox outline glow"))
+				.group("Advanced", "",
+						sw("Keep the item list and prices between starts", c -> c.persistCache, (c, v) -> c.persistCache = v),
+						stepper("Path search budget", 500, 10000, 500, c -> c.navBudget, (c, v) -> c.navBudget = (int) v, NUM),
+						stepper("Pause between commands", 0, 3000, 100, c -> c.commandCooldownMs, (c, v) -> c.commandCooldownMs = (int) v, unit(" ms")))
+				.group("", "1.48 turned off everything but what players need. This brings your features back as they were before.",
+						button("Bring Back My Old Features", Catalog::restoreFeatures).when(c -> GlassConfig.hasBackup())
+								.confirm("Bring back your old features?", "Every feature goes back to how it was before 1.48. Your look and layout stay.", "Bring Back"))
+				.group("", "Every setting goes back to how SkyGlass starts. Favourite pages and sets stay.",
+						danger("Reset All Settings", GlassConfig::resetSettings).confirm("Reset all settings?", "Every SkyGlass setting goes back to its start value. This cannot be undone.", "Reset"));
+
+		Page renderOptimizer = page("Render Optimizer", "Reduce how much the client draws.", Symbols.GRID, Ui.TEAL)
+				.group("Performance", "",
+						feature("Render optimizer", c -> c.visualRenderOptimizer, (c, v) -> c.visualRenderOptimizer = v)
+								.note("Reduces distant entities, empty armor stands and explosion effects").keywords("performance culling fps"))
+				.group("Cleaner screen", "Less to draw: a calmer picture and more frames.",
+						feature("Hide the fire in front of you", c -> c.hideFire, (c, v) -> c.hideFire = v).essential().keywords("burning flames overlay fps"),
+						feature("Hide dying mobs at once", c -> c.hideDeadMobs, (c, v) -> c.hideDeadMobs = v).keywords("dead entities fps"),
+						feature("Hide block break particles", c -> c.hideBreakParticles, (c, v) -> c.hideBreakParticles = v).keywords("crumbs mining fps"),
+						feature("Hide other players", c -> c.hidePlayers, (c, v) -> c.hidePlayers = v).note("NPCs stay").keywords("crowded hub fps"),
+						feature("Hide experience orbs", c -> c.hideXpOrbs, (c, v) -> c.hideXpOrbs = v).keywords("xp fps"),
+						feature("Hide far entities", c -> c.hideFarEntities, (c, v) -> c.hideFarEntities = v).note("What SkyGlass outlines stays")
+								.keywords("entities distance far mobs players armor stands fps"),
+						slider("Entities up to", 16, 128, 8, c -> c.farEntityRange, (c, v) -> c.farEntityRange = (int) v, unit(" blocks")).when(c -> c.hideFarEntities),
+						feature("Hide empty armor stands", c -> c.hideEmptyStands, (c, v) -> c.hideEmptyStands = v).note("Invisible, no name, nothing on them")
+								.keywords("armor stand useless invisible fps"),
+						feature("Hide pet name tags", c -> c.hidePetTags, (c, v) -> c.hidePetTags = v).keywords("pets nametag lvl fps"),
+						feature("Hide lightning", c -> c.hideLightning, (c, v) -> c.hideLightning = v).note("The bolt and the sky's flicker")
+								.keywords("lightning thunder storm flash moonglade"),
+						link("Particles", particles).keywords("particles explosion smoke crit potion fps"));
+		Page hand = page("Hand Item Tools", "Adjust held items in first person.", Symbols.BAG, Ui.INDIGO)
+				.group("Held items", "",
+						feature("Customize held items", c -> c.visualHandEnabled, (c, v) -> c.visualHandEnabled = v),
+						slider("Offset sideways", -.5, .5, .05, c -> c.visualHandX, (c, v) -> c.visualHandX = (float) v, Catalog::signedOffset).when(c -> c.visualHandEnabled),
+						slider("Offset up and down", -.5, .5, .05, c -> c.visualHandY, (c, v) -> c.visualHandY = (float) v, Catalog::signedOffset).when(c -> c.visualHandEnabled),
+						slider("Offset depth", -.5, .5, .05, c -> c.visualHandZ, (c, v) -> c.visualHandZ = (float) v, Catalog::signedOffset).when(c -> c.visualHandEnabled),
+						slider("Item scale", .5, 1.5, .05, c -> c.visualHandScale, (c, v) -> c.visualHandScale = (float) v, PCT).when(c -> c.visualHandEnabled),
+						slider("Swing intensity", 0, 1, .05, c -> c.visualHandSwing, (c, v) -> c.visualHandSwing = (float) v, PCT).when(c -> c.visualHandEnabled),
+						feature("Steady hand", c -> c.steadyHand, (c, v) -> c.steadyHand = v)
+								.note("Keeps the hand steady when item data updates").keywords("hand bob swap animation item update drill reequip"));
+		Page visuals = page("Visuals", "World shaders, interface motion and first-person rendering.", Symbols.APPEARANCE, Ui.INDIGO)
+				.group("SkyGlass Pack", "Textures that come with SkyGlass. Only pictures change - names, lore and clicks stay the server's. The icons are the resource pack \"SkyGlass Icons\": in the game's pack list, put it above Aetherion.",
+						sw("SkyGlass Icons pack", c -> dev.skyglass.packs.IconPack.selected(), (c, v) -> dev.skyglass.packs.IconPack.set(v))
+								.note("The pack with every icon below. Switching loads the game's textures anew").keywords("skyglass icons resource pack texture menu aetherion above"),
+						feature("SkyGlass diamond for the SkyBlock menu", c -> c.skinMenuStar, (c, v) -> {
+							c.skinMenuStar = v;
+							dev.skyglass.packs.SkinSwap.changed();
+						}).recommended().note("In place of the nether star in your hotbar - over Aetherion too").keywords("texture pack nether star skyblock menu slot 9 diamond logo"),
+						feature("Auction House and Bazaar icons", c -> c.skinMarket, (c, v) -> {
+							c.skinMarket = v;
+							dev.skyglass.packs.SkinSwap.changed();
+						}).recommended().note("Categories, orders, bids, sorting of the market - over Aetherion too").keywords("texture pack auction house bazaar market icons category"),
+						feature("Menu buttons in SkyGlass style", c -> c.skinMenuIcons, (c, v) -> {
+							c.skinMenuIcons = v;
+							dev.skyglass.packs.SkinSwap.changed();
+						}).recommended().note("Close, Go Back, the arrows, the SkyBlock menu's buttons and skills - over Aetherion too")
+								.keywords("texture pack menu icons gui retexture buttons skyblock menu close back"),
+						feature("Quiet filler panes", c -> c.skinFiller, (c, v) -> {
+							c.skinFiller = v;
+							dev.skyglass.packs.SkinSwap.changed();
+						}).recommended().note("The empty glass panes of a menu step back").keywords("filler pane glass empty slot menu texture"),
+						sw("Ghost overlay pack", c -> dev.skyglass.combat.GhostAreaPack.selected(), (c, v) -> dev.skyglass.combat.GhostAreaPack.set(v))
+								.note("The Mist's look as a resource pack. Switching loads the game's textures anew").keywords("ghost overlay resource pack mist texture"))
+				.group("World shader", "",
+						feature("SkyGlass shader", c -> c.visualShader, (c, v) -> c.visualShader = v).note("Pauses while an Iris shader pack is active"),
+						button("Aurora-inspired preset", () -> visualPreset(true)).when(c -> c.visualShader),
+						button("Neutral preset", () -> visualPreset(false)).when(c -> c.visualShader))
+				.group("Color grading", "",
+						slider("Saturation", 0, 2, .05, c -> c.visualSaturation, (c, v) -> c.visualSaturation = (float) v, PCT).when(c -> c.visualShader),
+						slider("Vibrance", 0, 1, .05, c -> c.visualVibrance, (c, v) -> c.visualVibrance = (float) v, PCT).when(c -> c.visualShader),
+						slider("Contrast", .65, 1.55, .05, c -> c.visualContrast, (c, v) -> c.visualContrast = (float) v, PCT).when(c -> c.visualShader),
+						slider("Exposure", -1, 1, .05, c -> c.visualExposure, (c, v) -> c.visualExposure = (float) v, v -> signedOffset(v) + " EV").when(c -> c.visualShader),
+						slider("Color temperature", -1, 1, .05, c -> c.visualTemperature, (c, v) -> c.visualTemperature = (float) v, Catalog::signedOffset).when(c -> c.visualShader),
+						slider("Vignette", 0, .6, .05, c -> c.visualVignette, (c, v) -> c.visualVignette = (float) v, PCT).when(c -> c.visualShader),
+						slider("Sharpen", 0, .6, .05, c -> c.visualSharpen, (c, v) -> c.visualSharpen = (float) v, PCT).when(c -> c.visualShader))
+				.group("Camera motion blur", "",
+						slider("Motion blur", 0, 1, .05, c -> c.visualMotionBlur, (c, v) -> c.visualMotionBlur = (float) v, PCT)
+								.when(c -> c.visualShader).note("Blurs camera turns; zero disables the filter"),
+						menu("Blur quality", new String[] {"Fast · 5 taps", "Balanced · 9 taps", "High · 13 taps"},
+								c -> Math.clamp(c.visualBlurQuality, 0, 2), (c, v) -> c.visualBlurQuality = v).when(c -> c.visualShader && c.visualMotionBlur > 0),
+						slider("Blur radius limit", .004, .05, .002, c -> c.visualBlurRadius, (c, v) -> c.visualBlurRadius = (float) v,
+								v -> String.format(Locale.ROOT, "%.1f%%", v * 100)).when(c -> c.visualShader && c.visualMotionBlur > 0),
+						slider("Edge protection", 0, 1, .05, c -> c.visualBlurEdge, (c, v) -> c.visualBlurEdge = (float) v, PCT)
+								.when(c -> c.visualShader && c.visualMotionBlur > 0).note("Reduces bleed across depth and contrast edges"))
+				.group("Dark mode", "",
+						sw("Darken glass surfaces", c -> c.visualDarkMode, (c, v) -> c.visualDarkMode = v),
+						sw("Animate dark mode", c -> c.visualDarkAnimation, (c, v) -> c.visualDarkAnimation = v))
+				.group("Animation", "Minimal keeps every animation short and cheap. Full adds glows, sparkles and rings. Off shows everything at once.",
+						seg("Effects", new String[] {"Off", "Minimal", "Full"}, c -> Math.max(0, Math.min(2, c.effects)), (c, i) -> c.effects = i)
+								.keywords("animation particles fps"))
+				.group("Rendering", "",
+						feature("Fullbright: everything bright", c -> c.fullbright, (c, v) -> c.fullbright = v).keywords("fullbright gamma night vision bright dark cave"),
+						link("Render Optimizer", renderOptimizer).keywords("culling fps particles"),
+						link("Hand Item Tools", hand).keywords("swing viewmodel animation item scale"));
+
+		// ---------------------------------------------------------------- Appearance
+		Page appearance = page("Appearance", "One look for everything SkyGlass draws.", Symbols.APPEARANCE, Ui.BLUE);
+		Opt preview = new Opt(Opt.Kind.PREVIEW, "Preview");
+		appearance
+				.group("", "", preview)
+				.group("Style", "Frosted glass in your tint, drawn sharp at your screen's own resolution.",
+						swatches("Accent colour", ACCENTS, c -> c.accent, (c, v) -> c.accent = v).keywords("color"),
+						swatches("Glass tint", TINTS, c -> c.tint, (c, v) -> c.tint = v).keywords("color"))
+				.group("Glass", "",
+						slider("Glass density", 0.15, 1.0, 0.05, c -> c.glassOpacity, (c, v) -> c.glassOpacity = (float) v, PCT)
+								.note("Also controls item tooltip backgrounds").keywords("opacity transparency tooltip hover background"),
+						stepper("Corner radius", 0, 12, 1, c -> c.cornerRadius, (c, v) -> c.cornerRadius = (int) v, NUM),
+						sw("Background blur", c -> c.blur, (c, v) -> c.blur = v))
+				.group("Minecraft's own menus", "",
+						sw("Glass buttons, sliders, fields, tabs", c -> c.uiGlass, (c, v) -> c.uiGlass = v),
+						sw("Glass menu background", c -> c.uiGlassBackground, (c, v) -> c.uiGlassBackground = v),
+						sw("Glass lists", c -> c.uiGlassLists, (c, v) -> c.uiGlassLists = v),
+						sw("Glass toasts", c -> c.uiGlassToasts, (c, v) -> c.uiGlassToasts = v),
+						sw("No blur behind menus in the game", c -> c.noMenuBlurInGame, (c, v) -> c.noMenuBlurInGame = v))
+				.group("Extras", "The lava colour needs a restart.",
+						feature("Own menu picture (stars, diamonds / background.png)", c -> c.uiBackdrop, (c, v) -> c.uiBackdrop = v),
+						sw("Rainbow neon frame around it", c -> c.uiBackdropFrame, (c, v) -> c.uiBackdropFrame = v).when(c -> c.uiBackdrop),
+						feature("Soft glow behind cards and items", c -> c.softGlow, (c, v) -> c.softGlow = v).note("With Full effects"),
+						feature("Moments in menus", c -> c.menuMoments, (c, v) -> c.menuMoments = v).note("Cards come in and lift; sparkles with Full"),
+						feature("Lava in the accent colour, with waves", c -> c.lavaAccent, (c, v) -> c.lavaAccent = v));
+
+		// ---------------------------------------------------------------- Notifications
+		Page notifications = page("Notifications", "Titles that tell you to act. The moments are archived.", Symbols.BELL, Ui.RED)
+				.group("Moments (archived)", "Moments are the shows of luck: rare drops, catches, shards, gifts, level-ups, records. Off, none of them shows - warnings and what you have to act on stay. On, each one's own switch decides (here and on its skill's page).",
+						sw("Moments", c -> c.moments, (c, v) -> c.moments = v).keywords("moments luck show pop stamp archive rare drop celebrate"),
+						feature("Title when a pet levels up", c -> c.petLevelTitle, (c, v) -> c.petLevelTitle = v).when(c -> c.moments),
+						feature("Big show when a pet reaches its top level", c -> c.petMaxShow, (c, v) -> c.petMaxShow = v).essential().when(c -> c.moments),
+						feature("Big show on a SkyBlock level up", c -> c.skyblockLevelShow, (c, v) -> c.skyblockLevelShow = v).essential().when(c -> c.moments),
+						sw("Sounds of the moments", c -> c.luckSounds, (c, v) -> c.luckSounds = v).when(c -> c.moments))
+				.group("Rare drops", "",
+						feature("Rare drops fly into your inventory", c -> c.dropFly, (c, v) -> c.dropFly = v).essential()
+								.note("+1 Plasma - the drop's chat line is left out").keywords("rare drop fly animation chat hide rng ghost plasma sorrow"),
+						feature("Title for a very rare drop", c -> c.rareDropTitles, (c, v) -> c.rareDropTitles = v).essential()
+								.note("VERY RARE and rarer, when the drops do not fly").keywords("rare drop title rng").when(c -> !c.dropFly))
+				.group("Servers", "",
+						feature("Title when the server closes", c -> c.serverCloseTitle, (c, v) -> c.serverCloseTitle = v).essential()
+								.note("Hypixel's own chat lines about the restart are left out").keywords("reboot restart server closing warp out"),
+						feature("Note when you were on a server lately", c -> c.lastServers, (c, v) -> c.lastServers = v),
+						feature("Title when you may rejoin after a kick", c -> c.kickTimer, (c, v) -> c.kickTimer = v).essential())
+				.group("Reminders", "/sg remind 20m Compost sets your own reminder.",
+						feature("Booster Cookie running out", c -> c.cookieReminder, (c, v) -> c.cookieReminder = v).note("Once under a day, once when it is gone"),
+						feature("God Potion running out", c -> c.effectAlert, (c, v) -> c.effectAlert = v).note("One title; the time comes from the tab list")
+								.keywords("god potion effects expire timer alchemy"),
+						stepper("God Potion: minutes before", 1, 30, 1, c -> c.effectAlertMinutes, (c, v) -> c.effectAlertMinutes = (int) v, unit(" min")).when(c -> c.effectAlert),
+						feature("Bazaar order filled, auction sold", c -> c.tradeTitles, (c, v) -> c.tradeTitles = v).essential(),
+						feature("Broodmother has spawned", c -> c.broodmotherAlert, (c, v) -> c.broodmotherAlert = v));
+		return new Pages(general, visuals, appearance, notifications);
+	}
+}

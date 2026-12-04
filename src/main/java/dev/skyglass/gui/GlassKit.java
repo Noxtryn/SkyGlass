@@ -25,29 +25,6 @@ public final class GlassKit {
 		}
 	}
 
-	/** A status bar: a glass track (the empty part) with a light, glossy fill that covers {@code frac} of it. */
-	/** An upright glass bar that fills from the bottom (the small defense / vitality bars beside the hotbar). */
-	public static void vbar(GuiGraphicsExtractor g, int x, int y, int w, int h, float frac, int rgb) {
-		Glass.begin();
-		try {
-			GlassConfig cfg = GlassConfig.get();
-			int r = Math.max(2, Math.min(w / 2 + 1, cfg.cornerRadius));
-			Glass.shadow(g, x, y, w, h, r, 2, 34);
-			int a = Math.round(255 * dev.skyglass.gui.Theme.dense(Math.min(0.92f, 0.30f + Theme.opacity() * 0.8f)));
-			Glass.round(g, x, y, w, h, r, Glass.argb(a, Glass.lerp(Theme.tint(), 0x000000, 0.25f)), Glass.argb(a, Glass.lerp(Theme.tint(), 0x000000, 0.45f)));
-			int iw = w - 2;
-			int ih = h - 2;
-			int fh = Math.round(ih * Math.max(0f, Math.min(1f, frac)));
-			if (fh > 0) {
-				fh = Math.max(fh, Math.min(ih, 3));
-				Glass.round(g, x + 1, y + 1 + ih - fh, iw, fh, Math.max(1, Math.min(r - 1, Math.min(iw / 2, fh / 2))), Glass.argb(0xF0, Glass.lighten(rgb, 0.3f)), Glass.argb(0xF0, rgb));
-			}
-			Glass.outline(g, x, y, w, h, r, Glass.argb(0xA0, Glass.lerp(0xFFFFFF, rgb, 0.4f)));
-		} finally {
-			Glass.end(g);
-		}
-	}
-
 	public static void bar(GuiGraphicsExtractor g, int x, int y, int w, int h, float frac, int rgb) {
 		Glass.begin();
 		try {

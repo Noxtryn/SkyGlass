@@ -65,7 +65,7 @@ public final class Sacks {
 		}
 		ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
 			if (!(screen instanceof AbstractContainerScreen<?> cs)) return;
-			String title = screen.getTitle().getString().replaceAll("§.", "").strip();
+			String title = dev.skyglass.util.Rx.noCodes(screen.getTitle().getString()).strip();
 			// one sack ("Agronomy Sack", "Large Enchanted Mining Sack") is read and shown; the list of all sacks ("Sacks", "Sack of Sacks") shows it
 			boolean one = title.endsWith("Sack"), list = title.endsWith("Sacks");
 			if (!one && !list) return;
@@ -119,10 +119,10 @@ public final class Sacks {
 			ItemStack st = slot.getItem();
 			ItemLore lore = st.get(DataComponents.LORE);
 			if (lore == null) continue;
-			String name = st.getHoverName().getString().replaceAll("§.", "").strip();
+			String name = dev.skyglass.util.Rx.noCodes(st.getHoverName().getString()).strip();
 			Matcher gem = GEM_NAME.matcher(name);
 			for (Component line : lore.lines()) {
-				String l = line.getString().replaceAll("§.", "").strip();
+				String l = dev.skyglass.util.Rx.noCodes(line.getString()).strip();
 				Matcher m = STORED.matcher(l);
 				if (m.find() && !gem.matches()) {
 					changed |= put(name, num(m.group(1)));

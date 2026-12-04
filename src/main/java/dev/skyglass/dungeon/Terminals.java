@@ -40,7 +40,7 @@ public final class Terminals {
 		if (s == screen) return;
 		screen = s;
 		stateId = Integer.MIN_VALUE;
-		String t = s.getTitle().getString().replaceAll("§.", "").strip();
+		String t = dev.skyglass.util.Rx.noCodes(s.getTitle().getString()).strip();
 		Matcher m;
 		if (t.startsWith("Correct all the panes")) kind = Kind.PANES;
 		else if (t.startsWith("Click in order")) kind = Kind.ORDER;
@@ -98,7 +98,7 @@ public final class Terminals {
 		return switch (kind) {
 			case PANES -> id.equals("red_stained_glass_pane");
 			case LETTER -> {
-				String name = s.getHoverName().getString().replaceAll("§.", "").strip().toLowerCase(Locale.ROOT);
+				String name = dev.skyglass.util.Rx.noCodes(s.getHoverName().getString()).strip().toLowerCase(Locale.ROOT);
 				yield !id.equals("black_stained_glass_pane") && name.startsWith(arg); // black panes are the filler
 			}
 			case COLOR -> {

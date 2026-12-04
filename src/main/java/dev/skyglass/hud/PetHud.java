@@ -147,11 +147,6 @@ public final class PetHud {
 		return head != null ? head : new ItemStack(Items.BONE);
 	}
 
-	/** The rarity name for a rarity colour ("LEGENDARY"), or null. */
-	public static String rarityFor(int rgb) {
-		return rarityOf(rgb);
-	}
-
 	/** The rarity a pet's name colour stands for. */
 	private static String rarityOf(int rgb) {
 		return switch (rgb & 0xFFFFFF) {

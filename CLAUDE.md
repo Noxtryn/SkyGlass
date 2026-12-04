@@ -13,7 +13,8 @@ in einem Mod, in einem eigenen, einheitlichen Stil:
   (HUD, Scoreboard, Tab-Liste, Chat, Menüs, Tooltips, Overlays für Storage/Wardrobe/Equipment).
 - **„Glücksgefühle“:** Momente (seltene Drops, neue Rekorde, Level-ups, Pristine, neue Hasen …) bekommen eine kurze, schöne
   Einblendung. **Aber:** der Besitzer reagiert empfindlich auf zu viele Effekte und auf FPS-Verluste. Es gibt deshalb
-  `Look > Effects`: Aus / **Minimal (Standard)** / Voll. Minimal = leichte, billige Bewegung (Pop-in, Gleiten, Farbe), keine
+  `Look > Effects`: Aus / **Minimal (Standard)** / Voll. (Die Start-Config ist die des Besitzers: dort stehen `effects` auf Voll und
+  `moments` an – so gewollt, bestätigt mit Phase 4; neue Moments werden trotzdem nicht gebaut.) Minimal = leichte, billige Bewegung (Pop-in, Gleiten, Farbe), keine
   Partikel, Strahlen, Ringe, Glows, Konfetti. Neue Effekte immer so bauen, dass Minimal billig bleibt (`Fx.full()` / `Fx.light()`).
 - **Aufräumen statt mehr (Wunsch des Besitzers, 27.11.2026):** nicht denselben Fehler wie Skyblocker/SkyHanni machen - nur
   notwendige Features, keine „1000 HUDs“. **Keine neuen HUD-Karten** und keine Karten neben Menüs; Daten-Features gehören an Ort und
@@ -43,12 +44,17 @@ in einem Mod, in einem eigenen, einheitlichen Stil:
   Einstellungen 15-mal in 2 Sekunden auf „SkyGlass“ unten in der Seitenleiste klickt (seit 2.4.1) (dasselbe sperrt wieder). Dazu der **Streamer-Modus**: ESP nur
   in Sicht, nie durch Wände. Eine Stelle: `world/Soft`; neue ESP-Einstellungen im Katalog mit `.soft()` markieren, neue Welt-
   Zeichnungen in `mixin/LevelRendererMixin` in den ESP-Block, Leuchten über `world/Glows`.
-- **Veröffentlichung nur auf GitHub** (Repo `Noxtryn/skyglass`, Releases), nur **Minecraft 26.2** – kein Modrinth/CurseForge,
-  kein Backport. Name bleibt SkyGlass.
+- **Store-Ausgabe (seit 4.27):** `gradlew build -Pstore` baut aus demselben Code die Fassung für Modrinth/CurseForge
+  (`docs/STORE.md`). Neue ESP-Funktionen: eigene Klasse mit leerem Gegenstück in `src/store`, oder die Stelle zwischen
+  `// #full` und `// #end`; die Jar-Prüfung im Build muss durchlaufen.
+- **Veröffentlichung (geändert am 4.12.2026, sein Wunsch):** GitHub (volle Ausgabe, Repo `Noxtryn/skyglass`) **und** Modrinth und
+  CurseForge (Store-Ausgabe ohne ESP, Jar `skyglass-soft-…`; Felder: `docs/STORE-LISTING.md`). Für **Minecraft 26.2 und 26.3**
+  (26.3 wird portiert, Stand in `docs/WORKFLOW.md`). **Bei jedem Build alle Ausgaben bauen:** `node tools/build/all.mjs --cloud …`
+  → `dist/<version>/{private,github,modrinth,curseforge}`; in seine Instanzen kommt nur `private`. Kein Backport. Name bleibt SkyGlass.
 - **Webseite (seit 29.11.2026):** `site/` (reines HTML/CSS/JS, kein Build) geht über `.github/workflows/pages.yml` auf GitHub Pages:
   https://noxtryn.github.io/SkyGlass/ (Groß-/Kleinschreibung zählt). Eine Änderung nur an `site/` ist kein Release der Mod (kein Tag,
-  Version bleibt). Bilder des Besitzers liegen in `site/assets/media/` und bewegen sich durch Code (`app.js`, `SCENES`: Lichter,
-  Funken, Nebel je Bild); Prompts und Stand in `docs/brand/WEBSITE-PROMPTS.md`, Eingang `brand-incoming/`. Auf seinem PC sind die
+  Version bleibt). Seit 4.12.2026 für 5.0 neu gebaut (lokal; geht erst mit dem Release online). Bilder des Besitzers liegen in
+  `site/assets/media/`; Prompts und Stand in `docs/brand/WEBSITE-PROMPTS.md`, Eingang `brand-incoming/`. Auf seinem PC sind die
   Windows-Animationen aus: Browser zeigen dort zuerst die ruhige Fassung (Knopf „Play motion“), Details in `docs/HANDOFF.md`.
 - **Aetherion** (Texturpaket des Besitzers, braucht Catharsis und ETF): nicht in der Jar. SkyGlass lädt es bei „Use Aetherion“ von
   einem eigenen GitHub-Release (`aetherion-<version>`, **nie als „latest“** – Updater und Webseite lesen `releases/latest`).
@@ -113,6 +119,11 @@ in einem Mod, in einem eigenen, einheitlichen Stil:
 - **Das Repo wird öffentlich:** keine privaten Daten in Dateien (Pfade mit Benutzernamen, E-Mail-Adressen, Schlüssel).
 
 ## Nächste Aufgaben (Details in docs/HANDOFF.md)
+
+**Seit 3.12.2026 gilt `docs/PHASES-4X.md`** (18 Phasen bis 5.0, Wunsch des Besitzers): eine Phase = ein Test-Build, danach „Phase N+1?“.
+Dort stehen auch die Änderungen vom 3.12. an den Regeln oben: HUDs, die er ausdrücklich bestellt (Crimson-Reputation, Money Making),
+sind erlaubt; am Ende kommt eine Ausgabe **ohne ESP und ohne Auto-Tools** auf Modrinth und CurseForge dazu; die KI darf Einstellungen
+selbst ändern (mit Undo, nie Soft-Cheats). Ein Tag wird nie verschoben; vor jedem Tag `gradlew.bat build -PnoPrivate`.
 
 1. ~~Forge-Planer~~, ~~Ironman-Planer + Todos~~ – fertig in 1.43.0 / 1.44.0 (`planner/`, `/sg dashboard`); ~~Themes mit eigenen
    Formen + Ghost-Grinding~~ – fertig in 1.46.0.

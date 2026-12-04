@@ -8,6 +8,17 @@ import org.junit.jupiter.api.Test;
 
 class DianaPartyTest {
 	@Test
+	void answersCommandsOnlyInTheHubWhileYouDigAndNotInARow() {
+		long t = 1_000_000;
+		org.junit.jupiter.api.Assertions.assertFalse(DianaParty.mayAnswer("Alex", false, true, t), "not outside the Hub");
+		org.junit.jupiter.api.Assertions.assertFalse(DianaParty.mayAnswer("Alex", true, false, t), "not when you are not digging");
+		org.junit.jupiter.api.Assertions.assertTrue(DianaParty.mayAnswer("Alex", true, true, t));
+		org.junit.jupiter.api.Assertions.assertFalse(DianaParty.mayAnswer("alex", true, true, t + 5_000), "the same player again too soon");
+		org.junit.jupiter.api.Assertions.assertTrue(DianaParty.mayAnswer("Mira", true, true, t + 5_000), "another player");
+		org.junit.jupiter.api.Assertions.assertTrue(DianaParty.mayAnswer("Alex", true, true, t + 10_000));
+	}
+
+	@Test
 	void partyLines() {
 		DianaParty.Line l = DianaParty.line("Party > [MVP+] Steve: x: -120, y: 71, z: 33 | Minos Inquisitor");
 		assertNotNull(l);

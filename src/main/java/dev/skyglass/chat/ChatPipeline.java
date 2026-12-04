@@ -129,7 +129,7 @@ public final class ChatPipeline {
 			GlassConfig cfg = GlassConfig.get();
 			String raw = c.getString();
 			// Hypixel often writes colours as old § codes inside the text itself: they are no part of what a line says
-			String plain = c.getString().replaceAll("§.", "").strip();
+			String plain = dev.skyglass.util.Rx.noCodes(c.getString()).strip();
 			// a tree gift (one message of many lines) as one line; hovering it shows the whole message. The foraging card and the moments
 			// still read every line of it
 			if (!splitting && cfg.compactGift && plain.contains("TREE GIFT") && plain.contains("You helped cut")) {

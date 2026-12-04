@@ -21,8 +21,6 @@ public final class TeleportPreview {
 	private TeleportPreview() {
 	}
 
-	private static final double EYE = 1.62;
-
 	private static boolean free(ClientLevel level, BlockPos p) {
 		return level.getBlockState(p).getCollisionShape(level, p).isEmpty();
 	}

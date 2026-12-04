@@ -1,55 +1,90 @@
 # Architektur
 
-Einstieg: `dev/skyglass/SkyGlass.java` (`onInitializeClient` ruft die `init()` aller Module auf). Befehle:
-`SkyGlassCommands.java` (`/skyglass`, `/sg`). Mixins: `src/main/resources/skyglass.mixins.json`.
+Stand 4.40 (4.12.2026). Rund 470 Klassen in 33 Paketen unter `src/main/java/dev/skyglass`.
+
+Einstieg: `SkyGlass.java` (`onInitializeClient` ruft die `init()` der Module). Befehle: `SkyGlassCommands.java` (`/skyglass`,
+`/sg`). Mixins: `src/main/resources/skyglass.mixins.json`. SkyAttribute und SkyForge stecken als eigene Mods in der Jar
+(`Addons.java` verbindet sie; Quellen in den Nachbarordnern `skyattribute-src`, `skyforge-src`).
+
+## Drei Quell-Bäume, zwei Ausgaben
+
+| Baum | Was |
+|---|---|
+| `src/main` | die ganze Mod |
+| `src/store` | Gegenstücke für die Store-Ausgabe: gleichnamige Dateien ersetzen die aus `main` (leere ESP-Klassen, `Edition`, `StoreWelcome`) |
+| `src/private` | nur beim Besitzer, nie im Repo, nie anfassen; `-PnoPrivate` baut ohne |
+
+`gradlew build -PnoPrivate` = GitHub-Ausgabe, `-Pstore` = Store-Ausgabe (zusätzlich fällt alles zwischen `// #full` und `// #end`
+weg; `verifyStore` prüft die Jar). `Edition` sagt zur Laufzeit, welche Ausgabe läuft. Details: `docs/STORE.md`.
 
 ## Pakete
 
 | Paket | Inhalt |
 |---|---|
-| `gui` | Zeichen-Bausteine: `Theme` (**Glassy**, **SkySupra**, **Cupertino** (1.51: dunkles Material, Haarlinie, rundere Ecken, Farbe nur im Titel; `material()`, `MATERIAL`/`MATERIAL_RAISED`/`HAIRLINE`); Radius `r()`, Schatten, Glanz, Dichte `opacity()`, Farbe `tint()` – alle Karten fragen hier, nie direkt `cfg.tint`/`cfg.glassOpacity`; SkySupra und Cupertino haben eigene Formen, `shaped()`: `surface()` (Panels/Panes), `colorCard()` (farbige Karten: Scoreboard, Tab-Spalten, Commissions), `titlePill()` (Titel-Abzeichen), `ornateFrame()`/`diamond()`/`star()` (Goldrahmen, Rauten), `titleColor()`; alte Theme-IDs laden als Glassy), `Glass` (round/outline/shadow/panel/card/pill/button, **Batching** begin/end/rect/grad/quad), `QuadBatch` (viele Rechtecke = ein GUI-Element), `GlassKit` (pane/tile/bar/tooltip, je Theme), `Fx` (Sprites, Effektstufe `level()/full()/light()/none()`), `LuckShow` (alle Glücksmomente: line/flash/pop/stamp/big/drop), `DropFly` (Drop fliegt ins Inventar: Pop in der Mitte, eine Drehung mit „+1 X“, Bogen ins Inventar-Panel/Hotbar; nacheinander, max. 8; Voll: Glow, Funken, Ring), `Titles`, `Sparkles`, `HudBars` (Leisten, Hotbar, Inventar-Panel), `StatsHud`, `SlotText`, `GlassContainers` (Menü-Restyle) |
-| `config` | `GlassConfig` (alle Felder, JSON in `config/skyglass/config.json`, Migrationen `rev` in `sanitize()` – `rev` 4 (1.48): Sicherung `config-before-1.48.json`, dann `essentials` (Haken, den `SkyGlass` vor `load()` auf `Catalog::applyEssentials` setzt; auch für frische Configs und `resetSettings()`); `areaMemory` = was je Insel/Skill an war; `welcomed`/`hinted` für „What do you play?“; `resetSettings()` ersetzt die Instanz – immer `GlassConfig.get()` zur Laufzeit fragen) |
-| `ui` | **Design-System** (docs/REDESIGN.md): `Ui` (Raster, Radien, Text- und Systemfarben, `accent()`, `hair()` = ein Bildschirmpixel), `Spring` (kritisch gedämpft, zeitbasiert; Effects Aus = sofort), `Motion` (Federn + Hover-Fades je Objekt, ohne Allokation), `Texts` (Text-Warteschlange: Formen im Batch, Text danach; Größen nur 1×/2×; `fit`, `wrap`), `Symbols` (eigene 9×9-Pixel-Glyphen als Läufe, `tile()` = weiß auf farbigem Quadrat), `Controls` (Schalter, Segmente, Slider, Stepper, Pop-up, Farbpunkte, Knöpfe, Suchfeld, Gruppe, Haarlinie), `Hits` (Klickflächen eines Frames), `Widget` (**eine HUD-Karte im Systemlook**: Kopf mit Symbol + Titel in der Kartenfarbe + grauem Zusatz, große Zahl + Einheit + Unterzeile, Zeilen mit Item-Bild/Label/Wert/grauem Extra und dünnem Balken, graue Fußzeilen; `layout(font)` misst einmal, `show()` zeichnet pro Frame ohne Rechnen: Glas+Balken+Symbol als ein Batch, dann Items, dann Text) |
-| `settings` | Einstellungen-App: `Opt` (eine Einstellung: Art, Titel, Notiz, Stichwörter, `when` = nur sichtbar wenn …, liest/schreibt `GlassConfig`), `Group`, `Page` (Sidebar-Seite oder Unterseite mit `parent`), `Catalog` (**alle** Einstellungen an einer Stelle, einmal gebaut; `sw` = Option, `feature` = Funktion mit `essential()` (Standard an) / `recommended()` (kommt mit dem Bereich); `area()` gibt Insel-/Skill-Seiten einen Haupt-Schalter (aus = alle Funktionen aus + gemerkt, Seite zeigt nur den Schalter; an = wie vorher bzw. empfohlen); `applyEssentials`, `restoreFeatures`, `ironman()`), `SettingsScreen` (Fenster mit Sidebar (zeigt „Off“ bei ausgeschalteten Bereichen), Suche, großem Titel, Gruppen, Unterseiten, Pop-up-Menü, Bestätigungsdialog, Blatt „What do you play?“ mit Bereichs-Kacheln + Ironman; Layout nur bei Änderung neu, speichert kurz nach einer Änderung) |
-| `hud` | `HudLayout` (verschiebbare HUD-Elemente: `begin(g,"id",x,y,w,h)`/`end(g)`, Liste der Elemente), `HudEditorScreen`, `PetHud` |
-| `board` | Scoreboard: `BoardReader` (liest Sidebar + Tab, **100 ms Cache**, `island()`), `BoardParser`, `BoardState`, `TabInfo`, `BoardModules` (Module je Insel), `BoardOverlay`, `BoardDemo` (Demo-Szenen zum Testen), `BoardTracker`, `SlayerCalc`, `HotmCalc`, `Island` |
-| `chat` | Chat-Pipeline, Kompaktierung, Filter, Tab-Vorschläge (`ChatSuggest`) |
-| `combat` | `Alerts` (zentraler Chat-Verteiler `onChat(String)` – neue Chat-Features hier einhängen), `SlayerHelper`, `MobEsp`, `DamageNumbers`, `Cooldowns`, `ServerAlerts`, `EndHud`, `Ghosts` (Ghost-Grinding im Mist: `onChat` gibt `true` für Ghost-Drops zurück → `Alerts` lässt den normalen Rare-Drop-Moment weg; Kills aus der Tab-Bestiary-Zeile, sonst Combat-XP über `onActionBar` aus `BoardTracker`; Karte „ghosts“ einmal pro Sekunde neu gebaut; `emit()` = Geister-Umrisse; Session + gesamt in `config/skyglass/ghosts.json`) |
-| `data` | `Prices`, `Icons` (Item-Bilder aus SkyblockRepo-Tabelle), `SbKey` (SkyBlock-ID/Key, **Cache pro Stack**), `ItemUtil` (Lore), `Rarity`, `Sacks`, `PageStore`/`PageData` (Storage-Inhalte gespeichert), `ItemLock`, `Museum`, `PetXp` (Pet-XP im Tooltip, über `PriceTooltip`) |
-| `mining` | Commission-HUD/-Guide, `BlockGlow` (Block-Umrisse über Display-Entities), `BlockEsp` (Fossil-Form), Hollows-Karte/-Strukturen/-Solver, `MiningFx` (Pristine-Karte, Momente), `PowderChests`, `MineshaftEsp`, `GemColors` |
-| `fishing`, `foraging`, `garden`, `dungeon`, `events`, `nav`, `teleport`, `track`, `storage`, `sets`, `overlay`, `inventory` | Feature-Module wie benannt. `overlay/Overlay` + `OverlayManager` = Vollbild-Ersatz für Menüs (Storage, Wardrobe …). Panels neben Menüs (so groß wie das Menü): `data/SackPanel` (links), `inventory/AccessoryPanel` (links, Daten aus `inventory/Accessories`), `inventory/RecipePanel` (rechts, `RecipePanel.open(screen, id)` für Klicks aus anderen Panels). |
-| `planner` | Dashboard (`/sg dashboard`, Taste `@dashboard` in `data/Keybinds`) mit Tabs Forge planner / Ironman / Todos: `ForgeData` (alle ~9.000 Items aus `items.json.gz` = NEU-REPO via `tools/neu_items.py`, ~3.000 Rezepte: Forge / Crafting / NPC-Shop (`seconds` -2), Namen ohne PUA-Symbole, `idOf(name)`, `mining(id)` = alles in Forge-Rezeptbäumen – nutzt der Profit-Tracker), `ForgePlan` (reine Rechnung ohne Spiel-Aufrufe: Baum mit Bestand-Pool, Rohstoffe, Teile, Forge-Zeit, kritischer Pfad, Slot-Simulation, Schritte, Fortschritt; `ofGoals` = mehrere Ziele unter einer virtuellen Wurzel `#GOALS`, teilen sich den Bestand), `Stock` (gesehener Bestand: Sacks + Inventar + Storage-Seiten `ec:`/`bp:`, alle 2 s höchstens), `PlannerStore` (`config/skyglass/planner.json`: Ziele, `extra` = von Hand, Todos, Tag/Commissions, Forge-Slots; `planKey()` = Cache-Schlüssel aus Daten + Bestand), `Ironman` (Forge-Slots aus Tab-Widget „Forges“, Commission-Chat, Pläne gecacht, automatische Todos, HUD-Karte „Today“), `DashboardScreen` (Zeilen-Texte nur bei Änderung neu, dunkle Grundfläche unter dem Glas) |
-| `world` | `EspLive` (Mob tot/weg?), `NameCache` (Namen ohne §-Codes, gecacht), `BlockScan` (Blöcke suchen, nur Sektionen mit Treffer) |
-| `util` | `Rx` (Regex-Cache `p()`, schnelles `noCodes()`) |
-| `mixin` | Hooks: HUD (`HudMixin`), Welt-Zeichnen (`LevelRendererMixin` → `emit()` der Module mit Gizmos), Glow (`MinecraftMixin`, `EntityMixin`), Container (`AbstractContainerScreenMixin`: Klick-Sperren, Seitenkarten, Slot-Overlays), Pakete (`ClientPacketListenerMixin`: Partikel), Blockänderungen (`ClientLevelMixin`) |
+| `gui` | Zeichnen: `Theme` (nur Glassy: `opacity()`, `tint()`, `colorCard`, `titlePill`), `Glass` (Vektor-Formen, Batching `begin/end`, `progressBar`), `QuadBatch`, `GlassKit`, `Fx` (Effektstufe), `LuckShow` (nur noch `alert`/`say` für Neues), `Titles`, `HudBars`, `StatsHud`, `GlassContainers` (Menü-Restyle), `GlassTip`/`TipScroll`, `UnderTooltip` (Karten neben Menüs, unter dem Tooltip), `SignHelper` (Such-Overlay mit Verlauf je Markt), `MenuBackdrop`, `BossBars` |
+| `ui` | Design-System für neue Oberflächen: `Ui` (Raster, Farben, `accent()`, `hair()`), `Spring`/`Motion`, `Texts` (Text-Warteschlange), `Symbols`, `Controls`, `Hits`, `Widget` (**die** HUD-Karte: `layout(font)` misst einmal, `show()` zeichnet) |
+| `config` | `GlassConfig` (alle Felder, `config/skyglass/config.json`, Migrationen über `rev` in `sanitize()`; immer `GlassConfig.get()` fragen), `Profiles` (ganze Setups umschalten; Spielerdaten bleiben gleich). Start-Werte: `assets/skyglass/default-config.json` |
+| `settings` | Einstellungen-App: `Opt`/`Group`/`Page`, `Catalog` (Einstieg, `home()`, `applyEssentials`) + `CatalogGeneral`/`Screen`/`Items`/`Mining`/`Skills`/`World`/`More` (jede Einstellung genau einmal), `App` (Kategorien), `SettingsScreen` (zeichnet nur), `AiSettings` (was die KI lesen/ändern darf – harte Grenzen), `ShortcutScreen` |
+| `hud` | `HudLayout` (verschiebbare Elemente `begin/end`), `HudCards`, `HudEditorScreen`, `PlayerHud`, `PetHud`, `CrownAvariceHud` |
+| `board` | Scoreboard und Tab: `BoardReader` (100 ms Cache, `island()`), `BoardParser`, `BoardState`, `TabInfo`, `BoardModules`, `BoardOverlay`, `BoardTracker`; Zeilen-Lieferanten `Effects`, `Mayor`, `SkyCalendar`, `Rates`, `SkillTracker`, `DailyBuff`, `DojoProgress`; `Bestiary*`; `CrimsonReputation(+Screen)`; `ModApi` (Hypixel Mod API: Server, Party) |
+| `chat` | `ChatPipeline`, `ChatClassifier`, `ChatFilter`/`ChatRules`, `ChatBlocks` (Kompaktierung), `ChatChannel`, `GlassChat`, `ChatSuggest`, `Aliases` |
+| `combat` | `Alerts` (**zentraler Chat-Verteiler** `onChat`), `SlayerHelper`, `SlayerGoal`, `MobEsp`, `DamageNumbers`, `Cooldowns`, `Deployables`, `EndHud`, `Ghost*` (Ghost-Grinding samt eigenem Paket) |
+| `data` | `Prices` (hysky.de, Fallbacks), `ItemValue`, `PriceTooltip`, `Icons`, `SbKey` (Cache pro Stack), `ItemUtil`, `Rarity`, `Sacks`/`SackPanel`, `PageStore`/`PageData`, `ItemLock`, `Museum`, `PetXp`, `Enchants`, `Keybinds`, `Download`, `UpdateCheck` (Store: leer) |
+| `mining` | Commissions (`CommissionHud`, `Guide`, `Search`, `Pace`, `Mobs`), `HotmCalc`, Hollows (`HollowsMap`, `Structures`, `Solvers`, `MetalDetector`, `NucleusHelper`), Mineshaft (`MineshaftEsp`, `ShaftPortal`, `FossilSolver`, `CorpseProfit`), Powder (`PowderChests`, `Loot`, `Balance`), `BreakTimer`, `ColdMeter`, `OreEsp`/`BlockEsp`/`BlockGlow`, `GemColors` |
+| `events` | Diana: `Diana` (Zustand), `DianaSolver`, `SpadeCurve`, `DianaScan`, `DianaCard`, `DianaMobs`, `DianaParty`, `DianaRoll*`, `DianaProfile(+Screen)`, `DianaEsp`; dazu `Hoppity`/`ChocolateFactory`/`EggSpots`, `EventReminders`/`Reminders`, `SbTime`/`SbEvents`, `CrimsonAlerts`, `RiftTime` |
+| `fishing`, `foraging`, `garden`, `desert`, `dungeon` | Feature-Module je Tätigkeit (Dungeon: nur Bestand, nichts Neues) |
+| `mmm` | Money Making: `Method`, `Grind`/`Grinds` (was man gerade grindet, aus dem Profit-Tracker gespeist), `MoneySession`, `MoneyHud`/`MoneyCards`, `MoneyRecords` |
+| `track` | `Tracker` (Profit-Tracker: Sacks, Drops, Regeln `ProfitRules`), `TrackerCard` |
+| `nav` | `Navigator`/`Pathfinder`/`IslandGraph` (Weg-Linie), `Waypoints`, `Route*` (Bibliothek, Import, Katalog von waypointermod.com, Editor), `FairySouls`, `EnigmaSouls`, `Areas` |
+| `overlay`, `storage`, `sets` | Vollbild-Ersatz für Menüs: `Overlay` + `OverlayManager` + `ScreenKind`; `OverlayStyle` (**ein** Look für Storage/Wardrobe/Equipment: Glas des Spielers, dunkler); `StorageOverlay`, `SetsOverlay`, `EquipmentOverlay`; `MarketOverlay` (AH und Bazaar) |
+| `inventory` | An-Ort-und-Stelle-Daten: `Accessories`/`AccessoryPanel`, `RecipePanel`/`RecipeView`, `ItemBrowserScreen`, `MenuSearch`, `QuickNav`, `ShopValue`, `SlotMarks`, `MinionCard`, `ReforgeHelper`, `WikiLookup` |
+| `planner` | Dashboard (`/sg dashboard`): `ForgeData`, `ForgePlan` (reine Rechnung), `Stock`, `PlannerStore`, `Ironman`, `DashboardScreen` |
+| `packs` | `IconPack` (eingebautes Paket „SkyGlass Icons“), `SkinNames` (liest `data/menu_skins.tsv`), `SkinSwap` (tauscht das Modell je ItemStack, nur wenn das Paket gewählt ist), `Aetherion` (Download) |
+| `ai` | SkyGlass AI: `AiCloud` (Dienst, SSE-Stream), `AiLive` (Schritte, Denken, Antwort live), `AiChats`/`ChatStore`, `AiScreen`, `Markdown`/`MdLayout`, `ClientTools`/`AiTools`/`RouteTools`/`ModActions` (Werkzeuge, die der Dienst in der Mod aufruft – Einstellungen/HUD/Weg, jede Änderung mit Undo), `AiNotify`, `AgentPet` (+ `PetVoice`, `PetSpeech`), `AiQuota` |
+| `roles` | `RolesCloud` (Anmelden mit dem Chat-Schlüssel, Beat, Roster), `Role`, `NameStyle`/`Badges` (Chroma), `Achievements`, `Irc` (SkyGlass-Chat), `RolesScreen` |
+| `world` | `Soft` (**die** Sperre für Soft-Cheats + Streamer-Modus), `Glows`, `EspLive` (Mob/Block weg?), `NameCache`, `BlockScan`, `Clean`, `LavaTint` |
+| `teleport` | `SmoothTeleport`, `TeleportPreview`, `TeleportItems` |
+| `debug` | `DebugLog` (`/sg debug`), `MenuSamples` (Besitzer-Builds zeichnen Menüs nach `config/skyglass/menus` auf – daher kommen echte Knopf-Namen), `Status`, `LogTap` |
+| `util` | `Rx` (Regex-Cache, `noCodes()`), `Num` (**ein** Zahlenformat), `Saver` |
+| `update` | `Swap` (Jar-Tausch nach dem Beenden) |
+| `mixin` | Hooks: `HudMixin`, `LevelRendererMixin` (Welt-Zeichnen, ESP-Block), `AbstractContainerScreenMixin` (Klick-Sperren, Slot-Overlays), `ClientPacketListenerMixin`, `ClientLevelMixin`, `EntityMixin`/`MinecraftMixin` (Glow) u. a. |
+
+## Der Dienst (`skyglass-Cloud`, Nachbarordner)
+
+Cloudflare Worker `skyattribute-cloud`. Die Adresse steht in keiner Projektdatei: sie kommt beim Bauen über `-PcloudUrl=…`.
+Schlüssel (Claude, Azure, Hypixel) sind nur Worker-Secrets. Wichtige Teile: `src/stream.js` (SSE), Rollen-Kontingente,
+`tools/profile.js`/`gear.js`/`nbt.js` (Profil des Spielers vor jeder Frage), Client-Werkzeuge `mod_settings`/`mod_hud`/`mod_route`/
+`mod_open`. Tests: `npm test`. `wrangler deploy` nur mit ausdrücklicher Erlaubnis des Besitzers.
 
 ## Muster, an die man sich halten sollte
 
-- **Neues Chat-Feature:** `public static void onChat(String t)` (t = ohne §-Codes, getrimmt, eine Zeile) und in
-  `Alerts.onChat` aufrufen. Formate am besten aus SkyHanni-REPO `regexesModern.json` nachschlagen (MIT).
-- **Neue HUD-Karte:** `render(GuiGraphicsExtractor g)` in `HudMixin` (Methode `skyglass$board`) eintragen, Element in
-  `HudLayout` registrieren, dann ein `ui/Widget` bauen (höchstens 1–2× pro Sekunde, `layout(font)`) und `show(g, font, x, y)` – nie eigene
-  Rahmen, Pillen oder Schatten-Text. Nur Karten mit Live-Bewegung (Boss-Leiste, Karte) zeichnen selbst.
-- **Neue Seitenkarte neben einem Menü:** Screen in `ScreenEvents.AFTER_INIT` erkennen (Titel), Zeichnen über eine
-  `panel(...)`-Methode, die in `AbstractContainerScreenMixin.skyglass$tipStart` aufgerufen wird. Menüinhalt nur neu lesen, wenn
-  sich `menu.getStateId()` ändert.
-- **Welt-Zeichnungen (Boxen, Linien):** `emit()` in `LevelRendererMixin` eintragen, `Gizmos.cuboid/line/...`. Vor dem Zeichnen
-  prüfen, ob Mob/Block noch existiert.
-- **Einstellungen:** Feld in `GlassConfig`, dann **eine** Zeile in `settings/Catalog` auf der passenden Seite/Gruppe:
-  `feature(...)` ob etwas läuft (dazu `.essential()` wenn überall nötig, `.recommended()` auf Insel-/Skill-Seiten, sonst startet
-  es aus), `sw(...)` Schalter für eine Option, `seg(...)` 2–3 kurze Optionen, `menu(...)` mehr Optionen, `slider(...)` stufenlos, `stepper(...)` kleine
-  Zähler, `swatches(...)` Farben, `key(...)` Taste, `button/danger(...)` Aktion, `link(...)` Unterseite, `screen(...)` anderer
-  Screen. Abhängige Zeilen mit `.when(c -> c.hauptSchalter)`, Erklärungen als Fußnote der Gruppe, kurze Zusätze mit `.note(...)`.
-- **Neue Oberfläche:** nur Bausteine aus `ui` (Farben `Ui`, `Controls`, `Symbols`, Text über `Texts`, Bewegung über `Motion`).
-- **Momente:** `LuckShow.line/flash/pop/big/stamp` – die respektieren die Effects-Stufe selbst.
-- **Item-Bilder:** `Icons.of(id)`, `Icons.byName(name)`.
+- **Neues Chat-Feature:** `public static void onChat(String t)` (ohne §-Codes, getrimmt, eine Zeile), in `Alerts.onChat` einhängen.
+- **Daten-Feature:** an Ort und Stelle – Tooltip-Zeile (`PriceTooltip`), Zahl auf dem Slot (`SlotText`), Board-/Tab-Zeile. Keine neue
+  HUD-Karte, außer der Besitzer bestellt sie.
+- **HUD-Karte (wenn bestellt):** in `HudMixin` eintragen, Element in `HudLayout`, dann ein `ui/Widget` (höchstens 1–2× pro Sekunde neu
+  bauen) – nie eigene Rahmen.
+- **Karte/Knopf neben einem Menü:** `gui/UnderTooltip.register(screen, …)`; Menüinhalt nur neu lesen, wenn `menu.getStateId()` sich ändert.
+- **Menü-Ersatz:** `Overlay` ableiten, Look aus `OverlayStyle`.
+- **Welt-Zeichnung:** in `LevelRendererMixin` in den ESP-Block; ESP-Einstellung im Katalog `.soft()`; über `Soft` fragen; in der
+  Store-Ausgabe leeres Gegenstück in `src/store` oder `// #full … // #end`.
+- **Einstellung:** Feld in `GlassConfig`, **eine** Zeile im passenden `Catalog*` (`feature` + `.essential()`/`.recommended()`, `sw`,
+  `seg`, `menu`, `slider`, `stepper`, `key`, `button`, `link`); `.when(…)` für abhängige Zeilen; `.playersOwn()` für alles, was an
+  andere Spieler schreibt (die KI ändert es nie); Start-Wert des Besitzers in `default-config.json`.
+- **Neue Oberfläche:** nur Bausteine aus `ui`; Formen über `Glass`/`GlassKit`, Dichte/Farbe aus `Theme` – nie `cfg.tint` direkt.
+- **Menü-Icon:** Symbol in `tools/pack/icons.html`, `node tools/pack/build.mjs <name>`, Zeile in `data/menu_skins.tsv` (Namen mit `|`,
+  `*` = Präfix, ` #` = mit Stufe, dritte Spalte `market`). Namen nur aus aufgezeichneten Menüs nehmen.
+- **Kein `new ItemStack(...)` in statischen Feldern** (Absturz beim Start) – Icons erst beim ersten Zeichnen.
+- **FPS:** nichts pro Frame rechnen, was man cachen kann; Raster erst alle Hintergründe im Batch, dann die Items.
 
 ## Daten in `src/main/resources/assets/skyglass/data/`
 
-`sbrepo_items.tsv.gz`, `sbrepo_pets.tsv`, `sbrepo_contacts.txt` (SkyblockRepo, MIT), `enchants.json`, `metal_detector.json`,
-`sea_creatures.json`, `slayer.json` (SkyHanni-REPO, MIT), `reforges.json`, `items.json.gz` (NEU, MIT; `tools/neu_items.py`),
-`accessories.tsv` (Seltenheit, Familie, Stufe je Accessoire) und `pet_levels.json` (NEU, MIT; `tools/neu_accessories.py`, gelesen von
-`inventory/Accessories` und `data/PetXp`), `foraging_spots.json`, `fame_ranks.json`, `composter.json` (SkyHanni-REPO, MIT;
-`tools/shrepo_spots.py`, gelesen von `foraging/ForagingSpots`, `inventory/ShopValue`, `garden/ComposterCard`), `mining_graphs.json.gz`
-(SkyHanni-REPO, MIT; `tools/shrepo_mines.py`, gelesen von `nav/IslandGraph`), `hotm_costs.json` (NEU, MIT; `tools/neu_hotm.py`,
-gelesen von `mining/HotmCalc`) – jeweils mit `*.LICENSE.txt`.
+Nur MIT-Quellen (Ausnahmen mit eigener Lizenzdatei), jeweils mit `*.LICENSE.txt` oder `*.NOTICE.txt` daneben:
+SkyblockRepo (`sbrepo_*`), SkyHanni-REPO (`enchants.json`, `sea_creatures.json`, `slayer.json`, `foraging_spots.json`,
+`mining_graphs.json.gz`, …; `tools/shrepo_*.py`), NotEnoughUpdates-REPO (`items.json.gz`, `accessories.tsv`, `pet_levels.json`,
+`hotm_costs.json`; `tools/neu_*.py`), Feesh (`rare_catches.json`, Apache-2.0, nur Daten), SBO (nur gemessene Fakten zu Diana,
+`diana.NOTICE.txt`). Eigene: `menu_skins.tsv`.
+
+## Werkzeuge (`tools/`)
+
+`pack/` (Icons bauen), `site/render.mjs` (Seite → Bild mit dem installierten Chrome; `og.html`), `readme/art.html` (README-Karten),
+`icons/` (App-Icons der Einstellungen), `*.py` (Daten aus den REPOs holen), `aetherion_pack.py`.

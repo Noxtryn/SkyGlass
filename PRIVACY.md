@@ -8,19 +8,25 @@ SkyGlass runs on your computer. Almost everything it does stays there. Only thes
 - **What goes out with a question:** your question, the chat so far (at most 12 messages), a screenshot only if you attach one, and -
   if "Send what SkyGlass knows" is on - what SkyGlass sees of your game right now: your island, Ironman, the game language, your
   scoreboard (place, purse, bits, powder, slayer quest), your own tab-list widgets (skills, stats, pet, collection, commissions ... -
-  never the lists of other players), the armour you wear and the item you hold, your open todos, the goals you set in SkyAttribute
+  never the lists of other players), the armour you wear, the item you hold and the SkyBlock items in your hotbar, your open todos, the goals you set in SkyAttribute
   and SkyForge, and your Minecraft name and SkyBlock profile name.
 - **What Claude may ask your mod while it answers** (same switch): SkyForge and SkyAttribute - their planners answer from your goals
   and what you own - and how many of an item you have and where (inventory, sacks, the storage pages SkyGlass has seen). A change
-  there is only proposed; you apply it with a button under the answer.
+  there is only proposed; you apply it with a button under the answer. With "SkyGlass AI may work the mod" on, it can also look up
+  SkyGlass's settings and their values, your saved routes' names and the places of your island, and change settings, HUD cards and
+  the shown way - each with Undo.
 - **Where it goes:** the SkyGlass service (a Cloudflare Worker run by the author) and Claude by Anthropic. To answer, the service
   looks things up: the community SkyBlock wiki (hypixelskyblock.minecraft.wiki), Coflnet (prices), Modrinth (mods and packs),
   Hypixel's public API, an open collection of mining routes on GitHub, and the web through Claude's search. With your Minecraft name
-  it may read your SkyBlock profile from Hypixel's API (Mojang turns the name into an id). Those sites see the service's request - an
+  (sent only while "Send what SkyGlass knows" is on) it reads your SkyBlock profile from Hypixel's API before it answers (Mojang turns
+  the name into an id): skills and other numbers, purse and bank, pets, collections, armour, equipment, tools and weapons, the accessory
+  bag and, when asked, the museum - what your API settings on Hypixel allow. That summary goes to Claude with the question; the service
+  keeps the profile in memory for ten minutes and stores none of it. Those sites see the service's request - an
   item name, a search word, your Minecraft name at Mojang and Hypixel - never your computer.
 - **What is kept:** nothing of the question or the answer on the service. It counts questions per day with a random installation id
-  (no name, no account) and a hashed address that is deleted with the day. Your chats are saved only on your computer
-  (`config/skyglass/chats/`).
+  and a hashed address; if you are signed in for Roles (below), the sign-in goes along with the question so that your role's number
+  of questions applies, and the count is then kept under a hash of your account instead. All of these counts are deleted with the
+  day. Your chats are saved only on your computer (`config/skyglass/chats/`).
 
 ## Roles, Chroma and Diana profiles
 
@@ -60,12 +66,51 @@ SkyGlass runs on your computer. Almost everything it does stays there. Only thes
 - **What goes out:** only the text in the pet's bubble (at most 400 characters) and the game language, to the SkyGlass service, which
   has a Microsoft Azure voice speak it and sends back the sound. Nothing is stored; the service counts readings per day (40).
 
+## Looking up another player
+
+- **Diana profile of someone else** (`/sg diana profile <name>`): the name you typed goes to Mojang's public name service, which
+  answers with that account's id; name and id then go to the SkyGlass service, which answers with that player's Diana profile if
+  they share one. Your own profile needs no such lookup.
+
+## Party lines (Diana, fishing)
+
+- Burrow and Inquisitor waypoints, "this mob is dead", rare catches and the answers to party commands (`!burrows`, `!since` ...) are ordinary
+  lines in Hypixel's party chat, sent by your own game: your party sees them, and so does Hypixel. Nothing of it passes the
+  SkyGlass service. Each has its own switch in the settings.
+
+## Waypoint routes from the web
+
+- **Only when you ask for one:** searching the route catalog or installing from it (yourself, or SkyGlass AI when you ask it for a
+  route), or pasting a waypointermod.com link, downloads that list or route from
+  waypointermod.com. The site sees the request (your address, like any website you open) - nothing about your account or your game.
+
+## The wiki key
+
+- Pressing the wiki key over an item opens the community wiki (hypixelskyblock.minecraft.wiki) in your browser, with the item's
+  plain name as the search word. Only then, and only that name.
+
 ## Other online parts
 
-These only download public data; nothing about you goes with them.
+These only download public data; nothing about you goes with them. Each site sees the request itself (your address), as with any
+download.
 
-- **Prices and the mayor:** public data from the Hypixel API and community price lists.
-- **Updates:** SkyGlass asks GitHub for the latest release and downloads it.
+- **Prices:** hysky.de (Bazaar, lowest BINs, averages, NPC and motes prices), with Hypixel's public API and moulberry.codes as a
+  fallback. Kept in `config/skyglass/prices.json`.
+- **Item list and the mayor:** Hypixel's public API (no key, nothing about your profile).
+- **Enchantment data:** one file from the SkyHanni-REPO on GitHub.
+- **Player-head pictures of items:** Mojang's texture server (textures.minecraft.net), the same one the game itself uses.
+- **Updates (GitHub edition):** SkyGlass asks GitHub for the latest release and downloads it. The store edition has no updater.
 - **Aetherion:** downloaded from GitHub only when you turn on "Use Aetherion".
+
+## The store edition (Modrinth, CurseForge)
+
+- Roles, the SkyGlass chat and name looks are **off until you say yes** on the first start; everything else on this page is the
+  same. It has no ESP and no updater.
+
+## What stays on your computer
+
+- Your settings, profiles, trackers, routes, storage pages, chats with the AI (`config/skyglass/`).
+- The debug recorder (`/sg debug start`) writes what the game sent and what SkyGlass did to a file in `config/skyglass/` - it is
+  sent nowhere; you decide whether to share it.
 
 Questions: open an issue on github.com/Noxtryn/SkyGlass.

@@ -20,6 +20,19 @@ final class DianaRollInventory {
 	private final String[] slotKeys = new String[SLOTS], lastKeys = new String[SLOTS];
 	private final int[] shownCounts = new int[SLOTS], counts = new int[SLOTS];
 	private Inventory owner;
+	// what the inventory held at the last pass (4.15: the 36 slots are only worked through when one of them changed)
+	private final ItemStack[] lastStacks = new ItemStack[SLOTS];
+	private final int[] lastStackCounts = new int[SLOTS];
+	private boolean touched = true;
+	private long due;
+
+	private boolean unchanged(Inventory inventory) {
+		for (int slot = 0; slot < SLOTS; slot++) {
+			ItemStack stack = inventory.getItem(slot);
+			if (stack != lastStacks[slot] || stack.getCount() != lastStackCounts[slot]) return false;
+		}
+		return true;
+	}
 
 	void hold(Inventory inventory, String key, long amount, long now, long revealAt) {
 		if (owner != inventory) prepare(inventory, now, ignored -> false);
@@ -27,12 +40,20 @@ final class DianaRollInventory {
 		int before = incoming == null ? previous.getOrDefault(key, 0) : incoming.visibleBefore();
 		holds.computeIfAbsent(key, ignored -> new java.util.ArrayList<>())
 				.add(new Hold(before, (int) Math.min(Integer.MAX_VALUE, amount), revealAt));
+		touched = true;
 	}
 
 	void prepare(Inventory inventory, long now, java.util.function.Predicate<String> waitForReceipt) {
 		boolean sameInventory = owner == inventory;
+		if (sameInventory && !touched && now < due && unchanged(inventory)) return;
 		if (!sameInventory) clear();
 		owner = inventory;
+		touched = false;
+		due = Long.MAX_VALUE;
+		for (int slot = 0; slot < SLOTS; slot++) {
+			lastStacks[slot] = inventory.getItem(slot);
+			lastStackCounts[slot] = lastStacks[slot].getCount();
+		}
 		holds.values().removeIf(list -> {
 			list.removeIf(hold -> hold.until() <= now);
 			return list.isEmpty();
@@ -57,6 +78,8 @@ final class DianaRollInventory {
 		previous.clear();
 		previous.putAll(current);
 
+		for (Hold hold : pending.values()) due = Math.min(due, hold.until());
+		for (java.util.List<Hold> list : holds.values()) for (Hold hold : list) due = Math.min(due, hold.until());
 		allowance.clear();
 		pending.forEach((key, hold) -> setAllowance(key, hold.visibleBefore(), hold.amount()));
 		holds.forEach((key, list) -> {
@@ -107,6 +130,7 @@ final class DianaRollInventory {
 	}
 
 	void clear() {
+		touched = true;
 		if (owner == null) return;
 		owner = null;
 		previous.clear();

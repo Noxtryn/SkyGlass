@@ -61,6 +61,7 @@ public final class RolesScreen extends Screen {
 		super(Component.literal("SkyGlass Roles"));
 		this.parent = parent;
 		this.view = view == USERS && !RolesCloud.owner() ? ROLE : view;
+		dev.skyglass.ai.AiCloud.refreshLeft(); // the AI questions of your role
 		if (this.view == USERS) load();
 	}
 
@@ -164,6 +165,11 @@ public final class RolesScreen extends Screen {
 			texts.add("Both count: days since you joined and hours played. An achievement is one more day and two more hours.", x + 12, by + 33, Ui.TERTIARY);
 		}
 		int ay = by + 60;
+		String ai = dev.skyglass.ai.AiCloud.quota().forRole(r); // 4.21: what the role gives the AI
+		if (!ai.isEmpty()) {
+			texts.add(ai, x + 12, by + 51, Ui.SECONDARY);
+			ay += 6;
+		}
 		texts.add("ACHIEVEMENTS", x + 6, ay, Ui.SECONDARY);
 		ay += 13;
 		int colW = w / 2;
@@ -381,7 +387,7 @@ public final class RolesScreen extends Screen {
 					put(s, SIGNS[idx]);
 					typing = true;
 				} else {
-					if (e.button() == 1) s.suffix = SIGNS[idx];
+					if (dev.skyglass.util.Mc.button(e) == 1) s.suffix = SIGNS[idx];
 					else s.prefix = SIGNS[idx];
 					changed(s);
 				}

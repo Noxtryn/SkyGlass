@@ -70,7 +70,7 @@ public final class PetVoice {
 		GlassConfig cfg = GlassConfig.get();
 		Map<String, Integer> binds = cfg.keybinds;
 		Integer key = binds == null ? null : binds.get(KEY);
-		boolean down = key != null && key >= 0 && cfg.aiPet && mc.player != null && InputConstants.isKeyDown(mc.getWindow(), key);
+		boolean down = key != null && key >= 0 && cfg.aiPet && mc.player != null && dev.skyglass.util.Mc.keyDown(key);
 		boolean free = mc.gui.screen() == null;
 		if (state == State.RECORDING) {
 			pull();
@@ -86,6 +86,7 @@ public final class PetVoice {
 	private static void start(Minecraft mc) {
 		GlassConfig cfg = GlassConfig.get();
 		boolean de = AgentPet.de();
+		if ((!cfg.aiVoice || !AiCloud.available()) && AiNotify.openUnread(mc)) return;
 		if (!cfg.aiVoice) {
 			AgentPet.set(AgentPet.Mood.LISTEN, 4000, de ? "Schalte erst „Voice“ ein (Einstellungen > SkyGlass AI)." : "Turn on \"Voice\" first (Settings > SkyGlass AI).");
 			return;
@@ -160,6 +161,7 @@ public final class PetVoice {
 		boolean de = AgentPet.de();
 		if (ms < MIN_MS || raw.length < RATE / 5) {
 			state = State.IDLE;
+			if (AiNotify.openUnread(mc)) return; // a short tap leads to the answer that waits
 			AgentPet.set(AgentPet.Mood.LISTEN, 3500, de ? "Halte die Taste, während du sprichst." : "Hold the key while you talk.");
 			return;
 		}

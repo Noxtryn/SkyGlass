@@ -1,0 +1,117 @@
+{
+ "note": "One route per material from the public catalog of waypointermod.com (picked 2026-12-04: the most downloaded route that is about that material). Only pointers: the route itself is downloaded from the site when the player installs it, and belongs to its author.",
+ "picks": [
+  {
+   "material": "Ruby",
+   "id": "W5_6GIzPS7jYsb_AAHSckA",
+   "title": "Ruby under Amethyst Quadrant",
+   "author": "AAAHHHHAHHAAHAAH",
+   "zone": "crystal_hollows",
+   "points": 27
+  },
+  {
+   "material": "Amethyst",
+   "id": "VSkdBxbZnYSnrwc8uxcyuw",
+   "title": "Magma Fields Amethyst",
+   "author": "IMainMining",
+   "zone": "crystal_hollows",
+   "points": 32
+  },
+  {
+   "material": "Jade",
+   "id": "ozPkDbX02aaSXT3x003awg",
+   "title": "max cooldown only jade",
+   "author": "Waypointer",
+   "zone": "dwarven_mines",
+   "points": 21
+  },
+  {
+   "material": "Sapphire",
+   "id": "49kGW9dHhVqtbZHkj6jZJg",
+   "title": "Really Long Sapphire Shaft Spawning Route",
+   "author": "CMC_Spoon",
+   "zone": "dwarven_mines",
+   "points": 62
+  },
+  {
+   "material": "Jasper",
+   "id": "GEQf4Xm0Op2jGM3X4koAvA",
+   "title": "Jasper route",
+   "author": "WormDye",
+   "zone": "mineshaft_jasper",
+   "points": 56
+  },
+  {
+   "material": "Peridot",
+   "id": "Agx8-8hmfEK1kiCzFxGc5w",
+   "title": "Peridot shaft spawning",
+   "author": "Dangerdogs",
+   "zone": "dwarven_mines",
+   "points": 12
+  },
+  {
+   "material": "Gemstones",
+   "id": "_xPaRwycYXEx3K2MGxBFxA",
+   "title": "Ch Gemstones in Glacite Tunnels",
+   "author": "IIridescence_",
+   "zone": "dwarven_mines",
+   "points": 138
+  },
+  {
+   "material": "Coal",
+   "id": "nXR_p2yeU82Wba-wJF_5sg",
+   "title": "some coal route",
+   "author": "Babbur",
+   "zone": "crystal_hollows",
+   "points": 410
+  },
+  {
+   "material": "Diamond",
+   "id": "C29XbzUmiDaP4FaAUfdmqA",
+   "title": "4 Vein Diamond Route",
+   "author": "RokiYT2030",
+   "zone": "dwarven_mines",
+   "points": 30
+  },
+  {
+   "material": "Lapis",
+   "id": "yU2yfCtdPT3FFr-wM-4sAA",
+   "title": "LAPIS",
+   "author": "DominoJunior",
+   "zone": "dwarven_mines",
+   "points": 9
+  },
+  {
+   "material": "Tungsten",
+   "id": "9tcIowUA1NW4HRjA-etoNA",
+   "title": "glacite tunnels tungsten",
+   "author": "orangeAlix",
+   "zone": "dwarven_mines",
+   "points": 16
+  },
+  {
+   "material": "Glacite",
+   "id": "X3okem41Z4w9ZlcmDqL1aQ",
+   "title": "Pickobolous Glacite working",
+   "author": "RyRyIsBack",
+   "zone": "dwarven_mines",
+   "points": 36
+  },
+  {
+   "material": "Fig",
+   "id": "MnoGfp33UVd4M4Ol5Kwk7A",
+   "title": "Simple Fig Route",
+   "author": "M2AT",
+   "zone": "galatea",
+   "points": 22
+  },
+  {
+   "material": "Mangrove",
+   "id": "IeQfdAbHvDXbenSIK3dArQ",
+   "title": "Simple Mangrove Route",
+   "author": "M2AT",
+   "zone": "galatea",
+   "points": 20
+  }
+ ]
+}

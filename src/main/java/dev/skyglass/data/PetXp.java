@@ -215,27 +215,23 @@ public final class PetXp {
 		if (i == null || i.max() <= 0) return;
 		String approx = i.exact() ? "" : "~";
 		if (i.total() >= i.max()) {
-			var l = Component.literal("Pet XP: ").withStyle(ChatFormatting.GRAY).append(Component.literal(approx + fmt(i.total())).withStyle(ChatFormatting.GOLD))
+			var l = Component.literal("Pet XP: ").withStyle(ChatFormatting.GRAY).append(Component.literal(approx + dev.skyglass.util.Num.grouped(i.total())).withStyle(ChatFormatting.GOLD))
 					.append(Component.literal("  max level").withStyle(ChatFormatting.DARK_GRAY));
-			if (i.total() - i.max() >= 1) l.append(Component.literal("  +" + fmt(i.total() - i.max()) + " extra").withStyle(ChatFormatting.DARK_GRAY));
+			if (i.total() - i.max() >= 1) l.append(Component.literal("  +" + dev.skyglass.util.Num.grouped(i.total() - i.max()) + " extra").withStyle(ChatFormatting.DARK_GRAY));
 			candy(i, l);
 			out.add(l);
 			return;
 		}
-		var first = Component.literal("Pet XP: ").withStyle(ChatFormatting.GRAY).append(Component.literal(approx + fmt(i.total())).withStyle(ChatFormatting.YELLOW))
-				.append(Component.literal(" / ").withStyle(ChatFormatting.DARK_GRAY)).append(Component.literal(fmt(i.max())).withStyle(ChatFormatting.GOLD));
+		var first = Component.literal("Pet XP: ").withStyle(ChatFormatting.GRAY).append(Component.literal(approx + dev.skyglass.util.Num.grouped(i.total())).withStyle(ChatFormatting.YELLOW))
+				.append(Component.literal(" / ").withStyle(ChatFormatting.DARK_GRAY)).append(Component.literal(dev.skyglass.util.Num.grouped(i.max())).withStyle(ChatFormatting.GOLD));
 		candy(i, first);
 		out.add(first);
-		out.add(Component.literal(String.format(Locale.ROOT, "  %.1f%% of Lvl %d · %s to go", i.total() / i.max() * 100, i.maxLevel(), fmt(i.max() - i.total())))
+		out.add(Component.literal(String.format(Locale.ROOT, "  %.1f%% of Lvl %d · %s to go", i.total() / i.max() * 100, i.maxLevel(), dev.skyglass.util.Num.grouped(i.max() - i.total())))
 				.withStyle(ChatFormatting.DARK_GRAY));
 	}
 
 	/** "· candy 7/10" behind the XP line of a pet that was fed Pet Candy (1.56.11; from the pet's own data) - no line of its own. */
 	private static void candy(Info i, net.minecraft.network.chat.MutableComponent line) {
 		if (i.candy() > 0) line.append(Component.literal("  ·  candy " + i.candy() + "/10").withStyle(i.candy() >= 10 ? ChatFormatting.RED : ChatFormatting.LIGHT_PURPLE));
-	}
-
-	private static String fmt(double v) {
-		return String.format(Locale.ROOT, "%,d", Math.round(v));
 	}
 }

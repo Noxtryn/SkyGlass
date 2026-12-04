@@ -35,7 +35,7 @@ final class BestiaryText {
 		} catch (NumberFormatException ignored) { return null; }
 	}
 
-	private static String clean(String raw) { return raw.replaceAll("§.", "").replace('\u00a0', ' ').strip(); }
+	private static String clean(String raw) { return dev.skyglass.util.Rx.noCodes(raw).replace('\u00a0', ' ').strip(); }
 
 	static int level(String token) {
 		if (token == null) return -1;

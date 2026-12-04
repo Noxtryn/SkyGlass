@@ -1,5 +1,6 @@
 package dev.skyglass.mixin;
 
+// #mc26.2
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -52,3 +53,4 @@ public abstract class ItemInHandRendererMixin {
 		if (dev.skyglass.world.Clean.sameItem(was, now)) cir.setReturnValue(true);
 	}
 }
+// #end

@@ -28,16 +28,22 @@ public final class AiChats {
 		}
 	}
 
+	/** The steps an answer of this game session took, by chat id and time (4.23). */
+	private static final java.util.Map<String, Steps> STEPS = new java.util.HashMap<>();
+
+	public record Steps(String summary, List<String> lines) {
+	}
+
 	private static ChatStore own;
 	private static Projects projects;
 	private static List<Item> items;
 	private static CompletableFuture<AiCloud.Result> pending;
 	private static ChatLog pendingChat;
 	private static int revision;
-	// AI 16: what SkyForge / SkyAttribute proposed while the newest answer was made (the buttons under it), and what became of each
-	private static String proposedFor = "";
-	private static List<ClientTools.Proposal> proposed = List.of();
-	private static final java.util.Map<ClientTools.Proposal, Integer> proposalState = new java.util.HashMap<>();
+	// AI 16 / 4.25: the lines under the answers of this game session (what a planner proposes, what the AI changed, windows to open),
+	// by chat id and time, and what became of each
+	private static final java.util.Map<String, List<ClientTools.Proposal>> proposed = new java.util.HashMap<>();
+	private static final java.util.Map<ClientTools.Proposal, Integer> proposalState = new java.util.IdentityHashMap<>();
 	public static final int WAITING = 0, APPLIED = 1, GONE = 2;
 
 	private AiChats() {
@@ -69,6 +75,9 @@ public final class AiChats {
 				for (ChatLog c : new ChatStore(dir).list()) out.add(new Item(c, t.mod(), false));
 			}
 			out.sort(Comparator.comparingLong((Item i) -> i.log().updated()).reversed());
+			// the chat whose answer is on its way stays the one in memory: a copy read from disk would never get the answer
+			ChatLog waiting = pendingChat;
+			if (waiting != null) out.replaceAll(i -> i.own() && i.log().id().equals(waiting.id()) ? new Item(waiting, i.mod(), true) : i);
 			items = out;
 		}
 		return items;
@@ -119,13 +128,36 @@ public final class AiChats {
 		chat.add(new ChatLog.Message("user", text.strip(), System.currentTimeMillis(), null, null, picture == null ? null : List.of(picture.name()), null));
 		save(chat);
 		pendingChat = chat;
-		proposedFor = ""; // a new question: the planners drop what they proposed before (ClientTools.begin)
-		proposed = List.of();
-		proposalState.clear();
+		// a planner holds only what it proposed last: its older buttons go (the AI's own changes keep their Undo)
+		proposed.replaceAll((key, lines) -> lines.stream().filter(p -> p.mod().equals(ClientTools.DONE) || p.mod().equals(ClientTools.WINDOW)).toList());
 		boolean know = dev.skyglass.config.GlassConfig.get().aiContext;
 		String context = know ? AiCloud.context() : "Mod: SkyGlass " + SkyGlass.version() + ".";
 		pending = AiCloud.ask(turns, picture == null ? null : picture.base64(), context, know);
+		startedAt = System.currentTimeMillis();
 		return true;
+	}
+
+	private static long startedAt;
+
+	/** When the running question was asked (ms). */
+	static long startedAt() {
+		return startedAt;
+	}
+
+	/** The player's "Stop" under a running question. */
+	public static void stop() {
+		if (pending != null) AiCloud.stop();
+	}
+
+	/** What the answer {@code m} of {@code chat} took, or null (only answers of this game session know it). */
+	public static Steps steps(ChatLog chat, ChatLog.Message m) {
+		return chat == null ? null : STEPS.get(chat.id() + "@" + m.at());
+	}
+
+	private static void keepSteps(ChatLog chat, long at, AiLive.View view, long end) {
+		if (view.steps().isEmpty()) return;
+		if (STEPS.size() > 200) STEPS.clear();
+		STEPS.put(chat.id() + "@" + at, new Steps(AiLive.summary(view.steps(), end), AiLive.lines(view.steps(), end)));
 	}
 
 	/** Takes an arrived answer into its chat (render thread). True when something changed. */
@@ -139,19 +171,34 @@ public final class AiChats {
 		if (r.answer() != null) {
 			String text = r.answer().text() + (r.answer().cut() ? " …" : "");
 			c.add(new ChatLog.Message("assistant", text, now, "cloud", null, null, r.answer().sources(), r.answer().used()));
-			proposed = ClientTools.take();
-			proposedFor = proposed.isEmpty() ? "" : c.id() + "@" + now;
+			keepLines(c, now, ClientTools.take());
+			keepSteps(c, now, AiCloud.live().view(), now);
+		} else if (AiCloud.stopped() && !AiCloud.live().view().text().isBlank()) { // stopped while it was writing: what is there stays
+			c.add(new ChatLog.Message("assistant", AiCloud.live().view().text().strip() + " … (stopped)", now, "cloud", null, null, List.of(), ""));
+			keepSteps(c, now, AiCloud.live().view(), now);
+			keepLines(c, now, ClientTools.take());
 		} else {
 			c.add(new ChatLog.Message("assistant", r.error(), now, "error", null, null, null));
-			ClientTools.take();
+			keepLines(c, now, ClientTools.take()); // what was changed before the failure keeps its Undo
 		}
 		save(c);
+		AiNotify.arrived(c, r.answer() == null && AiCloud.stopped());
 		return true;
 	}
 
-	/** The changes SkyForge or SkyAttribute proposed for this answer (only the newest answer has any). */
+	private static void keepLines(ChatLog chat, long at, List<ClientTools.Proposal> lines) {
+		if (lines.isEmpty()) return;
+		if (proposed.size() > 200) {
+			proposed.clear();
+			proposalState.clear();
+		}
+		for (ClientTools.Proposal p : lines) if (p.mod().equals(ClientTools.DONE)) proposalState.put(p, APPLIED);
+		proposed.put(chat.id() + "@" + at, lines);
+	}
+
+	/** The lines under this answer (only answers of this game session have any). */
 	public static List<ClientTools.Proposal> proposals(ChatLog chat, ChatLog.Message m) {
-		return chat != null && !proposed.isEmpty() && proposedFor.equals(chat.id() + "@" + m.at()) ? proposed : List.of();
+		return chat == null ? List.of() : proposed.getOrDefault(chat.id() + "@" + m.at(), List.of());
 	}
 
 	/** {@link #WAITING} for the player's click, {@link #APPLIED}, or {@link #GONE} (undone, or the planner dropped it). */
@@ -162,7 +209,7 @@ public final class AiChats {
 	/** The player's click on a proposal: applies it, or takes an applied one back. Returns what the planner says, or null. */
 	public static String click(ClientTools.Proposal p) {
 		int st = state(p);
-		if (st == GONE) return null;
+		if (st == GONE || p.mod().equals(ClientTools.WINDOW)) return null; // a window is opened by the screen itself
 		String said = st == WAITING ? ClientTools.apply(p) : ClientTools.undo(p);
 		proposalState.put(p, said == null ? GONE : st == WAITING ? APPLIED : GONE);
 		revision++;

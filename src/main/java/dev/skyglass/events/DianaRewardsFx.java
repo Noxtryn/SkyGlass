@@ -42,7 +42,7 @@ final class DianaRewardsFx {
 				ItemStack icon = Icons.of(id);
 				if (icon == null || icon.isEmpty()) icon = new ItemStack(
 						id.equals("MYTHOS_FRAGMENT") ? Items.PRISMARINE_SHARD : Items.NETHER_STAR);
-				DropFly.show(icon, "+" + format(amount) + " " + name, "", Rarity.rgbOf(Icons.tier(id), GOLD), false);
+				DropFly.show(icon, "+" + dev.skyglass.util.Num.grouped(amount) + " " + name, "", Rarity.rgbOf(Icons.tier(id), GOLD), false);
 			}
 			return;
 		}
@@ -56,10 +56,10 @@ final class DianaRewardsFx {
 		boolean moment = rare;
 		boolean big = rare;
 		int rgb = Rarity.rgbOf(tier, GOLD);
-		String label = "+" + format(amount) + " " + name;
+		String label = "+" + dev.skyglass.util.Num.grouped(amount) + " " + name;
 		String sub = "";
-		if (mob != null && waited > 0) sub = "after " + format(waited) + " " + mob + (waited == 1 ? "" : "s");
-		if (magicFind >= 0) sub += (sub.isEmpty() ? "" : " · ") + "+" + format(magicFind) + "% Magic Find";
+		if (mob != null && waited > 0) sub = "after " + dev.skyglass.util.Num.grouped(waited) + " " + mob + (waited == 1 ? "" : "s");
+		if (magicFind >= 0) sub += (sub.isEmpty() ? "" : " · ") + "+" + dev.skyglass.util.Num.grouped(magicFind) + "% Magic Find";
 		if (cfg.dropFly && !Fx.none()) {
 			ItemStack icon = Icons.of(id);
 			if (moment && (icon == null || icon.isEmpty())) {
@@ -86,10 +86,6 @@ final class DianaRewardsFx {
 	static void reset() {
 		flashAt = 0;
 		GhostMoney.clearEarnedCoins(CARD);
-	}
-
-	private static String format(long amount) {
-		return String.format(Locale.ROOT, "%,d", amount);
 	}
 
 	private static void rareTone(int tone) {

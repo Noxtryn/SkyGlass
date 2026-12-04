@@ -1,0 +1,195 @@
+package dev.skyglass.settings;
+
+import dev.skyglass.config.GlassConfig;
+import dev.skyglass.gui.Theme;
+import dev.skyglass.ui.Symbols;
+import dev.skyglass.ui.Ui;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.function.BiConsumer;
+import java.util.function.DoubleFunction;
+import java.util.function.Function;
+import java.util.function.ObjDoubleConsumer;
+import java.util.function.ObjIntConsumer;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
+import java.util.function.ToDoubleFunction;
+import java.util.function.ToIntFunction;
+import net.minecraft.client.gui.screens.Screen;
+
+import static dev.skyglass.settings.Catalog.*;
+
+/** The settings pages of mining and money making (4.28: the catalog split by area; {@link Catalog} puts them together). */
+final class CatalogMining {
+	private CatalogMining() {
+	}
+
+	record Pages(Page mmm, Page mining) {
+	}
+
+	static Pages build() {
+		// ---------------------------------------------------------------- Mining (+ effects)
+		Page miningFx = page("Effects & Moments", "How mining feels.", Symbols.PICKAXE, Ui.MINT)
+				.group("", "",
+						feature("Mining effects", c -> c.miningFx, (c, v) -> c.miningFx = v).recommended(),
+						sw("Sounds of the effects", c -> c.miningFxSounds, (c, v) -> c.miningFxSounds = v).when(c -> c.miningFx),
+						sw("Pristine: sparkles, +gems, combo", c -> c.miningPristineFx, (c, v) -> c.miningPristineFx = v).when(c -> c.miningFx),
+						sw("Pristine combo card next to the hotbar", c -> c.pristineCard, (c, v) -> c.pristineCard = v).when(c -> c.miningFx),
+						sw("Luck shows: Mineshaft, Goblins, stamps", c -> c.miningLuckFx, (c, v) -> c.miningLuckFx = v).when(c -> c.miningFx),
+						sw("Mining event banner", c -> c.miningEventBanner, (c, v) -> c.miningEventBanner = v).when(c -> c.miningFx),
+						sw("Confetti on a finished commission", c -> c.miningConfetti, (c, v) -> c.miningConfetti = v).when(c -> c.miningFx),
+						sw("Powder chest loot fan", c -> c.miningChestFan, (c, v) -> c.miningChestFan = v).when(c -> c.miningFx));
+		// the ore & gemstone ESP has a switch per kind: a page of its own, one level down (1.56.8)
+		Page oreEsp = page("Ore & gemstone ESP", "Through walls, each kind in its colour, gone the moment you mine it. A kind only shows on its island.", Symbols.EYE, Ui.MINT)
+				.group("", "A soft cheat, openly marked. A longer reach costs frames.",
+						feature("Ore & gemstone ESP", c -> c.oreEspOn, (c, v) -> c.oreEspOn = v)
+								.note("Only on the kind's island; soft cheat, openly marked").keywords("esp ore gemstone xray glass vein through walls"),
+						stepper("ESP reach", 16, 96, 8, c -> c.oreEspRange, (c, v) -> c.oreEspRange = (int) v, unit(" blocks")).when(c -> c.oreEspOn))
+				.group("Crystal Hollows", "", espKinds(dev.skyglass.mining.OreEsp.HOLLOWS))
+				.group("Glacite Tunnels and mineshafts", "", espKinds(dev.skyglass.mining.OreEsp.TUNNELS))
+				.group("Dwarven Mines", "Mithril and Titanium - in the Crystal Hollows too.", espKinds(dev.skyglass.mining.OreEsp.DWARVEN))
+				.group("Deep Caverns", "", espKinds(dev.skyglass.mining.OreEsp.DEEP));
+
+		// ---------------------------------------------------------------- Money Making Methods (MMM, 1.56.14)
+		// Every method is one row that opens: its settings stay out of the way until you want them.
+		Page mmm = page("Money Making Methods", "MMM: what you grind for coins. Every method opens with a click.", Symbols.DOLLAR, Ui.GREEN)
+				.group("", "",
+						sw("Goals, records and the running number", c -> c.mmmGoals, (c, v) -> c.mmmGoals = v).note("On every method's card: 250k, 500k, 1M … and your best hour")
+								.keywords("mmm goals records money profit milestone"),
+						feature("Zealot money card", c -> c.zealotMoneyCard, (c, v) -> c.zealotMoneyCard = v).recommended()
+								.note("In the End: the money, the drops, Zealots since the last special - instead of The End card").keywords("mmm zealot summoning eye end money"),
+						feature("Slayer profit card", c -> c.slayerMoneyCard, (c, v) -> c.slayerMoneyCard = v).recommended()
+								.note("While slaying: the drops, the bosses, the quest costs and what is left - instead of the session card").keywords("mmm slayer profit cost money"),
+						feature("Mining money card", c -> c.gemstoneMoneyCard, (c, v) -> c.gemstoneMoneyCard = v).recommended()
+								.note("In the mines: gemstones and every other mining drop, with commissions, corpses and powder chests")
+								.keywords("mmm mining gemstone gem mithril hollows glacite money"),
+						feature("Farming money card", c -> c.farmingMoneyCard, (c, v) -> c.farmingMoneyCard = v).recommended()
+								.note("On the Garden: crops and pest drops").keywords("mmm farming garden crops pests money"),
+						feature("Fishing money card", c -> c.fishingMoneyCard, (c, v) -> c.fishingMoneyCard = v).recommended()
+								.note("What your catches bring").keywords("mmm fishing catch trophy money"),
+						fold("Ghosts", () -> ghostsOpen, () -> ghostsOpen = !ghostsOpen).note("The Mist in the Dwarven Mines")
+								.keywords("mmm money making ghost ghosts mist sorrow plasma volta"),
+						feature("Ghost card", c -> c.ghostCard, (c, v) -> c.ghostCard = v).note("Money, every drop, gemstones, your pace - instead of the profit card")
+								.when(c -> ghosts()).keywords("ghost tracker card"),
+						feature("Vacuum kill suction", c -> c.ghostSuction, (c, v) -> c.ghostSuction = v).note("A dying ghost streams into the Gemstone Gauntlet in your hand - with Effects on Full")
+								.when(c -> ghosts()).keywords("ghost vacuum suction pull trail particles gauntlet"),
+						menu("Ghosts look like", dev.skyglass.combat.GhostLook.NAMES, c -> dev.skyglass.combat.GhostLook.preset(), (c, i) -> c.ghostLook = i)
+								.note("Drawn in full instead of invisible; works with the Ghost area texture pack").when(c -> ghosts())
+								.keywords("ghost visible invisible texture look preset smoke black pink creeper aurora ember gold esp"),
+						slider("Ghost size", 1.0, 1.6, 0.05, c -> c.ghostSize, (c, v) -> c.ghostSize = (float) v, v -> Math.round(v * 100) + "%")
+								.when(c -> ghosts() && c.ghostLook != 0).keywords("ghost size bigger scale wide"),
+						feature("Drops burst into coins", c -> c.ghostCoins, (c, v) -> c.ghostCoins = v).note("They fly into your money - the drop's colour glows at the edge")
+								.when(c -> ghosts()).keywords("ghost coins money particles drop effect glow ring pulse"),
+						feature("Drops as one chat line", c -> c.ghostChat, (c, v) -> c.ghostChat = v).note("Bold, in the drop's colour - the same drop counts up")
+								.when(c -> ghosts()).keywords("ghost chat line rare drop compact colour bold"),
+						feature("Outline through walls", c -> c.ghostEsp, (c, v) -> c.ghostEsp = v).soft().when(c -> ghosts()).keywords("ghost esp box outline"),
+						feature("Line to the nearest ghost", c -> c.ghostTracer, (c, v) -> c.ghostTracer = v).soft().when(c -> ghosts()).keywords("ghost tracer line esp"),
+						feature("Crosshair marks a ghost in reach", c -> c.ghostReach, (c, v) -> c.ghostReach = v).note("Green strokes: a click would hit")
+								.when(c -> ghosts()).keywords("ghost reach crosshair hit range"),
+						feature("Low health warning at 15%", c -> c.ghostLowHealth, (c, v) -> c.ghostLowHealth = v).note("A title while you are that low")
+								.when(c -> ghosts()).keywords("low health hp warning ghost"));
+
+		Page mining = area(page("Mining", "Commissions, the mines, the Crystal Hollows and the Glacite Tunnels.", Symbols.PICKAXE, Ui.MINT)
+				.group("Commissions", "The guide leads you to the next block of your commission; where it led you, you stay until the area is mined out.",
+						feature("Commission HUD", c -> c.mineCommHud, (c, v) -> c.mineCommHud = v).recommended(),
+						feature("Commission guide", c -> c.commGuide, (c, v) -> {
+							c.commGuide = v;
+							net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+							if (c == GlassConfig.get() && mc != null && mc.player != null) dev.skyglass.mining.CommissionGuide.setOn(v); // not while the settings load
+						}).note("Path and outline to the next block: tunnels, mines, Hollows").keywords("pathfinder mithril titanium gemstone collector lava springs royal mines"),
+						feature("Outline its blocks", c -> c.commHighlight, (c, v) -> c.commHighlight = v).soft(),
+						sw("Outline in the block's own colour", c -> c.commGlowBlockColor, (c, v) -> c.commGlowBlockColor = v).soft(),
+						feature("Commission mobs glow", c -> c.commMobGlow, (c, v) -> c.commMobGlow = v).soft().recommended()
+								.note("Goblins, Glacite Walkers, Treasure Hoarders … while it is open")
+								.keywords("commission mob glow esp goblin slayer glacite ice walker treasure hoarder automaton yog sludge thyst star sentry team treasurite corleone"),
+						feature("DONE title when a commission is complete", c -> c.miningTitles, (c, v) -> c.miningTitles = v).recommended(),
+						feature("Pickaxe ability READY title", c -> c.pickaxeReadyTitle, (c, v) -> c.pickaxeReadyTitle = v).essential()
+								.note("Big blue READY when it is back").keywords("pickaxe ability ready mining speed boost pickobulus cooldown"),
+						feature("Finished commissions framed in the menu", c -> c.commMenuDone, (c, v) -> c.commMenuDone = v).recommended()
+								.keywords("commission claim completed menu royal pigeon emissary"),
+						sw("Short title for a Glacite commission", c -> c.commGlaciteTitle, (c, v) -> c.commGlaciteTitle = v),
+						sw("Also on the scoreboard", c -> c.mineCommOnBoard, (c, v) -> c.mineCommOnBoard = v))
+				.group("Commission card", "",
+						sw("Icons", c -> c.mineCommIcons, (c, v) -> c.mineCommIcons = v).when(c -> c.mineCommHud),
+						menu("Position", POSITIONS, c -> c.mineCommAnchor, (c, i) -> c.mineCommAnchor = i).when(c -> c.mineCommHud),
+						slider("Scale", 0.7, 1.5, 0.05, c -> c.mineCommScale, (c, v) -> c.mineCommScale = (float) v, PCT).when(c -> c.mineCommHud))
+				.group("While you mine", "The break timer measures how long each kind of block takes you - Mining Speed, boost and buffs included.",
+						feature("Break timer with ping offset", c -> c.breakTimer, (c, v) -> c.breakTimer = v).recommended()
+								.note("Green NEXT under the crosshair once the block is as good as broken").keywords("ping offset break timer mining speed next block"),
+						stepper("Extra lead", 0, 150, 10, c -> c.breakTimerLead, (c, v) -> c.breakTimerLead = (int) v, unit(" ms")).when(c -> c.breakTimer),
+						sw("A soft tick when it turns green", c -> c.breakTimerSound, (c, v) -> c.breakTimerSound = v).when(c -> c.breakTimer),
+						feature("Titanium next to you: a pop", c -> c.titaniumAlert, (c, v) -> c.titaniumAlert = v).recommended().keywords("titanium alert"),
+						feature("HotM and HotF perk costs in the tooltip", c -> c.hotmCalc, (c, v) -> c.hotmCalc = v).recommended()
+								.note("Next 10 levels, to max, spent; a green level: your powder or whispers pay the next")
+								.keywords("hotm heart of the mountain powder token perk cost max calculator hotf heart of the forest whispers afford green"),
+						feature("HotM and HotF tree as pipes", c -> c.treePipes, (c, v) -> c.treePipes = v).recommended()
+								.note("Locked: grey and empty. Unlocked: pink liquid (forest: orange). Maxed: blue (forest: green)")
+								.keywords("hotm hotf heart of the mountain forest tree pipes liquid perks locked maxed"),
+						link("Ore & gemstone ESP", oreEsp).soft().note("Through walls, a switch per kind").keywords("esp ore gemstone xray vein glass"))
+				.group("Dwarven Mines", "",
+						feature("Fetchur: what he wants, in plain words", c -> c.fetchurHelper, (c, v) -> c.fetchurHelper = v).recommended()
+								.note("A title with the item and how many you have").keywords("fetchur riddle daily"),
+						feature("Puzzler: the block to mine, boxed", c -> c.puzzlerSolver, (c, v) -> c.puzzlerSolver = v).recommended()
+								.keywords("puzzler arrows solver mithril powder"),
+						feature("Golden / Diamond Goblins glow", c -> c.goblinGlow, (c, v) -> c.goblinGlow = v).soft())
+				.group("Crystal Hollows", "",
+						feature("Map", c -> c.hollowsMap, (c, v) -> c.hollowsMap = v).recommended().note("Areas, structures, you"),
+						feature("Structures: dot with name", c -> c.hollowsStructEsp, (c, v) -> c.hollowsStructEsp = v).soft().recommended(),
+						feature("Powder chests: glow, seconds, lock", c -> c.powderChests, (c, v) -> c.powderChests = v).soft().recommended()
+								.note("They glow through walls; a point shows where to aim").keywords("powder chest treasure lockpick glow esp timer"),
+						sw("Line to the chest with the least time", c -> c.powderChestLine, (c, v) -> c.powderChestLine = v).soft().when(c -> c.powderChests)
+								.note("Matches the chest countdown colour").keywords("powder chest line tracer route gradient"),
+						sw("How many wait, over the crosshair", c -> c.powderChestCount, (c, v) -> c.powderChestCount = v).soft().when(c -> c.powderChests)
+								.keywords("powder chest count number crosshair"),
+						sw("Title at 25 s left, then 30 s quiet", c -> c.powderChestAlert, (c, v) -> c.powderChestAlert = v).soft().when(c -> c.powderChests)
+								.note("With a soft chime: time to open them all").keywords("powder chest alert title sound despawn"),
+						feature("Powder card: powder per hour and chest drops", c -> c.powderCard, (c, v) -> c.powderCard = v).recommended()
+								.note("Only what the chests gave, most valuable first").keywords("powder card tracker gemstone powder per hour drops chest profit"),
+						feature("Metal detector solver", c -> c.metalDetector, (c, v) -> c.metalDetector = v).recommended(),
+						feature("Wishing compass solver", c -> c.wishingCompass, (c, v) -> c.wishingCompass = v).recommended(),
+						feature("Area border walls", c -> c.hollowsWalls, (c, v) -> c.hollowsWalls = v))
+				.group("Crystal Hollows: Nucleus and worms", "The cards start off: labels, alerts and /sg nucleus work without them.",
+						feature("Crystal Nucleus: where each crystal goes", c -> c.nucleusHelper, (c, v) -> c.nucleusHelper = v).recommended()
+								.note("Labels in the Nucleus; /sg nucleus shows the way to the next crystal").keywords("nucleus crystal jade amber amethyst sapphire topaz run"),
+						sw("Card with the five crystals", c -> c.nucleusCard, (c, v) -> c.nucleusCard = v).when(c -> c.nucleusHelper).keywords("nucleus card hud"),
+						feature("Scatha farming: alert when a worm comes", c -> c.wormTracker, (c, v) -> c.wormTracker = v).recommended()
+								.note("SCATHA big, a Stoneworm small").keywords("scatha worm stoneworm pet farming"),
+						feature("Worm membrane fishing: title at your cap", c -> c.wormFishing, (c, v) -> c.wormFishing = v).recommended()
+								.keywords("worm membrane fishing flaming water worm cap"),
+						stepper("Title at this many worms", 3, 60, 1, c -> c.wormCap, (c, v) -> c.wormCap = (int) v, NUM).when(c -> c.wormFishing)
+								.note("Your own cap is 10 sea creatures"),
+						sw("Card: worms, Scathas, next spawn", c -> c.wormCard, (c, v) -> c.wormCard = v).when(c -> c.wormTracker || c.wormFishing).keywords("scatha worm card hud"))
+				.group("Glacite Tunnels", "",
+						feature("Cold: time left, titles, frost at the edges", c -> c.coldMeter, (c, v) -> c.coldMeter = v).recommended()
+								.note("-45 · 2:10 on the board; a title at your cold").keywords("cold freeze glacite tunnels warm"),
+						stepper("Warn at", 20, 95, 5, c -> c.coldWarnAt, (c, v) -> c.coldWarnAt = (int) v, v -> "-" + Math.round(v)).when(c -> c.coldMeter)
+								.note("The title says to use an Ascension Rope").keywords("cold warning threshold ascension rope"),
+						feature("Entrance outline in the tunnels", c -> c.shaftPortal, (c, v) -> c.shaftPortal = v).soft().recommended(),
+						feature("Fossil solver", c -> c.fossilSolver, (c, v) -> c.fossilSolver = v).recommended()
+								.note("In the Fossil Excavator: the one best tile framed green").keywords("fossil excavator solver chisel suspicious scrap tusk webbed clubbed spine footprint ugly"),
+						sw("Card with the possible fossils", c -> c.fossilCard, (c, v) -> c.fossilCard = v).when(c -> c.fossilSolver).keywords("fossil card chance"))
+				.group("Glacite Mineshaft", "",
+						feature("Title: which mineshaft it is", c -> c.shaftTitle, (c, v) -> c.shaftTitle = v).recommended()
+								.note("Right when you enter: JADE 1, RUBY CRYSTAL, VANGUARD").keywords("mineshaft type variant crystal vanguard littlefoot title which"),
+						feature("Mobs (pink glow)", c -> c.mineEspMobs, (c, v) -> c.mineEspMobs = v).soft().recommended(),
+						feature("Fossils", c -> c.mineEspFossils, (c, v) -> c.mineEspFossils = v).soft().recommended(),
+						feature("Frozen corpses", c -> c.mineEspCorpses, (c, v) -> c.mineEspCorpses = v).soft().recommended(),
+						sw("Over each corpse: the key it needs, and yours", c -> c.corpseKeys, (c, v) -> c.corpseKeys = v).soft().when(c -> c.mineEspCorpses)
+								.keywords("corpse key umber tungsten skeleton vanguard lapis"),
+						feature("Entrance (green)", c -> c.mineEspEntrance, (c, v) -> c.mineEspEntrance = v).soft().recommended(),
+						feature("Corpse profit", c -> c.corpseProfit, (c, v) -> c.corpseProfit = v).note("Loot minus the key"))
+				.group("Deep Caverns", "",
+						feature("Deep Caverns: the Lift Operator of your layer", c -> c.deepLift, (c, v) -> c.deepLift = v).recommended()
+								.note("/sg lift shows the way").keywords("deep caverns lift operator layer gunpowder lapis slimehill diamond obsidian"))
+				.group("More", "",
+						link("Effects & Moments", miningFx).when(c -> c.moments),
+						feature("FORGE READY title", c -> c.forgeReadyTitle, (c, v) -> c.forgeReadyTitle = v).recommended()
+								.note("With the item, once - on every island").keywords("forge ready title claim slot done"),
+						screen("Forge Planner", p -> {
+							GlassConfig.save();
+							return new dev.skyglass.planner.DashboardScreen(p);
+						}, () -> "Open")), "Mining", "Everything for mining. It only shows in the mines, the Crystal Hollows, the Glacite Tunnels and the Mist.");
+		return new Pages(mmm, mining);
+	}
+}

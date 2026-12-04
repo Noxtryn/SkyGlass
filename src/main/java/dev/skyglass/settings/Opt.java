@@ -35,6 +35,10 @@ public final class Opt {
 	boolean recommended;
 	/** A soft cheat (ESP and the like, 2.0): not shown and not found by the search while they are locked (world/Soft). */
 	boolean soft;
+	/** It lets the game write to others by itself: only the player switches it (SkyGlass AI never does). */
+	boolean playersOwn;
+	/** A switch that stands for other switches (a page's main switch, Debug's parts): its state follows theirs. */
+	boolean aggregate;
 
 	Predicate<GlassConfig> isOn;
 	BiConsumer<GlassConfig, Boolean> setOn;
@@ -162,6 +166,12 @@ public final class Opt {
 		return this;
 	}
 
+	/** Marks a setting that makes the game write to other players by itself. */
+	public Opt playersOwn() {
+		playersOwn = true;
+		return this;
+	}
+
 	/** A soft cheat while they are locked: as if it were not there. */
 	public boolean locked() {
 		return soft && !dev.skyglass.world.Soft.on();
@@ -207,7 +217,7 @@ public final class Opt {
 	private String keyName() {
 		Integer k = GlassConfig.get().keybinds.get(command);
 		if (k == null || k < 0) return "None";
-		return com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM.getOrCreate(k).getDisplayName().getString();
+		return dev.skyglass.util.Mc.keyName(k);
 	}
 
 	// ------------------------------------------------------------------------------------------------ changing

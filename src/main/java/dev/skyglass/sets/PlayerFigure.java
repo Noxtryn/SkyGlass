@@ -18,6 +18,8 @@ import java.util.List;
  * The dummy never enters the world. Any failure switches the figure off and the cards fall back to plain symbols.
  */
 public final class PlayerFigure {
+	/** The copy the figure wears of each piece (4.15: not copied for every card in every frame). */
+	private static final java.util.Map<ItemStack, ItemStack> COPIES = new java.util.WeakHashMap<>();
 	private static final EquipmentSlot[] SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 
 	private static RemotePlayer dummy;
@@ -57,7 +59,7 @@ public final class PlayerFigure {
 			Minecraft mc = Minecraft.getInstance();
 			RemotePlayer p = dummy(mc);
 			for (int i = 0; i < SLOTS.length; i++) {
-				p.setItemSlot(SLOTS[i], i < pieces.size() ? pieces.get(i).copy() : ItemStack.EMPTY);
+				p.setItemSlot(SLOTS[i], i < pieces.size() ? COPIES.computeIfAbsent(pieces.get(i), ItemStack::copy) : ItemStack.EMPTY);
 			}
 			int w = x2 - x1, h = y2 - y1;
 			// a player is about 0.9 blocks wide and 1.8 tall; one scale unit is one pixel per block

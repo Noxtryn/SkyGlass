@@ -27,7 +27,7 @@ public final class Effects {
 	/** The footer the server sent (PlayerTabOverlay.setFooter). */
 	public static void onFooter(Component footer) {
 		if (footer == null) return;
-		String t = footer.getString().replaceAll("§.", "").replace('\n', ' ');
+		String t = dev.skyglass.util.Rx.noCodes(footer.getString()).replace('\n', ' ');
 		long now = System.currentTimeMillis();
 		Matcher g = GOD.matcher(t);
 		long secs = g.find() ? seconds(g.group(1)) : -1;

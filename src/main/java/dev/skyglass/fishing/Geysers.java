@@ -36,8 +36,8 @@ public final class Geysers {
 
 	/** A geyser's smoke: cloud particles with this spread and speed. */
 	private static boolean isGeyserSmoke(ClientboundLevelParticlesPacket p) {
-		return p.getParticle().getType() == ParticleTypes.CLOUD && near(p.getXDist(), 0.1f, 0.02f) && near(p.getYDist(), 0.6f, 0.05f) && near(p.getZDist(), 0.1f, 0.02f)
-				&& near(p.getMaxSpeed(), 0.05f, 0.02f);
+		return dev.skyglass.util.Pk.particle(p).getType() == ParticleTypes.CLOUD && near(dev.skyglass.util.Pk.xDist(p), 0.1f, 0.02f) && near(dev.skyglass.util.Pk.yDist(p), 0.6f, 0.05f) && near(dev.skyglass.util.Pk.zDist(p), 0.1f, 0.02f)
+				&& near(dev.skyglass.util.Pk.speed(p), 0.05f, 0.02f);
 	}
 
 	private static boolean near(float v, float want, float tol) {
@@ -55,10 +55,10 @@ public final class Geysers {
 			SEEN.clear();
 			seenIn = mc.level;
 		}
-		long key = (Math.round(p.getX() * 2) << 32) ^ (Math.round(p.getZ() * 2) & 0xFFFFFFFFL);
+		long key = (Math.round(dev.skyglass.util.Pk.x(p) * 2) << 32) ^ (Math.round(dev.skyglass.util.Pk.z(p) * 2) & 0xFFFFFFFFL);
 		double[] g = SEEN.get(key);
 		if (g == null) {
-			g = new double[] {p.getX(), surface(mc.level, p.getX(), p.getY(), p.getZ()), p.getZ(), 0};
+			g = new double[] {dev.skyglass.util.Pk.x(p), surface(mc.level, dev.skyglass.util.Pk.x(p), dev.skyglass.util.Pk.y(p), dev.skyglass.util.Pk.z(p)), dev.skyglass.util.Pk.z(p), 0};
 			SEEN.put(key, g);
 			if (SEEN.size() > 16) SEEN.remove(SEEN.keySet().iterator().next());
 		}

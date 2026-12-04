@@ -50,6 +50,12 @@ public final class Glass {
 		if (depth++ == 0) BATCH.clear();
 	}
 
+	/** Drops an open batch (something threw between begin and end): what comes next is drawn normally again. */
+	public static void abort() {
+		depth = 0;
+		BATCH.clear();
+	}
+
 	/** Ends collecting; the outermost end hands everything to the game as one element. */
 	public static void end(GuiGraphicsExtractor g) {
 		if (depth > 0 && --depth == 0) BATCH.submit(g);

@@ -69,6 +69,10 @@ public final class UpdateCheck {
 	/** What the About page says while something runs ("Downloading 1.60.0 …"), or why an update was not kept. */
 	private static volatile String state = "";
 	private static volatile boolean busy, installStarted;
+	/** A version whose download did not work out, how often, and until when it is left alone (4.10: before, it was tried again every minute). */
+	private static volatile String failed;
+	private static volatile int failures;
+	private static volatile long failedUntil;
 	/** When the next question to GitHub and the next title are due (0 = now). */
 	private static volatile long nextCheck, nextTitle;
 	private static final ExecutorService WORKER = Executors.newSingleThreadExecutor(r -> {
@@ -88,6 +92,13 @@ public final class UpdateCheck {
 	/** Asks GitHub at the next tick (from the settings, when the switch is turned on). */
 	public static void ask() {
 		nextCheck = 0;
+		failedUntil = 0;
+	}
+
+	/** How long a version that could not be downloaded is left alone: ten minutes after the first try, twice as long each time, six hours at most. */
+	static long retryAfterMs(int failures) {
+		long ms = 10L * 60_000 << Math.min(Math.max(failures, 1) - 1, 6);
+		return Math.min(ms, 6L * 3_600_000);
 	}
 
 	private static void tick(Minecraft mc) {
@@ -107,9 +118,14 @@ public final class UpdateCheck {
 
 	// ----------------------------------------------------------------------------------------------- asking
 
+	/** One client each for the whole session (4.10: before, every question once a minute made a new one with its own thread). */
+	private static final class Clients {
+		static final HttpClient DIRECT = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).followRedirects(HttpClient.Redirect.NEVER).build();
+		static final HttpClient FOLLOW = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).followRedirects(HttpClient.Redirect.NORMAL).build();
+	}
+
 	private static HttpClient client(boolean follow) {
-		return HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8))
-				.followRedirects(follow ? HttpClient.Redirect.NORMAL : HttpClient.Redirect.NEVER).build();
+		return follow ? Clients.FOLLOW : Clients.DIRECT;
 	}
 
 	private static HttpRequest.Builder request(String url) {
@@ -128,7 +144,22 @@ public final class UpdateCheck {
 			latest = v;
 			newer = compare(v, SkyGlass.version()) > 0;
 			if (!newer || v.equals(ready) || !replaceable()) return;
-			download(v);
+			if (v.equals(failed) && System.currentTimeMillis() < failedUntil) return;
+			boolean ok;
+			try {
+				ok = download(v);
+			} catch (Exception e) {
+				ok = false;
+				state = v + " is out - the download did not finish, it is tried again later";
+			}
+			if (ok) {
+				failed = null;
+				failures = 0;
+			} else {
+				failures = v.equals(failed) ? failures + 1 : 1;
+				failed = v;
+				failedUntil = System.currentTimeMillis() + retryAfterMs(failures);
+			}
 		} catch (Exception e) {
 			// offline or GitHub slow: the next minute asks again
 		} finally {
@@ -144,24 +175,28 @@ public final class UpdateCheck {
 		return d;
 	}
 
-	private static void download(String v) throws Exception {
+	/** True when the new jar is there and checked; false when it was not kept ({@link #state} says why). */
+	private static boolean download(String v) throws Exception {
 		state = "Downloading " + v + " …";
 		Path dir = dir();
 		String name = "skyglass-" + v + ".jar";
+		// 5.0: the release holds one jar per Minecraft version; this build takes its own (kept under the plain name in the update folder)
+		String remote = name; // #mc26.2
+		//#mc26.3 String remote = "skyglass-" + v + "%2Bmc26.3.jar";
 		String base = REPO + "/releases/download/v" + v + "/";
-		HttpResponse<String> sum = client(true).send(request(base + name + ".sha256").GET().build(), HttpResponse.BodyHandlers.ofString());
+		HttpResponse<String> sum = client(true).send(request(base + remote + ".sha256").GET().build(), HttpResponse.BodyHandlers.ofString());
 		String want = sum.statusCode() == 200 ? sum.body().strip().split("\\s+")[0].toLowerCase(Locale.ROOT) : "";
 		if (!HEX.matcher(want).matches()) {
 			state = v + " is out - it has no checksum, so it is not installed";
-			return;
+			return false;
 		}
 		Path part = dir.resolve(name + ".part");
-		HttpResponse<Path> res = client(true).send(request(base + name).GET().build(), HttpResponse.BodyHandlers.ofFile(part));
+		HttpResponse<Path> res = client(true).send(request(base + remote).GET().build(), HttpResponse.BodyHandlers.ofFile(part));
 		long size = res.statusCode() == 200 && Files.exists(part) ? Files.size(part) : -1;
 		if (size <= 0 || size > MAX_JAR || !want.equals(sha256(part)) || !isSkyGlass(part, v)) {
 			Files.deleteIfExists(part);
 			state = v + " is out - the download did not check out, so it is not installed";
-			return;
+			return false;
 		}
 		Path jar = dir.resolve(name);
 		Files.move(part, jar, StandardCopyOption.REPLACE_EXISTING);
@@ -169,6 +204,7 @@ public final class UpdateCheck {
 		ready = v;
 		state = "";
 		nextTitle = 0; // the title at the next tick
+		return true;
 	}
 
 	/** Earlier downloads that are not needed any more. */

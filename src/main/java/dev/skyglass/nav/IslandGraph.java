@@ -102,6 +102,15 @@ public final class IslandGraph {
 		return best;
 	}
 
+	/** The names of this island's places, each once, in the graph's order; empty without a graph. */
+	public static List<String> names(Island is) {
+		Graph g = graph(is);
+		if (g == null) return List.of();
+		java.util.Set<String> out = new java.util.LinkedHashSet<>();
+		for (Object[] n : g.named()) out.add((String) n[1]);
+		return List.copyOf(out);
+	}
+
 	/** Where a named place of the island is, or null. */
 	public static Vec3 find(Island is, String name) {
 		Graph g = graph(is);

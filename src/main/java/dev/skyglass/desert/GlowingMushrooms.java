@@ -56,7 +56,7 @@ public final class GlowingMushrooms {
 		if (!here) return;
 		ClientLevel lv = Minecraft.getInstance().level;
 		if (lv == null) return;
-		BlockPos at = BlockPos.containing(p.getX(), p.getY(), p.getZ());
+		BlockPos at = BlockPos.containing(dev.skyglass.util.Pk.x(p), dev.skyglass.util.Pk.y(p), dev.skyglass.util.Pk.z(p));
 		if (!mushroom(lv.getBlockState(at))) {
 			at = at.below();
 			if (!mushroom(lv.getBlockState(at))) return;

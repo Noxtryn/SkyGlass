@@ -113,14 +113,6 @@ public final class EnchantColors {
 		return !s.matches("^(?:a )?(?:VERY SPECIAL|UNCOMMON|COMMON|RARE|EPIC|LEGENDARY|MYTHIC|DIVINE|SPECIAL|ULTIMATE|ADMIN)\\b.*");
 	}
 
-	/** A gray text line (Hypixel writes enchantment descriptions gray, numbers in them may be green). */
-	static boolean isDescription(Component line) {
-		String s = line.getString();
-		if (s.isBlank()) return false;
-		int c = firstColor(line);
-		return c == GRAY || c == 0x555555;
-	}
-
 	private record Tok(String text, Enchants.Ench ench, int level) {
 	}
 

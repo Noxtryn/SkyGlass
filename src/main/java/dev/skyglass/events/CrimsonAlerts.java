@@ -121,6 +121,7 @@ public final class CrimsonAlerts {
 			long now = System.currentTimeMillis();
 			if (near != null && d.group(1).equalsIgnoreCase(near) && now - nearAt < 5_000) {
 				defeats.put(near, now);
+				CrimsonReputation.bossDown(near);
 				CrimsonReputation.success("Boss down", near);
 				if (cfg.crimsonAlerts && !cfg.crimsonSuccess) Titles.show(d.group(1), "down", 0x6BE68A);
 				near = null;

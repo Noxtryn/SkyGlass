@@ -1,5 +1,6 @@
 package dev.skyglass.mining;
 
+import static dev.skyglass.mining.CommissionSearch.*;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.BoardState;
 import dev.skyglass.board.Island;
@@ -81,11 +82,11 @@ public final class CommissionGuide {
 	/** (2.5) The mob commissions and the names on the tags of the mobs they count. */
 	static final Map<Task, String[]> MOBS = new HashMap<>();
 
-	private static Task mobTask(String what, String pattern, String area, int color, String... mobs) {
+	static Task mobTask(String what, String pattern, String area, int color, String... mobs) {
 		return mobTask(Place.DWARVEN, what, pattern, area, color, mobs);
 	}
 
-	private static Task mobTask(Place place, String what, String pattern, String area, int color, String... mobs) {
+	static Task mobTask(Place place, String what, String pattern, String area, int color, String... mobs) {
 		Task t = new Task(what, Pattern.compile(pattern), place, null, color, area);
 		MOBS.put(t, mobs);
 		return t;
@@ -98,7 +99,7 @@ public final class CommissionGuide {
 	/** (1.57.1) The five areas of the Dwarven Mines that commissions name, as the scoreboard and the island graph write them. */
 	static final String[] DWARVEN_AREAS = {"Lava Springs", "Royal Mines", "Cliffside Veins", "Rampart's Quarry", "Upper Mines"};
 	/** The ore ESP's colours of Mithril and Titanium. */
-	private static final int MITHRIL = 0x3FD08A, TITANIUM = 0xE8ECF0;
+	static final int MITHRIL = 0x3FD08A, TITANIUM = 0xE8ECF0;
 
 	static {
 		// only with an event, or inside a Glacite Mineshaft ("Mineshaft Explorer"): never followed
@@ -133,13 +134,13 @@ public final class CommissionGuide {
 		TASKS.add(hollowsGem("Topaz", Blocks.STAINED_GLASS.yellow(), Blocks.STAINED_GLASS_PANE.yellow(), 0xFFE14D, "Magma Fields"));
 	}
 
-	private static Task gem(String name, Block glass, Block pane, int color) {
+	static Task gem(String name, Block glass, Block pane, int color) {
 		int pack = GemColors.ofGem(name);
 		return new Task(name, Pattern.compile(name.toLowerCase(Locale.ROOT) + " gemstone"), Place.TUNNELS, s -> s.is(glass) || s.is(pane), pack >= 0 ? pack : color);
 	}
 
 	/** (1.57.1) A gemstone collector of the Crystal Hollows: the gemstone's glass and panes, in its area (null: everywhere). */
-	private static Task hollowsGem(String name, Block glass, Block pane, int color, String area) {
+	static Task hollowsGem(String name, Block glass, Block pane, int color, String area) {
 		int pack = GemColors.ofGem(name);
 		return new Task(name, Pattern.compile(name.toLowerCase(Locale.ROOT) + " gemstone"), Place.HOLLOWS, s -> s.is(glass) || s.is(pane), pack >= 0 ? pack : color, area);
 	}
@@ -185,16 +186,16 @@ public final class CommissionGuide {
 	}
 
 	/** Whether a gemstone block counts for a Crystal Hollows commission: in its area (any for Ruby), never in the Nucleus itself. */
-	private static boolean inHollowsArea(Task t, BlockPos p) {
+	static boolean inHollowsArea(Task t, BlockPos p) {
 		String a = hollowsArea(p.getX() + 0.5, p.getY(), p.getZ() + 0.5);
 		return !a.equals("Crystal Nucleus") && (t.area() == null || t.area().equals(a));
 	}
 
 	/** You and the spots a dozen blocks around you (above and below too: the Magma Fields start at y 64), for {@link #inArea}. */
-	private static final int[][] NEAR_BORDER = {{0, 0, 0}, {12, 0, 0}, {-12, 0, 0}, {0, 0, 12}, {0, 0, -12}, {0, -12, 0}, {0, 12, 0}};
+	static final int[][] NEAR_BORDER = {{0, 0, 0}, {12, 0, 0}, {-12, 0, 0}, {0, 0, 12}, {0, 0, -12}, {0, -12, 0}, {0, 12, 0}};
 
 	/** Letters only, in lower case: "⏣ Rampart's Quarry" and "Rampart's Quarry" are the same place. */
-	private static String letters(String s) {
+	static String letters(String s) {
 		StringBuilder b = new StringBuilder(s.length());
 		for (int i = 0; i < s.length(); i++) {
 			char c = Character.toLowerCase(s.charAt(i));
@@ -208,7 +209,7 @@ public final class CommissionGuide {
 	 * back in again and again) you stand at its blocks' edge - in the Dwarven Mines in its area (mining/DwarvenAreas), in the Crystal Hollows a dozen
 	 * blocks from its border.
 	 */
-	private static boolean inArea(Task t, Minecraft mc) {
+	static boolean inArea(Task t, Minecraft mc) {
 		if (t.area() == null) return true;
 		int x = mc.player.getBlockX(), y = mc.player.getBlockY(), z = mc.player.getBlockZ();
 		if (t.place() == Place.HOLLOWS) {
@@ -221,27 +222,27 @@ public final class CommissionGuide {
 	}
 
 	/** Places of the Dwarven Mines island that belong to the Glacite Tunnels. */
-	private static final String[] TUNNEL_AREAS = {"glacite", "tunnels", "dwarven base camp", "fossil research", "great glacite lake"};
+	static final String[] TUNNEL_AREAS = {"glacite", "tunnels", "dwarven base camp", "fossil research", "great glacite lake"};
 
 	// ------------------------------------------------------------------------------------------------- state --
 
-	private static boolean on;
+	static boolean on;
 	/** The followed commission: its slot in the tab list and its name. */
-	private static int slot = -1;
-	private static String name;
-	private static Task task;
+	static int slot = -1;
+	static String name;
+	static Task task;
 	/** The block / mob / spot the path goes to, and the target given to the navigator. */
-	private static BlockPos block;
-	private static Navigator.Target mine;
-	private static String lastNote = "";
-	private static int ticks;
+	static BlockPos block;
+	static Navigator.Target mine;
+	static String lastNote = "";
+	static int ticks;
 	/** When the followed commission turned done: its slot is kept a few seconds for the new one (claimed with a Royal Pigeon). */
-	private static long doneAt;
-	private static final long GRACE_MS = 8000;
+	static long doneAt;
+	static final long GRACE_MS = 8000;
 	/** The next blocks to box, worked out a few times a second. */
-	private static List<BlockPos> shown = List.of();
-	private static List<BlockPos> othersCache;
-	private static final OreScan SCAN = new OreScan();
+	static List<BlockPos> shown = List.of();
+	static List<BlockPos> othersCache;
+	static final OreScan SCAN = new OreScan();
 
 	public static void init() {
 		on = GlassConfig.get().commGuide;
@@ -276,21 +277,21 @@ public final class CommissionGuide {
 	static final int TUNNELS_MIN_Z = 250;
 
 	/** At the vein the path led to: it stays away until the vein is mined out or the Commissions menu is opened. */
-	private static boolean arrived;
+	static boolean arrived;
 	/**
 	 * The vein you arrived at: a block of it, moved along to a remaining one as you mine. Only this vein decides whether "too small, on to
 	 * the next one" - not the nearest block somewhere else (that sent the path to a vein right beside you and back, every tick: flicker).
 	 */
-	private static BlockPos anchor;
+	static BlockPos anchor;
 	/** The scan pass that ran when you arrived: the area is only judged by a pass that started after it. */
-	private static int arrivedPass;
+	static int arrivedPass;
 	/** On the way to a new area: a block in its middle (null: on the way to the nearest block, or there). */
-	private static BlockPos goalArea;
+	static BlockPos goalArea;
 	/** The scan pass of the last look for a new area: looked again only after the next pass. */
-	private static int searchedPass = -1;
+	static int searchedPass = -1;
 
 	/** You are at the vein of {@code b}: no path, the vein stays outlined, and the area around you is yours until it is mined out. */
-	private static void arriveAt(BlockPos b) {
+	static void arriveAt(BlockPos b) {
 		arrived = true;
 		anchor = b == null ? null : b.immutable();
 		arrivedPass = SCAN.started;
@@ -298,7 +299,7 @@ public final class CommissionGuide {
 		release();
 	}
 
-	private static void resetArea() {
+	static void resetArea() {
 		prey = null;
 		hunted = false;
 		mobFrac = -1;
@@ -318,7 +319,7 @@ public final class CommissionGuide {
 	 * A block of the vein you are at that is still there: the anchor itself, else the nearest block of the material within three blocks of it
 	 * (looked up in the world: mined blocks leave the inside of a vein open, the scan only knows the surface). Null once it is mined out.
 	 */
-	private static BlockPos anchorBlock(Minecraft mc) {
+	static BlockPos anchorBlock(Minecraft mc) {
 		if (anchor == null || task == null || task.blocks() == null) return null;
 		if (task.blocks().test(mc.level.getBlockState(anchor))) return anchor;
 		BlockPos best = liveNearest(mc, anchor, 3);
@@ -327,7 +328,7 @@ public final class CommissionGuide {
 	}
 
 	/** The block of the commission's material nearest to {@code center} within {@code r} blocks, looked up in the world itself. */
-	private static BlockPos liveNearest(Minecraft mc, BlockPos center, int r) {
+	static BlockPos liveNearest(Minecraft mc, BlockPos center, int r) {
 		Predicate<BlockState> want = task.blocks();
 		BlockPos best = null;
 		double bd = Double.MAX_VALUE;
@@ -346,7 +347,7 @@ public final class CommissionGuide {
 	 * The whole vein to box: every block of the commission's material that hangs together with the block the path leads to (or, once you
 	 * are there, with the nearest one) - the ones inside and behind as well, not only the surface. At most 256 blocks, 14 blocks around.
 	 */
-	private static List<BlockPos> vein(Minecraft mc) {
+	static List<BlockPos> vein(Minecraft mc) {
 		ClientLevel level = mc.level;
 		Predicate<BlockState> want = task.blocks();
 		BlockPos start = block != null && want.test(level.getBlockState(block)) ? block : arrived ? anchorBlock(mc) : null;
@@ -379,7 +380,7 @@ public final class CommissionGuide {
 		lastNote = "";
 	}
 
-	private static long refreshUntil;
+	static long refreshUntil;
 
 	/** The commission the guide follows (null when none). */
 	public static String following() {
@@ -411,13 +412,13 @@ public final class CommissionGuide {
 		return "Commission guide on - it follows one commission until it is done, then the next one that counts here.";
 	}
 
-	private static void clearHull() {
+	static void clearHull() {
 		shown = List.of();
 		othersCache = null;
 		BlockGlow.clear("commissions");
 	}
 
-	private static void release() {
+	static void release() {
 		if (mine != null && Navigator.target() == mine) Navigator.stop();
 		mine = null;
 		block = null;
@@ -428,14 +429,14 @@ public final class CommissionGuide {
 	 * (1.57.1) The route along the island's paths into the followed commission's area, while it runs: the name the island graph gave it
 	 * (the navigator's target is called so). Null: none of ours.
 	 */
-	private static String areaRoute;
+	static String areaRoute;
 
 	/** Whether the navigator's target is the route into the area this guide started. */
-	private static boolean ownRoute(Navigator.Target t) {
+	static boolean ownRoute(Navigator.Target t) {
 		return t != null && areaRoute != null && t.name().equals(areaRoute);
 	}
 
-	private static void stopAreaRoute() {
+	static void stopAreaRoute() {
 		if (areaRoute == null) return;
 		if (ownRoute(Navigator.target())) Navigator.stop();
 		areaRoute = null;
@@ -446,9 +447,9 @@ public final class CommissionGuide {
 	 * straight to where you were in it before (areas.json). Its blocks stay outlined as they come in sight.
 	 */
 	/** (2.6, the owner's own spots) Where the path into an area always ends, before the island graph's place of it. */
-	private static final Map<String, Vec3> AREA_SPOTS = Map.of("Lava Springs", new Vec3(68.5, 208, -26.5));
+	static final Map<String, Vec3> AREA_SPOTS = Map.of("Lava Springs", new Vec3(68.5, 208, -26.5));
 
-	private static void toArea(String label) {
+	static void toArea(String label) {
 		// 2.6 (asked for): no steps along the island's paths any more - one line from you straight to the area, ending at its box
 		stopAreaRoute();
 		Vec3 a = AREA_SPOTS.get(task.area());
@@ -461,16 +462,16 @@ public final class CommissionGuide {
 		note("Commission guide: " + name + " counts in " + task.area() + " - walk in once, then the guide knows the way.");
 	}
 
-	private static int hintTicks;
+	static int hintTicks;
 	/** The Glacite commissions that already got their title (slot and name), while you stay in the tunnels. */
-	private static final Set<String> TITLED = new HashSet<>();
+	static final Set<String> TITLED = new HashSet<>();
 
 	/**
 	 * A Glacite commission has no path (glacite is everywhere in the tunnels): the guide leads to the next other commission that can be done in
 	 * the tunnels. Only when the Glacite one is the last of those (the others are done, or only count in a mineshaft or with an event) it gets a
 	 * short title - once when that happens, and again when you come back into the tunnels with it still open.
 	 */
-	private static void glaciteHint() {
+	static void glaciteHint() {
 		if (!GlassConfig.get().commGlaciteTitle) return;
 		Island is = BoardReader.island();
 		boolean tunnels = is == Island.MINESHAFT || placesHere().contains(Place.TUNNELS); // 1.57.1: the Dwarven Mines count as a place of their own now
@@ -496,10 +497,10 @@ public final class CommissionGuide {
 		TITLED.retainAll(open);
 	}
 
-	private static final Set<Place> TUNNELS_ONLY = java.util.EnumSet.of(Place.TUNNELS);
+	static final Set<Place> TUNNELS_ONLY = java.util.EnumSet.of(Place.TUNNELS);
 
 	/** "Glacite Collector" - not the Glacite Walker slayer. */
-	private static boolean glacite(String commission) {
+	static boolean glacite(String commission) {
 		String low = commission.toLowerCase(Locale.ROOT);
 		return low.contains("glacite") && !low.contains("walker");
 	}
@@ -528,7 +529,7 @@ public final class CommissionGuide {
 		return null;
 	}
 
-	private static void tick(Minecraft mc) {
+	static void tick(Minecraft mc) {
 		if (mc.player != null && mc.level != null && ++hintTicks % 20 == 0) glaciteHint();
 		if (!on || mc.player == null || mc.level == null) return;
 		ticks++;
@@ -577,7 +578,7 @@ public final class CommissionGuide {
 	 * Keeps the followed commission while it is not done; else the same slot's new one; else the first one that counts here (every
 	 * commission the guide follows counts in the Glacite Tunnels).
 	 */
-	private static void choose(Set<Place> here) {
+	static void choose(Set<Place> here) {
 		List<CommissionHud.Entry> list = CommissionHud.current();
 		if (list.isEmpty()) {
 			follow(-1, null, null, "No commissions in the tab list (switch the Commissions widget on in /tab).");
@@ -616,7 +617,7 @@ public final class CommissionGuide {
 		follow(-1, null, null, anyDone ? "Commissions done here - claim them (Emissary or Royal Pigeon)." : "None of your commissions counts here (event, other island or only in a Glacite Mineshaft).");
 	}
 
-	private static void follow(int s, String n, Task t, String note) {
+	static void follow(int s, String n, Task t, String note) {
 		boolean changed = t != task || (n == null ? name != null : !n.equals(name));
 		// another task scans afresh (1.57.1): the five area tasks of a material share its blocks, but each counts only those of its area
 		if (t != task) SCAN.reset(null);
@@ -635,7 +636,7 @@ public final class CommissionGuide {
 	}
 
 	/** Picks what to walk to for the followed commission and hands it to the navigator. */
-	private static void aim(Minecraft mc) {
+	static void aim(Minecraft mc) {
 		Navigator.Target cur = Navigator.target();
 		if (cur != null && cur != mine && !ownRoute(cur)) return; // another guide (waypoint, soul, ...) is running: wait for it
 		String label = name + " · " + task.what();
@@ -675,7 +676,7 @@ public final class CommissionGuide {
 		aimBlock(mc, label);
 	}
 
-	private static void aimBlock(Minecraft mc, String label) {
+	static void aimBlock(Minecraft mc, String label) {
 		ClientLevel level = mc.level;
 		Vec3 me = mc.player.position();
 		BlockPos feet = mc.player.blockPosition();
@@ -738,7 +739,7 @@ public final class CommissionGuide {
 	}
 
 	/** Your crosshair is on a block of the commission's material: you are at a vein, whatever stands in between elsewhere. */
-	private static boolean aimedAtMaterial(Minecraft mc) {
+	static boolean aimedAtMaterial(Minecraft mc) {
 		return mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult bh && bh.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK
 				&& task.blocks().test(mc.level.getBlockState(bh.getBlockPos()));
 	}
@@ -747,16 +748,16 @@ public final class CommissionGuide {
 	 * A known way in (1.59.25, from the owner's own play): where the search does not find the way to a vein, the path leads through its
 	 * entrance first. {@code within}: how far from the entrance its veins lie at most.
 	 */
-	private record Gate(String what, BlockPos at, int within) {
+	record Gate(String what, BlockPos at, int within) {
 	}
 
 	/** Glacite Tunnels: the Peridot cave is entered at 92 122 398 (the search ended at the wall at 115 127 379). */
-	private static final Gate[] GATES = {new Gate("Peridot", new BlockPos(92, 122, 398), 80)};
+	static final Gate[] GATES = {new Gate("Peridot", new BlockPos(92, 122, 398), 80)};
 	/** The entrance the path leads through right now, the block it was taken for, and the block whose entrance you came through already. */
-	private static BlockPos gate, gateFor, gatePassed;
+	static BlockPos gate, gateFor, gatePassed;
 
 	/** Leads through a known entrance when the straight search for the block failed; false: no entrance in play, go for the block. */
-	private static boolean throughGate(Vec3 me, String label) {
+	static boolean throughGate(Vec3 me, String label) {
 		if (gate != null && (gateFor == null || gateFor.distSqr(block) > 30 * 30)) gate = null; // another vein by now
 		if (gate != null && me.distanceTo(new Vec3(gate.getX() + 0.5, gate.getY(), gate.getZ() + 0.5)) <= 3.5) {
 			gatePassed = block; // through: from here the search finds the vein
@@ -786,7 +787,7 @@ public final class CommissionGuide {
 	 * and has at least AREA_MIN of it within AREA_R; when there is none, the richest one with at least 5. Sets {@link #goalArea}; the block
 	 * to walk to, or null.
 	 */
-	private static BlockPos newArea(Minecraft mc, BlockPos away) {
+	static BlockPos newArea(Minecraft mc, BlockPos away) {
 		List<BlockPos> all = SCAN.current();
 		if (all.isEmpty()) return null;
 		ClientLevel level = mc.level;
@@ -830,12 +831,12 @@ public final class CommissionGuide {
 		return best;
 	}
 
-	private static long cell(BlockPos p) {
+	static long cell(BlockPos p) {
 		return BlockPos.asLong(p.getX() >> 4, p.getY() >> 4, p.getZ() >> 4);
 	}
 
 	/** The block of the new area nearest to you that is still there (within half an area of its middle), or null. */
-	private static BlockPos nearestIn(Minecraft mc, BlockPos mid) {
+	static BlockPos nearestIn(Minecraft mc, BlockPos mid) {
 		Vec3 me = mc.player.position();
 		int r = AREA_R / 2;
 		BlockPos best = null;
@@ -851,7 +852,7 @@ public final class CommissionGuide {
 		return best;
 	}
 
-	private static void go(String label, Vec3 pos, int color, double reach) {
+	static void go(String label, Vec3 pos, int color, double reach) {
 		if (mine != null && Navigator.target() == mine && mine.name().equals(label) && mine.pos().distanceTo(pos) < 0.3) return;
 		// a few blocks on (the block was mined): keep drawing the old path until the new one is there; far away: search afresh right now
 		boolean same = mine != null && Navigator.target() == mine && mine.name().equals(label) && mine.pos().distanceTo(pos) < 8;
@@ -861,7 +862,7 @@ public final class CommissionGuide {
 	}
 
 	/** What the guide would say - kept for the status command, never written into the chat (asked for). */
-	private static void note(String s) {
+	static void note(String s) {
 		lastNote = s;
 	}
 
@@ -872,7 +873,7 @@ public final class CommissionGuide {
 	}
 
 	/** The scoreboard's place as last seen, and that place without the symbol in front of it. */
-	private static String locRaw, locClean = "";
+	static String locRaw, locClean = "";
 
 	/**
 	 * The place on the scoreboard without the symbol in front of it ("⏣ Glacite Tunnels" -> "Glacite Tunnels"), "" without a board. Worked
@@ -892,7 +893,7 @@ public final class CommissionGuide {
 	}
 
 	/** A to Z or a to z (what the old pattern "^[^A-Za-z]+" stopped at). */
-	private static boolean isLetter(char c) {
+	static boolean isLetter(char c) {
 		return c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z';
 	}
 
@@ -902,404 +903,11 @@ public final class CommissionGuide {
 		return false;
 	}
 
-	private static Vec3 firstKnown(String... areas) {
+	static Vec3 firstKnown(String... areas) {
 		for (String a : areas) {
 			Vec3 v = Areas.find(a);
 			if (v != null) return v;
 		}
 		return null;
-	}
-
-	// ------------------------------------------------------------------------ mob commissions (2.5) --
-
-	/** The mob the path leads to; when it dies the next one is chosen. */
-	private static Entity prey;
-	/**
-	 * (2.6) A mob of the commission was killed (its progress went up, or the mob the path led to died near you): no path until the
-	 * Commissions menu opens again (Royal Pigeon) or another commission is followed. The progress it had when it was taken up.
-	 */
-	private static boolean hunted;
-	private static float mobFrac = -1;
-
-	/** A mob commission's progress went up since it was taken up: the first kill is done. */
-	private static void watchKills(CommissionHud.Entry e, Task t) {
-		if (!MOBS.containsKey(t) || task != t) return;
-		if (mobFrac < 0) mobFrac = e.frac();
-		else if (e.frac() > mobFrac + 1e-4f) hunted = true;
-	}
-
-	/**
-	 * A mob commission (Goblin Slayer, Glacite Walker Slayer): the path leads to the nearest mob it counts and follows it as it walks;
-	 * once it is killed (or gone) to the next one. With none in sight, into the commission's area along the island's paths. Straight to
-	 * a mob only while the soft cheats are unlocked (like Trevor's animal, 2.0) - locked, the path leads into the area.
-	 */
-	private static void mobAim(Minecraft mc, String label, String[] mobs) {
-		// 2.6 (asked for): once the first mob is killed you are at the mobs - no path until the Commissions menu opens again (Royal Pigeon)
-		if (prey != null && prey.distanceToSqr(mc.player) < 16 * 16 && (!prey.isAlive() || dev.skyglass.world.EspLive.gone(prey))) hunted = true;
-		if (hunted) {
-			prey = null;
-			release();
-			return;
-		}
-		if (prey != null && (!prey.isAlive() || prey.isRemoved() || dev.skyglass.world.EspLive.gone(prey) || prey.distanceToSqr(mc.player) > 96 * 96)) prey = null;
-		if (prey == null && dev.skyglass.world.Soft.on() && ticks % 5 == 0) prey = nearestMob(mc, mobs);
-		if (prey == null) {
-			if (task.area() != null && !inArea(task, mc)) toArea(label);
-			else release();
-			return;
-		}
-		stopAreaRoute();
-		go(label, prey.position(), task.color(), 3);
-		Navigator.plain(mine); // the mob glows already (CommissionMobs): no box around it
-	}
-
-	/** The nearest living mob whose tag (with health: not an NPC) names one of {@code mobs}, within 64 blocks; null for none. */
-	private static Entity nearestMob(Minecraft mc, String[] mobs) {
-		Entity best = null;
-		double bd = Double.MAX_VALUE;
-		Vec3 me = mc.player.position();
-		for (Entity e : mc.level.getEntities(mc.player, mc.player.getBoundingBox().inflate(64), x -> x instanceof ArmorStand && x.hasCustomName())) {
-			String tag = dev.skyglass.world.NameCache.plain(e);
-			if (tag.indexOf('❤') < 0) continue;
-			boolean hit = false;
-			for (String m : mobs) if (tag.contains(m)) {
-				hit = true;
-				break;
-			}
-			if (!hit) continue;
-			Entity body = dev.skyglass.combat.MobEsp.under(mc, e);
-			if (body == null || !body.isAlive() || dev.skyglass.world.EspLive.gone(body)) continue;
-			double d = cost(me, body.blockPosition());
-			if (d < bd) {
-				bd = d;
-				best = body;
-			}
-		}
-		return best;
-	}
-
-	// ------------------------------------------------------------------------ Dwarven Mines: the best vein (2.1, path 2.5) --
-
-	private static final Predicate<BlockState> MITHRIL_P = CommissionGuide::mithril;
-	private static final OreScan MITHRIL_SCAN = new OreScan();
-	/** The block of the best vein the line leads to, what that vein is worth, and the scan pass it was chosen in. */
-	private static BlockPos lineTo;
-	private static double lineValue;
-	private static int linePass = -1;
-
-	/**
-	 * How much a block counts for a vein: Titanium most (that is what a Titanium commission wants), then the Mithril that breaks fast -
-	 * grey wool and cyan terracotta - then prismarine, and light blue wool (the hardest) least.
-	 */
-	static double weight(BlockState s) {
-		if (s.is(Blocks.POLISHED_DIORITE)) return 20;
-		if (s.is(Blocks.WOOL.gray()) || s.is(Blocks.DYED_TERRACOTTA.cyan())) return 3;
-		if (s.is(Blocks.PRISMARINE) || s.is(Blocks.PRISMARINE_BRICKS) || s.is(Blocks.DARK_PRISMARINE)) return 1.2;
-		if (s.is(Blocks.WOOL.lightBlue())) return 0.6;
-		return 0;
-	}
-
-	/**
-	 * The Dwarven Mines: the path (2.5: a real one again, through the air) to the best vein in the commission's area. Mithril: the vein with the most fast blocks (grey wool) near you. Titanium: where Titanium is; without any loaded,
-	 * the best fast Mithril. Only blocks of the area count (mining/DwarvenAreas), so the path never leads out of it. At the vein the path goes
-	 * away until it is mined out; then the next best one.
-	 */
-	private static void dwarvenAim(Minecraft mc, String label) {
-		ClientLevel level = mc.level;
-		if (arrived) {
-			if (anchorBlock(mc) != null || anchor != null && weight(level.getBlockState(anchor)) > 0) {
-				release();
-				return; // still mining this vein: no path
-			}
-			arrived = false;
-			anchor = null;
-			lineTo = null;
-		}
-		boolean titan = task.what().equals("Titanium");
-		List<BlockPos> own = SCAN.current();
-		boolean useMithril = titan && own.isEmpty() && SCAN.passes > 0;
-		List<BlockPos> pool = useMithril ? MITHRIL_SCAN.current() : own;
-		int pass = useMithril ? -1000 - MITHRIL_SCAN.passes : SCAN.passes;
-		boolean gone = lineTo != null && weight(level.getBlockState(lineTo)) <= 0;
-		if (lineTo == null || gone || pass != linePass) {
-			linePass = pass;
-			BlockPos[] best = new BlockPos[1];
-			double v = bestVein(mc, pool, best);
-			// a new best only replaces the old one when it is clearly better (no flicker between two veins)
-			if (best[0] != null && (lineTo == null || gone || v > lineValue * 1.4 || lineTo.distSqr(best[0]) < 9)) {
-				lineTo = best[0];
-				lineValue = v;
-			} else if (best[0] == null) {
-				lineTo = null;
-				lineValue = 0;
-			}
-		}
-		if (lineTo == null) { // nothing of the area loaded yet: into the area along the island's paths, else rest
-			if (task.area() != null && !inArea(task, mc)) toArea(label);
-			else release();
-			return;
-		}
-		Vec3 me = mc.player.position();
-		if (me.distanceTo(Vec3.atCenterOf(lineTo)) <= 6.5 && (weightAimed(mc)
-				|| Sight.sees(Sight.of(level), mc.player.getX(), mc.player.getEyeY(), mc.player.getZ(), lineTo))) {
-			arrived = true;
-			anchor = lineTo;
-			release();
-			return;
-		}
-		stopAreaRoute(); // the vein is known: straight to it, not along the island's paths
-		go(label, new Vec3(lineTo.getX() + 0.5, lineTo.getY(), lineTo.getZ() + 0.5), task.color(), 4.5);
-		Navigator.plain(mine); // the vein has its own outline: no box around the block the path ends at
-		Navigator.sight(mine, lineTo); // the path ends where the block lies open, not behind a wall
-		Navigator.fly(mine); // through the air: Aspect of the End and flying count
-	}
-
-	/** The crosshair is on a block that counts for the vein (for Titanium: on its Mithril too). */
-	private static boolean weightAimed(Minecraft mc) {
-		return mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult bh && bh.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK
-				&& weight(mc.level.getBlockState(bh.getBlockPos())) > 0;
-	}
-
-	/**
-	 * The best vein of the found blocks: they are summed up in 4-block cells by {@link #weight}, a cell counts with its neighbours (a
-	 * 12-block cube: one vein and what is right beside it), a little less the farther it is. Returns its value; {@code out[0]} the block to
-	 * lead to - the best block of that cell, of those the nearest.
-	 */
-	private static double bestVein(Minecraft mc, List<BlockPos> pool, BlockPos[] out) {
-		out[0] = null;
-		if (pool.isEmpty()) return 0;
-		ClientLevel level = mc.level;
-		it.unimi.dsi.fastutil.longs.Long2DoubleOpenHashMap cells = new it.unimi.dsi.fastutil.longs.Long2DoubleOpenHashMap();
-		it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<BlockPos> pick = new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
-		it.unimi.dsi.fastutil.longs.Long2DoubleOpenHashMap pickW = new it.unimi.dsi.fastutil.longs.Long2DoubleOpenHashMap();
-		Vec3 me = mc.player.position();
-		int n = 0;
-		for (BlockPos p : pool) {
-			if (++n > 6000) break;
-			double w = weight(level.getBlockState(p));
-			if (w <= 0) continue;
-			long key = BlockPos.asLong(p.getX() >> 2, p.getY() >> 2, p.getZ() >> 2);
-			cells.addTo(key, w);
-			BlockPos bp = pick.get(key);
-			double bw = pickW.get(key);
-			if (bp == null || w > bw || w == bw && cost(me, p) < cost(me, bp)) {
-				pick.put(key, p);
-				pickW.put(key, w);
-			}
-		}
-		double best = 0;
-		BlockPos at = null;
-		for (it.unimi.dsi.fastutil.longs.Long2DoubleMap.Entry e : cells.long2DoubleEntrySet()) {
-			long k = e.getLongKey();
-			int cx = BlockPos.getX(k), cy = BlockPos.getY(k), cz = BlockPos.getZ(k);
-			double sum = 0;
-			for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) {
-				sum += cells.get(BlockPos.asLong(cx + dx, cy + dy, cz + dz));
-			}
-			BlockPos p = pick.get(k);
-			double d = Math.sqrt(cost(me, p));
-			double v = sum / (1 + d / 40.0); // twice as far is worth it for a vein a good deal bigger
-			if (v > best) {
-				best = v;
-				at = p;
-			}
-		}
-		out[0] = at;
-		return best;
-	}
-
-	// --------------------------------------------------------------------------------------------- world --
-
-	/**
-	 * The vein as one glowing contour (see {@link BlockGlow}): around what you see of the blocks, in the accent colour - or, if chosen, in
-	 * the colour of the block itself. Blocks of the material that do not hang together with the vein get the same contour, darker. Blocks
-	 * that are closed in by others on all six sides add nothing to a contour and are left out.
-	 */
-	private static void outline(Minecraft mc, List<BlockPos> vein, List<BlockPos> others) {
-		GlassConfig cfg = GlassConfig.get();
-		if (!cfg.commHighlight) {
-			BlockGlow.clear("commissions");
-			return;
-		}
-		Set<BlockPos> all = new HashSet<>(vein);
-		all.addAll(others);
-		Map<BlockPos, Integer> want = new HashMap<>();
-		int accent = cfg.accent & 0xFFFFFF;
-		for (int pass = 0; pass < 2; pass++) {
-			for (BlockPos p : pass == 0 ? vein : others) {
-				boolean inside = true;
-				for (Direction d : Direction.values()) {
-					if (!all.contains(p.relative(d))) {
-						inside = false;
-						break;
-					}
-				}
-				if (inside) continue;
-				// gemstones are outlined in their own colour, everything else in the accent colour (or its own, if chosen); all equally bright
-				BlockState st = mc.level.getBlockState(p);
-				int c = accent;
-				int gem = GemColors.ofState(st);
-				if (gem >= 0) { // a gemstone: exactly the colour of its glass in the texture pack (the others darker)
-					want.put(p, pass == 0 ? gem : dev.skyglass.gui.Glass.lerp(gem, 0x000000, 0.35f));
-					continue;
-				}
-				if (cfg.commGlowBlockColor) {
-					int own = st.getMapColor(mc.level, p).col & 0xFFFFFF;
-					if (own != 0) c = own;
-				}
-				want.put(p, dev.skyglass.gui.Glass.lighten(c, 0.25f));
-			}
-		}
-		BlockGlow.show("commissions", want);
-	}
-
-	// ------------------------------------------------------------------------------------------- ore search --
-
-	/**
-	 * Exposed blocks of one kind (at least one side open to air) in the loaded chunks around you, found a few chunks per tick: a whole pass over
-	 * the area, then the results replace the old ones and the next pass starts.
-	 */
-	static final class OreScan {
-		private Predicate<BlockState> want;
-		private final ArrayDeque<int[]> queue = new ArrayDeque<>();
-		private List<BlockPos> found = List.of();
-		private final List<BlockPos> next = new ArrayList<>();
-		private boolean scanning;
-		private int wait;
-		int passes;
-		/** Passes started so far; the one whose area count is known; where that pass was centred. */
-		int started;
-		private int areaPass = -1;
-		private int area;
-		private BlockPos areaAt;
-		/** The pass now running: its centre, its count so far and how many chunks within AREA_R are still to look at. */
-		private int cx, cy, cz, nextArea, areaChunksLeft;
-
-		void reset(Predicate<BlockState> p) {
-			if (p == want) return;
-			want = p;
-			queue.clear();
-			next.clear();
-			found = List.of();
-			scanning = false;
-			passes = 0;
-			wait = 0;
-			areaPass = -1;
-			areaAt = null;
-		}
-
-		/** Every block of the material (inside ones too) within AREA_R of where the last pass started, or -1 when not known yet. */
-		int area() {
-			return areaPass < 0 ? -1 : area;
-		}
-
-		/** The area count belongs to a pass that started after pass {@code after} and around {@code near} (within 16 blocks). */
-		boolean areaFresh(int after, BlockPos near) {
-			return areaPass > after && areaAt != null && (near == null || areaAt.distSqr(near) <= 16 * 16);
-		}
-
-		void step(Minecraft mc) {
-			if (want == null) return;
-			if (queue.isEmpty()) {
-				if (scanning) { // a pass is complete: its blocks replace the old ones
-					found = new ArrayList<>(next);
-					next.clear();
-					scanning = false;
-					passes++;
-					wait = 6; // the next pass a moment later
-				}
-				if (wait > 0) {
-					wait--;
-					return;
-				}
-				int pcx = mc.player.getBlockX() >> 4, pcz = mc.player.getBlockZ() >> 4;
-				cx = mc.player.getBlockX();
-				cy = mc.player.getBlockY();
-				cz = mc.player.getBlockZ();
-				nextArea = 0;
-				areaChunksLeft = 0;
-				started++;
-				int r = Math.min(6, mc.options.getEffectiveRenderDistance());
-				int ar = (AREA_R + 15) / 16; // the rings that hold everything within AREA_R
-				for (int d = 0; d <= r; d++) { // nearest chunks first
-					for (int dx = -d; dx <= d; dx++) {
-						for (int dz = -d; dz <= d; dz++) {
-							if (Math.max(Math.abs(dx), Math.abs(dz)) != d) continue;
-							queue.add(new int[] {pcx + dx, pcz + dz, d <= ar ? 1 : 0});
-							if (d <= ar) areaChunksLeft++;
-						}
-					}
-				}
-				scanning = true;
-			}
-			ClientLevel level = mc.level;
-			for (int n = 0; n < 3 && !queue.isEmpty(); n++) { // three chunks a tick: the scan never makes a frame wait
-				int[] c = queue.poll();
-				ChunkAccess ch = level.getChunk(c[0], c[1], ChunkStatus.FULL, false);
-				if (ch != null) scanChunk(level, ch, c[0], c[1], c[2] == 1);
-				if (c[2] == 1 && --areaChunksLeft == 0) { // everything within AREA_R seen: the count is known
-					area = nextArea;
-					areaPass = started;
-					areaAt = new BlockPos(cx, cy, cz);
-				}
-			}
-		}
-
-		private void scanChunk(ClientLevel level, ChunkAccess ch, int chx, int chz, boolean areaChunk) {
-			LevelChunkSection[] secs = ch.getSections();
-			int r2 = AREA_R * AREA_R;
-			for (int si = 0; si < secs.length; si++) {
-				int y0 = (level.getMinSectionY() + si) << 4;
-				if (y0 + 16 < cy - 28 || y0 > cy + 28) continue;
-				LevelChunkSection sec = secs[si];
-				if (sec == null || sec.hasOnlyAir() || !sec.maybeHas(want)) continue;
-				for (int y = 0; y < 16; y++) {
-					for (int z = 0; z < 16; z++) {
-						for (int x = 0; x < 16; x++) {
-							if (!want.test(sec.getBlockState(x, y, z))) continue;
-							BlockPos p = new BlockPos((chx << 4) + x, y0 + y, (chz << 4) + z);
-							if (!mineable(p)) continue;
-							if (areaChunk) { // every block counts for the area, the ones inside a vein too
-								int dx = p.getX() - cx, dy = p.getY() - cy, dz = p.getZ() - cz;
-								if (dx * dx + dy * dy + dz * dz <= r2) nextArea++;
-							}
-							if (next.size() < 6000 && exposed(level, p)) next.add(p);
-						}
-					}
-				}
-			}
-		}
-
-		/** Before the first pass is through, what it found so far. */
-		private List<BlockPos> current() {
-			return passes == 0 ? next : found;
-		}
-
-		private static boolean exposed(ClientLevel level, BlockPos p) {
-			for (Direction d : Direction.values()) if (level.getBlockState(p.relative(d)).isAir()) return true;
-			return false;
-		}
-
-		/** The nearest found block that still is what we look for. */
-		private BlockPos nearCache;
-		private long nearAt;
-
-		BlockPos nearest(Vec3 me, ClientLevel level) {
-			// asked for every tick; going through all found blocks five times a second is enough, unless the last answer was mined
-			long now = System.currentTimeMillis();
-			if (nearCache != null && now - nearAt < 200 && want != null && want.test(level.getBlockState(nearCache))) return nearCache;
-			nearAt = now;
-			BlockPos best = null;
-			double bd = Double.MAX_VALUE;
-			for (BlockPos p : current()) {
-				double d = cost(me, p);
-				if (d < bd && want.test(level.getBlockState(p))) {
-					bd = d;
-					best = p;
-				}
-			}
-			nearCache = best;
-			return best;
-		}
 	}
 }

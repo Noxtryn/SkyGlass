@@ -46,7 +46,6 @@ public final class Foraging {
 	private static long sweepAt, treeAt;
 	private static long whispersStart = -1, whispersNow = -1, whispersFrom;
 	private static long lastSeenForaging;
-	private static boolean hideDetails;
 	private static long detailsAt;
 
 	private record Mark(BlockPos pos, int color) {
@@ -413,7 +412,7 @@ public final class Foraging {
 			fallen(mc, cfg, now);
 		}
 		if (ticks % 20 == 0) {
-			if (!cfg.foragingHighlight) {
+			if (!cfg.foragingHighlight || !dev.skyglass.world.Soft.on()) {
 				marks = List.of();
 				return;
 			}

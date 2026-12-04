@@ -211,17 +211,6 @@ public final class MenuData {
 		return m.find() ? (int) BoardParser.number(m.group(2)) : 0;
 	}
 
-	static String tuningColorKey(String icon) {
-		return switch (icon) {
-			case "❁", "❤" -> "red";
-			case "❈" -> "green";
-			case "☠", "☣" -> "blue";
-			case "⚔" -> "yellow";
-			case "✎" -> "aqua";
-			default -> "white";
-		};
-	}
-
 	static String lower(String s) {
 		return s == null ? "" : s.toLowerCase(Locale.ROOT);
 	}

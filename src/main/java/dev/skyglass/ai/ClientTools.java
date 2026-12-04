@@ -11,9 +11,10 @@ import java.util.concurrent.CompletableFuture;
 /**
  * The tools SkyGlass runs for the model (AI 16, 30.11.2026, the owner: "SkyForge Auto Planer machen, SkyAttribute nutzen"): Claude
  * asks, the service hands the call to the mod, the mod answers from what only it knows - SkyForge's planner, SkyAttribute's planner
- * (both through their bridge, "ask:&lt;sentence&gt;") and where the player's items lie. Nothing here changes anything: when a planner
- * wants to change a goal it only proposes it, and the player applies it with the button under the answer ({@link #apply}). Runs on
- * the client thread.
+ * (both through their bridge, "ask:&lt;sentence&gt;") and where the player's items lie. A planner only proposes a change, the player
+ * applies it with the button under the answer ({@link #apply}). Since 4.25 the AI also works the mod itself ({@link ModActions}):
+ * those changes are made at once, each leaves a line with Undo, and a window opens only by the player's click. Runs on the client
+ * thread.
  */
 public final class ClientTools {
 	private ClientTools() {
@@ -26,6 +27,38 @@ public final class ClientTools {
 	private static final String[] PLANNERS = {"skyforge", "skyattribute"};
 	/** The proposals of the question that is on its way. */
 	private static final List<Proposal> proposed = new ArrayList<>();
+	/** The kinds of lines the mod's own tools leave: a change already made (Undo), and a window to open. */
+	static final String DONE = "mod-done", WINDOW = "mod-window";
+	/** What belongs to those lines: how to take a change back, or how to make the window. By identity: two alike lines stay two. */
+	private static final Map<Proposal, Runnable> backs = new java.util.IdentityHashMap<>();
+	private static final Map<Proposal, java.util.function.Function<net.minecraft.client.gui.screens.Screen, net.minecraft.client.gui.screens.Screen>> windows = new java.util.IdentityHashMap<>();
+
+	static void done(String name, String text, Runnable back) {
+		Proposal p = new Proposal(DONE, name, text);
+		synchronized (proposed) {
+			if (backs.size() > 200) backs.clear();
+			backs.put(p, back);
+			proposed.add(p);
+		}
+	}
+
+	static void window(String title, java.util.function.Function<net.minecraft.client.gui.screens.Screen, net.minecraft.client.gui.screens.Screen> make) {
+		Proposal p = new Proposal(WINDOW, title, "");
+		synchronized (proposed) {
+			if (windows.size() > 200) windows.clear();
+			proposed.removeIf(x -> x.mod().equals(WINDOW) && x.name().equals(title));
+			windows.put(p, make);
+			proposed.add(p);
+		}
+	}
+
+	/** The window of a line, opened over {@code parent}; null when it is gone. */
+	public static net.minecraft.client.gui.screens.Screen screen(Proposal p, net.minecraft.client.gui.screens.Screen parent) {
+		synchronized (proposed) {
+			var make = windows.get(p);
+			return make == null ? null : make.apply(parent);
+		}
+	}
 
 	/** The tools this build can run right now (sent with every question). */
 	public static List<String> offered() {
@@ -33,6 +66,7 @@ public final class ClientTools {
 		for (String mod : PLANNERS) if (canAsk(AiTools.of(mod))) out.add(mod);
 		out.add("my_items");
 		out.add(RouteTools.NAME);
+		if (ModActions.allowed()) out.addAll(ModActions.NAMES);
 		return out;
 	}
 
@@ -74,7 +108,9 @@ public final class ClientTools {
 				one = switch (c.name()) {
 					case "skyforge", "skyattribute" -> planner(c.name(), c.arg("say"));
 					case "my_items" -> CompletableFuture.completedFuture(items(c.arg("name")));
-					case RouteTools.NAME -> CompletableFuture.completedFuture(route(c));
+					case RouteTools.NAME -> route(c);
+					case ModActions.SETTINGS, ModActions.HUD, ModActions.ROUTE, ModActions.OPEN -> CompletableFuture.completedFuture(
+							ModActions.allowed() ? ModActions.run(c) : "The player has switched off that SkyGlass AI works the mod (Settings > SkyGlass AI).");
 					default -> CompletableFuture.completedFuture("This mod has no tool called " + c.name() + ".");
 				};
 			} catch (RuntimeException | LinkageError e) {
@@ -93,6 +129,7 @@ public final class ClientTools {
 	/** What the model sees while a tool runs ("Asking SkyForge"). */
 	public static String label(List<ChatRequest.Call> calls) {
 		for (ChatRequest.Call c : calls) {
+			if (ModActions.is(c.name())) return ModActions.label(c);
 			if (c.name().equals(RouteTools.NAME)) return "Checking the waypoint library";
 			if (c.name().equals("skyforge")) return "Asking SkyForge";
 			if (c.name().equals("skyattribute")) return "Asking SkyAttribute";
@@ -100,17 +137,18 @@ public final class ClientTools {
 		return "Looking through your items";
 	}
 
-	private static String route(ChatRequest.Call call) {
+	private static CompletableFuture<String> route(ChatRequest.Call call) {
 		String before = RouteTools.summary();
-		String result = RouteTools.ask(call);
-		String summary = RouteTools.summary();
-		if (!summary.isBlank() && (!summary.equals(before) || result.startsWith("Proposal ready"))) {
-			synchronized (proposed) {
-				proposed.removeIf(p -> p.mod().equals(RouteTools.NAME));
-				proposed.add(new Proposal(RouteTools.NAME, "Waypoints", summary));
+		return RouteTools.askAsync(call).thenApply(result -> {
+			String summary = RouteTools.summary();
+			if (!summary.isBlank() && (!summary.equals(before) || result.startsWith("Proposal ready"))) {
+				synchronized (proposed) {
+					proposed.removeIf(p -> p.mod().equals(RouteTools.NAME));
+					proposed.add(new Proposal(RouteTools.NAME, "Waypoints", summary));
+				}
 			}
-		}
-		return result;
+			return result;
+		});
 	}
 
 	private static CompletableFuture<String> planner(String mod, String say) {
@@ -163,6 +201,7 @@ public final class ClientTools {
 
 	/** Whether the planner still holds this proposal (a newer question or a restart drops it). */
 	public static boolean waiting(Proposal p) {
+		if (p.mod().equals(WINDOW) || p.mod().equals(DONE)) return false; // nothing a planner holds
 		if (p.mod().equals(RouteTools.NAME)) return RouteTools.waiting(p);
 		AiTools.Tool t = AiTools.of(p.mod());
 		return canAsk(t) && bridge(t, "ask-pending") instanceof String s && s.strip().equals(p.text());
@@ -177,6 +216,15 @@ public final class ClientTools {
 
 	/** Takes the last applied change back. */
 	public static String undo(Proposal p) {
+		if (p.mod().equals(DONE)) {
+			Runnable back;
+			synchronized (proposed) {
+				back = backs.remove(p);
+			}
+			if (back == null) return null;
+			back.run();
+			return "Taken back: " + p.text();
+		}
 		if (p.mod().equals(RouteTools.NAME)) return RouteTools.undo(p);
 		AiTools.Tool t = AiTools.of(p.mod());
 		if (!canAsk(t)) return null;

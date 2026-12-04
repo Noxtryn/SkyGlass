@@ -29,7 +29,6 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import org.lwjgl.glfw.GLFW;
 
 /**
  * The SkyGlass dashboard ({@code /sg dashboard}) with three tabs:
@@ -1152,7 +1151,7 @@ public final class DashboardScreen extends Screen {
 	@Override
 	public boolean mouseClicked(MouseButtonEvent e, boolean doubleClick) {
 		int mx = (int) e.x(), my = (int) e.y();
-		boolean rightClick = e.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT;
+		boolean rightClick = dev.skyglass.util.Mc.button(e) == 1;
 		Hit hit = null;
 		for (Hit h : hits) {
 			if (!Glass.inside(mx, my, h.x(), h.y(), h.w(), h.h())) continue;

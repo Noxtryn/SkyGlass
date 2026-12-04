@@ -2,7 +2,69 @@
 
 ## Bauen
 - JDK 25, dann `gradlew.bat build` (Windows) bzw. `./gradlew build`. Ergebnis: `build/libs/skyglass-<version>.jar`.
-- Mod-Abhängigkeiten: Fabric Loader 0.20.1, Fabric API 0.161.0+26.2, Loom 1.19-SNAPSHOT (siehe `gradle.properties`).
+- Mod-Abhängigkeiten: Fabric Loader 0.20.1, Loom 1.19-SNAPSHOT (`gradle.properties`); Fabric API je Minecraft-Version
+  (`targets` in `build.gradle`: 26.2 → 0.161.0+26.2, 26.3 → 0.168.0+26.3).
+
+## Alle Ausgaben auf einmal (seit 5.0, Wunsch des Besitzers: bei jedem Build)
+
+```
+node tools/build/all.mjs --cloud <Adresse des Dienstes> [--mc 26.2,26.3] [--only github,modrinth] [--online]
+```
+
+Baut nacheinander und legt nach `dist/<version>/`:
+
+| Ordner | Was | Datei |
+|---|---|---|
+| `private/` | Build des Besitzers (mit `src/private`) – **nur der kommt in seine Instanzen** | `skyglass-<v>.jar` |
+| `github/` | volle Ausgabe für GitHub, mit `.sha256` | `skyglass-<v>.jar` |
+| `modrinth/` | Store-Ausgabe (kein ESP, kein Updater) | `skyglass-soft-<v>-modrinth.jar` |
+| `curseforge/` | Store-Ausgabe, derselbe Code | `skyglass-soft-<v>-curseforge.jar` |
+
+Eine Jar für eine andere Minecraft-Version als 26.2 trägt sie im Namen (`…-<v>+mc26.3…`). Die Adresse des Dienstes steht in keiner
+Datei (`--cloud` oder Umgebungsvariable `SKYGLASS_CLOUD`). Einzeln: `gradlew build -Pmc=26.3 -PnoPrivate -Pstore=modrinth …`.
+
+## Zwei Minecraft-Versionen (26.2 und 26.3)
+
+Die Quellen in `src/main` **sind** die 26.2-Fassung (so baut `gradlew build` ohne alles). Für `-Pmc=26.3` macht der Build daraus
+eigene Quellen (`build/edition/java`, dieselbe Technik wie die Store-Ausgabe):
+
+| Im Code | Bedeutung |
+|---|---|
+| Zeile endet mit `// #mc26.2` | nur in 26.2 |
+| `//#mc26.3 <code>` | dieser Code, nur in 26.3 |
+| `// #mc26.2` … `// #end` | Block nur in 26.2 |
+| `/* #mc26.3` … `#end */` | Block nur in 26.3 (in den Quellen ein Kommentar) |
+| `src/mc26.3/java`, `src/mc26.3/resources` | ganze Dateien anstelle der gleichnamigen (`src/store-mc26.3/java` für die Store-Ausgabe) |
+
+Lieber eine Stelle als viele: was sich zwischen den Versionen unterscheidet, gehört in eine Hilfsklasse, die alle anderen fragen.
+
+**Stand 4.12.2026: 26.3 baut (GitHub- und Store-Ausgabe, Tests grün); der Besitzer hat es am 4.12. abends gestartet und meldet: alles geht, nichts auffällig.** Was dafür gemacht ist:
+
+- **`util/Mc` und `util/Pk`:** die eine Stelle für alles, was sich unterscheidet. Tasten: die Config hält die Nummern von 26.2
+  (26.3 hat kein GLFW mehr, A ist 4 statt 65) - `Mc.key`/`Mc.saved`/`Mc.keyDown`/`Mc.keyName`. Maus: `Mc.button(e)` gibt immer
+  0 links, 1 rechts, 2 Mitte (26.3: 1, 3, 2) - **nie `e.button()` direkt lesen**. Partikel-Paket: `Pk.x(p)` usw. (in 26.3 ein Record,
+  ein Tempo je Achse). Links öffnen, Ziffern-Tasten, Maus freigeben, Interpolations-Ziel.
+- **Mixins:** `python -I tools/dev/mixin_audit.py <26.2-Jar> <26.3-Jar>` vergleicht ohne Spielstart jedes Ziel (Klasse, Methode,
+  Deskriptor, Felder, und ob der Code der Zielmethode gleich ist). Ergebnis am 4.12.: 27 unverändert, 9 nur am Anfang/Ende einer
+  geänderten Methode, 3 gelesen und in Ordnung, 8 angepasst oder für 26.3 herausgenommen. Das Werkzeug liest die Quellen, wie sie
+  stehen (26.2) - bereits angepasste Stellen meldet es weiter.
+- **Die Mixin-Liste von 26.3** entsteht aus der von 26.2 plus `src/mc26.3/mixins.txt` (`-Name` raus, `+Name` rein).
+- **Bild-Filter in 26.3 (4.12.2026 portiert, vom Besitzer am selben Tag als funktionierend gemeldet):** derselbe `gui/VisualShader`, Haken mit Markern in
+  `VisualGameRendererMixin`/`VisualPostPassMixin`. Der Shader liegt für 26.3 **doppelt**: `src/mc26.3/resources/.../post/visuals.fsh`
+  (26.3 verlangt `#extension GL_ARB_separate_shader_objects` und `layout(location = 0)` an `in`/`out`) - Änderungen am Shader in
+  beiden Dateien machen.
+- **In 26.3 fehlt (noch):** Platz und Größe der Hand (26.3 zeichnet Hände aus einem Render-State, das Item läuft nicht mehr durch eine verschiebbare Methode).
+  Die ruhige Hand und die Schwung-Stärke gibt es: `FirstPersonHandsMixin`, `FirstPersonRendererMixin` (nur 26.3).
+- **SkyAttribute und SkyForge sind seit 4.12. portiert**: in ihren Ordnern `gradlew build -Pmc=26.3`, die Jars nach
+  `libs/nested/mc26.3/skyattribute.jar` und `skyforge.jar` (dort uncommittet, nie gestartet). Ohne diese Dateien baut SkyGlass 26.3
+  ohne die beiden - mit den 26.2-Jars drin würde Fabric auf 26.3 nicht starten.
+- **Der Updater** der 26.3-Jar lädt `skyglass-<v>+mc26.3.jar` (+ `.sha256`) aus dem Release; fehlt die Datei, lädt er nichts.
+  `build.yml` baut seit 4.12. beide Versionen und hängt beide Jars mit Prüfsumme ans Release (lokal geschrieben, nie auf GitHub
+  gelaufen). SkyAttribute und SkyForge baut es für 26.3 nur, wenn deren fest eingetragener Commit `-Pmc` kennt - also erst, wenn
+  die Ports dort committet und die `ref:`-Zeilen aktualisiert sind; sonst geht SkyGlass 26.3 dort ohne die beiden hinaus.
+- **`src/private` baut nicht für 26.3** (wird nie gelesen, also nicht angepasst): `tools/build/all.mjs` lässt diese eine Jar aus.
+- **Ungeprüft, weil nur im Spiel sichtbar:** ob alle Mixins wirklich greifen, ob Tasten und Maus stimmen, ob Hypixel über 26.3
+  dieselben Partikel-Werte schickt (Diana-Löser, Geysire, Powder-Truhen), alles Gezeichnete.
 
 ## Testen im Dev-Client
 - `gradlew.bat runClient` startet einen Client mit Testwelt (Ordner `run/`).
@@ -65,6 +127,12 @@ SkyGlass-Jar (Fabric jar-in-jar, `META-INF/jars/`). Der Dienst dahinter: `Noxtry
    Versionsabschnitte; eine neue große Funktion bekommt dort höchstens eine Karte oder eine Zeile unter „Also inside“.
 3. `docs/FEATURES-MAP.md` / `docs/ROADMAP.md` aktualisieren, wenn ein Bereich weiter ist.
 4. Harness entfernen, `gradlew.bat clean build`, prüfen dass keine `DevHarness`-Klasse im Jar ist.
+   **Seit 4.10 vor jedem Tag zusätzlich `gradlew.bat build -PnoPrivate -PcloudUrl=…`:** baut ohne `src/private`, genau wie GitHub.
+   Schlägt das fehl, hängt öffentlicher Code an einem privaten Teil – dann nicht taggen (so ist am 3.12.2026 das erste 4.8 auf GitHub
+   gescheitert). Lokale Builds des Besitzers (mit `src/private`) nehmen die Dienst-Adresse ohne `-PcloudUrl` aus
+   `libs/nested/skyattribute.jar`.
+   **Ein Tag wird nie verschoben und ein Release-Jar nie ersetzt** (3.12.2026: v4.8 und v4.9 wurden neu gebaut – wer das erste Jar
+   schon hatte, bekommt das zweite nie, weil der Updater nur höhere Nummern lädt). Eine Korrektur ist immer die nächste Nummer.
 5. Dem Nutzer kurz auf Deutsch: was neu ist, wo es eingestellt wird, was nur gebaut und nicht gestartet wurde. **Seit 27.11.2026
    keinen Dev-Client mehr starten** (Wunsch des Besitzers, er testet selbst) – der Harness oben ist nur noch Nachschlagewerk.
 6. Git: Commit (Nachricht = Version + Kurzfassung), dann `git tag -a vX.Y.Z -m "SkyGlass X.Y.Z"` (annotiert – ein einfacher Tag

@@ -8,13 +8,120 @@ repositories {
 
 // 1.59.38: parts that are not in the public SkyGlass live in src/private (not in the repository, see .gitignore). Where that folder
 // is there - the owner's own builds - they are built in; GitHub has no such folder, so its jar and every release are without them.
-if (file("src/private").isDirectory()) {
+// 4.10: -PnoPrivate builds without them, exactly as GitHub does - run it before a tag, so a release never depends on a private part.
+// 4.27: -Pstore builds the store edition (Modrinth, CurseForge): never with private parts, see below.
+def store = project.hasProperty("store")
+// 5.0: which store (the jar's name and a line in assets/skyglass/edition.properties): -Pstore=modrinth | curseforge. Same code.
+def storeName = store ? ((project.property("store") ?: "").toString().trim() ?: "store") : ""
+if (store && !(storeName in ["store", "modrinth", "curseforge"])) throw new GradleException("-Pstore=${storeName}: modrinth or curseforge")
+// 5.0: the Minecraft version this jar is for: -Pmc=26.3 (default 26.2). What differs per version is in the sources themselves
+// (docs/WORKFLOW.md, "Zwei Minecraft-Versionen"):
+//   line ending with "// #mc26.2"        only in that version
+//   "//#mc26.3 <code>"                    that code, only in that version
+//   "// #mc26.2" ... "// #end"            a block only in that version
+//   "/* #mc26.3" ... "#end */"            a block only in that version, a comment in the sources as they stand (they are 26.2)
+//   src/mc26.3/java, src/mc26.3/resources whole files in place of those of the same name
+def targets = [
+		"26.2": [api: "0.161.0+26.2", range: "~26.2"],
+		"26.3": [api: "0.168.0+26.3", range: "~26.3"]]
+def mc = (project.findProperty("mc") ?: "26.2").toString().trim()
+if (!targets.containsKey(mc)) throw new GradleException("-Pmc=${mc}: one of ${targets.keySet()}")
+def mcTarget = targets[mc]
+def mcTag = mc == "26.2" ? "" : "+mc${mc}"
+def withPrivate = file("src/private").isDirectory() && !project.hasProperty("noPrivate") && !store
+if (withPrivate) {
 	sourceSets {
 		main {
 			java { srcDir "src/private/java" }
 			resources { srcDir "src/private/resources" }
 		}
 	}
+}
+
+// 4.27: the store edition (docs/STORE.md). Its sources are made from the same code: what stands between "// #full" and "// #end"
+// is left out, and every file of src/store takes the place of the one of the same name (empty classes instead of the soft cheats and
+// the updater, a mixin that never lets anything be drawn through walls). The GitHub edition is built from src/main as it is.
+if (store || mc != "26.2") {
+	def editionSources = tasks.register("editionSources") {
+		def out = layout.buildDirectory.dir("edition/java")
+		def common = file("src/main/java")
+		def overlays = []
+		if (store) overlays << file("src/store/java")
+		overlays << file("src/mc${mc}/java")
+		if (store) overlays << file("src/store-mc${mc}/java")
+		overlays = overlays.findAll { it.isDirectory() }
+		def isStore = store
+		def version = mc
+		inputs.dir(common)
+		overlays.each { inputs.dir(it) }
+		inputs.property "store", isStore
+		inputs.property "mc", version
+		outputs.dir(out)
+		doLast {
+			def target = out.get().asFile
+			target.deleteDir()
+			def convert = { File f, File to ->
+				def kept = []
+				// what the open blocks say: true = their lines are kept
+				def stack = []
+				def comment = false
+				f.readLines("UTF-8").each { line ->
+					def t = line.trim()
+					def keeping = stack.every { it }
+					def block = (t =~ /^\/\/ #mc([0-9.]+)$/)
+					def open = (t =~ /^\/\* #mc([0-9.]+)$/)
+					def one = (line =~ /^(\s*)\/\/#mc([0-9.]+) (.*)$/)
+					def tail = (line =~ /^(.*?)\s*\/\/ #mc([0-9.]+)$/)
+					if (t == "// #full") stack << !isStore
+					else if (block.matches()) stack << (block.group(1) == version)
+					else if (t == "// #end") {
+						if (stack.isEmpty()) throw new GradleException("${f}: // #end without a start")
+						stack.removeLast()
+					} else if (open.matches()) {
+						if (comment) throw new GradleException("${f}: /* #mc inside /* #mc")
+						comment = true
+						stack << (open.group(1) == version)
+					} else if (t == "#end */") {
+						if (!comment) throw new GradleException("${f}: #end */ without /* #mc")
+						comment = false
+						stack.removeLast()
+					} else if (!keeping) {
+						// left out
+					} else if (one.matches()) {
+						if (one.group(2) == version) kept << one.group(1) + one.group(3)
+					} else if (tail.matches()) {
+						if (tail.group(2) == version) kept << tail.group(1)
+					} else kept << line
+				}
+				if (!stack.isEmpty()) throw new GradleException("${f}: a block is not closed")
+				to.setText(kept.join("\n") + "\n", "UTF-8")
+			}
+			common.eachFileRecurse(groovy.io.FileType.FILES) { f ->
+				def to = new File(target, common.toPath().relativize(f.toPath()).toString())
+				to.parentFile.mkdirs()
+				convert(f, to)
+			}
+			overlays.each { own ->
+				own.eachFileRecurse(groovy.io.FileType.FILES) { f ->
+					def to = new File(target, own.toPath().relativize(f.toPath()).toString())
+					to.parentFile.mkdirs()
+					convert(f, to)
+				}
+			}
+		}
+	}
+	def dirs = [editionSources]
+	if (withPrivate) dirs << "src/private/java"
+	sourceSets.main.java.setSrcDirs(dirs)
+	// the updater is not in the store edition, so neither is its test
+	if (store) sourceSets.test.java.exclude("dev/skyglass/data/UpdateRetryTest.java")
+}
+// whole resource files of another Minecraft version take the place of those of the same name
+if (file("src/mc${mc}/resources").isDirectory()) {
+	// first in the list, and of two files with one name the first is kept
+	sourceSets.main.resources.setSrcDirs([file("src/mc${mc}/resources")] + sourceSets.main.resources.srcDirs)
+	processResources { duplicatesStrategy = DuplicatesStrategy.EXCLUDE }
+	tasks.matching { it.name == "sourcesJar" }.configureEach { duplicatesStrategy = DuplicatesStrategy.EXCLUDE }
 }
 
 loom {
@@ -26,9 +133,9 @@ loom {
 }
 
 dependencies {
-	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	minecraft "com.mojang:minecraft:${mc}"
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
-	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${mcTarget.api}"
 	implementation "org.brotli:dec:0.1.2"
 	include "org.brotli:dec:0.1.2"
 	// The official Hypixel Mod API (MIT, libs/mod-api-1.0.2.LICENSE.txt): only to compile against. SkyGlass uses it when the mod
@@ -51,20 +158,46 @@ test {
 // 30.11.2026 (AI Tools): SkyAttribute and SkyForge come inside the SkyGlass jar (Fabric jar-in-jar, META-INF/jars/). Their jars are
 // put into libs/nested/ as skyattribute.jar and skyforge.jar before building (not in the repository: they carry the cloud address);
 // without them SkyGlass is built as before and runs the same (docs/WORKFLOW.md, "AI Tools").
-def nested = ["skyattribute", "skyforge"].findAll { file("libs/nested/${it}.jar").isFile() }
+// 5.0: the nested mods are built for one Minecraft version each (their own fabric.mod.json says which): the jars in libs/nested are
+// for 26.2, those for another version lie in libs/nested/mc<version>/. A SkyGlass for a version they are not ported to is built
+// without them - with them inside, Fabric would refuse to start the game.
+def nestedDir = mc == "26.2" ? "libs/nested" : "libs/nested/mc${mc}"
+def nested = ["skyattribute", "skyforge"].findAll { file("${nestedDir}/${it}.jar").isFile() }
 
 // The address of the SkyGlass service (SkyGlass AI): only when building (gradlew build -PcloudUrl=https://…), never in a file of the
 // project. Empty = no online service. Lands in the jar as assets/skyglass/cloud.properties (made under build/generated/cloud).
 def cloudUrl = (project.findProperty("cloudUrl") ?: "").toString().trim()
+// 4.10: the owner's own builds (src/private is there) take the address from the SkyAttribute jar in libs/nested when -PcloudUrl is not
+// given - still from no file of the project. GitHub's build has no src/private and always passes -PcloudUrl.
+if (!project.hasProperty("cloudUrl") && withPrivate) {
+	def companion = file("libs/nested/skyattribute.jar")
+	if (companion.isFile()) {
+		new java.util.zip.ZipFile(companion).withCloseable { archive ->
+			def entry = archive.getEntry("assets/skyattribute/cloud.properties")
+			if (entry != null) {
+				def props = new Properties()
+				archive.getInputStream(entry).withCloseable { stream -> props.load(stream) }
+				def configured = props.getProperty("url", "").trim()
+				if (configured.startsWith("https://")) cloudUrl = configured
+			}
+		}
+	}
+}
 def generateCloudConfig = tasks.register("generateCloudConfig") {
 	def out = layout.buildDirectory.dir("generated/cloud")
 	def value = cloudUrl
+	def forMc = mc
+	def forStore = storeName
 	inputs.property "cloudUrl", value
+	inputs.property "mc", forMc
+	inputs.property "store", forStore
 	outputs.dir out
 	doLast {
 		def f = out.get().file("assets/skyglass/cloud.properties").asFile
 		f.parentFile.mkdirs()
 		f.text = "# set at build time: gradlew build -PcloudUrl=https://...  (empty = no online service)\nurl=" + value + "\n"
+		def e = out.get().file("assets/skyglass/edition.properties").asFile
+		e.text = "# set at build time\nminecraft=" + forMc + "\nstore=" + forStore + "\n"
 	}
 }
 sourceSets.main.resources.srcDir(generateCloudConfig)
@@ -72,11 +205,72 @@ sourceSets.main.resources.srcDir(generateCloudConfig)
 processResources {
 	def version = project.version
 	def jars = "[" + nested.collect { "{\"file\": \"META-INF/jars/${it}.jar\"}" }.join(", ") + "]"
+	def range = mcTarget.range
 	inputs.property "version", version
 	inputs.property "jars", jars
-	filesMatching("fabric.mod.json") {
-		expand "version": version, "jars": jars
+	inputs.property "range", range
+	// the store edition describes itself without what it does not have
+	def describe = store ? "All-in-one Hypixel SkyBlock mod in one calm glass design: HUD widgets, scoreboard, tab list, chat, menus, item prices, trackers, planners, helpers for every island and an optional AI assistant." : null
+	inputs.property "describe", describe ?: ""
+	// the mixin list of another Minecraft version: src/mc<version>/mixins.txt takes names out (-Name) and puts its own in (+Name)
+	def mixinChanges = file("src/mc${mc}/mixins.txt")
+	if (mixinChanges.isFile()) {
+		def lines = mixinChanges.readLines("UTF-8").collect { it.trim() }.findAll { it && !it.startsWith("#") }
+		def gone = lines.findAll { it.startsWith("-") }.collect { it.substring(1) }
+		def added = lines.findAll { it.startsWith("+") }.collect { it.substring(1) }
+		inputs.property "mixinChanges", lines.join(",")
+		filesMatching("skyglass.mixins.json") {
+			filter { String line ->
+				def name = line.trim().replace('"', "").replace(",", "")
+				if (gone.contains(name)) return null
+				if (line.contains('"client": [')) return ([line] + added.collect { '\t\t"' + it + '",' }).join('\n')
+				return line
+			}
+		}
 	}
+	filesMatching("fabric.mod.json") {
+		expand "version": version, "jars": jars, "minecraft": range
+		if (describe != null) filter { String line -> line.trim().startsWith("\"description\":") ? "\t\"description\": \"" + describe + "\"," : line }
+	}
+}
+
+if (store) {
+	// 5.0: the store jars are called skyglass-soft-<version>[+mc26.3]-<store>.jar
+	tasks.named("jar") { archiveBaseName = "skyglass-soft"; archiveClassifier = storeName }
+	tasks.matching { it.name == "sourcesJar" }.configureEach { archiveBaseName = "skyglass-soft"; archiveClassifier = storeName + "-sources" }
+	// the store jar is looked through after every build: nothing of the soft cheats, the updater or a private part may be in it
+	def verifyStore = tasks.register("verifyStore") {
+		def jarFile = tasks.named("jar").flatMap { it.archiveFile }
+		inputs.file(jarFile)
+		doLast {
+			def problems = []
+			new java.util.zip.ZipFile(jarFile.get().asFile).withCloseable { zip ->
+				zip.entries().each { e ->
+					if (e.name.startsWith("dev/skyglass/tools/") || e.name == "META-INF/services/dev.skyglass.Addons\$Addon") problems << "a private part: ${e.name}"
+				}
+				def text = { String name ->
+					def e = zip.getEntry("dev/skyglass/${name}.class")
+					if (e == null) { problems << "missing: ${name}"; return "" }
+					return new String(zip.getInputStream(e).bytes, "ISO-8859-1")
+				}
+				def own = file("src/store/java/dev/skyglass")
+				own.eachFileRecurse(groovy.io.FileType.FILES) { f ->
+					def name = own.toPath().relativize(f.toPath()).toString().replace("\\", "/").replace(".java", "")
+					if (name != "StoreWelcome" && !text(name).contains("skyglass-store-stub")) problems << "not the store's own class: ${name}"
+				}
+				def about = zip.getEntry("fabric.mod.json")
+				def description = about == null ? "" : new String(zip.getInputStream(about).bytes, "UTF-8")
+				if (description.contains("ESP")) problems << "fabric.mod.json still speaks of ESP"
+				["mixin/LevelRendererMixin": "dev/skyglass/mining/MineshaftEsp", "mixin/MinecraftMixin": "shouldEntityAppearGlowing",
+						"mixin/EntityMixin": "getTeamColor", "data/UpdateCheck": "java/net/http"].each { name, forbidden ->
+					if (text(name).contains(forbidden)) problems << "${name} still holds ${forbidden}"
+				}
+			}
+			if (!problems.isEmpty()) throw new GradleException("The store jar is not clean:\n  " + problems.join("\n  "))
+			println "Store jar checked: ${jarFile.get().asFile.name}"
+		}
+	}
+	tasks.named("jar") { finalizedBy(verifyStore) }
 }
 
 tasks.withType(JavaCompile).configureEach {
@@ -90,11 +284,14 @@ java {
 	targetCompatibility = JavaVersion.VERSION_25
 }
 
+// 5.0: a jar for another Minecraft than 26.2 says so in its name (skyglass-5.0+mc26.3.jar); the version inside stays plain
+tasks.withType(Jar).configureEach { archiveVersion = project.version + mcTag }
+
 jar {
 	def projectName = project.name
 	inputs.property "projectName", projectName
 	from("LICENSE") {
 		rename { "${it}_$projectName" }
 	}
-	nested.each { n -> from(file("libs/nested/${n}.jar")) { into "META-INF/jars" } }
+	nested.each { n -> from(file("${nestedDir}/${n}.jar")) { into "META-INF/jars" } }
 }

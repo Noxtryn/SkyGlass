@@ -69,7 +69,7 @@ public final class DwarvenHelpers {
 	public static void init() {
 		ClientReceiveMessageEvents.GAME.register((msg, overlay) -> {
 			if (overlay) return;
-			String t = msg.getString().replaceAll("§.", "").strip();
+			String t = dev.skyglass.util.Rx.noCodes(msg.getString()).strip();
 			if (t.startsWith("[NPC] Fetchur: ")) fetchur(t);
 			else if (t.startsWith("[NPC] Puzzler: ")) puzzler(t.substring("[NPC] Puzzler: ".length()));
 		});

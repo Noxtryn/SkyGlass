@@ -34,6 +34,7 @@ public class SkyGlass implements ClientModInitializer {
 		dev.skyglass.data.Keybinds.init();
 		dev.skyglass.planner.Ironman.init();
 		dev.skyglass.combat.Ghosts.init();
+		dev.skyglass.packs.IconPack.init(); // 4.35: the menu icons as a resource pack of their own
 		dev.skyglass.garden.Visitors.init();
 		dev.skyglass.garden.ComposterCard.init();
 		dev.skyglass.garden.Greenhouse.init();
@@ -65,6 +66,7 @@ public class SkyGlass implements ClientModInitializer {
 		dev.skyglass.foraging.ForagingSpots.init();
 		dev.skyglass.combat.MobEsp.init();
 		dev.skyglass.events.CrimsonAlerts.init();
+		dev.skyglass.mmm.Grinds.init();
 		dev.skyglass.data.Sacks.init();
 		dev.skyglass.dungeon.RewardChest.init();
 		dev.skyglass.mining.MiningFx.init();
@@ -124,6 +126,7 @@ public class SkyGlass implements ClientModInitializer {
 		dev.skyglass.ai.AgentPet.init(); // AI 7: "hey <name> …" in the chat
 		dev.skyglass.ai.PetVoice.init(); // AI 10.1: push to talk
 		dev.skyglass.ai.PetSpeech.init(); // AI 10.2: reads answers aloud
+		dev.skyglass.ai.AiNotify.init(); // 4.26: the answer arrives with every window closed, and says so
 		dev.skyglass.events.EventReminders.init();
 		dev.skyglass.events.Reminders.init();
 		// 1.58, general: God Potion title, long tooltips scroll, the mouse stays between menus, is there a newer SkyGlass
@@ -131,6 +134,7 @@ public class SkyGlass implements ClientModInitializer {
 		dev.skyglass.gui.TipScroll.init();
 		dev.skyglass.inventory.CursorKeep.init();
 		dev.skyglass.data.UpdateCheck.init();
+		Edition.init(); // 4.27: the store edition asks about the online features first
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> dev.skyglass.chat.ChatPipeline.tick());
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(dev.skyglass.roles.RolesCloud::tick); // 3.4: roles
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(dev.skyglass.roles.Irc::tick); // 3.8: the chat between SkyGlass users

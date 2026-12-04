@@ -1,0 +1,240 @@
+<!doctype html>
+<!--
+  SkyGlass's menu icons (4.31), in the look of the settings' app icons (tools/icons/apps.html): Apple-style - a squircle with a strong
+  gradient in the colour of its kind, a white symbol with a soft shadow, a fine gloss on top. Own drawings (SVG, 100 units), made to
+  still read at 16 pixels. "skyblock_menu" is SkyGlass's diamond, in place of the SkyBlock menu's nether star.
+  One picture per file name of data/menu_skins.tsv, plus "skyblock_menu" and "filler" (the quiet pane).
+    node tools/pack/build.mjs            renders them into the mod's textures and writes their model files
+    node tools/pack/build.mjs --masters  also 1024 x 1024 pictures of the market icons and the diamond into art/pack-1024
+  ?only=<name>  one icon      ?sheet=1  all of them side by side, large, to look them over
+-->
+<html><head><meta charset="utf-8"><style>
+html,body{margin:0;background:transparent;overflow:hidden}
+#g{display:flex;flex-wrap:wrap;width:100vw}
+svg{display:block;width:var(--c);height:var(--c)}
+body.sheet{background:#1c1c1f;overflow:auto}
+body.sheet figure{margin:5px;width:var(--c);text-align:center;font:9px system-ui;color:#c9d3e3}
+</style></head><body><div id="g"></div><script>
+const W = '#fff';
+const s = (d, w = 9) => `<path d="${d}" fill="none" stroke="${W}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const f = d => `<path d="${d}" fill="${W}"/>`;
+const c = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${W}"/>`;
+const r = (x, y, w, h, rx = 3) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${W}"/>`;
+const ring = (x, y, k, w = 8) => `<circle cx="${x}" cy="${y}" r="${k}" fill="none" stroke="${W}" stroke-width="${w}"/>`;
+const hole = (x, y, k) => `<circle cx="${x}" cy="${y}" r="${k}" fill="var(--hole)"/>`;
+const glass = (x, y) => s(`M${x} ${y}a17 17 0 1 0 .1 0M${x + 12} ${y + 29}l14 14`, 8);
+const coin = (x, y, k = 15) => ring(x, y, k, 7) + r(x - 3, y - 7, 6, 14, 2);
+const bag = () => s('M38 36v-5a12 12 0 0 1 24 0v5', 7) + f('M28 36h44l5 33a7 7 0 0 1-7 8H30a7 7 0 0 1-7-8z');
+const arrowUp = (x, y) => s(`M${x} ${y + 20}V${y}M${x - 9} ${y + 9}L${x} ${y}l9 9`, 7);
+const arrowDown = (x, y) => s(`M${x} ${y}v20M${x - 9} ${y + 11}l9 9 9-9`, 7);
+const gavel = () => `<g transform="rotate(-42 46 42)">${r(30, 31, 33, 22, 5)}${r(42, 52, 9, 27, 4)}</g>` + r(48, 70, 30, 8, 3);
+const sword = () => s('M36 64l34-34M60 28h12v12M31 56l13 13M27 74l8-8', 8);
+
+// [top colour, bottom colour], as the settings' app icons have them
+const BLUE = ['#5AB4FF', '#0A68F0'], GRAY = ['#A3A8B2', '#5C616B'], RED = ['#FF7B6E', '#D42C2C'], GREEN = ['#6BE38A', '#20A845'],
+	GOLD = ['#FFB95A', '#FF7A14'], TEAL = ['#5CDCEC', '#1492C8'], VIOLET = ['#C77DFF', '#7B2FD6'], PINK = ['#FF74AE', '#E22F6C'];
+
+const ICONS = {
+	close: [RED, s('M33 33l34 34M67 33L33 67', 11)],
+	back: [GRAY, s('M70 50H32M48 32L30 50l18 18', 10)],
+	next: [BLUE, s('M30 50h38M52 32l18 18-18 18', 10)],
+	previous: [BLUE, s('M70 50H32M48 32L30 50l18 18', 10)],
+	search: [TEAL, glass(43, 27)],
+	sort: [GRAY, arrowUp(36, 30) + arrowUp(36, 48) + arrowDown(64, 32) + s('M36 68V50', 7)],
+	filter: [GRAY, f('M25 28h50L56 52v22l-12-8V52z')],
+	settings: [GRAY, ring(50, 50, 15, 9) + [0, 45, 90, 135, 180, 225, 270, 315].map(a => `<g transform="rotate(${a} 50 50)">${r(45, 19, 10, 13, 3)}</g>`).join('')],
+	info: [BLUE, c(50, 30, 7) + r(44, 43, 12, 33, 5)],
+	confirm: [GREEN, s('M28 52l15 16 29-34', 12)],
+	cancel: [RED, ring(50, 50, 23, 9) + s('M35 65l30-30', 9)],
+	claim: [GREEN, arrowDown(50, 24) + s('M28 56v14a6 6 0 0 0 6 6h32a6 6 0 0 0 6-6V56', 8)],
+	profile: [VIOLET, c(50, 36, 13) + f('M25 76c0-16 11-23 25-23s25 7 25 23z')],
+	skills: [TEAL, f('M50 22l8 18 20 2-15 13 5 20-18-11-18 11 5-20-15-13 20-2z')],
+	collections: [GOLD, r(25, 25, 22, 22, 5) + r(53, 25, 22, 22, 5) + r(25, 53, 22, 22, 5) + r(53, 53, 22, 22, 5)],
+	recipes: [GOLD, f('M24 28c10-4 18-3 24 3v43c-6-5-14-6-24-3zM76 28c-10-4-18-3-24 3v43c6-5 14-6 24-3z')],
+	trades: [GREEN, s('M27 39h43M59 27l12 12-12 12M73 63H30M41 51L29 63l12 12', 8)],
+	quests: [GOLD, s('M32 26h36v50H32z', 7) + s('M41 40h18M41 52h18M41 64h10', 6)],
+	calendar: [RED, s('M27 33h46v42H27z', 7) + s('M27 46h46M38 25v13M62 25v13', 7) + r(39, 55, 10, 10, 2)],
+	storage: [GOLD, f('M25 44c0-12 8-19 18-19h14c10 0 18 7 18 19zM25 50h50v22a4 4 0 0 1-4 4H29a4 4 0 0 1-4-4z') + `<rect x="44" y="43" width="12" height="17" rx="3" fill="var(--hole)"/>` + r(47, 47, 6, 9, 2)],
+	bags: [PINK, bag()],
+	pets: [PINK, c(33, 38, 8) + c(50, 30, 8) + c(67, 38, 8) + f('M50 48c-12 0-24 14-24 21s8 9 13 7c4-2 8-3 11-3s7 1 11 3c5 2 13 0 13-7s-12-21-24-21z')],
+	crafting: [GOLD, [0, 1, 2].map(y => [0, 1, 2].map(x => r(26 + x * 17, 26 + y * 17, 13, 13, 3)).join('')).join('')],
+	wardrobe: [VIOLET, f('M38 25L22 36l8 16 9-4v28h22V48l9 4 8-16-16-11c-3 8-21 8-24 0z')],
+	bank: [GOLD, f('M50 22L24 38v6h52v-6z') + r(29, 49, 7, 18) + r(46.5, 49, 7, 18) + r(64, 49, 7, 18) + r(24, 70, 52, 7)],
+	travel: [BLUE, ring(50, 50, 26, 7) + f('M63 37L55 55 37 63l8-18z')],
+	cookie: [GOLD, f('M50 24a26 26 0 1 0 26 26c-8 1-13-4-12-11-7 1-12-4-11-10-1 0-2-5-3-5z') + hole(40, 43, 4) + hole(46, 62, 4) + hole(62, 57, 4)],
+	profiles: [VIOLET, c(39, 38, 10) + f('M20 74c0-13 8-19 19-19s19 6 19 19z') + c(66, 41, 8) + f('M61 56c11-2 20 4 20 16H64c0-7-1-12-3-16z')],
+	potions: [VIOLET, r(41, 22, 18, 8) + s('M44 31v12L30 65a8 8 0 0 0 7 12h26a8 8 0 0 0 7-12L56 43V31', 7) + f('M36 62h28l3 5a3 3 0 0 1-3 5H36a3 3 0 0 1-3-5z')],
+	quiver: [GREEN, s('M30 70l36-36M52 30h18v18M30 70l-5-11M30 70l11 5M42 58l-5-11M42 58l11 5', 7)],
+	fishing_bag: [TEAL, f('M24 50c8-14 24-18 36-11l14-11v44L60 61c-12 7-28 3-36-11z') + hole(37, 47, 4)],
+	accessory_bag: [PINK, ring(50, 60, 17) + f('M38 25h24l7 10-19 14-19-14z')],
+	sacks: [GOLD, f('M42 25h16l-4 10c14 6 21 17 21 28 0 9-7 13-16 13H41c-9 0-16-4-16-13 0-11 7-22 21-28z')],
+	museum: [TEAL, s('M25 28h50v44H25z', 8) + f('M31 66l14-18 8 9 7-8 9 17z') + c(41, 41, 5)],
+	bestiary: [RED, f('M50 24c-16 0-27 11-27 25 0 8 4 13 9 17v8h8v-6h6v6h8v-6h6v6h8v-8c5-4 9-9 9-17 0-14-11-25-27-25z') + hole(40, 49, 6.5) + hole(60, 49, 6.5)],
+	leveling: [GREEN, s('M30 52l20-20 20 20M30 72l20-20 20 20', 10)],
+	effects: [PINK, f('M44 22c3 17 7 21 24 24-17 3-21 7-24 24-3-17-7-21-24-24 17-3 21-7 24-24zM71 59c1 8 4 11 12 12-8 1-11 4-12 12-1-8-4-11-12-12 8-1 11-4 12-12z')],
+	// ---- the market (Auction House and Bazaar): rendered larger
+	orders: [GOLD, s('M30 26h40v50l-7-5-7 5-6-5-6 5-7-5-7 5z', 7) + s('M40 42h20M40 56h20', 6)],
+	auctions: [GOLD, gavel()],
+	auction_house: [GOLD, gavel()],
+	bazaar: [TEAL, f('M23 42l8-17h38l8 17z') + [29.75, 43.25, 56.75, 70.25].map(x => `<path d="M${x - 6.75} 42a6.75 6.75 0 0 0 13.5 0z" fill="${W}"/>`).join('') + r(28, 52, 6, 22, 2) + r(66, 52, 6, 22, 2) + r(24, 64, 52, 12, 3)],
+	bids: [GOLD, coin(40, 58) + arrowUp(66, 28)],
+	create_auction: [GREEN, s('M50 28v44M28 50h44', 11)],
+	browse: [TEAL, r(24, 28, 30, 7) + r(24, 44, 20, 7) + r(24, 60, 24, 7) + `<g transform="translate(20 4) scale(.82) translate(8 8)">${glass(48, 27)}</g>`],
+	sell_now: [RED, coin(38, 62) + arrowUp(66, 28)],
+	buy_now: [GREEN, coin(38, 38) + arrowDown(66, 44)],
+	buy_order: [GREEN, s('M28 26h34v50H28z', 7) + s('M37 42h16M37 55h16', 6) + arrowDown(72, 46)],
+	sell_offer: [RED, s('M28 26h34v50H28z', 7) + s('M37 42h16M37 55h16', 6) + arrowUp(72, 46)],
+	amount: [BLUE, s('M38 27l-6 46M64 27l-6 46M28 41h46M25 59h46', 8)],
+	history: [BLUE, s('M31 40a21 21 0 1 1-1 18', 8) + s('M28 25v15h15', 7) + s('M51 40v13l10 6', 7)],
+	reset: [GRAY, s('M70 52a20 20 0 1 1-7-16', 9) + s('M70 24v15H55', 8)],
+	switch_auction: [VIOLET, s('M28 39h40M57 28l12 11-12 11M72 63H32M43 52L31 63l12 11', 8)],
+	price: [GOLD, f('M25 29a4 4 0 0 1 4-4h22l26 26-26 26-26-26z') + hole(38, 38, 5.5)],
+	duration: [BLUE, s('M33 25h34M33 76h34', 8) + s('M38 28c0 16 24 17 24 23 0 6-24 7-24 22M62 28c0 16-24 17-24 23 0 6 24 7 24 22', 6) + f('M42 71c2-8 14-8 16 0z')],
+	select_item: [TEAL, `<rect x="26" y="26" width="48" height="48" rx="11" fill="none" stroke="${W}" stroke-width="6" stroke-dasharray="14 9"/>` + s('M50 39v22M39 50h22', 8)],
+	cat_weapons: [RED, sword()],
+	cat_armor: [BLUE, f('M33 27l10-4c1 7 13 7 14 0l10 4 11 15-11 7v28H33V49l-11-7z')],
+	cat_accessories: [PINK, ring(50, 60, 16) + f('M40 24h20l6 9-16 13-16-13z')],
+	cat_consumables: [GREEN, f('M50 37c14-10 28 1 24 19-4 17-13 25-24 19-11 6-20-2-24-19-4-18 10-29 24-19z') + s('M50 36c0-8 4-12 11-14', 6)],
+	cat_cosmetics: [VIOLET, f('M50 21c12 16 22 27 22 37a22 22 0 0 1-44 0c0-10 10-21 22-37z') + `<path d="M39 59a11 11 0 0 0 9 11" fill="none" stroke="var(--hole)" stroke-width="5" stroke-linecap="round"/>`],
+	cat_blocks: [GOLD, `<path d="M50 22l25 13-25 13-25-13z" fill="${W}"/><path d="M23 40l24 13v26L23 66z" fill="${W}" fill-opacity=".75"/><path d="M77 40L53 53v26l24-13z" fill="${W}" fill-opacity=".5"/>`],
+	cat_misc: [GRAY, s('M31 69l24-24', 11) + s('M70 35l-8 8-9-2-2-9 8-8c-10-3-19 5-17 15 3 12 20 14 27 5 3-3 3-6 1-9z', 5)],
+	cat_farming: [GOLD, s('M50 78V30', 6) + [30, 44, 58].map(y => `<path d="M48 ${y + 14}c-12 0-18-7-18-16 12 0 18 6 18 16zM52 ${y + 14}c12 0 18-7 18-16-12 0-18 6-18 16z" fill="${W}"/>`).join('') + c(50, 25, 6)],
+	cat_mining: [TEAL, s('M26 41c14-19 36-20 50-4', 10) + s('M54 31L30 75', 9)],
+	cat_combat: [RED, s('M30 30l34 34M70 30L36 64M57 72l15-15M28 57l15 15M69 69l6 6M31 69l-6 6', 7)],
+	cat_woods: [GREEN, f('M50 20l17 23H57l15 21H28l15-21H33z') + r(45, 64, 10, 14, 3)],
+	cat_oddities: [VIOLET, s('M38 38c0-8 6-13 13-13s13 5 13 12c0 10-14 10-14 22', 9) + c(50, 74, 6)],
+};
+
+// ---- the SkyBlock menu's sub windows (4.32): skills, loadouts, equipment, the hearts, the bank
+const dark = (d, w = 7) => `<path d="${d}" fill="none" stroke="var(--hole)" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+ICONS.loadouts = [VIOLET, f('M50 22l28 14-28 14-28-14z') + s('M23 51l27 13 27-13M23 64l27 13 27-13', 6)];
+ICONS.equipment = [BLUE, f('M50 21l27 9v20c0 15-11 24-27 30-16-6-27-15-27-30V30z') + dark('M38 50l9 9 16-18')];
+ICONS.skill_farming = [GOLD, ICONS.cat_farming[1]];
+ICONS.skill_mining = [TEAL, ICONS.cat_mining[1]];
+ICONS.skill_combat = [RED, ICONS.cat_combat[1]];
+ICONS.skill_foraging = [GREEN, ICONS.cat_woods[1]];
+ICONS.skill_fishing = [TEAL, ICONS.fishing_bag[1]];
+ICONS.skill_enchanting = [VIOLET, r(29, 24, 42, 54, 7) + `<rect x="36" y="24" width="3.500" height="54" fill="var(--hole)"/><path d="M55 37c1.400 8 4 10.500 12 12-8 1.400-10.500 4-12 12-1.400-8-4-10.500-12-12 8-1.400 10.500-4 12-12z" fill="var(--hole)"/>`];
+ICONS.skill_alchemy = [PINK, ICONS.potions[1]];
+ICONS.skill_carpentry = [GOLD, `<g transform="rotate(-45 50 50)">${r(29, 22, 42, 19, 5)}${r(45, 39, 10, 43, 4)}</g>`];
+ICONS.skill_runecrafting = [PINK, s('M50 21l25 29-25 29-25-29z', 7) + s('M50 36v28M40 50h20', 6)];
+ICONS.skill_social = [GREEN, ICONS.profiles[1]];
+ICONS.skill_taming = [GOLD, ICONS.pets[1]];
+ICONS.skill_hunting = [GREEN, ring(50, 50, 21, 7) + s('M50 19v14M50 67v14M19 50h14M67 50h14', 7) + c(50, 50, 5)];
+ICONS.skill_dungeoneering = [GRAY, ICONS.bestiary[1]];
+ICONS.hotm = [TEAL, f('M13 76l25-45 12 20 8-12 29 37z') + c(73, 29, 6)];
+ICONS.hotf = [GREEN, f('M26 73c-5-29 14-50 51-50 0 35-19 56-47 51z') + dark('M35 66l25-25', 5)];
+ICONS.stats = [BLUE, r(25, 52, 13, 24) + r(43.500, 38, 13, 38) + r(62, 25, 13, 51)];
+ICONS.tuning = [VIOLET, s('M25 34h50M25 50h50M25 66h50', 5) + c(40, 34, 8) + c(63, 50, 8) + c(45, 66, 8)];
+ICONS.deposit = [GREEN, ICONS.buy_now[1]];
+ICONS.withdraw = [GOLD, ICONS.sell_now[1]];
+ICONS.transactions = [BLUE, ICONS.history[1]];
+
+// ---- from the recorded menus (4.37): Your Bags, Settings, the recipe book, leveling
+const bubble = 'M30 27h40a10 10 0 0 1 10 10v21a10 10 0 0 1-10 10H51L36 80V68h-6a10 10 0 0 1-10-10V37a10 10 0 0 1 10-10z';
+ICONS.time_pocket = [VIOLET, ring(50, 50, 24, 8) + s('M50 36v15l10 7', 7)];
+ICONS.set_personal = [VIOLET, ICONS.profile[1]];
+ICONS.set_comms = [GREEN, f(bubble)];
+ICONS.set_chat = [BLUE, f(bubble) + dark('M33 41h34M33 54h22', 5)];
+ICONS.set_ui = [BLUE, r(21, 25, 58, 42, 8) + `<rect x="28" y="32" width="44" height="28" rx="4" fill="var(--hole)"/>` + r(41, 71, 18, 6, 3)];
+ICONS.set_api = [GRAY, s('M40 33L23 50l17 17M60 33l17 17-17 17', 9)];
+ICONS.set_island = [GOLD, f('M50 21L19 48h9v29h16V59h12v18h16V48h9z')];
+ICONS.set_garden = [GREEN, ICONS.hotf[1]];
+ICONS.set_sounds = [PINK, f('M23 42h12l17-15v46L35 58H23z') + s('M62 40a14 14 0 0 1 0 20M70 31a27 27 0 0 1 0 38', 6)];
+ICONS.widgets = [TEAL, [28, 45, 62].map(y => r(23, y, 11, 11, 3) + r(40, y + 1.500, 37, 8, 3)).join('')];
+ICONS.gift = [RED, r(24, 45, 52, 32, 5) + r(20, 32, 60, 12, 4) + dark('M50 32v45', 6) + s('M50 31c-7-13-21-8-12 0M50 31c7-13 21-8 12 0', 5)];
+ICONS.emblem = [GOLD, ICONS.price[1]];
+ICONS.special = [GOLD, ICONS.skills[1]];
+
+ICONS.bank_coop = [GOLD, ICONS.profiles[1]];
+ICONS.bank_upgrades = [GOLD, ICONS.leveling[1]];
+ICONS.wisdom = [VIOLET, ICONS.recipes[1]];
+
+// ---- 4.38: the Hex, the Bestiary, the Booster Cookie menu, the loadouts' Power Stone
+const jewel = f('M34 25h32l15 17-31 35-31-35z') + dark('M21 42h58M39 42l11 31 11-31', 4);
+ICONS.anvil = [GRAY, f('M20 29h46c8 0 13 3 13 9H63c-4 0-7 3-7 7v7h8v9h9v11H27V61h9v-9h8v-7c0-8-9-12-24-12z')];
+ICONS.enchant = [VIOLET, ICONS.skill_enchanting[1]];
+ICONS.xp = [GREEN, ICONS.potions[1]];
+ICONS.hex = [RED, s('M50 21l25 14v30L50 79 25 65V35z', 8) + c(50, 50, 8)];
+ICONS.fame = [GOLD, f('M21 71V35l16 14 13-22 13 22 16-14v36z')];
+ICONS.shop = [GREEN, ICONS.bags[1]];
+ICONS.bits = [TEAL, jewel];
+ICONS.eye = [BLUE, s('M17 50c9-14 20-21 33-21s24 7 33 21c-9 14-20 21-33 21s-24-7-33-21z', 7) + c(50, 50, 9)];
+
+// ---- 4.39: the Bazaar's and the cookie menu's last buttons, and one icon per power of the accessory bag
+const bolt = f('M57 19L27 55h19l-5 27 31-38H53z');
+const heart = f('M50 77C29 62 19 50 19 38a16 16 0 0 1 31-6 16 16 0 0 1 31 6c0 12-10 24-31 39z');
+const flame = f('M51 19c4 15 20 21 20 39a21 21 0 0 1-42 0c0-8 4-14 9-19 1 6 4 9 8 9-2-10 0-20 5-29z');
+const snow = s('M50 21v58M25 35.500l50 29M75 35.500l-50 29', 7) + s('M42 25l8 7 8-7M42 75l8-7 8 7', 5);
+const shieldOnly = f('M50 21l27 9v20c0 15-11 24-27 30-16-6-27-15-27-30V30z');
+ICONS.graph = [BLUE, s('M24 26v48h52', 7) + s('M33 62l13-14 10 8 16-20', 7)];
+ICONS.ignore = [GRAY, ICONS.eye[1] + s('M26 76l48-52', 8)];
+ICONS.advanced = [GOLD, ICONS.tuning[1]];
+ICONS.room = [GREEN, ICONS.select_item[1]];
+ICONS.gems = [GREEN, jewel];
+ICONS.toggle_effects = [PINK, ICONS.potions[1]];
+ICONS.sell_item = [RED, ICONS.sell_now[1]];
+
+const gemShape = 'M33 25h34L87 46 50 87 13 46z';
+/** SkyGlass's diamond, for the SkyBlock menu: the facets of the logo - only the diamond, with a soft shadow. */
+function gem() {
+	const facet = (d, a, b, id) => `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient><path d="${d}" fill="url(#${id})"/>`;
+	return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="filter:drop-shadow(0 2.500px 2.500px rgba(0,0,0,.35))"><g transform="translate(0 -6)">
+		<defs><filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3.2"/></filter>
+		<linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7DF3FF"/><stop offset=".55" stop-color="#8F9DFF"/><stop offset="1" stop-color="#FF86E4"/></linearGradient></defs>
+		${facet('M33 25L38 46H13z', '#C9FBFF', '#66DDFF', 'a')}
+		${facet('M33 25h17L38 46z', '#DDF6FF', '#8CC8FF', 'b')}
+		${facet('M50 25L62 46H38z', '#F2FAFF', '#A9C8FF', 'c2')}
+		${facet('M50 25h17L62 46z', '#E6DFFF', '#AD9BFF', 'd')}
+		${facet('M67 25l20 21H62z', '#D3C2FF', '#A06BFF', 'e')}
+		${facet('M13 46h25l12 41z', '#5CC8FF', '#3F73F2', 'f2')}
+		${facet('M38 46h24L50 87z', '#A9C0FF', '#9A62F4', 'g2')}
+		${facet('M62 46h25L50 87z', '#D56BF2', '#FF9C86', 'h')}
+		<path d="${gemShape}M13 46h74M33 25l5 21 12-21 12 21 5-21M38 46l12 41 12-41" fill="none" stroke="#fff" stroke-opacity=".72" stroke-width="1.3" stroke-linejoin="round"/>
+		<path d="M31 29l-13 14h13z" fill="#fff" opacity=".55"/></g></svg>`;
+}
+
+// the squircle (a superellipse, as Apple's icons are shaped), inset so the soft shadow fits
+const SQ = (() => {
+	const pts = [];
+	for (let i = 0; i < 160; i++) {
+		const t = i / 160 * Math.PI * 2, ct = Math.cos(t), st = Math.sin(t);
+		pts.push((50 + 46 * Math.sign(ct) * Math.pow(Math.abs(ct), 2 / 5)).toFixed(2) + ' ' + (49 + 46 * Math.sign(st) * Math.pow(Math.abs(st), 2 / 5)).toFixed(2));
+	}
+	return 'M' + pts.join(' L') + 'Z';
+})();
+
+function tile(name) {
+	if (name === 'filler') { // barely there: a faint pane, so a menu's empty places step back
+		return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect x="9" y="9" width="82" height="82" rx="22" fill="#fff" fill-opacity=".05" stroke="#fff" stroke-opacity=".07" stroke-width="3"/></svg>`;
+	}
+	if (name === 'skyblock_menu') return gem();
+	const [[a, b], sym] = ICONS[name];
+	return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="--hole:${b}"><defs>
+		<linearGradient id="${name}-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>
+		<linearGradient id="${name}-gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+		<filter id="${name}-sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="1.400" stdDeviation="1.600" flood-color="#000" flood-opacity=".26"/></filter>
+		<filter id="${name}-os" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="1" stdDeviation="1.200" flood-color="#000" flood-opacity=".30"/></filter></defs>
+		<path d="${SQ}" fill="url(#${name}-bg)" filter="url(#${name}-os)"/>
+		<path d="${SQ}" fill="url(#${name}-gl)"/>
+		<path d="${SQ}" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1"/>
+		<g transform="translate(0 -1)" filter="url(#${name}-sh)">${sym}</g></svg>`;
+}
+
+const q = new URLSearchParams(location.search);
+const names = [...Object.keys(ICONS), 'skyblock_menu', 'filler'];
+const g = document.getElementById('g');
+if (q.has('grid')) { // a square sheet of the named icons, for a texture the mod reads by index (the market overlay's)
+	const list = q.get('grid').split(','), cols = Number(q.get('cols') || 4);
+	document.documentElement.style.setProperty('--c', (100 / cols) + 'vw');
+	g.innerHTML = list.map(tile).join('');
+} else if (q.has('sheet')) {
+	document.body.className = 'sheet';
+	document.documentElement.style.setProperty('--c', '76px');
+	g.innerHTML = names.map(n => `<figure>${tile(n)}<div>${n}</div></figure>`).join('');
+} else {
+	document.documentElement.style.setProperty('--c', '100vw');
+	g.innerHTML = tile(q.get('only') || 'close');
+}
+window.ICON_NAMES = names;
+</script></body></html>

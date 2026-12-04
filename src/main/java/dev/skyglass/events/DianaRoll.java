@@ -151,11 +151,16 @@ public final class DianaRoll {
 		lastTick = -1;
 	}
 
+	/** When you were last hit. */
+	private static long hurtAt;
+
 	/** Snapshot once before the redesigned hotbar and inventory HUD draw. */
 	public static void prepareHud(Minecraft mc) {
 		refreshLevel(mc);
 		long now = System.currentTimeMillis();
-		if (mc.player == null || !enabled() || !Diana.trackingLoot(now)) {
+		if (mc.player != null && mc.player.hurtTime > 0) hurtAt = now;
+		// 4.14: in a fight your hotbar shows what is really there - nothing is held back for the reveal
+		if (mc.player == null || !enabled() || !Diana.trackingLoot(now) || now - hurtAt < 3_000) {
 			INVENTORY.clear();
 			return;
 		}

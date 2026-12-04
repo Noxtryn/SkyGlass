@@ -145,7 +145,7 @@ public final class ForgeData {
 	public static String idOf(String name) {
 		load();
 		if (name == null) return null;
-		return byName.get(clean(name.replaceAll("§.", "")).toLowerCase(Locale.ROOT));
+		return byName.get(clean(dev.skyglass.util.Rx.noCodes(name)).toLowerCase(Locale.ROOT));
 	}
 
 	public static boolean known(String id) {

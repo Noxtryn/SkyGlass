@@ -87,11 +87,6 @@ public enum Theme {
 		return true;
 	}
 
-	/** Whether the theme draws its own shapes (none since 2.1). */
-	public static boolean shaped() {
-		return false;
-	}
-
 	// ------------------------------------------------------------------------------------------------ shapes --
 
 	/** A small diamond (a square on its point) around (cx, cy). */

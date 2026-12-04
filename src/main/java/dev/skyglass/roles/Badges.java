@@ -173,7 +173,7 @@ public final class Badges {
 
 	/** A text without the old colour codes. */
 	static String strip(String s) {
-		return s.indexOf('§') < 0 ? s : s.replaceAll("§.", "");
+		return s.indexOf('§') < 0 ? s : dev.skyglass.util.Rx.noCodes(s);
 	}
 
 	private static boolean word(char c) {

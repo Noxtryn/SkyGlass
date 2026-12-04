@@ -1,0 +1,8 @@
+# The mixin list of Minecraft 26.3, as changes to src/main/resources/skyglass.mixins.json (build.gradle applies them):
+#   -Name   not in 26.3        +Name   only in 26.3
+# Checked with: python -I tools/dev/mixin_audit.py <26.2 jar> <26.3 jar>
+-LocalPlayerMixin
+-ItemInHandRendererMixin
++MultiPlayerGameModeMixin
++FirstPersonHandsMixin
++FirstPersonRendererMixin

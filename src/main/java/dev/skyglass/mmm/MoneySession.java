@@ -21,7 +21,8 @@ import net.minecraft.sounds.SoundEvents;
  * <li><b>records</b>: your best hour and best session of this method ({@link MoneyRecords}); beating one puts a gold line on the card;</li>
  * <li><b>the count</b>: the number on the card counts up to what you made, with the last gain beside it.</li>
  * </ul>
- * A method feeds it ({@link #gain}, {@link #coins}), calls {@link #update} once a second and draws it with {@link MoneyCard}.
+ * A method feeds it ({@link #gain}, {@link #coins}), calls {@link #update} once a second and puts it on its card
+ * ({@link MoneyCards}), which {@link MoneyHud} shows.
  */
 public final class MoneySession {
 	/** One thing the method brought: how many, what they are worth now, when the last one came. */

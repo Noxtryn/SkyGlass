@@ -97,7 +97,7 @@ public final class MobEspScreen extends Screen {
 
 	@Override
 	public boolean keyPressed(net.minecraft.client.input.KeyEvent e) {
-		if ((e.key() == 257 || e.key() == 335) && field != null && field.isFocused()) {
+		if ((e.key() == com.mojang.blaze3d.platform.InputConstants.KEY_RETURN || e.key() == com.mojang.blaze3d.platform.InputConstants.KEY_NUMPADENTER) && field != null && field.isFocused()) {
 			add(field.getValue());
 			return true;
 		}

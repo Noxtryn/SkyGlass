@@ -177,7 +177,7 @@ public final class GlassConfig {
 	public boolean wardrobeHotkeys = true;
 	/** Wardrobe and loadouts show the player wearing the armor instead of four symbols. */
 	public boolean playerModels = true;
-	public boolean livePlayerHud = true;
+	public boolean livePlayerHud = false;
 	public boolean livePlayerHudBackground = true;
 	/** Loadouts: cards per row (the rows continue downwards). */
 	public int loadoutColumns = 6;
@@ -246,8 +246,18 @@ public final class GlassConfig {
 	/** Auction / Bazaar search suggestions and the amount calculator on SkyBlock's sign inputs. */
 	public boolean signHelper = true;
 	public boolean marketOverlay = true;
+	/** In the market menus: your inventory below the market (4.11; its switch in the menu's head sets this). */
+	public boolean marketInventory = true;
+	/** In the market menus: the price under each offer and the card that compares the offer under the mouse (4.11). */
+	public boolean marketPrices = true;
+	/** Author's builds only: keep a text copy of the market and Crimson menus in config/skyglass/menus (4.19). */
+	public boolean menuSamples = true;
 	/** The last Auction / Bazaar searches (newest first). */
 	public java.util.List<String> searchHistory = new java.util.ArrayList<>();
+	/** 4.39: the last searches of the Auction House and of the Bazaar, each its own (searchHistory stays the Museum's). */
+	public java.util.List<String> searchHistoryAh = new java.util.ArrayList<>(), searchHistoryBz = new java.util.ArrayList<>();
+	/** 4.39: the search field opens with the search of last time. */
+	public boolean searchKeep = false;
 	/** Museum menus: the not-yet-donated items, cheapest first. */
 	public boolean museumHelper = true;
 	/** Level numbers on pets, books, minions, skill and collection items - and potions, cakes (1.56.11). */
@@ -366,7 +376,7 @@ public final class GlassConfig {
 	public boolean diana = true;
 	public boolean dianaShared = true;
 	public boolean crimsonAlerts = true;
-	public boolean crimsonReputationHud = false;
+	public boolean crimsonReputationHud = true;
 	public boolean crimsonSuccess = true;
 	/** 1.59.27: Heavy Pearls in the Belly of the Beast - the path to every pearl in the shortest order, then to the way out. */
 	public boolean heavyPearls = true;
@@ -479,6 +489,8 @@ public final class GlassConfig {
 	public boolean pairsRngOnly = true;
 	/** 1.56.3: HotM / HotF calculator - next 10, to max and spent in each perk's tooltip; tokens, powder and totals beside the menu. */
 	public boolean hotmCalc = true;
+	/** 5.0: the Heart of the Mountain / Forest drawn as pipes with a liquid (mining/TreePipes). */
+	public boolean treePipes = true;
 	/** 1.56.5: dungeon solvers - the F7/M7 terminals (what to click framed) and the Three Weirdos (the right chest). */
 	public boolean terminalSolver = false;
 	public boolean weirdosSolver = false;
@@ -635,6 +647,12 @@ public final class GlassConfig {
 	public float aiPetVolume = 0.8f;
 	/** SkyGlass AI may send the island, Ironman, the game language and what SkyAttribute and SkyForge know (goals, last chat) with each question. */
 	public boolean aiContext = true;
+	/** 4.25: SkyGlass AI may change settings, move HUD cards and show ways (each with Undo). */
+	public boolean aiActions = true;
+	/** 4.26: a chime (and the pet's hop) when an answer arrives while the AI window is not showing it. */
+	public boolean aiReady = true;
+	/** 4.27: the store edition has asked about the online features. */
+	public boolean storeAsked = false;
 	/** 1.53: own short commands, "d" -> "warp dungeon_hub" (see chat/Aliases). */
 	public java.util.Map<String, String> aliases = new java.util.HashMap<>();
 	/** 1.54: beside the Accessory Bag, its Accessory Power, what is missing, upgrades and recombobulator gains. */
@@ -687,7 +705,6 @@ public final class GlassConfig {
 	public boolean miningEventBanner = true;
 	public boolean miningConfetti = true;
 	public boolean miningChestFan = true;
-	public boolean miningAbilityRing = true;
 	public boolean goblinGlow = true;
 	public boolean slayerBossCard = true;
 	public boolean slayerTracer = true;
@@ -778,10 +795,21 @@ public final class GlassConfig {
 	public boolean todayHud = true;
 	/** Ghost grinding (the Mist): the card with kills and drops per hour, drops that fly into the inventory, ghosts outlined. */
 	public boolean ghostCard = true;
-	/** Automatically apply the bundled Ghost-area resource pack only in the Mist. */
-	public boolean ghostAreaPack = true;
-	/** The Gemstone Gauntlet is drawn as the Vacuum skin while Ghost grinding in the Mist. */
-	public boolean ghostVacuumGauntlet = true;
+	/** Money making cards (4.17), fed by the profit tracker. */
+	public boolean zealotMoneyCard = true;
+	public boolean slayerMoneyCard = true;
+	public boolean gemstoneMoneyCard = true;
+	public boolean farmingMoneyCard = true;
+	public boolean fishingMoneyCard = true;
+	public boolean ghostSuction = true;
+	/** SkyBlock's menu buttons drawn as SkyGlass icons (4.20). */
+	/** 4.29: SkyGlass's diamond in place of the SkyBlock menu's star, and the market's icons (both over Aetherion too). */
+	public boolean skinMenuStar = true, skinMarket = true;
+	/** 4.35: the SkyGlass Icons pack was put among the packs in use once (after that the pack list is the player's). */
+	public boolean iconPackOffered = false;
+	public boolean skinMenuIcons = true;
+	/** The filler panes of SkyBlock's menus drawn as a quiet glass (4.20). */
+	public boolean skinFiller = true;
 	/** In the Mist: a "LOW HEALTH" title while you are at 15% of your health or less (1.56.10). */
 	public boolean ghostLowHealth = true;
 	public boolean ghostEsp = true;
@@ -923,8 +951,6 @@ public final class GlassConfig {
 	public boolean hudBarText = true;
 	/** Item tooltips as glass, with a border in the item's rarity colour. */
 	public boolean glassTooltips = true;
-	/** The look of everything SkyGlass draws: "glassy" or "supra" (see gui/Theme; removed themes load as glassy). */
-	public String theme = "glassy";
 	/** The rarity colour as the border of an item's tooltip. */
 	public boolean rarityTooltips = true;
 	/** Dropped items and items in item frames glow in their rarity colour. */
@@ -945,8 +971,6 @@ public final class GlassConfig {
 	public int storageColumns = 0;
 	/** Sets: write the slot number / loadout name in the header of every card. */
 	public boolean cardLabels = true;
-	/** Sets: 0 = automatic number of columns, otherwise fixed. */
-	public int setColumns = 0;
 
 	// ---- screen detection (java regex, matched against the plain container title) ---------------------------
 	public String enderChestTitle = ENDER_TITLE;
@@ -982,8 +1006,6 @@ public final class GlassConfig {
 
 	/** HUD elements moved in the HUD editor, by id (see HudLayout.ELEMENTS); the others stay at their own spot. */
 	public java.util.Map<String, HudPos> hudPos = defaultHudPos();
-	/** 2.6: HUD elements that hang under another one (id -> the one above): they follow it as it grows or shrinks, always a small gap below. */
-	public java.util.Map<String, String> hudStack = new java.util.HashMap<>();
 
 	/** Where the HUD elements start out (a layout that works on a common screen; the HUD editor moves them). */
 	public static java.util.Map<String, HudPos> defaultHudPos() {
@@ -1046,21 +1068,77 @@ public final class GlassConfig {
 		Path file = dir().resolve("config.json");
 		boolean fresh = true;
 		if (Files.exists(file)) {
-			try {
-				com.google.gson.JsonObject json = GSON.fromJson(Files.readString(file), com.google.gson.JsonObject.class);
-				GlassConfig loaded = GSON.fromJson(json, GlassConfig.class);
-				if (loaded != null) {
-					archiveLegacyNameStyle(json);
-					instance = loaded;
+			if (read(file)) {
+				fresh = false;
+				keepGood(file);
+			} else {
+				// 4.10: an unreadable config is never just written over - it is kept, and the last one that could be read comes back
+				keepBroken(file);
+				Path good = lastGood();
+				if (Files.exists(good) && read(good)) {
 					fresh = false;
+					SkyGlass.LOGGER.warn("config.json could not be read - went back to {}", good.getFileName());
 				}
-			} catch (Exception e) {
-				SkyGlass.LOGGER.warn("Could not read config, using defaults", e);
 			}
 		}
 		if (fresh) instance = startSettings();
 		instance.sanitize();
 		save();
+	}
+
+	/** Reads a config file into {@link #instance}. False when it is not there, empty or not a config. */
+	private static boolean read(Path file) {
+		try {
+			com.google.gson.JsonObject json = GSON.fromJson(Files.readString(file), com.google.gson.JsonObject.class);
+			GlassConfig loaded = json == null ? null : GSON.fromJson(json, GlassConfig.class);
+			if (loaded == null) return false;
+			archiveLegacyNameStyle(json);
+			instance = loaded;
+			return true;
+		} catch (Exception e) {
+			SkyGlass.LOGGER.warn("Could not read {}", file.getFileName(), e);
+			return false;
+		}
+	}
+
+	/** The config as it was at the last start that could read it (4.10). */
+	private static Path lastGood() {
+		return dir().resolve("config.last-good.json");
+	}
+
+	private static void keepGood(Path file) {
+		try {
+			Files.copy(file, lastGood(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+		} catch (IOException e) {
+			SkyGlass.LOGGER.warn("Could not keep a copy of the config", e);
+		}
+	}
+
+	/** A config that could not be read stays beside the new one, with the time in its name (at most three of them). */
+	private static void keepBroken(Path file) {
+		try {
+			String stamp = java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
+			Files.copy(file, dir().resolve(brokenName(stamp)), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+			try (java.util.stream.Stream<Path> s = Files.list(dir())) {
+				List<String> all = new ArrayList<>();
+				for (Path p : (Iterable<Path>) s::iterator) all.add(p.getFileName().toString());
+				for (String old : brokenToDrop(all, 3)) Files.deleteIfExists(dir().resolve(old));
+			}
+		} catch (IOException e) {
+			SkyGlass.LOGGER.warn("Could not keep the unreadable config", e);
+		}
+	}
+
+	static String brokenName(String stamp) {
+		return "config.broken-" + stamp + ".json";
+	}
+
+	/** Of the file names in the config folder: the kept unreadable configs beyond the newest {@code keep} (the time in the name sorts them). */
+	static List<String> brokenToDrop(List<String> names, int keep) {
+		List<String> broken = new ArrayList<>();
+		for (String n : names) if (n.startsWith("config.broken-") && n.endsWith(".json")) broken.add(n);
+		java.util.Collections.sort(broken);
+		return new ArrayList<>(broken.subList(0, Math.max(0, broken.size() - keep)));
 	}
 
 	/** The old shared look has no account identity. Keep it available for recovery without picking an owner. */
@@ -1078,14 +1156,24 @@ public final class GlassConfig {
 		}
 	}
 
-	/** Back to the factory look and behaviour; favourites are kept. */
+	/**
+	 * Back to the factory look and behaviour. What belongs to the player and not to a setting stays (4.10: all of {@link Profiles#DATA} -
+	 * the accessory bag, slayer bests, pet items, learnt names, favourites; before, only the favourites were kept).
+	 */
 	public static void resetSettings() {
-		GlassConfig fresh = startSettings();
-		fresh.favoritePages = instance.favoritePages;
-		fresh.favoriteSets = instance.favoriteSets;
+		GlassConfig fresh = fromJson(resetJson(toJson(startSettings()), toJson(instance), Profiles.DATA));
 		fresh.sanitize();
 		instance = fresh;
 		save();
+	}
+
+	/**
+	 * The start settings with the player's own data put back in. "rev" is not carried over: the start settings are as old as their own
+	 * rev says, and {@link #sanitize} has to bring them up to date.
+	 */
+	static com.google.gson.JsonObject resetJson(com.google.gson.JsonObject start, com.google.gson.JsonObject current, Set<String> data) {
+		for (String k : data) if (!k.equals("rev") && current.has(k)) start.add(k, current.get(k));
+		return start;
 	}
 
 	/**
@@ -1165,10 +1253,28 @@ public final class GlassConfig {
 	}
 
 	public static void save() {
+		Path file = dir().resolve("config.json");
+		String json = GSON.toJson(instance);
+		// 4.10: written beside the config and then moved over it, so a crash in the middle never leaves half a file
+		Path part = dir().resolve("config.json.part");
+		boolean written = false;
 		try {
-			Files.writeString(dir().resolve("config.json"), GSON.toJson(instance));
+			Files.writeString(part, json);
+			written = true;
+			try {
+				Files.move(part, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+			} catch (IOException atomic) { // a file system without it, or the file is held open for a moment
+				Files.move(part, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+			}
 		} catch (IOException e) {
-			SkyGlass.LOGGER.warn("Could not save config", e);
+			if (written) { // only the move failed (the new text is safe beside it): the old way rather than not at all
+				try {
+					Files.writeString(file, json);
+					Files.deleteIfExists(part);
+				} catch (IOException e2) {
+					SkyGlass.LOGGER.warn("Could not save config", e2);
+				}
+			} else SkyGlass.LOGGER.warn("Could not save config - the file of before stays", e); // a full disk must not empty it
 		}
 		dev.skyglass.Addons.save(); // extra parts keep their own settings (1.59.38)
 	}
@@ -1264,6 +1370,10 @@ public final class GlassConfig {
 			keybinds.putIfAbsent("@dianaShare", 77);
 			rev = 17;
 		}
+		if (rev < 18) { // 4.13 (asked for): the Crimson Isle reputation helper takes your data by itself and is a card on the island
+			crimsonReputationHud = true;
+			rev = 18;
+		}
 		if (accessoryBag == null) accessoryBag = new java.util.HashMap<>();
 		if (honeyhives == null) honeyhives = new java.util.HashMap<>();
 		if (oreEsp == null) oreEsp = new java.util.HashSet<>();
@@ -1286,7 +1396,6 @@ public final class GlassConfig {
 		effectAlertMinutes = effectAlertMinutes <= 0 ? 5 : Math.max(1, Math.min(30, effectAlertMinutes));
 		if (reforgeTargets == null) reforgeTargets = new java.util.LinkedHashMap<>();
 		if (hudPos == null) hudPos = new java.util.HashMap<>();
-		if (hudStack == null) hudStack = new java.util.HashMap<>();
 		if (slayerBest == null) slayerBest = new java.util.HashMap<>();
 		if (slayerGoals == null) slayerGoals = new java.util.HashMap<>();
 		if (slayerLevels == null) slayerLevels = new java.util.HashMap<>();
@@ -1301,7 +1410,6 @@ public final class GlassConfig {
 		pickupLogSeconds = Math.max(2, Math.min(20, pickupLogSeconds));
 		profitItems = Math.max(3, Math.min(15, profitItems));
 		cornerRadius = Math.max(0, Math.min(12, cornerRadius));
-		theme = dev.skyglass.gui.Theme.byId(theme).id;
 		chatLift = Math.max(-120, Math.min(120, chatLift));
 		if (boardLayoutRev < 2) boardAnchor = 0;
 		if (boardLayoutRev < 3) { // everything on the board, a little larger; older configs are moved once, after that the choice is theirs

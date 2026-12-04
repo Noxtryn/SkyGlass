@@ -34,7 +34,6 @@ public final class CrimsonReputation {
 	}
 
 	record Rank(String name, int required) { }
-	record Task(String name, int reward) { }
 	public record Boss(String name, String area, String tip, int x, int y, int z) {
 		public net.minecraft.world.phys.Vec3 position() { return new net.minecraft.world.phys.Vec3(x, y, z); }
 	}
@@ -56,8 +55,6 @@ public final class CrimsonReputation {
 			new Boss("Mage Outlaw", "Courtyard", "Stop attacking during the blue shield. Kill summoned skulls.", -185, 105, -865),
 			new Boss("Ashfang", "Ruins of Ashfang", "Fire Blazing Souls at Ashfang. Lure Followers into gravity orbs.", -485, 137, -1016),
 			new Boss("Magma Boss", "Magma Chamber", "Kill the small Magmas during splits, then chase the boss.", -368, 63, -779));
-	static final List<Task> KUUDRA = List.of(new Task("Basic", 10), new Task("Hot", 20), new Task("Burning", 30),
-			new Task("Fiery", 40), new Task("Infernal", 50));
 	static final int QUEST_LIMIT = 5;
 	private static final ZoneId RESET_ZONE = ZoneId.of("America/New_York");
 	private static final Pattern TOTAL = Pattern.compile("(?i)^(?:(?:neutral|friendly|trusted|honored|hero|reputation)\\s*[:：]?\\s*)?([+-]?[0-9][0-9,]*)(?:\\s*rep(?:utation)?)?$");
@@ -72,6 +69,12 @@ public final class CrimsonReputation {
 		Map<Integer, Quest> townBoard = new TreeMap<>();
 		Map<DojoProgress.Trial, DojoProgress.Result> dojo = new EnumMap<>(DojoProgress.Trial.class);
 		Faction boardFaction;
+		/** The faction the tab list shows a reputation of (4.13: yours, found by itself). */
+		Faction faction;
+		/** Today's catches towards a Fishing quest, by the fish's name in small letters (4.13). */
+		Map<String, Integer> caught = new TreeMap<>();
+		/** Today's quests SkyGlass saw you finish before the board said so, by their objective (4.13). */
+		Set<String> finished = new HashSet<>();
 		String day = "";
 		Faction selected;
 
@@ -82,12 +85,21 @@ public final class CrimsonReputation {
 			checked.clear();
 			rescueBriefed.clear();
 			townBoard.clear();
+			caught.clear();
+			finished.clear();
 			boardFaction = null;
 			return true;
 		}
 
+		/** The faction you play: found in the tab list; without that, the one looked at. */
+		Faction own() {
+			return faction != null ? faction : shown();
+		}
+
 		Faction shown() {
 			if (selected != null) return selected;
+			if (faction != null) return faction;
+			if (boardFaction != null) return boardFaction;
 			return totals.containsKey(Faction.BARBARIAN) && !totals.containsKey(Faction.MAGE) ? Faction.BARBARIAN : Faction.MAGE;
 		}
 	}
@@ -102,6 +114,8 @@ public final class CrimsonReputation {
 
 	static boolean observe(State state, TabInfo tab) {
 		boolean changed = false;
+		Faction only = null;
+		int present = 0;
 		for (Faction faction : Faction.values()) {
 			String key = faction.title.toLowerCase(java.util.Locale.ROOT) + " reputation";
 			var widget = tab.widgets.get(key);
@@ -112,10 +126,19 @@ public final class CrimsonReputation {
 					if (amount != null) break;
 				}
 			}
+			if (amount != null) {
+				present++;
+				only = faction;
+			}
 			if (amount != null && !amount.equals(state.totals.get(faction))) {
 				state.totals.put(faction, amount);
 				changed = true;
 			}
+		}
+		// the tab list shows one faction: that is yours (both at once says nothing)
+		if (present == 1 && state.faction != only) {
+			state.faction = only;
+			changed = true;
 		}
 		return changed;
 	}
@@ -130,6 +153,35 @@ public final class CrimsonReputation {
 			case "kuudra" -> "Kuudra";
 			default -> null;
 		};
+	}
+
+	private static final Pattern SENTENCE = Pattern.compile("(?i)^(?:objective:\\s*)?(?:catch|fish up|bring|give|defeat|kill|rescue|complete|score|deliver)\\s.+");
+
+	/**
+	 * A poster's lore with its objective in one piece: the game wraps a long sentence over lines ("Bring 5x Gazing Pearl to the Town" /
+	 * "Board."). Lines are joined until the sentence ends; a blank line, the rewards or a status line end it too.
+	 */
+	static List<String> joined(List<String> lore) {
+		List<String> out = new java.util.ArrayList<>(lore.size());
+		for (int i = 0; i < lore.size(); i++) {
+			String row = clean(lore.get(i));
+			if (SENTENCE.matcher(row).matches()) {
+				for (int more = 0; more < 3 && !ended(row) && i + 1 < lore.size(); more++) {
+					String next = clean(lore.get(i + 1));
+					String lower = next.toLowerCase(Locale.ROOT);
+					if (next.isEmpty() || lower.startsWith("reward") || lower.startsWith("+") || lower.startsWith("progress") || lower.contains("click") || lower.equals("in progress")
+							|| lower.contains("claimed")) break;
+					row = row + " " + next;
+					i++;
+				}
+			}
+			out.add(row);
+		}
+		return out;
+	}
+
+	private static boolean ended(String row) {
+		return row.endsWith(".") || row.endsWith("!");
 	}
 
 	static Quest parseQuest(MenuData.Item item) { return parseQuest(item, null); }
@@ -154,8 +206,7 @@ public final class CrimsonReputation {
 		String objective = "";
 		QuestStatus status = QuestStatus.ACTIVE;
 		boolean reputationLore = false;
-		for (String lore : item.lore()) {
-			String row = clean(lore);
+		for (String row : joined(item.lore())) {
 			String lower = row.toLowerCase(Locale.ROOT);
 			var points = QUEST_REWARD.matcher(row);
 			if (points.find()) {
@@ -225,7 +276,7 @@ public final class CrimsonReputation {
 						.map(line -> line.toLowerCase(Locale.ROOT))
 						.filter(line -> line.contains("barbarian reputation") || line.contains("mage reputation"))
 						.findFirst().map(line -> line.contains("barbarian reputation") ? Faction.BARBARIAN : Faction.MAGE)
-						.orElseGet(state::shown);
+						.orElseGet(state::own);
 		if (category != null && faction == state.boardFaction) {
 			state.townBoard.forEach((key, quest) -> {
 				if (!quest.name().equalsIgnoreCase(category)) quests.putIfAbsent(key, quest);
@@ -248,8 +299,105 @@ public final class CrimsonReputation {
 		BoardTracker.crimsonChanged();
 	}
 
-	static void observeDialogue(String line) {
+	private static final Pattern CATCH = Pattern.compile("^TROPHY FISH! You caught (?:an? )?(.+?) (?:BRONZE|SILVER|GOLD|DIAMOND)[!.]?$");
+	private static final Pattern WANT_UP = Pattern.compile("(?i)^(?:objective:\\s*)?(?:fish up|catch)\\s+([0-9][0-9,]*)\\s*[x×]?\\s+([a-z][a-z0-9 '’-]+?)[.!]?$");
+	private static final Pattern WANT_X = Pattern.compile("(?i)^(?:objective:\\s*)?([a-z][a-z0-9 '’-]+?)\\s+[x×]\\s*([0-9][0-9,]*)[.!]?$");
+
+	/** How many of what a Fishing quest asks for, or null when its text does not say. */
+	static Supply catchNeed(Quest quest) {
+		if (quest == null || !quest.name().equalsIgnoreCase("Fishing")) return null;
+		for (String part : quest.objective().split(" · ")) {
+			var up = WANT_UP.matcher(part.strip());
+			boolean first = up.matches();
+			var x = WANT_X.matcher(part.strip());
+			if (!first && !x.matches()) continue;
+			Integer count = parseTotal(first ? up.group(1) : x.group(2));
+			if (count != null && count > 0) return new Supply(first ? up.group(2) : x.group(1), count);
+		}
+		return null;
+	}
+
+	/** A trophy fish you caught: it counts towards the open Fishing quest that asks for it. True when something changed. */
+	static boolean caught(State state, String fish) {
+		String key = fish.strip().toLowerCase(Locale.ROOT);
+		for (Quest quest : state.townBoard.values()) {
+			Supply need = catchNeed(quest);
+			if (need == null || quest.status() != QuestStatus.ACTIVE || !need.name().equalsIgnoreCase(key)) continue;
+			int now = Math.min(need.count(), state.caught.getOrDefault(key, 0) + 1);
+			state.caught.put(key, now);
+			if (now >= need.count()) state.finished.add(quest.objective());
+			return true;
+		}
+		return false;
+	}
+
+	/** A boss you were near went down: ticked for today, and the Miniboss quest that names it is done. */
+	static boolean bossDown(State state, String boss) {
+		boolean changed = state.checked.add("boss:" + boss);
+		String name = boss.toLowerCase(Locale.ROOT);
+		for (Quest quest : state.townBoard.values()) {
+			if (quest.status() == QuestStatus.ACTIVE && quest.name().equalsIgnoreCase("Miniboss")
+					&& quest.objective().toLowerCase(Locale.ROOT).contains(name)) changed |= state.finished.add(quest.objective());
+		}
+		return changed;
+	}
+
+	public static void bossDown(String boss) {
+		if (BoardReader.isDemo()) return;
+		if (bossDown(current(), boss)) BoardTracker.crimsonChanged();
+	}
+
+	/** Whether a quest of the board is done: the board says so, or SkyGlass saw you finish it since. */
+	static boolean done(State state, Quest quest) {
+		return quest.status() != QuestStatus.ACTIVE || state.finished.contains(quest.objective());
+	}
+
+	/** The few characters beside a quest. {@code held}: how many of a Fetch quest's item you have, or -1 when unknown. */
+	static String standing(State state, Quest quest, long held) {
+		if (quest.status() == QuestStatus.CLAIMED) return "claimed";
+		if (done(state, quest)) return "claim it";
+		Supply fetch = fetchSupply(quest);
+		if (fetch != null) return held < 0 ? "×" + dev.skyglass.util.Num.grouped(fetch.count()) : held >= fetch.count() ? "have it" : dev.skyglass.util.Num.grouped(held) + "/" + dev.skyglass.util.Num.grouped(fetch.count());
+		Supply fish = catchNeed(quest);
+		if (fish != null) {
+			int n = state.caught.getOrDefault(fish.name().toLowerCase(Locale.ROOT), 0);
+			return n > 0 ? n + "/" + dev.skyglass.util.Num.grouped(fish.count()) : "×" + dev.skyglass.util.Num.grouped(fish.count());
+		}
+		if (quest.name().equalsIgnoreCase("Rescue")) return state.rescueBriefed.contains(state.own()) ? "to the agent" : "to the recruiter";
+		return "open";
+	}
+
+	private static final Pattern TEST = Pattern.compile("Test of (\\w+)");
+
+	/** What a quest is about, short: the item or fish it asks for, else the boss it names, else its kind. */
+	static String subject(Quest quest) {
+		Supply need = fetchSupply(quest);
+		if (need == null) need = catchNeed(quest);
+		if (need != null) return need.name();
+		var test = TEST.matcher(quest.objective());
+		if (test.find()) return "Test of " + test.group(1);
+		String text = quest.objective().toLowerCase(Locale.ROOT);
+		for (Boss boss : BOSSES) if (text.contains(boss.name().toLowerCase(Locale.ROOT))) return boss.name();
+		return quest.name();
+	}
+
+	/** How many of an item you have in your inventory and sacks, or -1 when the item is not known. */
+	static long held(Quest quest) {
+		Supply need = fetchSupply(quest);
+		var ingredient = need == null ? null : need.ingredient();
+		if (ingredient == null) return -1;
+		Long sacks = dev.skyglass.planner.Stock.inSacks(ingredient.id());
+		return dev.skyglass.planner.Stock.inInventory(ingredient.id()) + (sacks == null ? 0 : sacks);
+	}
+
+	static void observeDialogue(String raw) {
 		if (BoardReader.island() != Island.CRIMSON) return;
+		String line = dev.skyglass.util.Rx.noCodes(raw).strip(); // Hypixel writes colour codes into the text itself
+		if (line.startsWith("TROPHY FISH!")) {
+			var m = CATCH.matcher(line);
+			if (m.matches() && caught(current(), m.group(1))) BoardTracker.crimsonChanged();
+			return;
+		}
 		String npc = switch (line) {
 			case "[NPC] Pablo: Thank you for supporting my passion.", "[NPC] Pablo: Great, back to painting!" -> "Pablo";
 			case "[NPC] Avorius: Thanks for the gift. I really appreciate it. Of course I won't be drinking that." -> "Avorius";
@@ -310,7 +458,9 @@ public final class CrimsonReputation {
 		int from = rank(total).required();
 		return next.required() == from ? 0f : Math.clamp((float) (total - from) / (next.required() - from), 0f, 1f);
 	}
-	static String number(long value) { return String.format(java.util.Locale.ROOT, "%,d", value); }
+	private static Widget card;
+	private static State cardFor;
+	private static long cardAt;
 
 	public static void render(GuiGraphicsExtractor graphics) {
 		var config = GlassConfig.get();
@@ -318,24 +468,35 @@ public final class CrimsonReputation {
 		Success result = latest;
 		if (config.crimsonSuccess && result != null && result.profile() == BoardTracker.crimsonReputation()) renderSuccess(graphics, result);
 		if (!config.crimsonReputationHud) return;
-		State state = current();
-		Faction faction = state.shown();
+		long now = System.currentTimeMillis();
+		State state = BoardTracker.crimsonReputation();
+		if (card == null || state != cardFor || now - cardAt >= 500) {
+			cardAt = now;
+			cardFor = state;
+			card = build(current());
+		}
+		card.show(graphics, Minecraft.getInstance().font, graphics.guiWidth() - 183, 190);
+	}
+
+	/** The card: your faction and rank, the way to the next one, today's quests with where each stands, and a boss close by. */
+	private static Widget build(State state) {
+		Faction faction = state.own(); // the HUD is yours, whatever faction the window shows
 		Integer total = state.totals.get(faction);
-		Widget widget = Widget.of("crimson-reputation", Symbols.STAR, faction.color, "Crimson Reputation", 176);
-		if (total == null) widget.row(faction.title, "Awaiting tab data").foot("Enable the faction widget in /widget.");
+		Widget widget = Widget.of("crimson-reputation", Symbols.STAR, faction.color, faction.title + " Reputation", 176);
+		if (total == null) widget.foot("Add the faction widget in /widget.");
 		else {
 			Rank goal = next(total);
-			widget.bar(faction.title + " · " + rank(total).name(), number(total), progress(total));
-			if (goal != null) widget.row("To " + goal.name(), number((long) goal.required() - total));
+			widget.bar(rank(total).name(), dev.skyglass.util.Num.grouped(total), progress(total));
+			if (goal != null) widget.row("To " + goal.name(), dev.skyglass.util.Num.grouped((long) goal.required() - total));
 		}
 		if (hasBoard(state, faction)) {
-			long done = state.townBoard.values().stream().filter(q -> q.status() != QuestStatus.ACTIVE).count();
-			long ready = state.townBoard.values().stream().filter(q -> q.status() == QuestStatus.READY).count();
-			widget.row("Town Board", done + "/" + state.townBoard.size());
-			if (ready > 0) widget.row("Rewards to claim", Long.toString(ready));
-		} else {
-			widget.row("Town Board · checked", state.quests.getOrDefault(faction, 0) + "/" + QUEST_LIMIT);
-		}
+			long finished = state.townBoard.values().stream().filter(q -> done(state, q)).count();
+			widget.rule().row("Today", finished + "/" + state.townBoard.size());
+			for (Quest quest : state.townBoard.values()) {
+				if (quest.status() == QuestStatus.CLAIMED) continue;
+				widget.row(subject(quest), standing(state, quest, held(quest)));
+			}
+		} else widget.rule().foot("Open the Town Board once for today's quests.");
 		String nearby = CrimsonAlerts.nearby();
 		if (nearby != null) {
 			var health = CrimsonAlerts.nearbyHealth();
@@ -343,7 +504,8 @@ public final class CrimsonReputation {
 			else if (health.fraction() >= 0) widget.bar(nearby, health.text(), health.fraction());
 			else widget.row(nearby, health.text() + " HP");
 		}
-		widget.show(graphics, Minecraft.getInstance().font, graphics.guiWidth() - 183, 190);
+		widget.layout(Minecraft.getInstance().font);
+		return widget;
 	}
 
 	private static void renderSuccess(GuiGraphicsExtractor graphics, Success result) {

@@ -32,7 +32,7 @@ public final class WikiLookup {
 		String name = nameOf(hovered.getItem());
 		if (name.isEmpty()) return false;
 		openedAt = now;
-		Util.getPlatform().openUri(SEARCH + URLEncoder.encode(name, StandardCharsets.UTF_8));
+		dev.skyglass.util.Mc.openUri(SEARCH + URLEncoder.encode(name, StandardCharsets.UTF_8));
 		return true;
 	}
 
@@ -41,8 +41,8 @@ public final class WikiLookup {
 		String id = SbKey.idOf(stack);
 		if (!id.isEmpty()) {
 			String known = Prices.names().get(id);
-			if (known != null && !known.isBlank()) return known.replaceAll("§.", "").strip();
+			if (known != null && !known.isBlank()) return dev.skyglass.util.Rx.noCodes(known).strip();
 		}
-		return stack.getHoverName().getString().replaceAll("§.", "").replaceAll("[✪➊➋➌➍➎⚚]", "").strip();
+		return dev.skyglass.util.Rx.noCodes(stack.getHoverName().getString()).replaceAll("[✪➊➋➌➍➎⚚]", "").strip();
 	}
 }

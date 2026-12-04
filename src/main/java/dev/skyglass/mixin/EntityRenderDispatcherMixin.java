@@ -18,7 +18,8 @@ public abstract class EntityRenderDispatcherMixin {
 	private static final java.util.regex.Pattern TIMER = java.util.regex.Pattern.compile("\\d{1,2}\\.\\d"); // Hypixel's countdown, always "1.5"
 
 	@Inject(method = "shouldRender", at = @At("HEAD"), cancellable = true)
-	private <E extends Entity> void skyglass$hideHooks(E entity, Frustum frustum, double x, double y, double z, CallbackInfoReturnable<Boolean> cir) {
+	private <E extends Entity> void skyglass$hideHooks(E entity, Frustum frustum, double x, double y, double z, CallbackInfoReturnable<Boolean> cir) { // #mc26.2
+	//#mc26.3 private <E extends Entity> void skyglass$hideHooks(E entity, Frustum frustum, double x, double y, double z, float partial, CallbackInfoReturnable<Boolean> cir) {
 		// the cleaner screen: far entities, armor stands that show nothing, pet name tags, lightning (each off unless chosen)
 		if (dev.skyglass.world.Clean.hides(entity)) {
 			cir.setReturnValue(false);
