@@ -467,7 +467,7 @@ public final class GlassConfig {
 	public boolean itemStars = true;
 	/** 1.55.1: beside the Hunting Box, what your shards are worth and what the next levels cost. */
 	public boolean huntingBox = false;
-	/** 5.2 (asked for, 5.12.2026): beside the Hunting Box, the shards you still need - to the next level and to max, "?" asks SkyAttribute. */
+	/** 5.2 (asked for, 5.12.2026): beside the Attribute Menu, the shards you still need - to the next level and to max, "?" asks SkyAttribute. */
 	public boolean shardNeeds = true;
 	/** 1.55.2: protected trees (Tree Protection Order) on Galatea and Torrhus: a label over them, a title when you hit one. */
 	public boolean protectedTrees = true;

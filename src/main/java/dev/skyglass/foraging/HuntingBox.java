@@ -43,7 +43,8 @@ public final class HuntingBox {
 			int[] state = {Integer.MIN_VALUE};
 			Widget[] card = {null};
 			dev.skyglass.gui.UnderTooltip.register(screen, (s, g, mx, my, pt) -> {
-				if (!GlassConfig.get().huntingBox || mc.player == null || ShardNeeds.showing(s)) return; // 5.2: the list of needed shards stands there
+				// 5.2: the list of the shards you still need (beside the Attribute Menu) takes this card's place - the box stays clear
+				if (!GlassConfig.get().huntingBox || GlassConfig.get().shardNeeds || mc.player == null) return;
 				int st = cs.getMenu().getStateId();
 				if (st != state[0]) {
 					state[0] = st;

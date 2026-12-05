@@ -304,8 +304,9 @@ final class CatalogSkills {
 						feature("Short shard lines in chat", c -> c.huntingCompactChat, (c, v) -> c.huntingCompactChat = v).recommended()
 								.note("Capture, charm, loot share; repeats count up. Hover: Hypixel's line").keywords("shard capture charm loot share chat compact short spam hunting repeat fold"),
 						feature("Shards card", c -> c.shardCard, (c, v) -> c.shardCard = v).note("What came, per hour, worth"),
-						feature("Hunting Box: the shards you still need", c -> c.shardNeeds, (c, v) -> c.shardNeeds = v).recommended()
-								.note("To the next level and to max; \"?\" asks SkyAttribute's AI").keywords("hunting box shards need missing level max syphon attribute skyattribute ai ask fusion"),
+						feature("Attribute Menu: the shards you still need", c -> c.shardNeeds, (c, v) -> c.shardNeeds = v).recommended()
+								.note("To the next level and to max; \"?\" asks SkyAttribute's AI")
+								.keywords("attribute menu hunting box shards need missing level max syphon skyattribute ai ask fusion"),
 						feature("Hunting Box: card with what your shards are worth", c -> c.huntingBox, (c, v) -> c.huntingBox = v)
 								.note("And what the next level costs; only while the list above is off").keywords("hunting box shards value attribute level syphon"))
 				.group("Critter Safari", "You play, SkyGlass keeps count and shows the way. Keys for the guide and /warp torrhus: Keys.",

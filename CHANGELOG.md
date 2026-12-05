@@ -5,17 +5,17 @@ What changed in each version of SkyGlass, newest first. The section of a version
 
 ## 5.2 - New settings and the shards you need
 
-The settings are sorted anew: seven sections, tabs for the big categories and a card for every page. Beside the Hunting Box a list
-of the shards you still need asks SkyAttribute how to get each one. And much more for the Garden, slayers, Diana, mining, fishing,
+The settings are sorted anew: seven sections, tabs for the big categories and a card for every page. Beside the Attribute Menu a
+list of the shards you still need asks SkyAttribute how to get each one. And much more for the Garden, slayers, Diana, mining, fishing,
 menus and storage.
 
 ### Settings
 
 - **Settings - sorted anew and a new look:** seven clear sections (SkyGlass · Items & Money · Islands & Skills · Tools · AI · You · More). Big categories show their pages as tabs: Appearance (Look · Visuals · Performance), HUD (HUD & Widgets · Scoreboard · Tab List), Items (Menus · Tooltips · Items · Storage & Sets), Navigation (with Waypoints), Roles (with Chroma). Notifications is a category of its own with its own icon, Events sits with the islands, and Diana has a page of its own in Events (burrows, rare mobs, chat and sound, warps, party). No page is longer than 60 rows any more. Every page opens with a card in its category's colour - icon, title, what it is for, and on islands and skills the main switch with how many features are on; group headings have a dot in that colour, soft cheats a small orange "ESP", and links to sub pages say how many of their features are on. The window is a little larger.
 
-### Hunting Box and SkyAttribute
+### Shards and SkyAttribute
 
-- **Hunting Box - the shards you still need:** beside the box, a list as big as the menu. "Level up": every shard you have that is not maxed, with "+4" for what its next level still needs (green "Syphon" when you have enough) and how many it takes to level 10; "Missing": the shards you never had, with where to get them. The numbers come from SkyAttribute (inside SkyGlass: it remembers each profile's box, all pages); without it, from the pages you open. A click on a line (its "?") opens SkyAttribute on that shard and asks its AI "Wie bekomme ich diesen Shard: …?". The old card beside the box only shows while this list is off; it also reads the game's "Syphon 1 more to level up!" now.
+- **Attribute Menu - the shards you still need:** beside the Attribute Menu, a list as big as the menu. "Level up": every shard you have that is not maxed, with "+4" for what its next level still needs (green "Syphon" when you have enough) and how many it takes to level 10; "Missing": the shards you never had, with where to get them. The numbers come from SkyAttribute (inside SkyGlass: it remembers each profile's shards - the counts from the Hunting Box, the levels from the Attribute Menu); without it, the levels of the pages you open. A click on a line (its "?") opens SkyAttribute on that shard and asks its AI "Wie bekomme ich diesen Shard: …?". The Hunting Box stays clear: its old value card only shows while this list is off (and it reads the game's "Syphon 1 more to level up!" now).
 - **SkyAttribute 1.0.0-rc.15 (inside SkyGlass) - a smarter answer to "how do I get this shard":** first where you stand (how many you have, the level, what the next level and level 10 still need - or that you can syphon now), then what your stock already fuses into it, where to catch it, the fusions that make it (yours first, then the cheapest) and the cheapest way to the next level. Never Bazaar, Auction House or trading - it all works on Ironman; the online chat is told so too.
 
 ### Garden

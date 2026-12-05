@@ -32,27 +32,30 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * The shards you still need (5.12.2026, asked for): a panel beside the Hunting Box, as big as the menu and left of it. "Level up": every
- * shard you have that is not maxed - "+4" = what the next level still needs (green "Syphon" when you have enough) and how many it takes
- * to level 10; "Missing": the shards you never had, with where to get them. The numbers come from SkyAttribute (inside SkyGlass: it keeps
- * each profile's box, all pages, and knows each rarity's levels); without it, from the pages of the box opened now, to the next level
- * only. A click on a line (its "?") opens SkyAttribute on that shard and asks its AI how to get it. The wheel scrolls the list.
+ * The shards you still need (5.12.2026, asked for): a panel beside the Attribute Menu (the owner: "im Attribute Menu, nicht in der
+ * Hunting Box"), as big as the menu and left of it. "Level up": every shard you have that is not maxed - "+4" = what the next level
+ * still needs (green "Syphon" when you have enough) and how many it takes to level 10; "Missing": the shards you never had, with where
+ * to get them. The numbers come from SkyAttribute (inside SkyGlass: it keeps each profile's shards - the counts from the Hunting Box, the
+ * levels from this menu - and knows each rarity's levels); without it, the levels of the menu's pages opened now. A click on a line (its
+ * "?") opens SkyAttribute on that shard and asks its AI how to get it. The wheel scrolls the list.
  */
 public final class ShardNeeds {
 	private ShardNeeds() {
 	}
 
-	static final Pattern TITLE = Pattern.compile("^(?:\\(\\d+/\\d+\\) )?Hunting Box$");
-	static final Pattern OWNED = Pattern.compile("^Owned: ([\\d,]+) Shards?");
-	/** "Syphon 1 more to level up!" (seen in the game), "Syphon 4 shards to level up!", "Syphon 1 shard to unlock!". */
-	static final Pattern SYPHON = Pattern.compile("^Syphon (\\d+) (?:more|shards?) to (?:level up|unlock)!?");
-	static final Pattern MAXED = Pattern.compile("^Attribute Maxed!?$");
-	/** The attribute's line: "Forest Fishing X (Fishing)", "Fig Sharpening (Foraging)" (not unlocked yet). */
-	static final Pattern ATTRIBUTE = Pattern.compile("^\\S.*? (?:([IVX]{1,4}) )?\\([A-Z][A-Za-z]+\\)$");
+	/** "(1/12) Attribute Menu" - not "Attribute Menu Milestones" (David's Cloak). */
+	static final Pattern TITLE = Pattern.compile("^(?:\\(\\d+/\\d+\\) )?Attribute Menu$");
+	/** An attribute's lines (SkyAttribute's learn files, 28.11.2026): "Source: Phanpyre Shard (C4)", "Rarity: COMMON", "Attribute Level: 8". */
+	static final Pattern SOURCE = Pattern.compile("^Source: (.+?) Shard \\([CUREL]\\d{1,3}\\)");
+	static final Pattern RARITY = Pattern.compile("^Rarity: ([A-Z]+)");
+	/** "Attribute Level: 8", "Attribute Level: 10 (MAX!)". */
+	static final Pattern LEVEL = Pattern.compile("^Attribute Level: (\\d{1,2})");
+	/** Not unlocked yet: "Syphon 1 shard to unlock!". */
+	static final Pattern LOCKED = Pattern.compile("^Syphon \\d+ shards? to unlock");
 	private static final String[] TABS = {"Level up", "Missing"};
 	private static final int ROW = 24, PAD = 8, TINT = Ui.TEAL;
 
-	/** One shard of the list; toMax -1 when not known (without SkyAttribute). */
+	/** One shard of the list; owned, toNext and toMax -1 when not known (without SkyAttribute only the level is). */
 	record Need(String name, String rarity, int level, int owned, int toNext, int toMax, String where) {
 		boolean ready() {
 			return toNext == 0 && level < 10;
@@ -77,33 +80,30 @@ public final class ShardNeeds {
 
 	// ------------------------------------------------------------------------------------------------ reading (no game needed: tested)
 
-	/** {owned, to the next level (-1: no such line), level (-1: not known), maxed (1/0)} from a shard's lore; null when it is no shard's. */
-	static int[] lore(List<String> lore) {
-		int owned = -1, next = -1, level = -1, maxed = 0;
+	/** An attribute of the Attribute Menu: the shard it comes from, its rarity ("" not known) and its level (0: not unlocked yet). */
+	record Attr(String shard, String rarity, int level) {
+	}
+
+	/** The attribute an item of the Attribute Menu stands for; null for anything else (the head item, the arrows). */
+	static Attr attribute(List<String> lore) {
+		String shard = null, rarity = "";
+		int level = -1;
+		boolean locked = false;
 		for (String l : lore) {
 			String s = l.strip();
 			Matcher m;
-			if ((m = OWNED.matcher(s)).find()) owned = Integer.parseInt(m.group(1).replace(",", ""));
-			else if ((m = SYPHON.matcher(s)).find()) next = Integer.parseInt(m.group(1));
-			else if (MAXED.matcher(s).find()) maxed = 1;
-			else if (level < 0 && owned < 0 && (m = ATTRIBUTE.matcher(s)).matches()) level = m.group(1) == null ? 0 : roman(m.group(1));
+			if ((m = SOURCE.matcher(s)).find()) shard = m.group(1).strip();
+			else if ((m = RARITY.matcher(s)).find()) rarity = m.group(1);
+			else if ((m = LEVEL.matcher(s)).find()) level = Integer.parseInt(m.group(1));
+			else if (LOCKED.matcher(s).find()) locked = true;
 		}
-		return owned < 0 ? null : new int[] {owned, next, level, maxed};
+		if (shard == null || shard.isEmpty() || level < 0 && !locked) return null;
+		return new Attr(shard, rarity, locked ? 0 : Math.min(10, level));
 	}
 
-	static int roman(String r) {
-		int n = 0, prev = 0;
-		for (int i = r.length() - 1; i >= 0; i--) {
-			int v = switch (r.charAt(i)) {
-				case 'I' -> 1;
-				case 'V' -> 5;
-				case 'X' -> 10;
-				default -> 0;
-			};
-			n += v < prev ? -v : v;
-			prev = Math.max(prev, v);
-		}
-		return n;
+	/** "Epic" for "EPIC". */
+	static String rarityWord(String r) {
+		return r == null || r.isEmpty() ? "" : r.charAt(0) + r.substring(1).toLowerCase(Locale.ROOT);
 	}
 
 	/** SkyAttribute's maps (see its ShardNeedsExport) as the two lists; shards the box cannot level are left out. */
@@ -122,11 +122,12 @@ public final class ShardNeeds {
 		return new Lists(sortUp(up), sortMissing(missing), true);
 	}
 
-	/** Without SkyAttribute: the shards the pages showed, not maxed. */
+	/** Without SkyAttribute: the attributes the menu's pages showed that are not maxed, the highest level first (nearest to max). */
 	static Lists fromPages(Collection<Need> seen) {
 		List<Need> up = new ArrayList<>();
-		for (Need n : seen) if (n.level() < 10 && n.toNext() >= 0) up.add(n);
-		return new Lists(sortUp(up), List.of(), false);
+		for (Need n : seen) if (n.level() < 10) up.add(n);
+		up.sort(Comparator.comparingInt((Need n) -> -n.level()).thenComparing(Need::name));
+		return new Lists(up, List.of(), false);
 	}
 
 	private static List<Need> sortUp(List<Need> l) {
@@ -198,29 +199,20 @@ public final class ShardNeeds {
 		});
 	}
 
-	/** Whether the panel stands beside this screen (the old Hunting Box card then keeps away). */
-	public static boolean showing(Screen screen) {
-		return GlassConfig.get().shardNeeds && screen != null && TITLE.matcher(dev.skyglass.util.Rx.noCodes(screen.getTitle().getString()).strip()).matches();
-	}
-
-	/** The page's shards (pictures, and the list without SkyAttribute), then the lists. */
+	/** The page's attributes (pictures, and the list without SkyAttribute), then the lists. */
 	private static Lists read(Minecraft mc, ContainerScreen cs) {
 		String profile = dev.skyglass.board.BoardTracker.profileName();
-		if (!profile.equals(seenFor)) { // another profile: another box
+		if (!profile.equals(seenFor)) { // another profile: other attributes
 			SEEN.clear();
 			seenFor = profile;
 		}
 		for (Slot slot : cs.getMenu().slots) {
 			if (slot.container == mc.player.getInventory() || !slot.hasItem()) continue;
 			ItemStack st = slot.getItem();
-			int[] l = lore(ItemUtil.lore(st));
-			if (l == null) continue;
-			String name = dev.skyglass.util.Rx.noCodes(ItemUtil.name(st)).strip();
-			if (name.endsWith(" Shard")) name = name.substring(0, name.length() - " Shard".length());
-			if (name.isEmpty()) continue;
-			if (PICTURES.size() < 512) PICTURES.putIfAbsent(name, st.copyWithCount(1));
-			int level = l[3] == 1 ? 10 : l[2];
-			SEEN.put(name, new Need(name, "", Math.max(0, level), l[0], l[3] == 1 ? 0 : l[1], -1, ""));
+			Attr a = attribute(ItemUtil.lore(st));
+			if (a == null) continue;
+			if (PICTURES.size() < 512) PICTURES.putIfAbsent(a.shard(), st.copyWithCount(1));
+			SEEN.put(a.shard(), new Need(a.shard(), a.rarity(), a.level(), -1, -1, -1, ""));
 		}
 		dev.skyglass.ai.AiTools.Tool t = dev.skyglass.ai.AiTools.of("skyattribute");
 		if (t != null) {
@@ -327,10 +319,12 @@ public final class ShardNeeds {
 			}
 			String[] known = cut.get(n);
 			if (known != null) return known;
-			String num = n.ready() ? "Syphon" : "+" + n.toNext();
+			// without SkyAttribute only the level is known: "Lv 3", or "Locked" before the first
+			String num = n.ready() ? "Syphon" : n.toNext() >= 0 ? "+" + n.toNext() : n.level() == 0 ? "Locked" : "Lv " + n.level();
 			int room = pw - 28 - PAD - 16 - font.width(num) - 6;
 			String sub;
-			if (tab == 1 || n.owned() == 0 && n.level() == 0) sub = (n.toMax() > 0 ? n.toMax() + " to max" : "") + (n.where().isEmpty() ? "" : (n.toMax() > 0 ? " · " : "") + n.where());
+			if (n.owned() < 0) sub = rarityWord(n.rarity());
+			else if (tab == 1 || n.owned() == 0 && n.level() == 0) sub = (n.toMax() > 0 ? n.toMax() + " to max" : "") + (n.where().isEmpty() ? "" : (n.toMax() > 0 ? " · " : "") + n.where());
 			else sub = "Lv " + n.level() + " · " + n.owned() + " owned" + (n.toMax() >= 0 ? " · " + n.toMax() + " to max" : "");
 			String[] made = {Texts.fit(font, n.name(), room), Texts.fit(font, sub, pw - 28 - PAD - 16), num};
 			cut.put(n, made);
@@ -343,7 +337,8 @@ public final class ShardNeeds {
 			try {
 				if (rows.isEmpty()) {
 					String e = tab == 1 ? (lists.full() ? "You have had every shard." : "SkyAttribute knows the shards you never had.")
-							: lists.full() ? "Every shard you have is maxed - or open your Hunting Box's pages once." : "Open the box's pages: their shards show here.";
+							: lists.full() ? "Every shard you have is maxed - or open your Hunting Box once: SkyAttribute counts your shards there."
+								: "Open the menu's pages: their attributes show here.";
 					int ly = listTop + 6;
 					for (String l : Texts.wrap(font, e, pw - 2 * PAD)) {
 						g.text(font, l, px + PAD, ly, Ui.SECONDARY, false);

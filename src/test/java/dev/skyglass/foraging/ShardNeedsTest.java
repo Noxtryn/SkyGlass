@@ -1,6 +1,5 @@
 package dev.skyglass.foraging;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -16,21 +15,19 @@ import org.junit.jupiter.api.Test;
  */
 class ShardNeedsTest {
 	@Test
-	void readsTheBoxLines() {
-		// seen in the game (a shard in a menu): no level number before the attribute is unlocked, "Syphon 1 more to level up!"
-		assertArrayEquals(new int[] {0, 1, 0, 0}, ShardNeeds.lore(List.of("Bird and Trash Lover Family", "", "Fig Sharpening (Foraging)",
-				"Grants 0→+5 Sweep", "", "Owned: 0 Shards", "Syphon 1 more to level up!")));
-		assertArrayEquals(new int[] {7, 4, 3, 0}, ShardNeeds.lore(List.of("Fig Sharpening III (Foraging)", "Owned: 7 Shards", "Syphon 4 shards to level up!")));
-		assertArrayEquals(new int[] {1204, -1, 10, 1}, ShardNeeds.lore(List.of("Forest Fishing X (Fishing)", "Owned: 1,204 Shards", "Attribute Maxed!")));
-		assertNull(ShardNeeds.lore(List.of("Click to go back")), "no shard without the Owned line");
-	}
-
-	@Test
-	void romanNumbers() {
-		assertEquals(4, ShardNeeds.roman("IV"));
-		assertEquals(9, ShardNeeds.roman("IX"));
-		assertEquals(10, ShardNeeds.roman("X"));
-		assertEquals(8, ShardNeeds.roman("VIII"));
+	void readsTheAttributeMenu() {
+		// the Attribute Menu's lines (SkyAttribute's learn files from Hypixel, 28.11.2026)
+		assertEquals(new ShardNeeds.Attr("Phanpyre", "COMMON", 8),
+				ShardNeeds.attribute(List.of("Source: Phanpyre Shard (C4)", "Rarity: COMMON", "Enabled: Yes", "Attribute Level: 8")));
+		assertEquals(new ShardNeeds.Attr("Glacite Walker", "EPIC", 10),
+				ShardNeeds.attribute(List.of("Source: Glacite Walker Shard (E12)", "Rarity: EPIC", "Attribute Level: 10 (MAX!)")));
+		assertEquals(new ShardNeeds.Attr("Crow", "", 0), ShardNeeds.attribute(List.of("Source: Crow Shard (C21)", "Syphon 1 shard to unlock!")),
+				"not unlocked yet");
+		assertNull(ShardNeeds.attribute(List.of("Attributes Found: 120/324", "Attributes Maxed: 15/324")), "the head item is no attribute");
+		assertNull(ShardNeeds.attribute(List.of("Source: Crow Shard (C21)")), "without a level line nothing is known");
+		assertTrue(ShardNeeds.TITLE.matcher("(1/12) Attribute Menu").matches());
+		assertTrue(!ShardNeeds.TITLE.matcher("Attribute Menu Milestones").matches(), "David's Cloak's milestones are no Attribute Menu");
+		assertTrue(!ShardNeeds.TITLE.matcher("Hunting Box").matches(), "the owner: not in the Hunting Box");
 	}
 
 	private static Map<String, Object> shard(String name, String rarity, int level, int owned, int toNext, int toMax, String where, boolean syphonable) {
@@ -67,11 +64,13 @@ class ShardNeedsTest {
 	}
 
 	@Test
-	void withoutSkyAttributeThePagesCount() {
-		ShardNeeds.Lists l = ShardNeeds.fromPages(List.of(new ShardNeeds.Need("Crow", "", 0, 0, 1, -1, ""),
-				new ShardNeeds.Need("Pike", "", 10, 40, 0, -1, ""), new ShardNeeds.Need("Owl", "", 4, 2, -1, -1, "")));
-		assertEquals(List.of("Crow"), names(l.levelUp()), "maxed and unknown left out");
+	void withoutSkyAttributeTheMenuPagesCount() {
+		ShardNeeds.Lists l = ShardNeeds.fromPages(List.of(new ShardNeeds.Need("Crow", "COMMON", 0, -1, -1, -1, ""),
+				new ShardNeeds.Need("Pike", "RARE", 10, -1, -1, -1, ""), new ShardNeeds.Need("Owl", "UNCOMMON", 4, -1, -1, -1, "")));
+		assertEquals(List.of("Owl", "Crow"), names(l.levelUp()), "maxed left out, the highest level first");
 		assertTrue(l.missing().isEmpty());
+		assertTrue(!l.full());
+		assertEquals("Uncommon", ShardNeeds.rarityWord("UNCOMMON"));
 	}
 
 	@Test
