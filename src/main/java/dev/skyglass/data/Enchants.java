@@ -53,6 +53,11 @@ public final class Enchants {
 				SkyGlass.LOGGER.warn("Could not read {}: {}", cache, e.toString());
 			}
 		}
+		bundled();
+	}
+
+	/** The list that ships with the mod (also what the tests read). */
+	static void bundled() {
 		try (InputStream in = Enchants.class.getResourceAsStream("/assets/skyglass/data/enchants.json")) {
 			if (in != null) parse(JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)));
 		} catch (Exception e) {

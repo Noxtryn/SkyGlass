@@ -34,6 +34,7 @@ public abstract class LevelRendererMixin {
 			dev.skyglass.nav.Waypoints.emit();
 			if (rec) dev.skyglass.debug.DebugLog.scope("esp.nav.Route");
 			dev.skyglass.nav.Route.emit();
+			dev.skyglass.nav.RouteRecorder.emit(); // while a route is recorded: its waypoints so far
 			if (rec) dev.skyglass.debug.DebugLog.scope("esp.nav.FairySouls");
 			dev.skyglass.nav.FairySouls.emit();
 			if (rec) dev.skyglass.debug.DebugLog.scope("esp.nav.EnigmaSouls");
@@ -51,6 +52,9 @@ public abstract class LevelRendererMixin {
 			dev.skyglass.mining.HollowsMap.emit();
 			if (rec) dev.skyglass.debug.DebugLog.scope("esp.combat.WhipBeam");
 			dev.skyglass.combat.WhipBeam.emit();
+			if (rec) dev.skyglass.debug.DebugLog.scope("esp.combat.MobBars");
+			dev.skyglass.combat.MobBars.emit(); // 5.2: health bars over mobs - not through walls
+			dev.skyglass.combat.GroundItems.emit(); // 5.2: dropped items' names and worth while slaying - not through walls
 			if (rec) dev.skyglass.debug.DebugLog.scope("esp.foraging.GalateaInfo");
 			dev.skyglass.foraging.GalateaInfo.emit();
 			if (rec) dev.skyglass.debug.DebugLog.scope("esp.mining.MetalDetector");

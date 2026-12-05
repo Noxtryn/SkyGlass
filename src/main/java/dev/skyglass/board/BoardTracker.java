@@ -399,6 +399,7 @@ public final class BoardTracker {
 		if (overlay) {
 			skill.onActionBar(plain);
 			dev.skyglass.combat.Ghosts.onActionBar(plain);
+			SbXp.onActionBar(plain); // 5.2: a SkyBlock XP gain, a few seconds on the board
 			Matcher t = TREE.matcher(BoardParser.clean(plain));
 			if (t.find()) {
 				treeName = t.group(1).trim();

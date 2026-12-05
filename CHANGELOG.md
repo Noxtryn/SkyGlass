@@ -3,6 +3,89 @@
 What changed in each version of SkyGlass, newest first. The section of a version is also its release note on GitHub.
 **Next** collects what the coming version brings - it is not released yet (there is none while everything is in a version).
 
+## 5.2 - New settings and the shards you need
+
+The settings are sorted anew: seven sections, tabs for the big categories and a card for every page. Beside the Hunting Box a list
+of the shards you still need asks SkyAttribute how to get each one. And much more for the Garden, slayers, Diana, mining, fishing,
+menus and storage.
+
+### Settings
+
+- **Settings - sorted anew and a new look:** seven clear sections (SkyGlass · Items & Money · Islands & Skills · Tools · AI · You · More). Big categories show their pages as tabs: Appearance (Look · Visuals · Performance), HUD (HUD & Widgets · Scoreboard · Tab List), Items (Menus · Tooltips · Items · Storage & Sets), Navigation (with Waypoints), Roles (with Chroma). Notifications is a category of its own with its own icon, Events sits with the islands, and Diana has a page of its own in Events (burrows, rare mobs, chat and sound, warps, party). No page is longer than 60 rows any more. Every page opens with a card in its category's colour - icon, title, what it is for, and on islands and skills the main switch with how many features are on; group headings have a dot in that colour, soft cheats a small orange "ESP", and links to sub pages say how many of their features are on. The window is a little larger.
+
+### Hunting Box and SkyAttribute
+
+- **Hunting Box - the shards you still need:** beside the box, a list as big as the menu. "Level up": every shard you have that is not maxed, with "+4" for what its next level still needs (green "Syphon" when you have enough) and how many it takes to level 10; "Missing": the shards you never had, with where to get them. The numbers come from SkyAttribute (inside SkyGlass: it remembers each profile's box, all pages); without it, from the pages you open. A click on a line (its "?") opens SkyAttribute on that shard and asks its AI "Wie bekomme ich diesen Shard: …?". The old card beside the box only shows while this list is off; it also reads the game's "Syphon 1 more to level up!" now.
+- **SkyAttribute 1.0.0-rc.15 (inside SkyGlass) - a smarter answer to "how do I get this shard":** first where you stand (how many you have, the level, what the next level and level 10 still need - or that you can syphon now), then what your stock already fuses into it, where to catch it, the fusions that make it (yours first, then the cheapest) and the cheapest way to the next level. Never Bazaar, Auction House or trading - it all works on Ironman; the online chat is told so too.
+
+### Garden
+
+- **Garden pests, traps, composter:** a title when pests spawn ("3 in plot 1") and the scoreboard says how long ago; a title a few seconds before the pest cooldown ends (10 s, adjustable); a title when a pest trap is full or has no bait; a title when the composter has under five minutes left. The pest ESP shows the pest your vacuum's vinyl calls in purple and the pests of the running contest's crop in gold. The vacuum shows the pests in its bag as a number on its slot. New switch, off unless chosen: a slower mouse while you hold a farming tool on the Garden (Farming > Mouse speed).
+- **Garden milestones and Jacob:** while you farm, the scoreboard's crop milestone bar says how long the next tier takes at your rate, and a title comes five seconds before it. After Jacob's contest one title says how many blocks you broke in it and your blocks per second. Visitors' names stand in their rarity's colour (scoreboard, arrival title). **/sg farm 5000 wheat** answers what that is worth, how long it takes at your rate and where it takes your milestone; **/sg farm 1h wheat** what an hour brings. The milestone tiers and the visitors' rarities are the SkyHanni-REPO's (MIT).
+- **Garden visitors:** the scoreboard shows when the next visitor comes ("Queue full" in yellow when no more fit), and a title says when the queue fills up while you are there. A **shopping list** under your visitors on the scoreboard adds up what they ask for - read when you open a visitor's menu - with what you have (green when it is there); a visitor that is done or gone leaves it. In a visitor's menu the offer card also says the **coins per Garden XP**, and the sack key ("Missing ingredient from the sacks") over "Accept Offer" fetches the first item your inventory lacks. A visitor's thanks - OFFER ACCEPTED and the reward lines - is **one line** in the chat; hovering it shows the whole block.
+
+### Slayer and combat
+
+- **Slayer - miniboss bars:** every miniboss near you gets a bar at the top, under the boss card: its name, its health and a bar (green, yellow below half, red below a quarter); the three nearest at most.
+- **Slayer - a quest you leave alone goes away:** five minutes without a kill, the boss or a new quest, the quest leaves the scoreboard and the session card goes; the next kill brings both back.
+- **Slayer:** while a quest runs, items on the ground show their name and worth over them (only in sight). After a boss (slain or failed) a short line names the key that calls Maddox - pick it under Keys ("Call Maddox"; it sends /call maddox). New switches, off unless chosen: the sounds of your boss fight off (Blaze, Spider, Wolf, Enderman, Zombie), no enderman particles in the End, cheap drop lines (a plain RARE DROP under 100k) out of the chat while a quest runs.
+- **Health bars over mobs:** every mob whose name shows its health ("100/100❤") gets a thin bar under its name - green, yellow below half, red below a quarter. Only mobs in sight (walls hide the bar like the name), up to 24 blocks (adjustable), at most the 40 nearest. On its own switch the "100/100❤" leaves the name.
+- **Quiver warning:** a short bold line when your arrows go below 50, below 10 and when the quiver is empty (read from the quiver item in the last hotbar slot).
+- **Hand swings on right-click abilities** (Hyperion, Pickonimbus ...) - only the picture on your screen, nothing more is sent.
+
+### Mining, fishing and events
+
+- **Mining:** in a new Glacite Mineshaft the scoreboard counts down until its entrance caves in (62 seconds after you are sent - measured in 116 shafts). A Fossil Excavator dig is one chat line: its rewards, what they are worth minus the Suspicious Scrap, and the digs of this game with their net (with "Reward blocks in one line").
+- **Fishing:** a title when you fish with another bait, a warning when your bait runs out (read from the last hotbar slot while you hold a rod). The Golden Fish row says how often it escaped weakened. A title when you cocoon a sea creature. A scoreboard row with the other players and bobbers within 30 blocks (Legion, Bobbin' Time). While you fish, what lies on the ground shows its name and worth (only in sight).
+- **Trevor:** on the Farming Islands the scoreboard counts Trevor's hunts of this session - hunts, pelts and pelts an hour, and the animals by rarity. A key of yours calls Trevor (Keys: "Call Trevor").
+- **Calendar and Diana:** the event reminders can also come some minutes earlier (Events > Reminders: "And this many minutes before") and with a short sound. Using the spade with another pet than a Griffin gives one warning (the pet from the tab list).
+- **Hoppity:** a title when Hoppity calls you; on its own switch the Chocolate Factory's upgrade lines leave the chat (rabbits promoted, chocolate per click, barn capacity).
+- **The End:** a Zealot Bruiser glows in a colour of its own (orange-red), apart from the rainbow Zealots and the gold special one.
+
+### Items, menus and storage
+
+- **Storage overlay - one cache per profile:** every SkyBlock profile keeps its own backpacks, Ender Chest pages, wardrobe and loadouts, shown as they were when you closed them or last saw them on that profile. Switching profiles - also in the same game - shows the other profile's pages at once. (The old cache of a whole account mixed the profiles and is no longer read: each profile fills as you open its pages.)
+- **Trading helpers (one switch, off on Ironman):** in Create BIN Auction the item's lowest BIN minus one coin is copied when you put it in - paste it into the price. On a Bazaar product "Buy Instantly" says how many your purse buys and what a buy order would cost instead, "Sell Instantly" what a sell offer would bring instead. In a trade each side's worth stands beside its name. A key of yours (Keys: "Search the item in the Bazaar or AH") over an item looks it up with /bz, or /ahs when the Bazaar does not sell it.
+- **Guards against the wrong click:** an item worth far more on the market than the shop pays is no longer sold to an NPC by a plain click - it gets an amber frame, and Ctrl + click sells it anyway. Items that do not belong in a menu are dimmed (an accessory bag takes accessories only; an auction no soulbound item). Bottle of Jyrre, Dark Cacao Truffle, Discrite, Moby Duck and a filled Rosewater Flask need a second right click before they are used. A right click with a pickaxe on your own island fires no ability, and a fishing rod breaks no crop in the Garden. Each guard has its switch under Inventory & Items; a guard only ever holds a click back.
+- **Lock a hotbar slot:** Ctrl + L over a hotbar slot locks the slot itself - whatever lies in it cannot be thrown away or sold. The item lock now also holds in "Create Auction".
+- **Progress menus as a pipe:** Bestiary Milestones, SkyBlock Leveling and the levels of a skill or a collection are drawn like the Heart of the Mountain - one pipe from step to step, green liquid where you are, red where you are not yet; the number stays on top. Their panes no longer wear SkyGlass icons, only the main buttons do (Inventory & Items > In every menu).
+- **Numbers in more menus** (with "Level numbers on items"): in the **Bestiary** every family shows its tier on its icon - green when it is maxed, a grey 0 before the first tier - an area shows how many of its families you have completed, and the milestone stands on its icon. In **SkyBlock Leveling** every level's pane shows its level (green: reached, gold: the next one, purple: the next milestone). The **Stats Tuning** item shows the tuning points you have not spent yet, in the Thaumaturgy menu too.
+- **Bestiary menu - kills in the tooltip:** a family's tooltip says how many kills are left to the next tier and to the last one.
+- **More in tooltips** (Items > Tooltips > Details, each on its own switch): a **Personal Compactor / Deletor** lists the items set in it (a Deletor also says whether it is on); a **dyed armour piece** shows its colour as a hex code with a square in that colour; an item that **grows while you hold it** (Moby-Duck) says how long you have held it and about how long until it evolves; a **trophy fish** says how many Magmafish its fillet gives and what they are worth (the fillet table is the SkyHanni-REPO's, MIT).
+- **Focus key:** while it is held, a tooltip shows only the item's name. No key until you pick one under Keys ("Tooltips: only the name while held").
+- **Enchantment colours:** the highest level shimmers (or is pink), every lower level is gold, ultimate enchantments are pink and bold.
+- **Sacks - full items:** in a sack's menu an item that is full gets a red frame. Hypixel rounds the limit ("20.2k"), so the frame comes at the lowest number that limit can stand for.
+- **Empty panes do nothing when clicked:** a click on a menu's nameless glass pane is not sent.
+- **"/bp -" and "/ec -"** open the backpack or Ender Chest page you had open last.
+- **Experiments:** in the Ultrasequencer and the Chronomatron the wrong click is not sent (Ctrl + click sends it anyway).
+
+### Chat
+
+- **Chat rules:** your chat rules as a window (Chat > Your chat rules): a text or /regex/, and what happens - hide, **gray**, title, **action bar**, sound or replace - everywhere or only on the island you are on (also /sg rule gray | actionbar ...). New switches: slayer minibosses and kill heal out of the chat, other players' deaths only when near you, the [Sacks] lines on their own switch, long coin numbers short (1,234,567 coins - 1.23M coins). A key to peek at the chat while held. /pt, /pw, /pk, /pp for the party; /sg calc 1.2m*3; /bz and /ahs suggest every item of their market. A warp of yours that the server refuses for its cooldown is sent again once the wait is over. A SkyBlock XP gain stands a few seconds on the scoreboard.
+
+### Routes
+
+- **Record a route while you play it:** a key adds the block you stand on as the next waypoint, another one takes the last one back, and every warp adds one by itself (switch under Waypoints). Recording goes into a new route of your library, or into the one you are editing ("Record" in the editor); the waypoints so far show in the world, numbered. Keys under Keys: record on / off, add, take back.
+- **Route keys:** next waypoint, previous waypoint and stop, without opening the window.
+
+### Screen
+
+- **Real time on the scoreboard** (Lines > Top > Real time).
+- **Fullbright strength:** a slider from 10 to 100 %.
+
+### AI service
+
+- **AI service - protected against draining:** the service behind SkyGlass AI, SkyAttribute and SkyForge now keeps daily budgets in dollars (everyone, players who are not signed in, one internet address) and brakes floods; your SkyGlass sign-in now also goes along with the pet's voice and reading aloud and with SkyAttribute's and SkyForge's questions, so they count as yours and never as a guest's. When a budget is spent, SkyGlass AI says which one ("The AI's budget for today is used up", "...for players who are not signed in", "...your connection") instead of a general limit.
+
+### Fixed
+
+- **Fixed - gray enchantments:** on an account whose Enchanting level is too low for some enchantments, Hypixel writes those gray - and one of them at the start of a line left the whole line without SkyGlass's colours, so the list looked gray. Every enchantment has its colour again, also the ones that do not work for you yet.
+- **Fixed - slayer "BOSS" without a boss:** the "Spawned by: you" tag is not only over your slayer boss - Diana's mythological mobs (a Harpy) and what you hunt with a Black Hole carry it too, and were taken for your boss: a "BOSS" title without one, a red glow on them, and the real boss's title was then held back for a while. Now only a stack whose own name is a slayer boss counts, the title comes once from the game's "SLAYER BOSS!" line (or the board), and in a crowd the boss card stays on the boss instead of jumping to a mob beside it.
+- **Fixed - crops per hour on the farming card:** Hypixel's tools no longer write "Counter:" - the count is now read from the tool itself, so crops per hour and coins per hour work again with every farming tool (also Sunflower and Wild Rose).
+- **Fixed - Efficiency twice:** on tools the game wrote Efficiency once more above the item's own enchantments (Hypixel gives tools a real one and does not hide it). That line is gone.
+- **Fixed - trading:** a trade with a player holds nothing back any more - a Co-op Soulbound item can go to your co-op again, and locked items and the items in a locked hotbar slot can be traded. Only an item bound to you alone ("Soulbound") is dimmed there; the game refuses it anyway.
+- **Fixed - boss alerts without a boss:** where the scoreboard hides the quest, SkyGlass counts it on from your combat XP - which Wisdom makes larger, so the count reached the end too early and called "BOSS" with no boss there. Now only the game's own "Slay the boss!" does that, and "boss soon" never comes from the count. A miniboss tag near you no longer calls "MINI-BOSS" (it was as often another player's); your own come from the chat line as before.
+
 ## 5.1 - The routes dashboard
 
 Waypoints and routes are one window now, with cards that move, the real way drawn in the world and a HUD card that thinks along.

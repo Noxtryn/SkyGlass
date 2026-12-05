@@ -51,7 +51,11 @@ final class BoardInfo {
 		return lobby != null && lobby.startsWith("M") ? 80 : 24;
 	}
 
+	private static final java.time.format.DateTimeFormatter CLOCK = java.time.format.DateTimeFormatter.ofPattern("HH:mm");
+
 	static void island(List<Row> rows, Set<String> used, BoardState st, TabInfo tab, Island isl, GlassConfig cfg) {
+		// 5.2: the real time, as your computer has it
+		if (cfg.boardClock) rows.add(BoardLayout.kv("clock", "Time", java.time.LocalTime.now().format(CLOCK), TEXT, ""));
 		if (!cfg.boardIsland) return;
 		String name = isl != Island.UNKNOWN ? isl.display : tab != null && tab.get("area") != null ? tab.get("area") : "";
 		if (!name.isEmpty()) rows.add(BoardLayout.kv("isl:name", "Island", name, TEXT, ""));

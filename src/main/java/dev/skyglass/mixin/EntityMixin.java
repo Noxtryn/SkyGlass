@@ -31,6 +31,24 @@ public abstract class EntityMixin {
 	 */
 	@Inject(method = "turn", at = @At("HEAD"), cancellable = true)
 	private void skyglass$mouseLock(double xo, double yo, CallbackInfo ci) {
-		if (dev.skyglass.garden.FarmingHud.locked() && (Object) this instanceof net.minecraft.client.player.LocalPlayer) ci.cancel();
+		if (!((Object) this instanceof net.minecraft.client.player.LocalPlayer)) return;
+		if (dev.skyglass.garden.FarmingHud.locked()) {
+			ci.cancel();
+			return;
+		}
+		// 5.2: slower with a farming tool on the Garden, when chosen - the same turn, made smaller (once: the smaller one passes here again)
+		if (skyglass$slowing) return;
+		double f = dev.skyglass.garden.FarmingHud.mouseFactor();
+		if (f >= 1) return;
+		skyglass$slowing = true;
+		try {
+			((Entity) (Object) this).turn(xo * f, yo * f);
+		} finally {
+			skyglass$slowing = false;
+		}
+		ci.cancel();
 	}
+
+	@org.spongepowered.asm.mixin.Unique
+	private static boolean skyglass$slowing;
 }

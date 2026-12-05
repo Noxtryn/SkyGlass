@@ -50,6 +50,8 @@ public final class Hoppity {
 
 	public static void onChat(String t) {
 		GlassConfig cfg = GlassConfig.get();
+		// 5.2 (phase 15): Hoppity calls you - the caller's line as the Abiphone writes it ("✆ Elizabeth ✆" in the owner's logs)
+		if (cfg.hoppityCallTitle && t.strip().equals("✆ Hoppity ✆")) dev.skyglass.gui.Titles.show("HOPPITY", "is calling you", 0xFFE9A8);
 		if (!cfg.hoppity || !t.contains("HOPPITY") && !t.contains("RABBIT") && !t.contains("BARN FULL") && !t.startsWith("You caught a stray")) return;
 		long now = System.currentTimeMillis();
 		newDay(now);

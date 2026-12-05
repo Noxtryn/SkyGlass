@@ -17,6 +17,8 @@ public abstract class SoundEngineMixin {
 		String path = sound.getIdentifier().getPath();
 		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.sound(path);
 		if (GlassConfig.get().muteEndermanDeath && path.equals("entity.enderman.death")) cir.setReturnValue(SoundEngine.PlayResult.NOT_STARTED);
+		// 5.2: the noise of your slayer boss fight, when chosen
+		if (dev.skyglass.combat.SlayerQuiet.mutes(path)) cir.setReturnValue(SoundEngine.PlayResult.NOT_STARTED);
 		// the phantoms that fall out of trees on Galatea, and the ones of the Critter Safari
 		if (GlassConfig.get().mutePhantoms && path.startsWith("entity.phantom.")) {
 			dev.skyglass.board.Island is = dev.skyglass.board.BoardReader.island();

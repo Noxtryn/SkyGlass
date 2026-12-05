@@ -55,9 +55,42 @@ public final class ItemLock {
 	}
 
 	public static boolean locked(ItemStack s) {
-		if (LOCKED.isEmpty() || !GlassConfig.get().itemLock) return false;
+		if (!GlassConfig.get().itemLock) return false;
+		if (inLockedSlot(s)) return true;
+		if (LOCKED.isEmpty()) return false;
 		String k = key(s);
 		return k != null && LOCKED.contains(k);
+	}
+
+	/** Whether hotbar slot {@code index} (0-8) is locked: whatever lies in it cannot be thrown away or sold (5.2). */
+	public static boolean slotLocked(int index) {
+		return index >= 0 && index < 9 && (GlassConfig.get().hotbarLocks >> index & 1) != 0;
+	}
+
+	/** Ctrl + L over a hotbar slot: lock the slot itself, or unlock it. */
+	public static void toggleSlot(int index) {
+		if (index < 0 || index >= 9) return;
+		GlassConfig c = GlassConfig.get();
+		c.hotbarLocks ^= 1 << index;
+		GlassConfig.save();
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player != null) mc.player.playSound(slotLocked(index) ? net.minecraft.sounds.SoundEvents.IRON_DOOR_CLOSE : net.minecraft.sounds.SoundEvents.IRON_DOOR_OPEN, 0.8f, 1.2f);
+	}
+
+	/** Whether this very stack lies in a locked hotbar slot. */
+	private static boolean inLockedSlot(ItemStack s) {
+		int locks = GlassConfig.get().hotbarLocks;
+		if (locks == 0 || s == null || s.isEmpty()) return false;
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player == null) return false;
+		var inventory = mc.player.getInventory();
+		for (int i = 0; i < 9; i++) if ((locks >> i & 1) != 0 && inventory.getItem(i) == s) return true;
+		return false;
+	}
+
+	/** The mark of a locked hotbar slot: a short line under it, also while the slot is empty. */
+	public static void markSlot(GuiGraphicsExtractor g, int x, int y) {
+		dev.skyglass.gui.Glass.rect(g, x + 4, y + 16, x + 12, y + 17, 0xFFE8F4FF);
 	}
 
 	/** L over an item: lock it, or unlock it. */
@@ -82,12 +115,14 @@ public final class ItemLock {
 	/** Told once in a while why nothing happened. */
 	/**
 	 * A menu where a click on an item of your inventory gives it away (1.56.4): an NPC shop (its "Click items in your inventory to sell"
-	 * line), a salvage menu, or a trade with a player ("You ..."). A locked item is not clicked there.
+	 * line), a salvage menu or an auction. A locked item is not clicked there. 5.2 (the owner): not in a trade with a player any more -
+	 * you must be able to trade, and a trade is only done when both sides accept it.
 	 */
 	public static boolean sellingMenu(net.minecraft.client.gui.screens.Screen s) {
 		if (!(s instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> cs)) return false;
 		String t = s.getTitle().getString();
-		if (t.contains("Salvage") || t.startsWith("You ")) return true;
+		if (t.startsWith("You ")) return false; // 5.2: a trade - nothing is held back there
+		if (t.contains("Salvage") || t.equals("Create Auction") || t.equals("Create BIN Auction")) return true; // 5.2: auctions too
 		for (net.minecraft.world.inventory.Slot sl : cs.getMenu().slots) {
 			if (sl.container instanceof net.minecraft.world.entity.player.Inventory || !sl.hasItem()) continue;
 			for (String l : ItemUtil.lore(sl.getItem())) if (l.contains("Click items in your inventory to sell")) return true;

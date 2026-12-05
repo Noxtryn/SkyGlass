@@ -16,6 +16,11 @@ public class SkyGlass implements ClientModInitializer {
 		GlassConfig.load();
 		dev.skyglass.gui.UnderTooltip.init(); // menu cards and buttons under the tooltip
 		dev.skyglass.overlay.OverlayManager.init();
+		dev.skyglass.data.PageStore.init(); // 5.2: one page cache per SkyBlock profile
+		dev.skyglass.overlay.MarketHelpers.init(); // 5.2: trading helpers (not on Ironman)
+		dev.skyglass.chat.WarpRetry.init(); // 5.2: a warp on cooldown is sent again when the wait is over
+		dev.skyglass.mining.ShaftTimer.init(); // 5.2: when a mineshaft's entrance caves in
+		dev.skyglass.fishing.FishingAlerts.init(); // 5.2: bait, Golden Fish, cocoon, Legion / Bobbin' Time
 		SkyGlassCommands.init();
 		dev.skyglass.debug.DebugLog.init(); // /sg debug start | stop | mark: the session recorder
 		dev.skyglass.board.BoardHooks.init();
@@ -36,6 +41,9 @@ public class SkyGlass implements ClientModInitializer {
 		dev.skyglass.combat.Ghosts.init();
 		dev.skyglass.packs.IconPack.init(); // 4.35: the menu icons as a resource pack of their own
 		dev.skyglass.garden.Visitors.init();
+		dev.skyglass.garden.CropMilestones.init(); // 5.2: a title five seconds before a crop milestone
+		dev.skyglass.garden.JacobContest.init(); // 5.2: blocks and BPS after Jacob's contest
+		dev.skyglass.garden.GardenAlerts.init(); // 5.2: pests, traps, composter
 		dev.skyglass.garden.ComposterCard.init();
 		dev.skyglass.garden.Greenhouse.init();
 		dev.skyglass.board.BestiaryHud.init();
@@ -52,6 +60,13 @@ public class SkyGlass implements ClientModInitializer {
 		dev.skyglass.events.ChocolateFactory.init();
 		dev.skyglass.events.RiftTime.init();
 		dev.skyglass.inventory.Experiments.init();
+		dev.skyglass.inventory.ClickGuards.init(); // 5.2: guards against the wrong click
+		dev.skyglass.inventory.MenuNumbers.init(); // 5.2: the Bestiary menu's kills in the tooltip
+		dev.skyglass.combat.AbilitySwing.init(); // 5.2: after the click guards - a withheld click does not swing
+		dev.skyglass.combat.QuiverWarn.init(); // 5.2: below 50, below 10, empty
+		dev.skyglass.combat.MobBars.init(); // 5.2: health bars over mobs
+		dev.skyglass.combat.GroundItems.init(); // 5.2: dropped items' names and worth while slaying
+		dev.skyglass.inventory.LastPage.init(); // 5.2: "/bp -" and "/ec -"
 		dev.skyglass.garden.FarmingHud.init();
 		dev.skyglass.dungeon.DungeonEsp.init();
 		dev.skyglass.combat.SlayerHelper.init();
@@ -63,6 +78,7 @@ public class SkyGlass implements ClientModInitializer {
 		dev.skyglass.foraging.SafariGuide.init();
 		dev.skyglass.foraging.GalateaInfo.init();
 		dev.skyglass.foraging.HuntingBox.init();
+		dev.skyglass.foraging.ShardNeeds.init();
 		dev.skyglass.foraging.ForagingSpots.init();
 		dev.skyglass.combat.MobEsp.init();
 		dev.skyglass.events.CrimsonAlerts.init();
@@ -86,6 +102,7 @@ public class SkyGlass implements ClientModInitializer {
 		dev.skyglass.nav.RouteLibrary.init();
 		dev.skyglass.nav.Waypoints.init();
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(dev.skyglass.nav.Route::tick);
+		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(dev.skyglass.nav.RouteRecorder::tick);
 		dev.skyglass.nav.FairySouls.init();
 		dev.skyglass.nav.EnigmaSouls.init();
 		dev.skyglass.events.EggSpots.init();
@@ -140,6 +157,7 @@ public class SkyGlass implements ClientModInitializer {
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(dev.skyglass.roles.Irc::tick); // 3.8: the chat between SkyGlass users
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(DemoScreens::tick);
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(SkyGlass::welcomeHint);
+		dev.skyglass.data.ItemExtras.initFocus(); // 5.2: last of all tooltip hooks - while its key is held, only the name
 		LOGGER.info("SkyGlass {} loaded", version());
 	}
 

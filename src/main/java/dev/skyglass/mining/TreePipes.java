@@ -170,35 +170,51 @@ public final class TreePipes {
 		next[1] = at(row, col + 1);
 		next[2] = at(row + 1, col);
 		next[3] = at(row, col - 1);
-		float t = Fx.none() ? 0f : (System.nanoTime() / 1_000_000 % 1_000_000) / 1000f;
 		boolean wet = me != LOCKED;
 		int juice = wet ? liquid(i) : 0;
+		for (int d = 0; d < 4; d++) {
+			LINK[d] = next[d] != NONE;
+			ARM[d] = wet && next[d] != LOCKED ? juice : 0; // the channel carries liquid only between two unlocked perks
+		}
+		pipe(g, x, y, LINK, ARM, juice, kind[i]);
+	}
+
+	private static final boolean[] LINK = new boolean[4];
+	private static final int[] ARM = new int[4];
+
+	/**
+	 * One pipe tile (5.2: also for the progress menus, {@link dev.skyglass.inventory.ProgressPipes}). {@code link}: a neighbour up, right,
+	 * down, left (the tile is square toward it and an arm leads there); {@code arm}: each arm's liquid, 0 for an empty channel;
+	 * {@code node}: the chamber's liquid, 0 for empty; {@code nodeKind}: 0 a perk, 1 an ability (larger), 2 the core (a circle).
+	 */
+	public static void pipe(GuiGraphicsExtractor g, int x, int y, boolean[] link, int[] arm, int node, int nodeKind) {
+		float t = Fx.none() ? 0f : (System.nanoTime() / 1_000_000 % 1_000_000) / 1000f;
+		boolean wet = node != 0;
 		Glass.begin();
 		try {
 			// the tile: round where it stands free, square toward a neighbour so joined perks are one dark plate
 			Glass.shape(g, x, y, 18, 18, 5, (px, py) -> TILE);
-			if (next[0] != NONE) Glass.rect(g, x, y, x + 18, y + 9, TILE);
-			if (next[1] != NONE) Glass.rect(g, x + 9, y, x + 18, y + 18, TILE);
-			if (next[2] != NONE) Glass.rect(g, x, y + 9, x + 18, y + 18, TILE);
-			if (next[3] != NONE) Glass.rect(g, x, y, x + 9, y + 18, TILE);
-			// the arms: a shell 8 wide with a channel 4 wide; the channel carries liquid only between two unlocked perks
+			if (link[0]) Glass.rect(g, x, y, x + 18, y + 9, TILE);
+			if (link[1]) Glass.rect(g, x + 9, y, x + 18, y + 18, TILE);
+			if (link[2]) Glass.rect(g, x, y + 9, x + 18, y + 18, TILE);
+			if (link[3]) Glass.rect(g, x, y, x + 9, y + 18, TILE);
+			// the arms: a shell 8 wide with a channel 4 wide
 			for (int d = 0; d < 4; d++) {
-				if (next[d] == NONE) continue;
-				boolean flows = wet && next[d] != LOCKED;
+				if (!link[d]) continue;
 				boolean vertical = d == 0 || d == 2;
 				float ax = vertical ? x + 5 : d == 1 ? x + 9 : x, ay = vertical ? d == 0 ? y : y + 9 : y + 5;
 				float aw = vertical ? 8 : 9, ah = vertical ? 9 : 8;
 				Glass.quad(g, ax, ay, SHELL_HI, ax + aw, ay, vertical ? SHELL : SHELL_HI, ax + aw, ay + ah, SHELL, ax, ay + ah, vertical ? SHELL_HI : SHELL);
 				float cx = vertical ? ax + 2 : ax, cy = vertical ? ay : ay + 2, cw = vertical ? 4 : aw, ch = vertical ? ah : 4;
-				if (flows) fill(g, cx, cy, cw, ch, juice, t);
+				if (arm[d] != 0) fill(g, cx, cy, cw, ch, arm[d], t);
 				else Glass.quad(g, cx, cy, EMPTY, cx + cw, cy, EMPTY, cx + cw, cy + ch, EMPTY, cx, cy + ch, EMPTY);
 			}
 			// the node: a small round chamber for a perk, a larger one for an ability, a circle for the core
-			float size = kind[i] == PERK ? 10 : 14, r = kind[i] == CORE ? 7 : kind[i] == ABILITY ? 4.5f : 3.5f;
+			float size = nodeKind == PERK ? 10 : 14, r = nodeKind == CORE ? 7 : nodeKind == ABILITY ? 4.5f : 3.5f;
 			float nx = x + (18 - size) / 2, ny = y + (18 - size) / 2;
 			Glass.shape(g, nx, ny, size, size, r, (px, py) -> Glass.lerp(SHELL_HI, SHELL, Math.clamp((py - ny) / size, 0f, 1f)));
-			float in = kind[i] == PERK ? 2 : 2.5f;
-			if (wet) Glass.shape(g, nx + in, ny + in, size - in * 2, size - in * 2, Math.max(1.5f, r - in), (px, py) -> wave(juice, px, py, t));
+			float in = nodeKind == PERK ? 2 : 2.5f;
+			if (wet) Glass.shape(g, nx + in, ny + in, size - in * 2, size - in * 2, Math.max(1.5f, r - in), (px, py) -> wave(node, px, py, t));
 			else Glass.shape(g, nx + in, ny + in, size - in * 2, size - in * 2, Math.max(1.5f, r - in), (px, py) -> EMPTY);
 			// glass: a thin light line around the chamber, and a gleam on the liquid
 			Glass.stroke(g, nx, ny, size, size, r, (px, py) -> Glass.argb(wet ? 0x66 : 0x30, 0xFFFFFF));

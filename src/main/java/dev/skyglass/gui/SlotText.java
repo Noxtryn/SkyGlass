@@ -21,7 +21,9 @@ import net.minecraft.world.item.ItemStack;
  * <li>in the skill and collection menus the level the item names in roman numerals ("Mining XL" -> 40);</li>
  * <li>in the Heart of the Mountain / Forest a perk's level - red when the perk is switched off, green when your powder pays its next
  * level (1.57.1);</li>
- * <li>in Stats Tuning the points on each stat (1.56.10).</li>
+ * <li>in Stats Tuning the points on each stat (1.56.10);</li>
+ * <li>5.2, read by {@link dev.skyglass.inventory.MenuNumbers}: in the Bestiary a family's tier, in SkyBlock Leveling the level on each
+ * pane, on the Stats Tuning item the points you have not spent.</li>
  * </ul>
  * Worked out once per stack (and per kind of menu), drawn every frame.
  */
@@ -43,7 +45,7 @@ public final class SlotText {
 	private static final Pattern SB_LEVEL = Pattern.compile("SkyBlock Level: \\[?(\\d+)");
 	private static final int PURPLE = 0xFFB48EFF, DIM = 0xFF8E96A6;
 	private static Screen titleScreen;
-	private static boolean titleRoman, titlePerks, titleTuning, titleBag, titleSbMenu;
+	private static boolean titleRoman, titlePerks, titleTuning, titleBag, titleSbMenu, titleBestiary, titleLeveling, titleThaumaturgy;
 	/** The colour of the label that was worked out last (set by the readers below, kept with the label). */
 	private static int color;
 
@@ -63,6 +65,9 @@ public final class SlotText {
 			titleTuning = title.contains("stats tuning"); // 1.56.10: the points on each stat
 			titleBag = title.contains("accessory bag") && !title.contains("thaumaturgy") && !title.contains("upgrade"); // 1.56.13: Accessory Power
 			titleSbMenu = title.strip().equals("skyblock menu"); // 1.56.13: your SkyBlock level on its item
+			titleBestiary = title.strip().startsWith("bestiary"); // 5.2: "Bestiary", "Bestiary ➜ Dwarven Mines"
+			titleLeveling = title.contains("leveling"); // 5.2: "SkyBlock Leveling"
+			titleThaumaturgy = title.contains("thaumaturgy"); // 5.2: its Stats Tuning item
 		}
 		Object nameRef = s.get(net.minecraft.core.component.DataComponents.CUSTOM_NAME);
 		Object dataRef = s.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
@@ -71,10 +76,12 @@ public final class SlotText {
 		// tuning, perk menus (again when the powder changed: what it pays turns green, 1.57.1), skill/collection menus, others (with or
 		// without the stars)
 		Integer mode = titleTuning ? 3 : titlePerks ? 2 + dev.skyglass.mining.HotmCalc.powderVersion() * 8 : titleRoman ? 1
-				: titleBag ? 5 + dev.skyglass.inventory.Accessories.version() * 8 : titleSbMenu ? 6 : GlassConfig.get().slotStars ? 4 : 0;
+				: titleBag ? 5 + dev.skyglass.inventory.Accessories.version() * 8 : titleSbMenu ? 6 : titleBestiary ? 7 : titleLeveling ? 8
+						: titleThaumaturgy ? 9 : GlassConfig.get().slotStars ? 4 : 0;
 		if (c != null && c[0] == nameRef && c[1] == dataRef && mode.equals(c[2]) && c[4] == loreRef) return c;
 		color = GOLD;
-		String l = titleTuning ? tuning(s) : titlePerks ? perkLevel(s, screen) : titleBag ? bagPower(s) : titleSbMenu ? sbLevel(s) : labelNow(s, titleRoman);
+		String l = titleTuning ? tuning(s) : titlePerks ? perkLevel(s, screen) : titleBag ? bagPower(s) : titleSbMenu ? sbLevel(s)
+				: titleBestiary ? menuNumber(s, 0) : titleLeveling ? menuNumber(s, 1) : titleThaumaturgy ? menuNumber(s, 2) : labelNow(s, titleRoman);
 		c = new Object[] {nameRef, dataRef, mode, l, loreRef, color};
 		CACHE.put(s, c);
 		return c;
@@ -93,6 +100,10 @@ public final class SlotText {
 			}
 			Matcher g = GENERATOR.matcher(key.id());
 			if (g.find()) return g.group(1);
+			if (key.id().contains("VACUUM")) { // 5.2: the pests in the vacuum's bag ("Vacuum Bag: 15,886 Pests")
+				long bag = dev.skyglass.garden.GardenAlerts.bag(ItemUtil.lore(s));
+				if (bag >= 0) return dev.skyglass.board.Rates.compact(bag);
+			}
 			String data = fromData(key.id(), t);
 			if (data != null) return data;
 		}
@@ -132,10 +143,27 @@ public final class SlotText {
 		}
 	}
 
-	/** In Stats Tuning: the points on the stat (none shown on a stat without points, or on other items). */
+	/**
+	 * In Stats Tuning: the points on the stat (none shown on a stat without points, or on other items) - and, 5.2, on the Stats Tuning
+	 * item the points you have not spent yet, purple.
+	 */
 	private static String tuning(ItemStack s) {
 		int n = dev.skyglass.board.MenuData.tuningPointsOf(dev.skyglass.util.Rx.noCodes(ItemUtil.name(s)), ItemUtil.lore(s));
-		return n > 0 ? String.valueOf(n) : null;
+		return n > 0 ? String.valueOf(n) : menuNumber(s, 2);
+	}
+
+	/**
+	 * 5.2: a number {@link dev.skyglass.inventory.MenuNumbers} reads from the item's text - in a Bestiary menu (0), in SkyBlock
+	 * Leveling (1), on a Stats Tuning item (2). Items the menu says nothing about get their usual number.
+	 */
+	private static String menuNumber(ItemStack s, int menu) {
+		String name = dev.skyglass.util.Rx.noCodes(ItemUtil.name(s));
+		java.util.List<String> lore = ItemUtil.lore(s);
+		dev.skyglass.inventory.MenuNumbers.Label l = menu == 0 ? dev.skyglass.inventory.MenuNumbers.bestiary(name, lore)
+				: menu == 1 ? dev.skyglass.inventory.MenuNumbers.level(name, lore) : dev.skyglass.inventory.MenuNumbers.unassigned(lore);
+		if (l == null) return labelNow(s, false); // your own items keep their numbers
+		color = l.color();
+		return l.text();
 	}
 
 	/**
@@ -183,22 +211,7 @@ public final class SlotText {
 	}
 
 	static int roman(String s) {
-		int total = 0;
-		int prev = 0;
-		for (int i = s.length() - 1; i >= 0; i--) {
-			int v = switch (s.charAt(i)) {
-				case 'I' -> 1;
-				case 'V' -> 5;
-				case 'X' -> 10;
-				case 'L' -> 50;
-				case 'C' -> 100;
-				default -> 0;
-			};
-			if (v == 0) return 0;
-			total += v < prev ? -v : v;
-			prev = Math.max(prev, v);
-		}
-		return total;
+		return dev.skyglass.inventory.MenuNumbers.roman(s);
 	}
 
 	// ------------------------------------------------------------------------------------------------ books: the second corner

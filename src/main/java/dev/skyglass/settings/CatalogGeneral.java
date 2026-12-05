@@ -25,7 +25,7 @@ final class CatalogGeneral {
 	private CatalogGeneral() {
 	}
 
-	record Pages(Page general, Page visuals, Page appearance, Page notifications) {
+	record Pages(Page general, Page visuals, Page appearance, Page notifications, Page performance) {
 	}
 
 	static Pages build() {
@@ -41,7 +41,7 @@ final class CatalogGeneral {
 				.group("Soft cheats", "ESP: mobs, blocks and drops shown through walls. Hypixel does not allow it - use it at your own risk. Click the SkyGlass card 15 times within two seconds to lock and hide all of it again.",
 						sw("Streamer mode", c -> c.streamerMode, (c, v) -> c.streamerMode = v).soft().note("Only what is in sight - nothing shows through walls")
 								.keywords("streamer stream mode esp walls sight highlight record video"))
-				.group("Outlines", "How far outlines through walls reach. A shorter range costs less.",
+				.group("Through walls", "How far outlines through walls reach. A shorter range costs less.",
 						slider("ESP range", 16, 160, 16, c -> c.espRange, (c, v) -> c.espRange = (int) v, unit(" blocks")).soft().keywords("esp outline glow"),
 						sw("Boxes instead of glow", c -> c.espBoxes, (c, v) -> c.espBoxes = v).soft().note("Off: mobs glow with an outline")
 								.keywords("esp box hitbox outline glow"))
@@ -49,14 +49,13 @@ final class CatalogGeneral {
 						sw("Keep the item list and prices between starts", c -> c.persistCache, (c, v) -> c.persistCache = v),
 						stepper("Path search budget", 500, 10000, 500, c -> c.navBudget, (c, v) -> c.navBudget = (int) v, NUM),
 						stepper("Pause between commands", 0, 3000, 100, c -> c.commandCooldownMs, (c, v) -> c.commandCooldownMs = (int) v, unit(" ms")))
-				.group("", "1.48 turned off everything but what players need. This brings your features back as they were before.",
+				.group("Start over", "Reset puts every setting back to how SkyGlass starts; favourite pages and sets stay. Bring Back undoes what 1.48 turned off.",
 						button("Bring Back My Old Features", Catalog::restoreFeatures).when(c -> GlassConfig.hasBackup())
-								.confirm("Bring back your old features?", "Every feature goes back to how it was before 1.48. Your look and layout stay.", "Bring Back"))
-				.group("", "Every setting goes back to how SkyGlass starts. Favourite pages and sets stay.",
+								.confirm("Bring back your old features?", "Every feature goes back to how it was before 1.48. Your look and layout stay.", "Bring Back"),
 						danger("Reset All Settings", GlassConfig::resetSettings).confirm("Reset all settings?", "Every SkyGlass setting goes back to its start value. This cannot be undone.", "Reset"));
 
-		Page renderOptimizer = page("Render Optimizer", "Reduce how much the client draws.", Symbols.GRID, Ui.TEAL)
-				.group("Performance", "",
+		Page renderOptimizer = page("Performance", "Less for your computer to draw: more frames and a calmer picture.", Symbols.GRID, Ui.TEAL)
+				.group("Optimizer", "",
 						feature("Render optimizer", c -> c.visualRenderOptimizer, (c, v) -> c.visualRenderOptimizer = v)
 								.note("Reduces distant entities, empty armor stands and explosion effects").keywords("performance culling fps"))
 				.group("Cleaner screen", "Less to draw: a calmer picture and more frames.",
@@ -84,7 +83,7 @@ final class CatalogGeneral {
 						slider("Swing intensity", 0, 1, .05, c -> c.visualHandSwing, (c, v) -> c.visualHandSwing = (float) v, PCT).when(c -> c.visualHandEnabled),
 						feature("Steady hand", c -> c.steadyHand, (c, v) -> c.steadyHand = v)
 								.note("Keeps the hand steady when item data updates").keywords("hand bob swap animation item update drill reequip"));
-		Page visuals = page("Visuals", "World shaders, interface motion and first-person rendering.", Symbols.APPEARANCE, Ui.INDIGO)
+		Page visuals = page("Visuals", "How the world looks: textures, shader, colours, motion and your hand.", Symbols.APPEARANCE, Ui.INDIGO)
 				.group("SkyGlass Pack", "Textures that come with SkyGlass. Only pictures change - names, lore and clicks stay the server's. The icons are the resource pack \"SkyGlass Icons\": in the game's pack list, put it above Aetherion.",
 						sw("SkyGlass Icons pack", c -> dev.skyglass.packs.IconPack.selected(), (c, v) -> dev.skyglass.packs.IconPack.set(v))
 								.note("The pack with every icon below. Switching loads the game's textures anew").keywords("skyglass icons resource pack texture menu aetherion above"),
@@ -128,22 +127,18 @@ final class CatalogGeneral {
 								v -> String.format(Locale.ROOT, "%.1f%%", v * 100)).when(c -> c.visualShader && c.visualMotionBlur > 0),
 						slider("Edge protection", 0, 1, .05, c -> c.visualBlurEdge, (c, v) -> c.visualBlurEdge = (float) v, PCT)
 								.when(c -> c.visualShader && c.visualMotionBlur > 0).note("Reduces bleed across depth and contrast edges"))
-				.group("Dark mode", "",
-						sw("Darken glass surfaces", c -> c.visualDarkMode, (c, v) -> c.visualDarkMode = v),
-						sw("Animate dark mode", c -> c.visualDarkAnimation, (c, v) -> c.visualDarkAnimation = v))
-				.group("Animation", "Minimal keeps every animation short and cheap. Full adds glows, sparkles and rings. Off shows everything at once.",
-						seg("Effects", new String[] {"Off", "Minimal", "Full"}, c -> Math.max(0, Math.min(2, c.effects)), (c, i) -> c.effects = i)
-								.keywords("animation particles fps"))
 				.group("Rendering", "",
 						feature("Fullbright: everything bright", c -> c.fullbright, (c, v) -> c.fullbright = v).keywords("fullbright gamma night vision bright dark cave"),
-						link("Render Optimizer", renderOptimizer).keywords("culling fps particles"),
+						stepper("Fullbright strength", 10, 100, 10, c -> c.fullbrightStrength, (c, v) -> c.fullbrightStrength = (int) v, v -> Math.round(v) + "%")
+								.when(c -> c.fullbright).keywords("fullbright strength night vision slider"),
 						link("Hand Item Tools", hand).keywords("swing viewmodel animation item scale"));
 
 		// ---------------------------------------------------------------- Appearance
-		Page appearance = page("Appearance", "One look for everything SkyGlass draws.", Symbols.APPEARANCE, Ui.BLUE);
+		Page appearance = page("Look", "One look for everything SkyGlass draws: colours, glass and motion.", Symbols.APPEARANCE, Ui.BLUE);
 		Opt preview = new Opt(Opt.Kind.PREVIEW, "Preview");
 		appearance
-				.group("", "", preview)
+				.group("", "",
+						preview)
 				.group("Style", "Frosted glass in your tint, drawn sharp at your screen's own resolution.",
 						swatches("Accent colour", ACCENTS, c -> c.accent, (c, v) -> c.accent = v).keywords("color"),
 						swatches("Glass tint", TINTS, c -> c.tint, (c, v) -> c.tint = v).keywords("color"))
@@ -152,6 +147,12 @@ final class CatalogGeneral {
 								.note("Also controls item tooltip backgrounds").keywords("opacity transparency tooltip hover background"),
 						stepper("Corner radius", 0, 12, 1, c -> c.cornerRadius, (c, v) -> c.cornerRadius = (int) v, NUM),
 						sw("Background blur", c -> c.blur, (c, v) -> c.blur = v))
+				.group("Animation", "Minimal keeps every animation short and cheap. Full adds glows, sparkles and rings. Off shows everything at once.",
+						seg("Effects", new String[] {"Off", "Minimal", "Full"}, c -> Math.max(0, Math.min(2, c.effects)), (c, i) -> c.effects = i)
+								.keywords("animation particles fps"))
+				.group("Dark mode", "",
+						sw("Darken glass surfaces", c -> c.visualDarkMode, (c, v) -> c.visualDarkMode = v),
+						sw("Animate dark mode", c -> c.visualDarkAnimation, (c, v) -> c.visualDarkAnimation = v))
 				.group("Minecraft's own menus", "",
 						sw("Glass buttons, sliders, fields, tabs", c -> c.uiGlass, (c, v) -> c.uiGlass = v),
 						sw("Glass menu background", c -> c.uiGlassBackground, (c, v) -> c.uiGlassBackground = v),
@@ -190,6 +191,6 @@ final class CatalogGeneral {
 						stepper("God Potion: minutes before", 1, 30, 1, c -> c.effectAlertMinutes, (c, v) -> c.effectAlertMinutes = (int) v, unit(" min")).when(c -> c.effectAlert),
 						feature("Bazaar order filled, auction sold", c -> c.tradeTitles, (c, v) -> c.tradeTitles = v).essential(),
 						feature("Broodmother has spawned", c -> c.broodmotherAlert, (c, v) -> c.broodmotherAlert = v));
-		return new Pages(general, visuals, appearance, notifications);
+		return new Pages(general, visuals, appearance, notifications, renderOptimizer);
 	}
 }

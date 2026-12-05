@@ -39,7 +39,10 @@ public final class GardenPests {
 	private static List<Vec3> pests = List.of();
 	/** The pests' tags and bodies as last found: drawn where they are now, and not at all once gone. */
 	private static List<Entity[]> pestLive = List.of();
-	private static it.unimi.dsi.fastutil.ints.IntOpenHashSet bodies = new it.unimi.dsi.fastutil.ints.IntOpenHashSet();
+	private static it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap bodies = new it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap();
+	/** 5.2: each live pest's colour (by the order of pestLive): the vinyl's pest purple, the contest crop's gold, any other red. */
+	private static int[] pestColor = new int[0];
+	private static final int VINYL = 0xC77DFF, CONTEST = 0xFFC93C;
 	private static Integer bedrockY;
 	private static Object bedrockLevel;
 	private static List<Integer> infested = List.of();
@@ -86,18 +89,26 @@ public final class GardenPests {
 		}
 		infested = tabPlots();
 		List<Vec3> out = new ArrayList<>();
-		it.unimi.dsi.fastutil.ints.IntOpenHashSet glowing = new it.unimi.dsi.fastutil.ints.IntOpenHashSet();
+		it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap glowing = new it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap();
 		List<Entity[]> live = new ArrayList<>();
+		it.unimi.dsi.fastutil.ints.IntArrayList colors = new it.unimi.dsi.fastutil.ints.IntArrayList();
+		dev.skyglass.garden.Pest vinyl = dev.skyglass.garden.GardenAlerts.vinyl();
+		dev.skyglass.garden.Crop contest = dev.skyglass.garden.GardenAlerts.contest();
 		for (Entity e : mc.level.entitiesForRendering()) {
-			if (e.hasCustomName() && dev.skyglass.world.NameCache.plain(e).contains("ൠ")) {
+			String tag = e.hasCustomName() ? dev.skyglass.world.NameCache.plain(e) : "";
+			if (tag.contains("ൠ")) {
 				out.add(e.position());
+				dev.skyglass.garden.Pest kind = dev.skyglass.garden.Pest.of(tag);
+				int c = kind != null && kind == vinyl ? VINYL : kind != null && contest != null && kind.crop() == contest ? CONTEST : RED;
 				Entity body = dev.skyglass.combat.MobEsp.under(mc, e);
-				if (body != null) glowing.add(body.getId());
+				if (body != null) glowing.put(body.getId(), c);
 				live.add(new Entity[] {e, body});
+				colors.add(c);
 			}
 		}
 		pests = out;
 		pestLive = live;
+		pestColor = colors.toIntArray();
 		bodies = glowing;
 		// the floor of the Garden: the bedrock under you (looked for once per world)
 		if (mc.level != bedrockLevel) {
@@ -172,7 +183,7 @@ public final class GardenPests {
 
 	/** Pests glow through walls in red. */
 	public static int glowColor(Entity e) {
-		return !bodies.isEmpty() && bodies.contains(e.getId()) ? RED : -1;
+		return bodies.isEmpty() ? -1 : bodies.getOrDefault(e.getId(), -1);
 	}
 
 	/**
@@ -283,13 +294,17 @@ public final class GardenPests {
 			Gizmos.billboardText("Plot " + plot + " ൠ", new Vec3(c[0] + 48, y + 6, c[1] + 48), TextGizmo.Style.forColorAndCentered(0xFF000000 | RED).withScale(1.2f)).setAlwaysOnTop();
 		}
 		float pulse = dev.skyglass.gui.Fx.full() ? 0.6f + 0.4f * (float) Math.sin(System.currentTimeMillis() / 250.0) : 0.85f;
-		for (Entity[] pe : pestLive) {
+		List<Entity[]> liveNow = pestLive;
+		int[] colorNow = pestColor;
+		for (int i = 0; i < liveNow.size(); i++) {
+			Entity[] pe = liveNow.get(i);
 			if (pe[0].isRemoved() || pe[1] != null && dev.skyglass.world.EspLive.gone(pe[1])) continue; // killed: gone this frame
+			int pc = i < colorNow.length ? colorNow[i] : RED;
 			Vec3 p = pe[0].position();
 			AABB box = new AABB(p.x - 0.45, p.y - 1.1, p.z - 0.45, p.x + 0.45, p.y + 0.2, p.z + 0.45);
-			if (dev.skyglass.config.GlassConfig.get().espBoxes) Gizmos.cuboid(box, GizmoStyle.strokeAndFill(0xF0000000 | dev.skyglass.mining.Colors.border(RED), 2.6f, 0x45000000 | RED)).setAlwaysOnTop();
+			if (dev.skyglass.config.GlassConfig.get().espBoxes) Gizmos.cuboid(box, GizmoStyle.strokeAndFill(0xF0000000 | dev.skyglass.mining.Colors.border(pc), 2.6f, 0x45000000 | pc)).setAlwaysOnTop();
 			// a beam over each pest, seen across the plot
-			Gizmos.line(new Vec3(p.x, p.y + 0.3, p.z), new Vec3(p.x, p.y + 25, p.z), ((int) (0xC0 * pulse) << 24) | RED, 3f).setAlwaysOnTop();
+			Gizmos.line(new Vec3(p.x, p.y + 0.3, p.z), new Vec3(p.x, p.y + 25, p.z), ((int) (0xC0 * pulse) << 24) | pc, 3f).setAlwaysOnTop();
 		}
 	}
 

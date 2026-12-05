@@ -48,6 +48,13 @@ public abstract class AbstractContainerScreenMixin implements GlassContainers.Ac
 	@Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
 	private void skyglass$lockKey(net.minecraft.client.input.KeyEvent event, org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Boolean> cir) {
 		if (!GlassConfig.get().itemLock || event.key() != com.mojang.blaze3d.platform.InputConstants.KEY_L) return;
+		// Ctrl + L over a hotbar slot locks the slot itself (5.2), also while it is empty
+		if (event.hasControlDown() && hoveredSlot != null && hoveredSlot.container instanceof net.minecraft.world.entity.player.Inventory
+				&& hoveredSlot.getContainerSlot() < 9 && !(((Screen) (Object) this).getFocused() instanceof net.minecraft.client.gui.components.EditBox)) {
+			dev.skyglass.data.ItemLock.toggleSlot(hoveredSlot.getContainerSlot());
+			cir.setReturnValue(true);
+			return;
+		}
 		if (hoveredSlot == null || !hoveredSlot.hasItem() || ((Screen) (Object) this).getFocused() instanceof net.minecraft.client.gui.components.EditBox) return;
 		dev.skyglass.data.ItemLock.toggle(hoveredSlot.getItem());
 		cir.setReturnValue(true);
@@ -62,7 +69,8 @@ public abstract class AbstractContainerScreenMixin implements GlassContainers.Ac
 		if (((Screen) (Object) this).getFocused() instanceof net.minecraft.client.gui.components.EditBox) return;
 		int saved = dev.skyglass.util.Mc.saved(event.key());
 		if (dev.skyglass.inventory.WikiLookup.key(saved, hoveredSlot) || dev.skyglass.inventory.RecipePanel.key((Screen) (Object) this, saved, hoveredSlot)
-				|| dev.skyglass.inventory.SackFetch.key((Screen) (Object) this, saved, hoveredSlot)) cir.setReturnValue(true);
+				|| dev.skyglass.inventory.SackFetch.key((Screen) (Object) this, saved, hoveredSlot)
+				|| dev.skyglass.overlay.MarketHelpers.key((Screen) (Object) this, saved, hoveredSlot)) cir.setReturnValue(true); // 5.2: Bazaar / AH search
 	}
 
 	/** A locked item is not thrown: not with the drop key over its slot, not by clicking it out of the window. */
@@ -82,6 +90,18 @@ public abstract class AbstractContainerScreenMixin implements GlassContainers.Ac
 		}
 		if (dev.skyglass.garden.Visitors.blocks((Screen) (Object) this, slot)) { // "Refuse Offer" of a visitor with a rare reward: your click is not sent
 			if (rec) dev.skyglass.debug.DebugProbe.blocked("garden.Visitors (rare reward guard)");
+			ci.cancel();
+			return;
+		}
+		// 5.2: in the experiments the wrong click is not sent (Ctrl + click sends it anyway, should the solver ever be wrong)
+		if (GlassConfig.get().experimentGuard && dev.skyglass.inventory.Experiments.wrong(slot) && !net.minecraft.client.Minecraft.getInstance().hasControlDown()) {
+			if (rec) dev.skyglass.debug.DebugProbe.blocked("inventory.Experiments (wrong click)");
+			ci.cancel();
+			return;
+		}
+		// 5.2: an item that is worth far more than the shop pays, or that cannot go into this trade or auction
+		if (dev.skyglass.inventory.ClickGuards.blocks((Screen) (Object) this, slot)) {
+			if (rec) dev.skyglass.debug.DebugProbe.blocked("inventory.ClickGuards");
 			ci.cancel();
 			return;
 		}
@@ -120,6 +140,9 @@ public abstract class AbstractContainerScreenMixin implements GlassContainers.Ac
 	@Inject(method = "extractSlot", at = @At("TAIL"))
 	private void skyglass$lockMark(GuiGraphicsExtractor graphics, Slot slot, int mouseX, int mouseY, CallbackInfo ci) {
 		if (slot.hasItem() && dev.skyglass.data.ItemLock.locked(slot.getItem())) dev.skyglass.data.ItemLock.mark(graphics, slot.x, slot.y);
+		if (slot.container instanceof net.minecraft.world.entity.player.Inventory && dev.skyglass.data.ItemLock.slotLocked(slot.getContainerSlot())
+				&& GlassConfig.get().itemLock) dev.skyglass.data.ItemLock.markSlot(graphics, slot.x, slot.y);
+		dev.skyglass.inventory.ClickGuards.paint(graphics, (Screen) (Object) this, slot); // 5.2: dimmed where it does not belong, framed where it is guarded
 		dev.skyglass.inventory.Experiments.paint(graphics, slot);
 		dev.skyglass.mining.FossilSolver.paint(graphics, slot);
 		dev.skyglass.dungeon.Terminals.paint(graphics, (Screen) (Object) this, slot);
@@ -136,6 +159,17 @@ public abstract class AbstractContainerScreenMixin implements GlassContainers.Ac
 	@Override
 	public List<Slot> skyglass$slots() {
 		return menu.slots;
+	}
+
+	@Shadow
+	protected int titleLabelX;
+	@Shadow
+	protected int titleLabelY;
+
+	/** 5.2: in a trade, what each side is worth beside its name in the title (overlay/MarketHelpers). */
+	@Inject(method = "extractLabels", at = @At("TAIL"))
+	private void skyglass$tradeValue(GuiGraphicsExtractor graphics, int mouseX, int mouseY, CallbackInfo ci) {
+		dev.skyglass.overlay.MarketHelpers.tradeLabels((Screen) (Object) this, graphics, titleLabelX, titleLabelY, imageWidth);
 	}
 
 	/** The title and "Inventory" labels are dark grey on vanilla's light panel; on glass they are light. */
@@ -203,6 +237,7 @@ public abstract class AbstractContainerScreenMixin implements GlassContainers.Ac
 	@Inject(method = "extractSlot", at = @At("TAIL"))
 	private void skyglass$slotText(GuiGraphicsExtractor graphics, Slot slot, int mouseX, int mouseY, CallbackInfo ci) {
 		dev.skyglass.mining.TreePipes.paint(graphics, (Screen) (Object) this, slot); // HotM / HotF: the pipe tile over the item
+		dev.skyglass.inventory.ProgressPipes.paint(graphics, (Screen) (Object) this, slot); // 5.2: progress menus (milestones, levels) as a pipe
 		dev.skyglass.gui.SlotText.draw(graphics, slot.getItem(), (Screen) (Object) this, slot.x - 1, slot.y - 1);
 	}
 

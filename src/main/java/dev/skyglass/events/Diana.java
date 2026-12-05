@@ -181,7 +181,10 @@ public final class Diana {
 			Minecraft mc = Minecraft.getInstance();
 			if (lvl.isClientSide() && player == mc.player && hand == InteractionHand.MAIN_HAND && GlassConfig.get().diana && GlassConfig.get().dianaGuess && inHub()) {
 				String id = SbKey.idOf(player.getItemInHand(hand));
-				if (id != null && id.endsWith("_SPADE") && (id.startsWith("ANCESTRAL") || id.startsWith("ARCHAIC") || id.startsWith("DEIFIC"))) spadeUsed(mc);
+				if (id != null && id.endsWith("_SPADE") && (id.startsWith("ANCESTRAL") || id.startsWith("ARCHAIC") || id.startsWith("DEIFIC"))) {
+					spadeUsed(mc);
+					griffinCheck();
+				}
 			}
 			return InteractionResult.PASS;
 		});
@@ -223,6 +226,18 @@ public final class Diana {
 	}
 
 	/** Returns whether Diana owns the reward animation for this server message. */
+	private static long griffinWarnedAt;
+
+	/** 5.2 (phase 16): the spade used while another pet than a Griffin is out - one warning, then a pause of two minutes. */
+	private static void griffinCheck() {
+		if (!GlassConfig.get().dianaGriffinWarn) return;
+		String pet = dev.skyglass.hud.PetHud.activeName();
+		long now = System.currentTimeMillis();
+		if (pet == null || pet.isEmpty() || pet.contains("Griffin") || now - griffinWarnedAt < 120_000) return; // not known: no warning
+		griffinWarnedAt = now;
+		dev.skyglass.gui.LuckShow.alert("NO GRIFFIN", pet + " is out", 0xFF8A5C);
+	}
+
 	public static boolean onChat(String t) {
 		GlassConfig cfg = GlassConfig.get();
 		if (!cfg.diana) return false;

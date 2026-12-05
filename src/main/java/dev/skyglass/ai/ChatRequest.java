@@ -234,7 +234,17 @@ public final class ChatRequest {
 	public static String why(int status, JsonObject o) {
 		String code = o != null && o.get("code") != null && o.get("code").isJsonPrimitive() ? o.get("code").getAsString() : "";
 		String error = o != null && o.get("error") != null && o.get("error").isJsonPrimitive() ? o.get("error").getAsString() : "";
-		if (status == 429 && "limit".equals(error)) return "That was all questions for today - more tomorrow.";
+		if (status == 429 && "limit".equals(error)) {
+			// 5.12.2026: the service's daily budgets (SkyGlass-Cloud/src/store.js) - each says what helps
+			String scope = o != null ? str(o, "scope") : "";
+			return switch (scope) {
+				case "budget" -> "The AI's budget for today is used up - more tomorrow.";
+				case "guest-budget" -> "Today's questions for players who are not signed in are used up - with Roles online you have your own.";
+				case "ip-budget" -> "Your connection has used today's AI budget - more tomorrow.";
+				default -> "That was all questions for today - more tomorrow.";
+			};
+		}
+		if (status == 429 && "slow".equals(error)) return "Too many questions at once - wait a minute.";
 		if ("off".equals(error)) {
 			String msg = o.get("message") != null && o.get("message").isJsonPrimitive() ? o.get("message").getAsString() : "";
 			return msg.isBlank() ? "SkyGlass AI is paused right now." : msg;

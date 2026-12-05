@@ -88,8 +88,11 @@ public final class AiCloud {
 
 	private static volatile AiQuota quota = AiQuota.UNKNOWN;
 
-	/** The sign-in of SkyGlass roles goes along as a header (an older service ignores it): the questions are then your role's. */
-	private static HttpRequest.Builder signed(HttpRequest.Builder b) {
+	/**
+	 * The sign-in of SkyGlass roles goes along as a header (an older service ignores it): the questions are then your role's. 5.2: also
+	 * for the pet's voice and reading aloud - signed in, they do not count against the guests' daily budget of the service.
+	 */
+	static HttpRequest.Builder signed(HttpRequest.Builder b) {
 		String token = dev.skyglass.roles.RolesCloud.bearer();
 		return token == null ? b : b.header("Authorization", "Bearer " + token);
 	}

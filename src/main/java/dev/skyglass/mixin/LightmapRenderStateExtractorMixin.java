@@ -17,7 +17,8 @@ public abstract class LightmapRenderStateExtractorMixin {
 	@Inject(method = "extract", at = @At("TAIL"), require = 0)
 	private void skyglass$fullbright(LightmapRenderState state, float partialTick, CallbackInfo ci) {
 		if (!dev.skyglass.config.GlassConfig.get().fullbright) return;
-		state.nightVisionEffectIntensity = 1f;
+		// 5.2: as strong as asked for (100: Night Vision at full strength)
+		state.nightVisionEffectIntensity = Math.max(0.1f, Math.min(1f, dev.skyglass.config.GlassConfig.get().fullbrightStrength / 100f));
 		state.nightVisionColor = LightmapRenderStateExtractor.WHITE;
 		state.darknessEffectScale = 0f;
 	}

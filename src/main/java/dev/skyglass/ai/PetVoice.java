@@ -170,9 +170,9 @@ public final class PetVoice {
 		String q = "install=" + AiCloud.install() + "&mod=" + enc(SkyGlass.version()) + "&lang=" + (de ? "de" : "en") + "&name=" + enc(AgentPet.name());
 		HttpRequest req;
 		try {
-			req = HttpRequest.newBuilder(URI.create(AiCloud.url() + "/v1/voice?" + q)).timeout(Duration.ofSeconds(25))
+			req = AiCloud.signed(HttpRequest.newBuilder(URI.create(AiCloud.url() + "/v1/voice?" + q)).timeout(Duration.ofSeconds(25))
 					.header("Content-Type", "audio/wav").header("User-Agent", "SkyGlass/" + SkyGlass.version() + " (Fabric mod)")
-					.POST(HttpRequest.BodyPublishers.ofByteArray(wav(raw, RATE))).build();
+					.POST(HttpRequest.BodyPublishers.ofByteArray(wav(raw, RATE)))).build();
 		} catch (RuntimeException e) {
 			state = State.IDLE;
 			AgentPet.set(AgentPet.Mood.IDLE, 4000, de ? "Das hat nicht geklappt." : "That did not work.");

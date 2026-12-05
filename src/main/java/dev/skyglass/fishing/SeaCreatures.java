@@ -477,8 +477,11 @@ public final class SeaCreatures {
 			out.add(new BoardRow("fi:totem", "Totem", totemSecs >= 0 ? mmss(totemSecs) : totem, low ? 0xFF6A5C : 0xC792EA, ""));
 		}
 		if (c.fishingGoldenTimer && goldenFrom > 0 && dev.skyglass.board.BoardReader.island() == dev.skyglass.board.Island.CRIMSON) {
-			out.add(new BoardRow("fi:golden", "Golden Fish", mmss((now - goldenFrom) / 1000), 0xFFC94A, ""));
+			int weak = FishingAlerts.weakened(); // 5.2: how often it escaped weakened
+			out.add(new BoardRow("fi:golden", "Golden Fish", mmss((now - goldenFrom) / 1000), 0xFFC94A, weak > 0 ? "weakened " + weak + "x" : ""));
 		}
+		String nearRow = c.fishingLegionRow ? FishingAlerts.nearby() : null; // 5.2: Legion / Bobbin' Time - the others within 30 blocks
+		if (nearRow != null) out.add(new BoardRow("fi:near", "Within 30", nearRow, 0x9FD3FF, ""));
 		String fest = FishingFestival.row(now);
 		if (fest != null) out.add(new BoardRow("fi:fest", "Festival", fest, 0x4FC3F7, ""));
 		long mask = FishingExtras.spiritMaskLeft(now);
@@ -494,6 +497,7 @@ public final class SeaCreatures {
 
 	public static void goldenFish() {
 		goldenFrom = System.currentTimeMillis();
+		FishingAlerts.goldenShown();
 	}
 
 	/** "500k/1.2M": the share of health left, -1 when it is no health (the tag's text has no colour codes: NameCache). */

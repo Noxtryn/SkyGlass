@@ -233,6 +233,8 @@ public final class GlassConfig {
 	public boolean itemMuseum = false;
 	/** The day an item was obtained. */
 	public boolean itemObtained = false;
+	/** 5.2 (data/ItemExtras): what a Personal Compactor / Deletor holds, a dyed piece's hex colour, how long an item was held, a trophy fish's fillet. */
+	public boolean itemCompactor = true, itemHex = true, itemHeld = true, itemFillet = true;
 	/** Counter of stacking enchantments (Compact, Expertise, Cultivating, ...) towards their next level. */
 	public boolean itemStacking = true;
 	/** Enchantments in tooltips coloured by level, SkyHanni style. */
@@ -346,6 +348,16 @@ public final class GlassConfig {
 	public boolean kickTimer = true;
 	public boolean petLevelTitle = true;
 	public boolean experimentSolver = true;
+	/** 5.2: in the Ultrasequencer and the Chronomatron the wrong click is not sent (Ctrl + click sends it anyway). */
+	public boolean experimentGuard = true;
+	/**
+	 * 5.2, guards against the wrong click (inventory/ClickGuards): the main switch, then each guard - a valuable item is not sold to an
+	 * NPC by a plain click, an item that ripens needs a second right click, no pickaxe ability on your own island, no crop broken
+	 * with a fishing rod in the Garden.
+	 */
+	public boolean clickGuards = true, guardValuable = true, guardRipening = true, guardAbilityAtHome = true, guardRodCrops = true;
+	/** 5.2: the locked hotbar slots, one bit each (Ctrl + L over the slot). */
+	public int hotbarLocks;
 	public boolean farmingHud = true;
 	/** 1.58: a row on the farming card - the coins per hour your crops are worth (on Ironman what the NPC pays). */
 	public boolean farmingCoins = true;
@@ -404,6 +416,17 @@ public final class GlassConfig {
 	public boolean plainTrees = true;
 	/** 1.54.4: everything bright (night, caves): the lightmap as with Night Vision - only on your screen. A key switches it. */
 	public boolean fullbright = false;
+	/** 5.2: how bright Fullbright makes it, in percent of Night Vision. */
+	public int fullbrightStrength = 100;
+	/** 5.2 (phase 4): the quiver warning, the swing on abilities, no click on a menu's empty panes, "/bp -" and "/ec -", the clock row. */
+	/** 5.2 (phase 5): a health bar under every mob's name; its "100/100❤" can leave the name; how far. */
+	public boolean mobHealthBars = true, mobHealthHideNumbers = false;
+	public int mobHealthRange = 24;
+	/** 5.2 (phase 6): slayer - the Maddox key line, items on the ground, and the quiet ones (off unless chosen). */
+	public boolean maddoxPrompt = true, groundItemNames = true, muteSlayerSounds = false, hideEndermanParticles = false, hideCheapDrops = false;
+	public boolean quiverWarn = true, abilitySwing = true, fillerNoClick = true, lastPageCommand = true, boardClock = false;
+	/** 5.2: the backpack and Ender Chest page you had open last (for "/bp -" and "/ec -"). */
+	public int lastBackpack = 0, lastEnderPage = 0;
 	/**
 	 * 2.0 (asked for): the soft cheats - ESP, everything that shows through walls - are locked until you unlock them (15 clicks within two
 	 * seconds on the SkyGlass card of the settings; world/Soft). Locked: none of them works, none of their settings shows.
@@ -444,6 +467,8 @@ public final class GlassConfig {
 	public boolean itemStars = true;
 	/** 1.55.1: beside the Hunting Box, what your shards are worth and what the next levels cost. */
 	public boolean huntingBox = false;
+	/** 5.2 (asked for, 5.12.2026): beside the Hunting Box, the shards you still need - to the next level and to max, "?" asks SkyAttribute. */
+	public boolean shardNeeds = true;
 	/** 1.55.2: protected trees (Tree Protection Order) on Galatea and Torrhus: a label over them, a title when you hit one. */
 	public boolean protectedTrees = true;
 	/** 1.55.2: beside the Composter, the organic matter and fuel that give the most (per coin, or from your sacks on Ironman). */
@@ -491,6 +516,8 @@ public final class GlassConfig {
 	public boolean hotmCalc = true;
 	/** 5.0: the Heart of the Mountain / Forest drawn as pipes with a liquid (mining/TreePipes). */
 	public boolean treePipes = true;
+	/** 5.2: progress menus (Bestiary Milestones, SkyBlock Leveling, skill and collection levels) drawn as a pipe (inventory/ProgressPipes). */
+	public boolean progressPipes = true;
 	/** 1.56.5: dungeon solvers - the F7/M7 terminals (what to click framed) and the Three Weirdos (the right chest). */
 	public boolean terminalSolver = false;
 	public boolean weirdosSolver = false;
@@ -539,6 +566,9 @@ public final class GlassConfig {
 	public boolean quickNav = true;
 	/** 1.52: a title a minute before an event starts (which events: {@link #eventRemind}). */
 	public boolean eventReminders = false;
+	/** 5.2 (phase 16): a second reminder this many minutes before (0: none), a sound with each; Diana: a warning without a Griffin. */
+	public int eventLead2 = 0;
+	public boolean eventSound = false, dianaGriffinWarn = true;
 	/** Per event name (see events/SbEvents): remind or not; missing = the event's default. */
 	public java.util.Map<String, Boolean> eventRemind = new java.util.HashMap<>();
 	/** 1.52: the wiki key over an item opens its page on the official wiki (key "@wiki" in keybinds, F4 unless changed). */
@@ -707,6 +737,8 @@ public final class GlassConfig {
 	public boolean miningChestFan = true;
 	public boolean goblinGlow = true;
 	public boolean slayerBossCard = true;
+	/** 5.2: a bar for each miniboss near you at the top, under the boss card. */
+	public boolean slayerMiniBars = true;
 	public boolean slayerTracer = true;
 	public boolean slayerSoon = true;
 	public boolean slayerHideOthers = true;
@@ -778,6 +810,24 @@ public final class GlassConfig {
 	public boolean visitorStock = true;
 	/** 1.58: a visitor's offer with a rare reward gets a gold frame; its "Refuse Offer" takes no click unless Ctrl is held. */
 	public boolean visitorRareGuard = true;
+	/** 5.2 (phase 7): a title when the visitor queue fills up; the shopping list on the scoreboard; a visitor's thanks in one chat line. */
+	public boolean visitorQueueFull = true, boardVisitorList = true, visitorChatCompact = true;
+	/** 5.2 (phase 8): a title five seconds before a crop milestone; after Jacob's contest a title with your blocks and BPS. */
+	public boolean milestoneTitle = true, contestSummary = true;
+	/** 5.2 (phase 9): titles - pests spawned, the pest cooldown ends (seconds before), a trap full or without bait, the composter runs out. */
+	public boolean pestSpawnTitle = true, pestCooldownWarn = true, pestTrapAlerts = true, composterLow = true;
+	public int pestCooldownSecs = 10;
+	/** 5.2 (phase 9): the mouse slower while you hold a farming tool on the Garden (percent of the normal speed). */
+	public boolean farmMouseSlow = false;
+	/** 5.2 (phase 10): the trading helpers - lowest BIN - 1, Bazaar purse / order / offer lines, trade values, the search key. Off on Ironman. */
+	public boolean tradingHelpers = true;
+	/** 5.2 (phase 11): chat - slayer lines hidden, deaths only near you, short coin numbers; a warp again after its cooldown; SkyBlock XP on the board. */
+	/** 5.2 (phase 13): fishing - bait title / warning, cocooned sea creature title, players and bobbers nearby, names over items on the ground. */
+	/** 5.2 (phase 15): the Chocolate Factory's upgrade lines out of the chat; a title when Hoppity calls. */
+	public boolean chatHideChocolateUpgrades = false, hoppityCallTitle = true;
+	public boolean baitWarn = true, cocoonTitle = true, fishingLegionRow = true, groundItemNamesFishing = true;
+	public boolean chatHideSlayerSpam = false, chatDeathsNear = false, chatShortCoins = false, warpRetry = true, boardSbXp = true;
+	public int farmMouseFactor = 50;
 	/** Hide "You have unspent Tokens of the Mountain! Use /hotm to assign them!". */
 	public boolean chatHideHotmTokens = true;
 	/** Outline the entrance of a Glacite Mineshaft that spawned in the tunnels. */
@@ -905,10 +955,16 @@ public final class GlassConfig {
 	public boolean dianaRoll = true;
 	public boolean bestiaryHud = false;
 	public boolean bestiaryLevelUpTitle = true;
+	/** 5.2: in the Bestiary menu, a family's tooltip says how many kills are left to the next tier and to the last one. */
+	public boolean bestiaryKills = true;
+	/** 5.2: in a sack's menu, an item that is full gets a red frame. */
+	public boolean sackFullMark = true;
 	public boolean routeHud = true;
 	public boolean routeAutoSkip = true;
 	/** 5.1: the way to the next waypoint as it really is - walk, warp or wall (nav/RoutePath); off: a straight line. */
 	public boolean routePath = true;
+	/** 5.2: while a route is recorded (nav/RouteRecorder), every warp adds the spot you land on as a waypoint. */
+	public boolean routeRecordWarps = true;
 	/** 5.1: the banners of route cards move (nav/RouteBanner); with Effects Minimal only the card under the mouse, with Off none. */
 	public boolean routeBanners = true;
 	public int bestiaryMode;

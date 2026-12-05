@@ -512,6 +512,12 @@ public final class SignHelper {
 		}
 	}
 
+	/** 5.2: /sg calc - "1.2m*3" gives "3,600,000"; null when it is no sum. */
+	public static String calc(String sum) {
+		Double v = Calc.eval(sum);
+		return v == null ? null : Calc.pretty(v);
+	}
+
 	/** A tiny calculator for amounts: + - * x /, brackets, decimals, k / m / b suffixes, commas ignored. */
 	static final class Calc {
 		private final String s;

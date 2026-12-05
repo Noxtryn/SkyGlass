@@ -49,6 +49,10 @@ public final class ChatPipeline {
 	private static final long DUP_WINDOW = 60_000;
 	private static boolean replaying;
 	private static Access chat;
+	/** 5.2: a visitor's thanks being gathered (garden/VisitorChat), when it began, and whether its "REWARDS" line came. */
+	private static List<Pending> visitorBlock;
+	private static long visitorAt;
+	private static boolean visitorRewards;
 	private static List<Pending> block;
 	private static long blockStart;
 	private static String heading;
@@ -157,8 +161,25 @@ public final class ChatPipeline {
 					return true;
 				}
 			}
+			// 5.2: a visitor's thanks (OFFER ACCEPTED, REWARDS, the rewards) becomes one line - its lines wait here until the block is over
+			if (visitorBlock != null) {
+				if (visitorBlock.size() < dev.skyglass.garden.VisitorChat.MAX_LINES
+						&& dev.skyglass.garden.VisitorChat.part(plain, dev.skyglass.garden.VisitorChat.indent(raw), visitorRewards)) {
+					if (plain.equals("REWARDS")) visitorRewards = true;
+					visitorBlock.add(new Pending(c, sig, src, tag));
+					return took("VisitorChat.block", plain);
+				}
+				finishVisitor(); // the block is over: its one line first, then this line as always
+			}
+			if (cfg.visitorChatCompact && plain.startsWith("OFFER ACCEPTED") && dev.skyglass.garden.VisitorChat.accepted(plain) != null) {
+				visitorBlock = new ArrayList<>();
+				visitorBlock.add(new Pending(c, sig, src, tag));
+				visitorAt = System.currentTimeMillis();
+				visitorRewards = false;
+				return took("VisitorChat.start", plain);
+			}
 			// 3.2: the player's own rules first - hide the line, replace a text in it, or let it through with a title or a sound
-			ChatRules.Hit rule = ChatRules.isEmpty() ? null : ChatRules.match(plain);
+			ChatRules.Hit rule = ChatRules.isEmpty() ? null : ChatRules.match(plain, dev.skyglass.board.BoardReader.island() == null ? null : dev.skyglass.board.BoardReader.island().name());
 			if (rule != null) {
 				switch (rule.rule().action()) {
 					case HIDE -> {
@@ -167,6 +188,19 @@ public final class ChatPipeline {
 					case REPLACE -> {
 						add(access, new Pending(Component.literal(rule.line()), sig, src, tag));
 						return took("ChatRules.replace", plain);
+					}
+					case GRAY -> { // 5.2: the line as it came, all of it gray - its clicks and hovers stay
+						MutableComponent gray = Component.empty();
+						c.visit((style, text) -> {
+							gray.append(Component.literal(text).withStyle(style.withColor(ChatFormatting.DARK_GRAY)));
+							return Optional.empty();
+						}, Style.EMPTY);
+						add(access, new Pending(gray, sig, src, tag));
+						return took("ChatRules.gray", plain);
+					}
+					case ACTIONBAR -> { // 5.2: in the action bar instead of the chat
+						net.minecraft.client.Minecraft.getInstance().gui.hud.setOverlayMessage(c, false);
+						return took("ChatRules.actionbar", plain);
 					}
 					case TITLE -> dev.skyglass.gui.Titles.show(plain.length() > 36 ? plain.substring(0, 35) + "…" : plain, "", cfg.accent);
 					case SOUND -> {
@@ -259,6 +293,15 @@ public final class ChatPipeline {
 				c = badged;
 				plain = plain(badged);
 				tidied = true;
+			}
+			// 5.2: long coin numbers short ("1,234,567 coins" - "1.23M coins"), colours and clicks kept
+			if (cfg.chatShortCoins) {
+				Component sc = ShortCoins.shorten(c);
+				if (sc != null) {
+					c = sc;
+					plain = plain(sc);
+					tidied = true;
+				}
 			}
 			Component go = dev.skyglass.nav.Waypoints.withGoButton(c);
 			if (go != null) {
@@ -380,6 +423,27 @@ public final class ChatPipeline {
 		}
 	}
 
+	/** A visitor's thanks as one line (hovering it shows the block); every line as it came when it cannot be read. */
+	private static void finishVisitor() {
+		List<Pending> b = visitorBlock;
+		visitorBlock = null;
+		if (b == null || b.isEmpty() || chat == null) return;
+		List<Component> lines = new ArrayList<>(b.size());
+		for (Pending p : b) lines.add(p.c());
+		Component one = dev.skyglass.garden.VisitorChat.line(lines);
+		if (one == null) {
+			for (Pending p : b) add(chat, p);
+			return;
+		}
+		MutableComponent full = Component.empty();
+		for (int i = 0; i < b.size(); i++) {
+			if (i > 0) full.append("\n");
+			full.append(b.get(i).c());
+		}
+		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.chat("VisitorChat.line", b.size() + " lines -> " + one.getString());
+		add(chat, new Pending(one.copy().withStyle(Style.EMPTY.withHoverEvent(new net.minecraft.network.chat.HoverEvent.ShowText(full))), null, b.get(0).src(), b.get(0).tag()));
+	}
+
 	private static void flushBlock() {
 		List<Pending> b = block;
 		block = null;
@@ -397,6 +461,7 @@ public final class ChatPipeline {
 	public static void tick() {
 		long now = System.currentTimeMillis();
 		if (block != null && now - blockStart > 1000) flushBlock();
+		if (visitorBlock != null && now - visitorAt > 1500) finishVisitor(); // 5.2: nothing came after the rewards
 		if (!LATER.isEmpty() && chat != null) {
 			for (int i = 0; i < LATER.size(); i++) {
 				if (LATER.get(i).at() > now) continue;
@@ -407,6 +472,7 @@ public final class ChatPipeline {
 
 	public static void reset() {
 		LATER.clear();
+		visitorBlock = null;
 		RECENT.clear();
 		powderLine = null;
 		block = null;
@@ -414,7 +480,7 @@ public final class ChatPipeline {
 	}
 
 	/** The component without its leading spaces (SkyBlock indents block lines), styles kept. */
-	static MutableComponent trimmed(Component c) {
+	public static MutableComponent trimmed(Component c) {
 		MutableComponent out = Component.empty();
 		boolean[] lead = {true};
 		c.visit((style, text) -> {

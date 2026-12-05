@@ -111,10 +111,16 @@ public final class Alerts {
 	 * left out of the chat. Not when the drops do not fly (the switch, or Effects: Off).
 	 */
 	public static boolean dropLineHidden(String plain) {
-		if (!GlassConfig.get().dropFly || dev.skyglass.gui.Fx.none()) return false;
+		boolean fly = GlassConfig.get().dropFly && !dev.skyglass.gui.Fx.none();
+		if (!fly && !GlassConfig.get().hideCheapDrops) return false;
 		String[] d = dropOf(plain);
-		return d != null && !dev.skyglass.events.DianaChat.ownsLoot(plain)
-				&& worthShowing(d[0], dev.skyglass.garden.Visitors.idOf(d[2]), Integer.parseInt(d[1]));
+		if (d == null || dev.skyglass.events.DianaChat.ownsLoot(plain)) return false;
+		String id = dev.skyglass.garden.Visitors.idOf(d[2]);
+		int n = Integer.parseInt(d[1]);
+		boolean show = worthShowing(d[0], id, n);
+		// 5.2: a cheap plain drop while slaying is left out when chosen
+		if (SlayerQuiet.hidesDrop(d[0], show, worth(id) * n)) return true;
+		return fly && show;
 	}
 
 	/**
@@ -447,7 +453,7 @@ public final class Alerts {
 		// the boss is there when the board says "Slay the boss!"
 		if (cfg.slayerAlerts) {
 			BoardState st = BoardReader.state();
-			boolean up = st != null && st.slayerStatus != null && st.slayerStatus.toLowerCase(Locale.ROOT).startsWith("slay the boss");
+			boolean up = st != null && st.slayerStatus != null && st.slayerStatus.toLowerCase(Locale.ROOT).startsWith("slay the boss"); // 5.2: never an estimate
 			if (up && !bossUp) {
 				bossAt = System.currentTimeMillis();
 				SlayerHelper.bossUp(st.slayerBoss);
@@ -469,7 +475,8 @@ public final class Alerts {
 					if (!(e instanceof ArmorStand) || !e.hasCustomName()) continue;
 					String name = dev.skyglass.world.NameCache.plain(e); // Hypixel writes these tags with colour codes
 					int color = -1;
-					if (name.toLowerCase(Locale.ROOT).contains(mine)) color = 0xFF4040;
+					// 5.2: only a slayer boss's stack - Diana's mobs and what you hunt with a Black Hole carry "Spawned by" too
+					if (name.toLowerCase(Locale.ROOT).contains(mine)) color = SlayerHelper.slayerBoss(SlayerHelper.columnName(mc, e)) ? 0xFF4040 : -1;
 					else {
 						for (String m : MINIBOSSES) {
 							if (name.contains(m)) {
@@ -489,10 +496,12 @@ public final class Alerts {
 					if (!(e instanceof ArmorStand) || !e.hasCustomName() || !dev.skyglass.world.NameCache.plain(e).contains("Zealot")) continue;
 					Entity body = under(mc, e);
 					if (body == null) continue;
+					// 5.2 (phase 17): a Zealot Bruiser (the Dragon's Nest's stronger one) in a colour of its own
+					boolean bruiser = dev.skyglass.world.NameCache.plain(e).contains("Bruiser");
 					boolean special = body instanceof net.minecraft.world.entity.monster.EnderMan em && em.getCarriedBlock() != null // #mc26.2
 					//#mc26.3 boolean special = body instanceof net.minecraft.world.entity.monster.Enderman em && em.getCarriedBlock() != null
 							&& em.getCarriedBlock().is(net.minecraft.world.level.block.Blocks.END_PORTAL_FRAME);
-					next.put(body.getId(), special ? 0xFFAA00 : RAINBOW);
+					next.put(body.getId(), special ? 0xFFAA00 : bruiser ? 0xFF6A3D : RAINBOW);
 					seen.put(body.getId(), body.position());
 				}
 			}

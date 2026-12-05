@@ -54,6 +54,26 @@ public final class ChatFilter {
 	/** The vacuum's answer when no pest is alive. */
 	private static final Pattern NO_PESTS = Pattern.compile("^There are(?: not any|n't any| no) Pests on your Garden right now!.*$");
 
+	/** 5.2: a slayer quest's lines that say again what SkyGlass shows (the miniboss title, its bar) - from the owner's logs. */
+	private static final Pattern SLAYER_SPAM = Pattern.compile("^(?:SLAYER MINIBOSS! .+ spawned!|You received kill credit for assisting on a slayer miniboss!"
+			+ "|Your Slayer Kill gave you [\\d,]+ HP healing for \\d+ seconds!)(?: \\(\\d+\\))?$");
+	/** 5.2 (phase 15): what the Chocolate Factory says for every upgrade - from the owner's logs. */
+	private static final Pattern CHOC_UPGRADE = Pattern.compile("^(?:Rabbit .{2,30} has been promoted to \\[\\d+] .{2,20}!"
+			+ "|You will now produce \\+[\\d,.]+ Chocolate per click!|Your Rabbit Barn capacity has been increased to [\\d,]+ Rabbits!)(?: \\(\\d+\\))?$");
+	/** The player a death line names ("☠ Steve was killed by a Zombie."). */
+	private static final Pattern DEATH_NAME = Pattern.compile("^☠ (\\w{1,16}) ");
+
+	/** 5.2: whether the player a death line names stands near you (32 blocks). */
+	private static boolean near(String plain) {
+		java.util.regex.Matcher m = DEATH_NAME.matcher(plain);
+		net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+		if (!m.find() || mc.player == null || mc.level == null) return false;
+		for (net.minecraft.world.entity.player.Player p : mc.level.players()) {
+			if (p.getGameProfile().name().equalsIgnoreCase(m.group(1))) return p.distanceToSqr(mc.player) < 32 * 32;
+		}
+		return false;
+	}
+
 	private static long buffAt;
 
 	/** "New buff: ..." only right after a "New day!" line (other "New buff" lines are left alone). */
@@ -85,8 +105,12 @@ public final class ChatFilter {
 		if (c.chatHideDailyBuff && DAILY_BUFF.matcher(plain).matches() && (!plain.startsWith("New buff:") || buffDay())) return true;
 		if (c.chatHideBreaker && BREAKER.matcher(plain).matches()) return true;
 		// "[Sacks] +131 items. (Last 5s.)": the pickup log shows the same items while it runs (the tracker read the line before this)
-		if (c.chatHideSacks && c.pickupLog && c.pickupLogSacks && plain.startsWith("[Sacks] ")) return true;
+		if (c.chatHideSacks && plain.startsWith("[Sacks] ")) return true; // 5.2: its own switch, with the pickup log or without
 		if (c.chatHideDeaths && plain.charAt(0) == '☠' && DEATH.matcher(plain).matches()) return true;
+		// 5.2: other players' deaths only when they died near you
+		if (c.chatDeathsNear && plain.charAt(0) == '☠' && DEATH.matcher(plain).matches() && !near(plain)) return true;
+		if (c.chatHideSlayerSpam && SLAYER_SPAM.matcher(plain).matches()) return true;
+		if (c.chatHideChocolateUpgrades && CHOC_UPGRADE.matcher(plain).matches()) return true;
 		if (c.chatHideShow && plain.endsWith("]") && SHOW.matcher(plain).matches()) return true;
 		if (c.chatHideWelcome && WELCOME.matcher(plain).matches()) return true;
 		if (c.chatHideFireSale && FIRE_SALE.matcher(plain).matches()) return true;

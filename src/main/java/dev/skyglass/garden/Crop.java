@@ -1,0 +1,62 @@
+package dev.skyglass.garden;
+
+import java.util.Locale;
+
+/**
+ * The Garden's crops (5.2, phase 8): the name the game writes, the item whose price a crop has, the tools that farm it (by the start of
+ * their SkyBlock id) and the short words a player types. The enum's names are the milestone keys of {@code data/garden.json}.
+ */
+public enum Crop {
+	WHEAT("Wheat", "WHEAT", new String[] {"THEORETICAL_HOE_WHEAT"}),
+	CARROT("Carrot", "CARROT_ITEM", new String[] {"THEORETICAL_HOE_CARROT"}, "carrots"),
+	POTATO("Potato", "POTATO_ITEM", new String[] {"THEORETICAL_HOE_POTATO"}, "potatoes", "potatos"),
+	MELON("Melon", "MELON", new String[] {"MELON_DICER"}, "melons", "melon slice", "melon slices"),
+	PUMPKIN("Pumpkin", "PUMPKIN", new String[] {"PUMPKIN_DICER"}, "pumpkins"),
+	SUGAR_CANE("Sugar Cane", "SUGAR_CANE", new String[] {"THEORETICAL_HOE_CANE"}, "cane", "sugarcane"),
+	COCOA_BEANS("Cocoa Beans", "INK_SACK:3", new String[] {"COCO_CHOPPER"}, "cocoa", "cocoa bean", "beans"),
+	CACTUS("Cactus", "CACTUS", new String[] {"CACTUS_KNIFE"}, "cacti"),
+	MUSHROOM("Mushroom", "RED_MUSHROOM", new String[] {"FUNGI_CUTTER"}, "mushrooms", "shroom", "shrooms", "red mushroom", "brown mushroom"),
+	NETHER_WART("Nether Wart", "NETHER_STALK", new String[] {"THEORETICAL_HOE_WARTS"}, "wart", "warts", "nether warts"),
+	MOONFLOWER("Moonflower", "MOONFLOWER", new String[0], "moonflowers", "moon flower"),
+	SUNFLOWER("Sunflower", "DOUBLE_PLANT", new String[] {"THEORETICAL_HOE_SUNFLOWER"}, "sunflowers", "sun flower"),
+	WILD_ROSE("Wild Rose", "WILD_ROSE", new String[] {"THEORETICAL_HOE_WILD_ROSE"}, "rose", "roses", "wild roses");
+
+	private final String label, item;
+	private final String[] tools, words;
+
+	Crop(String label, String item, String[] tools, String... words) {
+		this.label = label;
+		this.item = item;
+		this.tools = tools;
+		this.words = words;
+	}
+
+	/** The name the game writes ("Sugar Cane"). */
+	public String label() {
+		return label;
+	}
+
+	/** The item one crop is (for its price): "WHEAT", "INK_SACK:3". */
+	public String item() {
+		return item;
+	}
+
+	/** The crop of a name or a short word ("wheat", "Sugar Cane", "warts", "cocoa"); null for anything else. */
+	public static Crop byName(String s) {
+		if (s == null) return null;
+		String n = s.strip().toLowerCase(Locale.ROOT).replace('_', ' ');
+		if (n.isEmpty()) return null;
+		for (Crop c : values()) {
+			if (c.label.toLowerCase(Locale.ROOT).equals(n) || c.label.toLowerCase(Locale.ROOT).replace(" ", "").equals(n.replace(" ", ""))) return c;
+			for (String w : c.words) if (w.equals(n)) return c;
+		}
+		return null;
+	}
+
+	/** The crop a farming tool farms, by its SkyBlock id ("THEORETICAL_HOE_WHEAT_3" - Wheat); null for any other item. */
+	public static Crop ofTool(String sbId) {
+		if (sbId == null || sbId.isEmpty()) return null;
+		for (Crop c : values()) for (String t : c.tools) if (sbId.startsWith(t)) return c;
+		return null;
+	}
+}

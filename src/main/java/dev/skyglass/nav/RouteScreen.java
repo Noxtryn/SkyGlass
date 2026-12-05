@@ -46,7 +46,7 @@ public final class RouteScreen extends Screen {
 	private static final int K_PAGE = 1, K_CARD = 2, K_BUTTON = 3, K_CHIP = 4, K_FIELD = 5, K_POINT = 6, K_CLOSE = 7, K_SEARCH = 8, K_CLEAR = 9;
 	private static final int B_START = 1, B_EDIT = 2, B_COPY = 3, B_DELETE = 4, B_INSTALL = 5, B_PREV = 6, B_NEXT = 7, B_STOP = 8, B_SKIP = 9,
 			B_SAVE = 10, B_POINT = 11, B_POINT_DELETE = 12, B_UP = 13, B_DOWN = 14, B_LOOP = 15, B_LIBRARY = 16, B_MOTION = 17, B_ORDER = 18;
-	private static final int C_NEW = 1, C_PASTE = 2, C_MARK = 3, C_ISLAND = 4, C_HERE = 5, C_SORT = 6, C_SHORTER = 7;
+	private static final int C_NEW = 1, C_PASTE = 2, C_MARK = 3, C_ISLAND = 4, C_HERE = 5, C_SORT = 6, C_SHORTER = 7, C_RECORD = 8;
 	private static final String HINT = "One route per material. Type to search all public routes.";
 
 	/** A card as it is drawn: every word already cut to the card's width. */
@@ -469,7 +469,7 @@ public final class RouteScreen extends Screen {
 			for (Saved r : RouteLibrary.all().stream().sorted(Comparator.comparing(Saved::name, String.CASE_INSENSITIVE_ORDER)).toList()) {
 				if (!matches(r.name() + " " + r.island() + " " + r.author())) continue;
 				RouteArt.Art art = RouteArt.of(r.name(), r.island());
-				String badge = active != null && active.id().equals(r.id()) ? "ACTIVE" : RouteCatalog.outdated(r) ? "UPDATE" : "";
+				String badge = RouteRecorder.into(r.id()) ? "REC" : active != null && active.id().equals(r.id()) ? "ACTIVE" : RouteCatalog.outdated(r) ? "UPDATE" : "";
 				out.add(new Card(r.id(), Texts.fit(font, r.name(), room), Texts.fit(font, (r.author().isEmpty() ? "Your route" : "by " + r.author()) + "  ·  " + r.points().size() + " points", room),
 						Texts.fit(font, blocks(r.length()) + (r.loop() ? "  ·  loop" : ""), room), badge, Texts.fit(font, art.label(), cardW - 60),
 						Texts.fit(font, zoneName(r.island()), cardW - 60), art, r));
@@ -623,6 +623,7 @@ public final class RouteScreen extends Screen {
 				if (!zone.isEmpty()) right = chip(g, here ? zoneName : "This island", right, y0 + 8, C_ISLAND, here, mx, my);
 			} else if (page == EDITOR) {
 				right = chip(g, "Shorter order", right, y0 + 8, C_SHORTER, false, mx, my);
+				right = chip(g, edit != null && RouteRecorder.into(edit.id()) ? "Recording" : "Record", right, y0 + 8, C_RECORD, edit != null && RouteRecorder.into(edit.id()), mx, my);
 				right = chip(g, "Sort A–Z", right, y0 + 8, C_SORT, false, mx, my);
 				right = chip(g, "+ Here", right, y0 + 8, C_HERE, false, mx, my);
 			}
@@ -799,6 +800,10 @@ public final class RouteScreen extends Screen {
 			texts.flush(g, font);
 			return;
 		}
+		if (RouteRecorder.into(edit.id())) { // the recorder writes into the library: show what is there now
+			Saved now = RouteLibrary.lookup(edit.id());
+			if (now != null && now != edit) edit = now;
+		}
 		int formW = Math.min(190, cw / 2), listW = cw - formW - GAP, fx = cx + listW + GAP;
 		List<Point> points = edit.points();
 		List<Integer> shown = new ArrayList<>();
@@ -942,6 +947,19 @@ public final class RouteScreen extends Screen {
 				focus = pName;
 			}
 			case C_SHORTER -> shorter();
+			case C_RECORD -> {
+				if (edit == null) return;
+				if (RouteRecorder.into(edit.id())) {
+					RouteRecorder.stop();
+					status = "Recording stopped.";
+				} else run(() -> {
+					Saved next = fromFields(); // what the fields say is saved first: the recorder writes into the library's copy
+					RouteLibrary.put(next);
+					edit = next;
+					RouteRecorder.start(next);
+					status = "Recording into this route: close the window, your key adds waypoints where you stand.";
+				});
+			}
 			case C_SORT -> {
 				point = -1;
 				points(list -> list.sort(Comparator.comparing(Point::name, String.CASE_INSENSITIVE_ORDER)), "Sorted by name.");

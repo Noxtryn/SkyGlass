@@ -198,6 +198,7 @@ public final class PriceTooltip {
 		if (cfg.itemStars) stars(key.id(), data, out);
 		if (cfg.itemGemSlots) gemSlots(key.id(), data, out);
 		if (cfg.itemCraft) craft(stack, key.id(), out);
+		ItemExtras.add(stack, key.id(), data, out); // 5.2: Compactor / Deletor, armour colour, time held, trophy fish fillet
 		if (cfg.accessoryHelper) {
 			dev.skyglass.inventory.Accessories.Status acc = dev.skyglass.inventory.Accessories.status(key.id(), inAccessoryBag());
 			if (acc != null) out.add(label("Accessory: ").append(Component.literal(acc.text())

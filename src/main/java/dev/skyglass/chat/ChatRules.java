@@ -16,7 +16,8 @@ import java.util.regex.PatternSyntaxException;
 
 /**
  * Your own chat rules (3.2, phase A of docs/PHASES-3X.md): a text to look for and what happens to a line that has it -
- * <b>hide</b> it, show a <b>title</b>, play a <b>sound</b>, or <b>replace</b> the found text. Made with
+ * <b>hide</b> it, show a <b>title</b>, play a <b>sound</b>, or <b>replace</b> the found text; 5.2 (phase 11): show it <b>gray</b>, or in
+ * the <b>action bar</b> instead of the chat, and a rule may hold on one island only. Also as a window: {@link RulesScreen}. Made with
  * {@code /skyglass rule hide <text>}, {@code title <text>}, {@code sound <text>}, {@code replace <text> => <new text>}; listed with
  * {@code /skyglass rule list}, removed with {@code /skyglass rule del <number>}. The text is looked for anywhere in the line, upper or
  * lower case; written between slashes ({@code /^Bal .* died/}) it is a regular expression. Kept in config/skyglass/chat_rules.json.
@@ -28,11 +29,14 @@ public final class ChatRules {
 	}
 
 	public enum Action {
-		HIDE, TITLE, SOUND, REPLACE
+		HIDE, TITLE, SOUND, REPLACE, GRAY, ACTIONBAR
 	}
 
-	/** One rule as saved: what to look for, what to do, and for REPLACE the new text. */
-	public record Rule(String match, Action action, String text) {
+	/** One rule as saved: what to look for, what to do, for REPLACE the new text, and the island it holds on (null: everywhere). */
+	public record Rule(String match, Action action, String text, String island) {
+		public Rule(String match, Action action, String text) {
+			this(match, action, text, null);
+		}
 	}
 
 	/** What a line gets: null = nothing. {@code line}: the line to show instead (REPLACE). */
@@ -76,7 +80,7 @@ public final class ChatRules {
 		for (Rule r : l) {
 			Pattern p = r == null || r.action() == null ? null : compile(r.match());
 			if (p == null || ok.size() >= MAX_RULES) continue;
-			ok.add(new Rule(r.match().strip(), r.action(), r.text() == null ? "" : r.text()));
+			ok.add(new Rule(r.match().strip(), r.action(), r.text() == null ? "" : r.text(), r.island() == null || r.island().isBlank() ? null : r.island()));
 			pats.add(p);
 		}
 		rules = ok;
@@ -93,11 +97,17 @@ public final class ChatRules {
 
 	/** The first rule a line (plain text, no colour codes) matches, or null. Lines of SkyGlass itself are never touched. */
 	public static Hit match(String plain) {
+		return match(plain, null);
+	}
+
+	/** As {@link #match(String)}, on this island (its name, e.g. "GARDEN"; null: none known - a rule of one island does not hold then). */
+	public static Hit match(String plain, String island) {
 		if (rules.isEmpty() || plain == null || plain.isEmpty() || plain.startsWith("[SkyGlass]")) return null;
 		for (int i = 0; i < rules.size(); i++) {
+			Rule r = rules.get(i);
+			if (r.island() != null && !r.island().equalsIgnoreCase(island)) continue;
 			java.util.regex.Matcher m = compiled.get(i).matcher(plain);
 			if (!m.find()) continue;
-			Rule r = rules.get(i);
 			if (r.action() != Action.REPLACE) return new Hit(r, null);
 			try {
 				return new Hit(r, m.replaceAll(java.util.regex.Matcher.quoteReplacement(r.text())));
@@ -115,9 +125,10 @@ public final class ChatRules {
 	public static String add(String what, String rest) {
 		Action a;
 		try {
-			a = Action.valueOf(what.toUpperCase(Locale.ROOT));
+			String w = what.toUpperCase(Locale.ROOT);
+			a = w.equals("GREY") ? Action.GRAY : Action.valueOf(w);
 		} catch (IllegalArgumentException e) {
-			return "Rules are: hide, title, sound, replace.";
+			return "Rules are: hide, gray, title, actionbar, sound, replace.";
 		}
 		String match = rest == null ? "" : rest.strip(), text = "";
 		if (a == Action.REPLACE) {
@@ -126,10 +137,17 @@ public final class ChatRules {
 			text = match.substring(i + 2).strip();
 			match = match.substring(0, i).strip();
 		}
+		return addRule(match, a, text, null);
+	}
+
+	/** Adds a rule (the window, and the command above). Returns the sentence for the player; it starts with "Rule " when it was added. */
+	public static String addRule(String match, Action a, String text, String island) {
+		match = match == null ? "" : match.strip();
 		if (compile(match) == null) return match.startsWith("/") ? "That is no valid regular expression." : "The text needs at least two letters.";
+		if (a == Action.REPLACE && (text == null || text.isBlank())) return "Replace needs the new text.";
 		if (rules.size() >= MAX_RULES) return "That is the most rules there can be (" + MAX_RULES + ").";
 		List<Rule> l = new ArrayList<>(rules);
-		l.add(new Rule(match, a, text));
+		l.add(new Rule(match, a, a == Action.REPLACE ? text.strip() : "", island));
 		set(l);
 		save();
 		return "Rule " + rules.size() + " added: " + describe(rules.get(rules.size() - 1));
@@ -146,12 +164,22 @@ public final class ChatRules {
 	}
 
 	public static String describe(Rule r) {
-		return switch (r.action()) {
+		String what = switch (r.action()) {
 			case HIDE -> "hide lines with \"" + r.match() + "\"";
 			case TITLE -> "title for lines with \"" + r.match() + "\"";
 			case SOUND -> "sound for lines with \"" + r.match() + "\"";
 			case REPLACE -> "\"" + r.match() + "\" becomes \"" + r.text() + "\"";
+			case GRAY -> "gray lines with \"" + r.match() + "\"";
+			case ACTIONBAR -> "lines with \"" + r.match() + "\" in the action bar";
 		};
+		if (r.island() == null) return what;
+		String isl = r.island();
+		try {
+			isl = dev.skyglass.board.Island.valueOf(r.island()).display;
+		} catch (IllegalArgumentException | NoClassDefFoundError e) {
+			// a name from an older or newer list: as written
+		}
+		return what + " (only " + isl + ")";
 	}
 
 	private static void save() {

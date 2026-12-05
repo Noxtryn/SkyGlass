@@ -135,7 +135,10 @@ final class CatalogMore {
 				// #end
 				;
 
-		Page bestiary = page("Bestiary", "Progress from Hypixel's tab widget.", Symbols.SKULL, Ui.MINT)
+		Page bestiary = page("Bestiary", "Progress from Hypixel's tab widget and its menu.", Symbols.SKULL, Ui.MINT)
+				.group("In the Bestiary menu", "A family's tier stands on its icon with \"Level numbers on items\".",
+						feature("Kills to the next and the last tier in the tooltip", c -> c.bestiaryKills, (c, v) -> c.bestiaryKills = v).essential()
+								.keywords("bestiary kills left next tier max tooltip menu"))
 				.group("Mob display", "Enable Bestiary and all details in /widget on each island.",
 						feature("Bestiary HUD", c -> c.bestiaryHud, (c, v) -> c.bestiaryHud = v),
 						menu("Mob selection", new String[] {"Automatic", "Selected mobs"}, c -> c.bestiaryMode, (c, v) -> c.bestiaryMode = v),
@@ -147,7 +150,8 @@ final class CatalogMore {
 						screen("Waypoint library", dev.skyglass.nav.RouteScreen::new, () -> "Open"),
 						sw("Automatically skip missed waypoints", c -> c.routeAutoSkip, (c, v) -> c.routeAutoSkip = v),
 						sw("Show the real way: walk, warp or wall", c -> c.routePath, (c, v) -> c.routePath = v),
-						sw("Moving banners on route cards", c -> c.routeBanners, (c, v) -> c.routeBanners = v));
+						sw("Moving banners on route cards", c -> c.routeBanners, (c, v) -> c.routeBanners = v),
+						sw("While recording a route: every warp adds a waypoint", c -> c.routeRecordWarps, (c, v) -> c.routeRecordWarps = v));
 		return new Pages(aetherion, ai, skyAttribute, skyForge, roles, chroma, about, bestiary, waypoints);
 	}
 }

@@ -8,13 +8,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class CatalogNavigationTest {
 	@Test void showsBestiaryAndWaypointsInTheirSectionsAndIndexesTheirSettings() {
-		assertEquals(List.of("Roles", "Chroma"), apps("Player"));
-		assertEquals(List.of("Waypoints", "Navigation", "Bestiary"), apps("Tools"));
+		// 5.2 (re-sorted, asked for): Roles and Chroma one category, Waypoints a tab of Navigation, Events with the islands
+		assertEquals(List.of("Roles"), apps("You"));
+		assertEquals(List.of("Navigation", "Bestiary"), apps("Tools"));
 		assertEquals("SkyGlass", Catalog.sectionOf(Catalog.page("Visuals")));
 		assertEquals("More", Catalog.sectionOf(Catalog.page("Aetherion")));
-		assertEquals("SkyGlass", Catalog.sectionOf(Catalog.page("Events")));
-		assertEquals("SkyGlass", Catalog.sectionOf(Catalog.page("Trackers & Planner")));
-		assertEquals("SkyGlass", Catalog.sectionOf(Catalog.page("Money Making Methods")));
+		assertEquals("Islands & Skills", Catalog.sectionOf(Catalog.page("Events")));
+		assertEquals("Items & Money", Catalog.sectionOf(Catalog.page("Trackers & Planner")));
+		assertEquals("Items & Money", Catalog.sectionOf(Catalog.page("Money Making Methods")));
 		assertEquals("SkyGlass", Catalog.sectionOf(Catalog.page("Notifications")));
 		checkSetting("Tools", "Bestiary", "Bestiary HUD");
 		checkSetting("Tools", "Bestiary", "Bestiary level-up title");
@@ -22,7 +23,7 @@ class CatalogNavigationTest {
 		checkSetting("SkyGlass", "HUD & Widgets", "Route progress HUD");
 		checkSetting("SkyGlass", "HUD & Widgets", "Navigation target capsule");
 		checkSetting("SkyGlass", "Visuals", "Motion blur");
-		checkSetting("SkyGlass", "Render Optimizer", "Render optimizer");
+		checkSetting("SkyGlass", "Performance", "Render optimizer");
 		checkSetting("SkyGlass", "Hand Item Tools", "Item scale");
 		checkSetting("Tools", "Waypoints", "Waypoint library");
 		checkSetting("Tools", "Waypoints", "Automatically skip missed waypoints");

@@ -13,9 +13,13 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.TextColor;
 
 /**
- * Enchantments in item tooltips coloured by how good their level is, the way SkyHanni does it: the highest level shimmers in rainbow colours
- * (or pink), above the "good" level gold, at it blue, below it gray; ultimate enchantments stay pink and bold. Works on Hypixel's enchantment
- * lines - one enchantment per line or a comma list - and leaves every other line alone. Levels and limits: {@link Enchants}.
+ * Enchantments in item tooltips coloured by their level: the highest level shimmers in rainbow colours (or pink), every lower level is
+ * gold (5.2, the owner's wish); ultimate enchantments are pink and bold. Works on Hypixel's enchantment lines - one enchantment per line
+ * or a comma list - and leaves every other line alone. Levels and limits: {@link Enchants}.
+ * <p>
+ * 5.2: an enchantment you cannot use yet (your Enchanting level is too low - Hypixel writes it gray and says so in red under the
+ * list) gets the same colour as any other. Before, one such enchantment at the start of a line left the whole line untouched,
+ * so an account with a low Enchanting level saw a gray list.
  * <p>
  * Hide descriptions: when an item lists one enchantment per line, Hypixel puts each one's description (gray lines) under it; those lines
  * are dropped, so the enchantments stand together like a list.
@@ -33,7 +37,11 @@ public final class EnchantColors {
 	public static void init() {
 		ItemTooltipCallback.EVENT.register((stack, ctx, flag, lines) -> {
 			GlassConfig cfg = GlassConfig.get();
-			if (!(cfg.enchantColors || cfg.enchantHideDesc) || !Enchants.loaded() || PriceTooltip.untouched()) return;
+			if (PriceTooltip.untouched()) return;
+			// 5.2: Hypixel gives its tools a real enchantment (Efficiency, for the speed of breaking) and does not hide it, so the game
+			// wrote it once more above the item's own list - only on SkyBlock items, where the lore lists every enchantment already
+			if (!SbKey.idOf(stack).isEmpty()) dropGameLines(lines);
+			if (!(cfg.enchantColors || cfg.enchantHideDesc) || !Enchants.loaded()) return;
 			try {
 				apply(lines, cfg.enchantColors, cfg.enchantHideDesc, isAxe(stack));
 				if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.hit("tip.data.EnchantColors");
@@ -42,6 +50,23 @@ public final class EnchantColors {
 				// a strange line must never break the tooltip
 			}
 		});
+	}
+
+	/** Takes out the game's own enchantment lines ("Efficiency V" made from the item's enchantments, not from its lore). */
+	static void dropGameLines(List<Component> lines) {
+		for (int i = lines.size() - 1; i >= 1; i--) if (gameLine(lines.get(i))) lines.remove(i);
+	}
+
+	/** A line the game wrote for an enchantment: its text is the translated name of one ("enchantment.minecraft.efficiency"). */
+	static boolean gameLine(Component line) {
+		if (enchantKey(line)) return true;
+		List<Component> sib = line.getSiblings();
+		return line.getContents() == net.minecraft.network.chat.contents.PlainTextContents.EMPTY && !sib.isEmpty() && enchantKey(sib.get(0));
+	}
+
+	private static boolean enchantKey(Component c) {
+		return c.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t && t.getKey().startsWith("enchantment.")
+				&& !t.getKey().startsWith("enchantment.level.");
 	}
 
 	public static void apply(List<Component> lines) {
@@ -131,26 +156,47 @@ public final class EnchantColors {
 	}
 
 	static Recolored parse(Component line, boolean axe) {
+		GlassConfig cfg = GlassConfig.get();
+		return parse(line, axe, cfg.enchantNumbers, cfg.enchantChroma);
+	}
+
+	/** The colour of each letter of the line as Hypixel sent it (-1: none). */
+	static int[] colours(Component line, int length) {
+		int[] out = new int[length];
+		int[] at = {0};
+		line.visit((style, text) -> {
+			TextColor tc = style.getColor();
+			int c = tc == null ? -1 : tc.getValue();
+			for (int i = 0; i < text.length() && at[0] < length; i++) out[at[0]++] = c;
+			return Optional.empty();
+		}, Style.EMPTY);
+		return out;
+	}
+
+	/** {@code numbers}: levels as digits; {@code chroma}: the highest level flows through the colours. */
+	static Recolored parse(Component line, boolean axe, boolean numbers, boolean chroma) {
 		String plain = line.getString();
 		if (plain.isBlank() || plain.length() > 220) return null;
 		int first = firstColor(line);
-		if (first != BLUE && first != PINK) return null; // Hypixel writes enchantments blue (ultimate ones pink)
+		// Hypixel writes enchantments blue (ultimate ones pink) - and gray the ones your Enchanting level is too low for
+		if (first != BLUE && first != PINK && first != GRAY) return null;
 		String body = plain.strip();
 		String lead = plain.substring(0, plain.indexOf(body.charAt(0)));
 		boolean comma = body.endsWith(",");
 		if (comma) body = body.substring(0, body.length() - 1);
 		List<Tok> toks = new ArrayList<>();
+		int from = 0;
 		for (String part : body.split(",")) {
-			Matcher m = TOKEN.matcher(part.strip());
+			String name = part.strip();
+			Matcher m = TOKEN.matcher(name);
 			if (!m.matches()) return null;
 			Enchants.Ench e = Enchants.byName(m.group(1));
 			int lvl = level(m.group(2));
 			if (e == null || lvl <= 0) return null;
 			// 1.56.13: the level as a number where asked for ("Sharpness 7" instead of "Sharpness VII")
-			toks.add(new Tok(GlassConfig.get().enchantNumbers ? m.group(1) + " " + lvl : part.strip(), e, lvl));
+			toks.add(new Tok(numbers ? m.group(1) + " " + lvl : name, e, lvl));
 		}
 		if (toks.isEmpty()) return null;
-		boolean chroma = GlassConfig.get().enchantChroma;
 		MutableComponent out = Component.literal(lead);
 		int at = 0;
 		for (int k = 0; k < toks.size(); k++) {
@@ -175,13 +221,9 @@ public final class EnchantColors {
 		return 0;
 	}
 
+	/** 5.2 (the owner's wish): the highest level pink, every lower one gold. */
 	static int color(int tier) {
-		return switch (tier) {
-			case 3 -> PINK;
-			case 2 -> GOLD;
-			case 1 -> BLUE;
-			default -> GRAY;
-		};
+		return tier == 3 ? PINK : GOLD;
 	}
 
 	/** Each letter a little further along the colour wheel, the whole word flowing over time. */

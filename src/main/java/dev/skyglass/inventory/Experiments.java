@@ -114,6 +114,27 @@ public final class Experiments {
 		litLast = -1;
 	}
 
+	/** Ultrasequencer: a click on a numbered slot that is not the next number. {@code order}: number to slot. */
+	static boolean wrongNumber(Map<Integer, Integer> order, int clicks, int slot) {
+		Integer want = order.get(clicks + 1);
+		return want != null && want != slot && order.containsValue(slot);
+	}
+
+	/**
+	 * Whether this click would be the wrong one (5.2): in the Ultrasequencer a numbered slot that is not next, in the Chronomatron a
+	 * colour of the sequence that is not next. Anything else in the menu (the close button) is never wrong, and nothing is while the
+	 * pattern is still shown.
+	 */
+	public static boolean wrong(Slot slot) {
+		if (game == Game.NONE || remember || slot == null || slot.container instanceof net.minecraft.world.entity.player.Inventory) return false;
+		if (game == Game.ULTRA) return wrongNumber(ORDER, clicks, slot.index);
+		if (game == Game.CHRONO && clicks < SEQUENCE.size()) {
+			net.minecraft.world.item.Item it = slot.getItem().getItem();
+			return it != SEQUENCE.get(clicks) && SEQUENCE.contains(it);
+		}
+		return false;
+	}
+
 	/** A slot was clicked in the experiment: the next one in the order is up. */
 	public static void clicked(Slot slot) {
 		if (game == Game.ULTRA || game == Game.CHRONO) {

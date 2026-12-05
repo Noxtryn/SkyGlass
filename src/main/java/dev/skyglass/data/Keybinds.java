@@ -19,7 +19,7 @@ public final class Keybinds {
 	 */
 	private static final Set<String> DOWN = new HashSet<>();
 	/** Bindings for item menus (wiki, recipe, uses, from the sacks - 1.57.1): the screens read them, here they are left alone. */
-	private static final Set<String> MENU_ONLY = Set.of("@wiki", "@recipe", "@uses", "@gfs");
+	private static final Set<String> MENU_ONLY = Set.of("@wiki", "@recipe", "@uses", "@gfs", "@focus", "@marketSearch");
 
 	public static void init() {
 		ClientTickEvents.END_CLIENT_TICK.register(Keybinds::tick);
@@ -54,6 +54,21 @@ public final class Keybinds {
 		if (dev.skyglass.Addons.key(name)) return; // an extra part's own key (1.59.38: none in the public build)
 		if (name.equals("@pestPlot")) dev.skyglass.nav.GardenPests.plotKey(); // one /plottp to an infested plot
 		if (name.equals("@mouseLock")) dev.skyglass.garden.FarmingHud.toggleLock();
+		// 5.2, routes: record one while you play it, and step through the one you follow
+		if (name.equals("@routeRecord")) dev.skyglass.nav.RouteRecorder.toggle();
+		if (name.equals("@routeAdd")) dev.skyglass.nav.RouteRecorder.add();
+		if (name.equals("@routeUndo")) dev.skyglass.nav.RouteRecorder.undo();
+		if (name.equals("@routeNext") || name.equals("@routePrev")) {
+			if (dev.skyglass.nav.Route.active()) {
+				dev.skyglass.nav.Route.skip(name.equals("@routeNext") ? 1 : -1);
+				dev.skyglass.gui.LuckShow.say("Waypoint " + dev.skyglass.nav.Route.number(), 0x62C4FF);
+			} else dev.skyglass.gui.LuckShow.say("No route is running - /sg wp", 0x9CA8BC);
+		}
+		if (name.equals("@routeStop")) {
+			boolean was = dev.skyglass.nav.Route.active();
+			dev.skyglass.nav.Route.stop();
+			dev.skyglass.gui.LuckShow.say(was ? "Route stopped" : "No route is running", 0x9CA8BC);
+		}
 		if (name.equals("@fullbright")) {
 			GlassConfig c = GlassConfig.get();
 			c.fullbright = !c.fullbright;

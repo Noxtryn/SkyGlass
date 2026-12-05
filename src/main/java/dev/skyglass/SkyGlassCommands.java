@@ -423,7 +423,7 @@ public final class SkyGlassCommands {
 								})))
 								.then(ClientCommands.argument("what", StringArgumentType.word())
 										.suggests((c, b) -> {
-											for (String s : new String[]{"hide", "title", "sound", "replace"}) b.suggest(s);
+											for (String s : new String[]{"hide", "gray", "title", "actionbar", "sound", "replace"}) b.suggest(s);
 											return b.buildFuture();
 										})
 										.then(ClientCommands.argument("text", StringArgumentType.greedyString()).executes(c -> {
@@ -510,6 +510,24 @@ public final class SkyGlassCommands {
 							c.getSource().sendFeedback(Component.literal(b.isEmpty() ? "[SkyGlass] No command keys." : "[SkyGlass] " + String.join("  |  ", b)));
 							return 1;
 						}))
+						// 5.2: /sg calc 1.2m*3 - the sum (k / m / b, brackets, commas ignored)
+						.then(ClientCommands.literal("calc").then(ClientCommands.argument("sum", StringArgumentType.greedyString()).executes(c -> {
+							String sum = StringArgumentType.getString(c, "sum"), v = dev.skyglass.gui.SignHelper.calc(sum);
+							c.getSource().sendFeedback(Component.literal("[SkyGlass] " + (v == null ? "That is no sum I can work out: " + sum : sum + " = " + v)));
+							return v == null ? 0 : 1;
+						})))
+						// 5.2: /sg farm 5000 wheat - worth, time at your rate, milestone; /sg farm 1h wheat - what an hour brings
+						.then(ClientCommands.literal("farm")
+								.executes(c -> {
+									c.getSource().sendFeedback(Component.literal("[SkyGlass] Try /sg farm 5000 wheat or /sg farm 1h wheat."));
+									return 1;
+								})
+								.then(ClientCommands.argument("amount", StringArgumentType.word())
+										.then(ClientCommands.argument("crop", StringArgumentType.greedyString()).executes(c -> {
+											c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.garden.FarmCalc.answer(
+													StringArgumentType.getString(c, "amount"), StringArgumentType.getString(c, "crop"))));
+											return 1;
+										}))))
 						// /sg remind 20m Compost: a title after the time (the answer is the command's own, the reminder itself is no chat line)
 						.then(ClientCommands.literal("remind")
 								.executes(c -> {
@@ -531,6 +549,21 @@ public final class SkyGlassCommands {
 										})))));
 			// /sg: the short form of every /skyglass command
 			// 3.8: the chat between SkyGlass users - /sgc <text>
+			// 5.2 (phase 11): the party in short - /pt transfer, /pw warp, /pk kick, /pp promote
+			for (String[] p : new String[][] {{"pt", "p transfer "}, {"pk", "p kick "}, {"pp", "p promote "}}) {
+				dispatcher.register(ClientCommands.literal(p[0]).then(ClientCommands.argument("player", StringArgumentType.word())
+						.suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(c.getSource().getOnlinePlayerNames(), b))
+						.executes(c -> {
+							Minecraft mc = c.getSource().getClient();
+							if (mc.player != null) mc.player.connection.sendCommand(p[1] + StringArgumentType.getString(c, "player"));
+							return 1;
+						})));
+			}
+			dispatcher.register(ClientCommands.literal("pw").executes(c -> {
+				Minecraft mc = c.getSource().getClient();
+				if (mc.player != null) mc.player.connection.sendCommand("p warp");
+				return 1;
+			}));
 			dispatcher.register(ClientCommands.literal("sgc").then(ClientCommands.argument("text", com.mojang.brigadier.arguments.StringArgumentType.greedyString()).executes(c -> {
 				String answer = dev.skyglass.roles.Irc.send(com.mojang.brigadier.arguments.StringArgumentType.getString(c, "text"));
 				if (!answer.isEmpty()) c.getSource().sendFeedback(Component.literal("[SkyGlass] " + answer));

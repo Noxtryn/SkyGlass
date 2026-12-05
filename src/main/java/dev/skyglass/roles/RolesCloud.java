@@ -157,6 +157,7 @@ public final class RolesCloud {
 		if (mc.player != null && tickAt > 0) played += Math.min(2000, now - tickAt);
 		tickAt = mc.player != null ? now : 0;
 		if (++ticks % 20 != 0) return;
+		handOver();
 		boolean on = on();
 		if (!on) {
 			if (wasOn && token != null) leave();
@@ -176,6 +177,26 @@ public final class RolesCloud {
 		}
 		if (now - beatAt > BEAT_MS) beat(mc, now);
 		else if (now - rosterAt > ROSTER_MS) roster(now);
+	}
+
+	/** The sign-in SkyAttribute and SkyForge last got ("" = none). */
+	private static String handedOver = "";
+
+	/**
+	 * 5.2 (5.12.2026): the sign-in goes to SkyAttribute and SkyForge too (bridge "token:"), when it changes - their questions then count
+	 * as a signed-in player's, and the service's budget for guests does not stop them. An older tool without "token:" ignores it.
+	 */
+	private static void handOver() {
+		String now = bearer() == null ? "" : bearer();
+		if (now.equals(handedOver)) return;
+		handedOver = now;
+		for (dev.skyglass.ai.AiTools.Tool t : dev.skyglass.ai.AiTools.all()) {
+			try {
+				t.bridge().apply("token:" + now);
+			} catch (RuntimeException | LinkageError e) {
+				SkyGlass.LOGGER.info("SkyGlass roles: {} did not take the sign-in ({})", t.mod(), e.toString());
+			}
+		}
 	}
 
 	private static HttpRequest post(String path, JsonObject body) {

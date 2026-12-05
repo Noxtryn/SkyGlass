@@ -95,6 +95,12 @@ public final class SlayerHelper {
 	private static IntOpenHashSet others = new IntOpenHashSet();
 	/** The minibosses near you (for their box). */
 	private static List<Entity> MINIS = List.of();
+	/** 5.2: the minibosses near you with their health, for their bars at the top (nearest first). */
+	private record Mini(Entity body, String name, double hp) {
+	}
+	private static List<Mini> MINI_BARS = List.of();
+	/** The highest health each miniboss showed (its full bar). */
+	private static final it.unimi.dsi.fastutil.ints.Int2DoubleOpenHashMap MINI_MAX = new it.unimi.dsi.fastutil.ints.Int2DoubleOpenHashMap();
 	private static Int2IntOpenHashMap glow = new Int2IntOpenHashMap();
 	private static boolean soonShown, pupsWarned;
 	private static int ticks;
@@ -119,6 +125,24 @@ public final class SlayerHelper {
 
 	private static String strip(Entity e) {
 		return dev.skyglass.world.NameCache.plain(e).strip();
+	}
+
+	/** 5.2: the kind of your boss while it is there (for the quiet fight), else null. */
+	public static Kind fightKind() {
+		return boss != null ? kind : null;
+	}
+
+	/** 5.2: whether a slayer quest runs, or ran a minute ago (ground items, cheap drop lines). */
+	public static boolean slaying() {
+		return System.currentTimeMillis() - lastSlayAt < 60_000;
+	}
+
+	/** 5.2: after a boss (slain or failed), the key that calls Maddox - when one is chosen under Keys - as a short line. */
+	private static void maddoxKey() {
+		if (!GlassConfig.get().maddoxPrompt) return;
+		Integer k = GlassConfig.get().keybinds.get("call maddox");
+		if (k == null || k < 0) return;
+		LuckShow.say(dev.skyglass.util.Mc.keyName(k) + ": call Maddox", 0xFFA030);
 	}
 
 	public static Kind kindOf(String s) {
@@ -157,7 +181,7 @@ public final class SlayerHelper {
 		boolean quest = st != null && st.slayerBoss != null && !st.slayerBoss.isEmpty();
 		if (quest) {
 			lastSlayAt = System.currentTimeMillis();
-			if (cfg.slayerSoon && st.slayerNeeded > 0 && st.slayerCurrent >= 0) { // almost there: one stamp when the quest is nine tenths full
+			if (cfg.slayerSoon && st.slayerNeeded > 0 && st.slayerCurrent >= 0 && !st.slayerStatus.startsWith("≈")) { // 5.2: never from an estimate // almost there: one stamp when the quest is nine tenths full
 				double f = st.slayerCurrent / st.slayerNeeded;
 				if (f >= 0.9 && f < 1 && !soonShown) {
 					LuckShow.alert("BOSS SOON", String.format(Locale.ROOT, "%.0f / %.0f", st.slayerCurrent, st.slayerNeeded), 0xFFB454);
@@ -180,9 +204,10 @@ public final class SlayerHelper {
 		}
 		if (quest || boss != null || cfg.slayerHideOthers) {
 			scan(mc, cfg, quest);
-		} else if (!others.isEmpty() || !MINIS.isEmpty()) {
+		} else if (!others.isEmpty() || !MINIS.isEmpty() || !MINI_BARS.isEmpty()) {
 			others = new IntOpenHashSet();
 			MINIS = List.of();
+			MINI_BARS = List.of();
 		}
 		mechanics(mc, cfg);
 	}
@@ -191,19 +216,30 @@ public final class SlayerHelper {
 	private static void scan(Minecraft mc, GlassConfig cfg, boolean quest) {
 		String me = mc.player.getGameProfile().name();
 		Entity found = null;
+		myTag = null;
 		List<Entity[]> foreign = new ArrayList<>();
 		List<Entity> minis = new ArrayList<>();
+		List<Mini> bars = new ArrayList<>();
 		long now = System.currentTimeMillis();
 		for (Entity e : mc.level.entitiesForRendering()) {
 			if (!(e instanceof ArmorStand) || !e.hasCustomName() || e.distanceToSqr(mc.player) > 72 * 72) continue;
 			String tag = strip(e);
 			int at = tag.indexOf("Spawned by: ");
 			if (at >= 0) {
+				// 5.2: "Spawned by" is not only over slayer bosses - Diana's mythological mobs (a Harpy) and others carry it too, and were
+				// taken for your boss (a "BOSS" title without one, and the real boss's title was then held back). Only a stack whose own
+				// name is a slayer boss counts.
+				if (!slayerBoss(columnName(mc, e))) continue;
 				String owner = tag.substring(at + 12).strip();
 				int sp = owner.indexOf(' ');
 				if (sp > 0) owner = owner.substring(0, sp);
 				Entity body = MobEsp.under(mc, e);
 				if (owner.equalsIgnoreCase(me)) {
+					myTag = e;
+					// 5.2: the boss stays the one found before while it lives under its tag - in a crowd the nearest mob under the tag
+					// changes, and a neighbour was taken for the boss (the card and the glow on another mob)
+					Entity keep = boss;
+					if (keep != null && !keep.isRemoved() && !dev.skyglass.world.EspLive.gone(keep) && flat(keep, e) < 2.25) body = keep;
 					if (body != null && !dev.skyglass.world.EspLive.gone(body)) found = body; // a dying boss is not the boss any more
 				} else {
 					foreign.add(new Entity[] {e, body});
@@ -214,13 +250,23 @@ public final class SlayerHelper {
 				for (String m : Alerts.MINIBOSSES) {
 					if (tag.contains(m)) {
 						Entity mb = MobEsp.under(mc, e);
-						if (mb != null && !dev.skyglass.world.EspLive.gone(mb)) minis.add(mb);
+						if (mb != null && !dev.skyglass.world.EspLive.gone(mb)) {
+							minis.add(mb);
+							Matcher hm = HP.matcher(tag);
+							if (hm.find() && e.distanceToSqr(mc.player) < 24 * 24) { // 5.2: its bar at the top
+								double v = value(hm.group(1), hm.group(2));
+								if (v > MINI_MAX.get(mb.getId())) MINI_MAX.put(mb.getId(), v);
+								bars.add(new Mini(mb, m, v));
+							}
+						}
 						break;
 					}
 				}
 			}
 			// a miniboss that just came near you (if its chat line did not already say so)
-			if (quest && e.tickCount < 60 && !ALERTED.contains(e.getId()) && e.distanceToSqr(mc.player) < 14 * 14) {
+			// 5.2: only where the chat line is left to the tags (the Park) - elsewhere a tag near you is as often another player's miniboss
+			if (quest && cfg.miniTag && BoardReader.island() == dev.skyglass.board.Island.PARK && e.tickCount < 60 && !ALERTED.contains(e.getId())
+					&& e.distanceToSqr(mc.player) < 14 * 14) {
 				for (String m : Alerts.MINIBOSSES) {
 					if (tag.contains(m)) {
 						ALERTED.add(e.getId());
@@ -232,6 +278,9 @@ public final class SlayerHelper {
 			}
 		}
 		MINIS = minis;
+		bars.sort(java.util.Comparator.comparingDouble(b -> b.body().distanceToSqr(mc.player)));
+		MINI_BARS = bars;
+		if (MINI_MAX.size() > 200) MINI_MAX.clear();
 		// other players' bosses: the body, whatever rides with it, and the tags over it - never yours
 		IntOpenHashSet hide = new IntOpenHashSet();
 		if (cfg.slayerHideOthers && !foreign.isEmpty()) {
@@ -254,13 +303,16 @@ public final class SlayerHelper {
 		}
 		others = hide;
 		if (found != boss) {
-			if (found != null) { // a (new) boss: its fight starts now
-				if (boss == null) bossSpawned(found);
-				maxHp = -1;
-				hp = -1;
-				trail = 1f;
-				fightFrom = now;
-				goneAt = 0;
+			if (found != null) {
+				// a new fight (5.2: no title from here - the chat's "SLAYER BOSS!" and the board say it, once); another body for the same
+				// boss (it was out of sight) keeps the fight
+				if (boss == null) {
+					maxHp = -1;
+					hp = -1;
+					trail = 1f;
+					if (fightFrom == 0 || now - fightFrom > 10 * 60_000) fightFrom = now;
+					goneAt = 0;
+				}
 			} else {
 				goneAt = now; // it died (or went out of sight): the kill time ends here
 			}
@@ -276,7 +328,8 @@ public final class SlayerHelper {
 		twinclaws = false;
 		mania = false;
 		steak = false;
-		for (Entity t : mc.level.getEntities(boss, boss.getBoundingBox().inflate(1.2, 4, 1.2), x -> x instanceof ArmorStand && x.hasCustomName())) {
+		AABB column = myTag != null ? myTag.getBoundingBox().inflate(0.6, 3, 0.6) : boss.getBoundingBox().inflate(0.6, 4, 0.6);
+		for (Entity t : mc.level.getEntities(boss, column, x -> x instanceof ArmorStand && x.hasCustomName())) {
 			String tag = strip(t);
 			if (tag.startsWith("Spawned by")) continue;
 			Matcher tm = TIMER.matcher(tag);
@@ -425,6 +478,7 @@ public final class SlayerHelper {
 		} else if (t.equals("SLAYER QUEST FAILED!")) {
 			LuckShow.flash("FAILED", "slayer quest", 0xFF5555);
 			boss = null;
+			maddoxKey();
 		} else if (t.startsWith("YOU COCOONED YOUR SLAYER BOSS")) {
 			LuckShow.alert("COCOONED", "your boss is wrapped up", 0xC060FF);
 		} else if (t.equals("Your hit was reduced by Hellion Shield!")) {
@@ -467,10 +521,38 @@ public final class SlayerHelper {
 	}
 
 	private static long bossStampAt;
+	/** 5.2: the "Spawned by: you" stand of your boss as last found (its column holds the boss's own name, health and clock). */
+	private static Entity myTag;
 
-	private static void bossSpawned(Entity body) {
-		BoardState st = BoardReader.state();
-		bossUp(st != null ? st.slayerBoss : null);
+	/** The distance between two entities on the ground plane, squared. */
+	private static double flat(Entity a, Entity b) {
+		double dx = a.getX() - b.getX(), dz = a.getZ() - b.getZ();
+		return dx * dx + dz * dz;
+	}
+
+	/** The name on the stand of a "Spawned by" stack that carries the health ("☠ Revenant Horror 2.5M❤", "Voidgloom Seraph 15 Hits"); null. */
+	static String columnName(Minecraft mc, Entity spawnedBy) {
+		String first = null;
+		for (Entity t : mc.level.getEntities(spawnedBy, spawnedBy.getBoundingBox().inflate(0.6, 3, 0.6), x -> x instanceof ArmorStand && x.hasCustomName())) {
+			String tag = strip(t);
+			Matcher m = HP.matcher(tag);
+			int end = m.find() ? m.start() : -1;
+			if (end < 0) {
+				Matcher h = HITS.matcher(tag);
+				end = h.find() ? h.start() : -1;
+			}
+			if (end <= 0) continue;
+			String n = tag.substring(0, end).replace("☠", "").replace("҉", "").strip();
+			if (n.isEmpty()) continue;
+			if (slayerBoss(n)) return n; // in a crowd another mob's tag may stand close by: the boss's own name first
+			if (first == null) first = n;
+		}
+		return first;
+	}
+
+	/** 5.2: whether a name is a slayer boss's - not a miniboss, not Diana's mobs, not anything else with a "Spawned by" tag. */
+	static boolean slayerBoss(String name) {
+		return SlayerNames.boss(name, Alerts.MINIBOSSES);
 	}
 
 	/** Your boss is there (its tag was found, or the board says "Slay the boss!"): one stamp. */
@@ -525,6 +607,7 @@ public final class SlayerHelper {
 		fightFrom = 0;
 		bossStampAt = 0;
 		slainAt = now;
+		maddoxKey();
 	}
 
 	private static long slainAt;
@@ -617,7 +700,9 @@ public final class SlayerHelper {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player == null || mc.gui.screen() != null) return;
 		GlassConfig cfg = GlassConfig.get();
-		if (cfg.slayerBossCard && boss != null) bossCard(g, mc, cfg);
+		boolean card = cfg.slayerBossCard && boss != null;
+		if (card) bossCard(g, mc, cfg);
+		if (cfg.slayerMiniBars && !MINI_BARS.isEmpty()) miniBars(g, mc, cfg, card ? 26 + 46 + 4 : 26);
 		if (cfg.slayerSessionCard) sessionCard(g, mc, cfg);
 	}
 
@@ -694,6 +779,42 @@ public final class SlayerHelper {
 	}
 
 	/**
+	 * 5.2 (asked for): a bar for each miniboss near you, under the boss card (or where it stands): its name, its health and a bar - green,
+	 * yellow below half, red below a quarter. At most the three nearest; a dead one is gone at once.
+	 */
+	private static void miniBars(GuiGraphicsExtractor g, Minecraft mc, GlassConfig cfg, int top) {
+		Font font = mc.font;
+		List<Mini> list = new ArrayList<>(3);
+		for (Mini m : MINI_BARS) {
+			if (m.body().isRemoved() || dev.skyglass.world.EspLive.gone(m.body())) continue;
+			list.add(m);
+			if (list.size() == 3) break;
+		}
+		if (list.isEmpty()) return;
+		int w = 200, h = 21, gap = 3;
+		int x = (g.guiWidth() - w) / 2;
+		HudLayout.begin(g, "slayerminis", x, top, w, list.size() * (h + gap) - gap);
+		try {
+			int y = top;
+			for (Mini m : list) {
+				GlassKit.pane(g, x, y, w, h, Math.max(4, Math.min(8, cfg.cornerRadius)));
+				double max = Math.max(m.hp(), MINI_MAX.get(m.body().getId()));
+				float f = max > 0 ? (float) Math.max(0, Math.min(1, m.hp() / max)) : 0f;
+				g.text(font, m.name(), x + 6, y + 3, 0xFFFFA030, true);
+				String hp = short_(m.hp()) + " ❤";
+				g.text(font, hp, x + w - 6 - font.width(hp), y + 3, 0xFFC9D3E3, true);
+				int bx = x + 6, by = y + 14, bw = w - 12;
+				g.fill(bx, by, bx + bw, by + 4, 0xFF15171C);
+				int fw = Math.round(bw * f);
+				if (fw > 0) g.fill(bx, by, bx + fw, by + 4, 0xFF000000 | MobBars.color(f));
+				y += h + gap;
+			}
+		} finally {
+			HudLayout.end(g);
+		}
+	}
+
+	/**
 	 * The session card while slaying (and two minutes after), kept plain: the boss and your level on top, the quest as a bar with what is
 	 * left, then one fact per line - the name on the left, the value on the right - and the last good drop at the bottom.
 	 */
@@ -711,6 +832,7 @@ public final class SlayerHelper {
 		if (failed) return;
 		SlayerCalc.Info in = BoardTracker.slayer.info();
 		if (in == null || in.type() == null || in.phase() == SlayerCalc.Phase.NONE || in.phase() == SlayerCalc.Phase.SLAIN) return;
+		if (!BoardTracker.slayer.recent(SlayerCalc.IDLE_MS)) return; // 5.2: five minutes without moving: the card goes until the next kill
 		if (session == null || now - sessionAt > 500) {
 			sessionAt = now;
 			session = buildSession(mc.font, cfg, in, now);

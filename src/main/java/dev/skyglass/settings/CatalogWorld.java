@@ -48,7 +48,7 @@ final class CatalogWorld {
 				"Dungeons", "Everything for the Catacombs. It only shows in a run.");
 		Page end = area(page("The End", "Zealots, specials and dragons.", Symbols.EYE, Ui.PURPLE)
 				.group("Zealots", "",
-						feature("Rainbow glow around zealots", c -> c.zealotGlow, (c, v) -> c.zealotGlow = v).soft(),
+						feature("Rainbow glow around zealots", c -> c.zealotGlow, (c, v) -> c.zealotGlow = v).soft().note("A special one gold, a Bruiser orange-red"),
 						feature("Special zealot title", c -> c.zealotAlert, (c, v) -> c.zealotAlert = v).recommended(),
 						feature("Counter card", c -> c.endKillsHud, (c, v) -> c.endKillsHud = v).recommended().note("Zealots, specials, armour kills"),
 						sw("Mute the enderman death sound", c -> c.muteEndermanDeath, (c, v) -> c.muteEndermanDeath = v))
@@ -64,22 +64,43 @@ final class CatalogWorld {
 			each.add(o);
 		}
 		reminders.group("Events", "Jacob's contest and the Dark Auction come every hour, so they start off.", each.toArray(new Opt[0]));
-		Page events = area(page("Events", "Diana, Hoppity, the Chocolate Factory and more.", Symbols.STAR, Ui.ORANGE)
-				.group("Reminders", "",
-						feature("Remind me a minute before events", c -> c.eventReminders, (c, v) -> c.eventReminders = v).recommended(),
-						link("Which Events", reminders).when(c -> c.eventReminders))
-				.group("Diana", "",
+		// 5.2 (re-sorted): Diana on a page of its own inside Events - burrows, rare mobs, chat and sound, warps, the party
+		Page diana = page("Diana", "The Mythological Ritual: burrows, rare mobs, warps and your party.", Symbols.STAR, Ui.ORANGE)
+				.group("Burrows", "The card shows in the Hub while you dig.",
 						feature("Diana card and rare mob titles", c -> c.diana, (c, v) -> c.diana = v).recommended().note("Profit, burrows, mobs, loot, the Sphinx's answer - in the Hub, while you dig")
 								.keywords("diana mythological ritual burrow inquisitor sphinx manticore king minos chimera tracker loot sbo"),
+						feature("Burrow from the spade's trail", c -> c.dianaGuess, (c, v) -> c.dianaGuess = v).recommended().when(c -> c.diana)
+								.note("The spade and arrows mark verified Hub terrain; the path leads to the nearest eligible burrow").keywords("diana spade guess burrow line warp echo curve arrow next"),
+						feature("Detected burrows, by kind", c -> c.dianaBurrows, (c, v) -> c.dianaBurrows = v).recommended().when(c -> c.diana)
+								.note("Verified Hub targets, even far away; blue, red, gold and pink for Close").keywords("diana burrow particles start mob treasure waypoint box"),
+						feature("Curved way to the next burrow", c -> c.dianaRainbow, (c, v) -> c.dianaRainbow = v).recommended().when(c -> c.diana && c.dianaGuess)
+								.note("An arc in the burrow's colour that glides with you - off: a straight line").keywords("diana line arc way path burrow colour curve"),
+						menu("Diana: go for", new String[] {"All burrows", "Treasure", "Mobs"}, c -> c.dianaPrefer, (c, i) -> c.dianaPrefer = i).when(c -> c.diana)
+								.note("Treasure: mob burrows are left lying, a new start takes their place - Mobs: the other way round").keywords("diana prefer treasure mob skip burrow more less"),
+						stepper("Diana: chains open at once", 1, 8, 1, c -> c.dianaMaxChains, (c, v) -> c.dianaMaxChains = (int) v, unit(" chains")).when(c -> c.diana)
+								.note("With that many open, start burrows wait until a chain is finished").keywords("diana multi burrow chain start close"),
+						stepper("Diana: burrows marked at once", 1, 10, 1, c -> c.dianaMaxShown, (c, v) -> c.dianaMaxShown = (int) v, unit(" burrows")).when(c -> c.diana)
+								.keywords("diana multi burrow shown beam maximum"))
+				.group("Rare mobs", "",
 						feature("Rare mobs: health, loot share ring, titles", c -> c.dianaMobs, (c, v) -> c.dianaMobs = v).recommended().when(c -> c.diana)
 								.note("Inquisitor, Sphinx, King Minos, Manticore - green inside the 30 blocks of loot share").keywords("diana inquisitor sphinx king minos manticore lootshare ring health"),
-						feature("Shuriken status above the crosshair", c -> c.dianaShurikenHud, (c, v) -> c.dianaShurikenHud = v).recommended().when(c -> c.diana)
-								.note("Shows whether the nearest visible rare Diana mob is tagged").keywords("diana shuriken magic find rare mob crosshair"),
 						feature("Rare mobs through walls, with a line", c -> c.dianaMobEsp, (c, v) -> c.dianaMobEsp = v).soft().recommended().when(c -> c.diana && c.dianaMobs)
 								.keywords("diana inquisitor esp glow line walls"),
+						feature("Shuriken status above the crosshair", c -> c.dianaShurikenHud, (c, v) -> c.dianaShurikenHud = v).recommended().when(c -> c.diana)
+								.note("Shows whether the nearest visible rare Diana mob is tagged").keywords("diana shuriken magic find rare mob crosshair"),
+						feature("Loot roll", c -> c.dianaRoll, (c, v) -> c.dianaRoll = v).recommended().when(c -> c.diana)
+								.note("A rare mob's loot runs through a row of items for three seconds and stops on what you got; its chat line comes after").keywords("diana roll slot machine loot animation chimera"))
+				.group("Chat and sound", "",
+						feature("What you dig out as one chat line", c -> c.dianaChat, (c, v) -> c.dianaChat = v).recommended().when(c -> c.diana)
+								.note("Bold, in colour - mobs, feathers and coins count up, the chain's step at the end").keywords("diana chat line compact burrow coins feather"),
+						feature("Burrow tones", c -> c.dianaSounds, (c, v) -> c.dianaSounds = v).recommended().when(c -> c.diana)
+								.note("The spade found one - its kind is known (a tone each) - it waits to be closed").keywords("diana sound tone burrow found close"),
+						menu("Diana: tone of a big drop", new String[] {"Level up", "Chime", "Bell", "Fanfare", "None"}, c -> c.dianaDropSound, (c, i) -> c.dianaDropSound = i)
+								.when(c -> c.diana).keywords("diana sound tone chimera drop"),
+						feature("Warning when you dig without a Griffin", c -> c.dianaGriffinWarn, (c, v) -> c.dianaGriffinWarn = v).recommended().when(c -> c.diana)
+								.note("The pet from the tab list").keywords("griffin pet diana spade warning"))
+				.group("Warps", "The hint shows when a warp saves at least that many blocks.",
 						key("Diana: warp to the burrow or the shared mob", "@dianaWarp"),
-						key("Diana: tell the party where my rare mob is", "@dianaShare"),
-						key("Diana: tell the party the rare mob's health", "@dianaHp"),
 						stepper("Diana: show warp hint when it saves", 20, 150, 10, c -> c.dianaWarpMin, (c, v) -> c.dianaWarpMin = (int) v, unit(" blocks")).when(c -> c.diana),
 						sw("Diana warp: Hub", c -> c.dianaWarpHub, (c, v) -> c.dianaWarpHub = v).when(c -> c.diana),
 						sw("Diana warp: Castle", c -> c.dianaWarpCastle, (c, v) -> c.dianaWarpCastle = v).when(c -> c.diana),
@@ -88,27 +109,10 @@ final class CatalogWorld {
 						sw("Diana warp: Museum", c -> c.dianaWarpMuseum, (c, v) -> c.dianaWarpMuseum = v).when(c -> c.diana),
 						sw("Diana warp: Wizard", c -> c.dianaWarpWizard, (c, v) -> c.dianaWarpWizard = v).when(c -> c.diana),
 						sw("Diana warp: Stonks", c -> c.dianaWarpStonks, (c, v) -> c.dianaWarpStonks = v).when(c -> c.diana),
-						sw("Diana warp: Taylor", c -> c.dianaWarpTaylor, (c, v) -> c.dianaWarpTaylor = v).when(c -> c.diana),
-						menu("Diana: tone of a big drop", new String[] {"Level up", "Chime", "Bell", "Fanfare", "None"}, c -> c.dianaDropSound, (c, i) -> c.dianaDropSound = i)
-								.when(c -> c.diana).keywords("diana sound tone chimera drop"),
-						feature("Curved way to the next burrow", c -> c.dianaRainbow, (c, v) -> c.dianaRainbow = v).recommended().when(c -> c.diana && c.dianaGuess)
-								.note("An arc in the burrow's colour that glides with you - off: a straight line").keywords("diana line arc way path burrow colour curve"),
-						feature("Burrow tones", c -> c.dianaSounds, (c, v) -> c.dianaSounds = v).recommended().when(c -> c.diana)
-								.note("The spade found one - its kind is known (a tone each) - it waits to be closed").keywords("diana sound tone burrow found close"),
-						feature("What you dig out as one chat line", c -> c.dianaChat, (c, v) -> c.dianaChat = v).recommended().when(c -> c.diana)
-								.note("Bold, in colour - mobs, feathers and coins count up, the chain's step at the end").keywords("diana chat line compact burrow coins feather"),
-						feature("Detected burrows, by kind", c -> c.dianaBurrows, (c, v) -> c.dianaBurrows = v).recommended().when(c -> c.diana)
-								.note("Verified Hub targets, even far away; blue, red, gold and pink for Close").keywords("diana burrow particles start mob treasure waypoint box"),
-						feature("Loot roll", c -> c.dianaRoll, (c, v) -> c.dianaRoll = v).recommended().when(c -> c.diana)
-								.note("A rare mob's loot runs through a row of items for three seconds and stops on what you got; its chat line comes after").keywords("diana roll slot machine loot animation chimera"),
-						feature("Burrow from the spade's trail", c -> c.dianaGuess, (c, v) -> c.dianaGuess = v).recommended().when(c -> c.diana)
-								.note("The spade and arrows mark verified Hub terrain; the path leads to the nearest eligible burrow").keywords("diana spade guess burrow line warp echo curve arrow next"),
-						menu("Diana: go for", new String[] {"All burrows", "Treasure", "Mobs"}, c -> c.dianaPrefer, (c, i) -> c.dianaPrefer = i).when(c -> c.diana)
-								.note("Treasure: mob burrows are left lying, a new start takes their place - Mobs: the other way round").keywords("diana prefer treasure mob skip burrow more less"),
-						stepper("Diana: chains open at once", 1, 8, 1, c -> c.dianaMaxChains, (c, v) -> c.dianaMaxChains = (int) v, unit(" chains")).when(c -> c.diana)
-								.note("With that many open, start burrows wait until a chain is finished").keywords("diana multi burrow chain start close"),
-						stepper("Diana: burrows marked at once", 1, 10, 1, c -> c.dianaMaxShown, (c, v) -> c.dianaMaxShown = (int) v, unit(" burrows")).when(c -> c.diana)
-								.keywords("diana multi burrow shown beam maximum"),
+						sw("Diana warp: Taylor", c -> c.dianaWarpTaylor, (c, v) -> c.dianaWarpTaylor = v).when(c -> c.diana))
+				.group("Party", "Only the mobs switched on here are shared and told.",
+						key("Diana: tell the party where my rare mob is", "@dianaShare"),
+						key("Diana: tell the party the rare mob's health", "@dianaHp"),
 						feature("Waypoints for mobs your party shares", c -> c.dianaShared, (c, v) -> c.dianaShared = v).recommended()
 								.note("With the mob's and the player's name - choose the mobs below").keywords("diana party share waypoint inquisitor lootshare friend"),
 						feature("Tell the party when I dig one of them out", c -> c.dianaAutoShare, (c, v) -> c.dianaAutoShare = v).recommended().when(c -> c.diana)
@@ -126,11 +130,24 @@ final class CatalogWorld {
 						sw("Party mob: Minotaur", c -> dev.skyglass.events.DianaParty.on(c, "Minotaur"), (c, v) -> dev.skyglass.events.DianaParty.set(c, "Minotaur", v)).when(c -> c.diana).playersOwn(),
 						sw("Party mob: Minos Champion", c -> dev.skyglass.events.DianaParty.on(c, "Minos Champion"), (c, v) -> dev.skyglass.events.DianaParty.set(c, "Minos Champion", v)).when(c -> c.diana).playersOwn(),
 						sw("Party mob: Gaia Construct", c -> dev.skyglass.events.DianaParty.on(c, "Gaia Construct"), (c, v) -> dev.skyglass.events.DianaParty.set(c, "Gaia Construct", v)).when(c -> c.diana).playersOwn(),
-						sw("Party: coordinates without a mob's name", c -> dev.skyglass.events.DianaParty.on(c, "Coordinates"), (c, v) -> dev.skyglass.events.DianaParty.set(c, "Coordinates", v)).when(c -> c.diana).playersOwn())
+						sw("Party: coordinates without a mob's name", c -> dev.skyglass.events.DianaParty.on(c, "Coordinates"), (c, v) -> dev.skyglass.events.DianaParty.set(c, "Coordinates", v)).when(c -> c.diana).playersOwn());
+		Opt dianaLink = link("Diana", diana).note("Burrows, rare mobs, warps and the party").keywords("diana mythological ritual burrow inquisitor griffin");
+		dianaLink.value = () -> GlassConfig.get().diana ? "On" : "Off";
+		Page events = area(page("Events", "Diana, Hoppity, the Chocolate Factory and more.", Symbols.STAR, Ui.ORANGE)
+				.group("Reminders", "",
+						feature("Remind me a minute before events", c -> c.eventReminders, (c, v) -> c.eventReminders = v).recommended(),
+						stepper("And this many minutes before", 0, 30, 1, c -> c.eventLead2, (c, v) -> c.eventLead2 = (int) v, v -> v < 2 ? "Off" : Math.round(v) + " min")
+								.when(c -> c.eventReminders).keywords("reminder minutes before early second lead time"),
+						sw("A sound with each reminder", c -> c.eventSound, (c, v) -> c.eventSound = v).when(c -> c.eventReminders).keywords("reminder sound bell"),
+						link("Which Events", reminders).when(c -> c.eventReminders))
+				.group("Diana", "",
+						dianaLink)
 				.group("Hoppity's Hunt", "",
 						feature("Eggs, new rabbits, duplicates, barn full", c -> c.hoppity, (c, v) -> c.hoppity = v).recommended()
 								.note("/sg eggs shows where eggs can lie on this island").keywords("hoppity egg eggs places locations where spots"),
-						feature("Eggs card", c -> c.hoppityCard, (c, v) -> c.hoppityCard = v).recommended().note("While you hunt eggs"))
+						feature("Eggs card", c -> c.hoppityCard, (c, v) -> c.hoppityCard = v).recommended().note("While you hunt eggs"),
+						feature("Title when Hoppity calls", c -> c.hoppityCallTitle, (c, v) -> c.hoppityCallTitle = v).recommended()
+								.keywords("hoppity call abiphone ring title"))
 				.group("Chocolate Factory", "",
 						feature("Card beside the menu, best upgrade framed", c -> c.chocolateHelper, (c, v) -> c.chocolateHelper = v).recommended(),
 						feature("Stray rabbits framed, with sound and title", c -> c.chocolateStray, (c, v) -> c.chocolateStray = v).recommended())

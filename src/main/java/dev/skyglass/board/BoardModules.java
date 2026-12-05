@@ -110,6 +110,8 @@ final class BoardModules {
 				w.add(BoardLayout.kv("stat:" + s.name(), s.shown, e.value(), s.color, rate(cfg, "stat:" + s.name())));
 			}
 			BoardInfo.wallet(w, st, tab, used, cfg);
+			String sbxp = cfg.boardSbXp ? SbXp.now() : null; // 5.2: the last SkyBlock XP gain, a few seconds
+			if (sbxp != null) w.add(BoardLayout.kv("sbxp", "SkyBlock XP", sbxp, 0x55FFFF, ""));
 			for (Map.Entry<String, BoardState.Entry> e : st.essence.entrySet()) {
 				w.add(BoardLayout.kv("ess:" + e.getKey(), e.getKey(), e.getValue().value(), 0xD9A8FF, rate(cfg, "ess:" + e.getKey())));
 			}
@@ -284,6 +286,8 @@ final class BoardModules {
 	}
 
 	private static void mineExtra(List<Row> rows, Set<String> used, BoardState st, TabInfo tab, Island isl) {
+		String shaft = dev.skyglass.mining.ShaftTimer.left(); // 5.2: how long a new mineshaft's entrance stays open
+		if (shaft != null) rows.add(BoardLayout.kv("shaft", "Entrance closes", "in " + shaft, WARN, ""));
 		BoardState.Entry cold = st.stats.get(BoardState.Stat.COLD);
 		if (cold != null) {
 			double c = Math.abs(BoardParser.number(cold.value()));
@@ -346,6 +350,7 @@ final class BoardModules {
 
 	static void slayer(List<Row> rows, BoardState st, GlassConfig cfg) {
 		if (!cfg.boardSlayer || !st.hasSlayer()) return;
+		if (!BoardTracker.slayer.recent(SlayerCalc.IDLE_MS)) return; // 5.2: five minutes without moving: off the board until the next kill
 		rows.add(BoardLayout.sep("Slayer"));
 		SlayerCalc.Info in = cfg.boardSlayerMath ? BoardTracker.slayer.info() : null;
 		if (in == null || in.phase() == SlayerCalc.Phase.NONE) {
@@ -413,6 +418,11 @@ final class BoardModules {
 	static void garden(List<Row> rows, Set<String> used, BoardState st, TabInfo tab, Island isl, GlassConfig cfg) {
 		if (!cfg.boardGarden || !(isl == Island.GARDEN || isl == Island.FARMING || isl == Island.TORRHUS)) return;
 		rows.add(BoardLayout.sep(isl == Island.GARDEN ? "Garden" : isl == Island.TORRHUS ? "Pests" : "Farming"));
+		if (isl == Island.FARMING) { // 5.2 (phase 14): Trevor's hunts of this session
+			String trevor = dev.skyglass.desert.PeltGuide.sessionRow(), kinds = dev.skyglass.desert.PeltGuide.raritiesRow();
+			if (trevor != null) rows.add(BoardLayout.kv("trevor", "Trevor", trevor, 0x8EE07C, ""));
+			if (kinds != null) rows.add(BoardLayout.text("trevor:kinds", kinds, 0xB8C4D6));
+		}
 		if (isl == Island.GARDEN) {
 			if (tab != null && tab.get("garden level") != null) rows.add(BoardLayout.kv("g:lvl", "Garden level", tab.get("garden level"), GOOD, ""));
 		}
@@ -430,12 +440,20 @@ final class BoardModules {
 				rows.add(BoardLayout.kv("g:pests", "Pests", alive + " alive", !Double.isNaN(a) && a > 0 ? BAD : GOOD, cd == null ? "" : "cd " + cd));
 				String plots = pests.get("Plots");
 				if (plots != null) rows.add(BoardLayout.kv("g:pplots", "Infested plots", plots, BAD, ""));
+				long last = dev.skyglass.garden.GardenAlerts.lastSpawnAt(); // 5.2: when pests last spawned
+				if (last > 0) rows.add(BoardLayout.kv("g:plast", "Last pests", dev.skyglass.garden.GardenAlerts.ago(System.currentTimeMillis() - last), TEXT, ""));
 			}
 			String spray = pests.get("Spray");
 			if (spray == null) spray = tab.pairs("plot").get("Spray");
 			if (spray != null) rows.add(BoardLayout.kv("g:spray", "Spray", spray, 0x6BE68A, ""));
 			String jacob = tab.get("jacob's contest");
 			if (jacob != null) rows.add(BoardLayout.kv("g:jacob", "Jacob's contest", jacob, 0xFFD76B, ""));
+			// 5.2 (phase 7): the next visitor's time, or that the queue is full (the tab list's "Next Visitor:")
+			String next = tab.get("next visitor");
+			if (next != null) {
+				boolean full = dev.skyglass.garden.Visitors.full(next);
+				rows.add(BoardLayout.kv("g:next", "Next visitor", full ? "Queue full" : next, full ? WARN : TEXT, ""));
+			}
 			Matcher vis = dev.skyglass.util.Rx.p("\\((\\d+)\\)").matcher(tab.w("visitors") == null ? "" : tab.w("visitors").value());
 			if (tab.has("visitors")) {
 				List<String> names = tab.lines("visitors");
@@ -444,8 +462,10 @@ final class BoardModules {
 				int n = 0;
 				for (String v : names) {
 					if (n++ >= 4) break;
-					rows.add(BoardLayout.text("g:v:" + v, "• " + v, 0xB8C4D6));
+					int rc = dev.skyglass.garden.GardenData.rarityColor(v); // 5.2: in its rarity's colour
+					rows.add(BoardLayout.text("g:v:" + v, "• " + v, rc >= 0 ? rc : 0xB8C4D6));
 				}
+				if (cfg.boardVisitorList) shopping(rows);
 			}
 			Map<String, String> comp = tab.pairs("composter");
 			int n = 0;
@@ -458,11 +478,33 @@ final class BoardModules {
 				Matcher m = dev.skyglass.util.Rx.p("^(.+?):\\s*([\\d.,]+)%").matcher(ms.get(0));
 				if (m.find()) {
 					double p = BoardParser.number(m.group(2));
-					rows.add(BoardLayout.bar("g:ms", m.group(1), m.group(2) + "%", (float) (p / 100.0), 0x6BE68A));
+					// 5.2: and the time to the next tier while you farm that crop
+					rows.add(BoardLayout.bar("g:ms", m.group(1), m.group(2) + "%" + dev.skyglass.garden.CropMilestones.etaText(), (float) (p / 100.0), 0x6BE68A));
 				} else rows.add(BoardLayout.kv("g:ms", "Milestone", ms.get(0), TEXT, ""));
 			}
 		}
 		stats(rows, cfg, tab, 2, "Farming Fortune", "Bonus Pest Chance");
+	}
+
+	/**
+	 * 5.2 (phase 7): what your waiting visitors ask for, added up - read when you opened their menus - with what you have (sacks,
+	 * storage, inventory): green when it is there. The five first, then how many more.
+	 */
+	private static void shopping(List<Row> rows) {
+		List<Object[]> shop = dev.skyglass.garden.Visitors.shopping();
+		int k = 0;
+		for (Object[] it : shop) {
+			if (k++ >= 5) {
+				rows.add(BoardLayout.text("g:need:more", "+" + (shop.size() - 5) + " more items", 0x8A94A6));
+				break;
+			}
+			String name = (String) it[0];
+			long need = (Long) it[1], have = dev.skyglass.garden.Visitors.have(name);
+			String needs = dev.skyglass.util.Num.grouped(need);
+			if (have < 0) rows.add(BoardLayout.kv("g:need:" + name, name, needs, TEXT, ""));
+			else if (have >= need) rows.add(BoardLayout.kv("g:need:" + name, name, "✔ " + needs, GOOD, ""));
+			else rows.add(BoardLayout.kv("g:need:" + name, name, dev.skyglass.util.Num.grouped(have) + " / " + needs, BAD, ""));
+		}
 	}
 
 	// ------------------------------------------------------------------------------------------ foraging ---

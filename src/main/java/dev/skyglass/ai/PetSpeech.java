@@ -66,9 +66,9 @@ public final class PetSpeech {
 		o.addProperty("mod", SkyGlass.version());
 		o.addProperty("lang", AgentPet.de() ? "de" : "en");
 		o.addProperty("text", t);
-		HttpRequest req = HttpRequest.newBuilder(URI.create(AiCloud.url() + "/v1/speak")).timeout(Duration.ofSeconds(20))
+		HttpRequest req = AiCloud.signed(HttpRequest.newBuilder(URI.create(AiCloud.url() + "/v1/speak")).timeout(Duration.ofSeconds(20))
 				.header("Content-Type", "application/json").header("User-Agent", "SkyGlass/" + SkyGlass.version() + " (Fabric mod)")
-				.POST(HttpRequest.BodyPublishers.ofString(o.toString())).build();
+				.POST(HttpRequest.BodyPublishers.ofString(o.toString()))).build();
 		Minecraft mc = Minecraft.getInstance();
 		HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofByteArray()).handle((res, err) -> {
 			Wav w = err == null && res.statusCode() == 200 ? Wav.parse(res.body()) : null;

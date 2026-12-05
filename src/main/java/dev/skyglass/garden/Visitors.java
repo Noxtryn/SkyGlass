@@ -51,14 +51,29 @@ public final class Visitors {
 	private static final Pattern ARRIVED = Pattern.compile("^([^:>\\[\\]]{2,40}) has arrived on your Garden!$");
 	private static final Pattern ITEM = Pattern.compile("^(.+?)(?: x(\\d[\\d,]*))?$");
 	private static final Pattern COPPER = Pattern.compile("\\+(\\d[\\d,]*) Copper");
+	/** 5.2: the Garden Experience an offer gives (its reward line, as the chat writes it too: "+15 Garden Experience"). */
+	private static final Pattern GARDEN_XP = Pattern.compile("\\+(\\d[\\d,]*) Garden Experience");
+	/** 5.2: "OFFER ACCEPTED with Xalx (UNCOMMON)" (from the owner's logs): that visitor is done. */
+	private static final Pattern ACCEPTED = Pattern.compile("OFFER ACCEPTED with (.+?) \\([A-Z ]+\\)");
 	private static final long REREAD_MS = 5000;
 
 	private record Need(String name, long count, double price) {
 	}
 
-	/** What an "Accept Offer" button says: the items it asks for ({name, count}), the copper, and a rare reward's name (or null). */
-	private record Parsed(List<Object[]> needs, long copper, String rare) {
+	/** What an "Accept Offer" button says: the items it asks for ({name, count}), the copper, the Garden XP and a rare reward's name (or null). */
+	private record Parsed(List<Object[]> needs, long copper, long gardenXp, String rare) {
 	}
+
+	/** 5.2 (phase 7): what a waiting visitor asks for, read when its menu was open - its title is the visitor's name. */
+	private record Want(String name, List<Object[]> needs) {
+	}
+
+	private static final Map<String, Want> WANTS = new java.util.LinkedHashMap<>();
+	private static int wantsVersion, shopVersion = -1;
+	private static List<Object[]> shop = List.of();
+	private static Screen capScreen;
+	private static int capState = Integer.MIN_VALUE, ticks;
+	private static boolean queueFull, queueKnown;
 
 	/**
 	 * The rewards that are worth a second look before refusing (game facts, by the name in the button's "Rewards" list, lower case).
@@ -108,12 +123,18 @@ public final class Visitors {
 			if (overlay) return;
 			try {
 				String text = message.getString();
+				if (text.contains("OFFER ACCEPTED")) { // 5.2: that visitor leaves the shopping list
+					Matcher a = ACCEPTED.matcher(Rx.noCodes(text));
+					if (a.find() && WANTS.remove(a.group(1).strip().toLowerCase(Locale.ROOT)) != null) wantsVersion++;
+					return;
+				}
 				if (!text.contains("has arrived")) return; // most lines: no regular expression
 				Matcher m = ARRIVED.matcher(Rx.noCodes(text).trim());
 				if (!m.matches()) return;
 				if (ARRIVALS.size() > 200) ARRIVALS.clear();
 				ARRIVALS.add(m.group(1).trim().toLowerCase(Locale.ROOT)); // for the chat filter, whatever the title's switch says
-				if (GlassConfig.get().visitorHelper) Titles.show("VISITOR", m.group(1), 0x5BEA6A);
+				int rc = GardenData.rarityColor(m.group(1)); // 5.2: in its rarity's colour
+				if (GlassConfig.get().visitorHelper) Titles.show("VISITOR", m.group(1), rc >= 0 ? rc : 0x5BEA6A);
 			} catch (RuntimeException e) {
 				dev.skyglass.combat.Alerts.chatError(e); // never out of the chat packet's handler (1.56.29)
 			}
@@ -147,6 +168,7 @@ public final class Visitors {
 				}
 			});
 		});
+		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(Visitors::tick);
 		ItemTooltipCallback.EVENT.register((stack, ctx, flag, lines) -> {
 			GlassConfig cfg = GlassConfig.get();
 			if (!cfg.visitorStock && !cfg.visitorRareGuard || BoardReader.island() != Island.GARDEN) return;
@@ -172,6 +194,125 @@ public final class Visitors {
 		});
 	}
 
+	// ------------------------------------------------------------------------------------------------ 5.2, phase 7
+
+	/** Whether the tab list's "Next Visitor:" says the queue is full ("Queue Full!", as it stands in the owner's logs). */
+	public static boolean full(String next) {
+		return next != null && next.toLowerCase(Locale.ROOT).contains("full");
+	}
+
+	/** Every item the visitors ask for, the same item added up, in the order they were seen: {name, count}. */
+	static List<Object[]> sum(java.util.Collection<List<Object[]>> lists) {
+		Map<String, Long> all = new java.util.LinkedHashMap<>();
+		for (List<Object[]> l : lists) for (Object[] n : l) all.merge((String) n[0], (Long) n[1], Long::sum);
+		List<Object[]> out = new ArrayList<>(all.size());
+		for (Map.Entry<String, Long> e : all.entrySet()) out.add(new Object[] {e.getKey(), e.getValue()});
+		return out;
+	}
+
+	/** The shopping list of your waiting visitors (those whose menu you opened): {name, count}, worked out again only when it changed. */
+	public static List<Object[]> shopping() {
+		if (shopVersion != wantsVersion) {
+			List<List<Object[]>> lists = new ArrayList<>();
+			for (Want w : WANTS.values()) lists.add(w.needs());
+			shop = sum(lists);
+			shopVersion = wantsVersion;
+		}
+		return shop;
+	}
+
+	/** What you have of an item by its name (sacks, storage, inventory as SkyGlass saw them); -1 when the item is not known. */
+	public static long have(String name) {
+		String id = idOf(name);
+		return id == null ? -1 : dev.skyglass.planner.Stock.seen(id);
+	}
+
+	/**
+	 * Over a visitor's "Accept Offer": the first item it asks for that your inventory does not hold enough of - the sack key fetches it
+	 * ({@link dev.skyglass.inventory.SackFetch}); the first item when all are there (the key then says so). Null anywhere else.
+	 */
+	public static dev.skyglass.planner.ForgeData.Ing missing(Slot hovered) {
+		if (hovered == null || !hovered.hasItem() || hovered.container instanceof Inventory || BoardReader.island() != Island.GARDEN) return null;
+		Tip t = tip(hovered.getItem());
+		if (t.kind != 1) return null;
+		dev.skyglass.planner.ForgeData.Ing first = null;
+		for (Object[] n : t.offer.needs()) {
+			String id = idOf((String) n[0]);
+			if (id == null) continue;
+			dev.skyglass.planner.ForgeData.Ing ing = new dev.skyglass.planner.ForgeData.Ing(id, (Long) n[1]);
+			if (first == null) first = ing;
+			if (dev.skyglass.planner.Stock.inInventory(id) < ing.amount()) return ing;
+		}
+		return first;
+	}
+
+	/** On the Garden: a visitor's menu is read once per state (its wants); once a second the queue and who has left. */
+	private static void tick(Minecraft mc) {
+		if (mc.player == null || BoardReader.island() != Island.GARDEN) {
+			queueKnown = false;
+			return;
+		}
+		if (mc.gui.screen() instanceof AbstractContainerScreen<?> cs) {
+			int st = cs.getMenu().getStateId();
+			if (cs != capScreen || st != capState) {
+				capScreen = cs;
+				capState = st;
+				capture(mc, cs);
+			}
+		}
+		if (++ticks % 20 != 0) return;
+		dev.skyglass.board.TabInfo tab = BoardReader.tab();
+		if (tab == null) return;
+		String next = tab.get("next visitor");
+		if (next != null) {
+			boolean now = full(next);
+			// a title when the queue fills up while you are here (not when you come back to a full one: the scoreboard says it then)
+			if (now && queueKnown && !queueFull && GlassConfig.get().visitorQueueFull) Titles.show("VISITORS", "the queue is full", 0x5BEA6A);
+			queueFull = now;
+			queueKnown = true;
+		}
+		if (!WANTS.isEmpty() && tab.has("visitors")) prune(tab.lines("visitors"));
+	}
+
+	/** A visitor's menu: what its "Accept Offer" asks for, under the visitor's name (the menu's title). */
+	private static void capture(Minecraft mc, AbstractContainerScreen<?> cs) {
+		for (Slot slot : cs.getMenu().slots) {
+			if (slot.container == mc.player.getInventory() || !slot.hasItem()) continue;
+			Tip t = tip(slot.getItem());
+			if (t.kind != 1) continue;
+			String who = Rx.noCodes(cs.getTitle().getString()).strip();
+			if (who.isEmpty()) return;
+			String key = who.toLowerCase(Locale.ROOT);
+			Want before = WANTS.get(key);
+			if (before != null && before.needs().size() == t.offer.needs().size()) return; // the same offer, read before
+			WANTS.put(key, new Want(who, t.offer.needs()));
+			if (WANTS.size() > 12) WANTS.remove(WANTS.keySet().iterator().next());
+			wantsVersion++;
+			return;
+		}
+	}
+
+	/** The visitors the tab list no longer names have left (accepted, refused or gone): out of the shopping list. */
+	private static void prune(List<String> names) {
+		boolean changed = false;
+		for (java.util.Iterator<String> it = WANTS.keySet().iterator(); it.hasNext(); ) {
+			String key = it.next();
+			boolean there = false;
+			for (String l : names) {
+				String n = Rx.noCodes(l).strip().toLowerCase(Locale.ROOT);
+				if (!n.isEmpty() && (n.startsWith(key) || key.startsWith(n))) {
+					there = true;
+					break;
+				}
+			}
+			if (!there) {
+				it.remove();
+				changed = true;
+			}
+		}
+		if (changed) wantsVersion++;
+	}
+
 	/** What this stack is in a visitor's menu, read once per stack. */
 	private static Tip tip(ItemStack stack) {
 		Tip t = TIPS.get(stack);
@@ -189,7 +330,7 @@ public final class Visitors {
 		ItemLore lore = button.get(DataComponents.LORE);
 		if (lore == null) return null;
 		List<Object[]> needs = new ArrayList<>();
-		long copper = 0;
+		long copper = 0, gardenXp = 0;
 		String rare = null;
 		int part = 0; // 1 = required items, 2 = rewards
 		for (Component line : lore.lines()) {
@@ -202,7 +343,9 @@ public final class Visitors {
 				if (m.matches()) needs.add(new Object[] {m.group(1), m.group(2) == null ? 1L : Long.parseLong(m.group(2).replace(",", ""))});
 			} else if (part == 2) {
 				Matcher m = COPPER.matcher(t);
-				if (m.find()) copper = Long.parseLong(m.group(1).replace(",", ""));
+				Matcher gx = GARDEN_XP.matcher(t);
+				if (gx.find()) gardenXp = Long.parseLong(gx.group(1).replace(",", ""));
+				else if (m.find()) copper = Long.parseLong(m.group(1).replace(",", ""));
 				else if (rare == null) {
 					String low = t.toLowerCase(Locale.ROOT);
 					for (String r : RARE) {
@@ -214,7 +357,7 @@ public final class Visitors {
 				}
 			}
 		}
-		return needs.isEmpty() ? null : new Parsed(needs, copper, rare);
+		return needs.isEmpty() ? null : new Parsed(needs, copper, gardenXp, rare);
 	}
 
 	/**
@@ -352,6 +495,8 @@ public final class Visitors {
 			rows.add(new String[] {"Copper", "+" + copper});
 			rows.add(new String[] {"Coins per copper", Prices.fmt(total / copper)});
 		}
+		// 5.2: what one Garden XP costs - the other half of a visitor's worth
+		if (p.gardenXp() > 0 && total > 0) rows.add(new String[] {"Coins per Garden XP", Prices.fmt(total / p.gardenXp())});
 		int wd = 60;
 		for (String[] r : rows) wd = Math.max(wd, font.width(r[0]) + font.width(r[1]) + 26);
 		o.needs = needs.size();

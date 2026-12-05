@@ -68,6 +68,8 @@ final class CatalogScreen {
 				.group("Top", "",
 						sw("Time and place", c -> c.boardTimePlace, (c, v) -> c.boardTimePlace = v),
 						sw("Lobby code", c -> c.boardLobby, (c, v) -> c.boardLobby = v),
+						sw("Real time", c -> c.boardClock, (c, v) -> c.boardClock = v).keywords("clock time real hour"),
+						sw("SkyBlock XP gains", c -> c.boardSbXp, (c, v) -> c.boardSbXp = v).note("A few seconds after each gain").keywords("skyblock xp level gain"),
 						sw("Island, players, profile", c -> c.boardIsland, (c, v) -> c.boardIsland = v),
 						sw("Purse, bits, motes …", c -> c.boardCurrencies, (c, v) -> c.boardCurrencies = v))
 				.group("Account", "",
@@ -148,9 +150,15 @@ final class CatalogScreen {
 						sw("Sky Mall / Lottery / Beekeeper buffs", c -> c.chatHideDailyBuff, (c, v) -> c.chatHideDailyBuff = v),
 						sw("Dungeon Breaker refusals", c -> c.chatHideBreaker, (c, v) -> c.chatHideBreaker = v),
 						sw("Trade adverts in all chat", c -> c.chatHideAds, (c, v) -> c.chatHideAds = v),
-						sw("[Sacks] lines while the pickup log runs", c -> c.chatHideSacks, (c, v) -> c.chatHideSacks = v).when(c -> c.pickupLog && c.pickupLogSacks)
+						sw("[Sacks] lines", c -> c.chatHideSacks, (c, v) -> c.chatHideSacks = v).note("The pickup log shows the items")
 								.keywords("sacks items last 5s pickup log"),
 						sw("Other players' deaths", c -> c.chatHideDeaths, (c, v) -> c.chatHideDeaths = v).keywords("death killed skull"),
+						sw("Other players' deaths, except near you", c -> c.chatDeathsNear, (c, v) -> c.chatDeathsNear = v).when(c -> !c.chatHideDeaths)
+								.note("Within 32 blocks they stay").keywords("death killed skull near close party"),
+						sw("Chocolate Factory upgrades", c -> c.chatHideChocolateUpgrades, (c, v) -> c.chatHideChocolateUpgrades = v)
+								.note("Rabbits promoted, chocolate per click, barn capacity").keywords("chocolate factory rabbit promoted barn upgrade chat"),
+						sw("Slayer minibosses and kill heal", c -> c.chatHideSlayerSpam, (c, v) -> c.chatHideSlayerSpam = v)
+								.note("SkyGlass shows the miniboss itself").keywords("slayer miniboss spawned kill credit heal chat"),
 						sw("Items shown with /show", c -> c.chatHideShow, (c, v) -> c.chatHideShow = v).keywords("show holding wearing"),
 						sw("Welcome line and profile ID", c -> c.chatHideWelcome, (c, v) -> c.chatHideWelcome = v).keywords("welcome profile id join"),
 						sw("Fire Sale announcements", c -> c.chatHideFireSale, (c, v) -> c.chatHideFireSale = v).keywords("fire sale community shop"),
@@ -171,8 +179,12 @@ final class CatalogScreen {
 				.group("Compacting", "Repeated lines get a counter instead of filling the chat.",
 						feature("Repeated lines with counter", c -> c.chatCompact, (c, v) -> c.chatCompact = v).essential(),
 						sw("Reward blocks in one line", c -> c.chatCompactBlocks, (c, v) -> c.chatCompactBlocks = v),
-						sw("Stash reminder in one line", c -> c.chatCompactStash, (c, v) -> c.chatCompactStash = v)
-								.note("Your own rules: /sg rule hide <text> | title | sound | replace  -  /sg rule list").keywords("chat rule rules regex filter hide replace own custom"),
+						sw("Stash reminder in one line", c -> c.chatCompactStash, (c, v) -> c.chatCompactStash = v),
+						screen("Your chat rules", p -> new dev.skyglass.chat.RulesScreen(p), () -> dev.skyglass.chat.ChatRules.rules().size() + " rules")
+								.note("Hide, gray, title, action bar, sound or replace - also /sg rule").keywords("chat rule rules regex filter hide replace gray action bar own custom"),
+						sw("Long coin numbers short (1.23M)", c -> c.chatShortCoins, (c, v) -> c.chatShortCoins = v).keywords("coins short number million compact chat"),
+						feature("A warp on cooldown is sent again", c -> c.warpRetry, (c, v) -> c.warpRetry = v).essential()
+								.note("Your own /warp, /is, /hub, /visit - once the wait is over").keywords("warp cooldown again retry command"),
 						link("Hidden Messages", hidden).keywords("hide filter"))
 				.group("Advanced", "",
 						stepper("Chat lift", -120, 120, 2, c -> c.chatLift, (c, v) -> c.chatLift = (int) v, NUM));

@@ -13,6 +13,7 @@ import net.minecraft.client.Minecraft;
 /**
  * A title a minute before a SkyBlock event starts (1.52), while you play SkyBlock. Which events is chosen one by one (Events ›
  * Reminders): Jacob's contest and the Dark Auction come every hour, so they start off; the yearly ones start on. No chat line.
+ * 5.2 (phase 16): a second title some minutes before as well, when chosen, and a short sound with each.
  */
 public final class EventReminders {
 	private EventReminders() {
@@ -26,6 +27,11 @@ public final class EventReminders {
 
 	public static void init() {
 		ClientTickEvents.END_CLIENT_TICK.register(EventReminders::tick);
+	}
+
+	/** 5.2: a short sound with a reminder, when chosen. */
+	private static void ping(Minecraft mc, GlassConfig cfg) {
+		if (cfg.eventSound && mc.player != null) mc.player.playSound(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BELL.value(), 0.8f, 1.2f);
 	}
 
 	/** Whether this event is reminded of (its own choice, else its default). */
@@ -44,8 +50,15 @@ public final class EventReminders {
 			List<SbEvents.Slot> next = e.rule().next(now, 1);
 			if (next.isEmpty()) continue;
 			long until = next.get(0).start() - now;
+			// 5.2: the chosen earlier time too (its own once), then the minute before as always
+			int early = Math.max(0, cfg.eventLead2);
+			if (early > 1 && until <= early * 60_000L && until > early * 60_000L - 30_000 && SAID.add(e.name() + "@" + next.get(0).start() + "@" + early)) {
+				Titles.show(e.name(), "in " + early + " minutes", e.color());
+				ping(mc, cfg);
+			}
 			if (until <= 0 || until > 60_000 || !SAID.add(e.name() + "@" + next.get(0).start())) continue;
 			Titles.show(e.name(), "in 1 minute", e.color());
+			ping(mc, cfg);
 		}
 		if (SAID.size() > 200) SAID.clear();
 	}

@@ -572,11 +572,14 @@ public final class Catalog {
 		Page board = screenPages.board();
 		Page tab = screenPages.tab();
 		Page chat = screenPages.chat();
+		Page performance = generalPages.performance();
 		CatalogItems.Pages itemsPages = CatalogItems.build();
 		Page inventory = itemsPages.inventory();
 		Page storage = itemsPages.storage();
 		Page nav = itemsPages.nav();
 		Page trackers = itemsPages.trackers();
+		Page tooltips = itemsPages.tooltips();
+		Page items = itemsPages.items();
 
 		// ---------------------------------------------------------------- pages of extra parts (1.59.38: a build of its own; none in the public one)
 		List<Page> extra = new ArrayList<>();
@@ -593,10 +596,21 @@ public final class Catalog {
 						key("Wiki page of an item (in menus)", "@wiki"),
 						key("Recipe of an item (in menus)", "@recipe"),
 						key("What an item is used in (in menus)", "@uses"),
-						key("Missing ingredient from the sacks (in menus)", "@gfs").keywords("gfs sack getfromsacks ingredient forge recipe ironman"),
+						key("Search the item in the Bazaar or AH (in menus)", "@marketSearch").keywords("bazaar auction house search bz ahs key item market"),
+						key("Missing ingredient from the sacks (in menus)", "@gfs").keywords("gfs sack getfromsacks ingredient forge recipe ironman visitor accept offer"),
+						key("Call Maddox", "call maddox").keywords("maddox call abiphone slayer"),
+						key("Call Trevor", "call trevor").keywords("trevor trapper call abiphone pelts desert hunt"),
+						key("Chat peek (hold)", "@chatPeek").keywords("chat peek history show hold key"),
+						key("Tooltips: only the name while held", "@focus").keywords("focus tooltip name only short hide lore"),
 						key("Safari guide off / on", "@safariGuide").soft(),
 						key("Hideonleaf / Hideonsun route off / on", "@hideouts"),
 						key("Fullbright off / on", "@fullbright"),
+						key("Route: record on / off", "@routeRecord").note("A new route in the library; the waypoints so far show in the world").keywords("route record waypoint recorder make create"),
+						key("Route: add a waypoint where I stand", "@routeAdd").keywords("route record waypoint add here"),
+						key("Route: take back the last waypoint", "@routeUndo").keywords("route record waypoint undo remove last"),
+						key("Route: next waypoint", "@routeNext").keywords("route skip next waypoint"),
+						key("Route: previous waypoint", "@routePrev").keywords("route back previous waypoint"),
+						key("Route: stop", "@routeStop").keywords("route stop end"),
 						key("Talk to the pet (hold)", dev.skyglass.ai.PetVoice.KEY).keywords("agent pet voice talk microphone push to talk"),
 						key("/warp torrhus (after the Safari)", "warp torrhus"),
 						key("/loadout", "loadout"),
@@ -629,8 +643,8 @@ public final class Catalog {
 				.group("Islands and skills", "One switch per page. Off remembers what was on; on brings that back.",
 						part(mining), part(combat), part(fishing), part(farming), part(desert), part(foraging), part(dungeons), part(end), part(crimsonIsle), part(events))
 				.group("General", "",
-						generalParts(extra, part(hud), part(board), part(tab), part(chat), part(inventory), part(storage), part(nav), part(trackers),
-								part(mmm), part(notifications), part(general)));
+						generalParts(extra, part(hud), part(board), part(tab), part(chat), part(inventory), part(tooltips), part(items), part(storage), part(nav),
+								part(trackers), part(mmm), part(notifications), part(performance), part(general)));
 
 		CatalogMore.Pages morePages = CatalogMore.build(debug);
 		Page aetherion = morePages.aetherion();
@@ -643,22 +657,21 @@ public final class Catalog {
 		Page bestiary = morePages.bestiary();
 		Page waypoints = morePages.waypoints();
 
+		// 5.2 (5.12.2026, the owner: "alle features neu sortieren ... übersichtlicher"): fewer, clearer places. A category with more than one
+		// page shows them as tabs; no page holds the whole of a category any more (Items had 85 rows on one page, Diana 40 in Events).
 		List<App> core = List.of(
 				new App("General", App.GENERAL, Ui.GRAY, List.of(general, keys)),
-				new App("Look", App.LOOK, Ui.INDIGO, List.of(appearance)),
-				new App("Visuals", App.VISUALS, Ui.INDIGO, List.of(visuals)),
-				new App("HUD & Widgets", App.SCREEN, Ui.PURPLE, List.of(hud, board, tab, notifications)),
+				new App("Appearance", App.LOOK, Ui.INDIGO, List.of(appearance, visuals, performance)),
+				new App("HUD", App.SCREEN, Ui.PURPLE, List.of(hud, board, tab)),
+				new App("Notifications", App.NOTIFICATIONS, Ui.RED, List.of(notifications)),
 				new App("Chat", App.CHAT, Ui.GREEN, List.of(chat)),
-				new App("Items", App.ITEMS, Ui.ORANGE, List.of(inventory, storage)),
-				new App("Money", App.MONEY, Ui.PINK, List.of(trackers, mmm)),
-				new App("Events", App.EVENTS, Ui.ORANGE, List.of(events)),
 				new App("Profiles", App.PROFILES, Ui.INDIGO, List.of()));
-		List<App> player = List.of(
-				new App("Roles", App.ROLES, Ui.PINK, List.of(roles)),
-				new App("Chroma", App.CHROMA, Ui.PURPLE, List.of(chroma)));
+		List<App> itemsAndMoney = List.of(
+				new App("Items", App.ITEMS, Ui.ORANGE, List.of(inventory, tooltips, items, storage)),
+				new App("Money", App.MONEY, Ui.PINK, List.of(trackers, mmm)));
+		List<App> player = List.of(new App("Roles", App.ROLES, Ui.PINK, List.of(roles, chroma)));
 		List<App> tools = List.of(
-				new App("Waypoints", App.WAYPOINTS, Ui.BLUE, List.of(waypoints)),
-				new App("Navigation", App.TRAVEL, Ui.BLUE, List.of(nav)),
+				new App("Navigation", App.TRAVEL, Ui.BLUE, List.of(nav, waypoints)),
 				new App("Bestiary", App.BESTIARY, Ui.MINT, List.of(bestiary)));
 		List<App> isles = List.of(
 				new App("Mining", App.MINING, Ui.MINT, List.of(mining)),
@@ -669,7 +682,8 @@ public final class Catalog {
 				new App("Desert", App.DESERT, Ui.ORANGE, List.of(desert)),
 				new App("The End", App.END, Ui.PURPLE, List.of(end)),
 				new App("Crimson Isle", App.CRIMSON, Ui.RED, List.of(crimsonIsle)),
-				new App("Dungeons", App.DUNGEONS, 0x6E6E73, List.of(dungeons)));
+				new App("Dungeons", App.DUNGEONS, 0x6E6E73, List.of(dungeons)),
+				new App("Events", App.EVENTS, Ui.ORANGE, List.of(events)));
 		List<App> more = new ArrayList<>(List.of(
 				new App("Aetherion", App.AETHERION, Ui.TEAL, List.of(aetherion)),
 				new App("About", App.ABOUT, Ui.GRAY, List.of(about))));
@@ -678,10 +692,11 @@ public final class Catalog {
 				new App("SkyForge", App.SKYFORGE, Ui.ORANGE, List.of(skyForge)));
 		home = List.of(
 				new App.Section("SkyGlass", core),
-				new App.Section("Player", player),
-				new App.Section("Tools", tools),
-				new App.Section("AI Tools", aiTools),
+				new App.Section("Items & Money", itemsAndMoney),
 				new App.Section("Islands & Skills", isles),
+				new App.Section("Tools", tools),
+				new App.Section("AI", aiTools),
+				new App.Section("You", player),
 				new App.Section("More", List.copyOf(more)));
 		apps = home.stream().flatMap(section -> section.apps().stream()).toList();
 

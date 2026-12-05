@@ -104,8 +104,10 @@ public final class BoardReader {
 				keptNeeded = st.slayerNeeded;
 				keptLabel = st.slayerStatus;
 				keptCurrent = st.slayerCurrent;
+				keptSlay = false;
 			} else if (st.slayerStatus.toLowerCase(java.util.Locale.ROOT).contains("slay")) {
 				keptCurrent = keptNeeded; // "Slay the boss!"
+				keptSlay = true;
 			}
 			return;
 		}
@@ -113,16 +115,20 @@ public final class BoardReader {
 		if (st.skyblock && fromTab(st)) return; // the tab list's Slayer widget has the real numbers
 		if (!keptOn || keptBoss == null || !st.skyblock) return;
 		st.slayerBoss = keptBoss;
-		if (keptNeeded > 0 && keptCurrent >= keptNeeded) st.slayerStatus = "Slay the boss!";
-		else if (keptNeeded > 0) { // counted on from the last real number (1.57.14): an estimate, marked as one
+		// 5.2: "Slay the boss!" only when the game really said so - the estimate (counted from combat XP, which Wisdom makes larger) reached
+		// the end too early and made a boss alert without a boss
+		if (keptSlay) st.slayerStatus = "Slay the boss!";
+		else if (keptNeeded > 0) { // counted on from the last real number (1.57.14): an estimate, marked as one, never quite full
 			st.slayerNeeded = keptNeeded;
-			st.slayerCurrent = Math.max(0, keptCurrent);
+			st.slayerCurrent = Math.min(Math.max(0, keptCurrent), keptNeeded * 0.99);
 			st.slayerStatus = "≈ " + keptLabel;
 		}
 	}
 
 	/** What the quest needs and how far it is: the last real numbers, counted on while the sidebar does not show the quest. */
 	private static double keptNeeded = -1, keptCurrent;
+	/** 5.2: the game itself said "Slay the boss!" for the kept quest. */
+	private static boolean keptSlay;
 	private static String keptLabel = "";
 	private static boolean keptShown;
 
@@ -171,6 +177,7 @@ public final class BoardReader {
 		}
 		tabSaysNone = false;
 		tabHad = true;
+		keptSlay = need <= 0 && status.toLowerCase(java.util.Locale.ROOT).contains("slay the boss");
 		st.slayerBoss = boss;
 		st.slayerStatus = status;
 		if (need > 0) {
@@ -196,10 +203,13 @@ public final class BoardReader {
 	/** A chat line (plain): the end of a slayer quest, or the start of the next one (auto-slayer starts the same boss again). */
 	public static void slayerChat(String t) {
 		boolean was = keptOn;
-		if (t.equals("SLAYER QUEST COMPLETE!") || t.equals("SLAYER QUEST FAILED!") || t.equals("Your Slayer Quest has been cancelled!")) keptOn = false;
-		else if (t.equals("SLAYER QUEST STARTED!")) {
+		if (t.equals("SLAYER QUEST COMPLETE!") || t.equals("SLAYER QUEST FAILED!") || t.equals("Your Slayer Quest has been cancelled!")) {
+			keptOn = false;
+			keptSlay = false;
+		} else if (t.equals("SLAYER QUEST STARTED!")) {
 			keptOn = keptBoss != null;
 			keptCurrent = 0;
+			keptSlay = false;
 			lastTitle = "\u0000";
 		}
 		if (was != keptOn) lastTitle = "\u0000"; // read the board again with the new answer

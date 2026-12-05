@@ -90,6 +90,11 @@ public final class PetHud {
 		});
 	}
 
+	/** 5.2: the pet that is out, as the tab list names it ("Griffin"); "" while it is not known. */
+	public static String activeName() {
+		return name;
+	}
+
 	private static void setItem(String pet, String item) {
 		GlassConfig cfg = GlassConfig.get();
 		String old = cfg.petItems.get(pet);

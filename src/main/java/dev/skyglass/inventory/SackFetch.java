@@ -15,7 +15,8 @@ import net.minecraft.world.item.ItemStack;
  * "From the sacks" (1.57.1, for Ironman): a key - none until you pick one under Keys ("@gfs") - over a missing ingredient sends exactly one
  * {@code /gfs <id> <amount>}: what one craft needs minus what your inventory holds, at most what your sacks hold. Over an ingredient row
  * of the recipe panel beside a menu (R over a forge or crafting item, then the ingredient), or over an ingredient in one of SkyBlock's
- * recipe menus (its product shown there says how many). One press is one command; holding the key sends nothing more, and nothing is
+ * recipe menus (its product shown there says how many), or over a visitor's "Accept Offer" (5.2: the first item it asks for that your
+ * inventory lacks). One press is one command; holding the key sends nothing more, and nothing is
  * ever sent on its own.
  */
 public final class SackFetch {
@@ -31,6 +32,7 @@ public final class SackFetch {
 		if (bind == null || bind < 0 || key != bind) return false;
 		ForgeData.Ing ing = RecipePanel.hoveredNeed(screen);
 		if (ing == null) ing = inRecipeMenu(screen, hovered);
+		if (ing == null) ing = dev.skyglass.garden.Visitors.missing(hovered); // 5.2: a visitor's "Accept Offer" - what it lacks
 		if (ing == null) return false; // not over an ingredient: the key does whatever else it does
 		long now = System.currentTimeMillis();
 		boolean fresh = now - keyAt > 600; // the repeats of a held key come every few dozen milliseconds

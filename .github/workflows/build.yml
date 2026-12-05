@@ -47,13 +47,13 @@ jobs:
       - uses: actions/checkout@v5
         with:
           repository: Noxtryn/SkyAttribute
-          ref: af7a748c96df189bc0fdd21e77be0a922f70ba52
+          ref: 9e2f98c6ad359188b0aed9e3bb27b308911bb0b5
           path: ai-tools/SkyAttribute
 
       - uses: actions/checkout@v5
         with:
           repository: Noxtryn/SkyForge
-          ref: 2fb85c3beaa5502f5719ad08a758295104cc6d33
+          ref: 55abf150c8c4de37b3e8c593b0287a0786db6708
           path: ai-tools/SkyForge
 
       - name: Build SkyAttribute and SkyForge

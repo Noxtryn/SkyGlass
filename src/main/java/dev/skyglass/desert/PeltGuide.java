@@ -37,7 +37,11 @@ public final class PeltGuide {
 
 	/** Trevor's lines and the reward lines (wording: wiki "Trevor" and the SkyHanni-REPO's patterns, MIT); read without their colours. */
 	private static final Pattern FIND = Pattern.compile("Trevor: You can find your (\\w+) animal near the (.+?)\\.?\\s*$", Pattern.CASE_INSENSITIVE);
-	private static final Pattern PELTS = Pattern.compile("(?:rewarded you|you are rewarded) [\\d,]+ pelts", Pattern.CASE_INSENSITIVE);
+	private static final Pattern PELTS = Pattern.compile("(?:rewarded you|you are rewarded) ([\\d,]+) pelts", Pattern.CASE_INSENSITIVE);
+	/** 5.2 (phase 14): the hunts and pelts of this game, the animals by rarity, since when. */
+	private static int hunts, pelts;
+	private static final int[] BY_RARITY = new int[5];
+	private static long firstAt;
 	/** "You ran out of time and the animal disappeared!" and "Return to the Trapper soon to get a new animal to hunt!". */
 	private static final String GONE = "the animal disappeared", RETURN = "Return to the Trapper";
 	private static final long HUNT_MS = 10 * 60_000;
@@ -76,8 +80,45 @@ public final class PeltGuide {
 				return;
 			}
 		}
+		Matcher p = PELTS.matcher(t);
+		if (p.find()) count(rarity, Integer.parseInt(p.group(1).replace(",", ""))); // 5.2: also when the guide was stopped
 		if (!hunting) return;
-		if (t.contains(GONE) || t.contains(RETURN) || PELTS.matcher(t).find()) end(true);
+		if (t.contains(GONE) || t.contains(RETURN) || p.find(0)) end(true);
+	}
+
+	/** 5.2: a hunt rewarded with pelts - counted for the scoreboard. */
+	static void count(int rarityIndex, int n) {
+		long now = System.currentTimeMillis();
+		if (firstAt == 0 || now - lastCountAt > 30 * 60_000) { // a new session after half an hour without a hunt
+			hunts = pelts = 0;
+			java.util.Arrays.fill(BY_RARITY, 0);
+			firstAt = now;
+		}
+		lastCountAt = now;
+		hunts++;
+		pelts += n;
+		if (rarityIndex >= 0 && rarityIndex < BY_RARITY.length) BY_RARITY[rarityIndex]++;
+	}
+
+	private static long lastCountAt;
+
+	/** "5 hunts · 20 pelts · 48/h" for the scoreboard (the rate after five minutes); null before the first hunt. */
+	public static String sessionRow() {
+		if (hunts == 0) return null;
+		long ms = System.currentTimeMillis() - firstAt;
+		String rate = ms >= 5 * 60_000 ? " · " + Math.round(pelts * 3_600_000.0 / ms) + "/h" : "";
+		return hunts + (hunts == 1 ? " hunt · " : " hunts · ") + pelts + " pelts" + rate;
+	}
+
+	/** "Untrackable 2 · Trackable 3 · Elusive 1" - the animals of this session by rarity; null before the first. */
+	public static String raritiesRow() {
+		StringBuilder b = new StringBuilder();
+		for (int i = 0; i < BY_RARITY.length; i++) {
+			if (BY_RARITY[i] == 0) continue;
+			if (b.length() > 0) b.append(" · ");
+			b.append(RARITIES[i]).append(' ').append(BY_RARITY[i]);
+		}
+		return b.length() == 0 ? null : b.toString();
 	}
 
 	private static void start(String rarityWord, String where) {

@@ -25,6 +25,7 @@ import net.minecraft.world.item.ItemStack;
  * <li><b>Fuel bar</b> - a drill's "Fuel: 2,946/3,000" as a thin bar at the bottom of its slot, like Minecraft's durability (hotbar too).</li>
  * <li><b>Anvil</b> - in SkyBlock's anvil, enchanted books in your inventory that combine (same enchantment, same level) get a green frame.</li>
  * <li><b>Menu search</b> - see {@link MenuSearch}.</li>
+ * <li><b>Sacks</b> (5.2) - an item that is full in the open sack gets a red frame: nothing more of it goes in.</li>
  * </ul>
  * Everything is worked out once per item (or once per menu state), not every frame.
  */
@@ -42,6 +43,7 @@ public final class SlotMarks {
 		if (!slot.hasItem()) return;
 		anvil(g, s, slot);
 		commissionDone(g, s, slot);
+		sackFull(g, s, slot);
 		dev.skyglass.foraging.HuntrapGuard.paint(g, s, slot); // an empty Huntrap in the Hunting Toolkit: a red frame
 		dev.skyglass.garden.Visitors.paint(g, s, slot); // a visitor's offer with a rare reward: gold frame, Refuse red
 		activePet(g, s, slot);
@@ -83,6 +85,31 @@ public final class SlotMarks {
 		g.fill(slot.x - 1, slot.y + 16, slot.x + 17, slot.y + 17, c);
 		g.fill(slot.x - 1, slot.y, slot.x, slot.y + 16, c);
 		g.fill(slot.x + 16, slot.y, slot.x + 17, slot.y + 16, c);
+	}
+
+	// ------------------------------------------------------------------------------------------------ sacks
+
+	/** In a sack's menu (5.2): an item that is full ("Stored: 20,160/20.2k") gets a red frame. Worked out once per item. */
+	private static final Map<ItemStack, Boolean> FULL_CACHE = new WeakHashMap<>();
+	private static Screen sackScreen;
+	private static boolean sackMenu;
+
+	private static void sackFull(GuiGraphicsExtractor g, Screen s, Slot slot) {
+		if (!GlassConfig.get().sackFullMark || slot.container instanceof net.minecraft.world.entity.player.Inventory) return;
+		if (s != sackScreen) { // asked once per screen
+			sackScreen = s;
+			sackMenu = Rx.noCodes(s.getTitle().getString()).strip().endsWith("Sack");
+		}
+		if (!sackMenu) return;
+		ItemStack st = slot.getItem();
+		Boolean full = FULL_CACHE.get(st);
+		if (full == null) {
+			full = MenuNumbers.full(ItemUtil.lore(st));
+			FULL_CACHE.put(st, full);
+		}
+		if (!full) return;
+		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.hit("slot.SlotMarks.sackFull");
+		frame(g, slot.x - 1, slot.y - 1, 0xFFFF5A4E);
 	}
 
 	// ------------------------------------------------------------------------------------------------ fillers

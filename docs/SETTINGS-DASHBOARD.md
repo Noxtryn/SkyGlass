@@ -1,5 +1,28 @@
 # Einstellungen: Kategorien, Icons, Profile (2.4, Plan und Stand)
 
+> **Neu sortiert und neues Aussehen (5.12.2026, Besitzer: „alle Features neu sortieren … übersichtlicher … eine wunderschöne
+> moderne Config-GUI“).** Die Seitenleiste hat sieben Bereiche:
+>
+> | Bereich | Kategorien (Tabs) |
+> |---|---|
+> | SkyGlass | General (General · Keys), Appearance (Look · Visuals · Performance), HUD (HUD & Widgets · Scoreboard · Tab List), Notifications, Chat |
+> | Items & Money | Items (Menus · Tooltips · Items · Storage & Sets), Money (Trackers & Planner · Money Making Methods) |
+> | Islands & Skills | Mining, Combat, Fishing, Farming, Foraging, Desert, The End, Crimson Isle, Dungeons, Events (› Diana) |
+> | Tools | Navigation (Navigation · Waypoints), Bestiary |
+> | AI | SkyGlass AI, SkyAttribute, SkyForge |
+> | You | Roles (Roles · Chroma); Profiles öffnen sich über die Profil-Karte oben |
+> | More | Aetherion, About (› Debug) |
+>
+> Keine Seite hat mehr als 60 Zeilen (Test `SettingsOrderTest`; vorher 85 auf „Inventory & Items“, 40 Diana-Zeilen in Events).
+> Diana ist eine Unterseite von Events mit den Gruppen Burrows, Rare mobs, Chat and sound, Warps, Party; ihre Funktionen folgen weiter
+> dem Haupt-Schalter von Events. Notifications hat ein eigenes Icon (Glocke, Zelle 25 im Blatt).
+>
+> **Aussehen:** Fenster bis 800 × 500. Jede Seite der Seitenleiste beginnt mit einer Karte (Hauch der Kategorie-Farbe, Icon 32 px,
+> Titel groß, Satz darunter); bei Inseln und Skills steht dort der Haupt-Schalter mit „N of M features on“, sein Satz unter der Karte.
+> Gruppen-Überschriften mit einem Punkt in der Kategorie-Farbe (wie die HUD-Karten), Soft-Cheats mit einem orangen „ESP“, Links zu
+> Unterseiten mit „3 of 12 on“. Die Profil-Karte oben ist eine eigene kleine Karte; Bereichs-Überschriften in Großbuchstaben.
+> Alte Kategorie-Namen (Look, Visuals, HUD & Widgets, Waypoints, Chroma) öffnen die neuen.
+
 > **Änderung 30.11.2026 (Besitzer, nach 2.4):** kein Handy-Look. Die Kategorien stehen wieder in der **Seitenleiste links** (mit den
 > neuen Icons, unter den Überschriften SkyGlass / Islands & Skills / More); oben ein **runder Profil-Kreis mit dem Skin-Kopf** des
 > Spielers, seinem Namen und dem aktiven Profil (Klick → Profile). Home-Bildschirm, Widgets und Dock (Abschnitt 2) sind entfallen;

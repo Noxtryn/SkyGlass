@@ -90,8 +90,9 @@ public final class ChatSuggest {
 			add(dispatcher, "chat", w -> words(w, 0) ? List.of("all", "party", "guild", "officer", "coop", "skyblock-coop") : List.of());
 			add(dispatcher, "skills", w -> words(w, 0) ? List.of("combat", "mining", "farming", "foraging", "fishing", "enchanting", "alchemy", "taming", "carpentry",
 					"runecrafting", "social", "hunting") : List.of());
-			add(dispatcher, "bz", w -> List.of("enchanted", "booster cookie", "recombobulator", "hot potato book", "fuming potato book", "summoning eye", "whale bait", "kat flower"));
-			add(dispatcher, "ahs", w -> List.of("hyperion", "terminator", "necron", "storm", "golden dragon", "ender dragon", "scatha", "bal"));
+			// 5.2 (phase 11): every item the Bazaar sells after /bz, every one the Auction House has after /ahs - by the whole text typed
+			addItems(dispatcher, "bz", true);
+			addItems(dispatcher, "ahs", false);
 			// /gfs <item> <amount>: the items your sacks hold (as SkyGlass saw them), the most first; then the usual amounts (1.56.4)
 			Function<String[], List<String>> gfs = w -> {
 				if (w.length == 0) return sackItems();
@@ -234,6 +235,31 @@ public final class ChatSuggest {
 			if (!arg.isEmpty() && !arg.contains(" ") && !out.contains(arg)) out.add(0, arg);
 		}
 		return out;
+	}
+
+	/** 5.2: an item name for /bz or /ahs - names have spaces, so the whole text typed counts, not its last word. */
+	private static void addItems(com.mojang.brigadier.CommandDispatcher<FabricClientCommandSource> dispatcher, String command, boolean bazaar) {
+		SuggestionProvider<FabricClientCommandSource> provider = (context, builder) -> {
+			if (!GlassConfig.get().chatSuggest) return builder.buildFuture();
+			String typed = builder.getRemaining().toLowerCase(Locale.ROOT).strip();
+			List<String> first = new ArrayList<>(), later = new ArrayList<>();
+			for (java.util.Map.Entry<String, String> e : dev.skyglass.data.Prices.names().entrySet()) {
+				boolean bz = dev.skyglass.data.Prices.bazaar(e.getKey()) != null;
+				if (bazaar != bz || !bazaar && dev.skyglass.data.Prices.bin(e.getKey()) == null) continue;
+				String name = dev.skyglass.util.Rx.noCodes(e.getValue()).strip();
+				String low = name.toLowerCase(Locale.ROOT);
+				if (low.startsWith(typed)) first.add(name);
+				else if (!typed.isEmpty() && low.contains(typed)) later.add(name);
+				if (first.size() >= 40) break;
+			}
+			first.sort(String.CASE_INSENSITIVE_ORDER);
+			int n = 0;
+			for (String s : first) if (n++ < 40) builder.suggest(s);
+			for (String s : later) if (n++ < 40) builder.suggest(s);
+			return builder.buildFuture();
+		};
+		// no action on purpose: the command itself stays the server's
+		dispatcher.register(ClientCommands.literal(command).then(ClientCommands.argument("item", StringArgumentType.greedyString()).suggests(provider)));
 	}
 
 	private static void add(com.mojang.brigadier.CommandDispatcher<FabricClientCommandSource> dispatcher, String command, Function<String[], List<String>> options) {

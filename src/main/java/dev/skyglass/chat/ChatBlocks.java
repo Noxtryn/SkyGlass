@@ -20,7 +20,7 @@ final class ChatBlocks {
 	static boolean wants(String heading) {
 		String h = heading.toUpperCase(Locale.ROOT);
 		return h.contains("CHEST LOCKPICKED") || h.contains("LOOT CHEST COLLECTED") || h.contains("TREE GIFT") || h.contains("COMMISSION COMPLETE") || h.contains("BESTIARY")
-				|| h.contains("CORPSE LOOT") || h.contains("CRYSTAL NUCLEUS LOOT BUNDLE");
+				|| h.contains("CORPSE LOOT") || h.contains("CRYSTAL NUCLEUS LOOT BUNDLE") || h.contains("EXCAVATION COMPLETE");
 	}
 
 	/** One line for the block, or null to show it unchanged. */
@@ -30,6 +30,7 @@ final class ChatBlocks {
 		if (heading == null || !wants(heading)) return null;
 		String h = heading.toUpperCase(Locale.ROOT);
 		if (h.contains("CORPSE LOOT") || h.contains("CRYSTAL NUCLEUS LOOT BUNDLE")) return loot(heading, h, lines);
+		if (h.contains("EXCAVATION COMPLETE")) return excavation(heading, lines);
 		String title;
 		ChatFormatting colour;
 		if (h.contains("CHEST LOCKPICKED")) {
@@ -130,6 +131,39 @@ final class ChatBlocks {
 			out.append(Component.literal(" · ").withStyle(ChatFormatting.GRAY))
 					.append(Component.literal((value >= 0 ? "+" : "-") + dev.skyglass.data.Prices.fmt(Math.abs(value))).withStyle(value >= 0 ? ChatFormatting.GOLD : ChatFormatting.RED));
 		}
+		return out;
+	}
+
+	/**
+	 * (5.2, phase 12) A Fossil Excavator dig as one line: its rewards in their colours, what they are worth minus the scrap, and the digs
+	 * since the game started with their net - "◆ Excavation  Ugly Fossil • Flawed Citrine Gemstone x20 · +45k · 5 digs +210k".
+	 */
+	private static Component excavation(String heading, List<Component> lines) {
+		List<Component> shown = new ArrayList<>();
+		List<String> rewards = new ArrayList<>();
+		boolean afterHeading = false;
+		for (Component c : lines) {
+			String p = ChatPipeline.plain(c);
+			if (!afterHeading) {
+				if (p.equalsIgnoreCase(heading.strip())) afterHeading = true;
+				continue;
+			}
+			if (p.isEmpty() || p.equalsIgnoreCase("REWARDS")) continue;
+			rewards.add(p);
+			shown.add(ChatPipeline.trimmed(c));
+		}
+		if (rewards.isEmpty()) return null;
+		double[] r = dev.skyglass.mining.Excavations.add(rewards);
+		int colour = 0x6F8CFF;
+		MutableComponent out = Component.literal("◆ ").withColor(colour).append(Component.literal("Excavation").withStyle(s -> s.withColor(colour).withBold(true)))
+				.append(Component.literal("  ").withStyle(ChatFormatting.DARK_GRAY));
+		for (int i = 0; i < shown.size(); i++) {
+			if (i > 0) out.append(Component.literal(" • ").withStyle(ChatFormatting.DARK_GRAY));
+			out.append(shown.get(i));
+		}
+		if (Math.abs(r[0]) >= 1) out.append(Component.literal(" · ").withStyle(ChatFormatting.GRAY))
+				.append(Component.literal((r[0] >= 0 ? "+" : "-") + dev.skyglass.data.Prices.fmt(Math.abs(r[0]))).withStyle(r[0] >= 0 ? ChatFormatting.GOLD : ChatFormatting.RED));
+		if (r[1] > 1) out.append(Component.literal(" · " + (int) r[1] + " digs " + (r[2] >= 0 ? "+" : "-") + dev.skyglass.data.Prices.fmt(Math.abs(r[2]))).withStyle(ChatFormatting.GRAY));
 		return out;
 	}
 

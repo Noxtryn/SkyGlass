@@ -25,6 +25,9 @@ public final class App {
 			AI = 20, SKYATTRIBUTE = 21, SKYFORGE = 22, ROLES = 23, CHROMA = 24, BESTIARY = 25;
 	public static final int WAYPOINTS = 26, ROUTE = 27;
 	static final int VISUALS = 28, CRIMSON = 29;
+	/** 5.2: Notifications (a bell) - cell 25 of the sheet, the one after Chroma (25-29 above are textures of their own). */
+	static final int NOTIFICATIONS = 30;
+	private static final int NOTIFICATIONS_CELL = 25;
 
 	public final String title;
 	public final int icon;
@@ -59,7 +62,8 @@ public final class App {
 
 	/** Draws the icon, {@code size} GUI pixels square. */
 	public static void draw(GuiGraphicsExtractor g, int icon, float x, float y, float size, int argb) {
-		int u = (icon % COLS) * CELL, v = (icon / COLS) * CELL;
+		int cell = icon == NOTIFICATIONS ? NOTIFICATIONS_CELL : icon;
+		int u = (cell % COLS) * CELL, v = (cell / COLS) * CELL;
 		g.pose().pushMatrix();
 		g.pose().translate(x, y);
 		g.pose().scale(size / 64f, size / 64f);

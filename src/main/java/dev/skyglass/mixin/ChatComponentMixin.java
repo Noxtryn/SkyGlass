@@ -91,6 +91,13 @@ public abstract class ChatComponentMixin implements dev.skyglass.chat.ChatPipeli
 	@Unique
 	private int skyglass$mouseY;
 
+	/** 5.2: while your chat peek key is held (no screen open), the chat shows its lines as when it is open. */
+	@org.spongepowered.asm.mixin.injection.ModifyVariable(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;IIILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;Z)V",
+			at = @At("HEAD"), argsOnly = true)
+	private ChatComponent.DisplayMode skyglass$peek(ChatComponent.DisplayMode mode) {
+		return mode == ChatComponent.DisplayMode.BACKGROUND && dev.skyglass.chat.ShortCoins.peek() ? ChatComponent.DisplayMode.FOREGROUND : mode;
+	}
+
 	@Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;IIILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;Z)V",
 			at = @At("HEAD"))
 	private void skyglass$capture(GuiGraphicsExtractor graphics, Font font, int guiTicks, int mouseX, int mouseY,

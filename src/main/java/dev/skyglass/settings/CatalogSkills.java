@@ -39,6 +39,8 @@ final class CatalogSkills {
 								.note("At a little over half health").keywords("sven wolf slayer pups packmaster"),
 						feature("BOSS SOON when the quest is 90% full", c -> c.slayerSoon, (c, v) -> c.slayerSoon = v).recommended(),
 						feature("Boss card: health, hits, time left", c -> c.slayerBossCard, (c, v) -> c.slayerBossCard = v).recommended(),
+						feature("Miniboss bars at the top", c -> c.slayerMiniBars, (c, v) -> c.slayerMiniBars = v).recommended()
+								.note("Name and health of the minibosses near you, under the boss card").keywords("miniboss bar health top slayer"),
 						feature("Slayer session card", c -> c.slayerSessionCard, (c, v) -> c.slayerSessionCard = v).note("Quest, bosses, level, RNG"),
 						feature("Goal in the card: recipe steps, big show on the drop", c -> c.slayerGoalRows, (c, v) -> c.slayerGoalRows = v).recommended()
 								.when(c -> c.slayerSessionCard).note("/sg goal <item> sets it, /sg goal off removes it").keywords("goal ironman recipe overflux capacitor golden tooth wolf sack"),
@@ -60,6 +62,26 @@ final class CatalogSkills {
 							return n == 0 ? "None" : n + (n == 1 ? " mob" : " mobs");
 						}).soft().keywords("glow outline"),
 						feature("Power orb card", c -> c.deployableHud, (c, v) -> c.deployableHud = v).recommended(),
+						feature("Items on the ground: name and worth", c -> c.groundItemNames, (c, v) -> c.groundItemNames = v).essential()
+								.note("While a slayer quest runs; only in sight").keywords("ground items dropped name price worth slayer"),
+						feature("After a boss: the key that calls Maddox", c -> c.maddoxPrompt, (c, v) -> c.maddoxPrompt = v).essential()
+								.note("Pick the key under Keys: Call Maddox").keywords("maddox call abiphone slayer key"),
+						feature("Quiet boss fight: its sounds off", c -> c.muteSlayerSounds, (c, v) -> c.muteSlayerSounds = v)
+								.note("Blaze, Spider, Wolf, Enderman, Zombie - while your boss is there").keywords("mute slayer sounds blaze spider wolf enderman"),
+						feature("No enderman particles in the End", c -> c.hideEndermanParticles, (c, v) -> c.hideEndermanParticles = v)
+								.keywords("enderman portal particles zealot voidgloom fps"),
+						feature("Cheap drop lines out of the chat", c -> c.hideCheapDrops, (c, v) -> c.hideCheapDrops = v)
+								.note("A plain RARE DROP under 100k, while a quest runs").keywords("drop chat cheap poor filter slayer"),
+						feature("Health bars over mobs", c -> c.mobHealthBars, (c, v) -> c.mobHealthBars = v).essential()
+								.note("From the name tag; only mobs in sight").keywords("mob health bar hp name tag life"),
+						sw("Health numbers out of the name", c -> c.mobHealthHideNumbers, (c, v) -> c.mobHealthHideNumbers = v).when(c -> c.mobHealthBars)
+								.keywords("hide health numbers name tag"),
+						stepper("Health bars: how far", 8, 48, 4, c -> c.mobHealthRange, (c, v) -> c.mobHealthRange = (int) v, v -> Math.round(v) + " blocks")
+								.when(c -> c.mobHealthBars).keywords("health bar range distance"),
+						feature("Quiver warning", c -> c.quiverWarn, (c, v) -> c.quiverWarn = v).essential().note("Below 50 arrows, below 10, empty")
+								.keywords("quiver arrows low empty warning bow"),
+						feature("Hand swings on right-click abilities", c -> c.abilitySwing, (c, v) -> c.abilitySwing = v).essential()
+								.note("Only on your screen").keywords("swing hand ability right click animation"),
 						feature("Whip as a beam", c -> c.whipBeam, (c, v) -> c.whipBeam = v).note("Soul Whip, Flaming Flay: a line instead of particles")
 								.keywords("whip flay soul flaming beam line particles"),
 						swatches("Beam colour", WHIP_COLORS, c -> c.whipColor, (c, v) -> c.whipColor = v).when(c -> c.whipBeam).keywords("whip beam color"),
@@ -108,6 +130,14 @@ final class CatalogSkills {
 						feature("Rare creature slain: stamp with the time", c -> c.fishingKillTime, (c, v) -> c.fishingKillTime = v).recommended()
 								.note("Last kill on the scoreboard; the stamp only with Moments").keywords("kill time fight slain jawbus thunder"))
 				.group("Scoreboard", "In the scoreboard's Fishing part while you fish, each row only while it has a value. Golden fish, totem, cap, health and kill time come from their own switches.",
+						feature("Title when your bait changes, warning when it runs out", c -> c.baitWarn, (c, v) -> c.baitWarn = v).recommended()
+								.keywords("bait fishing title warning empty change"),
+						feature("Title for a cocooned sea creature", c -> c.cocoonTitle, (c, v) -> c.cocoonTitle = v).recommended()
+								.keywords("cocoon cocooned sea creature title"),
+						feature("Names and worth over what lies on the ground", c -> c.groundItemNamesFishing, (c, v) -> c.groundItemNamesFishing = v).recommended()
+								.note("While you fish; only in sight").keywords("ground items dropped name price fishing"),
+						sw("Legion / Bobbin' Time: players and bobbers near you", c -> c.fishingLegionRow, (c, v) -> c.fishingLegionRow = v)
+								.note("A scoreboard row within 30 blocks").keywords("legion bobbin time players bobbers nearby count"),
 						feature("Rows while you fish", c -> c.fishingBoardRows, (c, v) -> c.fishingBoardRows = v).recommended()
 								.note("Nearby 7/10 · 4:12, Lord Jawbus 45%, Totem, Festival, Spirit Mask")
 								.keywords("scoreboard board rows sidebar golden fish totem nearby cap despawn clock jawbus thunder health last kill festival marina sharks spirit mask cooldown"))
@@ -137,10 +167,21 @@ final class CatalogSkills {
 						feature("Farming card", c -> c.farmingHud, (c, v) -> c.farmingHud = v).recommended().note("Blocks per second, crops per hour, yaw / pitch"),
 						sw("Coins per hour on the card", c -> c.farmingCoins, (c, v) -> c.farmingCoins = v).note("What your crops are worth - on Ironman at the NPC")
 								.when(c -> c.farmingHud).keywords("coins per hour profit npc crops farming money"),
+						sw("Slower mouse with a farming tool", c -> c.farmMouseSlow, (c, v) -> c.farmMouseSlow = v).note("A finer aim for your farm's angle")
+								.keywords("mouse sensitivity slow farming tool angle yaw"),
+						slider("Mouse speed", 10, 90, 5, c -> c.farmMouseFactor, (c, v) -> c.farmMouseFactor = (int) v, v -> Math.round(v) + "%").when(c -> c.farmMouseSlow),
 						key("Mouse lock off / on", "@mouseLock").note("The camera stays while you farm; lets go after a minute without farming")
 								.keywords("mouse lock camera angle yaw pitch sensitivity farming"))
 				.group("Pests", "",
-						feature("Pest ESP and infested plots", c -> c.gardenPests, (c, v) -> c.gardenPests = v).soft().recommended(),
+						feature("Pest ESP and infested plots", c -> c.gardenPests, (c, v) -> c.gardenPests = v).soft().recommended()
+								.note("Your vinyl's pest purple, the contest crop's gold"),
+						feature("Title when pests spawn", c -> c.pestSpawnTitle, (c, v) -> c.pestSpawnTitle = v).recommended()
+								.note("The scoreboard says how long ago").keywords("pest spawn title plot yuck eww last"),
+						feature("Title before the pest cooldown ends", c -> c.pestCooldownWarn, (c, v) -> c.pestCooldownWarn = v).recommended()
+								.keywords("pest cooldown timer warning title gear"),
+						stepper("Seconds before", 1, 60, 1, c -> c.pestCooldownSecs, (c, v) -> c.pestCooldownSecs = (int) v, unit(" s")).when(c -> c.pestCooldownWarn),
+						feature("Title when a pest trap is full or without bait", c -> c.pestTrapAlerts, (c, v) -> c.pestTrapAlerts = v).recommended()
+								.keywords("pest trap full bait title"),
 						key("Teleport to an infested plot", "@pestPlot").note("One /plottp per press").keywords("pest plot teleport plottp key warp infested"),
 						feature("Pests by kind on the profit card", c -> c.pestProfit, (c, v) -> c.pestProfit = v).recommended()
 								.note("How many of each, what their drops were worth").keywords("pest profit kind slug rat drops tracker"),
@@ -152,16 +193,30 @@ final class CatalogSkills {
 						feature("Your stock on Accept Offer", c -> c.visitorStock, (c, v) -> c.visitorStock = v).recommended()
 								.note("Tooltip: have / need, stacks, craftable - sacks, storage, inventory").keywords("visitor stock have need items required sacks ironman craftable stacks"),
 						feature("Rare reward: gold frame, Refuse locked", c -> c.visitorRareGuard, (c, v) -> c.visitorRareGuard = v).recommended()
-								.note("Hold Ctrl to refuse anyway").keywords("visitor rare reward refuse lock bouquet bandana dedication overgrown grass"))
+								.note("Hold Ctrl to refuse anyway").keywords("visitor rare reward refuse lock bouquet bandana dedication overgrown grass"),
+						feature("Title when the visitor queue is full", c -> c.visitorQueueFull, (c, v) -> c.visitorQueueFull = v).recommended()
+								.note("The scoreboard shows the next visitor's time").keywords("visitor queue full next visitor timer title"),
+						feature("Shopping list on the scoreboard", c -> c.boardVisitorList, (c, v) -> c.boardVisitorList = v).recommended()
+								.note("What your waiting visitors ask for, have / need - read when you open their menu")
+								.keywords("visitor shopping list items needed scoreboard sacks have need"))
+				.group("Milestones and contests", "/sg farm 5000 wheat: worth, time at your rate, milestone. /sg farm 1h wheat: what an hour brings.",
+						feature("Title 5 seconds before a crop milestone", c -> c.milestoneTitle, (c, v) -> c.milestoneTitle = v).recommended()
+								.note("The scoreboard shows the time to it while you farm").keywords("crop milestone title time eta tier farming"),
+						feature("After Jacob's contest: blocks and BPS", c -> c.contestSummary, (c, v) -> c.contestSummary = v).recommended()
+								.keywords("jacob contest blocks per second bps summary farming"))
 				.group("Greenhouse", "",
 						screen("Mutation planner", dev.skyglass.garden.Greenhouse::screen, () -> "Open")
 								.keywords("greenhouse mutation bed layout scan plants crops"))
 				.group("Composter", "",
 						feature("Card: what to feed it (organic matter, fuel)", c -> c.composterCard, (c, v) -> c.composterCard = v)
-								.note("The cheapest per 1,000 - on Ironman what you hold").keywords("composter organic matter fuel compost cheapest"))
+								.note("The cheapest per 1,000 - on Ironman what you hold").keywords("composter organic matter fuel compost cheapest"),
+						feature("Title when the composter runs out", c -> c.composterLow, (c, v) -> c.composterLow = v).recommended()
+								.note("Under five minutes left").keywords("composter empty low organic matter fuel time left title"))
 				.group("Chat", "Hide lines on the Garden.",
 						sw("Visitors' talk", c -> c.chatHideVisitorTalk, (c, v) -> c.chatHideVisitorTalk = v).note("Not Beth, Maeve and Spaceman")
 								.keywords("chat hide visitor npc talk dialogue garden"),
+						sw("A visitor's rewards in one line", c -> c.visitorChatCompact, (c, v) -> c.visitorChatCompact = v).note("Hover it for the whole block")
+								.keywords("chat visitor offer accepted rewards compact one line copper garden xp"),
 						sw("\"No pests\" line of the vacuum", c -> c.chatHideNoPests, (c, v) -> c.chatHideNoPests = v).keywords("chat hide pests vacuum not any")),
 				"Farming", "Everything for the Garden. It only shows there.");
 
@@ -249,8 +304,10 @@ final class CatalogSkills {
 						feature("Short shard lines in chat", c -> c.huntingCompactChat, (c, v) -> c.huntingCompactChat = v).recommended()
 								.note("Capture, charm, loot share; repeats count up. Hover: Hypixel's line").keywords("shard capture charm loot share chat compact short spam hunting repeat fold"),
 						feature("Shards card", c -> c.shardCard, (c, v) -> c.shardCard = v).note("What came, per hour, worth"),
+						feature("Hunting Box: the shards you still need", c -> c.shardNeeds, (c, v) -> c.shardNeeds = v).recommended()
+								.note("To the next level and to max; \"?\" asks SkyAttribute's AI").keywords("hunting box shards need missing level max syphon attribute skyattribute ai ask fusion"),
 						feature("Hunting Box: card with what your shards are worth", c -> c.huntingBox, (c, v) -> c.huntingBox = v)
-								.note("And what the next level costs").keywords("hunting box shards value attribute level syphon"))
+								.note("And what the next level costs; only while the list above is off").keywords("hunting box shards value attribute level syphon"))
 				.group("Critter Safari", "You play, SkyGlass keeps count and shows the way. Keys for the guide and /warp torrhus: Keys.",
 						feature("Safari card", c -> c.safariHud, (c, v) -> c.safariHud = v).recommended()
 								.note("Capsules, time, caught per biome, what the big ones need").keywords("safari card hud capsules time biome wumpa doomspiral gemzie"),

@@ -209,9 +209,22 @@ public final class Opt {
 				yield i >= 0 && i < options().length ? options()[i] : "";
 			}
 			case KEY -> keyName();
-			case LINK, SCREEN, INFO, FOLD -> value == null ? "" : value.get();
+			case LINK -> value != null ? value.get() : featuresOn(page);
+			case SCREEN, INFO, FOLD -> value == null ? "" : value.get();
 			default -> "";
 		};
+	}
+
+	/** 5.2: beside a link to a sub page with features, how many of them are on ("3 of 12 on"); "" when it has none. */
+	static String featuresOn(Page p) {
+		if (p == null) return "";
+		int on = 0, all = 0;
+		for (Opt f : p.features()) {
+			if (f.locked()) continue;
+			all++;
+			if (f.on()) on++;
+		}
+		return all == 0 ? "" : on + " of " + all + " on";
 	}
 
 	private String keyName() {

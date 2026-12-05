@@ -94,6 +94,9 @@ public final class SkinSwap {
 		if (name.isBlank()) {
 			return (on & PANES) != 0 && BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath().endsWith("stained_glass_pane") ? "filler" : null;
 		}
+		// 5.2 (the owner): a step of a progress path ("Bestiary Milestone 7", "Level 290") keeps the game's pane - only the main buttons
+		// wear icons; the progress menus draw it as a pipe (inventory/ProgressPipes)
+		if (dev.skyglass.inventory.ProgressPipes.isStep(stack)) return null;
 		String icon = SkinNames.of(name);
 		if (icon == null) return null;
 		return (on & ICONS) != 0 || (on & MARKET) != 0 && SkinNames.market(icon) ? icon : null;

@@ -16,6 +16,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class ParticleEngineMixin {
 	@Inject(method = "createParticle", at = @At("HEAD"), cancellable = true)
 	private void skyglass$leaveOut(ParticleOptions options, double x, double y, double z, double xd, double yd, double zd, CallbackInfoReturnable<Particle> cir) {
-		if (dev.skyglass.world.Clean.hidesParticle(options)) cir.setReturnValue(null);
+		if (dev.skyglass.world.Clean.hidesParticle(options) || dev.skyglass.combat.SlayerQuiet.hidesParticle(options)) cir.setReturnValue(null);
 	}
 }

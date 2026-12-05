@@ -31,7 +31,8 @@ public final class HuntingBox {
 
 	private static final Pattern TITLE = Pattern.compile("^(?:\\(\\d+/\\d+\\) )?Hunting Box$");
 	private static final Pattern OWNED = Pattern.compile("^Owned: ([\\d,]+) Shards?");
-	private static final Pattern SYPHON = Pattern.compile("^Syphon (\\d+) shards? to (?:level up|unlock)!");
+	/** 5.2: also "Syphon 1 more to level up!" - the game's words (seen in a menu). */
+	private static final Pattern SYPHON = Pattern.compile("^Syphon (\\d+) (?:more|shards?) to (?:level up|unlock)!");
 
 	private record Row(ItemStack icon, String name, int owned, int toNext, double each) {
 	}
@@ -42,7 +43,7 @@ public final class HuntingBox {
 			int[] state = {Integer.MIN_VALUE};
 			Widget[] card = {null};
 			dev.skyglass.gui.UnderTooltip.register(screen, (s, g, mx, my, pt) -> {
-				if (!GlassConfig.get().huntingBox || mc.player == null) return;
+				if (!GlassConfig.get().huntingBox || mc.player == null || ShardNeeds.showing(s)) return; // 5.2: the list of needed shards stands there
 				int st = cs.getMenu().getStateId();
 				if (st != state[0]) {
 					state[0] = st;
@@ -68,7 +69,7 @@ public final class HuntingBox {
 			if (slot.container == mc.player.getInventory() || !slot.hasItem()) continue;
 			ItemStack st = slot.getItem();
 			String name = dev.skyglass.util.Rx.noCodes(ItemUtil.name(st)).strip();
-			if (!name.endsWith(" Shard")) continue;
+			if (name.endsWith(" Shard")) name = name.substring(0, name.length() - " Shard".length()); // 5.2: in the box the name is the shard's alone ("Verdant")
 			int owned = -1, next = -1;
 			for (String l : ItemUtil.lore(st)) {
 				Matcher o = OWNED.matcher(l.strip());
@@ -76,9 +77,8 @@ public final class HuntingBox {
 				Matcher s = SYPHON.matcher(l.strip());
 				if (s.find()) next = Integer.parseInt(s.group(1));
 			}
-			if (owned < 0) continue;
-			String shard = name.substring(0, name.length() - " Shard".length());
-			rows.add(new Row(st.copyWithCount(1), shard, owned, next, ironman() ? 0 : Shards.worth(shard)));
+			if (owned < 0 || name.isEmpty()) continue; // only a shard has the "Owned:" line
+			rows.add(new Row(st.copyWithCount(1), name, owned, next, ironman() ? 0 : Shards.worth(name)));
 		}
 		if (rows.isEmpty()) return null;
 		double total = 0;
