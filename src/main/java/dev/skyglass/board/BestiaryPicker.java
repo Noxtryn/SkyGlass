@@ -2,6 +2,7 @@ package dev.skyglass.board;
 
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.gui.Glass;
+import dev.skyglass.ui.Controls;
 import dev.skyglass.ui.Texts;
 import dev.skyglass.ui.Ui;
 import java.util.List;
@@ -44,16 +45,19 @@ public final class BestiaryPicker extends Screen {
 	}
 	@Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float partial) {
 		int x = left(), w = panelWidth();
-		Glass.round(g, x, 8, w, height - 16, Ui.R_WINDOW, 0xFA202027);
-		g.text(font, "Bestiary · " + GlassConfig.get().bestiaryMobs.size() + " selected", x + 12, 20, Ui.LABEL, false);
+		boolean classic = dev.skyglass.gui.Theme.classic();
+		Glass.window(g, x, 8, w, height - 16);
+		g.text(font, "Bestiary · " + GlassConfig.get().bestiaryMobs.size() + " selected", x + 12, 20, Ui.LABEL, classic);
 		for (int i = 0; i < visible() && i + offset < matches.size(); i++) {
 			var mob = matches.get(i + offset);
 			int y = 66 + 22 * i;
 			boolean selected = GlassConfig.get().bestiaryMobs.contains(BestiaryHud.key(mob.name()));
-			Glass.round(g, x + 12, y, w - 24, 20, Ui.R_CONTROL, selected ? Ui.argb(45, Ui.accent()) : 0x13FFFFFF);
+			Glass.begin();
+			Controls.tab(g, x + 12, y, w - 24, 20, selected, 0f, Ui.accent());
+			Glass.end(g);
 			g.item(BestiaryHud.icon(mob), x + 16, y + 2);
-			g.text(font, Texts.fit(font, mob.name(), w - 74), x + 38, y + 6, Ui.LABEL, false);
-			g.text(font, selected ? "✓" : "+", x + w - 28, y + 6, selected ? Ui.argb(255, Ui.MINT) : Ui.SECONDARY, false);
+			g.text(font, Texts.fit(font, mob.name(), w - 74), x + 38, y + 6, Ui.LABEL, classic);
+			g.text(font, selected ? "✓" : "+", x + w - 28, y + 6, selected ? Ui.argb(255, Ui.MINT) : Ui.SECONDARY, classic);
 		}
 		super.extractRenderState(g, mx, my, partial);
 	}

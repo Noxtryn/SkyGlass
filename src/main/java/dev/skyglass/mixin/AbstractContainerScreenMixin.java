@@ -149,6 +149,7 @@ public abstract class AbstractContainerScreenMixin implements GlassContainers.Ac
 		dev.skyglass.dungeon.LeapOverlay.paint(graphics, (Screen) (Object) this, slot);
 		if (slot.hasItem()) dev.skyglass.combat.Cooldowns.paint(graphics, slot.getItem(), slot.x, slot.y);
 		dev.skyglass.inventory.SlotMarks.paint(graphics, (Screen) (Object) this, slot); // menu search, anvil pairs, fuel bar
+		dev.skyglass.inventory.ShopCosts.paint(graphics, (Screen) (Object) this, slot); // 6.12.2026: a shop offer you can pay for
 	}
 
 	@Override
@@ -230,6 +231,8 @@ public abstract class AbstractContainerScreenMixin implements GlassContainers.Ac
 			dev.skyglass.mining.CommissionHud.paintDone(graphics, slot.x - 1, slot.y - 1, 18, 18); // a finished commission: green
 			return;
 		}
+		// 6.12.2026: the item looked for in the item finder wears the rainbow until it is in your inventory
+		if (dev.skyglass.finder.ItemFinder.tile(graphics, slot.getItem(), slot.x - 1, slot.y - 1, 18, 18)) return;
 		if (GlassConfig.get().rarityMenus) Rarity.paint(graphics, slot.getItem(), slot.x - 1, slot.y - 1, 18, 18);
 	}
 

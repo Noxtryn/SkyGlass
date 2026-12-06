@@ -52,6 +52,9 @@ public final class BoardHooks {
 		if (title.contains("thaumaturgy")) BoardTracker.onThaumaturgy(items);
 		else if (title.equals("stats tuning")) BoardTracker.onStatsTuning(items);
 		else if (title.equals("quiver")) BoardTracker.onQuiver(all);
+		else if (title.equals("booster cookie")) Bits.onMenu(items); // 6.12.2026: bits still to farm, what a cookie adds
+		else if (title.equals("your skills")) SkillGoal.onMenu(items); // 6.12.2026: each skill's level and XP, for the skill goal
+		else if (garden(title)) dev.skyglass.garden.GardenMenus.read(title, names(items), lore(items)); // 6.12.2026: crops, contests, loadouts
 		else if (townBoard(title) || dojo(title)) {
 			if (townBoard(title)) CrimsonReputation.observeTownBoard(items, title);
 			if (dojo(title)) DojoProgress.observe(items);
@@ -64,6 +67,26 @@ public final class BoardHooks {
 				}
 			}
 		}
+	}
+
+	private static boolean garden(String title) {
+		return dev.skyglass.garden.GardenMenus.wanted(title);
+	}
+
+	private static String[] names(java.util.Map<Integer, MenuData.Item> items) {
+		String[] out = new String[54];
+		items.forEach((i, it) -> {
+			if (i < out.length) out[i] = dev.skyglass.util.Rx.noCodes(it.name());
+		});
+		return out;
+	}
+
+	private static List<List<String>> lore(java.util.Map<Integer, MenuData.Item> items) {
+		List<List<String>> out = new java.util.ArrayList<>(java.util.Collections.nCopies(54, null));
+		items.forEach((i, it) -> {
+			if (i < out.size()) out.set(i, it.lore());
+		});
+		return out;
 	}
 
 	private static boolean townBoard(String title) {
@@ -80,7 +103,8 @@ public final class BoardHooks {
 		long now = System.currentTimeMillis();
 		if (now - lastHotm < 400) return;
 		String title = screen.getTitle().getString().toLowerCase(Locale.ROOT);
-		if (title.contains("accessory bag thaumaturgy") || title.equals("stats tuning") || title.equals("your bags") || title.equals("quiver") || townBoard(title) || dojo(title)) {
+		if (title.contains("accessory bag thaumaturgy") || title.equals("stats tuning") || title.equals("your bags") || title.equals("quiver") || title.equals("booster cookie")
+				|| title.equals("your skills") || garden(title) || townBoard(title) || dojo(title)) {
 			lastHotm = now;
 			menus(screen, title);
 			return;

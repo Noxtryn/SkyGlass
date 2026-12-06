@@ -98,6 +98,8 @@ public final class SkinSwap {
 		// wear icons; the progress menus draw it as a pipe (inventory/ProgressPipes)
 		if (dev.skyglass.inventory.ProgressPipes.isStep(stack)) return null;
 		String icon = SkinNames.of(name);
+		// a skill still at level 0 has no level in its name ("Alchemy"): its lore says so
+		if (icon == null) icon = SkinNames.atZero(name, dev.skyglass.data.ItemUtil.lore(stack));
 		if (icon == null) return null;
 		return (on & ICONS) != 0 || (on & MARKET) != 0 && SkinNames.market(icon) ? icon : null;
 	}

@@ -78,4 +78,14 @@ class ClickGuardsTest {
 		assertFalse(Experiments.wrongNumber(order, 2, 49), "the close button is no number");
 		assertFalse(Experiments.wrongNumber(order, 4, 10), "all done: nothing is expected any more");
 	}
+
+	/** 6.12.2026: Craft Item's quick crafting slots (recorded: 16, 25, 34; empty ones are "Quick Crafting Slot" panes). */
+	@Test void quickCrafting() {
+		java.util.Set<String> fine = java.util.Set.of("Enchanted Diamond", "Enchanted Fig Log");
+		assertFalse(ClickGuards.rareQuickCraft("Enchanted Diamond", fine), "on the list: a plain click crafts it");
+		assertTrue(ClickGuards.rareQuickCraft("Aspect of the End", fine), "a weapon is seldom quick crafted");
+		assertFalse(ClickGuards.rareQuickCraft("Quick Crafting Slot", fine), "an empty slot");
+		assertFalse(ClickGuards.rareQuickCraft("Aspect of the End", java.util.Set.of()), "no list read: nothing is held back");
+		assertEquals(java.util.Set.of(16, 25, 34), ClickGuards.QUICK_SLOTS);
+	}
 }

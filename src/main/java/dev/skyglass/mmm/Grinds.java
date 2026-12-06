@@ -59,7 +59,7 @@ public final class Grinds {
 		SlayerCalc.Info in = BoardTracker.slayer.info();
 		if (in == null) return;
 		// what the session card showed, since this card stands in its place
-		if (in.max() > 0 && in.phase() == SlayerCalc.Phase.GRIND) w.bar(null, "Quest", Ui.LABEL, Math.round(100 * in.cur() / in.max()) + "%", "",
+		if (in.max() > 0 && in.phase() == SlayerCalc.Phase.GRIND) w.bar(null, "Quest", Ui.FIELD, Math.round(100 * in.cur() / in.max()) + "%", "",
 				(float) Math.min(1, in.cur() / in.max()), Ui.RED);
 		if (in.level() > 0 && !in.maxed() && in.bossesToNext() > 0) w.row("Level " + in.level(), in.bossesToNext() + " bosses to next");
 		long bosses = since(in.bosses(), bossesBefore), spent = since(in.coinsSpent(), spentBefore);

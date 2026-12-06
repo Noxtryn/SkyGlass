@@ -65,6 +65,18 @@ public final class Mc {
 		return game;
 	}
 
+	/**
+	 * A mouse button among the saved keys (6.12.2026, the farming keys): this plus the button as {@link #button} counts it - 1000 left,
+	 * 1001 right, 1002 middle, 1003 and 1004 the side buttons.
+	 */
+	public static final int MOUSE = 1000;
+
+	/** The game's own key or mouse button as the config keeps it; -1 for one it cannot keep. */
+	public static int saved(InputConstants.Key k) {
+		if (k.getType() == InputConstants.Type.SCANCODE) return -1; // #mc26.2
+		return k.getType() == InputConstants.Type.MOUSE ? MOUSE + button(k.getValue()) : saved(k.getValue());
+	}
+
 	/** Whether the pressed key is the saved one (a saved key below 0 is no key). */
 	public static boolean is(KeyEvent e, int saved) {
 		return saved >= 0 && saved(e.key()) == saved;
@@ -72,6 +84,15 @@ public final class Mc {
 
 	/** Whether the saved key is held right now. */
 	public static boolean keyDown(int saved) {
+		if (saved >= MOUSE) {
+			net.minecraft.client.MouseHandler m = Minecraft.getInstance().mouseHandler;
+			return switch (saved - MOUSE) {
+				case 0 -> m.isLeftPressed();
+				case 1 -> m.isRightPressed();
+				case 2 -> m.isMiddlePressed();
+				default -> false; // the game does not keep the side buttons
+			};
+		}
 		int k = key(saved);
 		if (k < 0) return false;
 		return InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), k); // #mc26.2
@@ -80,6 +101,7 @@ public final class Mc {
 
 	/** The saved key's name as the player's keyboard shows it. */
 	public static String keyName(int saved) {
+		if (saved >= MOUSE) return saved == MOUSE ? "Left Mouse" : saved == MOUSE + 1 ? "Right Mouse" : saved == MOUSE + 2 ? "Middle Mouse" : "Mouse " + (saved - MOUSE + 1);
 		return InputConstants.Type.KEYSYM.getOrCreate(key(saved)).getDisplayName().getString(); // #mc26.2
 		//#mc26.3 return InputConstants.Type.KEYBOARD.getOrCreate(key(saved)).getDisplayName().getString();
 	}
@@ -95,7 +117,10 @@ public final class Mc {
 	 * 26.2, which are also the ones a container click sends to the server. Read a click's button only through this.
 	 */
 	public static int button(net.minecraft.client.input.MouseButtonEvent e) {
-		int b = e.button();
+		return button(e.button());
+	}
+
+	private static int button(int b) {
 		/* #mc26.3
 		if (b == InputConstants.MOUSE_BUTTON_LEFT) return 0;
 		if (b == InputConstants.MOUSE_BUTTON_RIGHT) return 1;

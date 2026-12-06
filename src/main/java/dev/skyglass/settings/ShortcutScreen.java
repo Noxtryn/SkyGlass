@@ -84,9 +84,7 @@ final class ShortcutScreen extends Screen {
 		String ok = mode == Mode.KEY ? "Next" : editing == null ? "Add" : "Save";
 		Glass.begin();
 		try {
-			Glass.shadow(g, x, y, W, h, 12, 8, 0x90);
-			Glass.round(g, x, y, W, h, 12, 0xFA2C2C30, 0xFC242428);
-			Glass.outline(g, x, y, W, h, 12, 0x26FFFFFF);
+			Glass.window(g, x, y, W, h);
 			texts.add(title, x + (W - font.width(title)) / 2, y + 14, Ui.LABEL);
 			int fy = y + 42;
 			if (two) {
@@ -121,8 +119,7 @@ final class ShortcutScreen extends Screen {
 		int w = W - 28;
 		texts.add(label, x, y - 11, Ui.SECONDARY);
 		boolean focused = focus == index && !waitingKey;
-		Glass.round(g, x, y, w, FIELD_H, Ui.R_CONTROL, Glass.lerp(Ui.CONTROL, Ui.CONTROL_HOT, motion.fade("field" + index, focused || inside(mx, my, x, y, w, FIELD_H), 10f)));
-		if (focused) Glass.outline(g, x - 1, y - 1, w + 2, FIELD_H + 2, Ui.R_CONTROL + 1, Ui.argb(0x90, Ui.accent()));
+		Controls.input(g, x, y, w, FIELD_H, focused, motion.fade("field" + index, focused || inside(mx, my, x, y, w, FIELD_H), 10f), 1f);
 		int ty = y + (FIELD_H - 8) / 2, tx = x + 7;
 		texts.add("/", tx, ty, Ui.TERTIARY);
 		tx += font.width("/") + 1;

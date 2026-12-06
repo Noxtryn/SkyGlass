@@ -293,17 +293,14 @@ public final class DianaMobs {
 		boolean tagged = target.status() == ShurikenStatus.TAGGED;
 		String text = tagged ? "Shuriken on mob" : "No shuriken";
 		Font font = mc.font;
-		float scale = 0.9f;
+		float scale = Theme.classic() ? 1f : 0.9f;
 		int w = Math.round(font.width("Shuriken on mob") * scale) + 22;
 		int h = 14, x = (g.guiWidth() - w) / 2, y = g.guiHeight() / 2 - 25;
 		int textX = x + (w - Math.round(font.width(text) * scale) + 9) / 2;
-		int alpha = Math.round(255 * Theme.dense(0.82f));
 		Glass.begin();
 		try {
-			Glass.round(g, x, y, w, h, h / 2, Glass.argb(alpha, Glass.lerp(Theme.tint(), 0x235589, 0.8f)), Glass.argb(alpha, 0x102541));
-			Glass.outline(g, x, y, w, h, h / 2, 0xAD69B3FF);
-			Glass.sheenLine(g, x, y, w, h / 2, 0x657CCBFF);
-			Theme.star(g, textX - 6, y + h / 2f, 2.6f, 0xFF9CD6FF);
+			Glass.surface(g, x, y, w, h, h / 2, 1f, 0xAD69B3FF); // Classic: the words alone
+			if (!Theme.classic()) Theme.star(g, textX - 6, y + h / 2f, 2.6f, 0xFF9CD6FF);
 		} finally {
 			Glass.end(g);
 		}

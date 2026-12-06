@@ -4,13 +4,20 @@ import dev.skyglass.config.GlassConfig;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /**
- * The look everything of SkyGlass is drawn in. Since 2.1 there is one: <b>Glassy</b> - frosted, see-through, rounded, soft shadows, a
- * sheen and fine edges at the screen's own resolution (SkySupra and Cupertino are gone, asked for; a config that names them loads as
- * Glassy). The drawing pieces ({@link Glass}, {@link GlassKit}) and every card that works out its own glass ask here for the density, the
- * tint and the shadow, and the coloured cards (scoreboard, tab list, commissions) and their title pills are drawn here.
+ * The look everything of SkyGlass is drawn in (Settings > Appearance > Theme). Two, as different as can be (6.12.2026, asked for):
+ * <ul>
+ * <li><b>Glassy</b> - dark smoked glass like an instrument: light falling in from the top left, a fine bright edge with a dark one around
+ * it, titles in white over a line that runs out into a scale ({@link Glass#scale}), bars of small cells ({@link Glass#meter}).</li>
+ * <li><b>Classic</b> - plain, as the old SkyBlock mods look: the game's own letters with their shadow, colours instead of shapes, square
+ * corners, no glass, no shadows, no movement. The HUD has no background (or a flat dark one, {@code classicBox}), and Minecraft's own
+ * parts - hotbar, tooltips, buttons, chests - stay Minecraft's.</li>
+ * </ul>
+ * The drawing pieces ({@link Glass}, {@link GlassKit}, {@code ui/Widget}, {@code ui/Controls}) ask here; whoever draws with them has both
+ * themes. SkySupra and Cupertino are gone since 2.1: a config that names them loads as Glassy.
  */
 public enum Theme {
-	GLASSY("glassy", "Glassy");
+	GLASSY("glassy", "Glassy"),
+	CLASSIC("classic", "Classic");
 
 	public final String id;
 	public final String label;
@@ -20,23 +27,42 @@ public enum Theme {
 		this.label = label;
 	}
 
-	/** The theme in use (there is one). */
+	private static String curId = "";
+	private static Theme cur = GLASSY;
+
+	/** The theme in use. */
 	public static Theme cur() {
-		return GLASSY;
+		String id = GlassConfig.get().theme;
+		if (id != curId) { // asked many times a frame: worked out when the setting is another string
+			curId = id;
+			cur = byId(id);
+		}
+		return cur;
 	}
 
 	public static Theme byId(String id) {
-		return GLASSY;
+		return CLASSIC.id.equals(id) ? CLASSIC : GLASSY;
 	}
 
-	/** A corner radius as the theme rounds it. */
+	/** Whether the plain theme is in use. */
+	public static boolean classic() {
+		return cur() == CLASSIC;
+	}
+
+	/**
+	 * Set while SkyGlass draws its HUD over the world (hud/HudCards, the scoreboard, the bars): in Classic its surfaces are left out or flat
+	 * then ({@link Glass#surface}) and every text has its shadow (mixin/GuiGraphicsExtractorMixin).
+	 */
+	public static boolean hud;
+
+	/** A corner radius as the theme rounds it: Classic has square corners. */
 	public static int r(int r) {
-		return r;
+		return classic() ? 0 : r;
 	}
 
 	/** How dense the surfaces are (0..1, the "glass density"). */
 	public static float opacity() {
-		return GlassConfig.get().glassOpacity;
+		return classic() ? 0.88f : GlassConfig.get().glassOpacity;
 	}
 
 	/**
@@ -53,6 +79,7 @@ public enum Theme {
 	private static long darkAt;
 
 	public static int tint() {
+		if (classic()) return 0x161616;
 		GlassConfig cfg = GlassConfig.get();
 		long now = System.nanoTime();
 		if (!cfg.visualDarkAnimation || cfg.effects == 0) {
@@ -77,14 +104,29 @@ public enum Theme {
 		return darkFrom + (target - darkFrom) * t * t * (3 - 2 * t);
 	}
 
+	/** Whether text needs the game's shadow: in Classic always, in Glassy only on glass one can see through. */
+	public static boolean textShadow() {
+		return classic() || opacity() < 0.5f;
+	}
+
 	/** How strong the soft shadows are. */
 	public static float shadow() {
-		return 1f;
+		return classic() ? 0f : 1f;
 	}
 
 	/** Whether surfaces get the frosted sheen and the bright top edge. */
 	public static boolean sheen() {
-		return true;
+		return !classic();
+	}
+
+	// Classic's colours: the game's own (its colour codes f, 7, e, 6, a, c), the greys lighter to be read over any world
+	public static final int C_LABEL = 0xFFEAEAEA, C_DIM = 0xFFC4C4C4, C_VALUE = 0xFFFFFF55, C_GOLD = 0xFFFFAA00, C_GREEN = 0xFF55FF55, C_RED = 0xFFFF5555, C_BOX = 0x73000000;
+
+	/** A colour as strong as the game's own letters, for a title in Classic: full and bright, its hue kept. */
+	public static int vivid(int rgb) {
+		float[] hsb = java.awt.Color.RGBtoHSB(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255, null);
+		if (hsb[1] < 0.12f) return 0xFFFFFF;
+		return java.awt.Color.HSBtoRGB(hsb[0], Math.max(0.60f, Math.min(0.78f, hsb[1] * 1.25f)), 1f) & 0xFFFFFF;
 	}
 
 	// ------------------------------------------------------------------------------------------------ shapes --
@@ -110,7 +152,7 @@ public enum Theme {
 		Glass.begin();
 		try {
 			Glass.surface(g, x, y, w, h, r, open, 0);
-			Glass.round(g, x, y, w, Math.min(h / 2, 22), r, Glass.mulAlpha(Glass.argb(0x22, rgb), open), Glass.mulAlpha(Glass.argb(0x00, rgb), open));
+			if (!classic()) Glass.round(g, x, y, w, Math.min(h / 2, 22), r, Glass.mulAlpha(Glass.argb(0x22, rgb), open), Glass.mulAlpha(Glass.argb(0x00, rgb), open));
 		} finally {
 			Glass.end(g);
 		}
@@ -118,6 +160,7 @@ public enum Theme {
 
 	/** The small pill behind a card's title: tinted glass with a fine edge. */
 	public static void titlePill(GuiGraphicsExtractor g, int x, int y, int w, int h, int rgb, float open) {
+		if (classic()) return; // the title's colour says it
 		Glass.begin();
 		try {
 			Glass.round(g, x, y, w, h, h / 2, Glass.mulAlpha(Glass.argb(0x48, rgb), open), Glass.mulAlpha(Glass.argb(0x22, rgb), open));
@@ -127,8 +170,8 @@ public enum Theme {
 		}
 	}
 
-	/** The colour of a card's title text: the card's colour, lightened. */
+	/** The colour of a card's title text: the card's colour, lightened (Classic: at its strongest). */
 	public static int titleColor(int rgb) {
-		return Glass.lighten(rgb, 0.45f);
+		return classic() ? vivid(rgb) : Glass.lighten(rgb, 0.45f);
 	}
 }

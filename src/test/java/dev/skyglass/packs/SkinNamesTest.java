@@ -61,6 +61,12 @@ class SkinNamesTest {
 		assertEquals("skill_alchemy", SkinNames.of("Alchemy L"));
 		assertEquals("skill_dungeoneering", SkinNames.of("Dungeoneering"));
 		assertNull(SkinNames.of("Fishing"), "a loadout of that name is the player's");
+		// a skill at level 0 (the owner's Alchemy, recorded 6.12.2026): no level in the name, the lore is on the way to Level I
+		assertEquals("skill_alchemy", SkinNames.atZero("Alchemy", List.of("Brew potions to earn Alchemy EXP!", "", "Progress to Level I: 0%", "0/50")));
+		assertEquals("skill_social", SkinNames.atZero("Social", List.of("Progress to Level 1: 0%")));
+		assertNull(SkinNames.atZero("Fishing", List.of("Rod, armour and pet of your fishing set")), "a loadout keeps its picture");
+		assertNull(SkinNames.atZero("Alchemy", List.of("Progress to Level II: 40%")), "with a level the name carries it");
+		assertNull(SkinNames.atZero("Combat Mix", List.of("Progress to Level I: 0%")), "no skill of that name");
 		assertEquals("time_pocket", SkinNames.of("Time Pocket"));
 		assertEquals("set_garden", SkinNames.of("Island/Garden Settings"));
 		assertEquals("gift", SkinNames.of("Advent Calendar 2026"));

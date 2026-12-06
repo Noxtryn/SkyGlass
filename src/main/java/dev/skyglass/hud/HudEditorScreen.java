@@ -108,25 +108,22 @@ public final class HudEditorScreen extends Screen {
 			if (gl[0] == 0) g.fill(gl[1], 0, gl[1] + 1, height, Glass.argb(0xC8, accent));
 			else g.fill(0, gl[1], width, gl[1] + 1, Glass.argb(0xC8, accent));
 		}
-		if (dragging == null) help(g, mx, my, accent);
+		if (dragging == null) help(g, mx, my);
 	}
 
 	/** The two buttons at the bottom of the screen (nothing sits in the middle: that is where the fishing countdown lives). */
-	private void help(GuiGraphicsExtractor g, int mx, int my, int accent) {
+	private void help(GuiGraphicsExtractor g, int mx, int my) {
 		buttons.clear();
 		String[] labels = {"Reset all", showAll ? "On screen" : "Show all", "Done"};
 		int bw = 62, gap = 8, by = height - 22;
 		int w = bw * 3 + gap * 2 + 16 + 18, x = (width - w) / 2;
-		Glass.round(g, x, by - 5, w, 24, 7, 0xD01A1F29, 0xD00C0F15);
-		Glass.outline(g, x, by - 5, w, 24, 7, 0x50FFFFFF);
+		Glass.window(g, x, by - 5, w, 24);
 		dev.skyglass.gui.Logo.draw(g, x + 6, by - 1, 16);
 		int bx = x + 18 + (w - 18 - (bw * 3 + gap * 2)) / 2;
 		for (int i = 0; i < 3; i++) {
 			int x0 = bx + i * (bw + gap);
 			boolean hov = mx >= x0 && my >= by && mx < x0 + bw && my < by + 14;
-			int fill = i == 2 ? Glass.argb(hov ? 0xF0 : 0xC0, accent) : (hov ? 0x50FFFFFF : 0x30FFFFFF);
-			Glass.round(g, x0, by, bw, 14, 7, fill);
-			g.text(font, labels[i], x0 + (bw - font.width(labels[i])) / 2, by + 3, i == 2 ? 0xFF0B0F14 : 0xFFFFFFFF, false);
+			Glass.button(g, font, x0, by, bw, 14, labels[i], i == 2 && !dev.skyglass.gui.Theme.classic(), hov ? 1f : 0f);
 			buttons.add(new int[] {x0, by, bw, 14, i});
 		}
 	}

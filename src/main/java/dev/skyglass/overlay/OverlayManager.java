@@ -127,6 +127,7 @@ public final class OverlayManager {
 		Overlay o = ACTIVE.get(screen);
 		if (o == null || o.broken) return false;
 		if (o.vanilla) return false;
+		boolean was = dev.skyglass.gui.Letters.begin(); // 6.12.2026: in SkyGlass's own letters, as on the HUD
 		try {
 			o.extract(g, mx, my);
 			if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.hit("menu.overlay.render");
@@ -137,6 +138,8 @@ public final class OverlayManager {
 			o.broken = true;
 			SkyGlass.LOGGER.error("Overlay render failed", t);
 			return false;
+		} finally {
+			dev.skyglass.gui.Letters.end(was);
 		}
 	}
 

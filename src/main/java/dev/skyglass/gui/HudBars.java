@@ -382,6 +382,15 @@ public final class HudBars {
 
 	/** Everything above the hotbar: the status bars (when on) and, clearly above them, the inventory panel. */
 	public static void renderAll(GuiGraphicsExtractor g) {
+		Theme.hud = true;
+		try {
+			all(g);
+		} finally {
+			Theme.hud = false;
+		}
+	}
+
+	private static void all(GuiGraphicsExtractor g) {
 		Minecraft mc = Minecraft.getInstance();
 		LocalPlayer p = mc.player;
 		if (p == null || mc.gameMode == null || p.isSpectator()) return;
@@ -551,10 +560,10 @@ public final class HudBars {
 			Glass.end(g);
 		}
 		if (text) {
-			if (xp) numberText(g, font, xpText, x0 + w / 2, xpY);
+			if (xp) numberText(g, font, xpText, x0 + w / 2, xpY, 0x7CE08A);
 			if (hurt) {
-				numberText(g, font, hpText, x0 + hw / 2, barsY);
-				if (manaText != null) numberText(g, font, manaText, mx + mw / 2, barsY);
+				numberText(g, font, hpText, x0 + hw / 2, barsY, 0xFF6B6B);
+				if (manaText != null) numberText(g, font, manaText, mx + mw / 2, barsY, 0x6BC8FF);
 			}
 		}
 		return topEdge;
@@ -982,13 +991,18 @@ public final class HudBars {
 		int w = Math.round(font.width(s) * NUM_SC) + 9;
 		int x = cx - w / 2;
 		int y = cy - NUM_H / 2;
-		Glass.shadow(g, x, y, w, NUM_H, 4, 2, 0x38);
-		Glass.round(g, x, y, w, NUM_H, 4, Glass.argb(0xD6, 0x1A2333), Glass.argb(0xE6, 0x0A0F18));
-		Glass.outline(g, x, y, w, NUM_H, 4, Glass.argb(0xA0, rgb));
+		if (Theme.classic()) return; // the number alone, in the bar's colour
+		Glass.shadow(g, x, y, w, NUM_H, 3, 2, 0x38);
+		Glass.round(g, x, y, w, NUM_H, 3, Glass.argb(0xE0, Glass.lerp(Theme.tint(), 0x000000, 0.1f)), Glass.argb(0xF0, Glass.lerp(Theme.tint(), 0x000000, 0.5f)));
+		Glass.outline(g, x, y, w, NUM_H, 3, Glass.argb(0x80, Glass.lighten(rgb, 0.2f)));
 	}
 
 	/** The number on its capsule (see {@link #numberGlass}). */
-	private static void numberText(GuiGraphicsExtractor g, Font font, String s, int cx, int cy) {
+	private static void numberText(GuiGraphicsExtractor g, Font font, String s, int cx, int cy, int rgb) {
+		if (Theme.classic()) {
+			g.text(font, s, cx - font.width(s) / 2, cy - 5, 0xFF000000 | Theme.vivid(rgb), true);
+			return;
+		}
 		int w = Math.round(font.width(s) * NUM_SC) + 9;
 		int x = cx - w / 2;
 		int y = cy - NUM_H / 2;

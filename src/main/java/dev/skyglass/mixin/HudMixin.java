@@ -58,6 +58,7 @@ public abstract class HudMixin {
 		dev.skyglass.combat.Cooldowns.paint(graphics, stack, x, y);
 		dev.skyglass.inventory.SlotMarks.fuel(graphics, stack, x, y); // a drill's fuel as a thin bar
 		dev.skyglass.inventory.SlotMarks.charges(graphics, stack, x, y); // an item's charges, the same way
+		dev.skyglass.garden.FarmIcons.onTool(graphics, stack, x, y); // 6.12.2026: a farming tool's crop, small in the corner
 	}
 
 	/** The hotbar bar, its selection mark and the off-hand card as glass. */
@@ -66,7 +67,7 @@ public abstract class HudMixin {
 			//#mc26.3 at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V"))
 	private void skyglass$hotbar(GuiGraphicsExtractor g, RenderPipeline pipeline, Identifier id, int x, int y, int w, int h, Operation<Void> original) {
 		GlassConfig cfg = GlassConfig.get();
-		String path = cfg.glassHotbar ? id.getPath() : "";
+		String path = cfg.glassHotbar && !dev.skyglass.gui.Theme.classic() ? id.getPath() : ""; // Classic: Minecraft's own hotbar
 		int r = Math.max(4, Math.min(cfg.cornerRadius, 8));
 		switch (path) {
 			case "hud/hotbar" -> { // the bar and its nine wells as one element

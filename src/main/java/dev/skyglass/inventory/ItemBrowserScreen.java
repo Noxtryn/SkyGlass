@@ -100,17 +100,17 @@ public final class ItemBrowserScreen extends Screen {
 		scroll = Math.max(0, Math.min(max, scroll));
 		Glass.begin();
 		try {
-			Glass.panel(g, x, y, w, h, Ui.R_WINDOW);
+			Glass.window(g, x, y, w, h);
 			// "Can make" beside the search: only what your sacks, storage and inventory pay for right now (Tab switches it too)
 			chipW = font.width("Can make") + 12;
 			chipX = x + 8 + lw - 12 - chipW;
 			chipY = y + 8;
 			boolean chipHover = mx >= chipX && mx < chipX + chipW && my >= chipY && my < chipY + 18;
-			Glass.round(g, chipX, chipY, chipW, 18, Ui.R_HOVER, canOnly ? Ui.argb(0xD0, Ui.accent()) : chipHover ? Ui.CONTROL_HOT : Ui.CONTROL);
-			texts.add("Can make", chipX + 6, chipY + 5, canOnly ? Ui.LABEL : Ui.SECONDARY);
+			Controls.tab(g, chipX, chipY, chipW, 18, canOnly, chipHover ? 1f : 0f, Ui.accent());
+			texts.add("Can make", chipX + 6, chipY + 5, Controls.tabText(canOnly, chipHover ? 1f : 0f));
 			Controls.search(g, font, texts, x + 8, y + 8, lw - 16 - chipW, 18, query, canOnly ? "Search what you can make" : "Search " + String.format(Locale.ROOT, "%,d", ForgeData.all().size()) + " items", true,
 					(System.currentTimeMillis() / 530) % 2 == 0, 0f);
-			Glass.round(g, x + lw, y + 8, w - lw - 8, h - 16, Ui.R_GROUP, Ui.GROUP); // the recipe sits on a group field
+			Controls.group(g, x + lw, y + 8, w - lw - 8, h - 16, 1f); // the recipe sits on a group field
 		} finally {
 			Glass.end(g);
 		}

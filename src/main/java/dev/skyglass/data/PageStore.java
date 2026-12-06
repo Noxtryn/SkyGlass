@@ -93,6 +93,11 @@ public final class PageStore {
 		return account.toString().replace("-", "") + "/" + profile;
 	}
 
+	/** 6.12.2026: the id of the profile you are on (without dashes), or null while Hypixel has not named it. */
+	public String profileId() {
+		return current == null ? null : current.substring(current.indexOf('/') + 1);
+	}
+
 	public PageData page(String key) {
 		return pages.get(key);
 	}

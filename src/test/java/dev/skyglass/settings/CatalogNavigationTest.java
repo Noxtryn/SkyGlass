@@ -2,11 +2,19 @@ package dev.skyglass.settings;
 
 import java.util.List;
 import java.util.HashSet;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class CatalogNavigationTest {
+	/** The settings name blocks and items: the game's registries first, whichever test runs before this one (6.12.2026). */
+	@BeforeAll
+	static void boot() {
+		net.minecraft.SharedConstants.tryDetectVersion();
+		net.minecraft.server.Bootstrap.bootStrap();
+	}
+
 	@Test void showsBestiaryAndWaypointsInTheirSectionsAndIndexesTheirSettings() {
 		// 5.2 (re-sorted, asked for): Roles and Chroma one category, Waypoints a tab of Navigation, Events with the islands
 		assertEquals(List.of("Roles"), apps("You"));

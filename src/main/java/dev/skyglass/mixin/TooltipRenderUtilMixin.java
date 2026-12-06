@@ -19,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class TooltipRenderUtilMixin {
 	@Inject(method = "extractTooltipBackground", at = @At("HEAD"), cancellable = true)
 	private static void skyglass$glass(GuiGraphicsExtractor graphics, int x, int y, int width, int height, Identifier style, CallbackInfo ci) {
-		if (!GlassConfig.get().glassTooltips) return;
+		if (!GlassConfig.get().glassTooltips || dev.skyglass.gui.Theme.classic()) return;
 		int rgb = GlassTip.rgb;
 		if (rgb < 0 && style != null) rgb = fromStyle(style.getPath());
 		GlassKit.tooltip(graphics, x - 4, y - 4, width + 8, height + 8, rgb);

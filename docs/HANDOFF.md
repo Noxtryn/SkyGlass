@@ -1,5 +1,13 @@
 # Übergabe: Stand des Projekts
 
+> **Nachtrag 6.12.2026:** Letzter Release ist **v5.3** (6.12.2026, auf Ansage des Besitzers). Was darin ist, steht im `CHANGELOG.md` und im
+> Plan `docs/PHASES-53.md` (alle fünf Phasen und die Zusätze Farming und Themes, je mit „gebaut“, „nicht gebaut“ und warum). Das meiste davon
+> war beim Release **im Spiel noch nicht getestet**. Der Rest dieser Datei ist der Stand vom 4.12.
+>
+> Am selben Tag dazu: **zwei Themes** (Glassy neu, Classic; `gui/Theme`, Regeln in `CLAUDE.md`, Maße in `docs/REDESIGN.md`) – gezeichnet geprüft
+> mit `look/LookTest`, im Spiel ungetestet – und **Farming Weight mit Elites Ranglisten** (`garden/EliteRanks`): in den öffentlichen Ausgaben
+> gesperrt, bis Elite zustimmt (`docs/ELITE.md`; die Anfrage schickt der Besitzer selbst).
+
 Stand **4.12.2026**, Version in `gradle.properties`: **4.40** (lokaler Test-Build). Letzter Release auf GitHub: **v4.9**.
 Alles seit 4.9 liegt uncommittet im Arbeitsverzeichnis – rund 30 Test-Builds, **im Spiel vom Besitzer noch nicht durchgetestet**.
 

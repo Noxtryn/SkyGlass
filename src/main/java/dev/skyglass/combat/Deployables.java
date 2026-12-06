@@ -14,7 +14,9 @@ import net.minecraft.world.entity.decoration.ArmorStand;
 
 /**
  * The power orb you stand in: its kind and the seconds it has left, from the tag Hypixel puts over it ("Overflux 42s"). Of several in
- * range, the strongest one is shown - that is the one whose buff you get.
+ * range, the strongest one is shown - that is the one whose buff you get. 6.12.2026 (docs/PHASES-53.md phase 3): when your own orb or
+ * lantern runs out ("Your Overflux Power Orb despawned.", "Your Glacite Lantern despawned." - from the owner's game logs), a title says
+ * so: place the next one.
  */
 public final class Deployables {
 	private Deployables() {
@@ -26,6 +28,23 @@ public final class Deployables {
 	private static final int[] COLOR = {0x55FF55, 0x5555FF, 0xFF5555, 0xFF55FF};
 	private static int kind = -1, secs;
 	private static long scanAt;
+	private static final Pattern GONE = Pattern.compile("^Your (.+ (?:Power Orb|Lantern)) despawned\\.$");
+
+	/** What ran out: "Overflux Power Orb", "Glacite Lantern"; null for any other line. */
+	static String gone(String plain) {
+		Matcher m = GONE.matcher(plain.strip());
+		return m.matches() ? m.group(1) : null;
+	}
+
+	/** A chat line: your orb or lantern ran out - a title (place the next one). */
+	public static void onChat(String plain) {
+		if (!GlassConfig.get().deployableGone || !plain.endsWith(" despawned.")) return;
+		String what = gone(plain);
+		if (what == null) return;
+		int k = -1;
+		for (int i = 0; i < ORDER.length; i++) if (what.startsWith(ORDER[i] + " ")) k = i;
+		dev.skyglass.gui.LuckShow.alert(what, "ran out - place the next one", k >= 0 ? COLOR[k] : 0x8FD3FF);
+	}
 
 	private static void scan(Minecraft mc) {
 		kind = -1;

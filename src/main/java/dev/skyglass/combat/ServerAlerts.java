@@ -25,7 +25,6 @@ public final class ServerAlerts {
 	private static long kickedAt;
 	private static int lastWarn = -1;
 	private static long warpOutAt;
-	private static boolean broodAlive;
 	private static int cookieWarned;
 	private static String lastCookie = "";
 	private static final Pattern COOKIE_DAYS = Pattern.compile("^\\d+d\\b"), COOKIE_SHORT = Pattern.compile("^(?=\\d)(?:\\d+h ?)?(?:\\d+m ?)?(?:\\d+s)?$");
@@ -62,14 +61,9 @@ public final class ServerAlerts {
 			kickedAt = 0;
 			Titles.show("REJOIN", "you can join SkyBlock again", 0x6BE68A);
 		}
-		// the Broodmother in the Spider's Den: a title the moment the tab list says she is alive
+		// the Broodmother in the Spider's Den: a title when the tab list says she is imminent (its own switch) and when she is alive
 		dev.skyglass.board.TabInfo tab = BoardReader.tab();
-		if (cfg.broodmotherAlert && tab != null) {
-			String b = tab.kv.get("broodmother");
-			boolean alive = b != null && b.toLowerCase(java.util.Locale.ROOT).startsWith("alive");
-			if (alive && !broodAlive) Titles.show("BROODMOTHER", "has spawned", 0xFF5555);
-			broodAlive = alive;
-		}
+		Broodmother.tick(tab);
 		// the booster cookie running out: once when it has less than a day left, once when it is gone
 		if (cfg.cookieReminder && tab != null) {
 			String ck = tab.kv.get("cookie buff");

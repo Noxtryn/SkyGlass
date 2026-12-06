@@ -23,6 +23,11 @@ import net.minecraft.world.item.ItemStack;
  * 1.58: a row with the coins per hour the crops are worth (what one crop is worth times the crops per hour - on an Ironman profile
  * what the NPC pays), and the mouse lock: a key of yours (Settings > Farming) keeps the camera where it is while you farm, so a bump of
  * the mouse does not ruin the angle. The lock only ignores your own mouse - SkyGlass never turns the camera, moves or clicks.
+ * <p>
+ * 6.12.2026: the crop's own icon ({@link FarmIcons}), your Farming Fortune with the crop's own, the tool's level ({@link ToolLevel}), what
+ * you farmed today ({@link FarmLog}) and a Crop Fever's seconds ({@link FarmLuck}); every counted crop goes to its milestone
+ * ({@link CropCounts}). While the milestone card is on the screen, fortune, level and today stand there ({@link #lower}): this card stays
+ * short, the profit card sits right under it. And a guard: with a fishing rod in your hand nothing is broken on the Garden.
  */
 public final class FarmingHud {
 	private FarmingHud() {
@@ -54,6 +59,16 @@ public final class FarmingHud {
 	private static long lockUsedAt;
 	private static boolean cardLock;
 	private static double cardUnit = -1;
+	/** 6.12.2026: the block hit last was a sunflower (with the Eclipse Sickle any other one is a Moonflower), and the guard's last word. */
+	private static boolean sunflower = true;
+	private static long guardAt;
+	/** 6.12.2026: the lines under the numbers as last worked out (twice a second): {@link #lower}, Crop Fever, rare crops. */
+	private static String[] more = {"", "", "", "", ""};
+	private static long moreAt;
+	/** The milestone card is on the screen: what it shows is left out here. */
+	private static boolean beside;
+	private static ItemStack levelFor;
+	private static ToolLevel toolLevel;
 	/** The card as last built, and what it showed: built again only when one of the shown numbers changes (1.56.29: every frame). */
 	private static dev.skyglass.ui.Widget card;
 	private static long cardAngles = Long.MIN_VALUE, cardHour = Long.MIN_VALUE, cardCounter = Long.MIN_VALUE, cardAt;
@@ -67,8 +82,16 @@ public final class FarmingHud {
 			// the card or without - Jacob's contest and the milestones count them too
 			if (level.isClientSide() && player == Minecraft.getInstance().player && BoardReader.island() == Island.GARDEN) {
 				long now = System.currentTimeMillis();
+				if (GlassConfig.get().rodGuardGarden && player.getMainHandItem().is(net.minecraft.world.item.Items.FISHING_ROD)) {
+					if (now - guardAt > 3000) dev.skyglass.gui.LuckShow.say("Fishing rod in hand: nothing broken", 0xFFC94A);
+					guardAt = now;
+					return InteractionResult.FAIL; // 6.12.2026: the click is kept back before anything is sent
+				}
+				sunflower = level.getBlockState(pos).is(net.minecraft.world.level.block.Blocks.SUNFLOWER);
 				totalBreaks++;
-				if (now - lastBreak < 1500) activeMs += now - lastBreak; // time spent farming: gaps over a second and a half do not count
+				long gap = now - lastBreak < 1500 ? now - lastBreak : 0; // time spent farming: gaps over a second and a half do not count
+				activeMs += gap;
+				FarmLog.hit(now, gap);
 				BREAKS.addLast(now);
 				lastBreak = now;
 				while (now - BREAKS.peekFirst() > 3000) BREAKS.pollFirst(); // the newest stays: the queue is never empty here
@@ -136,6 +159,24 @@ public final class FarmingHud {
 		return b[0] > a[0] ? Math.round((b[1] - a[1]) * 3_600_000.0 / (b[0] - a[0])) : 0;
 	}
 
+	/** 6.12.2026: whether a block was broken on the Garden in the last {@code ms}. */
+	public static boolean farming(long ms) {
+		return System.currentTimeMillis() - lastBreak < ms;
+	}
+
+	/** 6.12.2026: the crop of the tool in your hand right now (null: no farming tool) - for the cards, also before the first block. */
+	static Crop held(Minecraft mc) {
+		Crop c = mc.player == null ? null : Crop.ofTool(dev.skyglass.data.SbKey.idOf(mc.player.getMainHandItem()));
+		return c == Crop.SUNFLOWER ? eclipse() : c;
+	}
+
+	/** The Eclipse Sickle farms Sunflowers by day and Moonflowers by night: the block hit last says which, else the tab list. */
+	private static Crop eclipse() {
+		if (farming(60_000)) return sunflower ? Crop.SUNFLOWER : Crop.MOONFLOWER;
+		CropMilestones.Progress p = CropMilestones.now();
+		return p != null && p.crop() == Crop.MOONFLOWER ? Crop.MOONFLOWER : Crop.SUNFLOWER;
+	}
+
 	/** 5.2: the crop of the farming tool last read in your hand (null: none). */
 	public static Crop crop() {
 		return cropNow;
@@ -143,7 +184,8 @@ public final class FarmingHud {
 
 	/** 5.2: the last crops per hour seen while you farmed this crop (0: never). */
 	public static long rate(Crop c) {
-		Long r = RATE.get(c);
+		Long r = c == null ? null : RATE.get(c);
+		if (r == null && c != null) r = dev.skyglass.board.BoardTracker.garden().rates.get(c.name()); // 6.12.2026: kept per profile
 		return r == null ? 0 : r;
 	}
 
@@ -163,6 +205,7 @@ public final class FarmingHud {
 		if (c < 0) return;
 		String id = dev.skyglass.data.SbKey.idOf(tool);
 		Crop tc = Crop.ofTool(id);
+		if (tc == Crop.SUNFLOWER) tc = eclipse();
 		if (tc == null && named[0] != null) tc = Crop.byName(named[0]);
 		if (named[0] != null) crop = named[0];
 		else if (tc != null) crop = tc.label();
@@ -170,7 +213,11 @@ public final class FarmingHud {
 		if (!id.equals(countsFor)) { // 5.2: another tool - its count is another count, the rate starts over
 			countsFor = id;
 			COUNTS.clear();
+		} else if (counter >= 0 && c > counter && c - counter < 5_000_000) { // 6.12.2026: on to the milestone and the farming weight
+			CropCounts.add(tc, c - counter);
+			FarmWeight.add(tc, c - counter);
 		}
+		CropCounts.fromTab();
 		String key = id + "|" + crop;
 		if (!key.equals(unitFor)) { // another tool (or its crop was read): what one crop is worth, once
 			unitFor = key;
@@ -181,7 +228,59 @@ public final class FarmingHud {
 		counter = c;
 		while (COUNTS.size() > 2 && now - COUNTS.peekFirst()[0] > 60_000) COUNTS.pollFirst();
 		long r = perHour();
-		if (r > 0 && tc != null) RATE.put(tc, r);
+		if (r > 0 && tc != null) {
+			RATE.put(tc, r);
+			dev.skyglass.board.BoardTracker.garden().rates.put(tc.name(), r); // written with the crops, at most every half minute
+		}
+	}
+
+	/** The tab list's Farming Fortune and the crop's own ({"1,540", "+327"}); empty without the Stats widget. */
+	static String[] fortune(java.util.Map<String, String> stats, Crop c) {
+		String all = digits(stats.get("Farming Fortune")), own = "";
+		if (c != null) {
+			own = digits(stats.get(c.label() + " Fortune"));
+			if (own.isEmpty() && c == Crop.MELON) own = digits(stats.get("Melon Slice Fortune"));
+		}
+		return new String[] {all, own.isEmpty() || own.equals("0") ? "" : "+" + own};
+	}
+
+	private static String digits(String s) {
+		return s == null ? "" : s.replaceAll("[^0-9,.]", "");
+	}
+
+	/** Your fortune with the crop's own ("1,540 +327"), the tool's level ("45 · 81%") and the blocks of today - "" for one that is switched off or not known. */
+	static String[] lower(Minecraft mc, GlassConfig cfg, Crop c) {
+		String[] l = {"", "", ""};
+		dev.skyglass.board.TabInfo tab = BoardReader.tab();
+		if (cfg.farmingFortune && tab != null) l[0] = String.join(" ", fortune(tab.pairs("stats"), c)).strip();
+		if (cfg.farmingTool) {
+			ItemStack tool = mc.player.getMainHandItem();
+			if (tool != levelFor) { // the server sends a new stack whenever the tool's numbers change
+				levelFor = tool;
+				toolLevel = ToolLevel.of(ItemUtil.lore(tool));
+			}
+			if (toolLevel != null) l[1] = toolLevel.label();
+		}
+		if (cfg.farmingToday) l[2] = dev.skyglass.board.Rates.compact(FarmLog.todaySoFar()[0]);
+		return l;
+	}
+
+	/** Works the card's lower lines out (twice a second); true when one of them changed. */
+	private static boolean lines(Minecraft mc, GlassConfig cfg, long now) {
+		if (now - moreAt < 500) return false;
+		moreAt = now;
+		boolean with = cfg.milestoneHud && dev.skyglass.hud.HudLayout.shown("milestone", 1500);
+		String[] l = {"", "", "", "", ""};
+		if (!with) {
+			System.arraycopy(lower(mc, cfg, cropNow), 0, l, 0, 3);
+			if (cfg.farmingRare) l[4] = FarmLuck.line();
+		}
+		long fever = FarmLuck.feverLeft();
+		if (fever > 0) l[3] = Math.max(1, Math.round(fever / 1000.0)) + "s";
+		if (with == beside && java.util.Arrays.equals(l, more)) return false;
+		beside = with;
+		more = l;
+		return true;
 	}
 
 	/** The mouse lock key: on or off, with a short answer. Off the Garden it stays off. */
@@ -230,7 +329,7 @@ public final class FarmingHud {
 		long angles = (((long) Math.round(yaw * 10)) & 0xFFFFFL) << 20 | (((long) Math.round(pitch * 10)) & 0xFFFFFL);
 		boolean lock = mouseLock;
 		boolean numbers = BREAKS.size() != cardBreaks || perHour != cardHour || counter != cardCounter || !crop.equals(cardCrop) || unit != cardUnit;
-		if (lock != cardLock) card = null; // the lock row at once
+		if (lock != cardLock || lines(mc, cfg, now)) card = null; // the lock row and the lower lines at once
 		if (card == null || angles != cardAngles || numbers && now - cardAt >= 250) {
 			cardAngles = angles;
 			cardAt = now;
@@ -241,13 +340,18 @@ public final class FarmingHud {
 			cardLock = lock;
 			cardUnit = unit;
 			int speed = bps >= 19 ? 0x6BE68A : bps >= 15 ? 0xFFC94A : 0xFF6A5C;
-			dev.skyglass.ui.Widget w = dev.skyglass.ui.Widget.of("farming", dev.skyglass.ui.Symbols.LEAF, dev.skyglass.ui.Ui.YELLOW, "Farming", 140).trailing(crop)
-					.hero(perHour > 0 ? String.format(Locale.ROOT, "%,d", perHour) : "-", "crops/h");
+			dev.skyglass.ui.Widget w = dev.skyglass.ui.Widget.of("farming", dev.skyglass.ui.Symbols.LEAF, dev.skyglass.ui.Ui.YELLOW, "Farming", 150).picture(FarmIcons.pic(cropNow)).trailing(crop)
+					.hero(perHour <= 0 ? "-" : perHour >= 1_000_000 ? dev.skyglass.board.Rates.compact(perHour) : String.format(Locale.ROOT, "%,d", perHour), "crops/h");
 			if (cfg.farmingCoins && unit > 0 && perHour > 0)
 				w.row("Coins / h", "≈ " + dev.skyglass.data.Prices.fmt(perHour * unit), cfg.ironman() ? "NPC" : "");
-			w.bar(null, "Blocks / s", 0xFF000000 | speed, String.format(Locale.ROOT, "%.1f", bps), "", (float) (bps / 20.0), speed)
-					.row("Counter", counter >= 0 ? String.format(Locale.ROOT, "%,d", counter) : "-")
-					.row("Yaw / pitch", String.format(Locale.ROOT, "%.1f° / %.1f°", yaw, pitch));
+			w.bar(null, "Blocks / s", 0xFF000000 | speed, String.format(Locale.ROOT, "%.1f", bps), "", (float) (bps / 20.0), speed);
+			if (!beside) w.row("Counter", counter >= 0 ? String.format(Locale.ROOT, "%,d", counter) : "-"); // the milestone card counts the crops
+			w.row("Yaw / pitch", String.format(Locale.ROOT, "%.1f° / %.1f°", yaw, pitch));
+			if (!more[0].isEmpty()) w.row("Fortune", more[0]);
+			if (!more[1].isEmpty()) w.row("Tool level", more[1]);
+			if (!more[2].isEmpty()) w.row("Blocks today", more[2]);
+			if (!more[3].isEmpty()) w.row(null, "Crop Fever", 0xFFFF7AD9, more[3], "");
+			w.foot(more[4]);
 			if (lock) w.row("Mouse", "locked");
 			card = w.layout(mc.font);
 		}

@@ -35,14 +35,18 @@ public final class IslandGraph {
 	private IslandGraph() {
 	}
 
-	/** Nodes {x, y, z}, each node's neighbours, and the named nodes {index, name, tag, name in lower case}. */
-	record Graph(int[][] nodes, int[][] edges, List<Object[]> named) {
+	/**
+	 * Nodes {x, y, z}, each node's neighbours, the named nodes {index, name, tag, name in lower case}, and points of a kind that are no
+	 * place to name (the Spider's Den's relics).
+	 */
+	record Graph(int[][] nodes, int[][] edges, List<Object[]> named, Map<String, List<int[]>> points) {
 	}
 
 	private static Map<String, Graph> graphs;
 
 	private static Graph graph(Island is) {
-		String key = is == Island.DEEP_CAVERNS ? "deep" : is == Island.DWARVEN ? "dwarven" : is == Island.HOLLOWS ? "hollows" : is == Island.FARMING ? "farming" : null;
+		String key = is == Island.DEEP_CAVERNS ? "deep" : is == Island.DWARVEN ? "dwarven" : is == Island.HOLLOWS ? "hollows" : is == Island.FARMING ? "farming"
+				: is == Island.SPIDER ? "spider" : null;
 		if (key == null) return null;
 		if (graphs == null) load();
 		return graphs.get(key);
@@ -52,6 +56,13 @@ public final class IslandGraph {
 		graphs = new HashMap<>();
 		read("/assets/skyglass/data/mining_graphs.json.gz");
 		read("/assets/skyglass/data/farming_graph.json.gz"); // 1.59.39
+		read("/assets/skyglass/data/spider_graph.json.gz"); // 6.12.2026: the Spider's Den and its relics
+	}
+
+	/** (6.12.2026) The points of a kind on this island ("relic" in the Spider's Den), {x, y, z} each; empty without them. */
+	public static List<int[]> points(Island is, String kind) {
+		Graph g = graph(is);
+		return g == null ? List.of() : g.points().getOrDefault(kind, List.of());
 	}
 
 	private static void read(String file) {
@@ -76,7 +87,18 @@ public final class IslandGraph {
 					JsonArray a = n.getAsJsonArray();
 					named.add(new Object[] {a.get(0).getAsInt(), a.get(1).getAsString(), a.get(2).getAsString(), a.get(1).getAsString().toLowerCase(Locale.ROOT)});
 				}
-				graphs.put(e.getKey(), new Graph(nodes, edges, named));
+				Map<String, List<int[]>> points = new HashMap<>();
+				if (g.has("points")) {
+					for (Map.Entry<String, JsonElement> p : g.getAsJsonObject("points").entrySet()) {
+						List<int[]> l = new ArrayList<>();
+						for (JsonElement q : p.getValue().getAsJsonArray()) {
+							JsonArray a = q.getAsJsonArray();
+							l.add(new int[] {a.get(0).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsInt()});
+						}
+						points.put(p.getKey(), List.copyOf(l));
+					}
+				}
+				graphs.put(e.getKey(), new Graph(nodes, edges, named, points));
 			}
 		} catch (Exception ex) {
 			SkyGlass.LOGGER.warn("The island graphs in {} could not be read: {}", file, ex.toString());

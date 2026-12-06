@@ -26,6 +26,13 @@ import net.minecraft.world.item.ItemStack;
  * <li><b>SkyBlock Leveling</b> - the level on each level's pane (green: reached, gold: the next one, purple: the next milestone).</li>
  * <li><b>Stats Tuning</b> - the points you have not spent, on the Stats Tuning item (in the Thaumaturgy menu too).</li>
  * <li><b>Sacks</b> - whether an item is full ({@link #full}; the frame is drawn by {@link SlotMarks}).</li>
+ * <li><b>Composter</b> (6.12.2026, phase 2) - Organic Matter and Fuel on their meters, red while the composter cannot start.</li>
+ * <li><b>Garden</b> (6.12.2026, docs/PHASES-53.md phase 2) - a crop's tier in Crop Milestones and Crop Upgrades, the pests on a plot in
+ * Configure Plots (the plot's red frame is drawn by {@link SlotMarks}).</li>
+ * <li><b>Attributes</b> (6.12.2026, phase 4) - an attribute's level in the Attribute Menu, the shards you own in the Hunting Box (the
+ * frames - off red, ready to syphon green - are drawn by {@link SlotMarks}).</li>
+ * <li><b>SkyBlock XP guide and Tasks</b> (6.12.2026, docs/PHASES-53.md phase 1) - a task's percent on its icon, a green tick when it
+ * is done ({@link #task}; an open task without a percent is framed by {@link SlotMarks}).</li>
  * </ul>
  * The readers take plain text and know nothing of Minecraft; the numbers are drawn by {@code gui/SlotText}, which keeps them per
  * item. Every wording is from a menu recorded on the server.
@@ -34,7 +41,7 @@ public final class MenuNumbers {
 	private MenuNumbers() {
 	}
 
-	public static final int GOLD = 0xFFFFD76B, GREEN = 0xFF6BE68A, DIM = 0xFF8E96A6, PURPLE = 0xFFB48EFF;
+	public static final int GOLD = 0xFFFFD76B, GREEN = 0xFF6BE68A, DIM = 0xFF8E96A6, PURPLE = 0xFFB48EFF, RED = 0xFFFF5A4E;
 
 	/** A number for a slot, and its colour. */
 	public record Label(String text, int color) {
@@ -169,6 +176,218 @@ public final class MenuNumbers {
 			else if (l.equals("Next Milestone Level")) color = PURPLE;
 		}
 		return new Label(m.group(1), color);
+	}
+
+	// ------------------------------------------------------------------------------------------------ the SkyBlock XP guide and its tasks
+
+	/** "Total Worth: +1,200 XP" - only the tasks of the SkyBlock XP guide say it. */
+	private static final Pattern WORTH = Pattern.compile("^Total Worth: \\+[\\d,]+ XP$");
+	/** "Total Progress: 42.3%", "Progress to Level XII: 0%", "Progress to Complete Category: 9.4%", "Progress: 0%". */
+	private static final Pattern PERCENT = Pattern.compile("^(?:Total )?Progress(?: to [^:]{1,40})?: (\\d{1,3}(?:\\.\\d+)?)%$");
+
+	/**
+	 * A task as its item shows it: {@code done} (a tick in its name, or 100%), {@code open} (a cross in its name and no percent: not
+	 * done, and nothing says how far) and its {@code percent} (-1: the item shows none).
+	 */
+	public record Task(boolean done, boolean open, double percent) {
+	}
+
+	/**
+	 * What an item of the SkyBlock XP guide or of a Tasks page is (recorded 6.12.2026: "(1/3) Guide ➜ Intermediate", "Intermediate ➜
+	 * Dungeon Classes", "Tasks ➜ Miscellaneous", "Miscellaneous ➜ Community Shop"), or null for any other item. A task says what it is
+	 * worth ("Total Worth: +240 XP", "This task is worth 0.8% of your Total") or that it is an "XP Task"; a category of tasks its
+	 * "Progress to Complete Category". {@code stages}: a guide page, whose top row
+	 * names the stages ("Starter" ... with their "Total Progress" and nothing else of a task).
+	 */
+	public static Task task(String name, List<String> lore, boolean stages) {
+		boolean marked = false;
+		double pct = -1;
+		for (String raw : lore) {
+			String l = raw.strip();
+			if (!marked && (l.equals("XP Task") || l.startsWith("This task is worth ") || l.startsWith("Progress to Complete Category:")
+					|| WORTH.matcher(l).matches())) marked = true;
+			if (pct < 0) {
+				Matcher m = PERCENT.matcher(l);
+				if (m.matches()) pct = Double.parseDouble(m.group(1));
+			}
+		}
+		if (!marked && !(stages && pct >= 0)) return null;
+		String n = name.strip();
+		boolean done = n.startsWith("✔") || pct >= 100;
+		return new Task(done, !done && n.startsWith("✖") && pct < 0, pct);
+	}
+
+	/** A task's number: a green tick when it is done, else its percent - grey at 0, gold on the way; none without a percent. */
+	public static Label taskLabel(Task t) {
+		if (t == null) return null;
+		if (t.done()) return new Label("✔", GREEN);
+		if (t.percent() < 0) return null;
+		int p = (int) Math.floor(t.percent());
+		if (p == 0 && t.percent() > 0) p = 1; // 0.4% is on the way: gold, not grey
+		return new Label(p + "%", p == 0 ? DIM : GOLD);
+	}
+
+	// ------------------------------------------------------------------------------------------------ the Composter
+
+	/** "The composter must have 3,000 organic matter stored to start making compost." (over three lines; Fuel alike) */
+	private static final Pattern STARTS = Pattern.compile("must have ([\\d,]+) (?:organic matter|fuel) stored", Pattern.CASE_INSENSITIVE);
+	private static final Pattern COMPOST = Pattern.compile("^Compost Available: ([\\d,]+)$");
+
+	/**
+	 * In the Composter menu (recorded 6.12.2026, docs/PHASES-53.md phase 2): the Organic Matter on the Crop Meter and the Fuel on the
+	 * Fuel Meter ("479.8/790k" -> 480) - red while it is less than the composter needs to start (its own text says how much: 3,000
+	 * and 1,500) - and on Collect Compost the compost you can take (green from 1).
+	 */
+	public static Label composter(String name, List<String> lore) {
+		String n = name.strip();
+		if (n.equals("Collect Compost")) {
+			for (String raw : lore) {
+				Matcher m = COMPOST.matcher(raw.strip());
+				if (!m.matches()) continue;
+				long c = Long.parseLong(m.group(1).replace(",", ""));
+				return new Label(dev.skyglass.board.Rates.compact(c), c > 0 ? GREEN : DIM);
+			}
+			return null;
+		}
+		if (!n.equals("Crop Meter") && !n.equals("Fuel Meter")) return null;
+		long[] f = null;
+		for (String raw : lore) {
+			if (raw.isBlank()) continue;
+			f = fraction(raw);
+			break;
+		}
+		if (f == null) return null;
+		Matcher m = STARTS.matcher(String.join(" ", lore).replaceAll("\\s+", " "));
+		long starts = m.find() ? Long.parseLong(m.group(1).replace(",", "")) : 0;
+		return new Label(dev.skyglass.board.Rates.compact(f[0]), f[0] < starts ? RED : GOLD);
+	}
+
+	/** The five upgrades of Composter Upgrades, with their level in Roman numerals (the SkyHanni-REPO's "composter.upgrade.name", MIT). */
+	private static final Pattern UPGRADE = Pattern.compile("^(?:Composter Speed|Multi Drop|Fuel Cap|Organic Matter Cap|Cost Reduction)(?: ([IVXLC]+))?$");
+
+	/** In Composter Upgrades: an upgrade's level - grey 0 before the first; null for any other item. */
+	public static Label composterUpgrade(String name) {
+		Matcher m = UPGRADE.matcher(name.strip());
+		if (!m.matches()) return null;
+		int level = m.group(1) == null ? 0 : roman(m.group(1));
+		return new Label(String.valueOf(level), level == 0 ? DIM : GOLD);
+	}
+
+	// ------------------------------------------------------------------------------------------------ the Garden: crops and plots
+
+	/** "Current Tier: 9/9" - a crop's tier in Crop Upgrades. */
+	private static final Pattern CURRENT_TIER = Pattern.compile("^Current Tier: (\\d{1,3})/(\\d{1,3})$");
+	/** "This plot has 4 Pests!" - Hypixel puts the pest's sign (a letter of its own font) before "This" and before "Pests". */
+	private static final Pattern PLOT_PESTS = Pattern.compile("This plot has (\\d{1,3})\\D{0,4}Pests?!");
+
+	/**
+	 * In Crop Milestones (recorded 6.12.2026, docs/PHASES-53.md phase 2): a crop's tier from its name ("Wheat XLVI" -> 46) - green
+	 * when its text says "Max tier reached!", else gold. Only for a crop ("Harvest Wheat on your Garden to ..."); null for anything else.
+	 */
+	public static Label cropMilestone(String name, List<String> lore) {
+		Matcher r = ROMAN_END.matcher(name.strip());
+		if (!r.find()) return null;
+		int tier = roman(r.group(1));
+		if (tier <= 0) return null;
+		boolean crop = false, max = false;
+		for (String raw : lore) {
+			String l = raw.strip();
+			if (l.startsWith("Harvest ")) crop = true;
+			else if (l.equals("Max tier reached!")) max = true;
+		}
+		return crop ? new Label(String.valueOf(tier), max ? GREEN : GOLD) : null;
+	}
+
+	/** In Crop Upgrades (recorded 6.12.2026): a crop's tier ("Current Tier: 9/9") - green at the last, grey at 0, else gold. */
+	public static Label cropUpgrade(List<String> lore) {
+		for (String raw : lore) {
+			Matcher m = CURRENT_TIER.matcher(raw.strip());
+			if (!m.matches()) continue;
+			int tier = Integer.parseInt(m.group(1)), last = Integer.parseInt(m.group(2));
+			return new Label(m.group(1), tier >= last ? GREEN : tier == 0 ? DIM : GOLD);
+		}
+		return null;
+	}
+
+	/** In Configure Plots (recorded 6.12.2026): the pests on a plot ("This plot has 4 Pests!"), 0 when its text names none. */
+	public static int plotPests(List<String> lore) {
+		for (String raw : lore) {
+			Matcher m = PLOT_PESTS.matcher(raw);
+			if (m.find()) return Integer.parseInt(m.group(1));
+		}
+		return 0;
+	}
+
+	/** A plot's number in Configure Plots: its pests in red; none on a plot without pests. */
+	public static Label plot(List<String> lore) {
+		int n = plotPests(lore);
+		return n > 0 ? new Label(String.valueOf(n), RED) : null;
+	}
+
+	// ------------------------------------------------------------------------------------------------ attributes and shards
+
+	/** "Attribute Level: 9", "Attribute Level: 10 (MAX!)" - an attribute in the Attribute Menu (recorded 6.12.2026). */
+	private static final Pattern ATTRIBUTE_LEVEL = Pattern.compile("^Attribute Level: (\\d{1,2})( \\(MAX!\\))?");
+	/** "Enabled: Yes" - an attribute you can switch off. Only "Yes" was recorded: any other word counts as off. */
+	private static final Pattern ENABLED = Pattern.compile("^Enabled: (\\S+)");
+	/** In the Hunting Box: "Owned: 32 Shards"; "Syphon 4 shards to level up!" / "Syphon 1 more to level up!" / "... to unlock!". */
+	private static final Pattern OWNED = Pattern.compile("^Owned: ([\\d,]+) Shards?");
+	private static final Pattern SYPHON = Pattern.compile("^Syphon (\\d+) (?:more|shards?) to (?:level up|unlock)!");
+
+	/**
+	 * In the Attribute Menu (docs/PHASES-53.md phase 4): an attribute's level from "Attribute Level: 9" - green at 10 ("(MAX!)"), else
+	 * gold; null for one not unlocked yet ("Syphon 1 shard to unlock!") and for anything else.
+	 */
+	public static Label attribute(List<String> lore) {
+		for (String raw : lore) {
+			Matcher m = ATTRIBUTE_LEVEL.matcher(raw.strip());
+			if (!m.find()) continue;
+			int level = Integer.parseInt(m.group(1));
+			return new Label(String.valueOf(level), m.group(2) != null || level >= 10 ? GREEN : GOLD);
+		}
+		return null;
+	}
+
+	/** Whether an attribute is switched off: its "Enabled:" line says anything but "Yes"; false without such a line. */
+	public static boolean attributeOff(List<String> lore) {
+		for (String raw : lore) {
+			Matcher m = ENABLED.matcher(raw.strip());
+			if (m.find()) return !m.group(1).equalsIgnoreCase("Yes");
+		}
+		return false;
+	}
+
+	/** A shard of the Hunting Box: {owned, shards to the next level (or to unlock)}; owned -1 for no shard, the second -1 when not named. */
+	static int[] shard(List<String> lore) {
+		int owned = -1, next = -1;
+		for (String raw : lore) {
+			String l = raw.strip();
+			Matcher m;
+			if ((m = OWNED.matcher(l)).find()) owned = Integer.parseInt(m.group(1).replace(",", ""));
+			else if ((m = SYPHON.matcher(l)).find()) next = Integer.parseInt(m.group(1));
+		}
+		return new int[] {owned, next};
+	}
+
+	/** A shard you own enough of to give its attribute the next level (or to unlock it) right now. */
+	public static boolean syphonReady(List<String> lore) {
+		int[] s = shard(lore);
+		return s[0] > 0 && s[1] > 0 && s[0] >= s[1];
+	}
+
+	/**
+	 * In the Hunting Box: how many of a shard you own - grey when there is nothing to syphon it into ("Attribute Maxed!", "This Shard
+	 * cannot be Syphoned!", both recorded 6.12.2026), else gold; null for anything that is no shard.
+	 */
+	public static Label shardOwned(List<String> lore) {
+		int[] s = shard(lore);
+		if (s[0] < 0) return null;
+		boolean done = false;
+		for (String raw : lore) {
+			String l = raw.strip();
+			if (l.equals("Attribute Maxed!") || l.startsWith("This Shard cannot be Syphoned")) done = true;
+		}
+		return new Label(dev.skyglass.board.Rates.compact(s[0]), done ? DIM : GOLD);
 	}
 
 	// ------------------------------------------------------------------------------------------------ Stats Tuning

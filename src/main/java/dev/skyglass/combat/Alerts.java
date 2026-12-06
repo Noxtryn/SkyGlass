@@ -164,6 +164,8 @@ public final class Alerts {
 	private static long lastSbLevelAt;
 	private static final java.util.regex.Pattern PET_LEVEL = java.util.regex.Pattern.compile("^Your (.+) leveled up to level (\\d+)!$");
 	private static final java.util.regex.Pattern DRAGON = java.util.regex.Pattern.compile("The (\\w+) Dragon has spawned!");
+	/** 6.12.2026: when the ground last shook for the Endstone Protector (its "has risen" then needs no second title). */
+	private static long protectorAt;
 	/** Zealots: killed near you this session, since the last special one, and how many specials came. */
 	public static int zealotKills, sinceSpecial, specials;
 	private static final Map<Integer, Vec3> ZEALOTS = new HashMap<>();
@@ -290,6 +292,7 @@ public final class Alerts {
 			bossUp = false;
 		}
 		SlayerHelper.onChat(t); // minibosses, kills, best times, levels, RNG meter, Hellion, cocoon
+		Deployables.onChat(t); // 6.12.2026: your orb or lantern ran out
 		if (cfg.zealotAlert && t.toLowerCase(Locale.ROOT).contains("special zealot") && t.toLowerCase(Locale.ROOT).contains("spawned")) {
 			Titles.show("SPECIAL ZEALOT", sinceSpecial > 0 ? "after " + sinceSpecial + " zealots" : "", 0xFFAA00);
 			specials++;
@@ -319,6 +322,14 @@ public final class Alerts {
 					default -> 0xE08CFF;
 				};
 				Titles.show(kind.toUpperCase(Locale.ROOT) + " DRAGON", "has spawned", col);
+			}
+			// 6.12.2026 (docs/PHASES-53.md phase 3): the Endstone Protector - the ground shakes about 20 s before it rises (owner's logs)
+			long now = System.currentTimeMillis();
+			if (t.equals("The ground begins to shake as an End Stone Protector rises from below!")) {
+				protectorAt = now;
+				Titles.show("ENDSTONE PROTECTOR", "is rising", 0xAAAAAA);
+			} else if (t.equals("BEWARE - An Endstone Protector has risen!") && now - protectorAt > 60_000) {
+				Titles.show("ENDSTONE PROTECTOR", "has risen", 0xAAAAAA);
 			}
 		}
 		String[] drop = ghostDrop || dianaDrop ? null : dropOf(t);
@@ -503,6 +514,16 @@ public final class Alerts {
 							&& em.getCarriedBlock().is(net.minecraft.world.level.block.Blocks.END_PORTAL_FRAME);
 					next.put(body.getId(), special ? 0xFFAA00 : bruiser ? 0xFF6A3D : RAINBOW);
 					seen.put(body.getId(), body.position());
+				}
+			}
+			// 6.12.2026: the Spider's Den - Arachne red, her brood orange, her keepers violet (only with the soft cheats unlocked)
+			if (cfg.arachneGlow && dev.skyglass.world.Soft.on() && BoardReader.island() == dev.skyglass.board.Island.SPIDER) {
+				for (Entity e : mc.level.entitiesForRendering()) {
+					if (!(e instanceof ArmorStand) || !e.hasCustomName()) continue;
+					int c = Arachne.glow(dev.skyglass.world.NameCache.plain(e));
+					if (c < 0) continue;
+					Entity body = under(mc, e);
+					if (body != null && !next.containsKey(body.getId())) next.put(body.getId(), c);
 				}
 			}
 			// your zealot kills: from the bestiary widget when the tab list shows Zealots (only your own kills move it - 1.57.0: kills of

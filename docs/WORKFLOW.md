@@ -106,6 +106,11 @@ Lieber eine Stelle als viele: was sich zwischen den Versionen unterscheidet, geh
     Alle Aktionen: im Code nach `p[2].equals(` suchen. Der Dev-Client sollte auf 1920x1080 laufen (`run/options.txt`).
 - FPS prüfen: Java Flight Recorder (`-XX:StartFlightRecording=...`) und die Render-Thread-Samples nach `dev.skyglass` und
   `GuiRenderState.hasIntersection` auswerten (zu viele GUI-Elemente).
+- **Aussehen prüfen, ohne das Spiel zu starten** (seit 6.12.2026): `gradlew.bat test --offline -PnoPrivate --tests "dev.skyglass.look.*"`. Der
+  Test führt den echten Zeichencode der HUD-Karten, des Scoreboards, der Balken, der Einstellungen und der übrigen Fenster in beiden Themes
+  aus und malt ihn mit Java statt mit der Grafikkarte (`look/Easel`); die Bilder liegen in `build/look/*.png` (1920×1200, GUI-Scale 2).
+  Neue Oberfläche: in `look/LookTest` dazunehmen. Nicht zu sehen sind die Welt, 3D-Gegenstände, Unschärfe und alles, was Shader braucht.
+  Mit `-PlookFont=<ttf> -PlookSize=10` malt er die Spielschrift als Schrift aus einem Resource Pack. Läuft nur für 26.2.
 
 ## AI Tools (SkyAttribute und SkyForge in der Jar, SkyGlass AI)
 

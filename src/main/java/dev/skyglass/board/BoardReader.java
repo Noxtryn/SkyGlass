@@ -269,6 +269,23 @@ public final class BoardReader {
 		return tab;
 	}
 
+	/** 6.12.2026: every tab title a module asked for this session (the widget settings mark the widgets SkyGlass reads). */
+	private static final java.util.Set<String> ASKED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+	/** The tab titles SkyGlass's modules asked for this session, lower case ("powders", "pickaxe ability", "sb level"). */
+	public static java.util.Set<String> asked() {
+		keepAsked(tab);
+		return ASKED;
+	}
+
+	private static void keepAsked(TabInfo t) {
+		try {
+			ASKED.addAll(t.touched);
+		} catch (java.util.ConcurrentModificationException e) {
+			// a module asked just now: kept with the next look
+		}
+	}
+
 	/** The tab list as last read, one string per entry (for the debug recording). */
 	public static List<String> tabLines() {
 		return lastTab;
@@ -330,6 +347,7 @@ public final class BoardReader {
 		List<String> lines = d != null ? d.tab() : readTab(mc);
 		if (!lines.equals(lastTab)) {
 			lastTab = lines;
+			if (d == null) keepAsked(tab); // what the modules asked of the old list (a demo's asks are not kept)
 			tab = TabInfo.parse(lines);
 		}
 	}

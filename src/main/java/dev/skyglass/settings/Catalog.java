@@ -331,6 +331,20 @@ public final class Catalog {
 		return o;
 	}
 
+	/** A loadout to pick (6.12.2026): "Not set", then yours as the Loadouts menu showed them (garden/Loadouts) - asked anew each time. */
+	static Opt loadoutMenu(String title, Function<GlassConfig, String> get, BiConsumer<GlassConfig, String> set) {
+		Opt o = menuLazy(title, () -> dev.skyglass.garden.Loadouts.choices(get.apply(GlassConfig.get())), c -> {
+			String[] all = dev.skyglass.garden.Loadouts.choices(get.apply(c));
+			for (int i = 1; i < all.length; i++) if (all[i].equals(get.apply(c))) return i;
+			return 0;
+		}, (c, i) -> {
+			String[] all = dev.skyglass.garden.Loadouts.choices(get.apply(c));
+			set.accept(c, i <= 0 || i >= all.length ? "" : all[i]);
+		});
+		o.liveOptions = true;
+		return o;
+	}
+
 	static Opt choice(Opt.Kind kind, String title, String[] options, ToIntFunction<GlassConfig> get, ObjIntConsumer<GlassConfig> set) {
 		Opt o = new Opt(kind, title);
 		o.options = options;
@@ -592,7 +606,7 @@ public final class Catalog {
 		Page keys = page("Keys", "Keys for SkyGlass and for commands.", Symbols.KEYBOARD, Ui.GRAY)
 				.group("Commands", "Click a key, then press the new one. Esc removes it.",
 						key("Dashboard", "@dashboard"),
-						key("Item list", "@items"),
+						key("Item list: what you own", "@items").keywords("item list finder search where storage chest island pets museum"),
 						key("Wiki page of an item (in menus)", "@wiki"),
 						key("Recipe of an item (in menus)", "@recipe"),
 						key("What an item is used in (in menus)", "@uses"),
@@ -634,6 +648,7 @@ public final class Catalog {
 		Page end = worldPages.end();
 		Page events = worldPages.events();
 		Page crimsonIsle = worldPages.crimsonIsle();
+		Page spidersDen = worldPages.spidersDen();
 
 		// ---------------------------------------------------------------- Debug (1.57.9, for testers: whole parts off and on)
 		Page debug = page("Debug", "For testing and bug reports: switch whole parts of SkyGlass off and on.", Symbols.INFO, Ui.GRAY)
@@ -641,7 +656,8 @@ public final class Catalog {
 						button("Turn everything off", Catalog::allOff).keywords("debug disable all features esp off test bug"),
 						button("Bring everything back", Catalog::allBack).keywords("debug enable all features restore"))
 				.group("Islands and skills", "One switch per page. Off remembers what was on; on brings that back.",
-						part(mining), part(combat), part(fishing), part(farming), part(desert), part(foraging), part(dungeons), part(end), part(crimsonIsle), part(events))
+						part(mining), part(combat), part(fishing), part(farming), part(desert), part(foraging), part(dungeons), part(spidersDen), part(end),
+						part(crimsonIsle), part(events))
 				.group("General", "",
 						generalParts(extra, part(hud), part(board), part(tab), part(chat), part(inventory), part(tooltips), part(items), part(storage), part(nav),
 								part(trackers), part(mmm), part(notifications), part(performance), part(general)));
@@ -680,6 +696,7 @@ public final class Catalog {
 				new App("Farming", App.FARMING, Ui.YELLOW, List.of(farming)),
 				new App("Foraging", App.FORAGING, Ui.GREEN, List.of(foraging)),
 				new App("Desert", App.DESERT, Ui.ORANGE, List.of(desert)),
+				new App("Spider's Den", App.SPIDER, CatalogWorld.SPIDER_COLOR, List.of(spidersDen)), // 6.12.2026
 				new App("The End", App.END, Ui.PURPLE, List.of(end)),
 				new App("Crimson Isle", App.CRIMSON, Ui.RED, List.of(crimsonIsle)),
 				new App("Dungeons", App.DUNGEONS, 0x6E6E73, List.of(dungeons)),

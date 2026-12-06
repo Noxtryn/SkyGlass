@@ -51,6 +51,9 @@ public final class ChatFilter {
 	// 1.58, the Garden (Settings > Farming > Chat), each with its own switch and off unless chosen
 	/** An NPC's line: "[NPC] Jerry: ...". Hidden only for a visitor of yours on the Garden (garden/Visitors.talk). */
 	private static final Pattern NPC_LINE = Pattern.compile("^\\[NPC] ([^:]{2,40}): .+$");
+	/** 6.12.2026: the lines of pests that spawned (the title and the pest card say it), and the Harvest Feast's thanks - SkyHanni-REPO, MIT. */
+	private static final Pattern PEST_SPAWN = Pattern.compile("^[A-Z]+! (?:\\d+|A) .{0,3}Pests? ha(?:ve|s) (?:spawned|appeared) in .{1,20}!$");
+	private static final String KERNEL = ": Thanks for the donation! I've added a Kernel to your purse.";
 	/** The vacuum's answer when no pest is alive. */
 	private static final Pattern NO_PESTS = Pattern.compile("^There are(?: not any|n't any| no) Pests on your Garden right now!.*$");
 
@@ -111,10 +114,13 @@ public final class ChatFilter {
 		if (c.chatDeathsNear && plain.charAt(0) == '☠' && DEATH.matcher(plain).matches() && !near(plain)) return true;
 		if (c.chatHideSlayerSpam && SLAYER_SPAM.matcher(plain).matches()) return true;
 		if (c.chatHideChocolateUpgrades && CHOC_UPGRADE.matcher(plain).matches()) return true;
+		if (plain.charAt(0) == '[' && dev.skyglass.combat.Arachne.hideLine(plain)) return true; // 6.12.2026: her lines away from her Sanctuary
 		if (c.chatHideShow && plain.endsWith("]") && SHOW.matcher(plain).matches()) return true;
 		if (c.chatHideWelcome && WELCOME.matcher(plain).matches()) return true;
 		if (c.chatHideFireSale && FIRE_SALE.matcher(plain).matches()) return true;
 		if (c.chatHideNoPests && plain.startsWith("There are") && NO_PESTS.matcher(plain).matches()) return true;
+		if (c.chatHideKernels && plain.startsWith("[NPC] ") && plain.endsWith(KERNEL)) return true;
+		if (c.chatHidePestSpawn && (PEST_SPAWN.matcher(plain).matches() || plain.equals("CLICK HERE to teleport to the plot!"))) return true;
 		if (c.chatHideVisitorTalk && plain.startsWith("[NPC] ") && dev.skyglass.board.BoardReader.island() == dev.skyglass.board.Island.GARDEN) {
 			java.util.regex.Matcher v = NPC_LINE.matcher(plain);
 			if (v.matches() && dev.skyglass.garden.Visitors.talk(v.group(1))) return true;

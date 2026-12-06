@@ -45,30 +45,68 @@ public final class LassoHud {
 		return any[0];
 	}
 
+	/** Hypixel's "REEL" tag, also with marks around it ("REEL!"): only its letters count. */
+	static boolean isReel(String plain) {
+		int letters = 0;
+		StringBuilder b = new StringBuilder(4);
+		for (int i = 0; i < plain.length() && letters <= 4; i++) {
+			char c = plain.charAt(i);
+			if (Character.isLetter(c)) {
+				b.append(c);
+				letters++;
+			}
+		}
+		return letters == 4 && b.toString().equals("REEL");
+	}
+
+	/**
+	 * (6.12.2026, the owner: the bar showed, the REEL title hardly ever) "REEL" wins over the bar: it stands over the same mob as the bar,
+	 * and the scan used to take the nearer of the two tags - mostly the bar. REEL counts when it is over your mob (within four blocks of
+	 * your bar), nearer than your bar, or when there is no bar.
+	 */
+	static boolean reelWins(boolean hasBar, double barDistSq, boolean hasReel, double reelDistSq, double reelToBarSq) {
+		if (!hasReel) return false;
+		return !hasBar || reelToBarSq < 4 * 4 || reelDistSq <= barDistSq;
+	}
+
 	private static void scan(Minecraft mc) {
 		shown = null;
 		reel = false;
 		tagId = -1;
-		double best = 16 * 16;
+		Entity bar = null, reelTag = null;
+		double bestBar = 16 * 16, bestReel = 16 * 16;
 		for (Entity e : mc.level.getEntities(mc.player, mc.player.getBoundingBox().inflate(16), x -> x instanceof ArmorStand && x.hasCustomName())) {
-			Component name = e.getCustomName();
-			String plain = dev.skyglass.world.NameCache.plain(e).strip(); // cached per tag, no text work in the scan
-			boolean isReel = plain.equals("REEL");
-			if (!isReel && !struck(name) && !name.getString().contains("§m")) continue;
+			String plain = dev.skyglass.world.NameCache.plain(e); // cached per tag, no text work in the scan
 			double d = e.distanceToSqr(mc.player);
-			if (d < best) {
-				best = d;
-				shown = isReel ? Component.literal("REEL").withStyle(net.minecraft.ChatFormatting.YELLOW, net.minecraft.ChatFormatting.BOLD) : name;
-				reel = isReel;
-				tagId = e.getId();
+			if (isReel(plain)) {
+				if (d < bestReel) {
+					bestReel = d;
+					reelTag = e;
+				}
+				continue;
 			}
+			Component name = e.getCustomName();
+			if (!struck(name) && !name.getString().contains("§m")) continue;
+			if (d < bestBar) {
+				bestBar = d;
+				bar = e;
+			}
+		}
+		double reelToBar = reelTag != null && bar != null ? reelTag.distanceToSqr(bar) : Double.MAX_VALUE;
+		if (reelWins(bar != null, bestBar, reelTag != null, bestReel, reelToBar)) {
+			shown = Component.literal("REEL").withStyle(net.minecraft.ChatFormatting.YELLOW, net.minecraft.ChatFormatting.BOLD);
+			reel = true;
+			tagId = reelTag.getId();
+		} else if (bar != null) {
+			shown = bar.getCustomName();
+			tagId = bar.getId();
 		}
 	}
 
 	/** "REEL" big at the top of the screen in a glass capsule, gently pulsing, while it is time to reel in. */
 	private static void reelBanner(GuiGraphicsExtractor g, Font font, long now) {
 		String t = "REEL";
-		float pulse = 1f + 0.06f * (float) Math.sin(now / 90.0);
+		float pulse = dev.skyglass.gui.Fx.none() ? 1f : 1f + 0.06f * (float) Math.sin(now / 90.0);
 		float scale = 3f * pulse;
 		int tw = Math.round(font.width(t) * scale), th = Math.round(9 * scale);
 		int w = tw + 28, h = th + 12, x = (g.guiWidth() - w) / 2, y = Math.round(g.guiHeight() * 0.16f);

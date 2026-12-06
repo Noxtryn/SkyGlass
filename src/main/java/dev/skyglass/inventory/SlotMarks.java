@@ -26,6 +26,10 @@ import net.minecraft.world.item.ItemStack;
  * <li><b>Anvil</b> - in SkyBlock's anvil, enchanted books in your inventory that combine (same enchantment, same level) get a green frame.</li>
  * <li><b>Menu search</b> - see {@link MenuSearch}.</li>
  * <li><b>Sacks</b> (5.2) - an item that is full in the open sack gets a red frame: nothing more of it goes in.</li>
+ * <li><b>SkyBlock XP guide</b> (6.12.2026) - an open task that shows no percent gets a gold frame.</li>
+ * <li><b>Configure Plots</b> (6.12.2026, phase 2) - a plot with pests gets a red frame.</li>
+ * <li><b>Attributes</b> (6.12.2026, phase 4) - an attribute switched off red, a shard ready to syphon green (Hunting Box).</li>
+ * <li><b>Tab widgets</b> (6.12.2026) - see {@link WidgetMenu}.</li>
  * </ul>
  * Everything is worked out once per item (or once per menu state), not every frame.
  */
@@ -46,9 +50,14 @@ public final class SlotMarks {
 		sackFull(g, s, slot);
 		dev.skyglass.foraging.HuntrapGuard.paint(g, s, slot); // an empty Huntrap in the Hunting Toolkit: a red frame
 		dev.skyglass.garden.Visitors.paint(g, s, slot); // a visitor's offer with a rare reward: gold frame, Refuse red
+		openTask(g, slot);
+		plotPests(g, s, slot);
+		attributeMarks(g, s, slot);
+		WidgetMenu.paint(g, s, slot);
 		activePet(g, s, slot);
 		fuel(g, slot.getItem(), slot.x, slot.y);
 		charges(g, slot.getItem(), slot.x, slot.y);
+		dev.skyglass.garden.FarmIcons.onTool(g, slot.getItem(), slot.x, slot.y); // 6.12.2026: a farming tool's crop, small in the corner
 	}
 
 	// ------------------------------------------------------------------------------------------------ commissions
@@ -110,6 +119,78 @@ public final class SlotMarks {
 		if (!full) return;
 		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.hit("slot.SlotMarks.sackFull");
 		frame(g, slot.x - 1, slot.y - 1, 0xFFFF5A4E);
+	}
+
+	// ------------------------------------------------------------------------------------------------ the SkyBlock XP guide
+
+	/** 6.12.2026: in the SkyBlock XP guide an open task that shows no percent gets a gold frame (the others carry a percent or a tick). */
+	private static final Map<ItemStack, Boolean> OPEN_CACHE = new WeakHashMap<>();
+
+	private static void openTask(GuiGraphicsExtractor g, Slot slot) {
+		if (!GlassConfig.get().guideMarks || slot.container instanceof net.minecraft.world.entity.player.Inventory) return;
+		ItemStack st = slot.getItem();
+		Boolean open = OPEN_CACHE.get(st);
+		if (open == null) {
+			MenuNumbers.Task t = MenuNumbers.task(Rx.noCodes(ItemUtil.name(st)), ItemUtil.lore(st), false);
+			open = t != null && t.open();
+			OPEN_CACHE.put(st, open);
+		}
+		if (open) frame(g, slot.x - 1, slot.y - 1, 0xFFFFD76B);
+	}
+
+	// ------------------------------------------------------------------------------------------------ the Garden's plots
+
+	/** 6.12.2026 (docs/PHASES-53.md phase 2): in Configure Plots a plot with pests gets a red frame (its count is drawn by gui/SlotText). */
+	private static final Map<ItemStack, Boolean> PEST_CACHE = new WeakHashMap<>();
+	private static Screen plotScreen;
+	private static boolean plotMenu;
+
+	private static void plotPests(GuiGraphicsExtractor g, Screen s, Slot slot) {
+		if (!GlassConfig.get().plotPests || slot.container instanceof net.minecraft.world.entity.player.Inventory) return;
+		if (s != plotScreen) { // asked once per screen
+			plotScreen = s;
+			plotMenu = Rx.noCodes(s.getTitle().getString()).strip().equals("Configure Plots");
+		}
+		if (!plotMenu) return;
+		ItemStack st = slot.getItem();
+		Boolean pests = PEST_CACHE.get(st);
+		if (pests == null) {
+			pests = MenuNumbers.plotPests(ItemUtil.lore(st)) > 0;
+			PEST_CACHE.put(st, pests);
+		}
+		if (pests) frame(g, slot.x - 1, slot.y - 1, 0xFFFF5A4E);
+	}
+
+	// ------------------------------------------------------------------------------------------------ attributes and shards
+
+	/**
+	 * 6.12.2026 (docs/PHASES-53.md phase 4): in the Attribute Menu an attribute that is switched off gets a red frame; in the Hunting
+	 * Box a shard you own enough of for its attribute's next level gets a green one. Worked out once per item: 0 none, 1 red, 2 green.
+	 */
+	private static final Map<ItemStack, Integer> ATTR_CACHE = new WeakHashMap<>();
+	private static final Pattern ATTRIBUTE_MENU = Pattern.compile("^(?:\\(\\d+/\\d+\\) )?Attribute Menu$"),
+			HUNTING_BOX = Pattern.compile("^(?:\\(\\d+/\\d+\\) )?Hunting Box$");
+	private static Screen attrScreen;
+	/** 0: another menu, 1: the Attribute Menu, 2: the Hunting Box. */
+	private static int attrMenu;
+
+	private static void attributeMarks(GuiGraphicsExtractor g, Screen s, Slot slot) {
+		if (!GlassConfig.get().attributeMarks || slot.container instanceof net.minecraft.world.entity.player.Inventory) return;
+		if (s != attrScreen) { // asked once per screen
+			attrScreen = s;
+			String t = Rx.noCodes(s.getTitle().getString()).strip();
+			attrMenu = ATTRIBUTE_MENU.matcher(t).matches() ? 1 : HUNTING_BOX.matcher(t).matches() ? 2 : 0;
+		}
+		if (attrMenu == 0) return;
+		ItemStack st = slot.getItem();
+		Integer mark = ATTR_CACHE.get(st);
+		if (mark == null) {
+			java.util.List<String> lore = ItemUtil.lore(st);
+			mark = attrMenu == 1 ? (MenuNumbers.attributeOff(lore) ? 1 : 0) : (MenuNumbers.syphonReady(lore) ? 2 : 0);
+			ATTR_CACHE.put(st, mark);
+		}
+		if (mark == 1) frame(g, slot.x - 1, slot.y - 1, 0xFFFF5A4E);
+		else if (mark == 2) frame(g, slot.x - 1, slot.y - 1, 0xFF6BE68A);
 	}
 
 	// ------------------------------------------------------------------------------------------------ fillers
@@ -299,7 +380,7 @@ public final class SlotMarks {
 	}
 
 	/** A one pixel frame around an 18 x 18 box, as one element. */
-	private static void frame(GuiGraphicsExtractor g, int x, int y, int c) {
+	static void frame(GuiGraphicsExtractor g, int x, int y, int c) {
 		Glass.begin();
 		try {
 			Glass.rect(g, x, y, x + 18, y + 1, c);

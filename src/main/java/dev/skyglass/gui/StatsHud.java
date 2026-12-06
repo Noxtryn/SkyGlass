@@ -247,26 +247,27 @@ public final class StatsHud {
 	}
 
 	private static void pills(GuiGraphicsExtractor g, Font font, String[] labels, String[] values, int[] colors, int x, int y, int h, int r, int a, int padX, int gap) {
+		if (Theme.classic()) { // "FPS: 153  Ping: 41ms": the number green, yellow or red
+			for (int i = 0; i < labels.length; i++) {
+				String label = (i == 1 ? "Ping" : labels[i]) + ": ";
+				int c = i == 3 ? Theme.C_VALUE : SHOWN[i] >= 0.66f ? Theme.C_GREEN : SHOWN[i] >= 0.33f ? Theme.C_VALUE : Theme.C_RED;
+				g.text(font, label, x, y + 3, Theme.C_LABEL, true);
+				g.text(font, values[i], x + font.width(label), y + 3, c, true);
+				x += font.width(label) + font.width(values[i]) + 8;
+			}
+			return;
+		}
 		for (int i = 0; i < labels.length; i++) {
 			String label = labels[i] + ":";
 			int lw = font.width(label);
 			int vw = font.width(values[i]);
 			int w = padX * 2 + lw + 4 + vw;
 			int c = colors[i];
-			Glass.shadow(g, x, y, w, h, r, 3, 48);
-			Glass.round(g, x, y, w, h, r, Glass.argb(a, 0x34373E), Glass.argb(a, 0x15171B));
-			g.fillGradient(x + r, y + 1, x + w - r, y + h / 2, 0x2CFFFFFF, 0x04FFFFFF); // sheen
-			Glass.outline(g, x, y, w, h, r, 0x8CFFFFFF);
-			Glass.outline(g, x + 1, y + 1, w - 2, h - 2, Math.max(1, r - 1), 0x18FFFFFF);
+			Glass.surface(g, x, y, w, h, Math.min(r, 6), 1f, 0); // 6.12.2026: the same glass as every card, the meter as cells
 			int ty = y + 3;
-			g.text(font, label, x + padX, ty, 0xFFFFFFFF, true);
-			g.text(font, values[i], x + padX + lw + 4, ty, Glass.argb(0xFF, Glass.lighten(c, 0.15f)), true);
-			int mx = x + padX;
-			int mw = w - padX * 2;
-			int my = y + h - 4;
-			g.fill(mx, my, mx + mw, my + 1, 0x30FFFFFF);
-			int fw = Math.round(mw * Math.max(0f, Math.min(1f, SHOWN[i])));
-			if (fw > 0) g.fill(mx, my, mx + Math.max(1, fw), my + 1, Glass.argb(0xE0, c));
+			g.text(font, label, x + padX, ty, dev.skyglass.ui.Ui.SECONDARY, false);
+			g.text(font, values[i], x + padX + lw + 4, ty, 0xFFFFFFFF, false);
+			Glass.meter(g, x + padX, y + h - 4, w - padX * 2, 1.5f, SHOWN[i], c, 1f);
 			x += w + gap;
 		}
 	}

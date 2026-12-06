@@ -13,13 +13,15 @@ public final class Ui {
 
 	// spacing (GUI pixels)
 	public static final int S1 = 4, S2 = 8, S3 = 12, S4 = 16, S5 = 24;
-	// corner radii
-	public static final int R_WINDOW = 12, R_GROUP = 10, R_CONTROL = 7, R_HOVER = 6;
+	// corner radii (6.12.2026: tighter - an instrument, not a pillow)
+	public static final int R_WINDOW = 10, R_GROUP = 7, R_CONTROL = 5, R_HOVER = 5;
 	/** A list row; a row with a second line is {@link #ROW_H2}. */
 	public static final int ROW_H = 22, ROW_H2 = 32;
 
 	// text
-	public static final int LABEL = 0xFFFFFFFF, SECONDARY = 0xFF9D9DA6, TERTIARY = 0xFF64646C;
+	public static final int LABEL = 0xFFFFFFFF, SECONDARY = 0xFF979DAB, TERTIARY = 0xFF64646C;
+	/** The name in front of a value on a card: quieter than the value (6.12.2026; a list's own names stay white). */
+	public static final int FIELD = 0xFFB3BBCA;
 	// surfaces on the window
 	public static final int SEPARATOR = 0x17FFFFFF, GROUP = 0x12FFFFFF, HOVER = 0x0EFFFFFF, CONTROL = 0x2A8E8E96, CONTROL_HOT = 0x3C8E8E96;
 

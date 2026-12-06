@@ -50,7 +50,9 @@
 		"GhostVacuumItemModelMixin",
 		"GhostPackPriorityMixin",
 		"DefaultTooltipPositionerMixin",
-		"MouseHandlerAccessor"
+		"MouseHandlerAccessor",
+		"KeyMappingMixin",
+		"FontMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

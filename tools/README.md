@@ -16,6 +16,9 @@
   Die Farming Islands (Mushroom Desert, 1.59.39) sind eine eigene Datei: `python -I tools/shrepo_mines.py --farming
   <THE_FARMING_ISLANDS.json> src/main/resources/assets/skyglass/data` → `farming_graph.json.gz` (Lizenz als
   `farming_graph.LICENSE.txt` daneben).
+  Der Spider's Den (6.12.2026, Wegnetz und die 28 Relics, Tag `SPIDER_RELIC`): `python -I tools/shrepo_mines.py --spider
+  <SPIDER_DEN.json> src/main/resources/assets/skyglass/data` → `spider_graph.json.gz` (Lizenz als `spider_graph.LICENSE.txt` daneben).
+  Quelle: `github.com/SkyHanniStudios/SkyHanni-REPO`, `constants/island_graphs/SPIDER_DEN.json`.
 - `neu_hotm.py` – rechnet die HotM-/HotF-Kostenformeln des NEU-REPO (MIT) in Tabellen um (`hotm_costs.json`).
   `python -I tools/neu_hotm.py <master.zip> src/main/resources/assets/skyglass/data` (Lizenz als `hotm_costs.LICENSE.txt` daneben).
 - `aetherion_pack.py` – baut aus dem Aetherion-Paket des Besitzers den öffentlichen Download (`Aetherion-<version>.zip` + `.sha256`),

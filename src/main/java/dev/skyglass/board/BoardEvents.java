@@ -197,7 +197,7 @@ final class BoardEvents {
 		// Spider's Den: Broodmother from the tab list
 		if (isl == Island.SPIDER && tab != null && tab.has("broodmother")) {
 			String b = tab.get("broodmother");
-			if (b != null) out.add(BoardLayout.kv("ev:brood", "Broodmother", b, WARN, ""));
+			if (b != null) out.add(BoardLayout.kv("ev:brood", "Broodmother", b, dev.skyglass.combat.Broodmother.color(b), ""));
 		}
 
 		// Safari

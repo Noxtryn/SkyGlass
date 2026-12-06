@@ -1,5 +1,6 @@
 garden.json: the crops each Garden crop milestone takes (per crop, tier by tier), the Garden XP per level, and every visitor's
-rarity - the "crop_milestones", "garden_exp" and "visitors" (rarity only) of constants/Garden.json in the SkyHanni-REPO
+rarity and the crop it asks for - the "crop_milestones", "garden_exp" and "visitors" (rarity, and as "visitor_crops" the first crop of
+its items) of constants/Garden.json in the SkyHanni-REPO
 (https://github.com/hannibal002/SkyHanni-REPO), under this licence:
 
 MIT License

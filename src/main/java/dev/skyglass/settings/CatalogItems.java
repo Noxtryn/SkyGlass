@@ -85,6 +85,9 @@ final class CatalogItems {
 						feature("Item lock", c -> c.itemLock, (c, v) -> c.itemLock = v).essential()
 								.note("L over an item: it cannot be dropped, sold or put into a trade or auction. Ctrl + L over a hotbar slot locks the slot")
 								.keywords("lock item slot hotbar protect drop sell auction trade"),
+						feature("Shops: what you can pay for", c -> c.shopCosts, (c, v) -> c.shopCosts = v).essential()
+								.note("A green frame on an offer you can pay for now, and what you have of each cost in its tooltip")
+								.keywords("shop npc cost afford ironman essence bits coins coupon have copper skymart garden"),
 						feature("Guards against the wrong click", c -> c.clickGuards, (c, v) -> c.clickGuards = v).essential()
 								.note("Items that do not belong in a menu are dimmed; a guard only ever holds a click back")
 								.keywords("protect guard wrong click dim grey not clickable sell npc soulbound accessory bag"),
@@ -94,11 +97,18 @@ final class CatalogItems {
 								.note("Bottle of Jyrre, Dark Cacao Truffle, Discrite, Moby Duck, a filled Rosewater Flask").keywords("jyrre truffle discrite moby duck rosewater drink eat protect"),
 						sw("No pickaxe ability on your own island", c -> c.guardAbilityAtHome, (c, v) -> c.guardAbilityAtHome = v).when(c -> c.clickGuards)
 								.keywords("pickaxe ability private island mining speed boost pickobulus"),
-						sw("Garden: a fishing rod breaks no crop", c -> c.guardRodCrops, (c, v) -> c.guardRodCrops = v).when(c -> c.clickGuards).keywords("garden fishing rod crop break"))
+						sw("Garden: a fishing rod breaks no crop", c -> c.guardRodCrops, (c, v) -> c.guardRodCrops = v).when(c -> c.clickGuards).keywords("garden fishing rod crop break"),
+						sw("Quick crafting: armour, weapons, accessories need Ctrl + click", c -> c.guardQuickCraft, (c, v) -> c.guardQuickCraft = v).when(c -> c.clickGuards)
+								.note("In Craft Item: what is seldom quick crafted gets an amber frame").keywords("quick craft crafting table craft item protect"))
 				.group("In every menu", "",
 						feature("Search a menu with Ctrl+F", c -> c.menuSearch, (c, v) -> c.menuSearch = v).essential().note("The other items dim"),
 						feature("Progress menus as a pipe", c -> c.progressPipes, (c, v) -> c.progressPipes = v).essential()
 								.note("Milestones and levels: green reached, red not yet").keywords("progress pipe milestone bestiary leveling level skill collection"),
+						feature("SkyBlock Guide: how far each task is", c -> c.guideMarks, (c, v) -> c.guideMarks = v).essential()
+								.note("Percent on the icon, a green tick when done, a gold frame on what is still open")
+								.keywords("skyblock guide xp tasks level up progress percent open missing skyblockxp"),
+						feature("Tab widgets: on green, off red", c -> c.widgetMenu, (c, v) -> c.widgetMenu = v).essential()
+								.note("In /widget - a dot on the widgets SkyGlass reads").keywords("widget tab list tablist enable disable /widget"),
 						feature("Empty panes do nothing when clicked", c -> c.fillerNoClick, (c, v) -> c.fillerNoClick = v).essential()
 								.note("The click is not sent").keywords("filler glass pane click empty menu"),
 						feature("Mouse wheel turns the pages", c -> c.pageFlip, (c, v) -> c.pageFlip = v).essential().note("Presses Next Page / Previous Page"),
@@ -173,11 +183,24 @@ final class CatalogItems {
 						feature("Value on [Sacks] messages", c -> c.sackPrices, (c, v) -> c.sackPrices = v),
 						seg("Sack prices", new String[] {"Bazaar", "NPC"}, c -> c.sackBazaar ? 0 : 1, (c, i) -> c.sackBazaar = i == 0),
 						stepper("Items shown", 3, 20, 1, c -> c.sackRows, (c, v) -> c.sackRows = (int) v, NUM))
-				.group("Item list", "Every SkyBlock item with its recipe and its uses. /sg items finds one by name.",
-						screen("Item List", p -> new dev.skyglass.inventory.ItemBrowserScreen(p, ""), () -> "Open").keywords("recipes search all items"));
+				.group("Item list", "What you own - storage, pets, sacks, your island's chests, the museum - and a click takes you there. O or /sg items.",
+						screen("Item list", p -> new dev.skyglass.finder.ItemFinderScreen(p, ""), () -> "Open")
+								.keywords("item list finder search find where storage chest island pets museum sacks own dashboard"),
+						screen("Every item and its recipe", p -> new dev.skyglass.inventory.ItemBrowserScreen(p, ""), () -> "Open")
+								.note("/sg recipes").keywords("recipes search all items can make ironman"));
 
 		// ---------------------------------------------------------------- Storage & Sets
 		Page storage = page("Storage & Sets", "Ender chest, backpacks, wardrobe and equipment in one view.", Symbols.CHEST, Ui.BROWN)
+				// 6.12.2026 (the owner): what you own in one list, and a click takes you there
+				.group("Item list", "What you own, and where. O or /sg items.",
+						screen("Item list", s -> new dev.skyglass.finder.ItemFinderScreen(s, ""), () -> "Open")
+								.keywords("item list finder search find where storage chest island pets museum dashboard storagelens"),
+						feature("Remember the chests on your island", c -> c.finderChests, (c, v) -> c.finderChests = v).essential()
+								.note("What lies in each chest you open on your own island").keywords("island chests remember scan finder"),
+						feature("Remember the Pets menu", c -> c.finderPets, (c, v) -> c.finderPets = v).essential()
+								.keywords("pets menu remember finder"),
+						feature("Remember the museum", c -> c.finderMuseum, (c, v) -> c.finderMuseum = v).essential()
+								.note("What lies in each museum section you open").keywords("museum remember finder donated"))
 				.group("Storage", "",
 						feature("Storage overlay", c -> c.storageOverlay, (c, v) -> c.storageOverlay = v).essential(),
 						feature("/bp - and /ec -: the page you had open last", c -> c.lastPageCommand, (c, v) -> c.lastPageCommand = v).essential()

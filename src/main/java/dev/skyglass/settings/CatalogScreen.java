@@ -75,12 +75,18 @@ final class CatalogScreen {
 				.group("Account", "",
 						seg("Mayor", new String[] {"Hidden", "Name", "Perks"}, c -> c.boardMayor, (c, i) -> c.boardMayor = i),
 						sw("Cookie buff", c -> c.boardCookie, (c, v) -> c.boardCookie = v),
+						sw("Bits available", c -> c.bitsLeft, (c, v) -> c.bitsLeft = v)
+								.note("Open the Booster Cookie menu once - a title when none are left, + bits on a cookie")
+								.keywords("bits available farm booster cookie community shop"),
 						sw("God Potion and effects", c -> c.boardEffects, (c, v) -> c.boardEffects = v).keywords("potion timer god pot effects"),
 						sw("Power and tuning", c -> c.boardMaxwell, (c, v) -> c.boardMaxwell = v),
 						sw("Tab list info", c -> c.boardTabInfo, (c, v) -> c.boardTabInfo = v),
 						sw("Party", c -> c.boardParty, (c, v) -> c.boardParty = v),
 						sw("Quiver", c -> c.boardQuiver, (c, v) -> c.boardQuiver = v),
 						sw("Skill XP per hour", c -> c.boardSkill, (c, v) -> c.boardSkill = v),
+						info("Skill goal", dev.skyglass.board.SkillGoal::summary)
+								.note("/sg goal farming 30 - the XP to go and, while you train it, the time; /sg goal off")
+								.keywords("skill goal target level xp left time scoreboard farming mining"),
 						sw("Stat lines", c -> c.boardStatLines, (c, v) -> c.boardStatLines = v))
 				.group("Mining", "",
 						sw("Mining info", c -> c.boardMining, (c, v) -> c.boardMining = v),
@@ -180,6 +186,8 @@ final class CatalogScreen {
 						feature("Repeated lines with counter", c -> c.chatCompact, (c, v) -> c.chatCompact = v).essential(),
 						sw("Reward blocks in one line", c -> c.chatCompactBlocks, (c, v) -> c.chatCompactBlocks = v),
 						sw("Stash reminder in one line", c -> c.chatCompactStash, (c, v) -> c.chatCompactStash = v),
+						sw("Experiment rewards in one line", c -> c.chatCompactExperiments, (c, v) -> c.chatCompactExperiments = v)
+								.note("Chronomatron · Ultrasequencer · Superpairs").keywords("experiment experimentation table rewards claimed superpairs chronomatron ultrasequencer chat compact"),
 						screen("Your chat rules", p -> new dev.skyglass.chat.RulesScreen(p), () -> dev.skyglass.chat.ChatRules.rules().size() + " rules")
 								.note("Hide, gray, title, action bar, sound or replace - also /sg rule").keywords("chat rule rules regex filter hide replace gray action bar own custom"),
 						sw("Long coin numbers short (1.23M)", c -> c.chatShortCoins, (c, v) -> c.chatShortCoins = v).keywords("coins short number million compact chat"),

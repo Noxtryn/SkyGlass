@@ -3,6 +3,186 @@
 What changed in each version of SkyGlass, newest first. The section of a version is also its release note on GitHub.
 **Next** collects what the coming version brings - it is not released yet (there is none while everything is in a version).
 
+## 5.3 - Two themes, the Garden, and everything you own
+
+### Two themes: Glassy and Classic
+
+One switch (Appearance > Look > Theme) changes everything SkyGlass draws: the HUD cards, the scoreboard, the bars, the titles, the chat, the
+settings and every other window. It takes effect at once, in both directions.
+
+- **Glassy, made new:** dark smoked glass like an instrument. The light falls in from the top left, the edges are one screen pixel fine
+  with a dark line around them, the corners are tighter. Titles are white over a line in the card's colour that runs out into a fine scale.
+  Progress is a row of small cells - the last one glows -, health, mana and experience have marks at every tenth. Names are quieter than
+  their values. Switches, sliders, fields and buttons of the settings are made the same way.
+- **Classic, new:** plain, as the SkyBlock mods have looked for years. The game's own letters with their shadow, "name: value" in the game's
+  colours, the items of the game as icons, no cards behind the HUD - or a flat dark one ("Dark background behind the HUD"). The
+  settings and all windows are dark boxes with Minecraft's grey buttons. Nothing moves or glows, and Minecraft's own hotbar, chests,
+  tooltips, buttons and boss bars stay Minecraft's.
+- **Letters of its own** (Glassy; "SkyGlass's own letters"): the HUD and SkyGlass's windows are written in smooth letters instead of
+  pixels, whatever resource pack you use - Russo One by Jovanny Lemonad (SIL Open Font License 1.1, licence beside it). Minecraft's other
+  texts stay as they are. Off: the game's font, or your resource pack's.
+- **Every card of the HUD in both:** also the ones that were drawn their own way. Fishing is one of the common cards now - your catches big, how many
+  an hour, and the last twenty minutes as a small chart; the pet has its way to the next level as a ring of cells (in Classic: its head, "Lvl 87
+  45.2%" and the item it holds); trophies, the Crystal Hollows map, a slayer's boss and the minibosses, the break timer, the AI pet's bubble.
+- **One kind of window:** the settings, the planner, routes, items, leaderboards, roles, the AI chat, storage, wardrobe and equipment now
+  stand on the same ground, with the same tabs, fields and buttons, in both themes.
+
+### Item list - what you own
+
+- **The item list shows what you own** (O, `/sg items [words]`, or Items > Storage & Sets): an item search dashboard - your backpacks
+  and Ender Chest, inventory, wardrobe, Pets menu, sacks, the chests on your own island and your museum. The places on the left, the
+  search (name, lore and SkyBlock id), the skill (Combat, Mining, Farming ...) and the sort (amount, value, rarity, name, up or down)
+  at the top, a grid of your items with their amounts. Alike items (materials) stand once with their total. The layout and the
+  behaviour follow StorageLens's item search, drawn in SkyGlass's glass; the code is SkyGlass's own.
+- **Where it lies:** the tooltip lists the places ("Backpack 5, slot 3", "Wardrobe #7 — Boots", "Island double chest at ...", "Museum
+  Combat"). A click opens the place; with more than one, a choice of the places first - each with its amount and when it was seen -
+  and "Show all" lights every chest that holds it.
+- **It takes you there:** a backpack or Ender Chest page, the wardrobe, the Pets menu, the sacks, the museum (`/warp museum`) or your
+  inventory opens; for chests on your island a walkable way in the navigator's rainbow leads to the nearest, and each chest glows in
+  the rainbow, filled, until you open it. Wherever the item shows, its slot wears the rainbow until it is in your inventory ("Got it").
+  `/sg find stop` ends it.
+- **What it learns by itself:** each chest you open on your own island, each page of the Pets menu and each museum section you open -
+  kept per profile like the backpacks; a chest that is gone is forgotten. Every SkyBlock item with its recipe is now `/sg recipes`.
+
+### Farming
+
+What farmers know from SkyHanni, in SkyGlass's own code and with its own icons. The game's words are from recorded menus, logs and the
+SkyHanni-REPO (MIT).
+
+- **Farming icons of our own:** every crop, pests, visitors, contests, sprays ... drawn for SkyGlass - on the cards, and small on your
+  farming tools (the crop each one is for), in the hotbar and in menus.
+- **Keys while you farm** (Farming > Keys while you farm): with a farming tool in your hand on the Garden, keys of your choice - mouse
+  buttons too - break, use, walk, jump and sneak instead of your usual ones. One press stays one press; your Minecraft key settings are
+  not touched.
+- **When to change your loadout:** a title when the pest cooldown is down to the seconds you choose ("SWITCH", to Pest), and one when the
+  pests are there ("SWITCH", back to Farming). Pick your two loadouts from your own list (open the Loadouts menu once); which one you wear
+  is read from the game. You change it yourself. Titles of the Garden no longer wipe each other out: this one waits until you have read
+  where the pests came, and the one for the cooldown keeps quiet when both would come at once.
+- **Cards for the Garden**, each with its own switch and place - what a card shows leaves the scoreboard:
+  - **Crop milestone:** the crop in your hand - its tier, how far to the next one, the crops and the time left at your rate, crops per
+    minute, the time to the last tier, your Farming Fortune with the crop's own, the tool's level (and when it needs an Overclock), the
+    blocks you broke today, and your other crops by the time to their next tier. Past tier 46 it goes on ("46 +12").
+  - **Pests:** alive and where, the cooldown as a bar, your loadout, the fortune for killed pests, the last ones, spray, vinyl, traps.
+  - **Jacob's contest:** ten minutes before and while one runs - its time, its crops (the bonus crop green) and how fast you farm them. The
+    crops come from Jacob's menu or the SkyBlock calendar's months, opened once.
+  - **Visitors** and **Composter** (off at first): the next visitor, who waits and which crop they want, what they ask for against what
+    you have; organic matter, fuel and the time left.
+- **Farming card:** the seconds of a Crop Fever (a title when it starts); without the milestone card also fortune, tool level and today's
+  blocks. `/sg farm today`, `week`, `month` and `all` say how much you broke and how long.
+- **The farming card showed a wrong number from a million crops an hour on:** 1,240,800 read "1,240,8", its last digits cut off. It says
+  1.24M now, and on no card a big number loses digits any more.
+- **Farming weight per hour** on the milestone card: what you farm in the number farmers compare, by Elite's own formula
+  (farming-weight, MIT) - worked out on your computer, nobody is asked. Your total, your rank and Elite's leaderboards need their site and
+  their permission for a public mod; until they have given it, no public edition asks them.
+- **Rare crops** of the session (Cropie, Squash, Fermento, Dung ...) under the milestone card.
+- **Title before the end of a lane:** learned from your own walking, from the second lane on. A halt on the way is no end.
+- **A spray is over** - a title, for every plot you stood on. **A personal best in a contest** - what you collected, how much more than
+  before, the fortune it gives.
+- **Visitors:** on Accept Offer also how long you would farm what is missing, at your own rate.
+- **Guards and chat:** with a fishing rod in your hand nothing is broken on the Garden; the lines of pests that spawned and of Kernels
+  can be hidden.
+- **One pest alone counts now:** "A Pest has appeared in Plot - 5!" was not recognised (no title, no time), and neither were pests in the
+  barn.
+
+### Spider's Den
+
+- **Spider's Den - a page of its own** (Islands & Skills, with its own icon): Arachne, the Broodmother and the hidden relics in one
+  place; the Broodmother titles moved there from Notifications.
+- **Arachne on the scoreboard:** the callings on her altar ("Callings 3/4"), the seconds until she comes after the fourth calling or a
+  crystal (following her own lines, so a late line moves the count), the fight's time, and for a minute how long the kill took. A title
+  when she comes. Read from her chat lines as the game sends them.
+- **Arachne's lines out of the chat** while you are elsewhere in the Den (more than 60 blocks from her altar, not in her Sanctuary).
+- **Glow on Arachne** (red), her brood (orange) and her keepers (violet) - a soft cheat, like every glow.
+- **Broodmother:** a title when the tab list says she is imminent (time to go up), besides the one when she spawned; her line on the
+  scoreboard in the stage's colour (alive red, imminent yellow, slain grey).
+- **Relic guide** (`/sg relics`, or the button on the page): a box over every one of the 28 hidden relics you have not found and the way
+  along the Den's paths to the nearest; the scoreboard counts what is left. A relic counts as found when you click its head (one found
+  before is marked when you click it once more); `/sg relics reset` for another profile. The relics' places and the Den's paths are the
+  SkyHanni-REPO's island graph (MIT, licence beside it).
+- The Spider's Den's places (Arachne's Sanctuary, her altar, the Broodmother's spawn, the warps, the NPCs) can be navigated to along
+  its paths, like the mining islands' places.
+
+### AI service
+
+- **One number a day for all three AIs:** SkyGlass AI, SkyAttribute and SkyForge share one count of questions per account and day -
+  SkyAttribute's and SkyForge's plan questions count with the chat. By role: 2 for new players (and without signing in), 5 for Members,
+  then 7, 9, 11, 13 and 15 for the best role (Mythic); Friend and Owner without a limit.
+
+### Faster
+
+- Rings on the HUD (the bite ring, the trophies' dots) are drawn as one piece instead of up to ninety.
+
+### Galatea
+
+- **Mob ESP in each mob's own colour:** on Galatea every mob glows in the colour it shows most - its texture's pixels sorted into
+  colour groups, the biggest wins, exactly its colour (a mob 80 % red glows in that red, not green). Read from the resource packs in
+  use, once per texture.
+
+### Combat
+
+- **Your orb ran out:** when your power orb or lantern despawns ("Your Overflux Power Orb despawned."), a title says so - place the
+  next one (Combat, with the power orb card).
+- **RNG Meter - no drop chosen:** when a slayer quest ends and the RNG Meter only stores your XP ("RNG Meter - 1,234 Stored XP"), a
+  title once a session: no drop is chosen.
+- **Endstone Protector:** a title when the ground begins to shake - it rises about 20 seconds later - or, if you came later, when it
+  has risen (with the dragon titles, The End).
+
+### Removed
+
+- **Fishing session recap:** the card that slid in after fishing (catches, per hour, best streak ...) is gone, with its setting.
+
+### Fixed
+
+- **Lasso - REEL hardly ever showed:** the bar under the crosshair was there, the big REEL and its sound mostly not. Hypixel's REEL tag
+  stands over the same mob as the bar, and the lasso HUD took the nearer of the two tags - mostly the bar. REEL now always wins over your
+  mob's bar (also with marks around it, "REEL!").
+
+### Menus
+
+- **Shops - what you can pay for:** in an NPC shop (and the Bits and essence shops) an offer you can pay for right now gets a green
+  frame, and its tooltip says what you have of each cost - items from your inventory and sacks, coins from your purse, bits, and the
+  essence the shop itself names. For Ironman, where everything comes from your own stock.
+- **Wardrobe - what a set is worth:** a set card's tooltip adds the value of the whole set.
+- **SkyBlock Guide - how far each task is** (`/skyblockxp`, and the Tasks pages behind "Ways to Level Up"): every task and category
+  shows its percent on its icon (grey at 0, gold on the way), a green tick when it is done, and an open task that says nothing about
+  how far you are (a pet milestone, say) gets a gold frame. The stages at the top of a guide page show theirs too.
+- **Tab widgets** (`/widget`): a widget that is on gets a green frame, one that is off a red one. A small dot in the accent colour marks
+  the widgets SkyGlass reads (powder, forges, pickaxe ability ...), and their tooltip says so - "switch it on" when one is off. What
+  SkyGlass reads is what its features asked the tab list for in this session.
+- **Quick crafting:** in Craft Item an item that is seldom quick crafted - armour, weapons, accessories - gets an amber frame in its
+  quick crafting slot and is not crafted by a plain click; Ctrl + click crafts it. The items that are often quick crafted (enchanted
+  materials, planks ...) stay free - the SkyHanni-REPO's list (MIT, licence beside it).
+- **Composter - its numbers:** in Composter Upgrades each upgrade's level, and in the Composter the Organic Matter and the Fuel stand on their meters ("480", "137k") - red while
+  there is less than the composter needs to start (3,000 and 1,500, as its own text says) - and Collect Compost shows the compost you
+  can take.
+- **Crop Milestones and Crop Upgrades - the tier as a number:** each crop shows its tier on its icon ("46", "9") - green at the last
+  tier, gold on the way.
+- **Configure Plots - plots with pests:** a plot with pests gets a red frame and their count on its icon; right-click it to go there.
+- **SkyMart - copper counts:** the shops' green frame and "You have" now know copper (from the Garden's scoreboard) - before, a copper
+  cost stood in the tooltip like an unknown item.
+- **Jacob - the next contests in your time:** in Jacob's Farming Contests each upcoming contest ("Summer 4th") gets the real time it
+  starts and how long until then ("17:35 (in 25m)"), or "now" while it runs.
+- **Attribute Menu - levels on the icons:** each attribute shows its level (green at 10); one you switched off gets a red frame.
+- **Hunting Box - your shards on their icons:** how many of each shard you own (grey when its attribute is maxed or it cannot be
+  syphoned); a shard you own enough of for its attribute's next level gets a green frame.
+
+### Scoreboard
+
+- **Your own skill goal:** `/sg goal farming 30` puts it on the scoreboard - "Farming 30 · 1.2M XP" still to go and, while you train
+  that skill, the time it takes at your rate; green once it is reached; `/sg goal farming off` clears it (a slayer's goal is set with the
+  same command: `/sg goal <item>`). What you have comes from Your Skills
+  (open `/skills` once) and from the skill line in the action bar, kept per profile. The XP each level needs is the NEU-REPO's
+  (`constants/leveling.json`, MIT, licence beside it).
+
+### Chat
+
+- **Experiment rewards in one line:** "You claimed the Chronomatron rewards!" and the other claims become one line that grows while you
+  claim - "Experiment rewards claimed: Chronomatron · Ultrasequencer · Superpairs" (Chat > Compacting).
+- **Bits available:** open the Booster Cookie menu once and the scoreboard shows the bits you can still farm, counted down with every
+  bit you gain; a title when none are left, and a Booster Cookie's tooltip says how many bits it adds ("+9,120 Bits available").
+- **Skills at level 0:** a skill you have not started yet (Alchemy, say) wears its SkyGlass icon and a 0 in the Your Skills menu like
+  every other skill - its button has no level in its name, so the lore ("Progress to Level I") says it is one.
+
 ## 5.2 - New settings and the shards you need
 
 The settings are sorted anew: seven sections, tabs for the big categories and a card for every page. Beside the Attribute Menu a

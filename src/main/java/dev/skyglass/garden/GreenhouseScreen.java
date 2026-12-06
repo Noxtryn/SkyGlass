@@ -104,9 +104,7 @@ final class GreenhouseScreen extends Screen {
 		hits.clear();
 		Glass.begin();
 		try {
-			Glass.shadow(g, l.x(), l.y(), l.w(), l.h(), Ui.R_WINDOW, 10, 0x90);
-			Glass.round(g, l.x(), l.y(), l.w(), l.h(), Ui.R_WINDOW, 0xFA242429, 0xFA18181D);
-			Glass.outline(g, l.x(), l.y(), l.w(), l.h(), Ui.R_WINDOW, 0x2EFFFFFF);
+			Glass.window(g, l.x(), l.y(), l.w(), l.h());
 			texts.add("Greenhouse Planner", l.gridX(), l.y() + 14, Ui.LABEL, l.w() >= 410 ? 2 : 1);
 			button(g, l.x() + l.w() - 52, l.y() + 12, 40, "Done", DONE, 0, mx, my);
 			if (Greenhouse.inGarden()) button(g, l.gridX(), l.y() + 34, 60, "Scan bed", SCAN, 0, mx, my);

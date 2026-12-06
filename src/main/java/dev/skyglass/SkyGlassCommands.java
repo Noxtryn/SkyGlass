@@ -75,13 +75,14 @@ public final class SkyGlassCommands {
 						// /sg debug start | stop | mark <text>: the session recorder (debug/DebugLog) - everything the game sends and what SkyGlass
 						// made of it, into config/skyglass/debug/session-<time>.log; /sg debug alone says whether it runs
 						// /sg goal <item> | off: what you slay for, shown in the slayer card with its recipe steps (combat/SlayerGoal, 1.57.16)
+						// 6.12.2026: /sg goal farming 30 | farming off: your own skill goal on the scoreboard (board/SkillGoal) - the same word, so one command
 						.then(ClientCommands.literal("goal")
 								.executes(c -> {
-									c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.combat.SlayerGoal.command("")));
+									c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.board.SkillGoal.goals("")));
 									return 1;
 								})
 								.then(ClientCommands.argument("item", StringArgumentType.greedyString()).executes(c -> {
-									c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.combat.SlayerGoal.command(StringArgumentType.getString(c, "item"))));
+									c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.board.SkillGoal.goals(StringArgumentType.getString(c, "item"))));
 									return 1;
 								})))
 						.then(ClientCommands.literal("pearl").then(ClientCommands.literal("exit") // Heavy Pearls: the way out of the Belly of the Beast (1.59.27)
@@ -317,6 +318,25 @@ public final class SkyGlassCommands {
 									c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.nav.EnigmaSouls.reset()));
 									return 1;
 								})))
+						.then(ClientCommands.literal("shards") // 6.12.2026: the owner's shard export (answers "only in your own build" elsewhere)
+								.then(ClientCommands.literal("export")
+										.executes(c -> {
+											c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.foraging.ShardExport.start()));
+											return 1;
+										})
+										.then(ClientCommands.literal("stop").executes(c -> {
+											c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.foraging.ShardExport.stop()));
+											return 1;
+										}))))
+						.then(ClientCommands.literal("relics") // 6.12.2026: the Spider's Den's relics - show and guide, like /sg enigma
+								.executes(c -> {
+									c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.nav.Relics.toggle()));
+									return 1;
+								})
+								.then(ClientCommands.literal("reset").executes(c -> {
+									c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.nav.Relics.reset()));
+									return 1;
+								})))
 						.then(ClientCommands.literal("diana") // 3.2: Diana's ritual (events/Diana)
 								.then(ClientCommands.literal("share").executes(c -> {
 									c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.events.Diana.share()));
@@ -470,6 +490,19 @@ public final class SkyGlassCommands {
 							return 1;
 						}))
 						// /sg items [name]: the item list with recipes
+						.then(ClientCommands.literal("find") // 6.12.2026: the item finder - your items by skill; a click opens their place
+								.executes(c -> openFinder(c.getSource().getClient(), ""))
+								.then(ClientCommands.literal("stop").executes(c -> {
+									dev.skyglass.finder.ItemFinder.stop();
+									c.getSource().sendFeedback(Component.literal("[SkyGlass] Not looking for an item any more."));
+									return 1;
+								}))
+								.then(ClientCommands.argument("name", StringArgumentType.greedyString())
+										.executes(c -> openFinder(c.getSource().getClient(), StringArgumentType.getString(c, "name")))))
+						.then(ClientCommands.literal("recipes") // every SkyBlock item with its recipe (the old item list)
+								.executes(c -> openRecipes(c.getSource().getClient(), ""))
+								.then(ClientCommands.argument("name", StringArgumentType.greedyString())
+										.executes(c -> openRecipes(c.getSource().getClient(), StringArgumentType.getString(c, "name")))))
 						.then(ClientCommands.literal("items")
 								.executes(c -> openItems(c.getSource().getClient(), ""))
 								.then(ClientCommands.argument("name", StringArgumentType.greedyString())
@@ -519,10 +552,21 @@ public final class SkyGlassCommands {
 						// 5.2: /sg farm 5000 wheat - worth, time at your rate, milestone; /sg farm 1h wheat - what an hour brings
 						.then(ClientCommands.literal("farm")
 								.executes(c -> {
-									c.getSource().sendFeedback(Component.literal("[SkyGlass] Try /sg farm 5000 wheat or /sg farm 1h wheat."));
+									c.getSource().sendFeedback(Component.literal("[SkyGlass] Try /sg farm 5000 wheat, /sg farm 1h wheat or /sg farm today (week, month, all)."));
 									return 1;
 								})
 								.then(ClientCommands.argument("amount", StringArgumentType.word())
+										.executes(c -> { // 6.12.2026: what you farmed - today, week, month, all; ranks: Elite's leaderboards
+											if (StringArgumentType.getString(c, "amount").equalsIgnoreCase("ranks")) {
+												net.minecraft.client.gui.screens.Screen ranks = dev.skyglass.garden.RanksScreen.of(null);
+												if (ranks == null) c.getSource().sendFeedback(Component.literal("[SkyGlass] The leaderboards are not in this edition: Elite has to allow it first."));
+												else Minecraft.getInstance().execute(() -> Minecraft.getInstance().gui.setScreen(ranks));
+												return ranks == null ? 0 : 1;
+											}
+											String days = dev.skyglass.garden.FarmLog.answer(StringArgumentType.getString(c, "amount"));
+											c.getSource().sendFeedback(Component.literal("[SkyGlass] " + (days == null ? "Try /sg farm 5000 wheat or /sg farm today (week, month, all)." : days)));
+											return days == null ? 0 : 1;
+										})
 										.then(ClientCommands.argument("crop", StringArgumentType.greedyString()).executes(c -> {
 											c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.garden.FarmCalc.answer(
 													StringArgumentType.getString(c, "amount"), StringArgumentType.getString(c, "crop"))));
@@ -587,7 +631,17 @@ public final class SkyGlassCommands {
 		return 1;
 	}
 
+	private static int openFinder(Minecraft mc, String name) {
+		mc.execute(() -> mc.gui.setScreen(new dev.skyglass.finder.ItemFinderScreen(null, name)));
+		return 1;
+	}
+
+	/** 6.12.2026: /sg items is the item list of what you own (the dashboard); every SkyBlock item with its recipe is /sg recipes. */
 	private static int openItems(Minecraft mc, String name) {
+		return openFinder(mc, name);
+	}
+
+	private static int openRecipes(Minecraft mc, String name) {
 		mc.execute(() -> mc.gui.setScreen(new dev.skyglass.inventory.ItemBrowserScreen(null, name)));
 		return 1;
 	}

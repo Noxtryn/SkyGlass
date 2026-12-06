@@ -337,13 +337,22 @@ public final class AgentPet {
 		float pulse = fx >= 1 ? 0.65f + 0.35f * (float) Math.abs(Math.sin((now % 1200) / 1200.0 * Math.PI)) : 1f;
 		Glass.begin();
 		try {
-			Glass.round(g, px, py, w, h, 7, 0xE61C1C1E);
-			Glass.outline(g, px, py, w, h, 7, Ui.fade(0xFF000000 | Ui.RED, 0.55f));
+			ground(g, px, py, w, h, 1f, Ui.fade(0xFF000000 | Ui.RED, 0.55f));
 			Glass.round(g, px + 5, py + 3, 8, 8, 4, Ui.fade(0xFF000000 | Ui.RED, pulse));
 		} finally {
 			Glass.end(g);
 		}
 		g.text(font, t, px + 17, py + 3, Ui.LABEL, false);
+	}
+
+	/** What its words stand on: dense glass; in Classic a flat dark field, always - one has to read them. */
+	private static void ground(GuiGraphicsExtractor g, int x, int y, int w, int h, float fade, int rim) {
+		if (dev.skyglass.gui.Theme.classic()) {
+			Glass.rect(g, x, y, x + w, y + h, Ui.fade(0xB8000000, fade));
+			return;
+		}
+		int tint = dev.skyglass.gui.Theme.tint();
+		Glass.glass(g, x, y, w, h, Math.min(h / 2, 8), fade, rim, Math.max(0.9f, dev.skyglass.gui.Theme.opacity()), Glass.lighten(tint, 0.09f), tint);
 	}
 
 	/** The bubble left of the pet: glass, at most three lines, fading out at the end. */
@@ -366,8 +375,7 @@ public final class AgentPet {
 		float a = bubbleUntil == Long.MAX_VALUE ? 1f : Math.min(1f, (bubbleUntil - now) / 400f);
 		Glass.begin();
 		try {
-			Glass.round(g, bx, by, w, h, 8, Ui.fade(0xE62C2C30, a), Ui.fade(0xEC242428, a));
-			Glass.outline(g, bx, by, w, h, 8, Ui.fade(0x30FFFFFF, a));
+			ground(g, bx, by, w, h, a, 0);
 		} finally {
 			Glass.end(g);
 		}

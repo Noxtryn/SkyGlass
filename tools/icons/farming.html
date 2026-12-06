@@ -1,0 +1,150 @@
+<!doctype html>
+<!--
+  The farming icons of SkyGlass (6.12.2026, asked for): the Garden's crops and everything the farming cards name - the style of the
+  commission icons (tools/icons/commissions.html): one bold, simple drawing in a strong colour gradient, details in white, a soft
+  shadow. Own drawings (SVG, 1024 units), no picture of the game or of another mod copied. The order of ICONS is the order
+  garden/FarmIcons.java reads them in.
+    The game's sheet (8 columns of 64 px, 5 rows):
+      node tools/site/render.mjs tools/icons/farming.html?size=64 src/main/resources/assets/skyglass/textures/gui/farming.png 512 320 --clear --wait 300
+    The 1024 x 1024 masters (docs/brand/farming-icons/<name>.png):
+      node tools/icons/render-farming.mjs
+-->
+<html><head><meta charset="utf-8"><style>
+html,body{margin:0;background:transparent;overflow:hidden}
+#g{display:grid;grid-template-columns:repeat(8,var(--c));grid-auto-rows:var(--c)}
+svg{width:var(--c);height:var(--c);display:block}
+</style></head><body><div id="g"></div><script>
+const q = new URLSearchParams(location.search);
+const only = q.has('only') ? Number(q.get('only')) : -1;
+const cell = Number(q.get('size') || 64);
+document.documentElement.style.setProperty('--c', cell + 'px');
+
+const W = '#fff';
+const F = 'url(#f)'; // the icon's own gradient
+const L = 'url(#l)'; // the green of leaves and stems
+
+function star(cx, cy, ro, ri, n = 5) {
+	let d = '';
+	for (let i = 0; i < n * 2; i++) {
+		const a = -Math.PI / 2 + i * Math.PI / n, r = i % 2 ? ri : ro;
+		d += (i ? 'L' : 'M') + (cx + r * Math.cos(a)).toFixed(1) + ' ' + (cy + r * Math.sin(a)).toFixed(1) + ' ';
+	}
+	return d + 'Z';
+}
+// n copies of a shape, turned around the middle
+const ring = (n, shape, cx = 512, cy = 512, from = 0) => Array.from({ length: n }, (_, i) => `<g transform="rotate(${from + i * 360 / n} ${cx} ${cy})">${shape}</g>`).join('');
+// a leaf from its foot (x, y) towards an angle
+const leaf = (x, y, angle, len = 220, w = 78) => `<path transform="rotate(${angle} ${x} ${y})" d="M${x} ${y}C${x - w} ${y - len * 0.35} ${x - w * 0.9} ${y - len * 0.8} ${x} ${y - len}C${x + w * 0.9} ${y - len * 0.8} ${x + w} ${y - len * 0.35} ${x} ${y}Z" fill="${L}"/>`;
+
+const kernels = () => {
+	let s = '';
+	for (const y of [316, 446, 576, 706]) {
+		s += `<ellipse cx="412" cy="${y}" rx="60" ry="112" transform="rotate(-38 412 ${y})" fill="${F}"/><ellipse cx="612" cy="${y}" rx="60" ry="112" transform="rotate(38 612 ${y})" fill="${F}"/>`;
+		s += `<path d="M396 ${y - 46}l30 60M628 ${y - 46}l-30 60" stroke="${W}" stroke-width="20" stroke-linecap="round" opacity=".6"/>`;
+	}
+	return s;
+};
+
+// [name, top colour, bottom colour, drawing]
+const ICONS = [
+	// ---------------------------------------------------------------- the crops, in the order of garden/Crop.java
+	['wheat', '#FFE88F', '#DE9A1C', `<g transform="translate(512 520) scale(1.16 1.06) translate(-512 -520)"><path d="M512 890V330" stroke="${F}" stroke-width="46" stroke-linecap="round"/>${kernels()}
+		<ellipse cx="512" cy="200" rx="60" ry="116" fill="${F}"/><path d="M512 140v90" stroke="${W}" stroke-width="20" stroke-linecap="round" opacity=".6"/></g>`],
+	['carrot', '#FFB867', '#EE640C', `${leaf(512, 350, -34, 250, 70)}${leaf(512, 350, 34, 250, 70)}${leaf(512, 360, 0, 290, 72)}
+		<path d="M512 318c128 0 212 52 212 130 0 190-110 400-212 494-102-94-212-304-212-494 0-78 84-130 212-130z" fill="${F}"/>
+		<path d="M392 470h96M560 580h84M440 690h74" stroke="${W}" stroke-width="28" stroke-linecap="round" opacity=".62"/>`],
+	['potato', '#F0CC90', '#A66C2A', `<path d="M300 250c150-110 400-70 520 110s70 400-110 480-420 20-520-140-50-340 110-450z" fill="${F}"/>
+		<ellipse cx="420" cy="420" rx="40" ry="24" transform="rotate(-24 420 420)" fill="#7A4A18" opacity=".65"/><ellipse cx="640" cy="480" rx="40" ry="24" transform="rotate(20 640 480)" fill="#7A4A18" opacity=".65"/>
+		<ellipse cx="500" cy="660" rx="40" ry="24" transform="rotate(-10 500 660)" fill="#7A4A18" opacity=".65"/><path d="M320 372c30-46 72-76 124-92" fill="none" stroke="${W}" stroke-width="34" stroke-linecap="round" opacity=".6"/>`],
+	['melon', '#FF8A90', '#E11F3A', `<g transform="rotate(-14 512 512)"><path d="M92 360h840a420 420 0 0 1-840 0z" fill="${L}"/><path d="M152 360h720a360 360 0 0 1-720 0z" fill="#F4FFE8"/>
+		<path d="M190 360h644a322 322 0 0 1-644 0z" fill="${F}"/><path d="M330 440l14 66M512 470v68M694 440l-14 66M420 560l12 54M604 560l-12 54" stroke="#4A1020" stroke-width="34" stroke-linecap="round"/></g>`],
+	['pumpkin', '#FFB850', '#E2600A', `<path d="M492 330c-10-90 10-150 80-190l52 60c-40 30-52 70-44 130z" fill="${L}"/>
+		<ellipse cx="310" cy="600" rx="190" ry="262" fill="${F}"/><ellipse cx="714" cy="600" rx="190" ry="262" fill="${F}"/><ellipse cx="512" cy="600" rx="210" ry="288" fill="${F}"/>
+		<path d="M392 372c-70 130-70 326 0 456M632 372c70 130 70 326 0 456" fill="none" stroke="${W}" stroke-width="26" stroke-linecap="round" opacity=".5"/>`],
+	['sugar-cane', '#CDF59A', '#4AA83A', `${leaf(330, 560, -46, 290, 66)}${leaf(700, 470, 44, 300, 66)}
+		<rect x="266" y="300" width="130" height="610" rx="52" fill="${F}"/><rect x="448" y="140" width="130" height="770" rx="52" fill="${F}"/><rect x="630" y="260" width="130" height="650" rx="52" fill="${F}"/>
+		<path d="M276 480h110M276 660h110M458 330h110M458 520h110M458 710h110M640 440h110M640 620h110M640 780h110" stroke="${W}" stroke-width="24" stroke-linecap="round" opacity=".72"/>`],
+	['cocoa-beans', '#D79A62', '#6E3A17', `${leaf(640, 300, 62, 250, 84)}<path d="M640 300c-20-60-10-110 30-150" fill="none" stroke="#6E3A17" stroke-width="44" stroke-linecap="round"/>
+		<path d="M690 280c150 130 130 380-30 530s-380 130-470 30 0-330 150-470 260-170 350-90z" fill="${F}"/>
+		<path d="M618 350C470 400 320 560 276 760M672 452C600 560 500 680 380 792" fill="none" stroke="${W}" stroke-width="28" stroke-linecap="round" opacity=".5"/>`],
+	['cactus', '#A0EA86', '#258744', `<path d="M300 420v110c0 80 60 130 140 130M724 340v120c0 80-60 130-140 130" fill="none" stroke="${F}" stroke-width="126" stroke-linecap="round"/><rect x="406" y="130" width="212" height="800" rx="106" fill="${F}"/>
+		<path d="M470 260v70M554 340v70M470 430v70M554 520v70M470 610v70M554 700v70M470 780v50" stroke="${W}" stroke-width="26" stroke-linecap="round" opacity=".8"/>
+		<circle cx="512" cy="132" r="54" fill="#FF8FB4"/>`],
+	['mushroom', '#FF8276', '#CF201C', `<path d="M392 560h240l34 280c6 50-30 90-82 90H440c-52 0-88-40-82-90z" fill="#FBEFDC"/><path d="M112 590c0-250 170-430 400-430s400 180 400 430c0 34-26 56-60 56H172c-34 0-60-22-60-56z" fill="${F}"/>
+		<circle cx="360" cy="400" r="66" fill="${W}"/><circle cx="600" cy="320" r="76" fill="${W}"/><circle cx="730" cy="510" r="54" fill="${W}"/><circle cx="510" cy="540" r="40" fill="${W}"/>`],
+	['nether-wart', '#F0687C', '#86102E', `<path d="M340 900V600M512 900V700M690 900V640" stroke="#6B0F26" stroke-width="66" stroke-linecap="round"/>
+		<circle cx="330" cy="500" r="150" fill="${F}"/><circle cx="700" cy="540" r="140" fill="${F}"/><circle cx="512" cy="290" r="180" fill="${F}"/><circle cx="512" cy="600" r="150" fill="${F}"/>
+		<circle cx="450" cy="226" r="42" fill="${W}" opacity=".75"/><circle cx="284" cy="446" r="34" fill="${W}" opacity=".7"/><circle cx="656" cy="492" r="32" fill="${W}" opacity=".7"/>`],
+	['moonflower', '#C6C2FF', '#5048D2', `<path d="M512 640v290" stroke="${L}" stroke-width="54" stroke-linecap="round"/>${leaf(512, 890, 62, 250, 72)}${leaf(512, 890, -62, 250, 72)}
+		${ring(6, `<path d="M512 430C400 360 400 180 512 90 624 180 624 360 512 430Z" fill="${F}"/>`, 512, 430)}
+		<circle cx="512" cy="430" r="128" fill="#221C70"/><path d="M556 346a96 96 0 1 0 40 128 78 78 0 1 1-40-128z" fill="${W}"/>`],
+	['sunflower', '#FFE873', '#F39A06', `<path d="M512 640v290" stroke="${L}" stroke-width="54" stroke-linecap="round"/>${leaf(512, 890, 62, 250, 72)}${leaf(512, 890, -62, 250, 72)}
+		${ring(12, `<path d="M512 430C446 350 446 180 512 80 578 180 578 350 512 430Z" fill="${F}"/>`, 512, 430)}
+		<circle cx="512" cy="430" r="166" fill="#6A3B12"/><circle cx="462" cy="384" r="22" fill="#B57A38"/><circle cx="560" cy="384" r="22" fill="#B57A38"/><circle cx="512" cy="440" r="22" fill="#B57A38"/><circle cx="462" cy="492" r="22" fill="#B57A38"/><circle cx="560" cy="492" r="22" fill="#B57A38"/>`],
+	['wild-rose', '#FFAFCE', '#DC2A72', `${leaf(300, 800, -58, 260, 86)}${leaf(724, 800, 58, 260, 86)}
+		${ring(5, `<path d="M512 500C350 420 330 220 430 150c40-28 70 0 82 34 12-34 42-62 82-34 100 70 80 270-82 350Z" fill="${F}" stroke="${W}" stroke-opacity=".35" stroke-width="14"/>`, 512, 500)}
+		<circle cx="512" cy="500" r="92" fill="#FFD84E"/><circle cx="512" cy="500" r="40" fill="#E8930C"/>`],
+	// ---------------------------------------------------------------- pests, visitors, the desk
+	['pest', '#FF9280', '#C4241F', `<path d="M300 420L150 330M270 560H110M300 700L160 800M724 420l150-90M754 560h160M724 700l140 100M440 250L360 130M584 250l80-120" stroke="${F}" stroke-width="52" stroke-linecap="round"/>
+		<ellipse cx="512" cy="590" rx="250" ry="310" fill="${F}"/><circle cx="512" cy="300" r="132" fill="${F}"/><path d="M512 440v440" stroke="${W}" stroke-width="28" opacity=".5" stroke-linecap="round"/>
+		<circle cx="462" cy="290" r="34" fill="${W}"/><circle cx="562" cy="290" r="34" fill="${W}"/><circle cx="410" cy="600" r="44" fill="${W}" opacity=".6"/><circle cx="614" cy="600" r="44" fill="${W}" opacity=".6"/>`],
+	['vacuum', '#A9D0FF', '#3267D4', `<path d="M660 420C660 110 250 90 250 470" fill="none" stroke="${F}" stroke-width="88" stroke-linecap="round"/>
+		<path d="M190 440h120l110 340c10 40-14 70-54 70H134c-40 0-64-30-54-70z" fill="${F}"/><rect x="80" y="800" width="340" height="96" rx="48" fill="${F}"/>
+		<circle cx="680" cy="640" r="250" fill="${F}"/><circle cx="680" cy="640" r="142" fill="${W}"/><circle cx="680" cy="640" r="64" fill="#3267D4"/>
+		<circle cx="540" cy="880" r="50" fill="#23479A"/><circle cx="820" cy="880" r="50" fill="#23479A"/><path d="M150 720h190" stroke="${W}" stroke-width="32" stroke-linecap="round" opacity=".75"/>`],
+	['visitor', '#FFD796', '#D67E22', `<path d="M160 930c10-190 150-300 352-300s342 110 352 300z" fill="#5E8DE8"/><circle cx="512" cy="470" r="196" fill="#FFE0BE"/>
+		<path d="M90 400c0-40 190-76 422-76s422 36 422 76-190 76-422 76-422-36-422-76z" fill="${F}"/><path d="M300 380c0-170 80-280 212-280s212 110 212 280c-120 34-304 34-424 0z" fill="${F}"/>
+		<path d="M300 356c130 34 294 34 424 0" fill="none" stroke="${W}" stroke-width="40" opacity=".85"/><circle cx="444" cy="520" r="24" fill="#5A3A1C"/><circle cx="580" cy="520" r="24" fill="#5A3A1C"/>`],
+	['composter', '#DDB97C', '#855528', `${leaf(512, 420, -42, 300, 96)}${leaf(512, 420, 42, 300, 96)}<path d="M180 400h664l-60 450c-6 50-40 80-90 80H330c-50 0-84-30-90-80z" fill="${F}"/>
+		<rect x="140" y="380" width="744" height="96" rx="48" fill="${F}"/><path d="M370 500l26 400M654 500l-26 400M512 500v400" stroke="${W}" stroke-width="24" opacity=".42" stroke-linecap="round"/>`],
+	['contest', '#FFE784', '#E0920C', `<path d="M320 90h150l90 260-150 60zM704 90H554l-90 260 150 60z" fill="#E8484A"/><path d="M470 90h84l30 90-72 180-72-180z" fill="#FF8A80"/>
+		<circle cx="512" cy="620" r="300" fill="${F}"/><circle cx="512" cy="620" r="232" fill="none" stroke="${W}" stroke-width="26" opacity=".6"/><path d="${star(512, 630, 168, 72)}" fill="${W}"/>`],
+	['milestone', '#86F5BE', '#109A64', `<path d="M260 930V140" stroke="#8C97A8" stroke-width="64" stroke-linecap="round"/><path d="M292 160c150-70 260 60 420 0 60-22 100-20 140 0v400c-40-20-80-22-140 0-160 60-270-70-420 0z" fill="${F}"/>
+		<path d="M430 380l80 84 160-170" fill="none" stroke="${W}" stroke-width="60" stroke-linecap="round" stroke-linejoin="round"/>`],
+	['loadout', '#BFCBFF', '#4B5EDC', `<path d="M300 110l120 60c40 40 144 40 184 0l120-60 190 130-70 190-100-40v450c0 40-30 70-70 70H350c-40 0-70-30-70-70V390l-100 40-70-190z" fill="${F}"/>
+		<path d="M380 500h230M540 420l90 80-90 80M644 700H414M484 620l-90 80 90 80" fill="none" stroke="${W}" stroke-width="52" stroke-linecap="round" stroke-linejoin="round"/>`],
+	['cooldown', '#FFDC7A', '#DE8218', `<path d="M512 90v110M420 90h184M800 260l60-60" stroke="${F}" stroke-width="72" stroke-linecap="round"/><circle cx="512" cy="580" r="350" fill="${F}"/><circle cx="512" cy="580" r="262" fill="${W}" opacity=".92"/>
+		<path d="M512 580V400M512 580l120 80" stroke="#B5640C" stroke-width="54" stroke-linecap="round"/>`],
+	['spray', '#92F2FF', '#1092BA', `<path d="M380 400h264c60 40 90 100 90 180v260c0 50-40 90-90 90H380c-50 0-90-40-90-90V580c0-80 30-140 90-180z" fill="${F}"/><rect x="430" y="240" width="164" height="200" fill="${F}"/><path d="M300 130h330v150H400c-20 0-34 12-40 34l-26 92h-76l30-130c-40-6-64-34-64-74 0-42 32-72 76-72z" fill="${F}"/>
+		<rect x="600" y="158" width="90" height="84" rx="18" fill="${F}"/><circle cx="790" cy="200" r="34" fill="${F}"/><circle cx="884" cy="130" r="30" fill="${F}"/><circle cx="890" cy="264" r="30" fill="${F}"/>
+		<path d="M512 560c50 70 80 110 80 160 0 50-36 86-80 86s-80-36-80-86c0-50 30-90 80-160z" fill="${W}"/>`],
+	['copper', '#F7BB88', '#AE5622', `<circle cx="512" cy="512" r="400" fill="${F}"/><circle cx="512" cy="512" r="312" fill="none" stroke="${W}" stroke-width="30" opacity=".55"/>
+		<path d="M512 720V470M512 560c-120 10-190-60-190-170 120-10 190 60 190 170zM512 500c10-110 80-170 190-160 0 110-70 170-190 160z" fill="${W}" stroke="${W}" stroke-width="34" stroke-linejoin="round" stroke-linecap="round"/>`],
+	['garden', '#A5F08A', '#2A9442', `<path d="M512 800V470" stroke="${F}" stroke-width="64" stroke-linecap="round"/><path d="M512 560C330 570 200 450 190 250c200-10 320 110 322 310z" fill="${F}"/><path d="M512 480c0-200 130-330 330-330 0 210-120 340-330 330z" fill="${F}"/>
+		<path d="M300 340c70 50 130 110 180 190M730 250c-80 50-140 110-190 190" fill="none" stroke="${W}" stroke-width="26" stroke-linecap="round" opacity=".6"/><path d="M130 880c60-120 200-170 382-170s322 50 382 170c10 30-10 50-40 50H170c-30 0-50-20-40-50z" fill="#8A5A2E"/>`],
+	// ---------------------------------------------------------------- the numbers and the tools
+	['fortune', '#A2F08C', '#1B8A3C', `<path d="M530 560c20 150 70 270 170 370" fill="none" stroke="#1B8A3C" stroke-width="54" stroke-linecap="round"/>
+		${ring(4, `<path d="M512 500C350 440 290 270 380 190c56-50 116-20 132 40 16-60 76-90 132-40 90 80 30 250-132 310Z" fill="${F}"/>`, 512, 500, 45)}<path d="M512 500L360 350M512 500l150-150M512 500L360 650M512 500l150 150" stroke="${W}" stroke-width="22" stroke-linecap="round" opacity=".5"/>`],
+	['coins', '#FFE784', '#E0920C', `<rect x="180" y="700" width="560" height="160" rx="80" fill="${F}"/><rect x="250" y="520" width="560" height="160" rx="80" fill="${F}"/><rect x="200" y="340" width="560" height="160" rx="80" fill="${F}"/><rect x="270" y="160" width="560" height="160" rx="80" fill="${F}"/>
+		<path d="M380 240h300M310 420h300M360 600h300M290 780h300" stroke="${W}" stroke-width="32" stroke-linecap="round" opacity=".6"/>`],
+	['hoe', '#9CCBFA', '#2A5CB2', `<path d="M250 900L690 300" stroke="#A46A34" stroke-width="84" stroke-linecap="round"/><path d="M780 190c-120-80-330-60-470 60l70 100c120-60 220-60 300 0l120-20z" fill="${F}" stroke="${F}" stroke-width="30" stroke-linejoin="round"/>
+		<path d="M410 270c90-50 190-60 270-30" fill="none" stroke="${W}" stroke-width="30" stroke-linecap="round" opacity=".65"/>`],
+	['lane', '#FFB4A2', '#D33A28', `<rect x="770" y="130" width="110" height="764" rx="55" fill="${F}"/><path d="M140 512h470M470 330l190 182-190 182" fill="none" stroke="${F}" stroke-width="112" stroke-linecap="round" stroke-linejoin="round"/>
+		<path d="M140 220h420M140 804h420" stroke="${F}" stroke-width="46" stroke-linecap="round" stroke-dasharray="8 100" opacity=".85"/>`],
+	['key', '#F0F4FA', '#8793A6', `<rect x="130" y="130" width="764" height="764" rx="170" fill="${F}"/><rect x="220" y="190" width="584" height="560" rx="110" fill="${W}" opacity=".7"/>
+		<path d="M512 350v250M410 450l102-110 102 110" fill="none" stroke="#4F5B70" stroke-width="64" stroke-linecap="round" stroke-linejoin="round"/>`],
+	['trap', '#D2BE9F', '#745A3E', `<path d="M180 420c0-180 140-300 332-300s332 120 332 300" fill="none" stroke="${F}" stroke-width="72" stroke-linecap="round"/><rect x="110" y="400" width="804" height="90" rx="45" fill="${F}"/><rect x="110" y="820" width="804" height="100" rx="50" fill="${F}"/>
+		<path d="M200 490v330M356 490v330M512 160v660M668 490v330M824 490v330" stroke="${F}" stroke-width="52"/><circle cx="512" cy="660" r="74" fill="#E8484A"/>`],
+	['vinyl', '#8E8E9C', '#202028', `<circle cx="512" cy="512" r="410" fill="${F}"/><circle cx="512" cy="512" r="318" fill="none" stroke="${W}" stroke-width="16" opacity=".35"/><circle cx="512" cy="512" r="246" fill="none" stroke="${W}" stroke-width="16" opacity=".35"/>
+		<circle cx="512" cy="512" r="160" fill="#C77DFF"/><circle cx="512" cy="512" r="40" fill="${W}"/><path d="M250 330a326 326 0 0 1 120-110" fill="none" stroke="${W}" stroke-width="36" stroke-linecap="round" opacity=".7"/>`],
+	['tool-level', '#DFB2FF', '#7E2CD8', `<path d="${star(512, 540, 420, 196)}" fill="${F}" stroke="${F}" stroke-width="50" stroke-linejoin="round"/>
+		<path d="M512 710V450M400 550l112-118 112 118" fill="none" stroke="${W}" stroke-width="68" stroke-linecap="round" stroke-linejoin="round"/>`],
+	// ---------------------------------------------------------------- the farming weight and its ranks
+	['weight', '#FFD98A', '#D9781C', `<path d="M380 330C330 150 430 90 512 90s182 60 132 240" fill="none" stroke="#8C97A8" stroke-width="84" stroke-linecap="round"/>
+		<path d="M330 330h364c110 80 190 210 190 350 0 130-70 250-170 250H310c-100 0-170-120-170-250 0-140 80-270 190-350z" fill="${F}"/>
+		<path d="M512 840V520M512 640c-90 6-140-44-140-126 90-6 140 44 140 126zM512 640c90 6 140-44 140-126-90-6-140 44-140 126zM512 770c-90 6-140-44-140-126 90-6 140 44 140 126zM512 770c90 6 140-44 140-126-90-6-140 44-140 126z" fill="${W}" stroke="${W}" stroke-width="22" stroke-linejoin="round" stroke-linecap="round"/>`],
+	['ranks', '#8FC4FF', '#2F62D6', `<rect x="90" y="560" width="270" height="350" rx="50" fill="${F}"/><rect x="664" y="640" width="270" height="270" rx="50" fill="${F}"/><rect x="367" y="400" width="290" height="510" rx="50" fill="${F}"/>
+		<path d="${star(512, 210, 150, 66)}" fill="#FFD84E" stroke="#FFD84E" stroke-width="24" stroke-linejoin="round"/><path d="M470 560l52-40v190" fill="none" stroke="${W}" stroke-width="50" stroke-linecap="round" stroke-linejoin="round"/>`],
+];
+
+const g = document.getElementById('g');
+ICONS.forEach(([name, a, b, sym], i) => {
+	if (only >= 0 && i !== only) return;
+	g.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg"><defs>
+		<linearGradient id="f" gradientUnits="userSpaceOnUse" x1="0" y1="110" x2="0" y2="910"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>
+		<linearGradient id="l" gradientUnits="userSpaceOnUse" x1="0" y1="110" x2="0" y2="930"><stop offset="0" stop-color="#93E972"/><stop offset="1" stop-color="#2B9340"/></linearGradient>
+		<filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="16" stdDeviation="18" flood-color="#000" flood-opacity=".28"/></filter></defs>
+		<g filter="url(#sh)">${sym}</g></svg>`.replaceAll('id="f"', `id="f${i}"`).replaceAll('url(#f)', `url(#f${i})`).replaceAll('id="l"', `id="l${i}"`).replaceAll('url(#l)', `url(#l${i})`).replaceAll('id="sh"', `id="sh${i}"`).replaceAll('url(#sh)', `url(#sh${i})`));
+});
+window.ICON_NAMES = ICONS.map(i => i[0]);
+</script></body></html>

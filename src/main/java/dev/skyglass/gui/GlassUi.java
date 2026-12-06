@@ -16,7 +16,7 @@ public final class GlassUi {
 	}
 
 	public static boolean on() {
-		return GlassConfig.get().uiGlass && !GlassContainers.skipBlits;
+		return GlassConfig.get().uiGlass && !GlassContainers.skipBlits && !Theme.classic(); // Classic: Minecraft's own buttons and menus
 	}
 
 	// ------------------------------------------------------------------------------------------- sprites --

@@ -574,8 +574,9 @@ public final class RouteScreen extends Screen {
 	/** A chip, right-aligned: returns the x where the next one ends. */
 	private int chip(GuiGraphicsExtractor g, String label, int right, int y, int id, boolean on, int mx, int my) {
 		int w = font.width(label) + 14, x = right - w;
-		Glass.round(g, x, y, w, 18, Ui.R_HOVER, on ? Ui.argb(0xD0, Ui.accent()) : Glass.inside(mx, my, x, y, w, 18) ? Ui.CONTROL_HOT : Ui.CONTROL);
-		texts.add(label, x + 7, y + 5, on ? Ui.LABEL : Ui.SECONDARY);
+		float hover = Glass.inside(mx, my, x, y, w, 18) ? 1f : 0f;
+		Controls.tab(g, x, y, w, 18, on, hover, Ui.accent());
+		texts.add(label, x + 7, y + 5, Controls.tabText(on, hover));
 		hits.add(x, y, w, 18, K_CHIP, id, null);
 		return x - 6;
 	}
@@ -593,8 +594,8 @@ public final class RouteScreen extends Screen {
 		now = RouteBanner.clock();
 		Glass.begin();
 		try {
-			Glass.panel(g, x0, y0, w, h, Ui.R_WINDOW);
-			Glass.round(g, x0 + 6, y0 + 6, SIDE - 4, h - 12, Ui.R_GROUP, Ui.GROUP);
+			Glass.window(g, x0, y0, w, h);
+			Controls.group(g, x0 + 6, y0 + 6, SIDE - 4, h - 12, 1f);
 			texts.add("Routes", x0 + 38, y0 + 17, Ui.LABEL);
 			for (int i = 0; i < PAGES.length; i++) {
 				int ry = y0 + 40 + i * 24, rx = x0 + 11;
@@ -612,8 +613,8 @@ public final class RouteScreen extends Screen {
 			hits.add(x0 + 12, y0 + h - 48, SIDE - 16, 19, K_BUTTON, B_MOTION, null);
 			// the top row: search, and what the page offers
 			int right = x0 + w - 28;
-			Glass.round(g, x0 + w - 24, y0 + 9, 16, 16, 8, Glass.inside(mx, my, x0 + w - 24, y0 + 9, 16, 16) ? Ui.CONTROL_HOT : Ui.CONTROL);
-			Symbols.draw(g, Symbols.XMARK, x0 + w - 19, y0 + 14, Ui.SECONDARY);
+			Controls.keycap(g, x0 + w - 24, y0 + 9, 16, false, Glass.inside(mx, my, x0 + w - 24, y0 + 9, 16, 16) ? 1f : 0f, 1f);
+			Symbols.draw(g, Symbols.XMARK, x0 + w - 19, y0 + 14, Controls.tabText(false, 0f));
 			hits.add(x0 + w - 24, y0 + 9, 16, 16, K_CLOSE, 0, null);
 			if (page == LIBRARY) {
 				right = chip(g, "Paste", right, y0 + 8, C_PASTE, false, mx, my);
@@ -782,8 +783,7 @@ public final class RouteScreen extends Screen {
 	private int field(GuiGraphicsExtractor g, Field f, int x, int y, int w, int mx, int my) {
 		texts.add(f.label, x, y, Ui.SECONDARY);
 		boolean on = focus == f;
-		Glass.round(g, x, y + 11, w, 16, Ui.R_HOVER, on || Glass.inside(mx, my, x, y + 11, w, 16) ? Ui.CONTROL_HOT : Ui.CONTROL);
-		if (on) Glass.outline(g, x - 1, y + 10, w + 2, 18, Ui.R_HOVER + 1, Ui.argb(0x90, Ui.accent()));
+		Controls.input(g, x, y + 11, w, 16, on, Glass.inside(mx, my, x, y + 11, w, 16) ? 1f : 0f, 1f);
 		String shown = Texts.fit(font, f.value, w - 12);
 		texts.add(shown, x + 5, y + 15, Ui.LABEL);
 		if (on && (System.currentTimeMillis() / 530) % 2 == 0) {

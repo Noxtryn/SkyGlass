@@ -17,6 +17,7 @@ public final class App {
 	private static final Identifier ROUTE_ICON = Identifier.fromNamespaceAndPath("skyglass", "textures/gui/route.png");
 	private static final Identifier VISUALS_ICON = Identifier.fromNamespaceAndPath("skyglass", "textures/gui/visuals.png");
 	private static final Identifier CRIMSON_ICON = Identifier.fromNamespaceAndPath("skyglass", "textures/gui/crimson-isle.png");
+	private static final Identifier SPIDER_ICON = Identifier.fromNamespaceAndPath("skyglass", "textures/gui/spiders-den.png");
 	private static final int CELL = 192, COLS = 8, SHEET_W = 1536, SHEET_H = 768;
 
 	// the cells of the sheet, in the order of tools/icons/apps.html
@@ -28,6 +29,8 @@ public final class App {
 	/** 5.2: Notifications (a bell) - cell 25 of the sheet, the one after Chroma (25-29 above are textures of their own). */
 	static final int NOTIFICATIONS = 30;
 	private static final int NOTIFICATIONS_CELL = 25;
+	/** 6.12.2026: the Spider's Den - a 1024 x 1024 texture of its own (tools/icons/apps.html, set=spider). */
+	static final int SPIDER = 31;
 
 	public final String title;
 	public final int icon;
@@ -73,6 +76,7 @@ public final class App {
 			case ROUTE -> ROUTE_ICON;
 			case VISUALS -> VISUALS_ICON;
 			case CRIMSON -> CRIMSON_ICON;
+			case SPIDER -> SPIDER_ICON;
 			default -> null;
 		};
 		if (custom != null) g.blit(RenderPipelines.GUI_TEXTURED, custom, 0, 0, 0, 0, 64, 64, 1024, 1024, 1024, 1024, argb);

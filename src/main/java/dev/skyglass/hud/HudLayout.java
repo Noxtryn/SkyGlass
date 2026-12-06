@@ -46,7 +46,13 @@ public final class HudLayout {
 			new Element("pet", "Pet", 120, 36),
 			new Element("agentpet", "Agent Pet", 56, 56),
 			new Element("deploy", "Power orb", 96, 16),
-			new Element("farming", "Farming", 140, 61),
+			new Element("farming", "Farming", 150, 83),
+			new Element("milestone", "Crop milestone", 156, 226),
+			new Element("pests", "Pests", 156, 114),
+			new Element("contest", "Jacob's contest", 156, 69),
+			new Element("weight", "Farming weight", 156, 119),
+			new Element("visitors", "Visitors", 156, 110),
+			new Element("composter", "Composter", 156, 54),
 			new Element("slayerboss", "Slayer boss", 200, 46),
 			new Element("slayersession", "Slayer session", 170, 150),
 			new Element("foraging", "Foraging", 150, 72),
@@ -182,6 +188,10 @@ public final class HudLayout {
 			case "pet" -> new Box(sw - 5 - w, sh - h - 7, w, h);
 			case "deploy" -> new Box(sw / 2 + 100, sh - 40, w, h);
 			case "farming" -> new Box(6, Math.round(sh * 0.36f), w, h);
+			case "milestone", "pests", "contest", "weight", "visitors", "composter" -> { // 6.12.2026: the Garden's cards
+				int[] p = dev.skyglass.garden.GardenHud.spot(e.id(), Math.round(sw), Math.round(sh));
+				yield new Box(p[0], p[1], w, h);
+			}
 			case "slayerboss" -> new Box((sw - w) / 2, 26, w, h);
 			case "slayersession" -> new Box(6, Math.round(sh * 0.33f), w, h);
 			case "foraging" -> new Box(6, Math.round(sh * 0.36f), w, h);

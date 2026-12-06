@@ -24,6 +24,10 @@ import net.minecraft.world.item.ItemStack;
  * <li>in Stats Tuning the points on each stat (1.56.10);</li>
  * <li>5.2, read by {@link dev.skyglass.inventory.MenuNumbers}: in the Bestiary a family's tier, in SkyBlock Leveling the level on each
  * pane, on the Stats Tuning item the points you have not spent.</li>
+ * <li>6.12.2026: in the SkyBlock XP guide and on its Tasks pages a task's percent, a green tick when it is done.</li>
+ * <li>6.12.2026 (phase 2): in the Composter its meters; in Crop Milestones and Crop Upgrades each crop's tier; in Configure Plots the
+ * pests on a plot.</li>
+ * <li>6.12.2026 (phase 4): in the Attribute Menu each attribute's level; in the Hunting Box the shards you own.</li>
  * </ul>
  * Worked out once per stack (and per kind of menu), drawn every frame.
  */
@@ -45,7 +49,11 @@ public final class SlotText {
 	private static final Pattern SB_LEVEL = Pattern.compile("SkyBlock Level: \\[?(\\d+)");
 	private static final int PURPLE = 0xFFB48EFF, DIM = 0xFF8E96A6;
 	private static Screen titleScreen;
-	private static boolean titleRoman, titlePerks, titleTuning, titleBag, titleSbMenu, titleBestiary, titleLeveling, titleThaumaturgy;
+	private static boolean titleRoman, titlePerks, titleTuning, titleBag, titleSbMenu, titleBestiary, titleLeveling, titleThaumaturgy, titleGuide, titleComposter,
+			titleCrops, titleCropUpgrades, titlePlots, titleAttributes, titleHuntingBox;
+	/** "(1/12) Attribute Menu" (not "Attribute Menu Milestones"), "Hunting Box" - the titles lower case. */
+	private static final Pattern ATTRIBUTE_MENU = Pattern.compile("^(?:\\(\\d+/\\d+\\) )?attribute menu$"),
+			HUNTING_BOX = Pattern.compile("^(?:\\(\\d+/\\d+\\) )?hunting box$");
 	/** The colour of the label that was worked out last (set by the readers below, kept with the label). */
 	private static int color;
 
@@ -68,6 +76,13 @@ public final class SlotText {
 			titleBestiary = title.strip().startsWith("bestiary"); // 5.2: "Bestiary", "Bestiary ➜ Dwarven Mines"
 			titleLeveling = title.contains("leveling"); // 5.2: "SkyBlock Leveling"
 			titleThaumaturgy = title.contains("thaumaturgy"); // 5.2: its Stats Tuning item
+			titleGuide = title.contains("guide ➜"); // 6.12.2026: "(1/3) Guide ➜ Intermediate" - its stages count too
+			titleComposter = title.strip().equals("composter") || title.strip().equals("composter upgrades"); // 6.12.2026: its meters, each upgrade's level
+			titleCrops = title.strip().equals("crop milestones"); // 6.12.2026 (phase 2): each crop's tier
+			titleCropUpgrades = title.strip().equals("crop upgrades");
+			titlePlots = title.strip().equals("configure plots"); // the pests on a plot
+			titleAttributes = ATTRIBUTE_MENU.matcher(title.strip()).matches(); // 6.12.2026 (phase 4): each attribute's level
+			titleHuntingBox = HUNTING_BOX.matcher(title.strip()).matches(); // the shards you own
 		}
 		Object nameRef = s.get(net.minecraft.core.component.DataComponents.CUSTOM_NAME);
 		Object dataRef = s.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
@@ -77,11 +92,14 @@ public final class SlotText {
 		// without the stars)
 		Integer mode = titleTuning ? 3 : titlePerks ? 2 + dev.skyglass.mining.HotmCalc.powderVersion() * 8 : titleRoman ? 1
 				: titleBag ? 5 + dev.skyglass.inventory.Accessories.version() * 8 : titleSbMenu ? 6 : titleBestiary ? 7 : titleLeveling ? 8
-						: titleThaumaturgy ? 9 : GlassConfig.get().slotStars ? 4 : 0;
+						: titleThaumaturgy ? 9 : titleGuide ? 10 : titleComposter ? 11 : titleCrops ? 12 : titleCropUpgrades ? 13 : titlePlots ? 14
+								: titleAttributes ? 15 : titleHuntingBox ? 16 : GlassConfig.get().slotStars ? 4 : 0;
 		if (c != null && c[0] == nameRef && c[1] == dataRef && mode.equals(c[2]) && c[4] == loreRef) return c;
 		color = GOLD;
 		String l = titleTuning ? tuning(s) : titlePerks ? perkLevel(s, screen) : titleBag ? bagPower(s) : titleSbMenu ? sbLevel(s)
-				: titleBestiary ? menuNumber(s, 0) : titleLeveling ? menuNumber(s, 1) : titleThaumaturgy ? menuNumber(s, 2) : labelNow(s, titleRoman);
+				: titleBestiary ? menuNumber(s, 0) : titleLeveling ? menuNumber(s, 1) : titleThaumaturgy ? menuNumber(s, 2)
+						: titleGuide ? guide(s, true) : titleComposter ? composter(s) : titleCrops ? garden(s, 0) : titleCropUpgrades ? garden(s, 1)
+								: titlePlots ? garden(s, 2) : titleAttributes ? shards(s, true) : titleHuntingBox ? shards(s, false) : labelNow(s, titleRoman);
 		c = new Object[] {nameRef, dataRef, mode, l, loreRef, color};
 		CACHE.put(s, c);
 		return c;
@@ -92,6 +110,8 @@ public final class SlotText {
 		String name = ItemUtil.name(s);
 		Matcher m = PET.matcher(name);
 		if (m.find()) return m.group(1);
+		String task = guide(s, false); // 6.12.2026: a task of the SkyBlock XP guide, in whichever of its menus
+		if (task != null) return task;
 		if (key != null) {
 			CompoundTag t = SbKey.data(s);
 			if (key.id().equals("ENCHANTED_BOOK")) {
@@ -113,6 +133,8 @@ public final class SlotText {
 				int v = roman(r.group(1));
 				if (v > 0) return String.valueOf(v);
 			}
+			// a skill still at level 0 ("Alchemy", on the way to Level I) gets its 0 like the others get their level
+			if (dev.skyglass.packs.SkinNames.atZero(name, ItemUtil.lore(s)) != null) return "0";
 		}
 		return null;
 	}
@@ -164,6 +186,71 @@ public final class SlotText {
 		if (l == null) return labelNow(s, false); // your own items keep their numbers
 		color = l.color();
 		return l.text();
+	}
+
+	/**
+	 * 6.12.2026 (docs/PHASES-53.md phase 1): a task of the SkyBlock XP guide or of a Tasks page - its percent (grey at 0, gold on the
+	 * way) or a green tick when it is done, read by {@link dev.skyglass.inventory.MenuNumbers#task}. {@code stages}: a guide page, whose
+	 * stages count too; there an item that is no task gets its usual number, elsewhere null (the caller goes on).
+	 */
+	private static String guide(ItemStack s, boolean stages) {
+		if (GlassConfig.get().guideMarks) {
+			dev.skyglass.inventory.MenuNumbers.Label l = dev.skyglass.inventory.MenuNumbers.taskLabel(
+					dev.skyglass.inventory.MenuNumbers.task(dev.skyglass.util.Rx.noCodes(ItemUtil.name(s)), ItemUtil.lore(s), stages));
+			if (l != null) {
+				color = l.color();
+				return l.text();
+			}
+		}
+		return stages ? labelNow(s, false) : null;
+	}
+
+	/** 6.12.2026 (docs/PHASES-53.md phase 2): in the Composter its Organic Matter and Fuel, and the compost you can collect. */
+	private static String composter(ItemStack s) {
+		if (GlassConfig.get().composterNumbers) {
+			String name = dev.skyglass.util.Rx.noCodes(ItemUtil.name(s));
+			dev.skyglass.inventory.MenuNumbers.Label l = dev.skyglass.inventory.MenuNumbers.composter(name, ItemUtil.lore(s));
+			if (l == null) l = dev.skyglass.inventory.MenuNumbers.composterUpgrade(name);
+			if (l != null) {
+				color = l.color();
+				return l.text();
+			}
+		}
+		return labelNow(s, false);
+	}
+
+	/**
+	 * 6.12.2026 (docs/PHASES-53.md phase 2), read by {@link dev.skyglass.inventory.MenuNumbers}: in Crop Milestones (0) a crop's tier, in
+	 * Crop Upgrades (1) its upgrade tier, in Configure Plots (2) the pests on a plot. Other items get their usual number.
+	 */
+	private static String garden(ItemStack s, int menu) {
+		GlassConfig cfg = GlassConfig.get();
+		if (menu == 2 ? cfg.plotPests : cfg.cropTiers) {
+			java.util.List<String> lore = ItemUtil.lore(s);
+			dev.skyglass.inventory.MenuNumbers.Label l = menu == 0 ? dev.skyglass.inventory.MenuNumbers.cropMilestone(dev.skyglass.util.Rx.noCodes(ItemUtil.name(s)), lore)
+					: menu == 1 ? dev.skyglass.inventory.MenuNumbers.cropUpgrade(lore) : dev.skyglass.inventory.MenuNumbers.plot(lore);
+			if (l != null) {
+				color = l.color();
+				return l.text();
+			}
+		}
+		return labelNow(s, false);
+	}
+
+	/**
+	 * 6.12.2026 (docs/PHASES-53.md phase 4): in the Attribute Menu an attribute's level ({@code menu}), in the Hunting Box how many of
+	 * a shard you own - read by {@link dev.skyglass.inventory.MenuNumbers}. Other items get their usual number.
+	 */
+	private static String shards(ItemStack s, boolean menu) {
+		if (GlassConfig.get().attributeMarks) {
+			java.util.List<String> lore = ItemUtil.lore(s);
+			dev.skyglass.inventory.MenuNumbers.Label l = menu ? dev.skyglass.inventory.MenuNumbers.attribute(lore) : dev.skyglass.inventory.MenuNumbers.shardOwned(lore);
+			if (l != null) {
+				color = l.color();
+				return l.text();
+			}
+		}
+		return labelNow(s, false);
 	}
 
 	/**

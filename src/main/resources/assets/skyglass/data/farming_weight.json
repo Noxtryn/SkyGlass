@@ -1,0 +1,18 @@
+{
+	"source": "farming-weight 0.17.3 (https://github.com/EliteFarmers/FarmingWeight, src/constants/weight.ts), MIT License, Copyright (c) 2026 Elite Network Development LLC - the licence text is in farming_weight.LICENSE.txt",
+	"crops_per_weight": {
+		"WHEAT": 100000,
+		"CARROT": 300000,
+		"POTATO": 298328.17,
+		"MELON": 488435.88,
+		"PUMPKIN": 99236.12,
+		"SUGAR_CANE": 198885.45,
+		"COCOA_BEANS": 276733.75,
+		"CACTUS": 178730.65,
+		"MUSHROOM": 90944.27,
+		"NETHER_WART": 248606.81,
+		"MOONFLOWER": 200000,
+		"SUNFLOWER": 200000,
+		"WILD_ROSE": 200000
+	}
+}

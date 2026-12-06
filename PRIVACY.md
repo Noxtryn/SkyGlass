@@ -87,6 +87,16 @@ SkyGlass runs on your computer. Almost everything it does stays there. Only thes
   message with the subscribed event IDs. SkyGlass also uses ordinary game traffic for commands, party chat and its HUD's latency
   measurement. The server sees that traffic and the player's in-game actions.
 
+## Farming weight and ranks (a build of one's own only)
+
+- **Not in the public editions** (GitHub, Modrinth, CurseForge): Elite asks public projects for their permission first. Until they have
+  given it, those editions have neither the card nor the request. "Weight / h" on the milestone card asks nobody: it is worked out on
+  your computer.
+- **Where it is in:** on unless you switch it off (Settings > Farming > "Farming weight and rank"). While you farm on the Garden, or
+  look at the leaderboards, SkyGlass asks eliteskyblock.com for your farming weight and your places - with your Minecraft account's id
+  and your SkyBlock profile's id, a few times an hour. Elite reads that profile from Hypixel's public API and shows it on its site, like
+  every profile somebody looks up there. Their privacy policy: https://eliteskyblock.com/privacy.
+
 ## Waypoint routes from the web
 
 - **Only when you ask for one:** opening the route catalog (it asks for the version of the routes you installed from it), searching

@@ -21,8 +21,8 @@ weg; `verifyStore` prüft die Jar). `Edition` sagt zur Laufzeit, welche Ausgabe 
 
 | Paket | Inhalt |
 |---|---|
-| `gui` | Zeichnen: `Theme` (nur Glassy: `opacity()`, `tint()`, `colorCard`, `titlePill`), `Glass` (Vektor-Formen, Batching `begin/end`, `progressBar`), `QuadBatch`, `GlassKit`, `Fx` (Effektstufe), `LuckShow` (nur noch `alert`/`say` für Neues), `Titles`, `HudBars`, `StatsHud`, `GlassContainers` (Menü-Restyle), `GlassTip`/`TipScroll`, `UnderTooltip` (Karten neben Menüs, unter dem Tooltip), `SignHelper` (Such-Overlay mit Verlauf je Markt), `MenuBackdrop`, `BossBars` |
-| `ui` | Design-System für neue Oberflächen: `Ui` (Raster, Farben, `accent()`, `hair()`), `Spring`/`Motion`, `Texts` (Text-Warteschlange), `Symbols`, `Controls`, `Hits`, `Widget` (**die** HUD-Karte: `layout(font)` misst einmal, `show()` zeichnet) |
+| `gui` | Zeichnen: `Theme` (**zwei Themes**, `GLASSY` und `CLASSIC`: `classic()`, `hud`, `opacity()`, `tint()`, `textShadow()`, Classic-Farben `C_*`), `Glass` (Vektor-Formen, Batching `begin/end`; `surface` = jede Karte, `window` = jedes eigene Fenster, `scale` = Titellinie, `meter`/`progressBar` = Balken, `plainCard`/`plainSlot` = Classic), `Letters` (eigene Schrift „Russo One“, nur Glassy; `mixin/FontMixin`), `QuadBatch`, `GlassKit`, `Fx` (Effektstufe), `LuckShow` (nur noch `alert`/`say` für Neues), `Titles`, `HudBars`, `StatsHud`, `GlassContainers` (Menü-Restyle), `GlassTip`/`TipScroll`, `UnderTooltip` (Karten neben Menüs, unter dem Tooltip), `SignHelper` (Such-Overlay mit Verlauf je Markt), `MenuBackdrop`, `BossBars` |
+| `ui` | Design-System für neue Oberflächen: `Ui` (Raster, Farben, `accent()`, `hair()`), `Spring`/`Motion`, `Texts` (Text-Warteschlange), `Symbols`, `Controls` (Schalter, Segmente, Regler, Knöpfe, `input`, `tab`, `group` – jedes in beiden Themes), `Hits`, `Widget` (**die** HUD-Karte: `layout(font)` misst einmal, `show()` zeichnet) |
 | `config` | `GlassConfig` (alle Felder, `config/skyglass/config.json`, Migrationen über `rev` in `sanitize()`; immer `GlassConfig.get()` fragen), `Profiles` (ganze Setups umschalten; Spielerdaten bleiben gleich). Start-Werte: `assets/skyglass/default-config.json` |
 | `settings` | Einstellungen-App: `Opt`/`Group`/`Page`, `Catalog` (Einstieg, `home()`, `applyEssentials`) + `CatalogGeneral`/`Screen`/`Items`/`Mining`/`Skills`/`World`/`More` (jede Einstellung genau einmal), `App` (Kategorien), `SettingsScreen` (zeichnet nur), `AiSettings` (was die KI lesen/ändern darf – harte Grenzen), `ShortcutScreen` |
 | `hud` | `HudLayout` (verschiebbare Elemente `begin/end`), `HudCards`, `HudEditorScreen`, `PlayerHud`, `PetHud`, `CrownAvariceHud` |
@@ -36,7 +36,7 @@ weg; `verifyStore` prüft die Jar). `Edition` sagt zur Laufzeit, welche Ausgabe 
 | `mmm` | Money Making: `Method`, `Grind`/`Grinds` (was man gerade grindet, aus dem Profit-Tracker gespeist), `MoneySession`, `MoneyHud`/`MoneyCards`, `MoneyRecords` |
 | `track` | `Tracker` (Profit-Tracker: Sacks, Drops, Regeln `ProfitRules`), `TrackerCard` |
 | `nav` | `Navigator`/`Pathfinder`/`IslandGraph` (Weg-Linie), `Waypoints`, `Route*` (das Dashboard-Fenster `RouteScreen` mit Aktiv/Bibliothek/Katalog/Editor, `RouteArt` für die Banner, Import, Katalog von waypointermod.com; Plan: `docs/ROUTES-DASHBOARD.md`), `FairySouls`, `EnigmaSouls`, `Areas` |
-| `overlay`, `storage`, `sets` | Vollbild-Ersatz für Menüs: `Overlay` + `OverlayManager` + `ScreenKind`; `OverlayStyle` (**ein** Look für Storage/Wardrobe/Equipment: Glas des Spielers, dunkler); `StorageOverlay`, `SetsOverlay`, `EquipmentOverlay`; `MarketOverlay` (AH und Bazaar) |
+| `overlay`, `storage`, `sets` | Vollbild-Ersatz für Menüs: `Overlay` + `OverlayManager` + `ScreenKind`; `OverlayStyle` (**ein** Look für Storage/Wardrobe/Equipment: Glas des Spielers, dunkler; in Classic Kästen und Slots wie im Spiel); `StorageOverlay`, `SetsOverlay`, `EquipmentOverlay`; `MarketOverlay` (AH und Bazaar) |
 | `inventory` | An-Ort-und-Stelle-Daten: `Accessories`/`AccessoryPanel`, `RecipePanel`/`RecipeView`, `ItemBrowserScreen`, `MenuSearch`, `QuickNav`, `ShopValue`, `SlotMarks`, `MinionCard`, `ReforgeHelper`, `WikiLookup` |
 | `planner` | Dashboard (`/sg dashboard`): `ForgeData`, `ForgePlan` (reine Rechnung), `Stock`, `PlannerStore`, `Ironman`, `DashboardScreen` |
 | `packs` | `IconPack` (eingebautes Paket „SkyGlass Icons“), `SkinNames` (liest `data/menu_skins.tsv`), `SkinSwap` (tauscht das Modell je ItemStack, nur wenn das Paket gewählt ist), `Aetherion` (Download) |
@@ -70,7 +70,9 @@ Schlüssel (Claude, Azure, Hypixel) sind nur Worker-Secrets. Wichtige Teile: `sr
 - **Einstellung:** Feld in `GlassConfig`, **eine** Zeile im passenden `Catalog*` (`feature` + `.essential()`/`.recommended()`, `sw`,
   `seg`, `menu`, `slider`, `stepper`, `key`, `button`, `link`); `.when(…)` für abhängige Zeilen; `.playersOwn()` für alles, was an
   andere Spieler schreibt (die KI ändert es nie); Start-Wert des Besitzers in `default-config.json`.
-- **Neue Oberfläche:** nur Bausteine aus `ui`; Formen über `Glass`/`GlassKit`, Dichte/Farbe aus `Theme` – nie `cfg.tint` direkt.
+- **Neue Oberfläche:** nur Bausteine aus `ui`; Formen über `Glass`/`GlassKit`, Dichte/Farbe aus `Theme` – nie `cfg.tint` direkt. Fenster
+  stehen auf `Glass.window`, Auswahl über `Controls.tab`, Eingaben über `Controls.input`: dann hat man **beide Themes**. Eigene Farben und
+  Rundungen nur hinter `Theme.classic()`. Nachsehen, ohne das Spiel zu starten: `look/LookTest` (siehe `docs/WORKFLOW.md`).
 - **Menü-Icon:** Symbol in `tools/pack/icons.html`, `node tools/pack/build.mjs <name>`, Zeile in `data/menu_skins.tsv` (Namen mit `|`,
   `*` = Präfix, ` #` = mit Stufe, dritte Spalte `market`). Namen nur aus aufgezeichneten Menüs nehmen.
 - **Kein `new ItemStack(...)` in statischen Feldern** (Absturz beim Start) – Icons erst beim ersten Zeichnen.
@@ -82,7 +84,7 @@ Nur MIT-Quellen (Ausnahmen mit eigener Lizenzdatei), jeweils mit `*.LICENSE.txt`
 SkyblockRepo (`sbrepo_*`), SkyHanni-REPO (`enchants.json`, `sea_creatures.json`, `slayer.json`, `foraging_spots.json`,
 `mining_graphs.json.gz`, …; `tools/shrepo_*.py`), NotEnoughUpdates-REPO (`items.json.gz`, `accessories.tsv`, `pet_levels.json`,
 `hotm_costs.json`; `tools/neu_*.py`), Feesh (`rare_catches.json`, Apache-2.0, nur Daten), SBO (nur gemessene Fakten zu Diana,
-`diana.NOTICE.txt`). Eigene: `menu_skins.tsv`.
+`diana.NOTICE.txt`), Elite (`farming_weight.json`, MIT). Eigene: `menu_skins.tsv`. Schrift: `assets/skyglass/font` (Russo One, SIL OFL 1.1).
 
 ## Werkzeuge (`tools/`)
 

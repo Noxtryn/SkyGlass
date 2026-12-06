@@ -134,36 +134,44 @@ final class CatalogGeneral {
 						link("Hand Item Tools", hand).keywords("swing viewmodel animation item scale"));
 
 		// ---------------------------------------------------------------- Appearance
-		Page appearance = page("Look", "One look for everything SkyGlass draws: colours, glass and motion.", Symbols.APPEARANCE, Ui.BLUE);
+		Page appearance = page("Look", "One look for everything SkyGlass draws: the HUD, the menus and these settings.", Symbols.APPEARANCE, Ui.BLUE);
 		Opt preview = new Opt(Opt.Kind.PREVIEW, "Preview");
+		// 6.12.2026 (asked for): two themes, as different as can be; what only glass has is gone while Classic is on
+		java.util.function.Predicate<dev.skyglass.config.GlassConfig> glass = c -> !Theme.CLASSIC.id.equals(c.theme);
 		appearance
-				.group("", "",
+				.group("Theme", "Glassy: dark glass with fine edges, made like an instrument. Classic: plain text in the game's own letters, no glass, nothing that moves - Minecraft's hotbar, chests and tooltips stay Minecraft's.",
+						seg("Theme", new String[] {Theme.GLASSY.label, Theme.CLASSIC.label}, c -> Theme.byId(c.theme).ordinal(), (c, i) -> c.theme = Theme.values()[i].id)
+								.keywords("theme style design look glassy classic plain simple skyhanni skyblocker vanilla background"),
+						sw("Dark background behind the HUD", c -> c.classicBox, (c, v) -> c.classicBox = v).when(glass.negate()).note("Off: only the text, over the world")
+								.keywords("classic background box hud text"),
 						preview)
 				.group("Style", "Frosted glass in your tint, drawn sharp at your screen's own resolution.",
-						swatches("Accent colour", ACCENTS, c -> c.accent, (c, v) -> c.accent = v).keywords("color"),
-						swatches("Glass tint", TINTS, c -> c.tint, (c, v) -> c.tint = v).keywords("color"))
+						swatches("Accent colour", ACCENTS, c -> c.accent, (c, v) -> c.accent = v).when(glass).keywords("color"),
+						swatches("Glass tint", TINTS, c -> c.tint, (c, v) -> c.tint = v).when(glass).keywords("color"),
+						sw("SkyGlass's own letters", c -> c.ownLetters, (c, v) -> c.ownLetters = v).when(glass).note("Smooth ones on the HUD and in SkyGlass's windows; off: the game's, or your resource pack's")
+								.keywords("font letters text smooth russo pixel typeface"))
 				.group("Glass", "",
-						slider("Glass density", 0.15, 1.0, 0.05, c -> c.glassOpacity, (c, v) -> c.glassOpacity = (float) v, PCT)
+						slider("Glass density", 0.15, 1.0, 0.05, c -> c.glassOpacity, (c, v) -> c.glassOpacity = (float) v, PCT).when(glass)
 								.note("Also controls item tooltip backgrounds").keywords("opacity transparency tooltip hover background"),
-						stepper("Corner radius", 0, 12, 1, c -> c.cornerRadius, (c, v) -> c.cornerRadius = (int) v, NUM),
-						sw("Background blur", c -> c.blur, (c, v) -> c.blur = v))
+						stepper("Corner radius", 0, 12, 1, c -> c.cornerRadius, (c, v) -> c.cornerRadius = (int) v, NUM).when(glass),
+						sw("Background blur", c -> c.blur, (c, v) -> c.blur = v).when(glass))
 				.group("Animation", "Minimal keeps every animation short and cheap. Full adds glows, sparkles and rings. Off shows everything at once.",
-						seg("Effects", new String[] {"Off", "Minimal", "Full"}, c -> Math.max(0, Math.min(2, c.effects)), (c, i) -> c.effects = i)
+						seg("Effects", new String[] {"Off", "Minimal", "Full"}, c -> Math.max(0, Math.min(2, c.effects)), (c, i) -> c.effects = i).when(glass)
 								.keywords("animation particles fps"))
 				.group("Dark mode", "",
-						sw("Darken glass surfaces", c -> c.visualDarkMode, (c, v) -> c.visualDarkMode = v),
-						sw("Animate dark mode", c -> c.visualDarkAnimation, (c, v) -> c.visualDarkAnimation = v))
+						sw("Darken glass surfaces", c -> c.visualDarkMode, (c, v) -> c.visualDarkMode = v).when(glass),
+						sw("Animate dark mode", c -> c.visualDarkAnimation, (c, v) -> c.visualDarkAnimation = v).when(glass))
 				.group("Minecraft's own menus", "",
-						sw("Glass buttons, sliders, fields, tabs", c -> c.uiGlass, (c, v) -> c.uiGlass = v),
-						sw("Glass menu background", c -> c.uiGlassBackground, (c, v) -> c.uiGlassBackground = v),
-						sw("Glass lists", c -> c.uiGlassLists, (c, v) -> c.uiGlassLists = v),
-						sw("Glass toasts", c -> c.uiGlassToasts, (c, v) -> c.uiGlassToasts = v),
+						sw("Glass buttons, sliders, fields, tabs", c -> c.uiGlass, (c, v) -> c.uiGlass = v).when(glass),
+						sw("Glass menu background", c -> c.uiGlassBackground, (c, v) -> c.uiGlassBackground = v).when(glass),
+						sw("Glass lists", c -> c.uiGlassLists, (c, v) -> c.uiGlassLists = v).when(glass),
+						sw("Glass toasts", c -> c.uiGlassToasts, (c, v) -> c.uiGlassToasts = v).when(glass),
 						sw("No blur behind menus in the game", c -> c.noMenuBlurInGame, (c, v) -> c.noMenuBlurInGame = v))
 				.group("Extras", "The lava colour needs a restart.",
 						feature("Own menu picture (stars, diamonds / background.png)", c -> c.uiBackdrop, (c, v) -> c.uiBackdrop = v),
 						sw("Rainbow neon frame around it", c -> c.uiBackdropFrame, (c, v) -> c.uiBackdropFrame = v).when(c -> c.uiBackdrop),
-						feature("Soft glow behind cards and items", c -> c.softGlow, (c, v) -> c.softGlow = v).note("With Full effects"),
-						feature("Moments in menus", c -> c.menuMoments, (c, v) -> c.menuMoments = v).note("Cards come in and lift; sparkles with Full"),
+						feature("Soft glow behind cards and items", c -> c.softGlow, (c, v) -> c.softGlow = v).note("With Full effects").when(glass),
+						feature("Moments in menus", c -> c.menuMoments, (c, v) -> c.menuMoments = v).note("Cards come in and lift; sparkles with Full").when(glass),
 						feature("Lava in the accent colour, with waves", c -> c.lavaAccent, (c, v) -> c.lavaAccent = v));
 
 		// ---------------------------------------------------------------- Notifications
@@ -189,8 +197,8 @@ final class CatalogGeneral {
 						feature("God Potion running out", c -> c.effectAlert, (c, v) -> c.effectAlert = v).note("One title; the time comes from the tab list")
 								.keywords("god potion effects expire timer alchemy"),
 						stepper("God Potion: minutes before", 1, 30, 1, c -> c.effectAlertMinutes, (c, v) -> c.effectAlertMinutes = (int) v, unit(" min")).when(c -> c.effectAlert),
-						feature("Bazaar order filled, auction sold", c -> c.tradeTitles, (c, v) -> c.tradeTitles = v).essential(),
-						feature("Broodmother has spawned", c -> c.broodmotherAlert, (c, v) -> c.broodmotherAlert = v));
+						feature("Bazaar order filled, auction sold", c -> c.tradeTitles, (c, v) -> c.tradeTitles = v).essential());
+		// 6.12.2026: "Broodmother has spawned" moved to the Spider's Den's own page (CatalogWorld)
 		return new Pages(general, visuals, appearance, notifications, renderOptimizer);
 	}
 }

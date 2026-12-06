@@ -32,7 +32,7 @@ public final class Keybinds {
 		for (Map.Entry<String, Integer> e : binds.entrySet()) {
 			String name = e.getKey();
 			Integer key = e.getValue();
-			if (name == null || key == null || key < 0 || MENU_ONLY.contains(name)) continue;
+			if (name == null || key == null || key < 0 || MENU_ONLY.contains(name) || name.startsWith(dev.skyglass.garden.FarmKeys.PREFIX)) continue;
 			boolean down = dev.skyglass.util.Mc.keyDown(key);
 			if (down && DOWN.add(name) && free) {
 				if (name.startsWith("@")) action(mc, name); // our own screens, not a command for the server
@@ -44,7 +44,8 @@ public final class Keybinds {
 
 	private static void action(Minecraft mc, String name) {
 		if (name.equals("@dashboard")) mc.gui.setScreen(new dev.skyglass.planner.DashboardScreen(null));
-		if (name.equals("@items")) mc.gui.setScreen(new dev.skyglass.inventory.ItemBrowserScreen(null, ""));
+		// 6.12.2026 (asked for): the item list is what you own - storage, pets, island chests, museum - and takes you there
+		if (name.equals("@items") || name.equals("@finder")) mc.gui.setScreen(new dev.skyglass.finder.ItemFinderScreen(null, ""));
 		if (name.equals("@safariGuide")) dev.skyglass.foraging.SafariGuide.toggle();
 		// 3.2, Diana: one key, one command - the warp nearest to the burrow or the shared mob, and your rare mob's place to the party
 		if (name.equals("@dianaWarp")) dev.skyglass.gui.LuckShow.say(dev.skyglass.events.Diana.warp(), 0xFFAA00);

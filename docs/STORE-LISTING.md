@@ -178,7 +178,7 @@ Minecraft 26.2 · Fabric Loader 0.20.1 or newer · Fabric API · Java 25.
 
 ## Credits and licence
 
-MIT. Item and game data from the NotEnoughUpdates-REPO, the SkyHanni-REPO and SkyblockRepo (MIT), rare-catch data from Feesh
-(Apache-2.0). Contains AI-generated content: large parts of the code were written with AI assistance.
+MIT. Item and game data from the NotEnoughUpdates-REPO, the SkyHanni-REPO and SkyblockRepo (MIT), farming weight from Elite's
+farming-weight (MIT), rare-catch data from Feesh (Apache-2.0), letters: Russo One by Jovanny Lemonad (SIL OFL 1.1). Contains AI-generated content: large parts of the code were written with AI assistance.
 Not affiliated with Hypixel Inc., Mojang or Microsoft.
 ```

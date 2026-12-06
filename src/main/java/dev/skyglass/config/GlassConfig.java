@@ -159,6 +159,11 @@ public final class GlassConfig {
 	public boolean uiBackdropFrame = false;
 	/** Corner radius of big panels (cards use a bit less). */
 	public int cornerRadius = 6;
+	/** 6.12.2026 (asked for): the theme of everything SkyGlass draws - "glassy" or "classic" (gui/Theme) - and whether Classic's HUD has a flat dark background. */
+	public String theme = "glassy";
+	public boolean classicBox = false;
+	/** ... Glassy's own smooth letters (gui/Letters) instead of the game's. */
+	public boolean ownLetters = true;
 	/** 0.15 .. 0.95 - how dense the glass tint is. */
 	public float glassOpacity = 0.25f;
 	/** Panel tint, 0xRRGGBB. */
@@ -356,6 +361,8 @@ public final class GlassConfig {
 	 * with a fishing rod in the Garden.
 	 */
 	public boolean clickGuards = true, guardValuable = true, guardRipening = true, guardAbilityAtHome = true, guardRodCrops = true;
+	/** 6.12.2026 (docs/PHASES-53.md phase 1): in Craft Item an item seldom quick crafted takes Ctrl + click (SkyHanni-REPO list). */
+	public boolean guardQuickCraft = true;
 	/** 5.2: the locked hotbar slots, one bit each (Ctrl + L over the slot). */
 	public int hotbarLocks;
 	public boolean farmingHud = true;
@@ -377,7 +384,6 @@ public final class GlassConfig {
 	public boolean fishingBiteSound = true;
 	public boolean fishingGoldenTimer = true;
 	public boolean fishingHideChum = true;
-	public boolean fishingRecap = true;
 	public boolean gardenPlotBorders = true;
 	public boolean sackValue = true;
 	public boolean sackHud = false;
@@ -753,6 +759,14 @@ public final class GlassConfig {
 	/** The slayer level last seen per kind ("Zombie"), to notice a level up. */
 	public java.util.Map<String, Integer> slayerLevels = new java.util.HashMap<>();
 	public boolean broodmotherAlert = true;
+	/**
+	 * 6.12.2026 (the owner: "Spider's Den features"): a title when the Broodmother is imminent; Arachne on the board (callings, the seconds
+	 * until she comes, the fight's and the kill's time), a title when she comes, her lines out of the chat away from her Sanctuary, and a
+	 * glow on her, her brood and her keepers (a soft cheat).
+	 */
+	public boolean broodmotherImminent = true, arachneTimer = true, arachneTitle = true, arachneChatHide = true, arachneGlow = true;
+	/** 6.12.2026: the item list (key "@items", O unless changed) learns the chests on your own island, the Pets menu and the museum. */
+	public boolean finderChests = true, finderPets = true, finderMuseum = true;
 	public boolean cookieReminder = false;
 	public boolean fishingTreasureTitles = true;
 	public boolean fishingAirAlert = true;
@@ -821,6 +835,54 @@ public final class GlassConfig {
 	public boolean farmMouseSlow = false;
 	/** 5.2 (phase 10): the trading helpers - lowest BIN - 1, Bazaar purse / order / offer lines, trade values, the search key. Off on Ironman. */
 	public boolean tradingHelpers = true;
+	/** 6.12.2026 (docs/PHASES-53.md phase 1): NPC shops - a green frame on an offer you can pay for, what you have of each cost. */
+	public boolean shopCosts = true;
+	/** 6.12.2026 (phase 1): the SkyBlock XP guide and its Tasks pages - percent on each task, a tick when done, open ones framed. */
+	public boolean guideMarks = true;
+	/** 6.12.2026 (phase 1): /widget - a widget that is on framed green, off red; a dot on the widgets SkyGlass reads. */
+	public boolean widgetMenu = true;
+	/** 6.12.2026 (phase 1): bits still to farm - board line, a title at 0, "+N Bits available" on a Booster Cookie. */
+	public boolean bitsLeft = true;
+	/** 6.12.2026 (phase 3): a title when your power orb or lantern runs out. */
+	public boolean deployableGone = true;
+	/** 6.12.2026 (phase 3): once a session a title when the RNG Meter only stores XP (no drop chosen). */
+	public boolean rngNoDrop = true;
+	/** 6.12.2026 (phase 2): in the Composter, Organic Matter and Fuel as numbers on their meters (red while it cannot start). */
+	public boolean composterNumbers = true;
+	/** 6.12.2026 (phase 2): each crop's tier in Crop Milestones and Crop Upgrades; plots with pests framed red in Configure Plots, with their count. */
+	public boolean cropTiers = true, plotPests = true;
+	/** 6.12.2026 (phase 2): in Jacob's menu, when the next contests start in your own time. */
+	public boolean contestTimes = true;
+	/** 6.12.2026 (phase 4): Attribute Menu - each level as a number, switched off ones red; Hunting Box - shards you own, ready ones green. */
+	public boolean attributeMarks = true;
+	/** 6.12.2026 (phase 5): "You claimed the Superpairs rewards!" and the other experiments' claims in one chat line. */
+	public boolean chatCompactExperiments = true;
+	/** 6.12.2026 (phase 5): your own skill goal on the scoreboard ("Farming 30"; empty: none) - set with /sg goal. */
+	public String skillGoal = "";
+	/** 6.12.2026 (asked for: SkyHanni's farming with icons of our own): the Garden's cards - crop milestone (with the other crops), pests, contest, visitors, composter. */
+	public boolean milestoneHud = true, milestoneOthers = true, pestHud = true, contestHud = true, visitorHud = false, composterHud = false;
+	/** ... how many minutes before a contest its card comes. */
+	public int contestLead = 10;
+	/** ... more lines on the farming card: Farming Fortune, the tool's level, today's blocks; the crop's icon on farming tools. */
+	public boolean farmingFortune = true, farmingTool = true, farmingToday = true, farmingRare = true, toolCropIcon = true;
+	/**
+	 * ... farming weight: per hour on the milestone card (worked out here), the card with your total, rank and who is next (asks
+	 * eliteskyblock.com - garden/EliteRanks says where that is allowed), and the ranks among the players of your own mode (Ironman).
+	 */
+	public boolean weightPerHour = true, weightHud = true, ranksOwnMode = true;
+	/** ... a title when a Crop Fever starts; in the chat: Kernel lines and the lines of pests that spawned out of the way. */
+	public boolean cropFeverTitle = true, chatHideKernels = false, chatHidePestSpawn = false;
+	/** ... your own keys while you hold a farming tool on the Garden (the keys themselves: "@farm.…" in keybinds; without one nothing changes). */
+	public boolean farmKeys = true;
+	/** ... titles: change the loadout when the pest cooldown is down to so many seconds and back when the pests are there; the two loadouts ("" - not chosen). */
+	public boolean loadoutRemind = true;
+	public int loadoutSwitchAt = 10;
+	public String pestLoadout = "", farmLoadout = "";
+	/** ... a title so many seconds before a lane's end, and when the plot's spray is over. */
+	public boolean laneEndTitle = true, sprayOverTitle = true;
+	public int laneEndSecs = 2;
+	/** ... with a fishing rod in hand nothing is broken on the Garden; on a visitor's offer how long you would farm what is missing. */
+	public boolean rodGuardGarden = true, visitorFarmTime = true;
 	/** 5.2 (phase 11): chat - slayer lines hidden, deaths only near you, short coin numbers; a warp again after its cooldown; SkyBlock XP on the board. */
 	/** 5.2 (phase 13): fishing - bait title / warning, cocooned sea creature title, players and bobbers nearby, names over items on the ground. */
 	/** 5.2 (phase 15): the Chocolate Factory's upgrade lines out of the chat; a title when Hoppity calls. */
@@ -1433,6 +1495,15 @@ public final class GlassConfig {
 		if (rev < 18) { // 4.13 (asked for): the Crimson Isle reputation helper takes your data by itself and is a card on the island
 			crimsonReputationHud = true;
 			rev = 18;
+		}
+		if (rev < 19) { // 6.12.2026 (asked for): the item finder on O, once - unless O does something else already
+			if (!keybinds.containsValue(79)) keybinds.putIfAbsent("@finder", 79);
+			rev = 19;
+		}
+		if (rev < 20) { // 6.12.2026 (asked for: "die item list soll ... anzeigen was ich besitze"): the finder is the item list now - one key
+			Integer finder = keybinds.remove("@finder");
+			if (finder != null && !keybinds.containsKey("@items")) keybinds.put("@items", finder);
+			rev = 20;
 		}
 		if (accessoryBag == null) accessoryBag = new java.util.HashMap<>();
 		if (honeyhives == null) honeyhives = new java.util.HashMap<>();

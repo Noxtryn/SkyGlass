@@ -94,9 +94,7 @@ public final class RolesScreen extends Screen {
 		int tabW = Controls.segmentedWidth(font, tabs);
 		Glass.begin();
 		try {
-			Glass.shadow(g, wx, wy, ww, wh, Ui.R_WINDOW, 10, 0x90);
-			Glass.round(g, wx, wy, ww, wh, Ui.R_WINDOW, 0xF8262628, 0xF91C1C1F);
-			Glass.outline(g, wx, wy, ww, wh, Ui.R_WINDOW, 0x2EFFFFFF);
+			Glass.window(g, wx, wy, ww, wh);
 			Controls.segmented(g, font, texts, wx + (ww - tabW) / 2, wy + 14, tabW, tabs, view, view, -1, 1f);
 			float seg = (tabW - 4) / (float) tabs.length;
 			for (int i = 0; i < tabs.length; i++) hits.add(Math.round(wx + (ww - tabW) / 2f + 2 + i * seg), wy + 14, Math.round(seg), Controls.CONTROL_H, H_TAB, i, null);
@@ -263,8 +261,7 @@ public final class RolesScreen extends Screen {
 		ry += 26;
 		texts.add("Text", x, ry + 4, Ui.LABEL);
 		int fw = Math.min(220, w - 70);
-		Glass.round(g, x + 70, ry, fw, Controls.CONTROL_H, Ui.R_CONTROL, typing ? Ui.CONTROL_HOT : Ui.CONTROL);
-		if (typing) Glass.outline(g, x + 70, ry, fw, Controls.CONTROL_H, Ui.R_CONTROL, Ui.argb(0xC0, Ui.accent()));
+		Controls.input(g, x + 70, ry, fw, Controls.CONTROL_H, typing, 0f, 1f);
 		fieldX = x + 76;
 		caret = Math.max(0, Math.min(s.text.length(), caret));
 		if (s.text.isEmpty() && !typing) texts.add(Texts.fit(font, text ? "your name (click to write another)" : from(Role.Right.TEXT), fw - 12), fieldX, ry + 4, Ui.TERTIARY);
@@ -293,7 +290,7 @@ public final class RolesScreen extends Screen {
 		}
 		texts.add(users.size() + " USERS  ·  click one to give a role", x + 6, top, Ui.SECONDARY);
 		int listTop = top + 14, row = 22;
-		float max = Math.max(0, users.size() * row - (bottom - listTop));
+		float max = Math.max(0, users.size() * row + 32 - (bottom - listTop));
 		scrollTarget = Math.max(0, Math.min(max, scrollTarget));
 		scroll += (scrollTarget - scroll) * (1f - (float) Math.exp(-motion.dt() * 16f));
 		int first = Math.max(0, (int) (scroll / row)), last = Math.min(users.size(), first + (bottom - listTop) / row + 1);
@@ -310,6 +307,11 @@ public final class RolesScreen extends Screen {
 			texts.add(info, x + w - 10 - font.width(info), ry + 6, Ui.SECONDARY);
 			hits.add(x, ry, w, row - 2, H_USER, i, u);
 		}
+		// 6.12.2026: why someone is missing (the owner asked) - the list is everyone the service has ever seen, nobody is cut off
+		int under = listTop + users.size() * row - Math.round(scroll) + 6;
+		String[] why = {"Everyone who has signed in is listed. Missing: players who turned \"Show me to other SkyGlass users\" off,",
+				"answered \"Keep them off\" in the CurseForge / Modrinth edition, use a version before 3.4, or play without a Minecraft account."};
+		for (int i = 0; i < why.length; i++) if (under + i * 11 + 9 <= bottom) texts.add(why[i], x + 6, under + i * 11, Ui.TERTIARY);
 	}
 
 	private static String ago(long ms) {
@@ -321,9 +323,7 @@ public final class RolesScreen extends Screen {
 		int ih = 16, h = GIVE.length * ih + 8, w = 110;
 		int x = Math.min(menuX, wx + ww - w - 6), y = Math.min(menuY, wy + wh - h - 6);
 		hits.add(0, 0, width, height, H_DISMISS, 0, null);
-		Glass.shadow(g, x, y, w, h, 8, 6, 0x70);
-		Glass.round(g, x, y, w, h, 8, 0xF4303034, 0xF62A2A2E);
-		Glass.outline(g, x, y, w, h, 8, 0x26FFFFFF);
+		Glass.window(g, x, y, w, h);
 		for (int i = 0; i < GIVE.length; i++) {
 			int iy = y + 4 + i * ih;
 			if (inside(mx, my, x + 4, iy, w - 8, ih)) Glass.round(g, x + 4, iy, w - 8, ih, 5, Ui.argb(0xE0, Ui.accent()));
@@ -398,6 +398,7 @@ public final class RolesScreen extends Screen {
 				// the caret goes where you clicked: before the letter whose middle lies right of the click
 				int px = (int) e.x() - fieldX;
 				caret = s.text.length();
+				boolean was = dev.skyglass.gui.Letters.begin(); // measured in the letters the field is drawn in
 				for (int c = 0, i2 = 0; i2 < s.text.length(); ) {
 					int n = i2 + Character.charCount(s.text.codePointAt(i2));
 					int w2 = font.width(s.text.substring(0, n));
@@ -408,6 +409,7 @@ public final class RolesScreen extends Screen {
 					c = w2;
 					i2 = n;
 				}
+				dev.skyglass.gui.Letters.end(was);
 			}
 			case H_USER -> {
 				menuFor = (RolesCloud.Listed) hits.ref(i);

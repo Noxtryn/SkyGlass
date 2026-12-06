@@ -61,8 +61,8 @@ public abstract class Overlay {
 	protected static final int HEAD_H = 26;
 
 	/**
-	 * The head of an overlay in the SkyGlass style: a picture, the title big, a quiet line on the right (what is equipped, how many pages),
-	 * a soft glow of the accent colour along the top and a hairline under it.
+	 * The head of an overlay in the SkyGlass style: a picture, the title big, a quiet line on the right (what is equipped, how many pages)
+	 * and the cards' scale line under it (Classic: a grey line).
 	 */
 	protected void drawHead(GuiGraphicsExtractor g, int x, int y, int w, ItemStack icon, String title, String right) {
 		if (premium()) {
@@ -71,18 +71,20 @@ public abstract class Overlay {
 		}
 		GlassConfig cfg = GlassConfig.get();
 		int accent = cfg.accent & 0xFFFFFF;
-		dev.skyglass.gui.Fx.sprite(g, dev.skyglass.gui.Fx.GLOW, x + w / 2f, y + 4, w * 0.8f, accent, 0.10f);
+		boolean classic = dev.skyglass.gui.Theme.classic();
+		float big = classic ? 1f : 1.3f;
 		if (icon != null && !icon.isEmpty()) g.item(icon, x + 8, y + 5);
 		g.pose().pushMatrix();
-		g.pose().translate(x + 29, y + 9);
-		g.pose().scale(1.3f, 1.3f);
+		g.pose().translate(x + 29, y + (classic ? 10 : 9));
+		g.pose().scale(big, big);
 		g.text(font, title, 0, 0, 0xFFFFFFFF, true);
 		g.pose().popMatrix();
 		if (right != null && !right.isEmpty()) {
-			String r = Glass.ellipsize(font, right, Math.max(40, w - 60 - Math.round(font.width(title) * 1.3f)));
+			String r = Glass.ellipsize(font, right, Math.max(40, w - 60 - Math.round(font.width(title) * big)));
 			g.text(font, r, x + w - 10 - font.width(r), y + 10, Glass.argb(0xB0, 0xC9D3E3), true);
 		}
-		g.fill(x + 8, y + HEAD_H - 2, x + w - 8, y + HEAD_H - 1, 0x22FFFFFF);
+		if (classic) g.fill(x + 8, y + HEAD_H - 2, x + w - 8, y + HEAD_H - 1, 0xFF4E4E4E);
+		else Glass.scale(g, x + 8, y + HEAD_H - 3, w - 16, accent, 1f);
 	}
 
 	/** Scales what is drawn next around a card's middle (pair with {@code g.pose().popMatrix()}). */
@@ -216,6 +218,7 @@ public abstract class Overlay {
 	protected static void stackTile(GuiGraphicsExtractor g, ItemStack stack, int x, int y, float size) {
 		if (stack.isEmpty()) return;
 		int box = Math.round(size);
+		if (dev.skyglass.finder.ItemFinder.tile(g, stack, x - 1, y - 1, box + 2, box + 2)) return; // the item finder's rainbow (6.12.2026)
 		dev.skyglass.data.Rarity.paint(g, stack, x - 1, y - 1, box + 2, box + 2);
 	}
 

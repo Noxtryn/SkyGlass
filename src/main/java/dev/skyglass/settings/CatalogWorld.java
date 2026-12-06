@@ -25,8 +25,11 @@ final class CatalogWorld {
 	private CatalogWorld() {
 	}
 
-	record Pages(Page dungeons, Page end, Page events, Page crimsonIsle) {
+	record Pages(Page dungeons, Page end, Page events, Page crimsonIsle, Page spidersDen) {
 	}
+
+	/** The Spider's Den's colour (its icon's plum). */
+	static final int SPIDER_COLOR = 0xC064D8;
 
 	static Pages build() {
 		// ---------------------------------------------------------------- Dungeons, The End, Events
@@ -53,7 +56,8 @@ final class CatalogWorld {
 						feature("Counter card", c -> c.endKillsHud, (c, v) -> c.endKillsHud = v).recommended().note("Zealots, specials, armour kills"),
 						sw("Mute the enderman death sound", c -> c.muteEndermanDeath, (c, v) -> c.muteEndermanDeath = v))
 				.group("Dragon", "",
-						feature("Title when a dragon spawns", c -> c.dragonAlert, (c, v) -> c.dragonAlert = v).recommended()),
+						feature("Title when a dragon spawns", c -> c.dragonAlert, (c, v) -> c.dragonAlert = v).recommended()
+								.note("And when the Endstone Protector rises").keywords("dragon protector endstone end title")),
 				"The End", "Everything for the End. It only shows there.");
 		Page reminders = page("Reminders", "A title a minute before an event starts.", Symbols.BELL, Ui.ORANGE);
 		List<Opt> each = new ArrayList<>();
@@ -189,6 +193,30 @@ final class CatalogWorld {
 								.when(c -> c.fishingCompactChat && c.fishingAlerts).note("Bronze, or bronze and silver you have - never a new tier")
 								.keywords("trophy fish duplicate repeat bronze silver hide chat spam lava")),
 				"Crimson Isle", "Island-specific helpers and the faction planner.");
-		return new Pages(dungeons, end, events, crimsonIsle);
+
+		// ---------------------------------------------------------------- Spider's Den (6.12.2026, the owner: "Spider's Den features")
+		Page spidersDen = area(page("Spider's Den", "Arachne, the Broodmother and the hidden relics.", Symbols.SWORD, SPIDER_COLOR)
+				.group("Arachne", "Read from her chat lines.",
+						feature("Arachne on the board", c -> c.arachneTimer, (c, v) -> c.arachneTimer = v).recommended()
+								.note("Callings on the altar, the seconds until she comes, the fight's time, then how long the kill took")
+								.keywords("arachne calling crystal spawn timer countdown kill time board spider den"),
+						feature("Title when Arachne comes", c -> c.arachneTitle, (c, v) -> c.arachneTitle = v).recommended()
+								.keywords("arachne spawn title alert"),
+						feature("Her chat lines only near her Sanctuary", c -> c.arachneChatHide, (c, v) -> c.arachneChatHide = v).recommended()
+								.note("\"[BOSS] Arachne\" lines are hidden while you are elsewhere in the Den").keywords("arachne chat hide boss lines spam"),
+						feature("Arachne, brood and keepers glow", c -> c.arachneGlow, (c, v) -> c.arachneGlow = v).soft().recommended()
+								.note("Arachne red, her brood orange, her keepers violet").keywords("arachne glow esp brood keeper highlight"))
+				.group("Broodmother", "From the Broodmother line of the tab list.",
+						feature("Title when she is imminent", c -> c.broodmotherImminent, (c, v) -> c.broodmotherImminent = v).recommended()
+								.note("Time to go up to her").keywords("broodmother imminent soon spawn title"),
+						feature("Title when she has spawned", c -> c.broodmotherAlert, (c, v) -> c.broodmotherAlert = v).recommended()
+								.keywords("broodmother spawn alive title"))
+				.group("Relics", "The 28 hidden relics. A relic counts as found when you click its head (/sg relics).",
+						button("Relic guide: show / hide", () -> dev.skyglass.gui.LuckShow.say(dev.skyglass.nav.Relics.toggle(), SPIDER_COLOR))
+								.keywords("relic relics hidden spider den guide waypoints find boxes"),
+						button("Forget the found relics", () -> dev.skyglass.gui.LuckShow.say(dev.skyglass.nav.Relics.reset(), SPIDER_COLOR))
+								.keywords("relic relics reset profile")),
+				"Spider's Den", "Everything for the Spider's Den. It only shows there.");
+		return new Pages(dungeons, end, events, crimsonIsle, spidersDen);
 	}
 }

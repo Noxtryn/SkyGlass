@@ -22,7 +22,7 @@ Neue Arbeit am Redesign hält sich an die Regeln hier; Abweichungen hier eintrag
 ## 2. Design-System (`dev.skyglass.ui`)
 
 ### Raster und Maße (GUI-Pixel)
-- Abstände 4 / 8 / 12 / 16 / 24. Zeilenhöhe 22, Gruppen-Radius 10, Fenster-Radius 12, Bedienelemente 7, Schalter = Pille.
+- Abstände 4 / 8 / 12 / 16 / 24. Zeilenhöhe 22. Radien seit 6.12.2026: Fenster 10, Gruppe 7, Bedienelemente 5 (Classic: alles eckig).
 - Fenster der Einstellungen: max. 720 × 460, mittig; Seitenleiste 26 % (120–170 px).
 
 ### Schrift
@@ -30,7 +30,8 @@ Minecraft-Schrift, nur ganzzahlige Skalen (bei GUI-Scale 2 pixelgenau):
 - **Large Title** 2× (Seitentitel), **Headline** 1× hell, **Body** 1× weiß, **Secondary** 1× grau (Erklärungen, Werte),
   **Tertiary** 1× dunkelgrau (Platzhalter, Fußnoten). Gruppen-Überschriften in Großbuchstaben, Secondary.
 - Hierarchie über Farbe und Größe, nicht über viele Schriftgrößen. Kein 0,7×-Text mehr in neuen Oberflächen.
-- (Später, optional, mit Rückfrage wegen Download: glatte Schrift „Inter“ (SIL OFL) als Option.)
+- Seit 6.12.2026 im Theme Glassy die glatte Schrift „Russo One“ (SIL OFL 1.1, lag schon in seinem Paket), abschaltbar; Classic bleibt bei der
+  Spielschrift, dort nur ganze Bildschirmpixel (`Glass.textScaled`).
 
 ### Farben (dunkel)
 - Text: Label `#FFFFFF`, Secondary `#9D9DA6`, Tertiary `#64646C`. Trennlinie: Weiß 9 %.
@@ -38,9 +39,12 @@ Minecraft-Schrift, nur ganzzahlige Skalen (bei GUI-Scale 2 pixelgenau):
 - Systemfarben für Symbole und Status: Blau `0A84FF`, Grün `30D158`, Orange `FF9F0A`, Rot `FF453A`, Gelb `FFD60A`,
   Pink `FF375F`, Lila `BF5AF2`, Indigo `5E5CE6`, Türkis `40C8E0`, Cyan `64D2FF`, Mint `63E6E2`, Braun `AC8E68`, Grau `8E8E93`.
 - **Akzent** = Nutzerfarbe (`cfg.accent`): Schalter an, Auswahl, Slider, Links.
-- Themes: **Glassy** (Standard), **SkySupra** (eigene Formen) und **Cupertino** (1.51, das „Apple-Theme“: dunkles Material,
-  Haarlinie, rundere Ecken, Farbe nur im Titel). Solid, Classic, Minimal, Bare, Block sind seit 1.48 raus (Wunsch des Besitzers).
-  Flächen kommen über `Theme`/`Glass`, die Bausteine darüber sind in allen Themes gleich.
+- Themes (seit 6.12.2026, sein Wunsch: zwei, sehr professionell und in jeder Art verschieden): **Glassy** (Standard; Rauchglas wie ein
+  Messgerät: Licht von links oben, 1-Pixel-Kanten, weiße Titel über einer Linie, die in eine Skala ausläuft, Balken aus Zellen) und **Classic**
+  (schlicht wie SkyHanni/Skyblocker: Spielschrift mit Schatten, „Name: Wert“, Farben statt Formen, HUD ohne Hintergrund oder mit flachem,
+  Fenster als dunkle Kästen mit Minecraft-Knöpfen; Hotbar, Truhen, Tooltips, Knöpfe und Bossleisten bleiben Minecrafts).
+  SkySupra und Cupertino sind seit 2.1 raus, Solid, Minimal, Bare, Block seit 1.48.
+  Flächen kommen über `Theme`/`Glass`, Bedienelemente über `ui/Controls`: jeder Baustein kann beide, die Maße sind gleich.
 
 ### Materialien
 - Menüs: Theme-Fläche (bei Glassy dicht und weich), optional Unschärfe dahinter (`cfg.blur`).

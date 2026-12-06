@@ -271,6 +271,16 @@ public final class ChatPipeline {
 				}
 				if (System.currentTimeMillis() - stashAt < 1500 && (plain.isEmpty() || STASH_REST.matcher(plain).matches())) return took("pipeline.stash", plain);
 			}
+			// 6.12.2026 (docs/PHASES-53.md phase 5): the experiments' claims in one line that grows while you claim (chat/ExperimentClaims)
+			String claimed = cfg.chatCompactExperiments ? ExperimentClaims.experiment(plain) : null;
+			if (claimed != null) {
+				Dup d = RECENT.get("experiments");
+				if (ExperimentClaims.add(claimed, System.currentTimeMillis()) && d != null && d.msg() != null) remove(access, d.msg());
+				add(access, new Pending(Component.literal(ExperimentClaims.line()).withColor(colorOf(c, 0x55FF55)), sig, src, tag));
+				List<GuiMessage> all = access.skyglass$all();
+				RECENT.put("experiments", new Dup(all.isEmpty() ? null : all.get(0), 1, System.currentTimeMillis()));
+				return took("pipeline.experiments", plain);
+			}
 			Component shortLine = dev.skyglass.gui.Titles.onChat(plain);
 			if (shortLine != null) {
 				add(access, new Pending(shortLine, sig, src, tag));
@@ -474,9 +484,23 @@ public final class ChatPipeline {
 		LATER.clear();
 		visitorBlock = null;
 		RECENT.clear();
+		ExperimentClaims.reset();
 		powderLine = null;
 		block = null;
 		heading = null;
+	}
+
+	/** The colour of a line's first coloured text (RGB), or {@code fallback} when it has none. */
+	private static int colorOf(Component c, int fallback) {
+		int[] rgb = {-1};
+		c.visit((style, text) -> {
+			if (style.getColor() != null && !text.isBlank()) {
+				rgb[0] = style.getColor().getValue();
+				return Optional.of(Boolean.TRUE);
+			}
+			return Optional.empty();
+		}, Style.EMPTY);
+		return rgb[0] >= 0 ? rgb[0] : fallback;
 	}
 
 	/** The component without its leading spaces (SkyBlock indents block lines), styles kept. */

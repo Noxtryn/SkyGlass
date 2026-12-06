@@ -117,4 +117,122 @@ class MenuNumbersTest {
 		assertEquals(50_000, MenuNumbers.slack("2.6M"));
 		assertEquals(0, MenuNumbers.slack("640"));
 	}
+
+	/** 6.12.2026: the SkyBlock XP guide and a Tasks page, as recorded ("(1/3) Guide ➜ Intermediate", "Tasks ➜ Miscellaneous"). */
+	@Test
+	void guideTasks() {
+		MenuNumbers.Task skills = MenuNumbers.task("✖ Skills", List.of(" ✖ Farming Skill XXIV", " ✔ Foraging Skill XXIV", "", "Total Worth: +1,200 XP", "",
+				"Total Progress: 20%", "                          2/10", "", "Click to view more!"), false);
+		assertEquals(new MenuNumbers.Label("20%", MenuNumbers.GOLD), MenuNumbers.taskLabel(skills));
+		MenuNumbers.Task catacombs = MenuNumbers.task("✖ Catacombs Level XII", List.of("Reach Catacombs Level XII by", "", "Total Worth: +240 XP", "",
+				"Progress to Level XII: 0%", "                          0/12"), false);
+		assertEquals(new MenuNumbers.Label("0%", MenuNumbers.DIM), MenuNumbers.taskLabel(catacombs));
+		assertFalse(catacombs.open(), "it shows how far: its percent, no frame");
+		MenuNumbers.Task rock = MenuNumbers.task("✖ Rock Pet Milestone", List.of("Upgrade a Rock Pet to Rare.", "", "Total Worth: +40 XP"), false);
+		assertTrue(rock.open(), "open and nothing says how far: framed");
+		assertEquals(null, MenuNumbers.taskLabel(rock));
+		MenuNumbers.Task pet = MenuNumbers.task("✔ Bat Pet", List.of("", "Total Worth: +3 XP"), false);
+		assertEquals(new MenuNumbers.Label("✔", MenuNumbers.GREEN), MenuNumbers.taskLabel(pet));
+		MenuNumbers.Task family = MenuNumbers.task("Fish Family", List.of("XP Task", "Gain +3 XP each time you show Coral", "Total Progress: 100%",
+				"                          45/45 XP"), false);
+		assertTrue(family.done(), "100%: done");
+		MenuNumbers.Task category = MenuNumbers.task("Miscellaneous Tasks", List.of("A random assortment of XP tasks", "Progress to Complete Category: 9.4%",
+				"                          591/6,306 XP"), false);
+		assertEquals(new MenuNumbers.Label("9%", MenuNumbers.GOLD), MenuNumbers.taskLabel(category));
+		MenuNumbers.Task powers = MenuNumbers.task("Unlocking Powers", List.of("XP Task", "Gain +15 XP per power unlocked", "XP Gained from Task: 60 XP"), false);
+		assertFalse(powers.open(), "a task without an end is never framed");
+		assertEquals(null, MenuNumbers.taskLabel(powers));
+		List<String> starter = List.of("New Player", "", "Total Progress: 42.3%", "                          55/130", "", "Click to select!");
+		assertEquals(null, MenuNumbers.task("Starter", starter, false), "a stage counts only on a guide page");
+		assertEquals(new MenuNumbers.Label("42%", MenuNumbers.GOLD), MenuNumbers.taskLabel(MenuNumbers.task("Starter", starter, true)));
+		assertEquals(null, MenuNumbers.task("Skilled", List.of("Mid Game", "", "Reach 50% completion of Intermediate", "to unlock this stage!", "", "LOCKED"), true));
+		assertEquals(null, MenuNumbers.task("✖ Accessory Bag Widget", List.of("Currently: DISABLED"), false), "a widget is no task");
+		assertEquals(new MenuNumbers.Label("1%", MenuNumbers.GOLD), MenuNumbers.taskLabel(new MenuNumbers.Task(false, false, 0.4)));
+		// "Miscellaneous ➜ Community Shop": a task page whose tasks only say what they are worth of your SkyBlock XP
+		MenuNumbers.Task minions = MenuNumbers.task("Minion Slots", List.of("5 Tasks", "", " ✔ Minion Slots I", "", "Total Progress: 100%",
+				"                          50/50 XP", "", "This task is worth 0.3% of your Total", "SkyBlock XP!", "", "Click to view tasks!"), false);
+		assertEquals(new MenuNumbers.Label("✔", MenuNumbers.GREEN), MenuNumbers.taskLabel(minions));
+	}
+
+	/** 6.12.2026: the Composter as recorded - the meters, what it needs to start, the compost to collect. */
+	@Test
+	void composter() {
+		List<String> crop = List.of("                     479.8/790k", "", "Fill your composter with crops, like", "Wheat or Enchanted Potato, to turn",
+				"them into Organic Matter. Organic", "Matter is used to make Compost.", "", "The composter must have 3,000", "organic matter stored to start",
+				"making compost.");
+		assertEquals(new Label("480", MenuNumbers.RED), MenuNumbers.composter("Crop Meter", crop), "under 3,000: it cannot start");
+		List<String> fuel = List.of("                     137,350/850k", "", "Fill your composter with machine fuel,", "like Biofuel to power the composter",
+				"to turn Organic Matter into Compost.", "", "The composter must have 1,500", "Fuel stored to start making compost.");
+		assertEquals(new Label("137k", MenuNumbers.GOLD), MenuNumbers.composter("Fuel Meter", fuel));
+		assertEquals(new Label("0", MenuNumbers.DIM), MenuNumbers.composter("Collect Compost", List.of("Compost Available: 0")));
+		assertEquals(new Label("12", MenuNumbers.GREEN), MenuNumbers.composter("Collect Compost", List.of("Compost Available: 12")));
+		assertNull(MenuNumbers.composter("Organic Matter", List.of("                     479.8/790k")), "the bar's panes stay plain");
+		assertEquals(new Label("12", MenuNumbers.GOLD), MenuNumbers.composterUpgrade("Composter Speed XII"));
+		assertEquals(new Label("0", MenuNumbers.DIM), MenuNumbers.composterUpgrade("Multi Drop"));
+		assertNull(MenuNumbers.composterUpgrade("Go Back"));
+	}
+
+	/** 6.12.2026 (phase 2): Crop Milestones and Crop Upgrades as recorded. */
+	@Test
+	void cropTiers() {
+		List<String> wheat = List.of("Harvest Wheat on your Garden to", "increase your Wheat tier!", "", "Total: 289,585,772", "",
+				"Max tier reached!", "                     270,167,362", "", "You have reached the maximum tier", "for this item!");
+		assertEquals(new Label("46", MenuNumbers.GREEN), MenuNumbers.cropMilestone("Wheat XLVI", wheat));
+		List<String> cane = List.of("Harvest Sugar Cane on your Garden", "to increase your Sugar Cane tier!", "", "Total: 985,742,450");
+		assertEquals(new Label("30", MenuNumbers.GOLD), MenuNumbers.cropMilestone("Sugar Cane XXX", cane), "not maxed: gold");
+		assertNull(MenuNumbers.cropMilestone("Go Back", List.of("To Garden Milestones")));
+		assertNull(MenuNumbers.cropMilestone("Garden Level XV", List.of("Rewards:", "  +3 Visitors")), "no crop");
+
+		assertEquals(new Label("9", MenuNumbers.GREEN), MenuNumbers.cropUpgrade(List.of("Upgrade your Wheat tier to increase", "your  Wheat Fortune.", "",
+				"Current Tier: 9/9", "Wheat Fortune: +45", "", "Click to view!")));
+		assertEquals(new Label("3", MenuNumbers.GOLD), MenuNumbers.cropUpgrade(List.of("Current Tier: 3/9")));
+		assertEquals(new Label("0", MenuNumbers.DIM), MenuNumbers.cropUpgrade(List.of("Current Tier: 0/9")));
+		assertNull(MenuNumbers.cropUpgrade(List.of("To Garden Upgrades")));
+	}
+
+	/** 6.12.2026 (phase 2): Configure Plots as recorded - the pest's sign (U+E07F) stands before "This" and before "Pests". */
+	@Test
+	void plotPests() {
+		List<String> infested = List.of("Preset: Emty", " This plot has 4  Pests!", "", "Left-click to modify!", "Right-click to teleport to this plot!");
+		assertEquals(4, MenuNumbers.plotPests(infested));
+		assertEquals(new Label("4", MenuNumbers.RED), MenuNumbers.plot(infested));
+		List<String> clean = List.of("Preset: melonpum", "", "Left-click to modify!", "Right-click to teleport to this plot!");
+		assertEquals(0, MenuNumbers.plotPests(clean));
+		assertNull(MenuNumbers.plot(clean), "a plot without pests stays plain");
+	}
+
+	/** 6.12.2026 (phase 4): the Attribute Menu as recorded. */
+	@Test
+	void attributes() {
+		List<String> nocturnal = List.of("Foraging", "", "Grants 9→+10  Sweep during the", "night.", "", "Source: Phanpyre Shard (C4)", "Rarity: COMMON",
+				"Enabled: Yes", "", "Attribute Level: 9", "Syphon 23 shards to level up!", "Syphon 23 shards to max!", "", "Left-Click to open!", "Right-Click to toggle!");
+		assertEquals(new Label("9", MenuNumbers.GOLD), MenuNumbers.attribute(nocturnal));
+		assertFalse(MenuNumbers.attributeOff(nocturnal));
+		List<String> maxed = List.of("Combat", "", "Source: Chill Shard (C12)", "Rarity: COMMON", "Enabled: Yes", "", "Attribute Level: 10 (MAX!)", "", "Left-Click to open!");
+		assertEquals(new Label("10", MenuNumbers.GREEN), MenuNumbers.attribute(maxed));
+		List<String> locked = List.of("Global", "", "Grants 0→+2  Health.", "", "Source: Grove Shard (C1)", "Rarity: COMMON", "", "Syphon 1 shard to unlock!",
+				"Syphon 96 more to max!", "", "Left-Click to open!");
+		assertNull(MenuNumbers.attribute(locked), "not unlocked yet: no number");
+		assertFalse(MenuNumbers.attributeOff(locked), "no Enabled line: nothing to say");
+		assertTrue(MenuNumbers.attributeOff(List.of("Enabled: No", "", "Attribute Level: 4")), "anything but Yes is off");
+		assertNull(MenuNumbers.attribute(List.of("Attributes Found: 160/324", "Total XP: 422/3240")), "the menu's head item");
+	}
+
+	/** 6.12.2026 (phase 4): the Hunting Box - maxed and unsyphonable shards as recorded, one still to level as the box writes it. */
+	@Test
+	void huntingBoxShards() {
+		List<String> maxed = List.of("Cave Dweller Family", "", "Animal Resistance X (Combat)", "", "Owned: 32 Shards", "Attribute Maxed!", "",
+				"Right-click to convert to an item!", "", "COMMON COMBAT SHARD (ID C6)");
+		assertEquals(new Label("32", MenuNumbers.DIM), MenuNumbers.shardOwned(maxed), "nothing to syphon it into: grey");
+		assertFalse(MenuNumbers.syphonReady(maxed));
+		List<String> chameleon = List.of("Reptile Family", "", "Owned: 2 Shards", "This Shard cannot be Syphoned!");
+		assertEquals(new Label("2", MenuNumbers.DIM), MenuNumbers.shardOwned(chameleon));
+		assertFalse(MenuNumbers.syphonReady(chameleon));
+		List<String> ready = List.of("Owned: 12 Shards", "Syphon 4 shards to level up!");
+		assertEquals(new Label("12", MenuNumbers.GOLD), MenuNumbers.shardOwned(ready));
+		assertTrue(MenuNumbers.syphonReady(ready), "12 owned, 4 needed");
+		assertFalse(MenuNumbers.syphonReady(List.of("Owned: 2 Shards", "Syphon 4 shards to level up!")), "not enough yet");
+		assertTrue(MenuNumbers.syphonReady(List.of("Owned: 1 Shard", "Syphon 1 shard to unlock!")), "unlocks it");
+		assertNull(MenuNumbers.shardOwned(List.of("Search for specific shards in your")), "no shard");
+	}
 }

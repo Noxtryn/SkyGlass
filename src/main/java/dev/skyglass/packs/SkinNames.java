@@ -42,6 +42,21 @@ public final class SkinNames {
 		return null;
 	}
 
+	/** The first step of a skill still at level 0 ("Progress to Level I: 0%"; "Level 1" with numbers instead of Roman ones). */
+	private static final java.util.regex.Pattern FIRST_STEP = java.util.regex.Pattern.compile("^Progress to Level (?:I|1):");
+
+	/**
+	 * A skill still at level 0 (the owner, 6.12.2026: Alchemy): its button is named without a level ("Alchemy"), which alone could be a
+	 * loadout's name - the lore says it is a skill on the way to Level I. The skill's icon, or null.
+	 */
+	public static String atZero(String name, java.util.List<String> lore) {
+		if (name == null || lore == null || lore.isEmpty()) return null;
+		String icon = Table.LEVELLED.get(Rx.noCodes(name).strip().toLowerCase(Locale.ROOT));
+		if (icon == null || !icon.startsWith("skill_")) return null;
+		for (String l : lore) if (FIRST_STEP.matcher(Rx.noCodes(l).strip()).find()) return icon;
+		return null;
+	}
+
 	private static final java.util.regex.Pattern LEVEL = java.util.regex.Pattern.compile("[0-9]{1,3}|(?=[ivxl])(?:xl|l?x{0,3})(?:ix|iv|v?i{0,3})");
 
 	/** Whether the rest of the name from {@code from} is a level: digits, or a Roman number. */

@@ -25,27 +25,43 @@ public final class GlassKit {
 		}
 	}
 
+	/**
+	 * A thick bar (health, mana, experience, fuel). Glassy (6.12.2026): a dark slot with the colour in it, a fine mark at every tenth and a
+	 * bright line where the colour ends. Classic: the colour on grey in a black frame.
+	 */
 	public static void bar(GuiGraphicsExtractor g, int x, int y, int w, int h, float frac, int rgb) {
+		float f = Math.max(0f, Math.min(1f, frac));
 		Glass.begin();
 		try {
-			GlassConfig cfg = GlassConfig.get();
-			int r = Math.max(2, Math.min(h / 2, cfg.cornerRadius));
-			Glass.shadow(g, x, y, w, h, r, 2, 34);
-			int a = Math.round(255 * dev.skyglass.gui.Theme.dense(Math.min(0.92f, 0.30f + Theme.opacity() * 0.8f)));
-			Glass.round(g, x, y, w, h, r, Glass.argb(a, Glass.lerp(Theme.tint(), 0x000000, 0.25f)), Glass.argb(a, Glass.lerp(Theme.tint(), 0x000000, 0.45f)));
-			int iw = w - 2;
-			int ih = h - 2;
-			int fw = Math.round(iw * Math.max(0f, Math.min(1f, frac)));
-			if (fw > 0) {
-				fw = Math.max(fw, Math.min(iw, 3));
-				int fr = Math.max(1, Math.min(r - 1, Math.min(ih / 2, fw / 2)));
-				Glass.round(g, x + 1, y + 1, fw, ih, fr, Glass.argb(0xF0, Glass.lighten(rgb, 0.3f)), Glass.argb(0xF0, rgb));
-				if (Theme.sheen() && fw > 4 && ih > 4) Glass.round(g, x + 2, y + 2, fw - 2, Math.max(2, ih / 2 - 1), Math.max(1, fr - 1), 0x66FFFFFF, 0x0CFFFFFF);
+			if (Theme.classic()) {
+				Glass.rect(g, x, y, x + w, y + h, 0xFF000000);
+				Glass.rect(g, x + 1, y + 1, x + w - 1, y + h - 1, 0xFF3A3A3A);
+				int fw = Math.round((w - 2) * f);
+				if (fw > 0) Glass.rect(g, x + 1, y + 1, x + 1 + fw, y + h - 1, 0xFF000000 | Theme.vivid(rgb));
+				return;
 			}
-			Glass.outline(g, x, y, w, h, r, Glass.argb(0xA0, Glass.lerp(0xFFFFFF, rgb, 0.4f)));
+			int r = Math.max(2, Math.min(Math.min(h / 2, 4), GlassConfig.get().cornerRadius));
+			float hp = Glass.hp();
+			Glass.shadow(g, x, y + 1, w, h, r, 3, 50);
+			int a = Math.round(255 * Theme.dense(Math.min(0.92f, 0.36f + Theme.opacity() * 0.7f)));
+			Glass.round(g, x, y, w, h, r, Glass.argb(a, Glass.lerp(Theme.tint(), 0x000000, 0.45f)), Glass.argb(a, Glass.lerp(Theme.tint(), 0x000000, 0.2f)));
+			float ix = x + 1.5f, iy = y + 1.5f, iw = w - 3f, ih = h - 3f, fw = iw * f, ir = Math.min(Math.max(0.5f, r - 1.5f), ih / 2);
+			if (fw > 0.4f) {
+				int top = Glass.argb(0xFF, Glass.lighten(rgb, 0.26f)), bottom = Glass.argb(0xFF, Glass.lerp(0xFF000000 | rgb, 0xFF000000, 0.16f) & 0xFFFFFF);
+				Glass.shape(g, ix, iy, fw, ih, Math.min(ir, fw / 2), (px, py) -> Glass.lerp(top, bottom, (py - iy) / ih));
+				if (f < 0.995f && fw > 2) line(g, ix + fw - 2 * hp, iy, 2 * hp, ih, Glass.argb(0xD0, Glass.lighten(rgb, 0.75f)));
+			}
+			if (w >= 60) for (int i = 1; i < 10; i++) line(g, ix + iw * i / 10f, iy, hp, ih, 0x5A000000);
+			int dark = 0x80000000;
+			Glass.stroke(g, x - hp, y - hp, w + 2 * hp, h + 2 * hp, r + hp, 1f, (px, py) -> dark);
+			Glass.stroke(g, x, y, w, h, r, 1f, (px, py) -> Glass.argb(Math.round(0x58 - 0x30 * (py - y) / h), 0xFFFFFF));
 		} finally {
 			Glass.end(g);
 		}
+	}
+
+	private static void line(GuiGraphicsExtractor g, float x, float y, float w, float h, int argb) {
+		Glass.quad(g, x, y, argb, x, y + h, argb, x + w, y + h, argb, x + w, y, argb);
 	}
 
 	/** The selection mark of the hotbar: a soft accent fill with a bright accent rim. */

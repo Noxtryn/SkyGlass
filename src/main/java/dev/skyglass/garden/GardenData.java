@@ -21,6 +21,8 @@ public final class GardenData {
 	private static final class Table {
 		static final Map<String, long[]> MILESTONES = new HashMap<>();
 		static final Map<String, String> RARITY = new HashMap<>();
+		/** 6.12.2026: the crop a visitor asks for, by the enum's name. */
+		static final Map<String, String> CROPS = new HashMap<>();
 
 		static {
 			try (InputStream in = GardenData.class.getResourceAsStream("/assets/skyglass/data/garden.json")) {
@@ -34,6 +36,8 @@ public final class GardenData {
 					}
 					for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("visitors").entrySet())
 						RARITY.put(e.getKey().toLowerCase(Locale.ROOT), e.getValue().getAsString().toUpperCase(Locale.ROOT));
+					for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("visitor_crops").entrySet())
+						CROPS.put(e.getKey().toLowerCase(Locale.ROOT), e.getValue().getAsString());
 				}
 			} catch (Exception e) {
 				dev.skyglass.SkyGlass.LOGGER.warn("Garden data could not be read: {}", e.toString());
@@ -49,13 +53,25 @@ public final class GardenData {
 
 	/** A visitor's rarity ("UNCOMMON", "LEGENDARY") by its name; null when the visitor is not known. */
 	public static String rarity(String visitor) {
+		return of(Table.RARITY, visitor);
+	}
+
+	/** 6.12.2026: the crop a visitor asks for (its enchanted forms count as it), null when it wants something else or is not known. */
+	public static Crop wants(String visitor) {
+		String c = of(Table.CROPS, visitor);
+		if (c != null) for (Crop k : Crop.values()) if (k.name().equals(c)) return k;
+		return null;
+	}
+
+	/** What a table says about a visitor, by the name as the tab list writes it. */
+	private static String of(Map<String, String> table, String visitor) {
 		if (visitor == null) return null;
 		String n = dev.skyglass.util.Rx.noCodes(visitor).strip().toLowerCase(Locale.ROOT);
-		String r = Table.RARITY.get(n);
+		String r = table.get(n);
 		if (r == null) { // a mark after the name in the tab list ("Jerry ✔"): the name alone
 			int end = n.length();
 			while (end > 0 && !Character.isLetterOrDigit(n.charAt(end - 1)) && n.charAt(end - 1) != '.') end--;
-			r = Table.RARITY.get(n.substring(0, end).strip());
+			r = table.get(n.substring(0, end).strip());
 		}
 		return r;
 	}

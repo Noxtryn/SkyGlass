@@ -115,6 +115,8 @@ if (store || mc != "26.2") {
 	sourceSets.main.java.setSrcDirs(dirs)
 	// the updater is not in the store edition, so neither is its test
 	if (store) sourceSets.test.java.exclude("dev/skyglass/data/UpdateRetryTest.java")
+	// 6.12.2026: the pictures of the themes stand in for 26.2's drawing classes (look/Easel); the drawing code is the same for 26.3
+	if (mc != "26.2") sourceSets.test.java.exclude("dev/skyglass/look/**", "dev/skyglass/board/BoardSample.java", "dev/skyglass/settings/SettingsSample.java", "dev/skyglass/mining/CommissionSample.java")
 	// ... and a class of it left over from an earlier build of the full edition is not run either
 	if (store) tasks.withType(Test).configureEach { exclude "**/UpdateRetryTest*" }
 }
@@ -155,6 +157,11 @@ dependencies {
 test {
 	useJUnitPlatform()
 	testLogging { events "failed"; exceptionFormat "full" }
+	// the themes' pictures (look/LookTest, build/look) in another font, as a resource pack would bring it: -PlookFont=….ttf -PlookSize=10
+	if (project.hasProperty("lookFont")) {
+		systemProperty "look.font", project.property("lookFont")
+		systemProperty "look.size", (project.findProperty("lookSize") ?: "10")
+	}
 }
 
 // 30.11.2026 (AI Tools): SkyAttribute and SkyForge come inside the SkyGlass jar (Fabric jar-in-jar, META-INF/jars/). Their jars are

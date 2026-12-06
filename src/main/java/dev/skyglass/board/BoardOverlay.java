@@ -20,6 +20,9 @@ import java.util.Map;
  * panel without gaps - the categories are parts of it, each with its title (a dot in its colour) and a fine line between them; a board
  * too tall for one column continues in a second column of the same panel. The rows are the ones {@link BoardLayout} picks. Numbers that
  * change pop a "+250" / "-40" next to them and flash briefly.
+ * <p>
+ * 6.12.2026, two themes: in Glassy each category opens with a line in its colour that runs out into a scale, its bars are cells; in Classic
+ * ({@link #drawPlain}) it is Minecraft's own sidebar with SkyGlass's rows: plain lines, "Purse: 59,439,100".
  */
 public final class BoardOverlay {
 	private BoardOverlay() {
@@ -66,7 +69,7 @@ public final class BoardOverlay {
 				rowsAt = now;
 				rowsState = st;
 			}
-			draw(g, mc.font, cfg, rowsCache);
+			paint(g, mc.font, cfg, rowsCache);
 			return true;
 		} catch (Throwable t) {
 			dev.skyglass.debug.DebugLog.error("board.BoardOverlay:70", t);
@@ -75,6 +78,17 @@ public final class BoardOverlay {
 				SkyGlass.LOGGER.warn("Glass scoreboard failed, falling back to vanilla", t);
 			}
 			return false;
+		}
+	}
+
+	/** The rows in the theme in use (look/LookTest paints them without the game). */
+	static void paint(GuiGraphicsExtractor g, Font font, GlassConfig cfg, List<BoardLayout.Row> rows) {
+		dev.skyglass.gui.Theme.hud = true;
+		try {
+			if (dev.skyglass.gui.Theme.classic()) drawPlain(g, font, cfg, rows);
+			else draw(g, font, cfg, rows);
+		} finally {
+			dev.skyglass.gui.Theme.hud = false;
 		}
 	}
 
@@ -334,7 +348,7 @@ public final class BoardOverlay {
 		g.pose().pushMatrix();
 		try {
 			g.pose().scale(s, s);
-			int r = cfg.cornerRadius <= 0 ? 0 : Math.min(16, cfg.cornerRadius + 4);
+			int r = cfg.cornerRadius <= 0 ? 0 : Math.min(14, cfg.cornerRadius + 2); // as every card
 			Glass.begin();
 			try {
 				Glass.surface(g, bx, y0, totalW, tallest, r, open, 0); // one panel, no gaps
@@ -352,11 +366,9 @@ public final class BoardOverlay {
 				int y = y0 + PAD_Y;
 				boolean first = true;
 				for (Card c : cols.get(ci)) {
-					if (!first) {
-						float hair = dev.skyglass.ui.Ui.hair();
-						int line = Glass.mulAlpha(0x1CFFFFFF, open);
-						float ly = y + SECTION_GAP / 2f;
-						Glass.quad(g, x + PAD_X, ly, line, x + PAD_X, ly + hair, line, x + W - PAD_X, ly + hair, line, x + W - PAD_X, ly, line);
+					if (!first) { // the category's line: its colour, running out into a scale
+						if (c.title() != null) Glass.scale(g, x + PAD_X, y + SECTION_GAP / 2f - 0.5f, W - 2 * PAD_X, c.rgb(), open);
+						else hairline(g, x + PAD_X, y + SECTION_GAP / 2, x + W - PAD_X, Glass.mulAlpha(0x1CFFFFFF, open));
 						y += SECTION_GAP;
 					}
 					first = false;
@@ -371,7 +383,97 @@ public final class BoardOverlay {
 		}
 	}
 
-	/** One category in the panel: its title (a dot in its colour, the name in a lighter tone of it), then its rows. */
+	// ------------------------------------------------------------------------------------------------ Classic
+
+	/** A line of the plain board; {@code text} null: a gap. */
+	private record Plain(net.minecraft.network.chat.Component text, int h, boolean head) {
+	}
+
+	private static List<BoardLayout.Row> plainFor;
+	private static List<Plain> plain = List.of();
+	private static int plainW;
+
+	private static net.minecraft.network.chat.MutableComponent part(String s, int rgb) {
+		return net.minecraft.network.chat.Component.literal(s).withColor(rgb & 0xFFFFFF);
+	}
+
+	/** The rows as plain lines: the categories apart by a gap, "label: value (what came in)". */
+	private static List<Plain> plain(List<Card> cards) {
+		List<Plain> out = new ArrayList<>();
+		for (Card c : cards) {
+			if (!out.isEmpty()) out.add(new Plain(null, 5, false));
+			for (BoardLayout.Row r : c.rows()) {
+				switch (r.kind()) {
+					case HEAD -> {
+						out.add(new Plain(part(r.a(), 0xFFFF55).withStyle(net.minecraft.ChatFormatting.BOLD), 12, true));
+						if (!r.b().isEmpty()) out.add(new Plain(part(r.b(), 0x9C9C9C), 9, false));
+					}
+					case DATE -> out.add(new Plain(part(r.a() + (r.a().isEmpty() ? "" : " "), 0xFFFFFF).append(part(r.b(), 0xC9C9C9)), 9, false));
+					case LOC -> out.add(new Plain(part(r.a(), 0x55FF55), 9, false));
+					case SEP -> {
+						if (r.a().isEmpty()) out.add(new Plain(null, 5, false));
+						else out.add(new Plain(part(r.a() + ":", 0xC9C9C9), 9, false));
+					}
+					case KV -> out.add(new Plain(part(r.a() + ": ", 0xFFFFFF).append(part(r.b(), dev.skyglass.gui.Theme.vivid(r.color())))
+							.append(r.gain().isEmpty() ? net.minecraft.network.chat.Component.empty() : part(" (" + r.gain() + ")", 0x9C9C9C)), 9, false));
+					case TEXT -> out.add(new Plain(part(r.a(), dev.skyglass.gui.Theme.vivid(r.color())), 9, false));
+					case BAR -> out.add(new Plain(part(r.a() + (r.b().isEmpty() ? "" : ": "), 0xFFFFFF).append(part(r.b(), dev.skyglass.gui.Theme.vivid(r.color()))), 9, false));
+				}
+			}
+		}
+		return out;
+	}
+
+	/** The board in Classic: Minecraft's sidebar - a darker strip for the title, a dark field, as wide as its longest line. */
+	private static void drawPlain(GuiGraphicsExtractor g, Font font, GlassConfig cfg, List<BoardLayout.Row> rows) {
+		float s = cfg.boardScale * (cfg.boardCompact ? 0.8f : 1f);
+		int gw = Math.round(g.guiWidth() / s), gh = Math.round(g.guiHeight() / s);
+		if (plainFor != rows) {
+			plainFor = rows;
+			List<Plain> all = plain(cards(rows, cfg));
+			int h = 0, w = 60;
+			plain = new ArrayList<>();
+			for (Plain p : all) { // never from the top to the bottom of the screen
+				if (h + p.h() > gh * 0.86f) break;
+				plain.add(p);
+				h += p.h();
+				if (p.text() != null) w = Math.max(w, font.width(p.text()) + (p.head() ? 12 : 0));
+			}
+			plainW = Math.min(w, gw / 3);
+		}
+		if (plain.isEmpty()) return;
+		int h = 2;
+		for (Plain p : plain) h += p.h();
+		int w = plainW + 6;
+		int x = cfg.boardAnchor <= 1 ? gw - w - 1 : 1, y = cfg.boardAnchor % 2 == 0 ? Math.max(MARGIN, (gh - h) / 2) : MARGIN + 4;
+		dev.skyglass.hud.HudLayout.begin(g, "board", x * s, y * s, w * s, h * s);
+		g.pose().pushMatrix();
+		try {
+			g.pose().scale(s, s);
+			int top = plain.get(0).head() ? 12 : 0;
+			Glass.begin();
+			try {
+				if (top > 0) Glass.rect(g, x, y, x + w, y + top, 0x70000000);
+				Glass.rect(g, x, y + top, x + w, y + h, 0x58000000);
+			} finally {
+				Glass.end(g);
+			}
+			g.enableScissor(x, y, x + w, y + h);
+			int ly = y + 1;
+			for (Plain p : plain) {
+				if (p.text() != null) g.text(font, p.text(), p.head() ? x + (w - font.width(p.text())) / 2 : x + 3, ly + (p.head() ? 1 : 0), 0xFFFFFFFF, true);
+				ly += p.h();
+			}
+			g.disableScissor();
+		} finally {
+			g.pose().popMatrix();
+			dev.skyglass.hud.HudLayout.end(g);
+		}
+	}
+
+	// ------------------------------------------------------------------------------------------------ Glassy
+
+	/** One category in the panel: its name in capitals in its colour (the line over it is drawn with the gap), then its rows. */
 	private static void drawSection(GuiGraphicsExtractor g, Font font, GlassConfig cfg, Card c, int x, int y, float open, long now) {
 		int rgb = c.rgb();
 		int lx = x + PAD_X;
@@ -379,9 +481,8 @@ public final class BoardOverlay {
 		int iw = W - PAD_X * 2;
 		int cy = y;
 		if (c.title() != null) {
-			String t = Glass.ellipsize(font, c.title().toUpperCase(Locale.ROOT), Math.round((iw - 10) / 0.8f));
-			Glass.round(g, lx, cy + 2, 5, 5, 2, col(rgb, open));
-			Glass.textScaled(g, font, t, lx + 9, cy + 1, 0.8f, col(dev.skyglass.gui.Theme.titleColor(rgb), open));
+			String t = Glass.ellipsize(font, c.title().toUpperCase(Locale.ROOT), Math.round(iw / 0.8f));
+			Glass.textScaled(g, font, t, lx, cy + 1.5f, 0.8f, col(dev.skyglass.gui.Theme.titleColor(rgb), open));
 			cy += 13;
 		}
 		for (BoardLayout.Row r : c.rows()) {
@@ -445,9 +546,7 @@ public final class BoardOverlay {
 			case BAR -> {
 				Glass.text(g, font, Glass.ellipsize(font, r.a(), iw - font.width(r.b()) - 8), lx, cy + 1, Glass.mulAlpha(Glass.argb(0xD0, dim), ra));
 				Glass.text(g, font, r.b(), rx - font.width(r.b()), cy + 1, col(0xFFFFFF, ra));
-				Glass.round(g, lx, cy + 11, iw, 4, 2, Glass.mulAlpha(0x2EFFFFFF, ra));
-				int fw = Math.max(4, Math.round(iw * r.frac()));
-				Glass.round(g, lx, cy + 11, fw, 4, 2, col(Glass.lighten(r.color(), 0.18f), ra), col(r.color(), ra));
+				Glass.meter(g, lx, cy + 11, iw, 2.5f, r.frac(), r.color(), ra);
 			}
 		}
 	}

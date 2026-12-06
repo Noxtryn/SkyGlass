@@ -39,6 +39,8 @@ import net.minecraft.world.item.Items;
  * right click: the first one only asks, a second one within three seconds does it.</li>
  * <li><b>On your own island</b> a right click with a pickaxe or drill does not fire the pickaxe ability.</li>
  * <li><b>In the Garden</b> a fishing rod in hand breaks no crop.</li>
+ * <li><b>Quick crafting</b> (6.12.2026, docs/PHASES-53.md phase 1): in Craft Item an item that is seldom quick crafted - armour, a
+ * weapon, an accessory: not in the SkyHanni-REPO's list - gets an amber frame in its quick crafting slot, and Ctrl + click crafts it.</li>
  * </ul>
  * A guard only ever withholds a click of yours; none makes one. What a menu is and what an item is are decided in the plain
  * functions at the top (tested); what was decided for an item is kept while its menu stays open, not worked out per frame.
@@ -120,6 +122,17 @@ public final class ClickGuards {
 		return item.endsWith("_pickaxe") || id.contains("DRILL") || id.contains("GAUNTLET") || id.contains("PICKAXE") || id.contains("PICKONIMBUS");
 	}
 
+	/** Craft Item's quick crafting slots (recorded 6.12.2026: 16, 25 and 34; an empty one is a grey pane "Quick Crafting Slot"). */
+	static final Set<Integer> QUICK_SLOTS = Set.of(16, 25, 34);
+
+	/**
+	 * Whether the item named {@code name} in a quick crafting slot is seldom quick crafted: not on the list of items that are
+	 * ({@code fine}). Nothing is held back when the list could not be read.
+	 */
+	static boolean rareQuickCraft(String name, Set<String> fine) {
+		return !fine.isEmpty() && !name.isEmpty() && !name.equals("Quick Crafting Slot") && !fine.contains(name);
+	}
+
 	// ------------------------------------------------------------------------------------------------ in menus
 
 	private static int lastScreen, lastState = Integer.MIN_VALUE;
@@ -193,9 +206,14 @@ public final class ClickGuards {
 		// (only glass panes, and never in the experiments or the harp, whose game squares may be nameless panes)
 		if (GlassConfig.get().fillerNoClick && slot != null && slot.hasItem() && !(slot.container instanceof Inventory) && SlotMarks.blank(slot.getItem())
 				&& BuiltInRegistries.ITEM.getKey(slot.getItem().getItem()).getPath().endsWith("glass_pane") && !gameMenu(screen)) return true;
+		Minecraft mc = Minecraft.getInstance();
+		if (quickGuarded(screen, slot)) { // 6.12.2026: armour, a weapon, an accessory is not quick crafted by a plain click
+			if (mc.hasControlDown()) return false;
+			note("Seldom quick crafted - Ctrl + click crafts it");
+			return true;
+		}
 		int v = verdict(screen, slot);
 		if (v == FINE) return false;
-		Minecraft mc = Minecraft.getInstance();
 		if (v == GUARDED) {
 			if (mc.hasControlDown()) return false;
 			note("Worth " + Prices.fmt(ItemValue.stack(slot.getItem())) + " - Ctrl + click sells it anyway");
@@ -206,12 +224,56 @@ public final class ClickGuards {
 		return menu == Menu.AUCTION;
 	}
 
-	/** Over a slot of your inventory: dimmed when the item does not belong here, an amber frame when it is guarded. */
+	/** Over a slot of your inventory: dimmed when the item does not belong here, an amber frame when it is guarded (a quick crafting slot too). */
 	public static void paint(GuiGraphicsExtractor g, Screen screen, Slot slot) {
-		int v = verdict(screen, slot);
+		int v = quickGuarded(screen, slot) ? GUARDED : verdict(screen, slot);
 		// a light veil only: the item stays plain to see (a dark one read as a hidden inventory)
 		if (v == DIMMED) Glass.rect(g, slot.x, slot.y, slot.x + 16, slot.y + 16, 0x55121318);
 		else if (v == GUARDED) Glass.outline(g, slot.x - 1, slot.y - 1, 18, 18, 3, 0xE0FFAA00);
+	}
+
+	// ------------------------------------------------------------------------------------------------ quick crafting
+
+	private static Set<String> quickFine;
+	private static Screen quickScreen;
+	private static boolean quickMenu;
+	private static final Map<ItemStack, Boolean> QUICK = new WeakHashMap<>();
+
+	/** The items that are often quick crafted (SkyHanni-REPO, MIT: data/quick_craft.json), read once. */
+	private static Set<String> quickFine() {
+		if (quickFine == null) {
+			Set<String> s = new java.util.HashSet<>();
+			try (java.io.InputStream in = ClickGuards.class.getResourceAsStream("/assets/skyglass/data/quick_craft.json")) {
+				if (in != null) {
+					for (var e : com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonArray()) {
+						s.add(e.getAsString());
+					}
+				}
+			} catch (Exception e) {
+				dev.skyglass.debug.DebugLog.error("inventory.ClickGuards:quick_craft", e);
+			}
+			quickFine = s;
+		}
+		return quickFine;
+	}
+
+	/** A quick crafting slot of Craft Item that holds an item seldom quick crafted (the menu asked once per screen, the item once). */
+	private static boolean quickGuarded(Screen screen, Slot slot) {
+		GlassConfig cfg = GlassConfig.get();
+		if (!cfg.clickGuards || !cfg.guardQuickCraft || slot == null || !slot.hasItem() || slot.container instanceof Inventory) return false;
+		if (screen != quickScreen) {
+			quickScreen = screen;
+			quickMenu = screen != null && dev.skyglass.util.Rx.noCodes(screen.getTitle().getString()).strip().equals("Craft Item");
+			QUICK.clear();
+		}
+		if (!quickMenu || !QUICK_SLOTS.contains(slot.getContainerSlot())) return false;
+		ItemStack s = slot.getItem();
+		Boolean b = QUICK.get(s);
+		if (b == null) {
+			b = rareQuickCraft(dev.skyglass.util.Rx.noCodes(ItemUtil.name(s)).strip(), quickFine());
+			QUICK.put(s, b);
+		}
+		return b;
 	}
 
 	private static long notedAt;

@@ -225,7 +225,9 @@ public final class HuntingEsp {
 			}
 			int tag = tagged.get(e.getId());
 			int c; // every mob of the hunting grounds (critters show no HP any more, so not only the ones with a level tag)
-			if (tag == SPARKLING) c = SPARKLING;
+			// 6.12.2026 (the owner: "alle grün ist kacke"): on Galatea every mob glows in the colour it shows most (its texture)
+			if (onGalatea) c = dev.skyglass.world.MobColor.of(e, CRITTER);
+			else if (tag == SPARKLING) c = SPARKLING;
 			else if (e instanceof Shulker) c = HIDING; // Hideonleaf, Hideonsun, Hideonfloor, Hideonwall
 			else if (tag > 0) c = tag;
 			else if (e instanceof Parrot) c = BIRD; // Blue Jay, the Safari's birds

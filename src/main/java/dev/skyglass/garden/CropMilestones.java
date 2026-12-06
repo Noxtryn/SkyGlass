@@ -89,7 +89,7 @@ public final class CropMilestones {
 			if (++ticks % 10 != 0 || mc.player == null || !GlassConfig.get().milestoneTitle || BoardReader.island() != Island.GARDEN) return;
 			try {
 				long eta = etaMs();
-				if (eta < 0 || eta > 5500) return;
+				if (eta < 0 || eta > 5500 || Titles.busy()) return; // another title stands: this one comes after it
 				Progress p = now();
 				String key = p.crop() + ":" + p.tier();
 				if (key.equals(shown)) return;

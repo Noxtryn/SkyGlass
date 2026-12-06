@@ -1042,7 +1042,13 @@ public final class SetsOverlay extends Overlay {
 			} else {
 				List<Component> tip = new ArrayList<>();
 				tip.add(Component.literal(c.label() + (equipped ? " - Active" : "")));
-				for (ItemStack s : c.pieces()) tip.add(s.isEmpty() ? CommonComponents.EMPTY : s.getHoverName());
+				double worth = 0;
+				for (ItemStack s : c.pieces()) {
+					tip.add(s.isEmpty() ? CommonComponents.EMPTY : s.getHoverName());
+					if (!s.isEmpty()) worth += dev.skyglass.data.ItemValue.stack(s);
+				}
+				// 6.12.2026 (docs/PHASES-53.md phase 1): what the whole set is worth, from the same values as the item tooltips
+				if (worth > 0) tip.add(Component.literal("Set worth: " + dev.skyglass.data.Prices.fmt(worth)).withStyle(net.minecraft.ChatFormatting.GOLD));
 				hit.tip(tip);
 			}
 		}

@@ -18,6 +18,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(GuiGraphicsExtractor.class)
 public abstract class GuiGraphicsExtractorMixin {
+	/** 6.12.2026: in the Classic theme every text of SkyGlass's HUD has the game's shadow - there is no glass behind it. */
+	@org.spongepowered.asm.mixin.injection.ModifyVariable(method = "text(Lnet/minecraft/client/gui/Font;Lnet/minecraft/util/FormattedCharSequence;IIIZ)V", at = @At("HEAD"), argsOnly = true)
+	private boolean skyglass$hudShadow(boolean shadow) {
+		return shadow || dev.skyglass.gui.Theme.hud && dev.skyglass.gui.Theme.classic();
+	}
+
 	/** Vanilla's panel texture: dropped while the glass card replaces it. */
 	@Inject(method = {"blit", "blitSprite"}, at = @At("HEAD"), cancellable = true)
 	private void skyglass$skip(CallbackInfo ci) {

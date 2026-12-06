@@ -81,7 +81,12 @@ public abstract class PlayerTabOverlayMixin implements GlassTab.Access {
 			at = @At("HEAD"), cancellable = true)
 	private void skyglass$glass(GuiGraphicsExtractor graphics, int width, Scoreboard scoreboard, Objective objective, CallbackInfo ci) {
 		if (!GlassConfig.get().tabGlass) return;
-		GlassTab.render(graphics, width, minecraft, this, header, footer, scoreboard, objective);
+		boolean was = dev.skyglass.gui.Letters.begin(); // 6.12.2026: in the same letters as the HUD
+		try {
+			GlassTab.render(graphics, width, minecraft, this, header, footer, scoreboard, objective);
+		} finally {
+			dev.skyglass.gui.Letters.end(was);
+		}
 		ci.cancel();
 	}
 }

@@ -133,9 +133,11 @@ public final class Opt {
 
 	/** (1.57.17) Choices that are only worked out when first asked for (a list from the item data, not there while the mod starts). */
 	java.util.function.Supplier<String[]> lazyOptions;
+	/** 6.12.2026: choices that change while you play (your loadouts): asked for each time instead of once. */
+	boolean liveOptions;
 
 	public String[] options() {
-		if (options == null && lazyOptions != null) options = lazyOptions.get();
+		if (lazyOptions != null && (options == null || liveOptions)) options = lazyOptions.get();
 		return options;
 	}
 
@@ -262,6 +264,11 @@ public final class Opt {
 
 	public void setFrac(float f) {
 		set(min + Math.max(0, Math.min(1, f)) * (max - min));
+	}
+
+	/** A key that may be a mouse button too: the farming keys (6.12.2026). */
+	boolean mouseKey() {
+		return kind == Kind.KEY && command != null && command.startsWith(dev.skyglass.garden.FarmKeys.PREFIX);
 	}
 
 	public void bindKey(int key) {

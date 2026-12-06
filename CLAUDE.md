@@ -25,9 +25,14 @@ in einem Mod, in einem eigenen, einheitlichen Stil:
   **Keine Karte für HotM / HotF** (erneut 27.11.): Werte auf dem Icon im Menü (freie Tokens als Zahl), Kosten im Tooltip. Alles
   einfacher: Oberfläche Apple-einfach (wenige Elemente, ein Akzent, kurze Wörter), Code sauber (ein Ort je Feature, je ItemStack
   gecacht). Die Liste der Daten-Features: `docs/DATA-FEATURES.md`.
-- **Theme:** seit 2.1 nur noch **Glassy** (SkySupra und Cupertino sind raus, sein Wunsch). Runde Formen und Ränder zeichnet `Glass`
-  seit 2.1 als Vektor in echter Bildschirm-Auflösung (`Glass.shape`/`stroke`, Kante 1 Bildschirmpixel weich, Linien 2 Bildschirmpixel);
-  Fortschritt rot → gelb → grün über `Glass.progressBar`/`Glass.progress`. Neue Oberflächen immer über `Glass`/`GlassKit` zeichnen und Dichte/Farbe aus `gui/Theme` (`opacity()`,
+- **Themes (seit 6.12.2026, sein Wunsch: zwei, „sehr professionell, aber in jeder Art unterschiedlich“):** **Glassy** (Standard: Rauchglas wie
+  ein Messgerät, eigene Schrift „Russo One“) und **Classic** (schlicht wie SkyHanni/Skyblocker: Spielschrift mit Schatten, HUD ohne
+  Hintergrund oder mit flachem, Fenster mit Minecraft-Knöpfen; Hotbar, Truhen, Tooltips bleiben Minecrafts). Umschalter:
+  `Appearance > Look`. **Jede Oberfläche muss in beiden stimmen:** Karten über `ui/Widget`, Fenster auf `Glass.window`, Bedienelemente aus
+  `ui/Controls`, Balken über `Glass.meter`/`progressBar`; eigene Farben und Rundungen nur hinter `Theme.classic()`. Ansehen ohne Spiel:
+  `gradlew test --tests "dev.skyglass.look.*"` → `build/look/*.png`. Runde Formen und Ränder zeichnet `Glass`
+  als Vektor in echter Bildschirm-Auflösung (`Glass.shape`/`stroke`);
+  Fortschritt rot → gelb → grün über `Glass.progressBar`/`Glass.progress`. Dichte/Farbe aus `gui/Theme` (`opacity()`,
   `tint()`) holen, nie direkt `cfg.tint`/`cfg.glassOpacity` – dann greifen alle Themes. Farbige Karten über `Theme.colorCard`,
   Titel-Abzeichen über `Theme.titlePill`.
 - **Nur das Nötige an, alles am richtigen Ort (ab 1.48):** Jede Funktion ist im Katalog ein `feature(...)`; `.essential()` nur, wenn

@@ -102,6 +102,10 @@ final class BoardInfo {
 				out.add(BoardLayout.kv("tab:cookie", "Cookie", c, off ? DIM : WARN, ""));
 			}
 		}
+		if (cfg.bitsLeft) { // 6.12.2026: bits still to farm - from the Booster Cookie menu, counted down with each gain
+			String b = Bits.line();
+			if (b != null) out.add(BoardLayout.kv("bitsleft", "Bits available", b, "0".equals(b) ? 0xFF9F0A : 0x55E6E6, ""));
+		}
 		if (cfg.boardEffects) { // God Potion time or the number of effects, from the tab footer (1.56.20)
 			String v = Effects.value();
 			if (v != null) out.add(BoardLayout.kv("effects", Effects.label(), v, Effects.low() ? 0xFF9F0A : 0xC48BFF, ""));

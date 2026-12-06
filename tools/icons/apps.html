@@ -123,7 +123,28 @@ const WAYPOINTS = [
 ];
 const VISUALS = [['visuals', '#A78BFF', '#3744A2', `<path d="M512 253c171 0 295 177 295 259S683 771 512 771 217 594 217 512s124-259 295-259z" fill="none" stroke="${W}" stroke-width="46"/><path d="M250 512q262-298 524 0-262 298-524 0z" fill="${W}"/><circle cx="512" cy="512" r="118" fill="#604FC5"/><path d="m512 417 23 72 73 23-73 23-23 72-23-72-73-23 73-23z" fill="${W}"/>`]];
 const CRIMSON = [['crimson-isle', '#FF8B70', '#9E2946', `<path d="M239 649 425 433h174l186 216c16 19 3 48-22 48H261c-25 0-38-29-22-48Z" fill="${W}"/><path d="M444 466h136l37 44-52 60c-11 13-29 12-40 0l-30-32-37 34-51-62Z" fill="#DA5260"/><path d="M525 206c10 48-16 66-37 92-17 20-26 39-21 65 6 29 28 44 51 44 44 0 73-36 66-76-5-27-23-50-23-76-11 17-11 36-8 51-19-24-26-57-28-100Z" fill="${W}"/><path d="M298 755h428" fill="none" stroke="${W}" stroke-opacity=".72" stroke-width="31" stroke-linecap="round"/>`]];
-const sets = { diana: DIANA, bestiary: BESTIARY, waypoints: WAYPOINTS, visuals: VISUALS, crimson: CRIMSON };
+// 6.12.2026: the Spider's Den (settings/App.SPIDER, a 1024 x 1024 texture of its own): a spider on its web, Arachne's red on it
+//   node tools/site/render.mjs "tools/icons/apps.html?set=spider&only=0&size=512" src/main/resources/assets/skyglass/textures/gui/spiders-den.png 512 512 --scale 2 --clear --wait 300
+function web(cx, cy, radii, n) {
+	const pt = (a, r) => [cx + r * Math.cos(a), cy + r * Math.sin(a)], f = p => p[0].toFixed(1) + ' ' + p[1].toFixed(1);
+	let d = '';
+	for (let i = 0; i < n; i++) d += `M${cx} ${cy}L${f(pt(-Math.PI / 2 + i * 2 * Math.PI / n, radii[radii.length - 1] + 30))}`;
+	for (const r of radii) {
+		for (let i = 0; i < n; i++) { // each thread sags a little towards the middle
+			const a0 = -Math.PI / 2 + i * 2 * Math.PI / n, a1 = a0 + 2 * Math.PI / n;
+			d += `M${f(pt(a0, r))}Q${f(pt((a0 + a1) / 2, r * 0.84))} ${f(pt(a1, r))}`;
+		}
+	}
+	return d;
+}
+const LEGS = [[570, 380, 690, 250, 790, 300], [582, 410, 740, 340, 850, 430], [582, 440, 740, 480, 840, 600], [570, 466, 690, 590, 740, 740]];
+const legs = LEGS.map(([a, b, c, d, e, f]) => `M${a} ${b}L${c} ${d}L${e} ${f}M${1024 - a} ${b}L${1024 - c} ${d}L${1024 - e} ${f}`).join('');
+const SPIDER = [['spiders-den', '#D78FEA', '#4B1866', `<path d="${web(512, 480, [160, 280, 400], 8)}" fill="none" stroke="${W}" stroke-opacity=".3" stroke-width="13" stroke-linecap="round"/>
+	<path d="${legs}" fill="none" stroke="${W}" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+	<ellipse cx="512" cy="590" rx="132" ry="160" fill="${W}"/><ellipse cx="512" cy="398" rx="80" ry="72" fill="${W}"/>
+	<path d="M468 528h88l-44 70zM512 606l44 70h-88z" fill="#D8344F"/>
+	<circle cx="484" cy="386" r="15" fill="#D8344F"/><circle cx="540" cy="386" r="15" fill="#D8344F"/>`]];
+const sets = { diana: DIANA, bestiary: BESTIARY, waypoints: WAYPOINTS, visuals: VISUALS, crimson: CRIMSON, spider: SPIDER };
 const icons = sets[q.get('set')] ?? ICONS;
 icons.forEach(([name, a, b, sym], i) => {
 	if (only >= 0 && i !== only) return;

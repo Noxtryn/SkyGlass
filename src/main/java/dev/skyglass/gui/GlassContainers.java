@@ -37,7 +37,7 @@ public final class GlassContainers {
 	private static Runnable pending;
 
 	public static boolean enabled(Screen s) {
-		if (!GlassConfig.get().glassInventory || !(s instanceof Access)) return false;
+		if (!GlassConfig.get().glassInventory || Theme.classic() || !(s instanceof Access)) return false; // Classic: Minecraft's own chests
 		boolean known = s instanceof InventoryScreen || s instanceof ContainerScreen || s instanceof ShulkerBoxScreen || s instanceof HopperScreen
 				|| s instanceof DispenserScreen || s instanceof CraftingScreen;
 		return known && OverlayManager.get(s) == null;

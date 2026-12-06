@@ -427,9 +427,13 @@ final class BoardModules {
 			if (tab != null && tab.get("garden level") != null) rows.add(BoardLayout.kv("g:lvl", "Garden level", tab.get("garden level"), GOOD, ""));
 		}
 		if (tab != null) {
+			// 6.12.2026: what one of the Garden's cards shows does not stand here a second time (the widgets are asked for all the same: what
+			// no part wanted would show up below as a part of its own)
+			boolean cards = isl == Island.GARDEN;
 			Map<String, String> pests = tab.pairs("pests");
-			String alive = pests.get("Alive");
-			if (alive == null) {
+			boolean pestCard = cards && cfg.pestHud && !pests.isEmpty();
+			String alive = pestCard ? null : pests.get("Alive");
+			if (alive == null && !pestCard) {
 				Matcher m = line(st, "Garden.*?x(\\d+)");
 				if (m != null) alive = m.group(1);
 			}
@@ -445,17 +449,18 @@ final class BoardModules {
 			}
 			String spray = pests.get("Spray");
 			if (spray == null) spray = tab.pairs("plot").get("Spray");
-			if (spray != null) rows.add(BoardLayout.kv("g:spray", "Spray", spray, 0x6BE68A, ""));
+			if (spray != null && !pestCard) rows.add(BoardLayout.kv("g:spray", "Spray", spray, 0x6BE68A, ""));
 			String jacob = tab.get("jacob's contest");
-			if (jacob != null) rows.add(BoardLayout.kv("g:jacob", "Jacob's contest", jacob, 0xFFD76B, ""));
+			if (jacob != null && !(cards && dev.skyglass.garden.GardenHud.contestShown())) rows.add(BoardLayout.kv("g:jacob", "Jacob's contest", jacob, 0xFFD76B, ""));
 			// 5.2 (phase 7): the next visitor's time, or that the queue is full (the tab list's "Next Visitor:")
 			String next = tab.get("next visitor");
-			if (next != null) {
+			boolean visitorCard = cards && cfg.visitorHud;
+			if (next != null && !visitorCard) {
 				boolean full = dev.skyglass.garden.Visitors.full(next);
 				rows.add(BoardLayout.kv("g:next", "Next visitor", full ? "Queue full" : next, full ? WARN : TEXT, ""));
 			}
 			Matcher vis = dev.skyglass.util.Rx.p("\\((\\d+)\\)").matcher(tab.w("visitors") == null ? "" : tab.w("visitors").value());
-			if (tab.has("visitors")) {
+			if (tab.has("visitors") && !visitorCard) {
 				List<String> names = tab.lines("visitors");
 				String count = vis.find() ? vis.group(1) : String.valueOf(names.size());
 				rows.add(BoardLayout.kv("g:vis", "Visitors", count, TEXT, ""));
@@ -470,11 +475,11 @@ final class BoardModules {
 			Map<String, String> comp = tab.pairs("composter");
 			int n = 0;
 			for (Map.Entry<String, String> e : comp.entrySet()) {
-				if (n++ >= 4) break;
+				if (n++ >= 4 || cards && cfg.composterHud) break;
 				rows.add(BoardLayout.kv("g:comp:" + e.getKey(), e.getKey(), e.getValue(), 0xD9B77A, ""));
 			}
 			List<String> ms = tab.lines("crop milestones");
-			if (!ms.isEmpty()) {
+			if (!ms.isEmpty() && !(cards && cfg.milestoneHud)) {
 				Matcher m = dev.skyglass.util.Rx.p("^(.+?):\\s*([\\d.,]+)%").matcher(ms.get(0));
 				if (m.find()) {
 					double p = BoardParser.number(m.group(2));
@@ -598,7 +603,16 @@ final class BoardModules {
 			}
 			case SPIDER -> {
 				rows.add(BoardLayout.sep("Spider's Den"));
-				if (tab != null && tab.get("broodmother") != null) rows.add(BoardLayout.kv("sp:brood", "Broodmother", tab.get("broodmother"), WARN, ""));
+				if (tab != null && tab.get("broodmother") != null) {
+					String b = tab.get("broodmother");
+					rows.add(BoardLayout.kv("sp:brood", "Broodmother", b, dev.skyglass.combat.Broodmother.color(b), ""));
+				}
+				// 6.12.2026: Arachne - the callings, the seconds until she comes, the fight's time, then the kill's
+				String arachne = dev.skyglass.combat.Arachne.board();
+				if (arachne != null) rows.add(BoardLayout.kv("sp:arachne", "Arachne", arachne, dev.skyglass.combat.Arachne.boardColor(), ""));
+				// the relics, while their guide runs
+				String relics = dev.skyglass.nav.Relics.board();
+				if (relics != null) rows.add(BoardLayout.kv("sp:relics", "Relics", relics, TEXT, ""));
 			}
 			case CRIMSON -> {
 				rows.add(BoardLayout.sep("Crimson Isle"));
@@ -723,13 +737,16 @@ final class BoardModules {
 	}
 
 	static void skill(List<Row> rows, GlassConfig cfg) {
-		if (!cfg.boardSkill) return;
 		SkillTracker.Info si = BoardTracker.skill.info();
-		if (si == null || !si.active()) return;
-		rows.add(BoardLayout.sep(si.skill() + " XP"));
-		String right = !Double.isNaN(si.xpPerHour()) && si.xpPerHour() > 0 && cfg.boardRates ? Rates.compact(si.xpPerHour()) + " xp/h" : String.format(Locale.ROOT, "%.1f%%", si.pct());
-		rows.add(BoardLayout.bar("sk:bar", String.format(Locale.ROOT, "%.1f%%", si.pct()), right, (float) (si.pct() / 100.0), skillColor(si.skill())));
-		if (si.etaMs() >= 0 && cfg.boardRates) rows.add(BoardLayout.kv("sk:eta", "Next level", Rates.duration(si.etaMs()), TEXT, ""));
+		if (cfg.boardSkill && si != null && si.active()) {
+			rows.add(BoardLayout.sep(si.skill() + " XP"));
+			String right = !Double.isNaN(si.xpPerHour()) && si.xpPerHour() > 0 && cfg.boardRates ? Rates.compact(si.xpPerHour()) + " xp/h" : String.format(Locale.ROOT, "%.1f%%", si.pct());
+			rows.add(BoardLayout.bar("sk:bar", String.format(Locale.ROOT, "%.1f%%", si.pct()), right, (float) (si.pct() / 100.0), skillColor(si.skill())));
+			if (si.etaMs() >= 0 && cfg.boardRates) rows.add(BoardLayout.kv("sk:eta", "Next level", Rates.duration(si.etaMs()), TEXT, ""));
+		}
+		// 6.12.2026 (phase 5): your own goal (/sg goal farming 30) - the XP to go and, while you train it, the time at your rate
+		SkillGoal.Line g = SkillGoal.line(si);
+		if (g != null) rows.add(BoardLayout.kv("sk:goal", g.label(), g.value(), g.reached() ? 0x6BE68A : g.known() ? skillColor(g.skill()) : 0x8E96A6, g.hint()));
 	}
 
 	static void session(List<Row> rows, GlassConfig cfg) {

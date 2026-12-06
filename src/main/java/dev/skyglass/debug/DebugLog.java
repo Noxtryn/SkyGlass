@@ -68,7 +68,7 @@ public final class DebugLog {
 			"hud.safari", "hud.treetitle", "hud.breaktimer", "hud.worms", "hud.nucleus",
 			// HUD drawings without a place of their own
 			"hud.Titles.render", "hud.DamageNumbers.render", "hud.DropFly.render", "hud.ColdMeter.render",
-			"hud.BiteRing.render", "hud.TrophyShow.render", "hud.RareCatchFx.render", "hud.FishingRecap.render",
+			"hud.BiteRing.render", "hud.TrophyShow.render", "hud.RareCatchFx.render",
 			// ESP: boxes, lines and texts in the world (the emit list of mixin/LevelRendererMixin)
 			"esp.mining.MineshaftEsp", "esp.events.FrozenTreasure", "esp.mining.OreEsp", "esp.mining.DwarvenHelpers", "esp.dungeon.Weirdos", "esp.teleport.TeleportPreview", "esp.mining.PowderChests",
 			"esp.nav.Navigator", "esp.nav.Waypoints", "esp.nav.FairySouls", "esp.nav.GardenPests", "esp.mining.HollowsMap", "esp.mining.HollowsStructures",

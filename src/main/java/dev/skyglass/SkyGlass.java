@@ -43,6 +43,13 @@ public class SkyGlass implements ClientModInitializer {
 		dev.skyglass.garden.Visitors.init();
 		dev.skyglass.garden.CropMilestones.init(); // 5.2: a title five seconds before a crop milestone
 		dev.skyglass.garden.JacobContest.init(); // 5.2: blocks and BPS after Jacob's contest
+		dev.skyglass.garden.ContestTimes.init(); // 6.12.2026, phase 2: Jacob's next contests in your own time
+		dev.skyglass.garden.FarmKeys.init(); // 6.12.2026, asked for: your own keys while you hold a farming tool
+		dev.skyglass.garden.Loadouts.init(); // ... when to change the loadout for the pests
+		dev.skyglass.garden.LaneEnd.init(); // ... a title before the lane ends
+		dev.skyglass.garden.FarmLuck.init(); // ... rare crops and Crop Fever
+		dev.skyglass.garden.GardenHud.init(); // ... the farming weight card's link
+		dev.skyglass.gui.Letters.init(); // 6.12.2026, the Glassy theme: smooth letters in SkyGlass's windows
 		dev.skyglass.garden.GardenAlerts.init(); // 5.2: pests, traps, composter
 		dev.skyglass.garden.ComposterCard.init();
 		dev.skyglass.garden.Greenhouse.init();
@@ -79,6 +86,10 @@ public class SkyGlass implements ClientModInitializer {
 		dev.skyglass.foraging.GalateaInfo.init();
 		dev.skyglass.foraging.HuntingBox.init();
 		dev.skyglass.foraging.ShardNeeds.init();
+		dev.skyglass.foraging.ShardExport.init(); // 6.12.2026: the owner's shard export (runs only in his own build)
+		dev.skyglass.inventory.ShopCosts.init(); // 6.12.2026, phase 1 of docs/PHASES-53.md: NPC shops against what you have
+		dev.skyglass.inventory.WidgetMenu.init(); // 6.12.2026: /widget - on green, off red, what SkyGlass reads marked
+		dev.skyglass.board.Bits.init(); // 6.12.2026: "+N Bits available" on a Booster Cookie
 		dev.skyglass.foraging.ForagingSpots.init();
 		dev.skyglass.combat.MobEsp.init();
 		dev.skyglass.events.CrimsonAlerts.init();
@@ -105,6 +116,10 @@ public class SkyGlass implements ClientModInitializer {
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(dev.skyglass.nav.RouteRecorder::tick);
 		dev.skyglass.nav.FairySouls.init();
 		dev.skyglass.nav.EnigmaSouls.init();
+		dev.skyglass.nav.Relics.init(); // 6.12.2026: the Spider's Den - its relics and Arachne
+		dev.skyglass.combat.Arachne.init();
+		dev.skyglass.finder.IslandChests.init(); // 6.12.2026: the item finder - what lies in your island's chests and the Pets menu
+		dev.skyglass.finder.ItemFinder.init();
 		dev.skyglass.events.EggSpots.init();
 		dev.skyglass.events.Diana.init();
 		dev.skyglass.hud.CrownAvariceHud.init();

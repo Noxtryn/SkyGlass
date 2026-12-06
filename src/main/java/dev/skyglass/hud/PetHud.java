@@ -27,10 +27,10 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemLore;
 
 /**
- * The active pet, bottom right: its picture in a round glass tile with the pet item as a small picture at its lower right, a green ring
- * around the tile that fills clockwise from the top with the progress to the next level (it glides, it never jumps), and to the right of
- * it a flatter glass bar with the pet's name - bold, in its rarity colour - and the pet item below, small, grey and italic. The right end
- * of the bar stays where it is; a longer name makes the whole thing grow to the left.
+ * The active pet, above the scoreboard: its picture in a round glass tile with the pet item as a small picture at its lower right, a ring of
+ * green cells around the tile that fills clockwise from the top with the progress to the next level (it glides, it never jumps), and to the
+ * right of it a flatter glass bar with the pet's name - bold, in its rarity colour - and the pet item below, small and grey. The right end
+ * of the bar stays where it is; a longer name makes the whole thing grow to the left. In Classic: the pet's head and up to three lines of text.
  *
  * <p>Name, level and progress come from the tab list's Pet widget. The picture and the pet item are learnt in the Pets menu (and the
  * item also from the chat lines about it), so they are there after the menu was opened once.
@@ -166,7 +166,7 @@ public final class PetHud {
 	}
 
 	/** Name, level, progress (and the pet item when it is listed) from the tab list, four times a second. */
-	private static void read(Minecraft mc) {
+	static void read(Minecraft mc) {
 		if (debug != null) {
 			name = debug[0];
 			level = debug[1];
@@ -244,84 +244,120 @@ public final class PetHud {
 		frameAt = now;
 		float goal = Math.max(0f, target);
 		shown += (goal - shown) * Math.min(1f, dt * 2.2f);
-		if (Math.abs(goal - shown) < 0.0008f) shown = goal;
+		if (Math.abs(goal - shown) < 0.0008f || dev.skyglass.gui.Fx.none()) shown = goal;
+		draw(g, mc.font, cfg);
+	}
 
-		Font font = mc.font;
+	/** Where it stands: right above the scoreboard (bottom right belongs to the Agent Pet; AI 9, 30.11.2026); without a board in the top right corner. */
+	private static int[] spot(GuiGraphicsExtractor g, int w, int h) {
+		int margin = 5;
+		HudLayout.Box board = HudLayout.last("board");
+		if (board != null && HudLayout.shown("board", 2000) && board.y() - h - 4 >= 2)
+			return new int[] {Math.max(2, Math.round(board.x() + board.w()) - w), Math.round(board.y()) - h - 4};
+		return new int[] {Math.max(2, g.guiWidth() - margin - w), margin};
+	}
+
+	/** The pet's picture: as it was seen, else its head from the repo. */
+	private static ItemStack picture() {
+		ItemStack pic = PICTURES.get(name);
+		if (pic == null) pic = dev.skyglass.data.Icons.pet(name, rarityOf(color));
+		return pic != null ? pic : new ItemStack(Items.BONE);
+	}
+
+	/** Classic: the pet's head, its name in its rarity's colour, the level with the way to the next one, and the item it holds. */
+	private static void plain(GuiGraphicsExtractor g, Font font, String item) {
+		Component title = Component.literal(name).withStyle(Style.EMPTY.withBold(true));
+		String lv = "Lvl " + level, pct = target < 0 || target >= 1 ? "" : String.format(java.util.Locale.ROOT, " %.1f%%", target * 100);
+		int w = 28 + Math.max(font.width(title), Math.max(font.width(lv + pct), font.width(item))), h = item.isEmpty() ? 26 : 36;
+		int[] at = spot(g, w, h);
+		int x = at[0], y = at[1];
+		HudLayout.begin(g, "pet", x, y, w, h);
+		try {
+			Glass.surface(g, x, y, w, h, 0, 1f, 0); // nothing, or a flat field
+			g.item(picture(), x + 4, y + (h - 16) / 2);
+			g.text(font, title, x + 24, y + 4, 0xFF000000 | color, true);
+			g.text(font, lv, x + 24, y + 14, dev.skyglass.gui.Theme.C_LABEL, true);
+			if (!pct.isEmpty()) g.text(font, pct, x + 24 + font.width(lv), y + 14, dev.skyglass.gui.Theme.C_VALUE, true);
+			if (!item.isEmpty()) g.text(font, item, x + 24, y + 24, dev.skyglass.gui.Theme.C_DIM, true);
+		} finally {
+			HudLayout.end(g);
+		}
+	}
+
+	static void draw(GuiGraphicsExtractor g, Font font, GlassConfig cfg) {
 		String item = debug != null ? debug[4] : cfg.petItems.getOrDefault(name, "");
+		if (dev.skyglass.gui.Theme.classic()) {
+			plain(g, font, item);
+			return;
+		}
 		Component title = Component.literal(name).withStyle(Style.EMPTY.withBold(true));
 		String lv = "Lvl " + level;
 		float small = 0.75f;
 		Component sub = Component.literal(item.isEmpty() ? lv : item).withStyle(Style.EMPTY.withItalic(!item.isEmpty()));
 		int lvW = item.isEmpty() ? 0 : Math.round(font.width(lv) * small) + 6; // the level sits behind the name when the line below is taken
 		int textW = Math.max(font.width(title) + lvW, Math.round(font.width(sub) * small));
-		int d = 36, barH = Math.round(d * 0.6f), margin = 5;
-		int barRight = g.guiWidth() - margin;
+		int d = 36, barH = Math.round(d * 0.6f);
 		int w = d + 5 + textW + 10;
-		// AI 9 (30.11.2026): right above the scoreboard (bottom right belongs to the Agent Pet); without a board in the top right corner
-		int x = Math.max(2, barRight - w), y = margin;
-		HudLayout.Box board = HudLayout.last("board");
-		if (board != null && HudLayout.shown("board", 2000) && board.y() - d - 4 >= 2) {
-			x = Math.max(2, Math.round(board.x() + board.w()) - w);
-			y = Math.round(board.y()) - d - 4;
-		}
+		int[] at = spot(g, w, d);
+		int x = at[0], y = at[1];
 		HudLayout.begin(g, "pet", x, y, w, d);
 		try {
 			int accent = cfg.accent & 0xFFFFFF;
 			int rare = Glass.lighten(color, 0.15f);
-			int a = Math.round(255 * dev.skyglass.gui.Theme.dense(Math.min(0.92f, 0.34f + dev.skyglass.gui.Theme.opacity() * 0.6f)));
+			int tint = dev.skyglass.gui.Theme.tint();
 			// the bar: flatter than the tile (a fifth off above and below), from the middle of the tile to the right end
-			int bx = x + d / 2, by = y + (d - barH) / 2, bw = x + w - bx, br = barH / 2;
-			Glass.shadow(g, bx, by, bw, barH, br, 3, 44);
-			Glass.round(g, bx, by, bw, barH, br, Glass.argb(a, Glass.lighten(dev.skyglass.gui.Theme.tint(), 0.18f)), Glass.argb(a, dev.skyglass.gui.Theme.tint()));
-			Glass.round(g, bx + 1, by + 1, bw - 2, barH / 2 - 1, br - 1, 0x22FFFFFF, 0x04FFFFFF);
-			Glass.outline(g, bx, by, bw, barH, br, Glass.argb(0xA0, Glass.lerp(0xFFFFFF, rare, 0.55f)));
+			int bx = x + d / 2, by = y + (d - barH) / 2, bw = x + w - bx;
+			float cx = x + d / 2f, cy = y + d / 2f, r = d / 2f;
+			String id = item.isEmpty() ? null : Visitors.idOf(item);
+			ItemStack held = id == null ? null : dev.skyglass.data.Icons.of(id); // seen in the inventory, else built from the item list
+			float ix = x + d - 7.5f, iy = y + d - 7.5f;
+			Glass.begin(); // all of it as one element: the bar, then the round tile on top of it with its ring
+			try {
+				Glass.surface(g, bx, by, bw, barH, dev.skyglass.ui.Ui.R_GROUP, 1f, Glass.argb(0x90, Glass.lerp(0xFFFFFF, rare, 0.55f)));
+				disc(g, cx, cy + 1.5f, r + 1.5f, 0x50000000);
+				disc(g, cx, cy, r, Glass.argb(0xFF, Glass.lerp(0xFF000000 | tint, 0xFF000000, 0.5f) & 0xFFFFFF));
+				disc(g, cx, cy, r - 4.6f, Glass.argb(0xFF, Glass.lighten(tint, 0.13f)));
+				Glass.stroke(g, cx - r, cy - r, d, d, r, 1f, (px, py) -> Glass.argb(Math.round(0x70 - 0x50 * (py - cy + r) / d), 0xFFFFFF));
+				cells(g, cx, cy, r - 2.3f, shown);
+			} finally {
+				Glass.end(g);
+			}
 			int tx = x + d + 5;
-			g.text(font, title, tx, by + 3, 0xFF000000 | rare, true);
+			boolean shadow = dev.skyglass.gui.Theme.textShadow();
+			g.text(font, title, tx, by + 3, 0xFF000000 | rare, shadow);
 			if (!item.isEmpty()) {
 				g.pose().pushMatrix();
 				g.pose().translate(tx + font.width(title) + 5, by + 5);
 				g.pose().scale(small, small);
-				g.text(font, lv, 0, 0, 0xFF000000 | Glass.lighten(accent, 0.35f), true);
+				g.text(font, lv, 0, 0, 0xFF000000 | Glass.lighten(accent, 0.35f), shadow);
 				g.pose().popMatrix();
 			}
 			g.pose().pushMatrix();
 			g.pose().translate(tx, by + 13);
 			g.pose().scale(small, small);
-			g.text(font, sub, 0, 0, 0xFFA8B2C4, true);
+			g.text(font, sub, 0, 0, 0xFFA8B2C4, shadow);
 			g.pose().popMatrix();
 
-			// the round tile lies on top of the bar: soft shadow, a dark rim, the glass body with a light from above
-			float cx = x + d / 2f, cy = y + d / 2f, r = d / 2f;
-			disc(g, cx, cy + 1.5f, r + 1.5f, 0x50000000);
-			disc(g, cx, cy, r, Glass.argb(0xFF, Glass.lerp(dev.skyglass.gui.Theme.tint(), 0x000000, 0.45f)));
-			disc(g, cx, cy, r - 2.6f, Glass.argb(0xFF, Glass.lighten(dev.skyglass.gui.Theme.tint(), 0.14f)));
-			disc(g, cx, cy - r * 0.28f, r * 0.62f, 0x16FFFFFF);
-			// the ring: a faint track all round, the progress on it in green with a glow and a bright head
-			float rr = r - 1.3f;
-			arc(g, cx, cy, rr, 1f, 2.2f, 0x38FFFFFF, false);
-			arc(g, cx, cy, rr, shown, 4.6f, 0x405BEA6A, false);
-			arc(g, cx, cy, rr, shown, 2.4f, 0xFF5BEA6A, true);
-			ItemStack pic = PICTURES.get(name);
-			if (pic == null) pic = dev.skyglass.data.Icons.pet(name, rarityOf(color)); // not seen yet: the pet's head from the repo
 			g.pose().pushMatrix();
 			g.pose().translate(cx - 9.6f, cy - 9.6f);
 			g.pose().scale(1.2f, 1.2f);
-			g.item(pic != null ? pic : new ItemStack(Items.BONE), 0, 0);
+			g.item(picture(), 0, 0);
 			g.pose().popMatrix();
 			if (!item.isEmpty()) { // the pet item, small, at the lower right of the tile
-				String id = Visitors.idOf(item);
-				ItemStack held = id == null ? null : dev.skyglass.data.Icons.of(id); // seen in the inventory, else built from the item list
-				float ix = x + d - 7.5f, iy = y + d - 7.5f;
-				disc(g, ix, iy, 7f, Glass.argb(0xFF, Glass.lerp(0xFFFFFF, rare, 0.6f)));
-				disc(g, ix, iy, 6f, Glass.argb(0xFF, Glass.lerp(dev.skyglass.gui.Theme.tint(), 0x000000, 0.25f)));
+				Glass.begin();
+				try {
+					disc(g, ix, iy, 7f, Glass.argb(0xFF, Glass.lerp(0xFFFFFF, rare, 0.6f)));
+					disc(g, ix, iy, 6f, Glass.argb(0xFF, Glass.lerp(0xFF000000 | tint, 0xFF000000, 0.25f) & 0xFFFFFF));
+					if (held == null) disc(g, ix, iy, 2.6f, 0xFF000000 | Glass.lighten(accent, 0.3f));
+				} finally {
+					Glass.end(g);
+				}
 				if (held != null) {
 					g.pose().pushMatrix();
 					g.pose().translate(ix - 4.5f, iy - 4.5f);
 					g.pose().scale(0.56f, 0.56f);
 					g.item(held, 0, 0);
 					g.pose().popMatrix();
-				} else {
-					disc(g, ix, iy, 2.6f, 0xFF000000 | Glass.lighten(accent, 0.3f));
 				}
 			}
 		} finally {
@@ -329,64 +365,20 @@ public final class PetHud {
 		}
 	}
 
-	// a smooth disc, drawn from one soft-edged texture at any size and at any spot between the pixels
-	private static net.minecraft.resources.Identifier discTex;
-	private static final int TEX = 64;
-
-	private static void disc(GuiGraphicsExtractor g, float cx, float cy, float radius, int argb) {
-		if (radius <= 0 || (argb >>> 24) == 0) return;
-		if (discTex == null) {
-			com.mojang.blaze3d.platform.NativeImage img = new com.mojang.blaze3d.platform.NativeImage(com.mojang.blaze3d.platform.NativeImage.Format.RGBA, TEX, TEX, false);
-			float c = TEX / 2f, rad = TEX / 2f - 1f;
-			for (int py = 0; py < TEX; py++) {
-				for (int px = 0; px < TEX; px++) {
-					double dist = Math.sqrt((px + 0.5 - c) * (px + 0.5 - c) + (py + 0.5 - c) * (py + 0.5 - c));
-					int al = (int) Math.round(255 * Math.max(0, Math.min(1, rad - dist + 0.5) ));
-					img.setPixel(px, py, (al << 24) | 0xFFFFFF);
-				}
-			}
-			discTex = net.minecraft.resources.Identifier.fromNamespaceAndPath("skyglass", "pet_disc");
-			Minecraft.getInstance().getTextureManager().register(discTex, new net.minecraft.client.renderer.texture.DynamicTexture(() -> "skyglass_disc", img));
-		}
-		float s = radius * 2f / (TEX - 2f);
-		g.pose().pushMatrix();
-		g.pose().translate(cx - TEX / 2f * s, cy - TEX / 2f * s);
-		g.pose().scale(s, s);
-		g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, discTex, 0, 0, 0f, 0f, TEX, TEX, TEX, TEX, TEX, TEX, argb);
-		g.pose().popMatrix();
+	/** A round shape, sharp at the screen's own resolution. */
+	private static void disc(GuiGraphicsExtractor g, float cx, float cy, float r, int argb) {
+		Glass.shape(g, cx - r, cy - r, r * 2, r * 2, r, (px, py) -> argb);
 	}
 
-	/** An arc of the circle from the top, clockwise, {@code frac} of the way round: many small soft dots, so it is smooth at any angle. */
-	private static void arc(GuiGraphicsExtractor g, float cx, float cy, float r, float frac, float thick, int argb, boolean head) {
-		frac = Math.max(0f, Math.min(1f, frac));
-		if (frac <= 0.002f) return;
-		// one element: a band of quads around the circle, with a soft edge inside and outside
-		int steps = Math.max(8, Math.round(48 * frac));
-		float ro = r + thick / 2f, ri = Math.max(0f, r - thick / 2f), feather = 0.8f;
-		int clear = argb & 0xFFFFFF;
-		Glass.begin();
-		try {
-			double prev = -Math.PI / 2;
-			float pc = (float) Math.cos(prev), ps = (float) Math.sin(prev);
-			for (int i = 1; i <= steps; i++) {
-				double ang = -Math.PI / 2 + 2 * Math.PI * frac * i / steps;
-				float c = (float) Math.cos(ang), s = (float) Math.sin(ang);
-				Glass.quad(g, cx + pc * ro, cy + ps * ro, argb, cx + pc * ri, cy + ps * ri, argb, cx + c * ri, cy + s * ri, argb, cx + c * ro, cy + s * ro, argb);
-				Glass.quad(g, cx + pc * (ro + feather), cy + ps * (ro + feather), clear, cx + pc * ro, cy + ps * ro, argb, cx + c * ro, cy + s * ro, argb,
-						cx + c * (ro + feather), cy + s * (ro + feather), clear);
-				if (ri > feather) Glass.quad(g, cx + pc * ri, cy + ps * ri, argb, cx + pc * (ri - feather), cy + ps * (ri - feather), clear, cx + c * (ri - feather),
-						cy + s * (ri - feather), clear, cx + c * ri, cy + s * ri, argb);
-				pc = c;
-				ps = s;
-			}
-		} finally {
-			Glass.end(g);
-		}
-		if (frac < 0.999f) disc(g, cx, cy - r, thick / 2f, argb); // a round start
-		if (head && frac < 0.999f) {
-			double ang = -Math.PI / 2 + 2 * Math.PI * frac;
-			disc(g, cx + (float) Math.cos(ang) * r, cy + (float) Math.sin(ang) * r, thick / 2f + 0.9f, 0xFFD6FFDF);
+	/** The way to the next level as a ring of cells, from the top clockwise: the lit ones green, the last one the brightest - as on every bar. */
+	private static void cells(GuiGraphicsExtractor g, float cx, float cy, float r, float frac) {
+		int n = 32, lit = frac <= 0.002f ? 0 : Math.max(1, Math.round(n * Math.min(1f, frac)));
+		float ro = r + 1.1f, ri = r - 1.1f;
+		for (int i = 0; i < n; i++) {
+			double a0 = Math.PI * 2 * (i + 0.12) / n - Math.PI / 2, a1 = Math.PI * 2 * (i + 0.88) / n - Math.PI / 2;
+			float c0 = (float) Math.cos(a0), s0 = (float) Math.sin(a0), c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
+			int c = i >= lit ? 0x2EFFFFFF : i == lit - 1 ? 0xFFCDFFD6 : 0xFF000000 | Glass.lerp(0xFF3FAE55, 0xFF5BEA6A, i / (float) lit) & 0xFFFFFF;
+			Glass.quad(g, cx + c0 * ro, cy + s0 * ro, c, cx + c0 * ri, cy + s0 * ri, c, cx + c1 * ri, cy + s1 * ri, c, cx + c1 * ro, cy + s1 * ro, c);
 		}
 	}
-
 }

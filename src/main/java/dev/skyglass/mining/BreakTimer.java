@@ -113,16 +113,9 @@ public final class BreakTimer {
 		int x = (g.guiWidth() - w) / 2, y = g.guiHeight() / 2 + 9;
 		HudLayout.begin(g, "breaktimer", x, y, w, h + 10);
 		try {
-			Glass.begin();
-			try {
-				GlassKit.pane(g, x - 1, y - 1, w + 2, h + 2, (h + 2) / 2);
-			} finally {
-				Glass.end(g);
-			}
 			int c = ready ? 0x6BE68A : GlassConfig.get().accent & 0xFFFFFF;
 			if (ready && Fx.full()) c = Glass.lerp(c, 0xFFFFFF, 0.25f * (float) (0.5 + 0.5 * Math.sin(System.currentTimeMillis() / 70.0)));
-			int fw = Math.max(1, Math.round((w - 2) * frac));
-			g.fill(x + 1, y + 1, x + 1 + fw, y + h - 1, 0xE0000000 | c);
+			GlassKit.bar(g, x - 1, y - 1, w + 2, h + 2, frac, c); // the bar health and mana have
 			if (ready) {
 				String s = "NEXT";
 				g.text(font, s, x + (w - font.width(s)) / 2, y + h + 2, 0xFF6BE68A, true);

@@ -44,6 +44,12 @@ public final class BoardTracker {
 		CrimsonReputation.State crimson = new CrimsonReputation.State();
 		String arrow = "";
 		int arrows = -1;
+		/** 6.12.2026: bits still to farm (the Booster Cookie menu's "Bits Available", counted down since) and what a cookie adds; -1: never seen. */
+		long bitsAvailable = -1, bitsPerCookie = -1;
+		/** 6.12.2026: each skill's level and the XP into it ({level, xp}), from Your Skills and the action bar - for the skill goal. */
+		Map<String, double[]> skills = new TreeMap<>();
+		/** 6.12.2026: the Garden of this profile - crops, loadouts, farming per day (garden/GardenState). */
+		dev.skyglass.garden.GardenState garden = new dev.skyglass.garden.GardenState();
 	}
 
 	static final class Store {
@@ -119,6 +125,45 @@ public final class BoardTracker {
 
 	static CrimsonReputation.State crimsonReputation() { return prof().crimson; }
 	static void crimsonChanged() { dirty = true; }
+
+	/** 6.12.2026: bits still to farm on this profile (-1: the Booster Cookie menu was never opened on it). */
+	public static long bitsAvailable() { return prof().bitsAvailable; }
+
+	/** 6.12.2026: the bits one Booster Cookie adds on this profile (-1: unknown). */
+	public static long bitsPerCookie() { return prof().bitsPerCookie; }
+
+	static void bits(long available, long perCookie) {
+		Profile p = prof();
+		if (p.bitsAvailable == available && (perCookie < 0 || p.bitsPerCookie == perCookie)) return;
+		p.bitsAvailable = available;
+		if (perCookie >= 0) p.bitsPerCookie = perCookie;
+		dirty = true;
+	}
+
+	/** 6.12.2026: a skill's level and the XP into it on this profile ({level, xp}), or null when SkyGlass never saw it. */
+	public static double[] skillXp(String skill) {
+		Map<String, double[]> m = prof().skills;
+		return m == null ? null : m.get(skill);
+	}
+
+	static void skillXp(String skill, int level, double xp) {
+		if (BoardReader.isDemo() || level < 0 || Double.isNaN(xp)) return;
+		Profile p = prof();
+		if (p.skills == null) p.skills = new TreeMap<>();
+		double[] had = p.skills.get(skill);
+		if (had != null && had[0] == level && Math.abs(had[1] - xp) < 0.05) return;
+		p.skills.put(skill, new double[] {level, xp});
+		dirty = true;
+	}
+
+	/** 6.12.2026: what SkyGlass knows about this profile's Garden. After a change: {@link #gardenChanged}. */
+	public static dev.skyglass.garden.GardenState garden() {
+		Profile p = prof();
+		if (p.garden == null) p.garden = new dev.skyglass.garden.GardenState();
+		return p.garden;
+	}
+
+	public static void gardenChanged() { dirty = true; }
 
 	public static double powderBuff() { return prof().powderBuff; }
 
@@ -356,6 +401,7 @@ public final class BoardTracker {
 			if (CrimsonReputation.observe(crimsonReputation(), tab)) crimsonChanged();
 		}
 		if (st != null) {
+			Bits.onBoard(st, profile); // 6.12.2026: each gain of bits is farmed from what is available
 			// the board's "HOTF: 28k" on Galatea (1.59.36): it grows with the HotF EXP you gain
 			BoardState.Entry hf = st.stats.get(BoardState.Stat.HOTF);
 			double hv = hf == null ? Double.NaN : BoardParser.number(hf.value());

@@ -24,10 +24,16 @@ public final class MenuSamples {
 	private MenuSamples() {
 	}
 
-	static final int MAX = 80;
+	static final int MAX = 200;
 	private static final Pattern WANTED = Pattern.compile(
 			"auction|bazaar|order|confirm|your bids|how many|how much|at what price|➜|instasell|town board|^(?:mage |barbarian )?(?:fishing|fetch|wanted|miniboss|rescue|dojo)$|challenges"
-					+ "|skyblock menu|skill|collection|setting|your bags|loadout|equipment|profile|leveling|quest log|calendar|fast travel|bank|recipe|trades|museum|effects|heart of the|pets|bestiary|booster cookie|time pocket|shop|stats|sack|quiver|potion|accessory|fishing bag|trades|wardrobe");
+					+ "|skyblock menu|skill|collection|setting|your bags|loadout|equipment|profile|leveling|quest log|calendar|fast travel|bank|recipe|trades|museum|effects|heart of the|pets|bestiary|booster cookie|time pocket|shop|stats|sack|quiver|potion|accessory|fishing bag|trades|wardrobe"
+					// 6.12.2026, the 5 phases of docs/PHASES-53.md: the menus each phase reads, kept the first time they are opened
+					+ "|guide|ways to gain|widget|minion|pet sitter|\\bkat\\b|george|pet collector|hub selector|craft item|crafting"
+					+ "|crop|composter|jacob|contest|greenhouse|plot|garden|chips|skymart|desk"
+					+ "|rng meter|maddox|slayer|batphone"
+					+ "|tune frequency|beacon|fusion|fossil|excavat|odger|trophy|hunting box|attribute"
+					+ "|hoppity|chocolate|rabbit|carnival|experiment|ultrasequencer|chronomatron|superpairs|spook");
 	private static final Set<String> DONE = new HashSet<>();
 
 	/** Whether menus are kept at all in this build. */

@@ -12,7 +12,7 @@
 <p align="center">
   <b>SkyGlass</b> is a free client mod for <b>Hypixel SkyBlock</b>.<br>
   HUD, scoreboard, tab list, chat, menus, trackers and helpers for every island, and an AI that answers your SkyBlock questions,<br>
-  all in one calm glass look. <b>SkyAttribute</b> and <b>SkyForge</b> come inside - one jar, three tools - and <b>Glassy</b>, a little
+  in a calm glass look or a plain classic one. <b>SkyAttribute</b> and <b>SkyForge</b> come inside - one jar, three tools - and <b>Glassy</b>, a little
   glass spirit, listens when you call it.<br>
   <i>Simple outside. Rich inside.</i>
 </p>
@@ -120,6 +120,11 @@
 
 **Also inside**
 
+- **Two themes:** Glassy - dark glass with fine edges, made like an instrument - and Classic, plain text in the game's own letters with no
+  cards behind it. One switch changes the HUD, the settings and every window.
+- **Farming:** your next crop milestone with the time left, pests and their cooldown, Jacob's contests, when to change your loadout, keys
+  of their own while you farm, and your farming weight per hour.
+- **Everything you own:** one list of your storage, wardrobe, pets, sacks, island chests and museum - press O, search, and it takes you there.
 - **Markets:** the Auction House and the Bazaar as glass windows - the price under every offer, a comparison card, your inventory
   beside it, and a search that remembers your last searches per market.
 - **SkyGlass Icons:** more than 120 icons for SkyBlock's menus as their own resource pack. Put it above your texture pack, or take
@@ -246,9 +251,10 @@ Minecraft 26.2 and 26.3 with Fabric. Other versions are not planned.
 ## Licence
 
 MIT - SkyGlass, SkyAttribute and SkyForge alike. Item, chat and game data come from the NotEnoughUpdates-REPO, the SkyHanni-REPO
-and SkyblockRepo (MIT). Two things are not MIT: the list of rare catches is data from Feesh (Apache-2.0), and how Diana's spade
-trail and burrows behave was measured with the help of SBO's source (Apache-2.0; facts only, no code). Every licence text and
-notice is in `src/main/resources/assets/skyglass/data`. All code is original. The AI is
+and SkyblockRepo (MIT), farming weight from Elite's farming-weight (MIT). Three things are not MIT: the list of rare catches is data from
+Feesh (Apache-2.0), how Diana's spade trail and burrows behave was measured with the help of SBO's source (Apache-2.0; facts only, no
+code), and the letters of the Glassy theme are Russo One by Jovanny Lemonad (SIL Open Font License 1.1). Every licence text and
+notice is in `src/main/resources/assets/skyglass/data` and `.../font`. All code is original. The AI is
 Claude by Anthropic, reached through the SkyGlass service. SkyGlass is not affiliated with Hypixel Inc., Mojang, Microsoft or
 Anthropic.
 

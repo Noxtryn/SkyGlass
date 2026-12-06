@@ -58,7 +58,6 @@ public final class HudCards {
 				new Card("bite", dev.skyglass.fishing.BiteRing::render),
 				new Card("rare catch", dev.skyglass.fishing.RareCatchFx::render),
 				new Card("trophy card", dev.skyglass.fishing.TrophyCard::render),
-				new Card("fishing recap", dev.skyglass.fishing.FishingRecap::render),
 				new Card("sacks", dev.skyglass.data.Sacks::render),
 				new Card("ironman", dev.skyglass.planner.Ironman::render),
 				new Card("ghosts", dev.skyglass.combat.Ghosts::render),
@@ -86,6 +85,12 @@ public final class HudCards {
 				new Card("deployables", dev.skyglass.combat.Deployables::render),
 				new Card("extra parts", dev.skyglass.Addons::render),
 				new Card("farming", dev.skyglass.garden.FarmingHud::render),
+				new Card("crop milestone", dev.skyglass.garden.GardenHud::renderMilestone), // 6.12.2026, asked for: the Garden's cards
+				new Card("pests", dev.skyglass.garden.GardenHud::renderPests),
+				new Card("contest", dev.skyglass.garden.GardenHud::renderContest),
+				new Card("farming weight", dev.skyglass.garden.GardenHud::renderWeight),
+				new Card("visitors", dev.skyglass.garden.GardenHud::renderVisitors),
+				new Card("composter", dev.skyglass.garden.GardenHud::renderComposter),
 				new Card("slayer", dev.skyglass.combat.SlayerHelper::render),
 				new Card("foraging", dev.skyglass.foraging.Foraging::render),
 				new Card("safari", dev.skyglass.foraging.SafariRun::render),
@@ -95,8 +100,13 @@ public final class HudCards {
 	}
 
 	public static void render(GuiGraphicsExtractor g) {
-		for (Card c : List.ALL) {
-			if (c.draw(g)) Glass.abort(); // a card that failed inside a batch must not swallow the next ones
+		dev.skyglass.gui.Theme.hud = true; // over the world: Classic draws without glass
+		try {
+			for (Card c : List.ALL) {
+				if (c.draw(g)) Glass.abort(); // a card that failed inside a batch must not swallow the next ones
+			}
+		} finally {
+			dev.skyglass.gui.Theme.hud = false;
 		}
 	}
 }

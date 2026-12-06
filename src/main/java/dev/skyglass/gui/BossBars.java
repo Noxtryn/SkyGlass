@@ -28,7 +28,7 @@ public final class BossBars {
 	private static final int H = 22;
 
 	public static boolean active() {
-		return GlassConfig.get().bossGlass;
+		return !Theme.classic() && GlassConfig.get().bossGlass; // Classic: Minecraft's own boss bars
 	}
 
 	private static int rgb(BossEvent.BossBarColor c) {
@@ -45,9 +45,9 @@ public final class BossBars {
 
 	/** The room the capsules take at the top of the screen (0 without any), in GUI pixels. */
 	public static int height() {
-		if (!active()) return 0;
 		Access acc = (Access) Minecraft.getInstance().gui.hud.getBossOverlay();
 		int n = acc.skyglass$events().size();
+		if (!active()) return Theme.classic() && n > 0 ? 3 + n * 19 : 0; // Minecraft's own ones stand there
 		return n == 0 ? 0 : TOP + n * (H + GAP) - GAP;
 	}
 
@@ -65,9 +65,11 @@ public final class BossBars {
 			count++;
 		}
 		dev.skyglass.hud.HudLayout.begin(g, "boss", (sw - maxW) / 2f, TOP, maxW, count * (H + GAP) - GAP);
+		Theme.hud = true; // in the HUD's letters
 		try {
 			capsules(g, events, cfg, font, sw);
 		} finally {
+			Theme.hud = false;
 			dev.skyglass.hud.HudLayout.end(g);
 		}
 	}
@@ -84,20 +86,13 @@ public final class BossBars {
 			float f = tw + 20 > w ? (w - 20) / (float) tw : 1f;
 			int x = (sw - w) / 2;
 			int r = Math.max(5, Math.min(cfg.cornerRadius + 2, H / 2));
-			int a = Math.round(255 * dev.skyglass.gui.Theme.dense(Math.min(0.9f, 0.26f + dev.skyglass.gui.Theme.opacity() * 0.72f)));
-
-			Glass.shadow(g, x, y, w, H, r, 4, 44);
-			Glass.round(g, x, y, w, H, r, Glass.argb(a, Glass.lerp(0x4A4E57, rgb, 0.10f)), Glass.argb(a, Glass.lerp(0x24262B, rgb, 0.10f)));
-			Glass.round(g, x + 1, y + 1, w - 2, H / 2 - 1, Math.max(1, r - 1), 0x30FFFFFF, 0x04FFFFFF);
-			Glass.outline(g, x, y, w, H, r, Glass.argb(0xE0, rgb)); // the coloured rim
-			Glass.outline(g, x + 1, y + 1, w - 2, H - 2, Math.max(1, r - 1), Glass.argb(0x34, Glass.lighten(rgb, 0.4f)));
-			if (w > r * 2 + 4) g.fill(x + r, y + 1, x + w - r, y + 2, 0x70FFFFFF);
+			Glass.surface(g, x, y, w, H, r, 1f, Glass.argb(0xB4, Glass.lighten(rgb, 0.15f))); // the one glass, its edge in the bar's colour
 
 			// the text, centred (squeezed a little when the capsule is not wide enough)
 			g.pose().pushMatrix();
 			g.pose().translate(sw / 2f, y + 4.5f);
 			g.pose().scale(f, f);
-			g.text(font, text, -tw / 2, 0, 0xFFFFFFFF, true);
+			g.text(font, text, -tw / 2, 0, 0xFFFFFFFF, Theme.textShadow());
 			g.pose().popMatrix();
 
 			// the bar: a glass track with a glossy fill, notches where the overlay has them

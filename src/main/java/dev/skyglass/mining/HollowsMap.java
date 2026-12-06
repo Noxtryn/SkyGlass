@@ -77,7 +77,7 @@ public final class HollowsMap {
 		int y = 26;
 		int w = SIZE + 12;
 		boolean chests = PowderChests.opened > 0;
-		int h = SIZE + 22 + (chests ? 22 : 0);
+		int h = dev.skyglass.ui.Widget.headHeight() + SIZE + 7 + (chests ? 22 : 0);
 		dev.skyglass.hud.HudLayout.begin(g, "hollows_map", x, y, w, h);
 		try {
 			drawMap(g, mc, cfg, font, x, y, w, h, chests);
@@ -92,13 +92,14 @@ public final class HollowsMap {
 
 	private static void drawMap(GuiGraphicsExtractor g, Minecraft mc, GlassConfig cfg, Font font, int x, int y, int w, int h, boolean chests) {
 		GlassKit.pane(g, x, y, w, h, Math.max(4, cfg.cornerRadius));
-		Glass.text(g, font, "Crystal Hollows", x + 6, y + 5, 0xFFE4EAF4);
-		int mx = x + 6, my = y + 16;
+		dev.skyglass.ui.Widget.head(g, font, dev.skyglass.ui.Symbols.GEM, 0x4DD0E1, "Crystal Hollows", "", x, y, w);
+		int mx = x + 6, my = y + dev.skyglass.ui.Widget.headHeight();
 		int half = SIZE / 2;
 		Set<String> done = crystalsDone();
 		// every area, dot and rim as one element (1.56.29: each was its own); the labels and the arrow after it
 		Glass.begin();
 		try {
+			if (dev.skyglass.gui.Theme.classic()) Glass.rect(g, mx, my, mx + SIZE, my + SIZE, 0x90000000); // there is no card behind it
 			// the four areas, the nucleus in the middle
 			Glass.round(g, mx, my, half, half, 3, Glass.argb(0x60, 0x4CAF50));
 			Glass.round(g, mx + half, my, half, half, 3, Glass.argb(0x60, 0x26C6DA));

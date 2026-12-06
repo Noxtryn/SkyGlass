@@ -128,6 +128,14 @@ public final class Titles {
 		SHOWN.set(t, s, rgb, true, false, LIFE);
 	}
 
+	/**
+	 * Whether the title of an event stands right now. All of them share one place and the next one takes it, so a title that can wait a
+	 * moment asks first (6.12.2026: the one for your loadout wiped out where the pests had come).
+	 */
+	public static boolean busy() {
+		return SHOWN.visible(System.currentTimeMillis());
+	}
+
 	public static void show(String t, String s, int rgb) {
 		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.show("Titles.show", t, s, false);
 		SHOWN.set(t, s, rgb, false, false, LIFE);
@@ -194,11 +202,14 @@ public final class Titles {
 			g.pose().pushMatrix();
 			g.pose().translate(g.guiWidth() / 2f - (w % 2) * scale / 2f, cy); // odd widths: half a text pixel, so it is centred exactly
 			g.pose().scale(scale, scale);
-			// a shadow in the title's own colour: a soft halo around it and a darker copy below right
-			int halo = Glass.mulAlpha(0x38000000 | s.color, a);
-			for (int[] o : HALO) g.text(font, bold, -w / 2 + o[0], -4 + o[1], halo, false);
-			g.text(font, bold, -w / 2 + 1, -3, Glass.mulAlpha(0xFF000000 | Glass.lerp(s.color, 0x000000, 0.55f), a), false);
-			g.text(font, bold, -w / 2, -4, Glass.mulAlpha(0xFF000000 | s.color, a), false);
+			if (Theme.classic()) g.text(font, bold, -w / 2, -4, Glass.mulAlpha(0xFF000000 | s.color, a), true); // as Minecraft writes its titles
+			else {
+				// a shadow in the title's own colour: a soft halo around it and a darker copy below right
+				int halo = Glass.mulAlpha(0x38000000 | s.color, a);
+				for (int[] o : HALO) g.text(font, bold, -w / 2 + o[0], -4 + o[1], halo, false);
+				g.text(font, bold, -w / 2 + 1, -3, Glass.mulAlpha(0xFF000000 | Glass.lerp(s.color, 0x000000, 0.55f), a), false);
+				g.text(font, bold, -w / 2, -4, Glass.mulAlpha(0xFF000000 | s.color, a), false);
+			}
 			g.pose().popMatrix();
 			if (!s.sub.isEmpty()) {
 				if (!s.boldSub) g.text(font, s.sub, cx - font.width(s.sub) / 2, cy + 22, Glass.mulAlpha(0xFF000000 | s.subColor, a), true);

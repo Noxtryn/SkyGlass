@@ -285,13 +285,10 @@ public final class DianaProfileScreen extends Screen {
 		int tabW = (w - 4 * GAP) / TABS.length;
 		Glass.begin();
 		try {
-			Glass.shadow(g, l.x(), y, l.w(), l.h(), Ui.R_WINDOW, 10, 0x90);
-			Glass.round(g, l.x(), y, l.w(), l.h(), Ui.R_WINDOW, 0xFA242429, 0xFA18181D);
-			Glass.outline(g, l.x(), y, l.w(), l.h(), Ui.R_WINDOW, 0x2EFFFFFF);
+			Glass.window(g, l.x(), y, l.w(), l.h());
 			texts.add("Diana Profile Viewer", x, y + 15, Ui.LABEL);
 			button(g, x + w - 43, y + 11, 43, "Done", DONE, 0, mx, my);
-			Glass.round(g, x, y + 33, l.searchWidth(), 18, Ui.R_CONTROL, Ui.CONTROL);
-			Glass.outline(g, x, y + 33, l.searchWidth(), 18, Ui.R_CONTROL, search.isFocused() ? Ui.argb(0xB0, Ui.accent()) : Ui.SEPARATOR);
+			Controls.input(g, x, y + 33, l.searchWidth(), 18, search.isFocused(), 0f, 1f);
 			button(g, x + l.searchWidth() + 6, y + 34, 48, "View", SEARCH, 0, mx, my);
 			if (loaded == null) {
 				String status = pending == null ? error : "Loading " + requested + "…";
@@ -306,8 +303,7 @@ public final class DianaProfileScreen extends Screen {
 				for (Tab item : TABS) {
 					int tx = x + item.ordinal() * (tabW + GAP);
 					boolean selected = item == tab, hover = inside(mx, my, tx, tabsY, tabW, 36);
-					Glass.round(g, tx, tabsY, tabW, 36, Ui.R_CONTROL, selected ? Ui.argb(0x30, item.color) : hover ? 0x24FFFFFF : Ui.GROUP);
-					if (selected) Glass.outline(g, tx, tabsY, tabW, 36, Ui.R_CONTROL, Ui.argb(0xA0, item.color));
+					Controls.tab(g, tx, tabsY, tabW, 36, selected, hover ? 1f : 0f, item.color);
 					String label = Texts.fit(font, item.label, tabW - 4);
 					texts.add(label, tx + (tabW - font.width(label)) / 2, tabsY + 24, selected ? Ui.argb(255, item.color) : Ui.SECONDARY);
 					hits.add(tx, tabsY, tabW, 36, CATEGORY, item.ordinal(), null);
@@ -430,9 +426,7 @@ public final class DianaProfileScreen extends Screen {
 			}
 			if (row.bar() >= 0) {
 				int barW = w - 24;
-				Glass.round(g, x + 12, rowY + 19, barW, 4, 2, 0x24FFFFFF);
-				int fill = max > 0 ? (int) Math.round(barW * (double) row.bar() / max) : 0;
-				if (row.bar() > 0) Glass.round(g, x + 12, rowY + 19, Math.max(2, fill), 4, 2, Ui.argb(0xCC, tab.color));
+				Glass.meter(g, x + 12, rowY + 20, barW, 3, max > 0 ? (float) ((double) row.bar() / max) : 0f, tab.color, 1f);
 			}
 		}
 		return h;

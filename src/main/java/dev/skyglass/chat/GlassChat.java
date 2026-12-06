@@ -317,7 +317,8 @@ public final class GlassChat {
 			panelR = Math.round(v2.x);
 		}
 		if (ph > 0) {
-			Glass.surface(g, x0, top, pw, ph, r, open, 0); // 2.3: the website's glass
+			if (dev.skyglass.gui.Theme.classic()) Glass.rect(g, x0, top, x0 + pw, top + ph, Glass.mulAlpha(0x66000000, open)); // as Minecraft's own chat
+			else Glass.surface(g, x0, top, pw, ph, r, open, 0); // 2.3: the website's glass
 		}
 		if (!c.tabs()) return;
 

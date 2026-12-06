@@ -5,8 +5,9 @@ import dev.skyglass.SkyGlass;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.gui.Fx;
 import dev.skyglass.gui.Glass;
-import dev.skyglass.gui.GlassKit;
-import dev.skyglass.hud.HudLayout;
+import dev.skyglass.ui.Symbols;
+import dev.skyglass.ui.Ui;
+import dev.skyglass.ui.Widget;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -21,20 +22,16 @@ import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.decoration.ArmorStand;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 
 /**
  * Sea creatures: a card that counts what you catch - per creature with its share, in total and per hour, with the double hooks - for the
  * session or for all time, and under it the rare creatures that are near you right now with their health. Those glow as well.
  * <p>
- * 1.56.29: the card's lines are worked out once a second (and right after a catch), per frame only the numbers ease and the bars grow;
- * the numbers are written at most every 30 seconds and when the game closes, not on every catch inside the chat packet.
+ * 1.56.29: the numbers are written at most every 30 seconds and when the game closes, not on every catch inside the chat packet.
  */
 public final class SeaCreatures {
 	private SeaCreatures() {
@@ -77,8 +74,8 @@ public final class SeaCreatures {
 	private static int nearbyCount;
 	private static long nearbySince;
 	private static boolean warned;
-	/** A rare creature near you: its name, its health as Hypixel writes it and as a share (read in the tick), and both widths. */
-	private record Near(String name, String hp, float frac, int nameW, int hpW) {
+	/** A rare creature near you: its name, its health as Hypixel writes it and as a share (read in the tick). */
+	private record Near(String name, String hp, float frac) {
 	}
 	private static List<Near> NEARBY = List.of();
 	private static Int2IntOpenHashMap glow = new Int2IntOpenHashMap();
@@ -103,7 +100,6 @@ public final class SeaCreatures {
 	/** Catches in a row (no more than 45 seconds apart), the best of this session, and the rare ones of this session. */
 	static int streak, bestStreak, rares;
 	static long streakAt;
-	static boolean recapShown;
 	private static Path file;
 	private static boolean dirty;
 	private static long savedAt;
@@ -179,7 +175,6 @@ public final class SeaCreatures {
 			all.lastAt.put(name, all.total);
 		}
 		FishingFestival.caught(name, n);
-		recapShown = false;
 		prevSinceRare = sinceRare;
 		sinceRare = rareOne ? 0 : sinceRare + n;
 		lastCatch = System.currentTimeMillis();
@@ -190,7 +185,7 @@ public final class SeaCreatures {
 		lastNameAt = lastCatch;
 		dev.skyglass.track.Tracker.fishEvent();
 		dirty = true; // written from the tick (at most every 30 s) and when the game closes
-		rowsAt = 0; // the card shows the catch at once
+		cardAt = 0; // the card shows the catch at once
 	}
 
 	/** Writes the all-time numbers when they changed. */
@@ -265,28 +260,6 @@ public final class SeaCreatures {
 		return BOARD;
 	}
 
-	/** This session in numbers, for the recap: {catches, per hour, double hooks, rare ones, best streak, minutes}; and the top creature. */
-	public static double[] sessionNumbers() {
-		double hours = session.activeMs / 3_600_000.0;
-		return new double[] {session.total, hours > 0.008 ? session.total / hours : 0, session.doubleHooks, rares, bestStreak, session.activeMs / 60_000.0};
-	}
-
-	public static String topCreature() {
-		String best = null;
-		int n = 0;
-		for (Map.Entry<String, Integer> e : session.counts.entrySet()) {
-			if (e.getValue() > n) {
-				n = e.getValue();
-				best = e.getKey();
-			}
-		}
-		return best == null ? "-" : best + " (" + n + ")";
-	}
-
-	static long lastCatchAt() {
-		return lastCatch;
-	}
-
 	/**
 	 * (1.57.2) Whether you fish in SkyGlass's own sense: a sea creature caught in the last five minutes, the time they live. The board asks
 	 * it besides the skill - killing them gives Combat XP, and the fishing rows matter most in exactly that fight.
@@ -306,7 +279,6 @@ public final class SeaCreatures {
 
 	/** Twice a second while you fish: the rare creatures around you. */
 	public static void tick(Minecraft mc) {
-		FishingRecap.tick(mc);
 		long now = System.currentTimeMillis();
 		boolean fishing = mc.player.fishing != null || now - lastCatch < 300_000;
 		if (fishing && now - lastCatch < 120_000) {
@@ -327,14 +299,13 @@ public final class SeaCreatures {
 		List<Entity> tags = (fishing && (c0.fishingNearby && !RARE.isEmpty() || c0.fishingCapAlert)) || c0.fishingTotem
 				? mc.level.getEntities(mc.player, mc.player.getBoundingBox().inflate(32), x -> x instanceof ArmorStand && x.hasCustomName()) : List.of();
 		if (fishing && c0.fishingNearby && !RARE.isEmpty()) {
-			Font font = mc.font;
 			for (Entity e : tags) {
 				String tag = dev.skyglass.world.NameCache.plain(e);
 				if (!tag.contains("❤")) continue;
 				for (String r : RARE) {
 					if (!tag.contains(r)) continue;
 					String hp = tag.substring(tag.indexOf(r) + r.length()).trim();
-					near.add(new Near(r, hp, hpFraction(hp), font.width(r), font.width(hp))); // its health read here, not every frame
+					near.add(new Near(r, hp, hpFraction(hp))); // its health read here, not every frame
 					seenFights.add(e.getId());
 					FIGHTS.computeIfAbsent(e.getId(), k -> new Object[] {r, now, 0.0, 0.0, 0.0});
 					Object[] f = FIGHTS.get(e.getId());
@@ -510,307 +481,88 @@ public final class SeaCreatures {
 
 	// ------------------------------------------------------------------------------------------------ the card --
 
-	/** One creature's line, made once a second; its two easings live on by its name, so the numbers keep moving smoothly. */
-	private static final class Line {
-		final String name, pct;
-		final int count, color, nameColor;
-		final float share;
-		final Fx.Smooth shareEase, countEase;
-		int shownN = Integer.MIN_VALUE, rightW;
-		String right = "";
-
-		Line(String name, int count, int color, float share, Fx.Smooth[] ease) {
-			this.name = name;
-			this.count = count;
-			this.color = color;
-			this.nameColor = 0xFF000000 | Glass.lighten(color, 0.25f);
-			this.share = share;
-			this.pct = String.format(Locale.ROOT, "  %.1f%%", share * 100);
-			this.shareEase = ease[0];
-			this.countEase = ease[1];
-		}
-	}
-
-	private static final String[] TILE_LABELS = {"CATCHES", "PER HOUR", "DOUBLE"};
+	/** The minutes the little chart goes back. */
 	private static final int BARS = 20;
-	/** Per creature: {its share bar, its count}. */
-	private static final Map<String, Fx.Smooth[]> EASE = new HashMap<>();
-	private static final Map<String, Fx.Smooth> HP_EASE = new HashMap<>();
-	private static final Fx.Smooth[] BAR_EASE = new Fx.Smooth[BARS];
-	private static final Fx.Smooth TOTAL_EASE = new Fx.Smooth(), HOUR_EASE = new Fx.Smooth(), DOUBLE_EASE = new Fx.Smooth(), CAP_EASE = new Fx.Smooth();
-	static {
-		for (int i = 0; i < BARS; i++) BAR_EASE[i] = new Fx.Smooth();
-	}
-	/** The catches per minute of the last twenty minutes (newest last) and the highest of them. */
-	private static final int[] PER = new int[BARS];
-	private static int perMax = 1;
-	private static List<Line> lines = List.of();
-	private static int more, rowsLimit = -1;
-	private static long rowsAt;
-	private static boolean rowsAll;
-	private static String moreText = "", sinceText = "";
-	/** The rod in the header, made at the first draw (never in a static initializer: the items are not there yet). */
-	private static ItemStack rod;
-	// texts kept with the number they show: made again only when it changes
-	private static int totalN = Integer.MIN_VALUE, hourN = Integer.MIN_VALUE, doubleN = Integer.MIN_VALUE, streakN = Integer.MIN_VALUE, capW, goldenW, streakW;
-	private static String totalText = "", hourText = "", doubleText = "", streakText = "", capText = "", goldenText = "";
-	private static long capKey = Long.MIN_VALUE, goldenKey = Long.MIN_VALUE;
-
-	/** The lines (sorted by count), the "+ N more" and the per-minute bars: once a second, and right after a catch. */
-	private static void build(Stats s, GlassConfig cfg, long now) {
-		rowsAt = now;
-		rowsAll = cfg.fishingTrackerTotal;
-		rowsLimit = cfg.fishingTrackerRows;
-		List<Map.Entry<String, Integer>> top = new ArrayList<>(s.counts.entrySet());
-		top.sort((x1, x2) -> x2.getValue() - x1.getValue());
-		int rows = Math.max(0, Math.min(cfg.fishingTrackerRows, top.size()));
-		List<Line> out = new ArrayList<>(rows);
-		for (int i = 0; i < rows; i++) {
-			Map.Entry<String, Integer> e = top.get(i);
-			Fx.Smooth[] ease = EASE.computeIfAbsent(e.getKey(), k -> new Fx.Smooth[] {new Fx.Smooth(), new Fx.Smooth()});
-			out.add(new Line(e.getKey(), e.getValue(), COLORS.getOrDefault(e.getKey(), 0xE4EAF4), e.getValue() / (float) Math.max(1, s.total), ease));
-		}
-		lines = out;
-		more = top.size() - rows;
-		moreText = more > 0 ? "+ " + more + " more" : "";
-		java.util.Arrays.fill(PER, 0);
-		for (long t : HISTORY) {
-			int ago = (int) ((now - t) / 60_000L);
-			if (ago < BARS) PER[BARS - 1 - ago]++;
-		}
-		int max = 1;
-		for (int v : PER) max = Math.max(max, v);
-		perMax = max;
-		sinceText = String.valueOf(sinceRare);
-	}
+	private static final int BLUE = 0x4FC3F7;
+	private static Widget card;
+	private static long cardAt;
 
 	private static String mmss(long secs) {
 		long s = secs % 60;
 		return secs / 60 + (s < 10 ? ":0" : ":") + s;
 	}
 
+	private static String grouped(long n) {
+		return String.format(Locale.ROOT, "%,d", n);
+	}
+
 	/**
-	 * The fishing card: a header with the rod, three tiles (catches, per hour, double hooks with a ring), the catches per minute of the last
-	 * twenty minutes as bars, the creatures with share bars (the one just caught lights up), and the state around you - since rare, the
-	 * cap with its clock, the totem and the rare creatures with their health. Numbers count up, bars grow.
+	 * The fishing card (6.12.2026: one of the common cards, so it has both themes): your catches with the streak, how many an hour and how many
+	 * were double hooks, the catches per minute of the last twenty minutes as a small chart, the creatures with their share (the one just
+	 * caught lights up), and the state around you - since rare, the cap with its clock, the totem and the rare creatures with their health.
 	 */
+	private static Widget build(Stats s, GlassConfig cfg, long now, List<Near> near) {
+		Widget w = Widget.of("fishing", Symbols.FISH, BLUE, "Fishing", 176).flash(lastCatch, 0x7FD7FF);
+		int st = now - lastCatch < 45_000 ? streak : 0; // catches in a row, hotter as it grows
+		if (st >= 3) w.trailing("×" + st, 0xFF000000 | (st >= 50 ? 0xFF4A4A : st >= 25 ? 0xFF8A2E : st >= 10 ? 0xFFC94A : 0xFFFFFF));
+		if (s.total > 0) {
+			double hours = s.activeMs / 3_600_000.0;
+			String rate = hours > 0.008 ? grouped(Math.round(s.total / hours)) + " per hour" : "";
+			int twice = s.total - s.doubleHooks > 0 ? Math.round(100f * s.doubleHooks / (s.total - s.doubleHooks)) : 0;
+			w.hero(grouped(s.total), cfg.fishingTrackerTotal ? "catches, all time" : "catches")
+					.caption(rate + (rate.isEmpty() || twice == 0 ? "" : " · ") + (twice > 0 ? twice + "% double" : ""));
+		}
+		int[] per = new int[BARS];
+		int max = 0;
+		for (long t : HISTORY) {
+			int ago = (int) ((now - t) / 60_000L);
+			if (ago >= 0 && ago < BARS) max = Math.max(max, ++per[BARS - 1 - ago]);
+		}
+		if (max > 0) {
+			float[] parts = new float[BARS];
+			for (int i = 0; i < BARS; i++) parts[i] = per[i] / (float) max;
+			w.graph(parts, BLUE);
+		}
+		List<Map.Entry<String, Integer>> top = new ArrayList<>(s.counts.entrySet());
+		top.sort((a, b) -> b.getValue() - a.getValue());
+		int rows = Math.max(0, Math.min(cfg.fishingTrackerRows, top.size()));
+		for (Map.Entry<String, Integer> e : top.subList(0, rows)) {
+			w.row(null, e.getKey(), 0xFF000000 | Glass.lighten(COLORS.getOrDefault(e.getKey(), 0xE4EAF4), 0.25f), grouped(e.getValue()),
+					String.format(Locale.ROOT, "%.1f%%", 100f * e.getValue() / Math.max(1, s.total)));
+			if (e.getKey().equals(lastName)) w.lit(lastNameAt);
+		}
+		if (top.size() > rows) w.row(null, "+ " + (top.size() - rows) + " more", Ui.SECONDARY, "", "");
+		if (!w.isEmpty()) w.rule();
+		// around you
+		w.row(null, "Since rare", Ui.FIELD, grouped(sinceRare), "", sinceRare < 60 ? 0xFF6BE68A : sinceRare < 160 ? 0xFFFFC94A : 0xFFFF6A5C);
+		if (nearbyCount > 0) {
+			long sec = (now - nearbySince) / 1000;
+			float fill = Math.min(1f, nearbyCount / (float) Math.max(1, cfg.fishingCap));
+			w.bar(null, "Nearby", Ui.FIELD, nearbyCount + "/" + cfg.fishingCap, mmss(sec), fill, fill >= 1f || sec >= 300 ? 0xFF5555 : fill > 0.7f || sec >= 240 ? 0xFFB454 : 0x6BE68A);
+		}
+		if (totem != null) w.row(null, "Totem", Ui.FIELD, totem, "", totemLow ? 0xFFFF6A5C : 0xFFC792EA);
+		for (Near n : near) { // "500k/1.2M❤": a bar that drains with its health
+			if (n.frac() < 0) w.row(null, n.name(), 0xFFFF7AD9, n.hp(), "");
+			else w.bar(null, n.name(), 0xFFFF7AD9, n.hp(), "", n.frac(), n.frac() > 0.5f ? 0x6BE68A : n.frac() > 0.2f ? 0xFFC94A : 0xFF5555);
+		}
+		if (cfg.fishingGoldenTimer && goldenFrom > 0 && dev.skyglass.board.BoardReader.island() == dev.skyglass.board.Island.CRIMSON)
+			w.row(null, "Golden fish", Ui.FIELD, mmss((now - goldenFrom) / 1000), "", 0xFFFFC94A);
+		return w;
+	}
+
 	public static void render(GuiGraphicsExtractor g) {
 		Minecraft mc = Minecraft.getInstance();
 		GlassConfig cfg = GlassConfig.get();
 		if (!cfg.fishingTracker || mc.player == null || mc.gui.screen() != null) return;
 		long now = System.currentTimeMillis();
-		Stats s = cfg.fishingTrackerTotal ? all : session;
 		boolean active = mc.player.fishing != null || now - lastCatch < 300_000;
 		List<Near> near = NEARBY;
 		if (!active || (session.total == 0 && near.isEmpty() && nearbyCount == 0 && totem == null)) return;
-		Font font = mc.font;
-		if (now - rowsAt > 1000 || rowsAll != cfg.fishingTrackerTotal || rowsLimit != cfg.fishingTrackerRows) build(s, cfg, now);
-		List<Line> ls = lines;
-		int rows = ls.size();
-		int w = 176;
-		boolean goldenRow = cfg.fishingGoldenTimer && goldenFrom > 0 && dev.skyglass.board.BoardReader.island() == dev.skyglass.board.Island.CRIMSON;
-		int statusRows = 1 + (nearbyCount > 0 ? 1 : 0) + (totem != null ? 1 : 0) + near.size() + (goldenRow ? 1 : 0);
-		int h = 18 + 28 + 18 + rows * 11 + (more > 0 ? 9 : 0) + 4 + statusRows * 11 + 4;
-		int x = 6, y = Math.round(g.guiHeight() * 0.30f);
-		HudLayout.begin(g, "fishing", x, y, w, h);
-		try {
-			int accent = cfg.accent & 0xFFFFFF;
-			float pulse = Fx.light() ? Math.max(0f, 1f - (now - lastCatch) / 900f) : 0f; // a catch makes the card breathe for a moment
-			GlassKit.pane(g, x, y, w, h, Math.max(4, cfg.cornerRadius));
-			if (pulse > 0) Glass.outline(g, x, y, w, h, Math.max(4, cfg.cornerRadius), Glass.argb((int) (0xA0 * pulse), 0x7FD7FF));
-			// header: rod, title, mode
-			if (rod == null) rod = new ItemStack(Items.FISHING_ROD); // once (1.56.29: a new one every frame)
-			g.pose().pushMatrix();
-			g.pose().translate(x + 5, y + 3);
-			g.pose().scale(0.75f, 0.75f);
-			g.item(rod, 0, 0);
-			g.pose().popMatrix();
-			Glass.text(g, font, "Fishing", x + 19, y + 5, 0xFF9BE3FF);
-			// the streak: catches in a row, hotter as it grows; it bounces when it rises
-			int st = now - lastCatch < 45_000 ? streak : 0;
-			if (st >= 3) {
-				if (st != streakN) {
-					streakN = st;
-					streakText = "×" + st;
-					streakW = font.width(streakText);
-				}
-				int heat = st >= 50 ? 0xFF4A4A : st >= 25 ? 0xFF8A2E : st >= 10 ? 0xFFC94A : 0xFFFFFF;
-				int sx = x + 19 + font.width("Fishing") + 6;
-				float bounce = Math.max(0f, 1f - (now - streakAt) / 400f);
-				Fx.sprite(g, Fx.GLOW, sx + streakW / 2f + 3, y + 9, 26 + 10 * bounce, heat, 0.35f + 0.25f * bounce);
-				g.pose().pushMatrix();
-				g.pose().translate(sx + 3, y + 5);
-				g.pose().scale(1f + 0.25f * bounce, 1f + 0.25f * bounce);
-				g.text(font, streakText, 0, 0, 0xFF000000 | heat, true);
-				g.pose().popMatrix();
-			}
-			String mode = cfg.fishingTrackerTotal ? "all time" : "session";
-			int mw = font.width(mode) + 8;
-			Glass.round(g, x + w - 5 - mw, y + 4, mw, 10, 5, cfg.fishingTrackerTotal ? 0x50FF7AD9 : 0x506BE68A);
-			Glass.text(g, font, mode, x + w - 1 - mw, y + 5, cfg.fishingTrackerTotal ? 0xFFFFB0E8 : 0xFFB6F5C4);
-			// three tiles
-			int ty = y + 18, tw = (w - 12 - 8) / 3;
-			double hours = s.activeMs / 3_600_000.0;
-			float perHour = hours > 0.008 ? (float) (s.total / hours) : 0f;
-			float dhRate = s.total - s.doubleHooks > 0 ? (float) s.doubleHooks / (s.total - s.doubleHooks) : 0f;
-			for (int i = 0; i < 3; i++) {
-				int tx = x + 6 + i * (tw + 4);
-				Glass.round(g, tx, ty, tw, 25, 5, 0x30FFFFFF, 0x14FFFFFF);
-				Glass.textScaled(g, font, TILE_LABELS[i], tx + 4, ty + 3, 0.7f, 0xFFA9B4C6);
-				String v;
-				int col;
-				if (i == 0) {
-					int n = Math.round(TOTAL_EASE.to(s.total, 8f));
-					if (n != totalN) {
-						totalN = n;
-						totalText = String.format(Locale.ROOT, "%,d", n);
-					}
-					v = totalText;
-					col = 0xFFFFFFFF;
-				} else if (i == 1) {
-					if (perHour > 0) {
-						int n = Math.round(HOUR_EASE.to(perHour, 3f));
-						if (n != hourN) {
-							hourN = n;
-							hourText = String.format(Locale.ROOT, "%,d", n);
-						}
-						v = hourText;
-					} else v = "-";
-					col = 0xFFFFC94A;
-				} else {
-					float r = DOUBLE_EASE.to(dhRate, 4f);
-					int n = Math.round(r * 100);
-					if (n != doubleN) {
-						doubleN = n;
-						doubleText = n + "%";
-					}
-					v = doubleText;
-					col = 0xFF76D8FF;
-					// a small ring: the share of catches that were double hooks
-					float cx2 = tx + tw - 9, cy2 = ty + 15;
-					Fx.arc(g, cx2, cy2, 5.5f, 2f, 0, 360, 0x30FFFFFF);
-					Fx.arc(g, cx2, cy2, 5.5f, 2f, 0, Math.min(360f, r * 360f), 0xFF76D8FF);
-				}
-				float bump = i == 0 ? pulse : 0f;
-				g.pose().pushMatrix();
-				g.pose().translate(tx + 4, ty + 12);
-				g.pose().scale(1f + 0.15f * bump, 1f + 0.15f * bump);
-				g.text(font, v, 0, 0, col, true);
-				g.pose().popMatrix();
-			}
-			// catches per minute, the last twenty minutes, newest on the right: all bars as one element (1.56.29: 40 single fills)
-			int by = ty + 30, bh = 12, bw = (w - 12) / BARS;
-			Glass.begin();
-			try {
-				for (int i = 0; i < BARS; i++) {
-					float hgt = BAR_EASE[i].to(PER[i] / (float) perMax, 6f) * bh;
-					int bx = x + 6 + i * bw;
-					Glass.rect(g, bx, by + bh - 1, bx + bw - 1, by + bh, 0x20FFFFFF);
-					if (hgt >= 0.5f) {
-						int c1 = Glass.lerp(0x4FC3F7, 0x9BE3FF, i / (float) BARS);
-						if (i == BARS - 1) c1 = Glass.lerp(c1, 0xFFFFFF, pulse);
-						Glass.grad(g, bx, Math.round(by + bh - hgt), bx + bw - 1, by + bh, 0xE0000000 | c1, 0x60000000 | c1);
-					}
-				}
-			} finally {
-				Glass.end(g);
-			}
-			// the creatures: first all their bars as one element, then the words
-			int ry0 = by + bh + 6, rw = w - 12;
-			Glass.begin();
-			try {
-				int ry = ry0;
-				for (Line l : ls) {
-					float sw = l.shareEase.to(l.share, 5f);
-					Glass.round(g, x + 6, ry - 1, Math.max(4, Math.round(rw * sw)), 10, 3, Glass.argb(0x38, l.color));
-					float flash = l.name.equals(lastName) ? Math.max(0f, 1f - (now - lastNameAt) / 1500f) : 0f;
-					if (flash > 0) Glass.round(g, x + 6, ry - 1, rw, 10, 3, Glass.argb((int) (0x70 * flash), 0xFFFFFF));
-					Glass.rect(g, x + 9, ry + 3, x + 12, ry + 6, 0xFF000000 | l.color);
-					ry += 11;
-				}
-			} finally {
-				Glass.end(g);
-			}
-			int ry = ry0;
-			for (Line l : ls) {
-				g.text(font, l.name, x + 15, ry + 1, l.nameColor, true);
-				int n = Math.round(l.countEase.to(l.count, 8f));
-				if (n != l.shownN) {
-					l.shownN = n;
-					l.right = n + l.pct;
-					l.rightW = font.width(l.right);
-				}
-				g.text(font, l.right, x + w - 8 - l.rightW, ry + 1, 0xFFE4EAF4, true);
-				ry += 11;
-			}
-			if (more > 0) {
-				Glass.textScaled(g, font, moreText, x + 15, ry, 0.7f, 0xFF8A94A6);
-				ry += 9;
-			}
-			g.fill(x + 6, ry + 1, x + w - 6, ry + 2, Glass.argb(0x40, accent));
-			ry += 5;
-			// around you
-			int sr = sinceRare;
-			int srCol = sr < 60 ? 0xFF6BE68A : sr < 160 ? 0xFFFFC94A : 0xFFFF6A5C;
-			g.text(font, "Since rare", x + 6, ry, 0xFFC9D3E3, true);
-			String srs = sinceText;
-			g.text(font, srs, x + w - 6 - font.width(srs), ry, srCol, true);
-			ry += 11;
-			if (nearbyCount > 0) {
-				long sec = (now - nearbySince) / 1000;
-				float fill = Math.min(1f, nearbyCount / (float) Math.max(1, cfg.fishingCap));
-				int cc = fill >= 1f || sec >= 300 ? 0xFF5555 : fill > 0.7f || sec >= 240 ? 0xFFB454 : 0x6BE68A;
-				g.text(font, "Nearby", x + 6, ry, 0xFFC9D3E3, true);
-				int barX = x + 46, barW = w - 46 - 50;
-				Glass.round(g, barX, ry + 2, barW, 5, 2, 0x30FFFFFF);
-				Glass.round(g, barX, ry + 2, Math.max(3, Math.round(barW * CAP_EASE.to(fill, 6f))), 5, 2, 0xFF000000 | cc);
-				long key = (sec << 32) | ((long) (nearbyCount & 0xFFFF) << 16) | (cfg.fishingCap & 0xFFFF);
-				if (key != capKey) {
-					capKey = key;
-					capText = nearbyCount + "/" + cfg.fishingCap + " " + mmss(sec);
-					capW = font.width(capText);
-				}
-				g.text(font, capText, x + w - 6 - capW, ry, 0xFF000000 | cc, true);
-				ry += 11;
-			}
-			if (totem != null) {
-				float blink = totemLow ? 0.6f + 0.4f * (float) Math.sin(now / 150.0) : 1f;
-				g.text(font, "Totem", x + 6, ry, 0xFFC9D3E3, true);
-				g.text(font, totem, x + w - 6 - font.width(totem), ry, Glass.mulAlpha(totemLow ? 0xFFFF6A5C : 0xFFC792EA, blink), true);
-				ry += 11;
-			}
-			for (Near n : near) {
-				float glowA = Fx.full() ? 0.55f + 0.45f * (float) Math.sin(now / 220.0) : 0.8f;
-				g.fill(x + 7, ry + 2, x + 10, ry + 6, Glass.mulAlpha(0xFFFF7AD9, glowA));
-				g.text(font, n.name(), x + 13, ry, 0xFFFF7AD9, true);
-				// "500k/1.2M❤": a bar that drains with its health
-				float frac = n.frac();
-				if (frac >= 0) {
-					int barX = x + 13 + n.nameW() + 5, barW = x + w - 8 - n.hpW() - 4 - barX;
-					if (barW > 12) {
-						Glass.round(g, barX, ry + 2, barW, 5, 2, 0x30FFFFFF);
-						int hc = frac > 0.5f ? 0x6BE68A : frac > 0.2f ? 0xFFC94A : 0xFF5555;
-						Fx.Smooth ease = HP_EASE.computeIfAbsent(n.name(), k -> new Fx.Smooth());
-						Glass.round(g, barX, ry + 2, Math.max(2, Math.round(barW * ease.to(frac, 8f))), 5, 2, 0xFF000000 | hc);
-					}
-				}
-				g.text(font, n.hp(), x + w - 6 - n.hpW(), ry, 0xFFFF6A5C, true);
-				ry += 11;
-			}
-			if (goldenRow) {
-				long since = (now - goldenFrom) / 1000;
-				if (since != goldenKey) {
-					goldenKey = since;
-					goldenText = mmss(since);
-					goldenW = font.width(goldenText);
-				}
-				g.text(font, "Golden fish", x + 6, ry, 0xFFC9D3E3, true);
-				g.text(font, goldenText, x + w - 6 - goldenW, ry, 0xFFFFC94A, true);
-				ry += 11;
-			}
-		} finally {
-			HudLayout.end(g);
+		if (card == null || now - cardAt >= 250) { // four times a second: the health of a rare creature is on it
+			cardAt = now;
+			card = build(cfg.fishingTrackerTotal ? all : session, cfg, now, near).layout(mc.font);
 		}
+		card.show(g, mc.font, 6, Math.round(g.guiHeight() * 0.30f));
 	}
 
 	/** In the world: the lootshare range around rare creatures (green while you are inside it), and the reach of a Totem of Corruption. */

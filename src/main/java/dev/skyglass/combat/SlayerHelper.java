@@ -108,6 +108,8 @@ public final class SlayerHelper {
 	private static float trail = 1f;
 	// the session
 	private static String rngXp = "";
+	/** 6.12.2026: the title "no drop chosen" came this session. */
+	private static boolean rngWarned;
 	private static double autoSpent, dropsValue;
 	private static String lastDrop = "";
 	private static ItemStack lastDropIcon;
@@ -493,6 +495,11 @@ public final class SlayerHelper {
 			Matcher r = RNG.matcher(t);
 			if (r.matches()) {
 				rngXp = r.group(1);
+				// 6.12.2026 (docs/PHASES-53.md phase 3): "Stored XP" - no drop is chosen, the meter only stores; a title once a session
+				if (GlassConfig.get().rngNoDrop && !rngWarned) {
+					rngWarned = true;
+					LuckShow.alert("RNG Meter: no drop chosen", "your slayer XP is only stored", 0xFF55FF);
+				}
 				return;
 			}
 			Matcher au = AUTO.matcher(t);
@@ -727,16 +734,13 @@ public final class SlayerHelper {
 			g.text(font, right, x + w - 7 - font.width(right), y + 5, secsLeft >= 0 && secsLeft < 30 ? 0xFFFF6A5C : 0xFFC9D3E3, true);
 			// the bar: health easing down with a white trail behind it - or the shield hits while a Voidgloom has them
 			int bx = x + 26, by = y + 16, bw = w - 33, bh = 9;
-			GlassKit.tile(g, bx, by, bw, bh, 4);
 			float f = maxHp > 0 && hp >= 0 ? (float) Math.max(0, Math.min(1, hp / maxHp)) : 0f;
 			float shown = BAR.to(f, 14f);
 			trail = TRAIL.to(now - lastHitAt < 350 ? Math.max(trail, shown) : shown, 3f);
 			int tw = Math.round((bw - 2) * Math.max(trail, shown)), fw = Math.round((bw - 2) * shown);
-			if (tw > fw) g.fill(bx + 1 + fw, by + 1, bx + 1 + tw, by + bh - 1, 0xC0FFFFFF);
-			if (fw > 0) {
-				int low = f < 0.1f ? (int) (90 * (0.5 + 0.5 * Math.sin(now / 90.0))) : 0; // under a tenth: it throbs
-				g.fillGradient(bx + 1, by + 1, bx + 1 + fw, by + bh - 1, 0xFF000000 | Glass.lighten(c, 0.2f + low / 400f), 0xFF000000 | Glass.lerp(c, 0x000000, 0.35f));
-			}
+			int low = f < 0.1f && !Fx.none() ? (int) (90 * (0.5 + 0.5 * Math.sin(now / 90.0))) : 0; // under a tenth: it throbs
+			GlassKit.bar(g, bx, by, bw, bh, shown, low > 0 ? Glass.lighten(c, low / 300f) : c);
+			if (tw > fw) g.fill(bx + 1 + fw, by + 2, bx + 1 + tw, by + bh - 2, 0xB0FFFFFF);
 			String label = hits >= 0 ? hits + " hits" : hp >= 0 ? short_(hp) + " ❤" : "";
 			g.text(font, label, bx + (bw - font.width(label)) / 2, by + 1, hits >= 0 ? 0xFFE08CFF : 0xFFFFFFFF, true);
 			// the chips: what the boss does right now
@@ -752,8 +756,15 @@ public final class SlayerHelper {
 			if (heads > 0) chips.add(new String[] {heads + " HEAD" + (heads > 1 ? "S" : ""), "D070FF"});
 			if (tnt) chips.add(new String[] {"TNT", "FF5555"});
 			int cx = bx;
+			boolean classic = dev.skyglass.gui.Theme.classic();
 			for (String[] ch : chips) {
 				int cc = Integer.parseInt(ch[1], 16);
+				if (classic) { // the words in their colour
+					if (cx + font.width(ch[0]) > x + w) break;
+					g.text(font, ch[0], cx, y + 29, 0xFF000000 | cc, true);
+					cx += font.width(ch[0]) + 8;
+					continue;
+				}
 				int cw = Math.round(font.width(ch[0]) * 0.7f) + 8;
 				if (cx + cw > x + w - 6) break;
 				Glass.round(g, cx, y + 29, cw, 11, 4, Glass.argb(0xC0, Glass.lerp(cc, 0x000000, 0.7f)), Glass.argb(0xC0, Glass.lerp(cc, 0x000000, 0.8f)));
@@ -771,7 +782,8 @@ public final class SlayerHelper {
 					case REVENANT -> "keep moving";
 					default -> "";
 				};
-				Fx.textCentered(g, font, hint, x + 26 + (w - 33) / 2f, y + 34.5f, 0.7f, 0x90C9D3E3);
+				if (classic) g.text(font, hint, x + (w - font.width(hint)) / 2, y + 29, dev.skyglass.gui.Theme.C_DIM, true);
+				else Fx.textCentered(g, font, hint, x + 26 + (w - 33) / 2f, y + 34.5f, 0.7f, 0x90C9D3E3);
 			}
 		} finally {
 			HudLayout.end(g);
@@ -803,10 +815,7 @@ public final class SlayerHelper {
 				g.text(font, m.name(), x + 6, y + 3, 0xFFFFA030, true);
 				String hp = short_(m.hp()) + " ❤";
 				g.text(font, hp, x + w - 6 - font.width(hp), y + 3, 0xFFC9D3E3, true);
-				int bx = x + 6, by = y + 14, bw = w - 12;
-				g.fill(bx, by, bx + bw, by + 4, 0xFF15171C);
-				int fw = Math.round(bw * f);
-				if (fw > 0) g.fill(bx, by, bx + fw, by + 4, 0xFF000000 | MobBars.color(f));
+				Glass.meter(g, x + 6, y + 14, w - 12, 3, f, MobBars.color(f) & 0xFFFFFF, 1f);
 				y += h + gap;
 			}
 		} finally {

@@ -380,6 +380,10 @@ public final class Visitors {
 			MutableComponent l = Component.literal((ok ? " ✔ " : " ✘ ") + name).withStyle(ok ? ChatFormatting.GREEN : ChatFormatting.RED)
 					.append(Component.literal("  have " + amount(have) + (ok ? "" : " / " + amount(count))).withStyle(ChatFormatting.GRAY));
 			if (!ok && dev.skyglass.planner.Stock.makeable().contains(id)) l.append(Component.literal(" · craftable").withStyle(ChatFormatting.YELLOW));
+			else if (!ok && GlassConfig.get().visitorFarmTime) { // 6.12.2026: how long you would farm the rest yourself, at your own rate
+				String time = CropForms.time(id, count - have);
+				if (!time.isEmpty()) l.append(Component.literal(" · " + time + " of farming").withStyle(ChatFormatting.AQUA));
+			}
 			if (count > 64) l.append(Component.literal("  " + count / 64 + (count / 64 == 1 ? " stack" : " stacks") + (count % 64 > 0 ? " + " + count % 64 : ""))
 					.withStyle(ChatFormatting.DARK_GRAY));
 			out.add(l);

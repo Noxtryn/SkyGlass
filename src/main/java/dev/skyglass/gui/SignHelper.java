@@ -119,7 +119,13 @@ public final class SignHelper {
 			ScreenMouseEvents.allowMouseClick(screen).register((s, e) -> mine != setUp || !click(s, e.x(), e.y(), dev.skyglass.util.Mc.button(e)));
 			ScreenMouseEvents.allowMouseScroll(screen).register((s, mx, my, sx, sy) -> mine != setUp || !scrolled(sy));
 			ScreenEvents.afterExtract(screen).register((s, g, mx, my, pt) -> {
-				if (mine == setUp) render(s, g, mx, my);
+				if (mine != setUp) return;
+				boolean was = Letters.begin();
+				try {
+					render(s, g, mx, my);
+				} finally {
+					Letters.end(was);
+				}
 			});
 			ScreenEvents.remove(screen).register(s -> {
 				if (mine != setUp) return;
@@ -489,7 +495,7 @@ public final class SignHelper {
 		String hint = query.isEmpty() ? "Examples  64  ·  1.5m  ·  64*32"
 				: result == null || result <= 0 || result >= Long.MAX_VALUE ? "Enter a positive number" : "= " + Calc.pretty(result);
 		Glass.text(g, font, Glass.ellipsize(font, hint, w - 24), x + 12, y + 57, 0xFFB7C7DA);
-		Glass.button(g, font, x + w - 78, y + 74, 66, 20, "Continue", true,
+		Glass.button(g, font, x + w - 78, y + 74, 66, 20, "Continue", !Theme.classic(),
 				Glass.inside(mx, my, x + w - 78, y + 74, 66, 20) ? 1f : 0f);
 	}
 

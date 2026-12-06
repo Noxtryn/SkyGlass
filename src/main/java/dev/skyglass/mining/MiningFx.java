@@ -544,8 +544,7 @@ public final class MiningFx {
 		int x = Math.round(cardX(mc, w) - (1 - in) * 14), y = h - CARD_H - 1;
 		float bump = Math.max(0f, 1f - (now - bumpAt) / 260f);
 		Fx.sprite(g, Fx.GLOW, x + cw / 2f, y + CARD_H / 2f, cw * 1.3f, hc, (0.18f + 0.25f * bump) * a);
-		Glass.round(g, x, y, cw, CARD_H, 7, Glass.mulAlpha(0xD81A1F29, a), Glass.mulAlpha(0xD80C0F15, a));
-		Glass.outline(g, x, y, cw, CARD_H, 7, Glass.mulAlpha(0x90000000 | hc, a));
+		Glass.surface(g, x, y, cw, CARD_H, 7, a, 0x90000000 | hc);
 		// the combo
 		Fx.textCentered(g, font, "PRISTINE", x + HEAD_W / 2f, y + 6, 0.55f, Glass.mulAlpha(0xFFC9D3E3, a));
 		float cs = 1.35f + 0.25f * bump;
@@ -596,11 +595,10 @@ public final class MiningFx {
 		int y = Math.round(-bh + (bh + 22) * in - out * (bh + 22));
 		float a = 1 - out;
 		Fx.sprite(g, Fx.GLOW, x + bw / 2f, y + bh / 2f, bw * 1.2f, bannerColor, 0.35f * a);
-		Glass.round(g, x, y, bw, bh, 10, Glass.mulAlpha(0xE01A1F29, a), Glass.mulAlpha(0xE00C0F15, a));
-		Glass.outline(g, x, y, bw, bh, 10, Glass.mulAlpha(0xFF000000 | bannerColor, a));
+		Glass.surface(g, x, y, bw, bh, 10, a, 0xFF000000 | bannerColor);
 		// a shine that runs across once
 		float sx = x + (el % 4200) / 900f * (bw + 60) - 30;
-		if (sx < x + bw) g.fillGradient(Math.round(Math.max(x + 4, sx)), y + 3, Math.round(Math.min(x + bw - 4, sx + 18)), y + bh - 3, Glass.mulAlpha(0x30FFFFFF, a), Glass.mulAlpha(0x08FFFFFF, a));
+		if (sx < x + bw && !Fx.none()) g.fillGradient(Math.round(Math.max(x + 4, sx)), y + 3, Math.round(Math.min(x + bw - 4, sx + 18)), y + bh - 3, Glass.mulAlpha(0x30FFFFFF, a), Glass.mulAlpha(0x08FFFFFF, a));
 		Fx.textCentered(g, font, banner, x + bw / 2f, y + 12, 1.5f, Glass.mulAlpha(0xFF000000 | bannerColor, a));
 		Fx.textCentered(g, font, bannerSub, x + bw / 2f, y + 26, 0.8f, Glass.mulAlpha(0xFFC9D3E3, a));
 	}

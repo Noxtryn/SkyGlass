@@ -161,7 +161,7 @@ public final class AiScreen extends Screen {
 		}
 		AiNotify.seen(chat);
 		int ww = Math.min(WIN_W, width - 24), wh = Math.min(WIN_H, height - 24), wx = (width - ww) / 2, wy = (height - wh) / 2;
-		Glass.panel(g, wx, wy, ww, wh, Ui.R_WINDOW);
+		Glass.window(g, wx, wy, ww, wh);
 		sidebar(g, mx, my, wx, wy, wh);
 		main(g, mx, my, wx + SIDE, wy, ww - SIDE, wh);
 		if (menu) projectMenu(g, mx, my, wx + ww - PAD - 160, wy + HEAD - 2);
@@ -176,7 +176,7 @@ public final class AiScreen extends Screen {
 			Glass.rect(g, x + SIDE - 1, y + 8, x + SIDE, y + h - 8, Ui.SEPARATOR);
 			texts.add("SkyGlass AI", x + PAD, y + 11, Ui.LABEL);
 			int nx = x + SIDE - PAD - 16;
-			Glass.round(g, nx, y + 7, 16, 16, 5, Glass.lerp(Ui.CONTROL, Ui.CONTROL_HOT, motion.fade("new", in(mx, my, nx, y + 7, 16, 16), 10f)));
+			Controls.keycap(g, nx, y + 7, 16, false, motion.fade("new", in(mx, my, nx, y + 7, 16, 16), 10f), 1f);
 			Symbols.draw(g, Symbols.PLUS, nx + 5, y + 12, Ui.LABEL);
 			hits.add(nx, y + 7, 16, 16, H_NEW, 0, null);
 			int clear = Controls.search(g, font, texts, x + PAD - 2, y + 30, SIDE - 2 * PAD + 4, 16, search, "Search chats", focus == Focus.SEARCH, caret,
@@ -326,8 +326,7 @@ public final class AiScreen extends Screen {
 	}
 
 	private void field(GuiGraphicsExtractor g, int x, int y, int w, int h, String text, String placeholder, boolean caret, int kind) {
-		Glass.round(g, x, y, w, h, Ui.R_CONTROL, Ui.CONTROL_HOT);
-		Glass.outline(g, x - 1, y - 1, w + 2, h + 2, Ui.R_CONTROL + 1, Ui.argb(0x90, Ui.accent()));
+		Controls.input(g, x, y, w, h, true, 0f, 1f);
 		int ty = y + (h - 8) / 2;
 		String shown = tail(text, w - 14);
 		if (text.isEmpty()) texts.add(placeholder, x + 6, ty, Ui.TERTIARY);
@@ -354,13 +353,12 @@ public final class AiScreen extends Screen {
 		Glass.begin();
 		try {
 			int ax = x + PAD;
-			Glass.round(g, ax, y + 2, 18, 18, 6, Glass.lerp(Ui.CONTROL, Ui.CONTROL_HOT, motion.fade("attach", in(mx, my, ax, y + 2, 18, 18), 10f)));
+			Controls.tab(g, ax, y + 2, 18, 18, false, motion.fade("attach", in(mx, my, ax, y + 2, 18, 18), 10f), Ui.accent());
 			Symbols.draw(g, Symbols.PLUS, ax + 7, y + 9, picture != null ? Ui.argb(0xFF, Ui.accent()) : Ui.LABEL);
 			hits.add(ax, y + 2, 18, 18, H_ATTACH, 0, null);
 			int sw = 40, sx = x + w - PAD - sw, fx = ax + 22, fw = sx - 4 - fx;
 			boolean focused = focus == Focus.INPUT && editing == Edit.NONE;
-			Glass.round(g, fx, y, fw, BAR, Ui.R_CONTROL, Glass.lerp(Ui.CONTROL, Ui.CONTROL_HOT, focused ? 1f : motion.fade("input", in(mx, my, fx, y, fw, BAR), 10f)));
-			if (focused) Glass.outline(g, fx - 1, y - 1, fw + 2, BAR + 2, Ui.R_CONTROL + 1, Ui.argb(0x90, Ui.accent()));
+			Controls.input(g, fx, y, fw, BAR, focused, motion.fade("input", in(mx, my, fx, y, fw, BAR), 10f), 1f);
 			String shown = tail(input, fw - 14);
 			if (input.isEmpty()) texts.add(busy ? "Claude is answering…" : "Ask anything about SkyBlock", fx + 7, y + 7, Ui.TERTIARY);
 			else texts.add(shown, fx + 7, y + 7, Ui.LABEL);
@@ -861,9 +859,7 @@ public final class AiScreen extends Screen {
 		x = Math.min(x, width - mw - 4);
 		Glass.begin();
 		try {
-			Glass.shadow(g, x, y, mw, mh, 10, 6, 0x70);
-			Glass.round(g, x, y, mw, mh, 10, 0xF62C2C30, 0xF8242428);
-			Glass.outline(g, x, y, mw, mh, 10, 0x26FFFFFF);
+			Glass.window(g, x, y, mw, mh);
 			String current = AiChats.projects().of(chat);
 			int ry = y + 4;
 			for (int i = -1; i <= names.size(); i++) {

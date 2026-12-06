@@ -39,6 +39,9 @@ public abstract class LevelRendererMixin {
 			dev.skyglass.nav.FairySouls.emit();
 			if (rec) dev.skyglass.debug.DebugLog.scope("esp.nav.EnigmaSouls");
 			dev.skyglass.nav.EnigmaSouls.emit();
+			if (rec) dev.skyglass.debug.DebugLog.scope("esp.nav.Relics");
+			dev.skyglass.nav.Relics.emit(); // 6.12.2026: the Spider's Den's relics, while their guide runs
+			dev.skyglass.finder.ItemFinder.emit(); // 6.12.2026: the chest of the item looked for, in the rainbow until it is opened
 			if (rec) dev.skyglass.debug.DebugLog.scope("esp.events.Diana");
 			dev.skyglass.events.Diana.emit();
 			dev.skyglass.events.DianaScan.emit();

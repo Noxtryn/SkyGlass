@@ -45,16 +45,13 @@ public final class PetNameScreen extends Screen {
 		boolean caret = (System.currentTimeMillis() / 530) % 2 == 0;
 		Glass.begin();
 		try {
-			Glass.shadow(g, x, y, W, H, 12, 8, 0x90);
-			Glass.round(g, x, y, W, H, 12, 0xFA2C2C30, 0xFC242428);
-			Glass.outline(g, x, y, W, H, 12, 0x26FFFFFF);
+			Glass.window(g, x, y, W, H);
 			String title = "The pet's name";
 			texts.add(title, x + (W - font.width(title)) / 2, y + 12, Ui.LABEL);
 			String hint = error.isEmpty() ? "You call it with \"hey " + (text.isBlank() ? "…" : text) + " …\" in the chat" : error;
 			texts.add(Texts.fit(font, hint, fw), x + 14, y + 28, error.isEmpty() ? Ui.SECONDARY : Ui.argb(0xFF, Ui.ORANGE));
 			int fy = y + 42;
-			Glass.round(g, x + 14, fy, fw, 18, Ui.R_CONTROL, Ui.CONTROL_HOT);
-			Glass.outline(g, x + 13, fy - 1, fw + 2, 20, Ui.R_CONTROL + 1, Ui.argb(0x90, Ui.accent()));
+			Controls.input(g, x + 14, fy, fw, 18, true, 0f, 1f);
 			texts.add(text, x + 21, fy + 5, Ui.LABEL);
 			if (caret) {
 				int cx = x + 21 + font.width(text) + 1;

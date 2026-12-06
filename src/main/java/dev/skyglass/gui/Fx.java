@@ -17,7 +17,7 @@ public final class Fx {
 
 	/** How much show to put on: 0 none, 1 minimal (default), 2 full. */
 	public static int level() {
-		return dev.skyglass.config.GlassConfig.get().effects;
+		return Theme.classic() ? 0 : dev.skyglass.config.GlassConfig.get().effects; // Classic stands still
 	}
 
 	/** Particles, glows, rings, cards that pop and fly: only with "Effects: Full". */
@@ -48,19 +48,27 @@ public final class Fx {
 		g.blit(RenderPipelines.GUI_TEXTURED, tex, Math.round(x - s / 2f), Math.round(y - s / 2f), 0f, 0f, s, s, t, t, t, t, argb);
 	}
 
-	/** A ring arc of {@code thick} pixels, clockwise from {@code startDeg} (0 = up) over {@code sweepDeg}, in small rotated pieces. */
+	/** A ring arc of {@code thick} pixels, clockwise from {@code startDeg} (0 = up) over {@code sweepDeg}; 6.12.2026: one element, before that up to ninety. */
 	public static void arc(GuiGraphicsExtractor g, float cx, float cy, float radius, float thick, float startDeg, float sweepDeg, int argb) {
 		if (sweepDeg <= 0.5f || (argb >>> 24) == 0) return;
-		int pieces = Math.max(3, Math.round(sweepDeg / 4f));
-		float step = sweepDeg / pieces;
-		float len = (float) (2 * Math.PI * radius * step / 360f) + 0.6f;
-		for (int i = 0; i < pieces; i++) {
-			float a = (float) Math.toRadians(startDeg + step * (i + 0.5f) - 90);
-			g.pose().pushMatrix();
-			g.pose().translate(cx, cy);
-			g.pose().rotate(a);
-			g.fill(Math.round(radius - thick / 2f), Math.round(-len / 2f), Math.round(radius + thick / 2f), Math.round(len / 2f), argb);
-			g.pose().popMatrix();
+		int pieces = Math.max(3, Math.round(sweepDeg / 6f));
+		float ro = radius + thick / 2f, ri = Math.max(0f, radius - thick / 2f), soft = Glass.hp();
+		int clear = argb & 0xFFFFFF;
+		double a = Math.toRadians(startDeg - 90), step = Math.toRadians(sweepDeg / pieces);
+		float c0 = (float) Math.cos(a), s0 = (float) Math.sin(a);
+		Glass.begin();
+		try {
+			for (int i = 1; i <= pieces; i++) {
+				float c1 = (float) Math.cos(a + step * i), s1 = (float) Math.sin(a + step * i);
+				Glass.quad(g, cx + c0 * ro, cy + s0 * ro, argb, cx + c0 * ri, cy + s0 * ri, argb, cx + c1 * ri, cy + s1 * ri, argb, cx + c1 * ro, cy + s1 * ro, argb);
+				// its edges fade over one screen pixel
+				Glass.quad(g, cx + c0 * (ro + soft), cy + s0 * (ro + soft), clear, cx + c0 * ro, cy + s0 * ro, argb, cx + c1 * ro, cy + s1 * ro, argb, cx + c1 * (ro + soft), cy + s1 * (ro + soft), clear);
+				if (ri > soft) Glass.quad(g, cx + c0 * ri, cy + s0 * ri, argb, cx + c0 * (ri - soft), cy + s0 * (ri - soft), clear, cx + c1 * (ri - soft), cy + s1 * (ri - soft), clear, cx + c1 * ri, cy + s1 * ri, argb);
+				c0 = c1;
+				s0 = s1;
+			}
+		} finally {
+			Glass.end(g);
 		}
 	}
 

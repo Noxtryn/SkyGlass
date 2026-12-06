@@ -123,6 +123,13 @@ public final class Glass {
 	}
 
 	private static void outlineRows(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, int color) {
+		if (Theme.classic()) { // a plain frame, one GUI pixel
+			rect(g, x, y, x + w, y + 1, color);
+			rect(g, x, y + h - 1, x + w, y + h, color);
+			rect(g, x, y + 1, x + 1, y + h - 1, color);
+			rect(g, x + w - 1, y + 1, x + w, y + h - 1, color);
+			return;
+		}
 		r = Math.max(0, Math.min(r, Math.min(w, h) / 2));
 		stroke(g, x, y, w, h, r, (px, py) -> color); // 2.1: a fine line at the screen's resolution
 	}
@@ -240,6 +247,10 @@ public final class Glass {
 		if (w <= 0 || h <= 0) return;
 		begin();
 		try {
+			if (Theme.classic()) { // square, and its edges where they are
+				BATCH.quad(x, y, p.at(x, y), x, y + h, p.at(x, y + h), x + w, y + h, p.at(x + w, y + h), x + w, y, p.at(x + w, y));
+				return;
+			}
 			float hp = hp(), e = hp * 0.5f;
 			r = Math.max(0f, Math.min(r, Math.min(w, h) / 2));
 			float ix = x + e, iy = y + e, iw = w - hp, ih = h - hp, ir = Math.max(0f, r - e);
@@ -318,10 +329,16 @@ public final class Glass {
 
 	/** A fine rounded line along the inside of the edge: two screen pixels (one GUI pixel at most), soft on both sides. */
 	public static void stroke(GuiGraphicsExtractor g, float x, float y, float w, float h, float r, Paint p) {
+		stroke(g, x, y, w, h, r, 2f, p);
+	}
+
+	/** The same line, {@code px} screen pixels thick. */
+	public static void stroke(GuiGraphicsExtractor g, float x, float y, float w, float h, float r, float px, Paint p) {
 		if (w <= 0 || h <= 0) return;
 		begin();
 		try {
-			float hp = hp(), sw = Math.min(1f, hp * 2f), e = hp * 0.5f;
+			if (Theme.classic()) r = 0;
+			float hp = hp(), sw = Math.min(1f, hp * px), e = hp * 0.5f;
 			r = Math.max(0f, Math.min(r, Math.min(w, h) / 2));
 			int n = segs(r, hp);
 			band(x, y, w, h, r, n, -sw - e, 0f, -sw + e, 1f, p);
@@ -348,25 +365,74 @@ public final class Glass {
 	}
 
 	/**
-	 * A progress bar in red, yellow and green (2.1): a glass track, a fill whose colour runs from red over yellow to green along the
-	 * whole bar - so a bar that is almost full ends green - and a fine light edge on top of the fill.
+	 * A progress in red, yellow and green (2.1): the colour runs from red over yellow to green along the whole bar, so one that is almost
+	 * full ends green. Since 6.12.2026 in the same cells as every bar; in Classic one colour, the progress's.
 	 */
 	public static void progressBar(GuiGraphicsExtractor g, float x, float y, float w, float h, float frac, float alpha) {
-		frac = Math.max(0f, Math.min(1f, frac));
-		float r = h / 2f;
+		meter(g, x, y, w, h, frac, Theme.classic() ? progress(frac) : -1, alpha);
+	}
+
+	// ---------------------------------------------------------------- the instrument's marks (6.12.2026) -------
+
+	/** A plain rectangle between any two points, into the open batch. */
+	private static void box(float x, float y, float w, float h, int left, int right) {
+		BATCH.quad(x, y, left, x, y + h, left, x + w, y + h, right, x + w, y, right);
+	}
+
+	/**
+	 * Glassy's line under a title: the card's colour, running out into a fine scale - a mark every four pixels, a longer one every twenty.
+	 * Classic has no line there.
+	 */
+	public static void scale(GuiGraphicsExtractor g, float x, float y, float w, int rgb, float fade) {
+		if (w < 8 || fade <= 0.01f || Theme.classic()) return;
+		float hp = hp(), t = hp * 2;
 		begin();
 		try {
-			int track = mulAlpha(0x30FFFFFF, alpha);
-			shape(g, x, y, w, h, r, (px, py) -> track);
-			if (frac > 0f) {
-				float fw = Math.max(h, w * frac);
-				Paint across = across(x, x + w, mulAlpha(0xFFFF5A4E, alpha), mulAlpha(0xFFFFD84A, alpha), mulAlpha(0xFF5BE07A, alpha));
-				shape(g, x, y, fw, h, r, across, x + w * 0.25f, x + w * 0.5f, x + w * 0.75f);
-				if (h >= 3) { // the gloss: a light film over the upper half
-					int gl = mulAlpha(0x55FFFFFF, alpha), gl0 = mulAlpha(0x00FFFFFF, alpha);
-					float gy = y, gh = h * 0.55f;
-					shape(g, x + 0.5f, gy + 0.3f, fw - 1f, gh, gh / 2f, (px, py) -> lerp(gl, gl0, (py - gy) / gh));
-				}
+			int full = argb(Math.round(255 * fade), rgb), gone = argb(0, rgb), white = argb(Math.round(34 * fade), 0xFFFFFF);
+			box(x, y + hp, w, hp, white, white); // one screen pixel all along, the colour on it two pixels thick
+			box(x, y, w * 0.2f, t, full, full);
+			box(x + w * 0.2f, y, w * 0.28f, t, full, gone);
+			int n = (int) (w / 4);
+			for (int i = 1; i <= n; i++) {
+				boolean big = i % 5 == 0;
+				int c = argb(Math.round((big ? 58 : 27) * Math.min(1f, 0.25f + i * 4 / w) * fade), 0xFFFFFF);
+				box(x + i * 4 - hp, y + t, hp, hp * (big ? 3.5f : 2f), c, c);
+			}
+		} finally {
+			end(g);
+		}
+	}
+
+	/**
+	 * How far something is, as a thin bar: in Glassy a row of small cells - the lit ones in the colour, the last one the brightest with a glow -,
+	 * in Classic a plain bar on black. {@code color} -1: from red over yellow to green along the bar.
+	 */
+	public static void meter(GuiGraphicsExtractor g, float x, float y, float w, float h, float frac, int color, float fade) {
+		frac = Math.max(0f, Math.min(1f, frac));
+		boolean run = color == -1;
+		int rgb = run ? progress(frac) : color & 0xFFFFFF;
+		if (w <= 0 || h <= 0 || fade <= 0.01f) return;
+		begin();
+		try {
+			if (Theme.classic()) {
+				int back = argb(Math.round(0xB0 * fade), 0x000000), fill = argb(Math.round(255 * fade), rgb);
+				box(x, y, w, h, back, back);
+				if (frac > 0) box(x, y, Math.max(1f, w * frac), h, fill, fill);
+				return;
+			}
+			int n = Math.max(1, Math.round((w + 1) / 4f));
+			float step = (w + 1) / n;
+			int lit = frac <= 0 ? 0 : Math.max(1, Math.round(n * frac));
+			int off = argb(Math.round(26 * fade), 0xFFFFFF), dark = lerp(0xFF000000 | rgb, 0xFF000000, 0.24f) & 0xFFFFFF;
+			if (lit > 0) { // the glow around the last one
+				float gx = x + (lit - 1) * step - 2, gw = step + 3;
+				int glow = argb(Math.round(0x40 * fade), rgb);
+				shape(g, gx, y - 1.5f, gw, h + 3, Math.min(3, (h + 3) / 2), (px, py) -> glow);
+			}
+			for (int i = 0; i < n; i++) {
+				int at = run ? progress((i + 1f) / n) : lerp(0xFF000000 | dark, 0xFF000000 | rgb, i / (float) lit) & 0xFFFFFF;
+				int c = i >= lit ? off : argb(Math.round(255 * fade), i == lit - 1 ? lighten(run ? at : rgb, 0.5f) : at);
+				box(x + i * step, y, step - 1, h, c, c);
 			}
 		} finally {
 			end(g);
@@ -381,25 +447,64 @@ public final class Glass {
 	}
 
 	/**
-	 * (2.3) The one glass surface of SkyGlass, exactly as the website's preview draws it: the tint at the chosen density (100 % is solid),
-	 * a frost of white over it from 10 % at the top to nothing, a fine white edge (16 %), the light on the top edge and a soft shadow
-	 * below. {@code fade} fades all of it (opening, closing); {@code rim} 0 for the white edge, else that colour.
+	 * The one surface of SkyGlass. Glassy (6.12.2026, asked for: more modern, more technical): the tint at the chosen density (100 % is solid), a
+	 * shade lighter at the top and darker at the foot, light falling in from the top left, a bright edge one screen pixel fine that fades
+	 * downwards with a dark one around it, and two shadows - a tight one and a wide soft one. Classic: a flat dark field with a plain
+	 * frame; on the HUD without the frame, or nothing at all ({@code classicBox}). {@code fade} fades all of it (opening, closing);
+	 * {@code rim} 0 for the usual edge, else that colour.
 	 */
 	public static void surface(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, float fade, int rim) {
 		if (w <= 0 || h <= 0 || fade <= 0.002f) return;
-		float dens = Theme.opacity();
+		if (Theme.classic()) {
+			if (!Theme.hud) {
+				rect(g, x, y, x + w, y + h, argb(Math.round(0xE8 * fade), 0x161616));
+				outline(g, x, y, w, h, 0, rim != 0 ? mulAlpha(rim, fade) : argb(Math.round(255 * fade), 0x4A4A4A));
+			} else if (GlassConfig.get().classicBox) rect(g, x, y, x + w, y + h, mulAlpha(Theme.C_BOX, fade));
+			return;
+		}
 		int tint = Theme.tint();
-		r = Math.max(0, Math.min(r, Math.min(w, h) / 2));
+		glass(g, x, y, w, h, r, fade, rim, Theme.opacity(), lighten(tint, 0.065f), lerp(0xFF000000 | tint, 0xFF000000, 0.18f) & 0xFFFFFF);
+	}
+
+	/**
+	 * The ground of SkyGlass's own windows (the settings, the planners, the leaderboards): the same glass, so dense that one reads on it
+	 * whatever is behind; in Classic a flat dark box in a grey frame.
+	 */
+	public static void window(GuiGraphicsExtractor g, int x, int y, int w, int h) {
+		if (Theme.classic()) {
+			begin();
+			try {
+				rect(g, x - 1, y - 1, x + w + 1, y + h + 1, 0xFF000000);
+				rect(g, x, y, x + w, y + h, 0xFF4E4E4E);
+				rect(g, x + 1, y + 1, x + w - 1, y + h - 1, 0xF6161616);
+			} finally {
+				end(g);
+			}
+			return;
+		}
+		int tint = Theme.tint();
+		int top = lerp(0xFF000000 | tint, 0xFF25282F, 0.62f) & 0xFFFFFF, bottom = lerp(0xFF000000 | tint, 0xFF121419, 0.62f) & 0xFFFFFF;
+		glass(g, x, y, w, h, dev.skyglass.ui.Ui.R_WINDOW, 1f, 0, 0.975f, top, bottom);
+	}
+
+	/** The glass itself (Glassy), between two colours of one's own and as dense as asked: the light, the edges and the shadows of every surface. */
+	public static void glass(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, float fade, int rim, float density, int top, int bottom) {
+		int a = Math.round(255 * density * fade), rr = Math.max(0, Math.min(r, Math.min(w, h) / 2));
 		begin();
 		try {
-			shadow(g, x, y + 3, w, h, r, 7, Math.round(78 * fade));
-			round(g, x, y, w, h, r, argb(Math.round(255 * dens * fade), lighten(tint, 0.04f)), argb(Math.round(255 * dens * fade), tint));
-			int top = argb(Math.round(0x1A * fade), 0xFFFFFF), mid = argb(Math.round(0x05 * fade), 0xFFFFFF);
-			int fh = Math.max(4, Math.round(h * 0.46f));
-			round(g, x, y, w, Math.min(h, fh), r, top, mid); // the frost, strongest at the top
-			if (h > fh + 2) rect(g, x + r, y + fh, x + w - r, y + h - r, mid);
-			outline(g, x, y, w, h, r, rim != 0 ? mulAlpha(rim, fade) : argb(Math.round(0x29 * fade), 0xFFFFFF));
-			sheenLine(g, x, y, w, r, argb(Math.round(0x52 * fade), 0xFFFFFF));
+			float hp = hp();
+			shadow(g, x, y + 4, w, h, rr, 9, Math.round(66 * fade));
+			shadow(g, x, y, w, h, rr, 2, Math.round(60 * fade));
+			round(g, x, y, w, h, rr, argb(a, top), argb(a, bottom));
+			float lw = Math.min(w * 0.62f, 170f), lh = Math.min(h, 48);
+			shape(g, x, y, w, lh, rr, (px, py) -> {
+				float f = Math.max(0f, 1 - (px - x) / lw) * Math.max(0f, 1 - (py - y) / lh);
+				return argb(Math.round(0x20 * f * fade), 0xFFFFFF);
+			}, x + lw * 0.33f, x + lw * 0.66f, x + lw);
+			int dark = argb(Math.round(0x80 * fade), 0x000000);
+			stroke(g, x - hp, y - hp, w + 2 * hp, h + 2 * hp, rr + hp, 1f, (px, py) -> dark);
+			stroke(g, x, y, w, h, rr, 1f, (px, py) -> rim != 0 ? mulAlpha(rim, fade) : argb(Math.round((0x58 - 0x40 * (py - y) / h) * fade), 0xFFFFFF));
+			sheenLine(g, x, y, w, rr, argb(Math.round(0x30 * fade), 0xFFFFFF));
 		} finally {
 			end(g);
 		}
@@ -410,7 +515,7 @@ public final class Glass {
 	 * towards the corners (2.1 - a GUI pixel thick before).
 	 */
 	public static void sheenLine(GuiGraphicsExtractor g, int x, int y, int w, int r, int color) {
-		if (w <= r * 2 + 4) return;
+		if (w <= r * 2 + 4 || Theme.classic()) return;
 		float hp = hp();
 		float y0 = y + Math.max(hp * 1.5f, 0.6f), y1 = y0 + Math.max(hp, 0.34f);
 		float x0 = x + r * 0.6f, x1 = x + w - r * 0.6f, mid = (x0 + x1) / 2;
@@ -428,6 +533,10 @@ public final class Glass {
 	public static void card(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, float hover, boolean selected, int accentOverride) {
 		GlassConfig c = GlassConfig.get();
 		int accent = accentOverride != 0 ? accentOverride : c.accent;
+		if (Theme.classic()) {
+			plainCard(g, x, y, w, h, hover, selected, accent);
+			return;
+		}
 		if (c.softGlow && Fx.full() && (hover > 0.01f || selected)) { // a soft halo: brighter under the mouse, the chosen one breathes
 			float breathe = selected ? 0.18f + 0.08f * (float) Math.sin((System.currentTimeMillis() % 2400L) / 2400.0 * Math.PI * 2) : 0f;
 			Fx.sprite(g, Fx.GLOW, x + w / 2f, y + h / 2f, Math.max(w, h) * 1.5f, accent & 0xFFFFFF, Math.max(breathe, 0.22f * hover));
@@ -446,62 +555,88 @@ public final class Glass {
 		}
 	}
 
-	/** Slot-sized tile with a dark, subtly lit inside. */
-	public static void cell(GuiGraphicsExtractor g, int x, int y, int size, float hover) {
-		round(g, x, y, size, size, 2, lerp(0x40000000, 0x50FFFFFF, hover * 0.5f), lerp(0x2A000000, 0x38FFFFFF, hover * 0.5f));
-	}
-
-	/** Like {@link #cell} but wider than tall. */
-	public static void cell(GuiGraphicsExtractor g, int x, int y, int w, int h, float hover) {
-		round(g, x, y, w, h, 2, lerp(0x40000000, 0x50FFFFFF, hover * 0.5f), lerp(0x2A000000, 0x38FFFFFF, hover * 0.5f));
-	}
-
-	public static void pill(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean focused, float hover) {
-		GlassConfig c = GlassConfig.get();
-		int r = h / 2;
+	/** Classic's card: a grey box in a black frame, the chosen one's frame in its colour, lighter under the mouse. */
+	public static void plainCard(GuiGraphicsExtractor g, int x, int y, int w, int h, float hover, boolean selected, int rgb) {
 		begin();
 		try {
-			round(g, x, y, w, h, r, lerp(0x50000000, 0x38FFFFFF, hover * 0.4f), lerp(0x38000000, 0x20FFFFFF, hover * 0.4f));
-			outline(g, x, y, w, h, r, focused ? argb(0xE0, c.accent) : lerp(0x40FFFFFF, argb(0x90, c.accent), hover));
+			rect(g, x, y, x + w, y + h, selected ? argb(0xFF, rgb) : lerp(0xFF000000, 0xFFB0B0B0, hover));
+			rect(g, x + 1, y + 1, x + w - 1, y + h - 1, lerp(0xFF262626, 0xFF303030, hover));
 		} finally {
 			end(g);
 		}
 	}
 
-	/** Glass button with a centred label. */
-	public static void button(GuiGraphicsExtractor g, Font font, int x, int y, int w, int h, String label, boolean active, float hover) {
-		GlassConfig c = GlassConfig.get();
-		int r = Math.min(h / 2, 8);
-		int top = active ? argb(0x70, c.accent) : lerp(0x30FFFFFF, 0x4CFFFFFF, hover);
-		int bot = active ? argb(0x38, c.accent) : lerp(0x10FFFFFF, 0x24FFFFFF, hover);
+	/** Classic's slot, as the game sets it into a menu: shadow from the top left, light from below; lighter under the mouse. */
+	public static void plainSlot(GuiGraphicsExtractor g, int x, int y, int w, int h, float hover) {
 		begin();
 		try {
-			round(g, x, y, w, h, r, top, bot);
-			outline(g, x, y, w, h, r, active ? argb(0xD8, c.accent) : lerp(0x38FFFFFF, argb(0xA0, c.accent), hover));
+			rect(g, x, y, x + w, y + h, 0xFF606060);
+			rect(g, x, y, x + w - 1, y + h - 1, 0xFF0C0C0C);
+			rect(g, x + 1, y + 1, x + w - 1, y + h - 1, lerp(0xFF3B3B3B, 0xFF7A7A7A, hover));
+		} finally {
+			end(g);
+		}
+	}
+
+	/** Slot-sized tile with a dark, subtly lit inside. */
+	public static void cell(GuiGraphicsExtractor g, int x, int y, int size, float hover) {
+		cell(g, x, y, size, size, hover);
+	}
+
+	/** Like {@link #cell} but wider than tall. */
+	public static void cell(GuiGraphicsExtractor g, int x, int y, int w, int h, float hover) {
+		if (Theme.classic()) plainSlot(g, x, y, w, h, hover);
+		else round(g, x, y, w, h, 2, lerp(0x40000000, 0x50FFFFFF, hover * 0.5f), lerp(0x2A000000, 0x38FFFFFF, hover * 0.5f));
+	}
+
+	/** Where one types (the same field as in the settings). */
+	public static void pill(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean focused, float hover) {
+		begin();
+		try {
+			dev.skyglass.ui.Controls.input(g, x, y, w, h, focused, hover, 1f);
+		} finally {
+			end(g);
+		}
+	}
+
+	/** A button with a centred label, as in the settings; {@code active}: switched on, or (Glassy) what one came for. */
+	public static void button(GuiGraphicsExtractor g, Font font, int x, int y, int w, int h, String label, boolean active, float hover) {
+		begin();
+		try {
+			if (Theme.classic()) dev.skyglass.ui.Controls.key(g, x, y, w, h, hover, false, 1f);
+			else dev.skyglass.ui.Controls.tab(g, x, y, w, h, active, hover, GlassConfig.get().accent & 0xFFFFFF);
 		} finally {
 			end(g); // the label after the glass, never inside the batch
 		}
-		int tw = font.width(label);
-		g.text(font, label, x + (w - tw) / 2, y + (h - font.lineHeight) / 2 + 1, active ? 0xFFFFFFFF : lerp(0xFFB8C4D6, 0xFFFFFFFF, hover), true);
+		int color = Theme.classic() ? active ? Theme.C_VALUE : hover > 0.5f ? 0xFFFFFFA0 : 0xFFFFFFFF : active ? 0xFFFFFFFF : lerp(0xFFB8C4D6, 0xFFFFFFFF, hover);
+		g.text(font, label, x + (w - font.width(label)) / 2, y + (h - font.lineHeight) / 2 + 1, color, Theme.textShadow());
 	}
 
 	// ---------------------------------------------------------------- text -------------------------------------
 
 	public static void text(GuiGraphicsExtractor g, Font font, String s, int x, int y, int color) {
-		g.text(font, s, x, y, color, true);
+		g.text(font, s, x, y, color, Theme.textShadow());
 	}
 
 	public static void text(GuiGraphicsExtractor g, Font font, Component s, int x, int y, int color) {
-		g.text(font, s, x, y, color, true);
+		g.text(font, s, x, y, color, Theme.textShadow());
 	}
 
-	/** Draws text scaled by {@code scale}; (x, y) is the top-left corner in screen pixels. */
+	/**
+	 * Draws text scaled by {@code scale}; (x, y) is the top-left corner in screen pixels. The game's letters are only crisp when one of their
+	 * pixels is a whole number of the screen's: in Classic a bigger title takes the next smaller size that is.
+	 */
 	public static void textScaled(GuiGraphicsExtractor g, Font font, String s, float x, float y, float scale, int color) {
+		if (scale > 1f && Theme.classic()) {
+			float hp = hp(), crisp = Math.max(1f, (float) Math.floor(scale / hp + 0.01f) * hp);
+			y += (scale - crisp) * 4;
+			scale = crisp;
+		}
 		Matrix3x2fStack pose = g.pose();
 		pose.pushMatrix();
 		pose.translate(x, y);
 		pose.scale(scale, scale);
-		g.text(font, s, 0, 0, color, true);
+		g.text(font, s, 0, 0, color, Theme.textShadow());
 		pose.popMatrix();
 	}
 

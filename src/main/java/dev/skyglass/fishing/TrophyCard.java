@@ -6,6 +6,7 @@ import dev.skyglass.config.GlassConfig;
 import dev.skyglass.gui.Fx;
 import dev.skyglass.gui.Glass;
 import dev.skyglass.gui.GlassKit;
+import dev.skyglass.gui.Theme;
 import dev.skyglass.hud.HudLayout;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -63,10 +64,13 @@ public final class TrophyCard {
 		boolean fish = BoardReader.island() == Island.CRIMSON && rod;
 		boolean frogs = !fish && (now - frogAt < 600_000) && rod;
 		if (!fish && !frogs) return;
+		draw(g, mc.font, fish, now - caughtAt < 8000 || mc.options.keyShift.isDown());
+	}
+
+	static void draw(GuiGraphicsExtractor g, Font font, boolean fish, boolean open) {
 		String[][] list = fish ? FISH : FROGS;
-		Font font = mc.font;
+		boolean classic = Theme.classic();
 		// small (one line with the progress) while you fish; open for a few seconds after a trophy, or while you sneak
-		boolean open = now - caughtAt < 8000 || mc.options.keyShift.isDown();
 		float o = OPEN.to(open ? 1f : 0f, 9f);
 		int cols = 2, rowsN = (list.length + 1) / 2, cw = 116, rh = 11;
 		int w = cols * cw + 10, full = 20 + rowsN * rh + 4;
@@ -78,15 +82,16 @@ public final class TrophyCard {
 		int x = 6, y = under != null && HudLayout.visible("fishing") ? Math.round(under.y() + under.h() + 4) : Math.round(g.guiHeight() * 0.55f);
 		HudLayout.begin(g, "trophies", x, y, w, h);
 		try {
-			GlassKit.pane(g, x, y, w, h, Math.max(4, cfg.cornerRadius));
-			Glass.text(g, font, fish ? "Trophy Fish" : "Trophy Frogs", x + 7, y + 4, 0xFFFFD24A);
-			String prog = have + "/" + list.length * 4;
-			g.text(font, prog, x + w - 7 - font.width(prog), y + 4, 0xFFC9D3E3, true);
-			// a thin bar for the whole collection
-			int bx = x + 7 + font.width(fish ? "Trophy Fish" : "Trophy Frogs") + 6, bw = x + w - 7 - font.width(prog) - 5 - bx;
-			if (bw > 10) {
-				Glass.round(g, bx, y + 7, bw, 3, 1, 0x30FFFFFF);
-				Glass.round(g, bx, y + 7, Math.max(2, Math.round(bw * have / (float) (list.length * 4))), 3, 1, 0xFFFFD24A);
+			GlassKit.pane(g, x, y, w, h, Math.max(4, GlassConfig.get().cornerRadius));
+			String title = fish ? "Trophy Fish" : "Trophy Frogs", prog = have + "/" + list.length * 4;
+			if (classic) {
+				g.text(font, title + ":", x + 7, y + 4, 0xFF000000 | Theme.titleColor(0xFFD24A), true);
+				g.text(font, prog, x + 11 + font.width(title + ":"), y + 4, Theme.C_VALUE, true);
+			} else { // the title, the whole collection as a row of cells, how many
+				g.text(font, title, x + 7, y + 4, dev.skyglass.ui.Ui.LABEL, Theme.textShadow());
+				g.text(font, prog, x + w - 7 - font.width(prog), y + 4, dev.skyglass.ui.Ui.SECONDARY, Theme.textShadow());
+				int bx = x + 7 + font.width(title) + 6, bw = x + w - 7 - font.width(prog) - 5 - bx;
+				if (bw > 10) Glass.meter(g, bx, y + 7, bw, 2.5f, have / (float) (list.length * 4), 0xFFD24A, 1f);
 			}
 			if (o < 0.15f) return;
 			g.enableScissor(x, y, x + w, y + h);
@@ -101,8 +106,9 @@ public final class TrophyCard {
 				g.pose().scale(0.5f, 0.5f);
 				g.item(ic != null ? ic : new ItemStack(fish ? Items.TROPICAL_FISH : Items.LILY_PAD), 0, 0);
 				g.pose().popMatrix();
-				String shown = Glass.ellipsize(font, name, cw - 52);
-				Glass.textScaled(g, font, shown, cx0 + 12, cy0 + 1, 0.85f, any ? 0xFFE4EAF4 : 0xFF6A7486);
+				String shown = Glass.ellipsize(font, name, cw - (classic ? 58 : 52));
+				if (classic) g.text(font, shown, cx0 + 12, cy0, any ? Theme.C_LABEL : 0xFF8A8A8A, true); // the game's letters only at whole sizes
+				else Glass.textScaled(g, font, shown, cx0 + 12, cy0 + 1, 0.85f, any ? 0xFFE4EAF4 : 0xFF6A7486);
 				// four dots: bronze, silver, gold, diamond
 				for (int t = 0; t < 4; t++) {
 					float dx = cx0 + cw - 40 + t * 9 + 3, dy = cy0 + 4;

@@ -26,6 +26,8 @@ import net.minecraft.world.item.ItemStack;
  * <li><b>The pest cooldown ends</b> - the tab list's "Cooldown: 1m 12s" passes the seconds you chose.</li>
  * <li><b>A pest trap</b> is full or has no bait - the tab list's "Full Traps:" / "No Bait:" stop saying "None".</li>
  * <li><b>The composter runs out</b> - its "Time Left:" falls under five minutes.</li>
+ * <li><b>A spray is over</b> (6.12.2026) - the tab list says the time of the plot you stand on; SkyGlass keeps it for every plot you stood on,
+ * so the title comes wherever you are on the Garden.</li>
  * </ul>
  * And what the pest ESP colours: the pest your vacuum's vinyl calls ("Now Playing: Slow and Groovy (Slug)") and the pests of the
  * running Jacob's contest's crop.
@@ -34,7 +36,15 @@ public final class GardenAlerts {
 	private GardenAlerts() {
 	}
 
-	private static final Pattern SPAWNED = Pattern.compile("^[A-Z]+! (\\d+) .{0,3}Pests? ha(?:ve|s) spawned in Plot - (\\S+?)!$");
+	/**
+	 * The lines of pests that spawned: "YUCK! 3 ൠ Pests have spawned in Plot - 1!" (the owner's logs) and - 6.12.2026, the SkyHanni-REPO's
+	 * patterns (MIT) - a single one, "EWW! A ൠ Pest has appeared in Plot - 5!", and the same "in The Barn!". Before, one pest alone went unseen.
+	 */
+	private static final Pattern SPAWNED = Pattern.compile("^[A-Z]+! (\\d+|A) .{0,3}Pests? ha(?:ve|s) (?:spawned|appeared) in (?:Plot - )?(The Barn|\\S+?)!$");
+	/** The time in the tab list's "Spray: Compost (12m 5s)". */
+	private static final Pattern IN_BRACKETS = Pattern.compile("\\(([\\dhms ]+)\\)");
+	/** The Farming Fortune killing pests gave you, in the tab list's pest widget: "+66☘ 28m 12s" (or "INACTIVE"). */
+	private static final Pattern BONUS = Pattern.compile("^\\+(\\d+)\\D* ?((?:\\d+[hms] ?)*)$");
 	private static final Pattern TIME = Pattern.compile("^(?:(\\d+)h)? ?(?:(\\d+)m)? ?(?:(\\d+)s)?$");
 	private static final Pattern BAG = Pattern.compile("^Vacuum Bag: (\\d[\\d,]*) .{0,3}Pests?$");
 	private static final Pattern PLAYING = Pattern.compile("^Now Playing: .+\\((.+)\\)$");
@@ -50,10 +60,24 @@ public final class GardenAlerts {
 
 	// ------------------------------------------------------------------------------------------------ the game's words (tested)
 
-	/** "YUCK! 3 ൠ Pest have spawned in Plot - 1!" - {count, plot}; null for any other line. */
+	/** "YUCK! 3 ൠ Pest have spawned in Plot - 1!" - {count, plot} (the barn: "The Barn"); null for any other line. */
 	static String[] spawned(String plain) {
 		Matcher m = SPAWNED.matcher(plain);
-		return m.matches() ? new String[] {m.group(1), m.group(2)} : null;
+		return m.matches() ? new String[] {m.group(1).equals("A") ? "1" : m.group(1), m.group(2)} : null;
+	}
+
+	/** The fortune for killed pests: {"+66", "28m 12s"}, {"", ""} when it is not running; null without the line. */
+	static String[] bonus(String v) {
+		if (v == null || v.isBlank()) return null;
+		Matcher m = BONUS.matcher(v.strip());
+		return m.matches() ? new String[] {"+" + m.group(1), m.group(2).strip()} : new String[] {"", ""};
+	}
+
+	/** The seconds left of "Compost (12m 5s)"; 0 for "None"; -1 when the tab list does not say. */
+	static int sprayLeft(String spray) {
+		if (spray == null || spray.isBlank()) return -1;
+		Matcher m = IN_BRACKETS.matcher(spray);
+		return m.find() ? Math.max(0, seconds(m.group(1).strip())) : 0;
 	}
 
 	/** "1m 12s", "45s", "1h 2m 3s" - in seconds; -1 for anything else ("INACTIVE", "READY"). */
@@ -124,11 +148,11 @@ public final class GardenAlerts {
 			if (overlay) return;
 			try {
 				String text = message.getString();
-				if (!text.contains("spawned in")) return;
+				if (!text.contains("Pest") || !text.contains(" in ")) return;
 				String[] s = spawned(Rx.noCodes(text).strip());
 				if (s == null) return;
 				lastSpawnAt = System.currentTimeMillis();
-				if (GlassConfig.get().pestSpawnTitle) Titles.show("PESTS", s[0] + " in plot " + s[1], 0xFF5A5A);
+				if (GlassConfig.get().pestSpawnTitle) Titles.show(s[0].equals("1") ? "PEST" : "PESTS", (s[0].equals("1") ? "" : s[0] + " ") + "in " + (s[1].equals("The Barn") ? "the barn" : "plot " + s[1]), 0xFF5A5A);
 			} catch (RuntimeException e) {
 				dev.skyglass.combat.Alerts.chatError(e); // never out of the chat packet's handler
 			}
@@ -149,7 +173,7 @@ public final class GardenAlerts {
 			if (tab != null) {
 				int cd = seconds(tab.pairs("pests").get("Cooldown"));
 				int warn = Math.max(1, cfg.pestCooldownSecs);
-				if (cfg.pestCooldownWarn && cd >= 0 && cooldownWas > warn && cd <= warn) Titles.show("PEST COOLDOWN", "over in " + cd + "s", 0xFFD76B);
+				if (cfg.pestCooldownWarn && cd >= 0 && cooldownWas > warn && cd <= warn && !Loadouts.speaksNow(cfg)) Titles.show("PEST COOLDOWN", "over in " + cd + "s", 0xFFD76B);
 				cooldownWas = cd;
 				java.util.Map<String, String> traps = tab.pairs("pest traps");
 				String full = traps.get("Full Traps"), bait = traps.get("No Bait");
@@ -163,6 +187,7 @@ public final class GardenAlerts {
 				if (cfg.composterLow && left > 0 && composterWas > COMPOSTER_SECS && left <= COMPOSTER_SECS)
 					Titles.show("COMPOSTER", "runs out in " + Math.max(1, left / 60) + "m", 0xD9B77A);
 				composterWas = left;
+				sprays(cfg, tab);
 			}
 			if (ticks % 40 == 0) {
 				vinyl = vinylNow(mc);
@@ -177,6 +202,48 @@ public final class GardenAlerts {
 	/** A value that said "None" (or was not known yet: no title on the first look) and now names something. */
 	static boolean changedToSome(String before, String now) {
 		return before != null && now != null && before.equalsIgnoreCase("None") && !now.equalsIgnoreCase("None") && !now.isBlank();
+	}
+
+	/** The spray's time of the plot you stand on is kept; a title when the time of any plot has run out. */
+	private static void sprays(GlassConfig cfg, TabInfo tab) {
+		String spray = tab.pairs("pests").get("Spray");
+		if (spray == null) spray = tab.pairs("plot").get("Spray");
+		BoardState here = BoardReader.state();
+		String plot = here == null || here.location == null ? "" : here.location.strip();
+		long now = System.currentTimeMillis();
+		java.util.Map<String, Long> kept = dev.skyglass.board.BoardTracker.garden().sprays;
+		String over = spraysOver(kept, plot.startsWith("Plot - ") ? plot : "", sprayLeft(spray), now);
+		if (over == null) return;
+		dev.skyglass.board.BoardTracker.gardenChanged();
+		if (cfg.sprayOverTitle && !over.isEmpty()) Titles.show("SPRAY OVER", over, 0x8AF0FF);
+	}
+
+	/**
+	 * Keeps {@code kept} (plot - when its spray ends) up to date with what the tab list says about {@code plot} ({@code left} as
+	 * {@link #sprayLeft} reads it). Returns the plots whose spray ran out just now ("Plot - 5, Plot - 9"), "" when only a time was added or
+	 * taken away, null when nothing changed.
+	 */
+	static String spraysOver(java.util.Map<String, Long> kept, String plot, int left, long now) {
+		boolean changed = false;
+		if (!plot.isEmpty() && left > 0) {
+			Long had = kept.get(plot);
+			long until = now + left * 1000L;
+			if (had == null || Math.abs(had - until) > 90_000) changed = true; // the tab list rounds to the minute: the first time stays
+			if (had == null || Math.abs(had - until) > 90_000) kept.put(plot, until);
+		} else if (!plot.isEmpty() && left == 0 && kept.containsKey(plot) && kept.get(plot) - now > 90_000) {
+			kept.remove(plot); // washed off long before its time
+			changed = true;
+		}
+		StringBuilder over = new StringBuilder();
+		for (java.util.Iterator<java.util.Map.Entry<String, Long>> it = kept.entrySet().iterator(); it.hasNext(); ) {
+			java.util.Map.Entry<String, Long> e = it.next();
+			boolean gone = e.getKey().equals(plot) && left >= 0 ? left == 0 : e.getValue() <= now;
+			if (!gone) continue;
+			if (now - e.getValue() < 60_000) over.append(over.length() > 0 ? ", " : "").append(e.getKey()); // not one that ended while you were away
+			it.remove();
+			changed = true;
+		}
+		return changed ? over.toString() : null;
 	}
 
 	/** The vinyl of the vacuum in your inventory - its lore read again only when the vacuum's stack changed. */

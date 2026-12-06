@@ -53,6 +53,15 @@ public enum Crop {
 		return null;
 	}
 
+	/** Farming tools that are for no crop of their own (the SkyHanni-REPO's "extra_farming_tools", MIT), and the Daedalus Axe. */
+	private static final java.util.Set<String> ANY_CROP = java.util.Set.of("BASIC_GARDENING_HOE", "ADVANCED_GARDENING_HOE", "BASIC_GARDENING_AXE",
+			"ADVANCED_GARDENING_AXE", "ROOKIE_HOE", "BINGHOE", "DAEDALUS_AXE", "STARRED_DAEDALUS_AXE");
+
+	/** 6.12.2026: whether an item is a farming tool at all - one for a crop, or one for any. */
+	public static boolean farmingTool(String sbId) {
+		return sbId != null && (ANY_CROP.contains(sbId) || ofTool(sbId) != null);
+	}
+
 	/** The crop a farming tool farms, by its SkyBlock id ("THEORETICAL_HOE_WHEAT_3" - Wheat); null for any other item. */
 	public static Crop ofTool(String sbId) {
 		if (sbId == null || sbId.isEmpty()) return null;

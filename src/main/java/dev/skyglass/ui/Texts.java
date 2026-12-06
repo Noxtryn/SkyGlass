@@ -36,15 +36,16 @@ public final class Texts {
 		n++;
 	}
 
-	/** Draws everything queued (no shadow: SkyGlass's own windows always have a dense base) and empties the queue. */
+	/** Draws everything queued (no shadow: SkyGlass's own windows always have a dense base; in Classic the game's own) and empties the queue. */
 	public void flush(GuiGraphicsExtractor g, Font font) {
+		boolean shadow = dev.skyglass.gui.Theme.classic();
 		for (int i = 0; i < n; i++) {
-			if (sizes[i] == 1) g.text(font, str[i], xs[i], ys[i], cols[i], false);
+			if (sizes[i] == 1) g.text(font, str[i], xs[i], ys[i], cols[i], shadow);
 			else {
 				g.pose().pushMatrix();
 				g.pose().translate(xs[i], ys[i]);
 				g.pose().scale(sizes[i], sizes[i]);
-				g.text(font, str[i], 0, 0, cols[i], false);
+				g.text(font, str[i], 0, 0, cols[i], shadow);
 				g.pose().popMatrix();
 			}
 			str[i] = null;
