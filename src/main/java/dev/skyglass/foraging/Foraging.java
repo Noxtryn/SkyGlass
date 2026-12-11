@@ -4,6 +4,8 @@ import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.BoardState;
 import dev.skyglass.board.Island;
 import dev.skyglass.config.GlassConfig;
+import dev.skyglass.ui.Hues;
+import dev.skyglass.ui.Signs;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -549,40 +551,42 @@ public final class Foraging {
 		Logs lg = LOGS.get(lastLog);
 		boolean logsOn = lg != null && lg.count > 0 && now - lg.at < 10 * 60_000;
 		if (!treeOn && !sweepOn && !whisperOn && !felledOn && !giftsOn && !logsOn && weather.isEmpty() && traps.isEmpty() && hives == 0 && lottery.isEmpty()) return null;
-		dev.skyglass.ui.Widget w = dev.skyglass.ui.Widget.of("foraging", dev.skyglass.ui.Symbols.TREE, dev.skyglass.ui.Ui.GREEN, "Foraging", 150);
+		dev.skyglass.ui.Widget w = dev.skyglass.ui.Widget.of("foraging", Signs.TREE, Hues.FORAGING, "Foraging", 164);
 		if (treeOn) {
 			if (!tree.equals(iconTree)) {
 				iconTree = tree;
 				treeIcon = logOf(tree);
 			}
-			w.bar(treeIcon, tree + " Tree", dev.skyglass.ui.Ui.LABEL, treePct + "%", "", bar, 0x6BE68A);
+			w.bar(treeIcon, tree + " Tree", dev.skyglass.ui.Ui.LABEL, treePct + "%", "", bar, Hues.FORAGING).sign(Signs.TREE);
 		}
 		if (felledOn) {
 			double fh = (now - felledFrom) / 3_600_000.0;
-			w.row("Trees felled", String.valueOf(felled), fh > 0.02 ? Math.round(felled / fh) + "/h" : "");
+			w.row("Trees felled", String.valueOf(felled), fh > 0.02 ? Math.round(felled / fh) + "/h" : "").sign(Signs.AXE);
 		}
 		if (giftsOn) {
 			double gh = (now - giftsFrom) / 3_600_000.0;
-			w.row("Tree gifts", gifts + (giftRewards > 0 ? " · +" + String.format(Locale.ROOT, "%,d", giftRewards) : ""), gh > 0.02 ? Math.round(gifts / gh) + "/h" : "");
+			w.row("Tree gifts", gifts + (giftRewards > 0 ? " · +" + String.format(Locale.ROOT, "%,d", giftRewards) : ""), gh > 0.02 ? Math.round(gifts / gh) + "/h" : "").sign(Signs.CHEST, Hues.MONEY);
 		}
 		if (logsOn) { // "Fig Log  12.4k  3.1k/h": what came into the inventory and the sacks
 			double lh = (now - lg.from) / 3_600_000.0;
-			w.row(lastLog, dev.skyglass.data.Prices.fmt(lg.count), lh > 0.02 ? dev.skyglass.data.Prices.fmt(Math.round(lg.count / lh)) + "/h" : "");
+			w.row(lastLog, dev.skyglass.data.Prices.fmt(lg.count), lh > 0.02 ? dev.skyglass.data.Prices.fmt(Math.round(lg.count / lh)) + "/h" : "").sign(Signs.BAG, 0xD9A46B);
 		}
-		if (!lottery.isEmpty()) w.row("Lottery", lottery);
 		if (sweepOn) {
-			w.row("Sweep", sweep);
-			if (!tough.isEmpty()) w.row(toughType + " toughness", tough);
-			if (!logs.isEmpty()) w.row("Logs per hit", logs);
-			if (!penalty.isEmpty()) w.row(null, penalty, 0xFFFF6A5C, "", "");
+			w.band(Signs.AXE, "Your axe", Hues.FARMING);
+			w.row("Sweep", sweep).sign(Signs.AXE);
+			if (!tough.isEmpty()) w.row(toughType + " toughness", tough).sign(Signs.SHIELD);
+			if (!logs.isEmpty()) w.row("Logs per hit", logs).sign(Signs.TREE);
+			if (!penalty.isEmpty()) w.row(null, penalty, 0xFFFF6A5C, "", "").sign(Signs.INFO);
 		}
+		w.band(Signs.SPARKLE, "Around you", Hues.WHISPERS);
 		if (whisperOn) {
 			double h = (now - whispersFrom) / 3_600_000.0;
-			w.row("Whispers / h", h > 0.01 ? String.format(Locale.ROOT, "%,d", Math.round(gained / h)) : "-");
+			w.row("Whispers / h", h > 0.01 ? String.format(Locale.ROOT, "%,d", Math.round(gained / h)) : "-").sign(Signs.SPARKLE);
 		}
-		if (!weather.isEmpty()) w.row(null, weather, 0xFFC9B6FF, "", "");
-		if (hives > 0) w.row("Honeyhives ready", String.valueOf(hives));
-		if (!traps.isEmpty()) w.row("Huntraps full", traps);
+		if (!lottery.isEmpty()) w.row("Lottery", lottery).sign(Signs.STAR, Hues.MONEY);
+		if (!weather.isEmpty()) w.row(null, weather, 0xFFC9B6FF, "", "").sign(weather.startsWith("Moon") ? Signs.MOON : Signs.BOLT);
+		if (hives > 0) w.row("Honeyhives ready", String.valueOf(hives)).sign(Signs.BUG, Hues.MONEY);
+		if (!traps.isEmpty()) w.row("Huntraps full", traps).sign(Signs.PAW, Hues.GOOD);
 		return w.layout(mc.font);
 	}
 }

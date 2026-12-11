@@ -585,6 +585,11 @@ public final class StorageOverlay extends Overlay {
 	}
 
 	@Override
+	public boolean typing() {
+		return UI.focused;
+	}
+
+	@Override
 	public boolean charTyped(CharacterEvent e) {
 		if (!UI.focused) return false;
 		if (e.isAllowedChatCharacter() && UI.search.length() < 48) {

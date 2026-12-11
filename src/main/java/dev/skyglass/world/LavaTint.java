@@ -22,7 +22,8 @@ public final class LavaTint {
 		if (!GlassConfig.get().lavaAccent) return;
 		FluidModel.Unbaked model = new FluidModel.Unbaked(new Material(Identifier.fromNamespaceAndPath("skyglass", "block/lava_still")),
 				new Material(Identifier.fromNamespaceAndPath("skyglass", "block/lava_flow")), null, state -> 0xFF000000 | GlassConfig.get().accent);
-		FluidRenderingRegistry.register(Fluids.LAVA, Fluids.FLOWING_LAVA, model);
+		FluidRenderingRegistry.register(Fluids.LAVA, Fluids.FLOWING_LAVA, model); // #mc<26.4
+		//#mc26.4 FluidRenderingRegistry.register(Fluids.LAVA, model);
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
 			int a = GlassConfig.get().accent;
 			if (a == shown) return;

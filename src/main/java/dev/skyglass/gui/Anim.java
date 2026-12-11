@@ -47,4 +47,13 @@ public final class Anim {
 	public void clear() {
 		values.clear();
 	}
+
+	public int size() {
+		return values.size();
+	}
+
+	/** Forgets all but these: keys that carry changing words would pile up. */
+	public void keep(java.util.Set<?> keys) {
+		values.keySet().retainAll(keys);
+	}
 }

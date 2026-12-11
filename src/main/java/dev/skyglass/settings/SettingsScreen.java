@@ -8,6 +8,7 @@ import dev.skyglass.gui.Theme;
 import dev.skyglass.ui.Controls;
 import dev.skyglass.ui.Hits;
 import dev.skyglass.ui.Motion;
+import dev.skyglass.ui.Signs;
 import dev.skyglass.ui.Symbols;
 import dev.skyglass.ui.Texts;
 import dev.skyglass.ui.Ui;
@@ -34,7 +35,9 @@ import net.minecraft.sounds.SoundEvents;
  * category with several pages switches them with a segmented control on top; sub pages one level deeper.</li>
  * <li><b>Profiles</b>: whole sets of settings to switch between (config/Profiles): rename, colour, delete, new ones from templates.</li>
  * </ul>
- * Everything comes from the {@link Catalog}; this class lays it out and draws it with the design system ({@code dev.skyglass.ui}).
+ * Everything comes from the {@link Catalog}; this class lays it out and draws it with the design system ({@code dev.skyglass.ui}). In the
+ * Classic theme (6.12.2026, asked for: modern) the same window flat and matte: the sidebar a step darker with symbols in one colour, and over the
+ * rows a head that stays - the category, its sentence and main switch, its pages as words over a line.
  * <p>
  * Keys: a click on the search field (or Ctrl+F) puts you in it; only then typing searches, Ctrl+V pastes, Enter leaves the field, Esc
  * leaves it and clears the search. Outside it: Esc closes a menu, then clears the search, then goes back from a sub page, then closes;
@@ -143,7 +146,7 @@ public final class SettingsScreen extends Screen {
 	@Override
 	public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float partial) {
 		if (Theme.classic()) {
-			g.fill(0, 0, width, height, 0x8C000000);
+			g.fill(0, 0, width, height, 0x94000000);
 			return;
 		}
 		if (GlassConfig.get().blur) g.blurBeforeThisStratum();
@@ -179,27 +182,22 @@ public final class SettingsScreen extends Screen {
 		g.pose().popMatrix();
 	}
 
-	/** The window: dense glass, the sidebar a shade lighter, a fine line between them. Classic: a flat box, the page's title in a strip on top. */
+	/** The window: dense glass, the sidebar a shade lighter, a fine line between them. Classic: matte, the sidebar a step darker. */
 	private void window(GuiGraphicsExtractor g, int x, int y, int w, int h, int sw) {
 		Glass.begin();
 		try {
 			Glass.window(g, x, y, w, h);
-			if (Theme.classic()) {
-				Glass.rect(g, x + sw, y + 1, x + sw + 1, y + h - 1, 0xFF4E4E4E);
-				Glass.rect(g, x + sw + 1, y + 1, x + w - 1, y + HEADER_H - 7, 0xFF2A2A2A);
-				Glass.rect(g, x + sw + 1, y + HEADER_H - 7, x + w - 1, y + HEADER_H - 6, 0xFF4E4E4E);
-				return;
-			}
 			float hh = Ui.hair();
-			int line = 0x1EFFFFFF;
+			int line = Theme.classic() ? Theme.F_LINE : 0x1EFFFFFF;
 			Glass.quad(g, x + sw, y + 1, line, x + sw, y + h - 1, line, x + sw + hh, y + h - 1, line, x + sw + hh, y + 1, line);
 		} finally {
 			Glass.end(g);
 		}
-		g.enableScissor(x, y, x + sw, y + h); // the sidebar's lighter field, square on the right
+		g.enableScissor(x, y, x + sw, y + h); // the sidebar's own field, square on the right
 		Glass.begin();
 		try {
-			Glass.round(g, x + 1, y + 1, sw + Ui.R_WINDOW, h - 2, Ui.R_WINDOW - 1, 0x0BFFFFFF);
+			if (Theme.classic()) Glass.flat(g, x + 0.5f, y + 0.5f, sw + 12, h - 1, 7.5f, Theme.F_SIDE, 0, 1f);
+			else Glass.round(g, x + 1, y + 1, sw + Ui.R_WINDOW, h - 2, Ui.R_WINDOW - 1, 0x0BFFFFFF);
 		} finally {
 			Glass.end(g);
 		}
@@ -220,21 +218,20 @@ public final class SettingsScreen extends Screen {
 		int ax = fx + 2, ay = py + (ph - av) / 2;
 		Glass.begin();
 		try {
-			if (Theme.classic()) {
-				if (inProfiles || phv > 0.5f) Glass.rect(g, fx - 2, py, fx + fw + 2, py + ph, 0xFF3A3A3A);
-			} else if (inProfiles) selected(g, fx - 2, py, fw + 4, ph);
+			if (Theme.classic()) Glass.flat(g, fx - 2, py, fw + 4, ph, 6, Theme.F_HOT, 0, inProfiles ? 1f : phv);
+			else if (inProfiles) selected(g, fx - 2, py, fw + 4, ph);
 			else {
 				// 5.2: the profile is a card of its own, in a breath of the profile's colour
 				Glass.round(g, fx - 2, py, fw + 4, ph, Ui.R_HOVER + 2, Ui.argb(0x22, pc), 0x0AFFFFFF);
 				Glass.outline(g, fx - 2, py, fw + 4, ph, Ui.R_HOVER + 2, 0x14FFFFFF);
 				if (phv > 0.01f) Glass.round(g, fx - 2, py, fw + 4, ph, Ui.R_HOVER + 2, Ui.fade(Ui.HOVER, phv));
 			}
-			Glass.round(g, ax, ay, av, av, av / 2, Ui.argb(0xFF, Glass.lerp(0xFF000000 | pc, 0xFF000000, 0.35f) & 0xFFFFFF));
+			Glass.round(g, ax, ay, av, av, Theme.classic() ? 6 : av / 2, Ui.argb(0xFF, Glass.lerp(0xFF000000 | pc, 0xFF000000, 0.35f) & 0xFFFFFF));
 		} finally {
 			Glass.end(g);
 		}
 		boolean face = face(g, ax + 4, ay + 4, av - 8);
-		if (!dev.skyglass.gui.Theme.classic()) { // in Classic a square picture stays square
+		if (!Theme.classic()) { // in Classic the picture stays square
 			Glass.begin();
 			try {
 				// the ring covers the face's corners: it looks round; its colour is the profile's
@@ -251,7 +248,7 @@ public final class SettingsScreen extends Screen {
 		}
 		texts.add(Texts.fit(font, player, fw - av - 10), ax + av + 7, py + 7, Ui.LABEL);
 		String pn = prof == null ? "Main" : prof.name;
-		texts.add(Texts.fit(font, pn, fw - av - 10), ax + av + 7, py + 19, inProfiles ? 0xE0FFFFFF : 0xFF000000 | Glass.lighten(pc, 0.25f));
+		texts.add(Texts.fit(font, pn, fw - av - 10), ax + av + 7, py + 19, Theme.classic() ? Ui.SECONDARY : inProfiles ? 0xE0FFFFFF : 0xFF000000 | Glass.lighten(pc, 0.25f));
 		hits.add(fx - 2, py, fw + 4, ph, H_PROFILES, 0, null);
 
 		// the search
@@ -280,9 +277,9 @@ public final class SettingsScreen extends Screen {
 			int ly = top - Math.round(sideScroll);
 			for (App.Section sec : Catalog.home()) {
 				ly += 6;
-				// 5.2: in capitals and a shade lighter, like the headings of the groups; Classic: in gold
-				boolean plain = Theme.classic();
-				texts.add(Texts.fit(font, plain ? sec.title() : sec.title().toUpperCase(Locale.ROOT), fw - 4), fx + 2, ly, plain ? Theme.C_GOLD : 0xFF7C8494);
+				// 5.2: in capitals and a shade lighter, like the headings of the groups; Classic: quiet, as they are written
+				boolean flat = Theme.classic();
+				texts.add(Texts.fit(font, flat ? sec.title() : sec.title().toUpperCase(Locale.ROOT), fw - 4), fx + 2, ly, flat ? 0xFF6E7683 : 0xFF7C8494);
 				ly += 13;
 				for (App a : sec.apps()) {
 					if (a.profiles()) continue; // the profiles open from the picture on top
@@ -292,14 +289,14 @@ public final class SettingsScreen extends Screen {
 						float hv = motion.fade(a, hov, 10f);
 						boolean off = a.off();
 						int offW = off ? font.width("Off") + 6 : 0;
-						if (plain) { // names only, the open one in yellow
-							if (sel || hov) Glass.rect(g, fx - 8, ly + 2, fx + fw + 8, ly + ROW - 2, sel ? 0xFF3A3A3A : 0xFF2A2A2A);
-							if (sel) texts.add(">", fx + 2, ly + 6, Theme.C_VALUE);
-							texts.add(Texts.fit(font, a.title, fw - 14 - offW), fx + 11, ly + 6, sel ? Theme.C_VALUE : off ? Theme.C_DIM : 0xFFE8E8E8);
+						if (flat) { // a matte field under the open one, its symbol in the accent
+							Glass.flat(g, fx - 2, ly, fw + 4, ROW, Ui.R_CONTROL, Theme.F_HOT, 0, sel ? 1f : hv * 0.6f);
+							icons.add(new float[] {fx + 4, ly + 4, a.icon, off && !sel ? 0.5f : 1f, sel ? 1 : hv * 0.5f});
+							texts.add(Texts.fit(font, a.title, fw - 26 - offW), fx + 23, ly + 6, sel ? Ui.LABEL : Ui.fade(Glass.lerp(0xFFA9B1BD, 0xFFE6E9EE, hv), off ? 0.6f : 1f));
 						} else {
 							if (sel) selected(g, fx - 2, ly, fw + 4, ROW);
 							else if (hv > 0.01f) Glass.round(g, fx - 2, ly, fw + 4, ROW, Ui.R_HOVER, Ui.fade(Ui.HOVER, hv));
-							icons.add(new float[] {fx + 2, ly + 2, a.icon, off && !sel ? 0.55f : 1f});
+							icons.add(new float[] {fx + 2, ly + 2, a.icon, off && !sel ? 0.55f : 1f, 0});
 							texts.add(Texts.fit(font, a.title, fw - 26 - offW), fx + 22, ly + 6, sel ? Ui.LABEL : 0xFFDDE2EA);
 						}
 						if (off) texts.add("Off", fx + fw - 2 - font.width("Off"), ly + 6, sel ? 0xC0FFFFFF : Ui.TERTIARY);
@@ -312,7 +309,10 @@ public final class SettingsScreen extends Screen {
 		} finally {
 			Glass.end(g);
 		}
-		for (float[] ic : icons) App.draw(g, (int) ic[2], ic[0], ic[1], 16, Ui.fade(0xFFFFFFFF, ic[3]));
+		for (float[] ic : icons) {
+			if (Theme.classic()) App.glyph(g, (int) ic[2], ic[0], ic[1], 12, Ui.fade(ic[4] >= 1 ? 0xFF000000 | Glass.lighten(Ui.accent(), 0.1f) : Glass.lerp(0xFF8A929F, 0xFFE6E9EE, ic[4] * 2), ic[3]));
+			else App.draw(g, (int) ic[2], ic[0], ic[1], 16, Ui.fade(0xFFFFFFFF, ic[3]));
+		}
 		texts.flush(g, font);
 		g.disableScissor();
 
@@ -376,6 +376,13 @@ public final class SettingsScreen extends Screen {
 	private void appView(GuiGraphicsExtractor g, int mx, int my, int x, int y, int w, int h, long now) {
 		boolean searching = !query.isEmpty();
 		int top = y + HEADER_H, bottom = y + h - 6;
+		if (Theme.classic()) {
+			top = flatHead(g, mx, my, x, y, w);
+			if (searching) results(g, mx, my, x, top, w, bottom, now);
+			else if (app.profiles()) profilesView(g, mx, my, x, top, w, bottom, now);
+			else content(g, mx, my, x, top, w, bottom, now);
+			return;
+		}
 		if (searching) results(g, mx, my, x, top, w, bottom, now);
 		else if (app.profiles()) profilesView(g, mx, my, x, top, w, bottom, now);
 		else {
@@ -402,11 +409,89 @@ public final class SettingsScreen extends Screen {
 		header(g, mx, my, x, y, w, now);
 	}
 
+	/**
+	 * Classic: the head that stays over the rows - back from a sub page, the category large, the page's sentence, its main switch and how many of
+	 * its features are on, the cross that closes; a category's pages as words on the line under it, the open one white over a stroke of the
+	 * accent that glides. Gives back where the rows begin.
+	 */
+	private int flatHead(GuiGraphicsExtractor g, int mx, int my, int x, int y, int w) {
+		boolean searching = !query.isEmpty(), sub = !searching && page != null && page.parent() != null;
+		int pad = Math.max(14, Math.min(26, Math.round(w * 0.05f))), ix = x + pad, right = x + w - pad, ty = y + 15;
+		if (searching) find();
+		Opt m = searching || sub || page == null ? null : page.master();
+		String title = searching ? "Search" : page == null || sub ? page == null ? app.title : page.title : app.title;
+		String say = searching ? searchLine : page == null ? PROFILES : page.blurb;
+		int cross = 17, cx = right - cross, cy = y + 12;
+		Glass.begin();
+		try {
+			float hv = motion.fade("done", inside(mx, my, cx - 2, cy - 2, cross + 4, cross + 4), 12f);
+			Controls.plate(g, cx, cy, cross, cross, Theme.F_HOT, hv, 1f);
+			Symbols.draw(g, Symbols.XMARK, cx + 6, cy + 6, Glass.lerp(Ui.SECONDARY, Ui.LABEL, hv));
+			hits.add(cx - 2, cy - 2, cross + 4, cross + 4, H_DONE, 0, null);
+			if (sub || searching) { // back: where one came from, over the title
+				String back = searching ? app.title : page.parent().title;
+				int bw = font.width(back) + 9;
+				float bv = motion.fade("back", inside(mx, my, ix - 3, ty - 4, bw + 6, 15), 12f);
+				int c = Glass.lerp(Ui.SECONDARY, 0xFF000000 | Glass.lighten(Ui.accent(), 0.2f), bv);
+				Symbols.draw(g, Symbols.CHEVRON_LEFT, ix, ty, c);
+				texts.add(back, ix + 8, ty, c);
+				hits.add(ix - 3, ty - 4, bw + 6, 15, searching ? H_CLEAR : H_BACK, 0, null);
+				ty += 15;
+			}
+			int room = cx - 10 - ix - (m == null ? 0 : Controls.SWITCH_W + HERO_STATE);
+			texts.add(Texts.fit(font, title, room / 2), ix, ty, Ui.LABEL, 2);
+			ty += 22;
+			for (String l : say == null || say.isEmpty() ? List.<String>of() : Texts.wrap(font, say, Math.max(60, right - ix))) {
+				texts.add(l, ix, ty, Ui.SECONDARY);
+				ty += 10;
+			}
+			if (m != null) { // on one line with the cross
+				int on = 0, all = 0;
+				for (Opt f : page.features()) {
+					if (f.locked()) continue;
+					all++;
+					if (f.on()) on++;
+				}
+				int sx = cx - 12 - Controls.SWITCH_W, sy = cy + 1;
+				String state = !m.on() ? "All rest" : on + " of " + all + " on";
+				texts.add(state, sx - 8 - font.width(state), sy + 4, m.on() ? Ui.SECONDARY : Ui.TERTIARY);
+				boolean over = inside(mx, my, sx - 4, sy - 4, Controls.SWITCH_W + 8, Controls.SWITCH_H + 8) && menuOpt == null && sheetOpt == null;
+				if (over) hoverOpt = m;
+				Controls.toggle(g, sx, sy, motion.spring(m, m.on() ? 1f : 0f), 1f);
+				hits.add(sx - 4, sy - 4, Controls.SWITCH_W + 8, Controls.SWITCH_H + 8, H_ROW, 0, m);
+			}
+			ty += 8;
+			if (!searching && !sub && app.pages.size() > 1) {
+				int n = app.pages.size(), chosen = Math.max(0, app.pages.indexOf(page)), px = ix;
+				int[] at = new int[n], wide = new int[n];
+				for (int i = 0; i < n; i++) {
+					String t = app.pages.get(i).title;
+					at[i] = px;
+					wide[i] = font.width(t);
+					boolean over = inside(mx, my, px - 6, ty - 3, wide[i] + 12, 18);
+					texts.add(t, px, ty + 1, i == chosen ? Ui.LABEL : Glass.lerp(Ui.SECONDARY, 0xFFDDE1E8, motion.fade(app.pages.get(i), over, 12f)));
+					hits.add(px - 6, ty - 3, wide[i] + 12, 18, H_APPTAB, i, null);
+					px += wide[i] + 18;
+				}
+				float s = Math.max(0f, Math.min(n - 1f, motion.spring("apptab", chosen)));
+				int lo = (int) s, hi = Math.min(n - 1, lo + 1), accent = Ui.argb(0xFF, Ui.accent());
+				float f = s - lo, lx = at[lo] + (at[hi] - at[lo]) * f, lw = wide[lo] + (wide[hi] - wide[lo]) * f;
+				Glass.shape(g, lx, ty + 13, lw, 2, 1, (a, b) -> accent);
+				ty += 15;
+			}
+			Controls.separator(g, x + 1, x + w, ty, 1f);
+		} finally {
+			Glass.end(g);
+		}
+		texts.flush(g, font);
+		return ty + 1;
+	}
+
 	/** The fixed strip on top: back from a sub page (or out of the search), the small title once the large one has scrolled away, Done. */
 	private void header(GuiGraphicsExtractor g, int mx, int my, int x, int y, int w, long now) {
 		boolean searching = !query.isEmpty();
 		int pad = Math.max(14, Math.min(26, Math.round(w * 0.05f)));
-		int by = y + (Theme.classic() ? 7 : 10);
+		int by = y + 10;
 		Glass.begin();
 		try {
 			if (searching || page != null && page.parent() != null) {
@@ -418,14 +503,14 @@ public final class SettingsScreen extends Screen {
 				texts.add(back, bx + 12, by + 2, 0xFF000000 | Glass.lighten(Ui.accent(), 0.15f));
 				hits.add(bx, by - 2, bw + 4, 18, searching ? H_CLEAR : H_BACK, 0, null);
 			}
-			float st = Theme.classic() ? 1f : Ui.clamp01((scroll - 18f) / 14f); // Classic: the title always stands in the strip
+			float st = Ui.clamp01((scroll - 18f) / 14f);
 			String small = searching ? "Search" : page != null ? page.title : app.title;
 			if (st > 0.02f) texts.add(small, x + (w - font.width(small)) / 2, by + 2, Ui.fade(Ui.LABEL, st));
 			String done = "Done";
 			int dw = font.width(done) + 20, dx = x + w - pad - dw;
 			Controls.button(g, font, texts, dx, by - 2, dw, 17, done, Controls.Style.FILLED, motion.fade("done", inside(mx, my, dx, by - 2, dw, 17), 10f), 1f);
 			hits.add(dx, by - 2, dw, 17, H_DONE, 0, null);
-			if (st > 0.02f && !Theme.classic()) Controls.separator(g, x, x + w, y + HEADER_H - 1, st);
+			if (st > 0.02f) Controls.separator(g, x, x + w, y + HEADER_H - 1, st);
 		} finally {
 			Glass.end(g);
 		}
@@ -451,11 +536,11 @@ public final class SettingsScreen extends Screen {
 		Glass.begin();
 		try {
 			if (hero) {
-				hero(g, mx, my, ix, oy, iw, top, bottom, pa);
-				for (int i = 0; i < masterFooter.size(); i++) texts.add(masterFooter.get(i), ix + 6, oy + masterFooterY + i * 10, Ui.fade(Ui.SECONDARY, pa));
+				if (!Theme.classic()) hero(g, mx, my, ix, oy, iw, top, bottom, pa); // Classic has it in the head that stays
+				for (int i = 0; i < masterFooter.size(); i++) texts.add(masterFooter.get(i), ix + (Theme.classic() ? 2 : 6), oy + masterFooterY + i * 10, Ui.fade(Ui.SECONDARY, pa));
 			} else {
 				if (!Theme.classic()) texts.add(page.title, ix, oy + 4, Ui.fade(Ui.LABEL, pa), 2);
-				for (int i = 0; i < blurb.size(); i++) texts.add(blurb.get(i), ix, oy + (Theme.classic() ? 4 : 24) + i * 10, Ui.fade(Ui.SECONDARY, pa));
+				for (int i = 0; i < blurb.size(); i++) texts.add(blurb.get(i), ix, oy + 24 + i * 10, Ui.fade(Ui.SECONDARY, pa));
 			}
 			for (Block b : blocks) block(g, b, mx, my, ix, oy, iw, top, bottom, pa, false);
 		} finally {
@@ -474,20 +559,19 @@ public final class SettingsScreen extends Screen {
 	/**
 	 * The head of a page (5.2; 6.12.2026 without its card): the category's icon, the title large and the page's sentence over a line in the
 	 * category's colour that runs out into a scale; on an island or skill its main switch on the right and how many of its features are on.
-	 * Classic: only the sentence and the switch, the title stands in the strip. In the surface batch; the icon comes after it.
+	 * In the surface batch; the icon comes after it. Classic has {@link #flatHead} for it.
 	 */
 	private void hero(GuiGraphicsExtractor g, int mx, int my, int ix, int oy, int iw, int top, int bottom, float pa) {
 		if (oy + heroH <= top || oy >= bottom) return;
-		boolean plain = Theme.classic();
 		int rgb = app.color & 0xFFFFFF;
 		Glass.scale(g, ix, oy + heroH - 3, iw, rgb, pa);
 		Opt m = page.master();
-		int tx = plain ? ix : ix + HERO_PAD + HERO_ICON + 10;
+		int tx = ix + HERO_PAD + HERO_ICON + 10;
 		int textW = iw - (tx - ix) - HERO_PAD - (m != null ? Controls.SWITCH_W + HERO_STATE : 0);
-		int textH = (plain ? 0 : 20) + blurb.size() * 10;
+		int textH = 20 + blurb.size() * 10;
 		int ty = oy + (heroH - 3 - textH) / 2;
-		if (!plain) texts.add(Texts.fit(font, page.title, Math.max(20, textW / 2)), tx, ty, Ui.fade(Ui.LABEL, pa), 2);
-		for (int i = 0; i < blurb.size(); i++) texts.add(blurb.get(i), tx, ty + (plain ? 1 : 20) + i * 10, Ui.fade(Ui.SECONDARY, pa));
+		texts.add(Texts.fit(font, page.title, Math.max(20, textW / 2)), tx, ty, Ui.fade(Ui.LABEL, pa), 2);
+		for (int i = 0; i < blurb.size(); i++) texts.add(blurb.get(i), tx, ty + 20 + i * 10, Ui.fade(Ui.SECONDARY, pa));
 		if (m != null) {
 			int on = 0, all = 0;
 			for (Opt f : page.features()) {
@@ -497,7 +581,7 @@ public final class SettingsScreen extends Screen {
 			}
 			int sx = ix + iw - HERO_PAD - Controls.SWITCH_W, sy = oy + (heroH - 3 - Controls.SWITCH_H) / 2;
 			String state = !m.on() ? "all rest" : on + " of " + all + " on";
-			texts.add(state, sx - 8 - font.width(state), sy + 4, Ui.fade(m.on() ? plain ? Theme.C_GREEN : 0xFF000000 | Glass.lighten(rgb, 0.45f) : Ui.TERTIARY, pa));
+			texts.add(state, sx - 8 - font.width(state), sy + 4, Ui.fade(m.on() ? 0xFF000000 | Glass.lighten(rgb, 0.45f) : Ui.TERTIARY, pa));
 			boolean over = inside(mx, my, sx - 4, sy - 4, Controls.SWITCH_W + 8, Controls.SWITCH_H + 8) && my >= top && my < bottom && menuOpt == null && sheetOpt == null;
 			if (over) hoverOpt = m;
 			Controls.toggle(g, sx, sy, motion.spring(m, m.on() ? 1f : 0f), pa);
@@ -521,8 +605,10 @@ public final class SettingsScreen extends Screen {
 		try {
 			if (results.isEmpty()) empty(g, x, top, w, bottom - top);
 			else {
-				texts.add("Search", ix, oy + 4, Ui.LABEL, 2);
-				texts.add(searchLine, ix, oy + 24, Ui.SECONDARY);
+				if (!Theme.classic()) {
+					texts.add("Search", ix, oy + 4, Ui.LABEL, 2);
+					texts.add(searchLine, ix, oy + 24, Ui.SECONDARY);
+				}
 				for (Block b : blocks) block(g, b, mx, my, ix, oy, iw, top, bottom, 1f, true);
 			}
 		} finally {
@@ -536,16 +622,23 @@ public final class SettingsScreen extends Screen {
 	// ------------------------------------------------------------------------------------------------ profiles
 
 	private static final Profiles.Template[] TEMPLATES = Profiles.Template.values();
+	private static final String PROFILES = "Each profile is a whole set of settings: what is on, the look, where the cards are, your keys. Switch with one click. "
+			+ "Your own data stays the same in all of them - slayer bests, the accessory bag, pets, friends, learned warps.";
+
+	/** A heading of the profiles: in capitals over the glass, as it is written in Classic. */
+	private void heading(String s, int ix, int y) {
+		texts.add(Theme.classic() ? s : s.toUpperCase(Locale.ROOT), ix + (Theme.classic() ? 2 : 6), y, Theme.classic() ? 0xFFC6CBD4 : Ui.SECONDARY);
+	}
 
 	/** The Profiles app: the list (the active one ticked), its colour, and new profiles from templates. */
 	private void profilesView(GuiGraphicsExtractor g, int mx, int my, int x, int top, int w, int bottom, long now) {
-		int pad = Math.max(18, Math.min(34, Math.round(w * 0.06f)));
+		boolean flat = Theme.classic(); // title and sentence stand in the head
+		int pad = flat ? Math.max(14, Math.min(26, Math.round(w * 0.05f))) : Math.max(18, Math.min(34, Math.round(w * 0.06f)));
 		int iw = w - 2 * pad, ix = x + pad;
 		List<Profiles.Profile> list = Profiles.list();
 		Profiles.Profile act = Profiles.active();
-		List<String> intro = Texts.wrap(font, "Each profile is a whole set of settings: what is on, the look, where the cards are, your keys. Switch with one click. "
-				+ "Your own data stays the same in all of them - slayer bests, the accessory bag, pets, friends, learned warps.", iw);
-		int listY = 26 + intro.size() * 10 + 12 + 13;
+		List<String> intro = flat ? List.of() : Texts.wrap(font, PROFILES, iw);
+		int listY = (flat ? 0 : 26 + intro.size() * 10) + 12 + 13;
 		int rowH = Ui.ROW_H2;
 		int colorY = listY + list.size() * rowH + 18 + 13;
 		int tmplY = colorY + Ui.ROW_H + 18 + 13;
@@ -557,10 +650,10 @@ public final class SettingsScreen extends Screen {
 		g.enableScissor(x, top, x + w, bottom);
 		Glass.begin();
 		try {
-			texts.add("Profiles", ix, oy + 4, Ui.LABEL, 2);
+			if (!flat) texts.add("Profiles", ix, oy + 4, Ui.LABEL, 2);
 			for (int i = 0; i < intro.size(); i++) texts.add(intro.get(i), ix, oy + 24 + i * 10, Ui.SECONDARY);
 			// the list
-			texts.add("YOUR PROFILES", ix + 6, oy + listY - 13, Ui.SECONDARY);
+			heading("Your profiles", ix, oy + listY - 13);
 			Controls.group(g, ix, oy + listY, iw, list.size() * rowH, 1f);
 			for (int i = 0; i < list.size(); i++) {
 				Profiles.Profile p = list.get(i);
@@ -575,8 +668,7 @@ public final class SettingsScreen extends Screen {
 				boolean editing = p.id.equals(renaming);
 				if (editing) { // typing its new name: a field with a caret
 					int fw = Math.min(200, iw - 150);
-					Glass.round(g, ix + 38, ry + 5, fw, 14, 4, 0x30FFFFFF);
-					Glass.outline(g, ix + 38, ry + 5, fw, 14, 4, Ui.argb(0xD0, Ui.accent()));
+					Controls.input(g, ix + 38, ry + 5, fw, 14, true, 0f, 1f);
 					String t = renameText + ((now / 530) % 2 == 0 ? "_" : "");
 					texts.add(t, ix + 42, ry + 8, Ui.LABEL);
 					texts.add("Enter saves · Esc cancels", ix + 38, ry + 21, Ui.SECONDARY);
@@ -603,7 +695,7 @@ public final class SettingsScreen extends Screen {
 				if (i < list.size() - 1) Controls.separator(g, ix + 38, ix + iw, ry + rowH, 1f);
 			}
 			// the colour of the active one
-			texts.add("COLOUR", ix + 6, oy + colorY - 13, Ui.SECONDARY);
+			heading("Colour", ix, oy + colorY - 13);
 			Controls.group(g, ix, oy + colorY, iw, Ui.ROW_H, 1f);
 			texts.add(act == null ? "" : act.name, ix + 12, oy + colorY + 7, Ui.LABEL);
 			int[] cols = Profiles.COLORS;
@@ -614,7 +706,7 @@ public final class SettingsScreen extends Screen {
 				clipHit(cx - 8, cy - 8, 17, 16, top, bottom, H_PROFILE_COLOR, i, null);
 			}
 			// new ones
-			texts.add("NEW PROFILE", ix + 6, oy + tmplY - 13, Ui.SECONDARY);
+			heading("New profile", ix, oy + tmplY - 13);
 			Controls.group(g, ix, oy + tmplY, iw, TEMPLATES.length * rowH, 1f);
 			for (int i = 0; i < TEMPLATES.length; i++) {
 				int ry = oy + tmplY + i * rowH;
@@ -652,8 +744,8 @@ public final class SettingsScreen extends Screen {
 
 	/** One group: its heading, the rounded field with the rows, the sentence under it. */
 	private void block(GuiGraphicsExtractor g, Block b, int mx, int my, int ix, int oy, int iw, int top, int bottom, float pa, boolean searching) {
-		if (!b.header.isEmpty()) { // a rail in the category's colour before the heading; Classic: the heading in yellow
-			if (Theme.classic()) texts.add(Texts.fit(font, b.header, iw), ix, oy + b.headerY, Ui.fade(Theme.C_VALUE, pa));
+		if (!b.header.isEmpty()) { // a rail in the category's colour before the heading; Classic: the heading alone
+			if (Theme.classic()) texts.add(Texts.fit(font, b.header, iw), ix + 2, oy + b.headerY, Ui.fade(0xFFC6CBD4, pa));
 			else {
 				int rail = Ui.argb(Math.round(0xFF * pa), b.rgb);
 				Glass.shape(g, ix + 1, oy + b.headerY, 1.5f, 8, 0.7f, (px, py) -> rail);
@@ -669,7 +761,7 @@ public final class SettingsScreen extends Screen {
 				Opt o = b.rows.get(i);
 				float a = searching && !o.visible() ? pa * 0.45f : pa; // in the search: a setting whose main switch is off, dimmed
 				row(g, o, mx, my, ix, ry, iw, rh, top, bottom, a);
-				if (i < b.rows.size() - 1) Controls.separator(g, Theme.classic() ? ix : ix + 12, ix + iw - (Theme.classic() ? 0 : 12), ry + rh, pa);
+				if (i < b.rows.size() - 1) Controls.separator(g, ix + 12, ix + iw - 12, ry + rh, pa);
 			}
 		}
 		for (int i = 0; i < b.footer.size(); i++) texts.add(b.footer.get(i), ix + 6, oy + b.footerY + i * 10, Ui.fade(Ui.SECONDARY, pa));
@@ -690,7 +782,7 @@ public final class SettingsScreen extends Screen {
 		if (clickRow) {
 			float hv = motion.fade(o, inRow, 12f);
 			if (hv > 0.01f) {
-				if (Theme.classic()) Glass.rect(g, x + 1, y + 1, x + w - 1, y + h - 1, Ui.fade(0xFF343434, a));
+				if (Theme.classic()) Glass.flat(g, x + 2, y + 2, w - 4, h - 4, Ui.R_HOVER, Theme.F_HOT, 0, hv * a);
 				else Glass.round(g, x + 2, y + 2, w - 4, h - 4, Ui.R_HOVER, Ui.fade(Ui.HOVER, hv * a));
 			}
 			clipHit(x, y, w, h, top, bottom, H_ROW, 0, o);
@@ -760,7 +852,7 @@ public final class SettingsScreen extends Screen {
 				String v = wait ? o.mouseKey() ? "Key or mouse button…" : "Press a key…" : o.valueText();
 				int kw = Math.max(64, font.width(v) + 18), kx = right - kw;
 				Controls.keycap(g, kx, cy, kw, wait, motion.fade(o, inRow, 12f), a);
-				texts.add(v, kx + (kw - font.width(v)) / 2, cy + 4, Ui.fade(wait ? Theme.classic() ? Theme.C_VALUE : 0xFF000000 | Glass.lighten(Ui.accent(), 0.3f) : Ui.LABEL, a));
+				texts.add(v, kx + (kw - font.width(v)) / 2, cy + 4, Ui.fade(wait ? 0xFF000000 | Glass.lighten(Ui.accent(), 0.3f) : Ui.LABEL, a));
 				clipHit(kx, cy, kw, Controls.CONTROL_H, top, bottom, H_KEY, 0, o);
 			}
 			case LINK, SCREEN, INFO -> {
@@ -817,10 +909,12 @@ public final class SettingsScreen extends Screen {
 		if (at == null) return;
 		Theme.hud = true;
 		try {
-			dev.skyglass.ui.Widget farm = dev.skyglass.ui.Widget.of("preview1", Symbols.LEAF, Ui.YELLOW, "Farming", 150).trailing("Wheat").hero("4.96M", "crops/h")
-					.row("Coins / h", "8.3M", "NPC").bar(null, "Blocks / s", Ui.FIELD, "19.7", "", 0.92f, 0x6BE68A).row("Yaw / pitch", "-90.0° / 3.0°").layout(font);
-			dev.skyglass.ui.Widget slayer = dev.skyglass.ui.Widget.of("preview2", Symbols.SWORD, Ui.PURPLE, "Voidgloom IV", 150).trailing("2m 14s").hero("62%", "of 280M")
-					.bar(null, "Session", Ui.FIELD, "14 bosses", "", 0.62f, 0xC77DFF).row("Per boss", "1m 48s").row("XP to 9", "1.2M", "800 bosses").layout(font);
+			int wheat = dev.skyglass.garden.Crop.WHEAT.color(), end = dev.skyglass.ui.Hues.END;
+			dev.skyglass.ui.Widget farm = dev.skyglass.ui.Widget.of("preview1", Signs.WHEAT, wheat, "Farming", 150).trailing("Wheat").hero("4.96M", "crops/h").heroColor(0xFF000000 | wheat)
+					.row("Coins / h", "8.3M", "NPC").sign(Signs.COIN, dev.skyglass.ui.Hues.MONEY).bar(null, "Blocks / s", Ui.FIELD, "19.7", "", 0.92f, 0x6BE68A).sign(Signs.BOLT, 0x6BE68A)
+					.row("Yaw / pitch", "-90.0° / 3.0°").sign(Signs.TARGET).layout(font);
+			dev.skyglass.ui.Widget slayer = dev.skyglass.ui.Widget.of("preview2", Signs.SKULL, end, "Voidgloom IV", 150).trailing("LVL 8").bar(null, "26 kills left", Ui.LABEL, "~2:22", "", 0.62f, end).sign(Signs.SWORD, end)
+					.band(Signs.CHART, "This session", dev.skyglass.ui.Hues.MONEY).row("Bosses", "14", "22/h").sign(Signs.SKULL, end).row("To LVL 9", "1.2M", "800 bosses").sign(Signs.UP, dev.skyglass.ui.Hues.GOOD).layout(font);
 			int gap = Math.max(8, (at[2] - 300) / 3);
 			farm.draw(g, font, at[0] + gap, at[1] + (at[3] - farm.height()) / 2);
 			if (at[2] >= 320) slayer.draw(g, font, at[0] + at[2] - gap - 150, at[1] + (at[3] - slayer.height()) / 2);
@@ -874,8 +968,8 @@ public final class SettingsScreen extends Screen {
 				int iy = y + 4 + i * ih;
 				boolean hov = inside(mx, my, x + 4, iy, w - 8, ih);
 				if (hov) menuHover = i;
-				if (i == menuHover) Glass.round(g, x + 4, iy, w - 8, ih, Ui.R_HOVER, Theme.classic() ? 0xFF3A3A3A : Ui.argb(0xE0, Ui.accent()));
-				if (i == chosen) Symbols.draw(g, Symbols.CHECK, x + 9, iy + (ih - 6) / 2, Ui.LABEL);
+				if (i == menuHover) Glass.round(g, x + 4, iy, w - 8, ih, Ui.R_HOVER, Theme.classic() ? Theme.F_CTRL : Ui.argb(0xE0, Ui.accent()));
+				if (i == chosen) Symbols.draw(g, Symbols.CHECK, x + 9, iy + (ih - 6) / 2, Theme.classic() ? Ui.argb(0xFF, Ui.accent()) : Ui.LABEL);
 				texts.add(items[i], x + 20, iy + (ih - 8) / 2, Ui.LABEL);
 				hits.add(x + 4, iy, w - 8, ih, H_MENU_ITEM, i, menuOpt);
 			}
@@ -930,11 +1024,11 @@ public final class SettingsScreen extends Screen {
 			Opt m = page.master();
 			hero = page.parent() == null; // 5.2: a page of the sidebar opens with its card
 			if (hero) {
-				boolean plain = Theme.classic();
-				int textW = iw - HERO_PAD - (plain ? 0 : HERO_PAD + HERO_ICON + 10) - (m != null ? Controls.SWITCH_W + HERO_STATE : 0);
-				blurb = page.blurb.isEmpty() ? List.of() : Texts.wrap(font, page.blurb, Math.max(40, textW));
-				heroH = plain ? 6 + Math.max(m != null ? Controls.SWITCH_H : 0, blurb.size() * 10) : HERO_PAD + 6 + Math.max(HERO_ICON, 20 + blurb.size() * 10);
-				y = heroH + (plain ? 8 : 14);
+				boolean flat = Theme.classic(); // the head that stays has the title, the sentence and the switch
+				int textW = iw - HERO_PAD - (HERO_PAD + HERO_ICON + 10) - (m != null ? Controls.SWITCH_W + HERO_STATE : 0);
+				blurb = flat || page.blurb.isEmpty() ? List.of() : Texts.wrap(font, page.blurb, Math.max(40, textW));
+				heroH = flat ? 4 : HERO_PAD + 6 + Math.max(HERO_ICON, 20 + blurb.size() * 10);
+				y = heroH + (flat ? 8 : 14);
 				String f = m != null && !page.groups.isEmpty() ? page.groups.get(0).footer() : "";
 				if (f != null && !f.isEmpty()) { // the main switch's sentence under the card
 					masterFooter = Texts.wrap(font, f, iw - 12);
@@ -942,8 +1036,8 @@ public final class SettingsScreen extends Screen {
 					y = masterFooterY + masterFooter.size() * 10 + 14;
 				}
 			} else {
-				blurb = page.blurb.isEmpty() ? List.of() : Texts.wrap(font, page.blurb, iw);
-				y = (Theme.classic() ? 6 : 26) + blurb.size() * 10 + 10;
+				blurb = Theme.classic() || page.blurb.isEmpty() ? List.of() : Texts.wrap(font, page.blurb, iw);
+				y = Theme.classic() ? 12 : 26 + blurb.size() * 10 + 10;
 			}
 			int rgb = app.color & 0xFFFFFF;
 			for (int gi = 0; gi < page.groups.size(); gi++) {
@@ -953,7 +1047,7 @@ public final class SettingsScreen extends Screen {
 			}
 		} else {
 			blurb = List.of();
-			y = 26 + 10 + 10;
+			y = Theme.classic() ? 12 : 26 + 10 + 10;
 			int i = 0;
 			while (i < results.size()) { // one block per place: "Mining › Commissions"
 				Opt first = results.get(i);
@@ -1124,7 +1218,7 @@ public final class SettingsScreen extends Screen {
 			case H_MENU -> {
 				menuOpt = o;
 				menuW = Math.max(hits.w(i), Controls.popupWidth(font, o.options()) + 12);
-				menuX = hits.x(i);
+				menuX = hits.x(i) + hits.w(i) - menuW; // its button ends the row, the list ends with it
 				menuY = hits.y(i) + hits.h(i) + 3;
 				menuHover = o.index();
 			}

@@ -8,6 +8,8 @@ import dev.skyglass.gui.Glass;
 import dev.skyglass.gui.GlassKit;
 import dev.skyglass.gui.Theme;
 import dev.skyglass.hud.HudLayout;
+import dev.skyglass.ui.Bands;
+import dev.skyglass.ui.Signs;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -73,8 +75,8 @@ public final class TrophyCard {
 		// small (one line with the progress) while you fish; open for a few seconds after a trophy, or while you sneak
 		float o = OPEN.to(open ? 1f : 0f, 9f);
 		int cols = 2, rowsN = (list.length + 1) / 2, cw = 116, rh = 11;
-		int w = cols * cw + 10, full = 20 + rowsN * rh + 4;
-		int h = Math.round(16 + (full - 16) * o);
+		int head = classic ? 16 : Bands.HEAD + 3, w = cols * cw + 10, full = head + 4 + rowsN * rh + 4;
+		int h = Math.round(head + (full - head) * o);
 		int have = 0;
 		for (String[] f : list) for (String t : TIERS) if (Trophies.has(f[0], t)) have++;
 		// under the fishing card when it is there, else on the left at mid height
@@ -82,21 +84,34 @@ public final class TrophyCard {
 		int x = 6, y = under != null && HudLayout.visible("fishing") ? Math.round(under.y() + under.h() + 4) : Math.round(g.guiHeight() * 0.55f);
 		HudLayout.begin(g, "trophies", x, y, w, h);
 		try {
-			GlassKit.pane(g, x, y, w, h, Math.max(4, GlassConfig.get().cornerRadius));
+			int gold = 0xFFD24A, r = GlassConfig.get().cornerRadius <= 0 ? 0 : Math.min(14, GlassConfig.get().cornerRadius + 2);
+			Glass.begin();
+			try {
+				GlassKit.pane(g, x, y, w, h, Math.min(r, h / 2));
+				if (!classic) {
+					if (h < head + r) Bands.field(g, x, y, w, h, Math.min(r, h / 2), gold, 1f); // closed it is the head alone
+					else Bands.head(g, x, y, w, r, gold, 1f);
+				}
+			} finally {
+				Glass.end(g);
+			}
 			String title = fish ? "Trophy Fish" : "Trophy Frogs", prog = have + "/" + list.length * 4;
 			if (classic) {
 				g.text(font, title + ":", x + 7, y + 4, 0xFF000000 | Theme.titleColor(0xFFD24A), true);
 				g.text(font, prog, x + 11 + font.width(title + ":"), y + 4, Theme.C_VALUE, true);
 			} else { // the title, the whole collection as a row of cells, how many
-				g.text(font, title, x + 7, y + 4, dev.skyglass.ui.Ui.LABEL, Theme.textShadow());
-				g.text(font, prog, x + w - 7 - font.width(prog), y + 4, dev.skyglass.ui.Ui.SECONDARY, Theme.textShadow());
-				int bx = x + 7 + font.width(title) + 6, bw = x + w - 7 - font.width(prog) - 5 - bx;
-				if (bw > 10) Glass.meter(g, bx, y + 7, bw, 2.5f, have / (float) (list.length * 4), 0xFFD24A, 1f);
+				Signs.begin();
+				Signs.draw(Signs.TROPHY, x + 6.5f, y + 5.5f, 9, 0xFFFFFFFF);
+				Signs.end(g);
+				g.text(font, title, x + 19, y + 6, dev.skyglass.ui.Ui.LABEL, Theme.textShadow());
+				g.text(font, prog, x + w - 7 - font.width(prog), y + 6, 0xFF000000 | Bands.NOTE, Theme.textShadow());
+				int bx = x + 19 + font.width(title) + 6, bw = x + w - 7 - font.width(prog) - 5 - bx;
+				if (bw > 10) Glass.meter(g, bx, y + 9, bw, 2.5f, have / (float) (list.length * 4), gold, 1f);
 			}
 			if (o < 0.15f) return;
 			g.enableScissor(x, y, x + w, y + h);
 			for (int i = 0; i < list.length; i++) {
-				int cx0 = x + 5 + (i / rowsN) * cw, cy0 = y + 18 + (i % rowsN) * rh;
+				int cx0 = x + 5 + (i / rowsN) * cw, cy0 = y + head + (classic ? 2 : 3) + (i % rowsN) * rh;
 				String name = list[i][0];
 				boolean any = false;
 				for (String t : TIERS) any |= Trophies.has(name, t);

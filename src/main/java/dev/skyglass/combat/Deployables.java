@@ -82,11 +82,17 @@ public final class Deployables {
 			Glass.begin();
 			try {
 				GlassKit.pane(g, x, y, w, h, h / 2);
-				dev.skyglass.ui.Symbols.draw(g, dev.skyglass.ui.Symbols.ORB, x + 8, y + 4, c);
+				dev.skyglass.ui.Bands.field(g, x, y, w, h, h / 2f, COLOR[kind], 1f);
 			} finally {
 				Glass.end(g);
 			}
-			g.text(font, name, x + 22, y + 5, c, false);
+			boolean classic = dev.skyglass.gui.Theme.classic();
+			if (!classic) {
+				dev.skyglass.ui.Signs.begin();
+				dev.skyglass.ui.Signs.draw(dev.skyglass.ui.Signs.SUN, x + 7, y + 4, 9, 0xFFFFFFFF);
+				dev.skyglass.ui.Signs.end(g);
+			}
+			g.text(font, name, x + 22, y + 5, classic ? c : 0xFFFFFFFF, false);
 			g.text(font, time, x + w - 8 - font.width(time), y + 5, 0xFF000000 | (secs <= 10 ? dev.skyglass.ui.Ui.RED : 0xFFFFFF), false);
 		} finally {
 			HudLayout.end(g);

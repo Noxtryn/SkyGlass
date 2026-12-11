@@ -5,6 +5,8 @@ import dev.skyglass.data.Icons;
 import dev.skyglass.data.Prices;
 import dev.skyglass.events.Diana;
 import dev.skyglass.gui.LuckShow;
+import dev.skyglass.ui.Hues;
+import dev.skyglass.ui.Signs;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -141,14 +143,15 @@ public final class Shards {
 			List<Map.Entry<String, int[]>> list = new ArrayList<>(GOT.entrySet());
 			list.sort((a, b) -> Integer.compare(b.getValue()[0], a.getValue()[0]));
 			double hours = Math.max(1, now - firstAt) / 3_600_000.0;
-			dev.skyglass.ui.Widget w = dev.skyglass.ui.Widget.of("shards", dev.skyglass.ui.Symbols.GEM, 0x55FFFF, "Shards", 150)
-					.hero(String.valueOf(total), "shards").caption(hours > 0.02 ? Math.round(total / hours) + " an hour" : "");
+			dev.skyglass.ui.Widget w = dev.skyglass.ui.Widget.of("shards", Signs.SHARD, 0x4FE0F0, "Shards", 164).hero(String.valueOf(total), "shards").heroColor(0xFF6FE8F5);
+			if (hours > 0.02) w.row(null, "Per hour", dev.skyglass.ui.Ui.FIELD, String.valueOf(Math.round(total / hours)), "", 0xFF000000 | Hues.GOOD).sign(Signs.UP);
+			if (value >= 1) w.row(null, "Worth", dev.skyglass.ui.Ui.FIELD, Prices.fmt(value), "", 0xFF000000 | dev.skyglass.mmm.MoneyCards.GOLD).sign(Signs.COIN);
+			w.band(Signs.SHARD, "What came", 0x4FE0F0);
 			for (int i = 0; i < Math.min(5, list.size()); i++) {
 				Map.Entry<String, int[]> e = list.get(i);
 				boolean fresh = e.getKey().equals(lastName) && now - lastAt < 1500; // the one that just came, a moment brighter
-				w.row(icon(e.getKey()), e.getKey(), fresh ? 0xFF9FFFFF : dev.skyglass.ui.Ui.LABEL, "×" + e.getValue()[0], "");
+				w.row(icon(e.getKey()), e.getKey(), fresh ? 0xFF9FFFFF : dev.skyglass.ui.Ui.LABEL, "×" + e.getValue()[0], "").sign(Signs.SHARD);
 			}
-			if (value >= 1) w.foot("Worth " + Prices.fmt(value));
 			card = w.layout(mc.font);
 		}
 		card.show(g, mc.font, 6, Math.round(g.guiHeight() * 0.62f) - card.height() - 6);

@@ -53,6 +53,12 @@ final class CatalogItems {
 								.note("From Hypixel's item list, with what you hold").keywords("gemstone slot unlock cost"),
 						feature("Craft line: what it is made of", c -> c.itemCraft, (c, v) -> c.itemCraft = v).essential()
 								.note("Green what you have, red what is missing - not on items you carry").keywords("craft recipe ingredients forge can make ironman"),
+						feature("Collection: next tier and what it unlocks", c -> c.itemCollection, (c, v) -> c.itemCollection = v).essential()
+								.note("Open a collection once - SkyGlass keeps what its menu says").keywords("collection tier unlock recipe goal ironman"),
+						feature("NPC: worth more crafted up", c -> c.itemNpcCraft, (c, v) -> c.itemNpcCraft = v).essential()
+								.note("Under the NPC price: sell it as its enchanted form").keywords("npc sell coins enchanted compact ironman money"),
+						feature("Minion: next tier's cost", c -> c.itemMinionNext, (c, v) -> c.itemMinionNext = v).essential()
+								.note("With what you have of it").keywords("minion upgrade tier next cost ironman planner"),
 						feature("Chest value", c -> c.chestValue, (c, v) -> c.chestValue = v))
 				.group("Details", "",
 						sw("Museum: donated (green) or not (red)", c -> c.itemMuseum, (c, v) -> c.itemMuseum = v).keywords("museum donated category"),
@@ -67,7 +73,7 @@ final class CatalogItems {
 						sw("SkyBlock item ID", c -> c.priceShowId, (c, v) -> c.priceShowId = v))
 				.group("Enchantments", "",
 						sw("Colour by level", c -> c.enchantColors, (c, v) -> c.enchantColors = v),
-						sw("Max level in rainbow colours", c -> c.enchantChroma, (c, v) -> c.enchantChroma = v),
+						sw("Max level in rainbow colours", c -> c.enchantChroma, (c, v) -> c.enchantChroma = v).when(c -> c.enchantColors),
 						sw("Levels as numbers (Sharpness 7)", c -> c.enchantNumbers, (c, v) -> c.enchantNumbers = v).when(c -> c.enchantColors).keywords("roman numerals numbers level"),
 						sw("Hide enchantment descriptions", c -> c.enchantHideDesc, (c, v) -> c.enchantHideDesc = v));
 		Page inventory = page("Menus", "Your inventory and every menu: clearer, safer and quicker.", Symbols.BAG, Ui.ORANGE)
@@ -164,7 +170,7 @@ final class CatalogItems {
 						sw("Hotbar and off-hand", c -> c.rarityHotbar, (c, v) -> c.rarityHotbar = v),
 						sw("Inventory, menus, cursor", c -> c.rarityMenus, (c, v) -> c.rarityMenus = v),
 						sw("Tooltip border", c -> c.rarityTooltips, (c, v) -> c.rarityTooltips = v),
-						sw("Dropped items, item frames", c -> c.rarityDropped, (c, v) -> c.rarityDropped = v).soft())
+						sw("Dropped items", c -> c.rarityDropped, (c, v) -> c.rarityDropped = v).soft())
 				.group("Abilities", "",
 						feature("Ability cooldowns on items", c -> c.abilityCooldowns, (c, v) -> c.abilityCooldowns = v).essential(),
 						feature("Wand reach as a ring", c -> c.wandRadius, (c, v) -> c.wandRadius = v).essential()
@@ -250,10 +256,6 @@ final class CatalogItems {
 							dev.skyglass.planner.PlannerStore.get().autoStock = v;
 							dev.skyglass.planner.PlannerStore.changed();
 						}).note("Sacks, storage and inventory count as \"have\""))
-				.group("Profit tracker", "Per island, and on it per activity: mining, farming, foraging, fishing, combat, slayer. Only what fits what you do counts; crafts are followed by their recipe.",
-						feature("Profit tracker", c -> c.profitTracker, (c, v) -> c.profitTracker = v).keywords("profit tracker island skill grind coins per hour"),
-						seg("Shows", new String[] {"Session", "All time"}, c -> c.trackerAllTime ? 1 : 0, (c, i) -> c.trackerAllTime = i == 1).when(c -> c.profitTracker),
-						stepper("Items listed", 3, 15, 1, c -> c.profitItems, (c, v) -> c.profitItems = (int) v, NUM).when(c -> c.profitTracker))
 				.group("Item pickup log", "",
 						feature("Item pickup log", c -> c.pickupLog, (c, v) -> c.pickupLog = v).essential(),
 						sw("Sack items in the log", c -> c.pickupLogSacks, (c, v) -> c.pickupLogSacks = v).when(c -> c.pickupLog),

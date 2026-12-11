@@ -19,7 +19,6 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 import org.w3c.dom.NamedNodeMap;
 import org.w3c.dom.Node;
@@ -242,7 +241,7 @@ public final class MenuBackdrop {
 	private static void release() {
 		for (Frame f : FRAMES) {
 			try {
-				Minecraft.getInstance().getTextureManager().release(f.id());
+				Pictures.drop(f.id());
 			} catch (Throwable ignored) {
 			}
 		}
@@ -294,7 +293,7 @@ public final class MenuBackdrop {
 				NativeImage ni = new NativeImage(NativeImage.Format.RGBA, w, h, false);
 				for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) ni.setPixel(x, y, out.getRGB(x, y) | 0xFF000000);
 				Identifier id = Identifier.fromNamespaceAndPath("skyglass", "backdrop/" + (serial++));
-				Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(() -> "skyglass_backdrop", ni));
+				Pictures.put(id, "skyglass_backdrop", ni);
 				FRAMES.add(new Frame(id, delay));
 				imgW = w;
 				imgH = h;

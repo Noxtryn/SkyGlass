@@ -49,6 +49,28 @@ public final class PlayerFigure {
 		return false;
 	}
 
+	/* #mc26.4
+	// 26.4's own portrait always turns towards the mouse; this one towards the point it is given, as until 26.3
+	private static void figure(GuiGraphicsExtractor g, int x1, int y1, int x2, int y2, int scale, float lift, float lookX, float lookY, RemotePlayer p) {
+		var state = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(p).createRenderState(p, 1f);
+		state.shadowPieces.clear();
+		state.outlineColor = 0;
+		float yaw = (float) Math.atan(((x1 + x2) / 2f - lookX) / 40f), pitch = (float) Math.atan(((y1 + y2) / 2f - lookY) / 40f);
+		var turn = new org.joml.Quaternionf().rotateZ((float) Math.PI);
+		var tilt = new org.joml.Quaternionf().rotateX((float) Math.toRadians(pitch * 20f));
+		turn.mul(tilt);
+		if (state instanceof net.minecraft.client.renderer.entity.state.LivingEntityRenderState l) {
+			l.bodyRot = 180f + yaw * 20f;
+			l.yRot = yaw * 20f;
+			l.xRot = l.pose == net.minecraft.world.entity.Pose.FALL_FLYING ? 0f : -pitch * 20f;
+			l.boundingBoxWidth /= l.scale;
+			l.boundingBoxHeight /= l.scale;
+			l.scale = 1f;
+		}
+		g.entity(state, scale, new org.joml.Vector3f(0f, state.boundingBoxHeight / 2f + lift, 0f), turn, tilt, x1, y1, x2, y2);
+	}
+	#end */
+
 	/**
 	 * Draws the figure into the box and turns it towards (lookX, lookY) - pass the box centre for a straight look.
 	 * Returns false when nothing was drawn.
@@ -64,7 +86,8 @@ public final class PlayerFigure {
 			int w = x2 - x1, h = y2 - y1;
 			// a player is about 0.9 blocks wide and 1.8 tall; one scale unit is one pixel per block
 			int scale = Math.max(8, Math.min(Math.round(w / 0.95f), Math.round(h / 1.95f)));
-			InventoryScreen.extractEntityInInventoryFollowsMouse(g, x1, y1, x2, y2, scale, 0.0625f, lookX, lookY, p);
+			InventoryScreen.extractEntityInInventoryFollowsMouse(g, x1, y1, x2, y2, scale, 0.0625f, lookX, lookY, p); // #mc<26.4
+			//#mc26.4 figure(g, x1, y1, x2, y2, scale, 0.0625f, lookX, lookY, p);
 			return true;
 		} catch (Throwable t) {
 			dev.skyglass.debug.DebugLog.error("sets.PlayerFigure:67", t);

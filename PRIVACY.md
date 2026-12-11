@@ -78,7 +78,7 @@ SkyGlass runs on your computer. Almost everything it does stays there. Only thes
   lines in Hypixel's party chat, sent by your own game: your party sees them, and so does Hypixel. Nothing of it passes the
   SkyGlass service. Each has its own switch in the settings.
 
-## Minecraft connection (26.2 and 26.3)
+## Minecraft connection (26.2, 26.3 and 26.4)
 
 - Fabric loads SkyGlass's mod ID and version from its local jar. SkyGlass does not send its metadata, a mod list or a SkyGlass
   plugin message through the Minecraft connection. The `minecraft:brand` message and channel registrations come from Minecraft
@@ -130,6 +130,8 @@ the GitHub updater and the Aetherion download use the product name `SkyGlass` as
 ## What stays on your computer
 
 - Your settings, profiles, trackers, routes, storage pages, chats with the AI (`config/skyglass/`).
+- **Other SkyBlock mods you have** (SkyHanni, Skyblocker, SkyOcean, Custom Scoreboard, Feesh, SBO, Skysoft): to show nothing twice, SkyGlass looks in
+  their settings files which of their features are on. It never writes to these files, and nothing of them is sent anywhere.
 - The debug recorder (`/sg debug start`) writes what the game sent and what SkyGlass did to a file in `config/skyglass/` - it is
   sent nowhere; you decide whether to share it.
 

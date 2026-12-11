@@ -3,9 +3,9 @@ package dev.skyglass.data;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.gui.Glass;
 import dev.skyglass.gui.GlassKit;
-import dev.skyglass.gui.Theme;
+import dev.skyglass.ui.Bands;
 import dev.skyglass.ui.Controls;
-import dev.skyglass.ui.Symbols;
+import dev.skyglass.ui.Signs;
 import dev.skyglass.ui.Texts;
 import dev.skyglass.ui.Ui;
 import java.util.ArrayList;
@@ -92,8 +92,7 @@ final class SackPanel {
 		long now = System.currentTimeMillis();
 		float dt = frameAt == 0 ? 0f : Math.min(0.1f, (now - frameAt) / 1000f);
 		frameAt = now;
-		int head = 0xFF000000 | Theme.titleColor(TINT);
-		int heroY = py + 20, capY = heroY + 19;
+		int heroY = py + 23, capY = heroY + 18;
 		segY = oneSack ? capY + 13 : -1;
 		searchY = oneSack ? segY + 21 : capY + 13;
 		listTop = searchY + 23;
@@ -108,8 +107,9 @@ final class SackPanel {
 		int sw = pw - 2 * PAD;
 		Glass.begin();
 		try {
-			GlassKit.pane(g, px, py, pw, ph, Math.max(6, Math.min(12, GlassConfig.get().cornerRadius + 4)));
-			Symbols.draw(g, Symbols.BAG, px + PAD, py + 6, head);
+			int r = Math.max(6, Math.min(12, GlassConfig.get().cornerRadius + 4));
+			GlassKit.pane(g, px, py, pw, ph, r);
+			Bands.head(g, px, py, pw, r, TINT, 1f);
 			if (oneSack) {
 				int hov = inside(mx, my, px + PAD, segY, sw, 16) ? (mx < px + PAD + sw / 2 ? 0 : 1) : -1;
 				Controls.segmented(g, font, texts, px + PAD, segY, sw, SEGMENTS, onlyHere ? 0f : 1f, onlyHere ? 0 : 1, hov, 1f);
@@ -120,13 +120,16 @@ final class SackPanel {
 			Glass.end(g);
 		}
 		texts.flush(g, font);
-		g.text(font, "Sacks", px + PAD + 13, py + 7, head, false);
-		g.text(font, mode, modeX, py + 7, 0xFF000000 | Glass.lighten(Ui.accent(), 0.2f), false); // a link: click switches the prices
+		Signs.begin();
+		Signs.draw(Signs.BAG, px + PAD - 1, py + 5.5f, 9, 0xFFFFFFFF);
+		Signs.end(g);
+		g.text(font, "Sacks", px + PAD + 12, py + 6, Ui.LABEL, false);
+		g.text(font, mode, modeX, py + 6, 0xFF000000 | Glass.lighten(Ui.accent(), 0.2f), false); // a link: click switches the prices
 		String t = Prices.fmt(total);
 		g.pose().pushMatrix();
 		g.pose().translate(px + PAD, heroY);
 		g.pose().scale(2f, 2f);
-		g.text(font, t, 0, 0, Ui.LABEL, false);
+		g.text(font, t, 0, 0, 0xFF000000 | dev.skyglass.mmm.MoneyCards.GOLD, false);
 		g.pose().popMatrix();
 		g.text(font, "coins", px + PAD + font.width(t) * 2 + 3, heroY + 8, Ui.SECONDARY, false);
 		g.text(font, String.format(Locale.ROOT, "%,d kinds · %,d items", shown.size(), items), px + PAD, capY, Ui.SECONDARY, false);
@@ -216,6 +219,11 @@ final class SackPanel {
 		else if (key == com.mojang.blaze3d.platform.InputConstants.KEY_BACKSPACE && !query.isEmpty()) query = query.substring(0, query.length() - 1);
 		scroll = scrollTarget = 0;
 		return true;
+	}
+
+	/** Whether the search has the focus. */
+	boolean typing() {
+		return focused;
 	}
 
 	boolean typed(CharacterEvent e) {

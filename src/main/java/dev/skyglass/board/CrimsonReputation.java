@@ -5,7 +5,8 @@ import dev.skyglass.events.CrimsonAlerts;
 import dev.skyglass.gui.Fx;
 import dev.skyglass.gui.Glass;
 import dev.skyglass.gui.Theme;
-import dev.skyglass.ui.Symbols;
+import dev.skyglass.ui.Hues;
+import dev.skyglass.ui.Signs;
 import dev.skyglass.ui.Ui;
 import dev.skyglass.ui.Widget;
 import java.time.Instant;
@@ -482,27 +483,31 @@ public final class CrimsonReputation {
 	private static Widget build(State state) {
 		Faction faction = state.own(); // the HUD is yours, whatever faction the window shows
 		Integer total = state.totals.get(faction);
-		Widget widget = Widget.of("crimson-reputation", Symbols.STAR, faction.color, faction.title + " Reputation", 176);
+		Widget widget = Widget.of("crimson-reputation", Signs.SHIELD, faction.color, faction.title + " Reputation", 176);
 		if (total == null) widget.foot("Add the faction widget in /widget.");
 		else {
 			Rank goal = next(total);
-			widget.bar(rank(total).name(), dev.skyglass.util.Num.grouped(total), progress(total));
-			if (goal != null) widget.row("To " + goal.name(), dev.skyglass.util.Num.grouped((long) goal.required() - total));
+			widget.bar(rank(total).name(), dev.skyglass.util.Num.grouped(total), progress(total)).sign(Signs.SHIELD, faction.color);
+			if (goal != null) widget.row("To " + goal.name(), dev.skyglass.util.Num.grouped((long) goal.required() - total)).sign(Signs.UP, Hues.GOOD);
 		}
 		if (hasBoard(state, faction)) {
 			long finished = state.townBoard.values().stream().filter(q -> done(state, q)).count();
-			widget.rule().row("Today", finished + "/" + state.townBoard.size());
+			widget.band(Signs.CHECK, "Today's quests", Hues.CRIMSON, finished + "/" + state.townBoard.size());
 			for (Quest quest : state.townBoard.values()) {
 				if (quest.status() == QuestStatus.CLAIMED) continue;
-				widget.row(subject(quest), standing(state, quest, held(quest)));
+				String stands = standing(state, quest, held(quest));
+				boolean claim = stands.equals("claim it"), ready = claim || stands.equals("have it");
+				widget.row(null, subject(quest), Ui.FIELD, stands, "", ready ? 0xFF000000 | Hues.GOOD : Ui.LABEL).sign(claim ? Signs.CHECK : ready ? Signs.BAG : Signs.FLAG, ready ? Hues.GOOD : Hues.CRIMSON);
 			}
-		} else widget.rule().foot("Open the Town Board once for today's quests.");
+		} else widget.foot("Open the Town Board once for today's quests.");
 		String nearby = CrimsonAlerts.nearby();
 		if (nearby != null) {
 			var health = CrimsonAlerts.nearbyHealth();
-			if (health == null) widget.row("Nearby boss", nearby);
-			else if (health.fraction() >= 0) widget.bar(nearby, health.text(), health.fraction());
-			else widget.row(nearby, health.text() + " HP");
+			widget.band(Signs.SKULL, "A boss close by", Hues.BAD);
+			if (health == null) widget.row(null, nearby, Ui.LABEL, "", "");
+			else if (health.fraction() >= 0) widget.bar(null, nearby, Ui.LABEL, health.text(), "", health.fraction(), Hues.BAD);
+			else widget.row(null, nearby, Ui.LABEL, health.text() + " HP", "");
+			widget.sign(Signs.SKULL, Hues.BAD);
 		}
 		widget.layout(Minecraft.getInstance().font);
 		return widget;

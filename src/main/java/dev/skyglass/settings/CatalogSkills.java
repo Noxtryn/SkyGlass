@@ -41,7 +41,7 @@ final class CatalogSkills {
 						feature("Boss card: health, hits, time left", c -> c.slayerBossCard, (c, v) -> c.slayerBossCard = v).recommended(),
 						feature("Miniboss bars at the top", c -> c.slayerMiniBars, (c, v) -> c.slayerMiniBars = v).recommended()
 								.note("Name and health of the minibosses near you, under the boss card").keywords("miniboss bar health top slayer"),
-						feature("Slayer session card", c -> c.slayerSessionCard, (c, v) -> c.slayerSessionCard = v).note("Quest, bosses, level, RNG"),
+						feature("Slayer session card", c -> c.slayerSessionCard, (c, v) -> c.slayerSessionCard = v).note("Quest, bosses, level, RNG - above the profit card"),
 						feature("Goal in the card: recipe steps, big show on the drop", c -> c.slayerGoalRows, (c, v) -> c.slayerGoalRows = v).recommended()
 								.when(c -> c.slayerSessionCard).note("/sg goal <item> sets it, /sg goal off removes it").keywords("goal ironman recipe overflux capacitor golden tooth wolf sack"),
 						feature("Drops as moments", c -> c.luckDrops, (c, v) -> c.luckDrops = v).recommended().when(c -> c.moments))
@@ -78,8 +78,8 @@ final class CatalogSkills {
 								.note("A plain RARE DROP under 100k, while a quest runs").keywords("drop chat cheap poor filter slayer"),
 						feature("Health bars over mobs", c -> c.mobHealthBars, (c, v) -> c.mobHealthBars = v).essential()
 								.note("From the name tag; only mobs in sight").keywords("mob health bar hp name tag life"),
-						sw("Health numbers out of the name", c -> c.mobHealthHideNumbers, (c, v) -> c.mobHealthHideNumbers = v).when(c -> c.mobHealthBars)
-								.keywords("hide health numbers name tag"),
+						sw("Hide Hypixel's health numbers", c -> c.mobHealthHideNumbers, (c, v) -> c.mobHealthHideNumbers = v).when(c -> c.mobHealthBars)
+								.note("Off: the name keeps its health numbers over the bar").keywords("hide health numbers text name tag"),
 						stepper("Health bars: how far", 8, 48, 4, c -> c.mobHealthRange, (c, v) -> c.mobHealthRange = (int) v, v -> Math.round(v) + " blocks")
 								.when(c -> c.mobHealthBars).keywords("health bar range distance"),
 						feature("Quiver warning", c -> c.quiverWarn, (c, v) -> c.quiverWarn = v).essential().note("Below 50 arrows, below 10, empty")
@@ -100,8 +100,10 @@ final class CatalogSkills {
 		Page fishing = area(page("Fishing", "Bites, sea creatures and fishing sessions.", Symbols.FISH, Ui.TEAL)
 				.group("Alerts", "",
 						feature("Bite alert, timer, rare creatures", c -> c.fishingAlerts, (c, v) -> c.fishingAlerts = v).recommended(),
+						sw("Titles for rare creatures", c -> c.fishingRareTitles, (c, v) -> c.fishingRareTitles = v).when(c -> c.fishingAlerts)
+								.keywords("rare catch sea creature title feesh skyhanni"),
 						feature("Big entrance for mythic catches", c -> c.fishingCinematic, (c, v) -> c.fishingCinematic = v).recommended()
-								.note("Lord Jawbus, Thunder and the other mythic ones").when(c -> c.fishingAlerts)
+								.note("Lord Jawbus, Thunder and the other mythic ones").when(c -> c.fishingAlerts && c.fishingRareTitles)
 								.keywords("jawbus thunder mythic rare catch animation cinematic entrance title"),
 						feature("Catches as moments", c -> c.fishingMoments, (c, v) -> c.fishingMoments = v).recommended().when(c -> c.moments),
 						feature("Good / great / outstanding catches", c -> c.fishingTreasureTitles, (c, v) -> c.fishingTreasureTitles = v),
@@ -118,12 +120,14 @@ final class CatalogSkills {
 								.note("Also when you dive without a rod").keywords("air breath bubbles dive diving underwater drown galatea sea lumies"),
 						feature("Hotspot near you / gone", c -> c.fishingHotspots, (c, v) -> c.fishingHotspots = v))
 				.group("Bite", "",
+						sw("Bite and its countdown as a title", c -> c.fishingBiteTitle, (c, v) -> c.fishingBiteTitle = v).when(c -> c.fishingAlerts)
+								.note("The seconds, then !!! - as long as the bite lasts").keywords("bite hook timer countdown title skyhanni"),
 						feature("Bell sound on a bite", c -> c.fishingBiteSound, (c, v) -> c.fishingBiteSound = v).recommended(),
 						feature("Ring around the crosshair", c -> c.fishingBiteRing, (c, v) -> c.fishingBiteRing = v),
 						feature("Bobber timer", c -> c.fishingBobberTimer, (c, v) -> c.fishingBobberTimer = v).recommended()
 								.note("Seconds in water or lava beside it; green from 20 s in lava (Slugfish)")
 								.keywords("bobber timer seconds hook water lava slugfish trophy wait"),
-						sw("Hide the timer over the bobber", c -> c.fishingHideTag, (c, v) -> c.fishingHideTag = v),
+						sw("Hide the timer over the bobber", c -> c.fishingHideTag, (c, v) -> c.fishingHideTag = v).when(c -> c.fishingAlerts && c.fishingBiteTitle),
 						sw("Smooth bobber", c -> c.fishingSmoothBobber, (c, v) -> c.fishingSmoothBobber = v)
 								.note("It flies by itself, no stops or hanging").keywords("bobber hook stuck stops hangs cast throw smooth"))
 				.group("Sea creatures", "",
@@ -192,8 +196,10 @@ final class CatalogSkills {
 								.keywords("pest loadout name"),
 						loadoutMenu("Farming loadout", c -> c.farmLoadout, (c, v) -> c.farmLoadout = v).when(c -> c.loadoutRemind).keywords("farming loadout name"))
 				.group("Pests", "",
-						feature("Pest ESP and infested plots", c -> c.gardenPests, (c, v) -> c.gardenPests = v).soft().recommended()
+						feature("Pest ESP", c -> c.gardenPests, (c, v) -> c.gardenPests = v).soft().recommended()
 								.note("Your vinyl's pest purple, the contest crop's gold"),
+						feature("Infested plots: border and number", c -> c.pestPlots, (c, v) -> c.pestPlots = v).recommended()
+								.note("As the tab list's Pests widget names them").keywords("pest infested plot border outline number garden"),
 						feature("Title when pests spawn", c -> c.pestSpawnTitle, (c, v) -> c.pestSpawnTitle = v).recommended()
 								.note("The scoreboard says how long ago").keywords("pest spawn title plot yuck eww last"),
 						feature("Title before the pest cooldown ends", c -> c.pestCooldownWarn, (c, v) -> c.pestCooldownWarn = v).recommended()

@@ -1,0 +1,5 @@
+# The mixin list of Minecraft 26.4, as changes to the one of 26.3 (src/mc26.3/mixins.txt):
+#   -Name   not in 26.4        +Name   from 26.4 on
+# Checked with: python -I tools/dev/mixin_check.py <Fabric API> 26.4 <the jar>
++SlotWidgetMixin
++TooltipMixin

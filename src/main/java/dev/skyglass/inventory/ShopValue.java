@@ -7,7 +7,8 @@ import dev.skyglass.data.ItemValue;
 import dev.skyglass.data.Prices;
 import dev.skyglass.data.SbKey;
 import dev.skyglass.gui.GlassContainers;
-import dev.skyglass.ui.Symbols;
+import dev.skyglass.ui.Hues;
+import dev.skyglass.ui.Signs;
 import dev.skyglass.ui.Ui;
 import dev.skyglass.ui.Widget;
 import java.util.ArrayList;
@@ -141,11 +142,11 @@ public final class ShopValue {
 		if (best == null) return null;
 		best.sort(Comparator.comparingDouble(Offer::per).reversed());
 		String unit = best.get(0).unit();
-		Widget w = Widget.of("shopvalue", Symbols.CHART, Ui.CYAN, unit + " value", 170).trailing(ironman() ? "NPC" : "market");
-		w.caption("coins per " + unit + ", the best first");
+		Widget w = Widget.of("shopvalue", Signs.CHART, Hues.MONEY, unit + " value", 176).trailing(ironman() ? "NPC" : "market");
+		w.band(Signs.COIN, "Coins per " + unit, Hues.MONEY, "best first");
 		for (int i = 0; i < Math.min(8, best.size()); i++) {
 			Offer o = best.get(i);
-			w.row(o.icon(), o.name(), Ui.LABEL, Prices.fmt(o.per()), "");
+			w.row(o.icon(), o.name(), Ui.LABEL, Prices.fmt(o.per()), "", 0xFF000000 | Hues.COINS).fill(best.get(0).per() > 0 ? o.per() / best.get(0).per() : 0, Hues.MONEY);
 		}
 		if (best.size() > 8) w.foot((best.size() - 8) + " more - their tooltips say it too");
 		return w;

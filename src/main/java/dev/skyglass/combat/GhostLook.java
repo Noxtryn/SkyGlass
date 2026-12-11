@@ -7,7 +7,6 @@ import dev.skyglass.gui.Fx;
 import dev.skyglass.ui.Ui;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.state.CreeperRenderState;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.monster.Creeper;
 
@@ -40,7 +39,7 @@ public final class GhostLook {
 	private static final int[][] HURT_COLORS = {null, {0x1690BE, 0x1FB4EA, 0x7ADFFF}, {0x0A1A26, 0x123A50, 0x9FE7FF}, {0x7AA8FF, 0x9FC4FF, 0xFFFFFF},
 			{0x5AE0C8, 0x8FF2DE, 0xFFFFFF}, {0xFF5A2A, 0xFF8A3D, 0xFFD27A}, {0xC8962A, 0xE8B84A, 0xFFF0A8}, null};
 
-	private static final DynamicTexture[] TEXTURES = new DynamicTexture[NAMES.length * 2];
+	private static final dev.skyglass.gui.Pictures.Canvas[] TEXTURES = new dev.skyglass.gui.Pictures.Canvas[NAMES.length * 2];
 	private static final Identifier[] IDS = new Identifier[NAMES.length * 2];
 	private static final long[] PAINTED = new long[NAMES.length * 2];
 	private static boolean broken;
@@ -117,15 +116,13 @@ public final class GhostLook {
 		if (TEXTURES[k] == null) {
 			NativeImage image = new NativeImage(W, H, false);
 			paint(image, p, hurt, 0f);
-			TEXTURES[k] = new DynamicTexture(() -> "skyglass ghost look", image);
-			TEXTURES[k].upload();
 			IDS[k] = Identifier.fromNamespaceAndPath("skyglass", "ghost_look_" + k);
-			Minecraft.getInstance().getTextureManager().register(IDS[k], TEXTURES[k]);
+			TEXTURES[k] = dev.skyglass.gui.Pictures.canvas(IDS[k], "skyglass ghost look", image);
 			PAINTED[k] = now;
 		} else if (p > BLACK && now - PAINTED[k] >= 100 && !Fx.none()) { // the smoke drifts: ten pictures a second
 			PAINTED[k] = now;
-			paint(TEXTURES[k].getPixels(), p, hurt, (now % 3_600_000L) / 1000f);
-			TEXTURES[k].upload();
+			paint(TEXTURES[k].image(), p, hurt, (now % 3_600_000L) / 1000f);
+			TEXTURES[k].update();
 		}
 		return IDS[k];
 	}

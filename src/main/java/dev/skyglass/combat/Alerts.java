@@ -371,9 +371,9 @@ public final class Alerts {
 				String rarity = listed != null ? listed : c.rarity();
 				// a mythic one (Lord Jawbus, Grim Reaper ...) makes an entrance (1.56.30); every other rare one gets its title - and so does
 				// a mythic one when the entrance does not play (switched off, Effects Off)
-				boolean entrance = big && rarity.equals("MYTHIC")
+				boolean titles = cfg.fishingRareTitles, entrance = big && titles && rarity.equals("MYTHIC")
 						&& dev.skyglass.fishing.RareCatchFx.play(c.name(), rarityColor(rarity), rarity, doubleHook);
-				if (big && !entrance) rareTitle(c.name(), rarity, doubleHook);
+				if (big && titles && !entrance) rareTitle(c.name(), rarity, doubleHook);
 				if (big) dev.skyglass.fishing.PartyCatch.own(c.name(), doubleHook); // your party gets where you are (1.59.32)
 				dev.skyglass.fishing.SeaCreatures.caught(c.name(), rarityColor(rarity), big, doubleHook);
 				doubleHook = false;

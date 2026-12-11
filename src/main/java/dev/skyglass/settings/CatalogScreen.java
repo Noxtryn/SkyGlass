@@ -54,7 +54,15 @@ final class CatalogScreen {
 						feature("Player HUD glass background", c -> c.livePlayerHudBackground, (c, v) -> c.livePlayerHudBackground = v),
 						feature("Crown of Avarice HUD", c -> c.crownAvariceHud, (c, v) -> c.crownAvariceHud = v)
 								.note("While equipped: coins consumed, milestones and coins per hour")
-								.keywords("crown helmet mask diana mythological progress tracker"))
+								.keywords("crown helmet mask diana mythological progress tracker"),
+						feature("Now playing (Spotify)", c -> c.nowPlaying, (c, v) -> c.nowPlaying = v)
+								.note("Song, artist, cover and time from Windows - no login. /sg music play, next, prev").keywords("spotify music song player media now playing"),
+						feature("Discord status", c -> c.discordStatus, (c, v) -> c.discordStatus = v)
+								.note("Shows in Discord what you do in SkyBlock. Own text: /sg discord text ...  Own app: /sg discord app <id>")
+								.keywords("discord rpc rich presence status activity"),
+						menu("Discord: top line", dev.skyglass.hud.DiscordStatus.LINES, c -> c.discordTop, (c, v) -> c.discordTop = v).when(c -> c.discordStatus),
+						menu("Discord: bottom line", dev.skyglass.hud.DiscordStatus.LINES, c -> c.discordBottom, (c, v) -> c.discordBottom = v).when(c -> c.discordStatus),
+						sw("Discord: \"Get SkyGlass\" button", c -> c.discordButton, (c, v) -> c.discordButton = v).when(c -> c.discordStatus))
 				.group("Navigation HUD", "",
 						feature("Navigation target capsule", c -> c.navHud, (c, v) -> c.navHud = v).essential()
 								.keywords("path target capsule at the top"),

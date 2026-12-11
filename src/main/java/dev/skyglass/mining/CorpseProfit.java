@@ -44,9 +44,6 @@ public final class CorpseProfit {
 	private static long startedAt;
 	private static boolean keySaved;
 	private static long savedAt;
-	/** What the keys of this session cost, and how many were used: the profit card takes it off the mining profit. */
-	public static double keysSpent;
-	public static int keysUsed;
 	/**
 	 * (1.57.1) This session by kind: {corpses, what their loot was worth, what their keys cost, keys used}. Only the keys come off the
 	 * profit: the loot itself is already counted by the tracker as it enters your inventory and sacks. A kind Hypixel adds later is listed
@@ -144,10 +141,6 @@ public final class CorpseProfit {
 		String keyId = keyOf(k);
 		// the key: what it is worth to you (1.57.0: on Ironman what the NPC pays, not the Bazaar)
 		double key = keyId != null && !keySaved ? dev.skyglass.data.ItemValue.unit(keyId) : 0;
-		if (key > 0) {
-			keysSpent += key;
-			keysUsed++;
-		}
 		double net = loot - key;
 		double[] s = SESSION.computeIfAbsent(k, x -> new double[4]);
 		s[0]++;
@@ -193,14 +186,12 @@ public final class CorpseProfit {
 
 	/** A new session (/skyglass profit reset): the keys and the kinds start at nothing. */
 	public static void reset() {
-		keysSpent = 0;
-		keysUsed = 0;
 		SESSION.clear();
 	}
 
 	/**
-	 * The corpse rows of the profit card, one per kind looted this session: "Umber ×3", the keys it cost in grey and what its loot was
-	 * worth. The caller takes {@link #keysSpent} off the total - the loot is in the card's item list already.
+	 * The corpse rows of the mining card, one per kind looted this session: "Umber ×3", the keys it cost in grey and what its loot was
+	 * worth (the loot is in the card's item list already).
 	 */
 	public static void rows(dev.skyglass.ui.Widget w) {
 		for (String k : KINDS) row(w, k, SESSION.get(k));
@@ -215,6 +206,6 @@ public final class CorpseProfit {
 		if (s == null || s[0] <= 0) return;
 		String value = s[1] >= 1 ? "+" + Prices.fmt(s[1]) : "-";
 		String keys = s[2] >= 1 ? "-" + Prices.fmt(s[2]) + (s[3] > 1 ? " keys" : " key") : "";
-		w.row(null, nice(k) + " ×" + (int) s[0], 0xFF000000 | color(k), value, keys);
+		w.row(null, nice(k) + " ×" + (int) s[0], 0xFF000000 | color(k), value, keys).sign(dev.skyglass.ui.Signs.SKULL);
 	}
 }

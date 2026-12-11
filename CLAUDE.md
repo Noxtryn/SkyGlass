@@ -26,12 +26,15 @@ in einem Mod, in einem eigenen, einheitlichen Stil:
   einfacher: Oberfläche Apple-einfach (wenige Elemente, ein Akzent, kurze Wörter), Code sauber (ein Ort je Feature, je ItemStack
   gecacht). Die Liste der Daten-Features: `docs/DATA-FEATURES.md`.
 - **Themes (seit 6.12.2026, sein Wunsch: zwei, „sehr professionell, aber in jeder Art unterschiedlich“):** **Glassy** (Standard: Rauchglas wie
-  ein Messgerät, eigene Schrift „Russo One“) und **Classic** (schlicht wie SkyHanni/Skyblocker: Spielschrift mit Schatten, HUD ohne
-  Hintergrund oder mit flachem, Fenster mit Minecraft-Knöpfen; Hotbar, Truhen, Tooltips bleiben Minecrafts). Umschalter:
-  `Appearance > Look`. **Jede Oberfläche muss in beiden stimmen:** Karten über `ui/Widget`, Fenster auf `Glass.window`, Bedienelemente aus
-  `ui/Controls`, Balken über `Glass.meter`/`progressBar`; eigene Farben und Rundungen nur hinter `Theme.classic()`. Ansehen ohne Spiel:
-  `gradlew test --tests "dev.skyglass.look.*"` → `build/look/*.png`. Runde Formen und Ränder zeichnet `Glass`
-  als Vektor in echter Bildschirm-Auflösung (`Glass.shape`/`stroke`);
+  ein Messgerät, eigene Schrift „Russo One“) und **Classic** (HUD schlicht wie SkyHanni/Skyblocker: Spielschrift mit Schatten, ohne
+  Hintergrund oder mit flachem – „sieht gut aus“, so lassen; **Fenster flach, matt und modern**, weil ihm die Minecraft-Knöpfe zu alt aussahen,
+  6.12.2026: Farben `Theme.F_*`, runde Schalter, einfarbige Symbole `App.glyph`; Hotbar, Truhen, Tooltips bleiben Minecrafts). Umschalter:
+  `Appearance > Look`. **HUD-Karten seit 7.12.2026 wie das Scoreboard (sein Wunsch):** `Widget.of(id, Signs.…, Hues.…, Titel, Breite)`, Bereiche mit
+  `band(...)`, jede Zeile mit `sign(...)` oder Bild, Geld gold (`MoneyCards`), feste Farbe je Tätigkeit (`ui/Hues`, auch auf dem Scoreboard). 
+  **Jede Oberfläche muss in beiden stimmen:** Karten über `ui/Widget`, Fenster auf `Glass.window`, Bedienelemente aus
+  `ui/Controls`, Balken über `Glass.meter`/`progressBar`; eigene Farben und Rundungen nur hinter `Theme.classic()` (Fenster) oder
+  `Theme.plain()` (Classic-HUD). Ansehen ohne Spiel: `gradlew test --tests "dev.skyglass.look.*"` → `build/look/*.png`. Runde Formen und
+  Ränder zeichnet `Glass` als Vektor in echter Bildschirm-Auflösung (`Glass.shape`/`stroke`);
   Fortschritt rot → gelb → grün über `Glass.progressBar`/`Glass.progress`. Dichte/Farbe aus `gui/Theme` (`opacity()`,
   `tint()`) holen, nie direkt `cfg.tint`/`cfg.glassOpacity` – dann greifen alle Themes. Farbige Karten über `Theme.colorCard`,
   Titel-Abzeichen über `Theme.titlePill`.
@@ -42,6 +45,9 @@ in einem Mod, in einem eigenen, einheitlichen Stil:
   `assets/skyglass/default-config.json` (aus seiner Config, ohne Spielerdaten); was dort fehlt, setzt der Katalog
   (`essential()`). Keine Startfrage mehr („What do you play?“ und die Ironman-Frage sind weg). Neue Funktion: in der Datei mit dem Wert
   eintragen, den der Besitzer will, sonst gilt der Katalog.
+- **Neben anderen Mods (seit 8.12.2026, sein Ja zu dieser einen Startfrage):** Wer SkyHanni, Skyblocker … installiert hat, wird **einmal** gefragt, wer das
+  Doppelte zeigt (`settings/OtherMods`). Eine neue Funktion, die eine dieser Mods auch hat, bekommt eine Zeile in `assets/skyglass/data/other_mods.json` –
+  die Stellen nur aus ihren Einstellungsdateien und Feature-Listen, nie aus ihrem Code.
 - **ESP ist gewollt und bleibt drin** – auch in der veröffentlichten Version (Soft-Cheat, offen gekennzeichnet): Mob-/Block-
   Umrisse, Boxen durch Wände usw. Reichweite begrenzt (`espRange`), jede ESP einzeln schaltbar. Nie: Makros, Automatisierung,
   Paket-Manipulation, Kampf-Cheats.
@@ -53,8 +59,8 @@ in einem Mod, in einem eigenen, einheitlichen Stil:
   (`docs/STORE.md`). Neue ESP-Funktionen: eigene Klasse mit leerem Gegenstück in `src/store`, oder die Stelle zwischen
   `// #full` und `// #end`; die Jar-Prüfung im Build muss durchlaufen.
 - **Veröffentlichung (geändert am 4.12.2026, sein Wunsch):** GitHub (volle Ausgabe, Repo `Noxtryn/skyglass`) **und** Modrinth und
-  CurseForge (Store-Ausgabe ohne ESP, Jar `skyglass-soft-…`; Felder: `docs/STORE-LISTING.md`). Für **Minecraft 26.2 und 26.3**
-  (26.3 wird portiert, Stand in `docs/WORKFLOW.md`). **Bei jedem Build alle Ausgaben bauen:** `node tools/build/all.mjs --cloud …`
+  CurseForge (Store-Ausgabe ohne ESP, Jar `skyglass-soft-…`; Felder: `docs/STORE-LISTING.md`). Für **Minecraft 26.2, 26.3 und 26.4**
+  (26.4 seit 8.12.2026, noch nie gestartet; Regeln und Stand in `docs/WORKFLOW.md`, „Mehrere Minecraft-Versionen“). **Bei jedem Build alle Ausgaben bauen:** `node tools/build/all.mjs --cloud …`
   → `dist/<version>/{private,github,modrinth,curseforge}`; in seine Instanzen kommt nur `private`. Kein Backport. Name bleibt SkyGlass.
 - **Webseite (seit 29.11.2026):** `site/` (reines HTML/CSS/JS, kein Build) geht über `.github/workflows/pages.yml` auf GitHub Pages:
   https://noxtryn.github.io/SkyGlass/ (Groß-/Kleinschreibung zählt). Eine Änderung nur an `site/` ist kein Release der Mod (kein Tag,

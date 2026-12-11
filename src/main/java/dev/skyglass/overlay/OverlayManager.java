@@ -29,6 +29,10 @@ public final class OverlayManager {
 	}
 
 	public static void init() {
+		dev.skyglass.util.Typing.field(s -> {
+			Overlay o = ACTIVE.get(s);
+			return o != null && o.typing();
+		});
 		ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
 			boolean own = screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen;
 			if (!own && !(screen instanceof ContainerScreen)) return;
@@ -127,7 +131,7 @@ public final class OverlayManager {
 		Overlay o = ACTIVE.get(screen);
 		if (o == null || o.broken) return false;
 		if (o.vanilla) return false;
-		boolean was = dev.skyglass.gui.Letters.begin(); // 6.12.2026: in SkyGlass's own letters, as on the HUD
+		int was = dev.skyglass.gui.Letters.begin(); // 6.12.2026: in SkyGlass's own letters, as on the HUD
 		try {
 			o.extract(g, mx, my);
 			if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.hit("menu.overlay.render");

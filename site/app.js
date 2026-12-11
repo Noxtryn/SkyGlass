@@ -1,9 +1,9 @@
-// SkyGlass's page (5.0): the newest release from GitHub on the download buttons, the nav's glass once you scroll, things coming in as
-// they are reached, the pause button for motion, and the screenshot frames whose picture is not there yet taken out. No library.
+// SkyGlass's page (5.5): the newest release from GitHub on the download buttons, the nav's glass once you scroll, things coming in as
+// they are reached, and the pause button for motion (the scenes in scenes.js follow it). No library.
 (() => {
 	const REPO = 'Noxtryn/SkyGlass';
-	// The store pages: filled in when the projects exist - until then their buttons say "with 5.0" and do nothing.
-	const STORES = { modrinth: '', curseforge: '' };
+	// The store pages: filled in when the projects exist - until then their buttons say "with 5.5" and do nothing.
+	const STORES = { curseforge: '' };
 	const root = document.documentElement;
 	const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 
@@ -67,17 +67,4 @@
 		}, { rootMargin: '0px 0px -8% 0px' });
 		reveals.forEach(el => io.observe(el));
 	} else reveals.forEach(el => el.classList.add('is-in'));
-
-	// ---- screenshots: a frame without its picture goes; the whole row goes when none is there
-	$$('[data-shots]').forEach(row => {
-		let left = row.children.length;
-		$$('img', row).forEach(img => {
-			const gone = () => {
-				img.closest('figure').remove();
-				if (--left === 0) row.remove();
-			};
-			if (img.complete && img.naturalWidth === 0) gone();
-			else img.addEventListener('error', gone, { once: true });
-		});
-	});
 })();

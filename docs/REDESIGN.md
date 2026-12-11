@@ -7,6 +7,11 @@ geplant, sauber geschrieben, schneller und besser als andere Mods, einfach zu be
 Dieses Dokument ist der Plan bis 2.0. Jede Phase ist ein eigenes Release (Version, README, Build, ehrlicher Test-Hinweis).
 Neue Arbeit am Redesign hält sich an die Regeln hier; Abweichungen hier eintragen.
 
+> **7.12.2026 - HUD-Karten wie das Scoreboard (Wunsch des Besitzers):** Kopf 18 px in der Farbe der Karte (Verlauf, Linie darunter), große Zahl 2×, Bänder 13 px
+> (Balken links, Verlauf, Symbol, Name in Großbuchstaben 0,85×), Zeilen 11 px, mit Bild 13 px, mit Balken 17 px; Symbol-Spalte 11 px, mit Bildern 15 px, alle Namen in einer
+> Spalte. Farben: Symbol = Farbe des Werts (ist der fast weiß: die des Bands), Name hellgrau mit 20 % davon, Hinweise `Bands.DIM`. Maße und Regeln stehen in `ui/Bands`,
+> gezeichnet wird in `ui/BandFace`. Ältere Maße für Karten in diesem Dokument gelten nicht mehr.
+
 ## 1. Leitbild
 
 - **Außen einfach:** Wenige sichtbare Schalter, gute Standardwerte, alles erklärt sich selbst. Haupt-Schalter zuerst; was davon
@@ -22,7 +27,7 @@ Neue Arbeit am Redesign hält sich an die Regeln hier; Abweichungen hier eintrag
 ## 2. Design-System (`dev.skyglass.ui`)
 
 ### Raster und Maße (GUI-Pixel)
-- Abstände 4 / 8 / 12 / 16 / 24. Zeilenhöhe 22. Radien seit 6.12.2026: Fenster 10, Gruppe 7, Bedienelemente 5 (Classic: alles eckig).
+- Abstände 4 / 8 / 12 / 16 / 24. Zeilenhöhe 22. Radien seit 6.12.2026: Fenster 10, Gruppe 7, Bedienelemente 5 (Classic: Fenster 8, HUD eckig).
 - Fenster der Einstellungen: max. 720 × 460, mittig; Seitenleiste 26 % (120–170 px).
 
 ### Schrift
@@ -30,8 +35,8 @@ Minecraft-Schrift, nur ganzzahlige Skalen (bei GUI-Scale 2 pixelgenau):
 - **Large Title** 2× (Seitentitel), **Headline** 1× hell, **Body** 1× weiß, **Secondary** 1× grau (Erklärungen, Werte),
   **Tertiary** 1× dunkelgrau (Platzhalter, Fußnoten). Gruppen-Überschriften in Großbuchstaben, Secondary.
 - Hierarchie über Farbe und Größe, nicht über viele Schriftgrößen. Kein 0,7×-Text mehr in neuen Oberflächen.
-- Seit 6.12.2026 im Theme Glassy die glatte Schrift „Russo One“ (SIL OFL 1.1, lag schon in seinem Paket), abschaltbar; Classic bleibt bei der
-  Spielschrift, dort nur ganze Bildschirmpixel (`Glass.textScaled`).
+- Seit 6.12.2026 die glatte Schrift „Russo One“ (SIL OFL 1.1, lag schon in seinem Paket), abschaltbar: in allen Fenstern und auf dem HUD von
+  Glassy; das HUD von Classic bleibt bei der Spielschrift, dort nur ganze Bildschirmpixel (`Glass.textScaled`).
 
 ### Farben (dunkel)
 - Text: Label `#FFFFFF`, Secondary `#9D9DA6`, Tertiary `#64646C`. Trennlinie: Weiß 9 %.
@@ -41,8 +46,11 @@ Minecraft-Schrift, nur ganzzahlige Skalen (bei GUI-Scale 2 pixelgenau):
 - **Akzent** = Nutzerfarbe (`cfg.accent`): Schalter an, Auswahl, Slider, Links.
 - Themes (seit 6.12.2026, sein Wunsch: zwei, sehr professionell und in jeder Art verschieden): **Glassy** (Standard; Rauchglas wie ein
   Messgerät: Licht von links oben, 1-Pixel-Kanten, weiße Titel über einer Linie, die in eine Skala ausläuft, Balken aus Zellen) und **Classic**
-  (schlicht wie SkyHanni/Skyblocker: Spielschrift mit Schatten, „Name: Wert“, Farben statt Formen, HUD ohne Hintergrund oder mit flachem,
-  Fenster als dunkle Kästen mit Minecraft-Knöpfen; Hotbar, Truhen, Tooltips, Knöpfe und Bossleisten bleiben Minecrafts).
+  (HUD schlicht wie SkyHanni/Skyblocker: Spielschrift mit Schatten, „Name: Wert“, Farben statt Formen, ohne Hintergrund oder mit flachem;
+  Hotbar, Truhen, Tooltips und Bossleisten bleiben Minecrafts). Die Fenster von Classic waren einen Abend lang dunkle Kästen mit
+  Minecraft-Knöpfen; er fand sie „sehr alt“. Seitdem **flach und matt**: jede Fläche eine Stufe heller als die darunter (`Theme.F_FIELD` <
+  `F_SIDE` < `F_GROUND` < `F_CARD` < `F_HOT` < `F_CTRL`), Linien 1 Bildschirmpixel, ein weicher Schatten nur unter dem Fenster, Farbe nur als
+  Akzent, Schrift ohne Schatten; Einstellungen mit festem Kopf (`SettingsScreen.flatHead`) und einfarbigen Symbolen (`App.glyph`).
   SkySupra und Cupertino sind seit 2.1 raus, Solid, Minimal, Bare, Block seit 1.48.
   Flächen kommen über `Theme`/`Glass`, Bedienelemente über `ui/Controls`: jeder Baustein kann beide, die Maße sind gleich.
 

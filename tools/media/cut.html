@@ -1,0 +1,85 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>cut</title>
+<script>
+// Cuts SkyGlass's windows and cards out of two pictures of the same screen (tools/media/media.mjs): one painted over black, one over
+// white. Where the two agree, the window covers the backdrop; how far they differ says how see-through it is there. Each piece that
+// stands apart (a card, a window, the bars) comes out on its own, with its place on the screen.
+async function picture(url) {
+	const img = new Image();
+	img.src = url;
+	await img.decode();
+	const c = new OffscreenCanvas(img.width, img.height), g = c.getContext('2d', { willReadFrequently: true });
+	g.drawImage(img, 0, 0);
+	return g.getImageData(0, 0, img.width, img.height);
+}
+
+async function cut(blackUrl, whiteUrl, { cell = 6, on = 0.3, margin = 3 } = {}) {
+	const B = await picture(blackUrl), W = await picture(whiteUrl);
+	const w = B.width, h = B.height, b = B.data, wd = W.data;
+	const out = new ImageData(w, h), o = out.data;
+	for (let i = 0; i < b.length; i += 4) {
+		const d = ((wd[i] - b[i]) + (wd[i + 1] - b[i + 1]) + (wd[i + 2] - b[i + 2])) / 3;
+		const a = Math.min(1, Math.max(0, 1 - d / 255));
+		if (a < 1 / 255) continue;
+		o[i] = Math.min(255, b[i] / a); o[i + 1] = Math.min(255, b[i + 1] / a); o[i + 2] = Math.min(255, b[i + 2] / a); o[i + 3] = Math.round(a * 255);
+	}
+	// a window over a dimmed screen: the game darkens the world with a black veil that grows darker downwards. The screen's left edge
+	// shows the veil alone, row by row; it is taken out again, so the window stands over the picture behind it
+	const veil = new Float32Array(h);
+	let dark = true, sum = 0;
+	for (let y = 0; y < h; y++) {
+		let n = 0;
+		for (let x = 2; x < 30; x += 4) { const i = (y * w + x) * 4; n += o[i + 3] / 255; if (b[i] > 6 || b[i + 1] > 6 || b[i + 2] > 6) dark = false; }
+		veil[y] = n / 7;
+		sum += veil[y];
+	}
+	if (dark && sum / h > 0.15) {
+		for (let y = 0; y < h; y++) {
+			const a0 = Math.min(0.98, veil[y]);
+			for (let x = 0; x < w; x++) {
+				const i = (y * w + x) * 4, a = o[i + 3] / 255, aw = (a - a0) / (1 - a0);
+				if (aw < 2 / 255) { o[i + 3] = 0; continue; }
+				for (let k = 0; k < 3; k++) o[i + k] = Math.min(255, a * o[i + k] / aw); // the veil is black: it adds no colour, only covers
+				o[i + 3] = Math.round(aw * 255);
+			}
+		}
+	}
+	// cells with something in them, grown by one so that a card's own parts hold together
+	const gw = Math.ceil(w / cell), gh = Math.ceil(h / cell), grid = new Uint8Array(gw * gh);
+	for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (o[(y * w + x) * 4 + 3] > on * 255) grid[(y / cell | 0) * gw + (x / cell | 0)] = 1;
+	const grown = new Uint8Array(gw * gh);
+	for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) if (grid[y * gw + x])
+		for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < gw && Y < gh) grown[Y * gw + X] = 1; }
+	const seen = new Uint8Array(gw * gh), boxes = [];
+	for (let s = 0; s < grown.length; s++) {
+		if (!grown[s] || seen[s]) continue;
+		let x0 = gw, y0 = gh, x1 = 0, y1 = 0;
+		const todo = [s];
+		seen[s] = 1;
+		while (todo.length) {
+			const k = todo.pop(), x = k % gw, y = k / gw | 0;
+			x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
+			for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+				const X = x + dx, Y = y + dy, n = Y * gw + X;
+				if (X >= 0 && Y >= 0 && X < gw && Y < gh && grown[n] && !seen[n]) { seen[n] = 1; todo.push(n); }
+			}
+		}
+		boxes.push([x0, y0, x1, y1]);
+	}
+	const full = new OffscreenCanvas(w, h);
+	full.getContext('2d').putImageData(out, 0, 0);
+	const pieces = [];
+	for (const [x0, y0, x1, y1] of boxes) {
+		const x = Math.max(0, (x0 - margin) * cell), y = Math.max(0, (y0 - margin) * cell);
+		const pw = Math.min(w, (x1 + 1 + margin) * cell) - x, ph = Math.min(h, (y1 + 1 + margin) * cell) - y;
+		if (pw < 24 || ph < 16) continue;
+		const c = new OffscreenCanvas(pw, ph);
+		c.getContext('2d').drawImage(full, x, y, pw, ph, 0, 0, pw, ph);
+		const blob = await c.convertToBlob({ type: 'image/webp', quality: 0.92 });
+		const data = await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); });
+		pieces.push({ x, y, w: pw, h: ph, data });
+	}
+	return { width: w, height: h, pieces };
+}
+</script>

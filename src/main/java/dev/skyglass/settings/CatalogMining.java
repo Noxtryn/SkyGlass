@@ -53,24 +53,30 @@ final class CatalogMining {
 
 		// ---------------------------------------------------------------- Money Making Methods (MMM, 1.56.14)
 		// Every method is one row that opens: its settings stay out of the way until you want them.
-		Page mmm = page("Money Making Methods", "MMM: what you grind for coins. Every method opens with a click.", Symbols.DOLLAR, Ui.GREEN)
-				.group("", "",
+		Page mmm = page("Money Making Methods", "MMM: what you grind for coins. One card for what you do, also in your inventory.", Symbols.DOLLAR, Ui.GREEN)
+				.group("Profit cards", "Only what fits what you do counts; crafts are followed by their recipe. /sg profit reset begins a new session, /sg profit reset all clears all time.",
+						seg("Shows", new String[] {"Session", "All time"}, c -> c.trackerAllTime ? 1 : 0, (c, i) -> c.trackerAllTime = i == 1)
+								.note("All time: everything you got so far, also after a restart").keywords("profit tracker all time session total restart"),
+						stepper("Items listed", 3, 15, 1, c -> c.profitItems, (c, v) -> c.profitItems = (int) v, NUM).keywords("profit tracker items rows lines"),
 						sw("Goals, records and the running number", c -> c.mmmGoals, (c, v) -> c.mmmGoals = v).note("On every method's card: 250k, 500k, 1M … and your best hour")
-								.keywords("mmm goals records money profit milestone"),
+								.keywords("mmm goals records money profit milestone"))
+				.group("Methods", "",
 						feature("Zealot money card", c -> c.zealotMoneyCard, (c, v) -> c.zealotMoneyCard = v).recommended()
 								.note("In the End: the money, the drops, Zealots since the last special - instead of The End card").keywords("mmm zealot summoning eye end money"),
 						feature("Slayer profit card", c -> c.slayerMoneyCard, (c, v) -> c.slayerMoneyCard = v).recommended()
-								.note("While slaying: the drops, the bosses, the quest costs and what is left - instead of the session card").keywords("mmm slayer profit cost money"),
+								.note("While slaying: the drops, the quest costs and what is left. The quest itself too, unless the session card shows it").keywords("mmm slayer profit cost money"),
 						feature("Mining money card", c -> c.gemstoneMoneyCard, (c, v) -> c.gemstoneMoneyCard = v).recommended()
-								.note("In the mines: gemstones and every other mining drop, with commissions, corpses and powder chests")
+								.note("Gemstones and every other mining drop, with commissions, corpses and powder chests")
 								.keywords("mmm mining gemstone gem mithril hollows glacite money"),
 						feature("Farming money card", c -> c.farmingMoneyCard, (c, v) -> c.farmingMoneyCard = v).recommended()
-								.note("On the Garden: crops and pest drops").keywords("mmm farming garden crops pests money"),
+								.note("Crops and pest drops").keywords("mmm farming garden crops pests money"),
 						feature("Fishing money card", c -> c.fishingMoneyCard, (c, v) -> c.fishingMoneyCard = v).recommended()
 								.note("What your catches bring").keywords("mmm fishing catch trophy money"),
+						feature("Foraging and combat money cards", c -> c.profitTracker, (c, v) -> c.profitTracker = v)
+								.note("Trees, every other fight, and the mobs of commissions").keywords("profit tracker foraging combat commission mob island skill grind coins per hour money"),
 						fold("Ghosts", () -> ghostsOpen, () -> ghostsOpen = !ghostsOpen).note("The Mist in the Dwarven Mines")
 								.keywords("mmm money making ghost ghosts mist sorrow plasma volta"),
-						feature("Ghost card", c -> c.ghostCard, (c, v) -> c.ghostCard = v).note("Money, every drop, gemstones, your pace - instead of the profit card")
+						feature("Ghost card", c -> c.ghostCard, (c, v) -> c.ghostCard = v).note("Money, every drop, gemstones, your pace")
 								.when(c -> ghosts()).keywords("ghost tracker card"),
 						feature("Vacuum kill suction", c -> c.ghostSuction, (c, v) -> c.ghostSuction = v).note("A dying ghost streams into the Gemstone Gauntlet in your hand - with Effects on Full")
 								.when(c -> ghosts()).keywords("ghost vacuum suction pull trail particles gauntlet"),
@@ -134,7 +140,8 @@ final class CatalogMining {
 								.keywords("puzzler arrows solver mithril powder"),
 						feature("Golden / Diamond Goblins glow", c -> c.goblinGlow, (c, v) -> c.goblinGlow = v).soft())
 				.group("Crystal Hollows", "",
-						feature("Map", c -> c.hollowsMap, (c, v) -> c.hollowsMap = v).recommended().note("Areas, structures, you"),
+						feature("Map", c -> c.hollowsMap, (c, v) -> c.hollowsMap = v).recommended().note("Every place as the ground it covers: Divan, City, Bal, Temple, Queen ...")
+								.keywords("map hollows structure area mines of divan city bal temple queen grotto king nucleus"),
 						feature("Structures: dot with name", c -> c.hollowsStructEsp, (c, v) -> c.hollowsStructEsp = v).soft().recommended(),
 						feature("Powder chests: glow, seconds, lock", c -> c.powderChests, (c, v) -> c.powderChests = v).soft().recommended()
 								.note("They glow through walls; a point shows where to aim").keywords("powder chest treasure lockpick glow esp timer"),
@@ -160,7 +167,7 @@ final class CatalogMining {
 						stepper("Title at this many worms", 3, 60, 1, c -> c.wormCap, (c, v) -> c.wormCap = (int) v, NUM).when(c -> c.wormFishing)
 								.note("Your own cap is 10 sea creatures"),
 						sw("Card: worms, Scathas, next spawn", c -> c.wormCard, (c, v) -> c.wormCard = v).when(c -> c.wormTracker || c.wormFishing).keywords("scatha worm card hud"))
-				.group("Glacite Tunnels", "",
+				.group("Glacite Tunnels", "/sg goto jade shows the way to the nearest Jade in the tunnels, once more to the next one - with every ore and gemstone there.",
 						feature("Cold: time left, titles, frost at the edges", c -> c.coldMeter, (c, v) -> c.coldMeter = v).recommended()
 								.note("-45 · 2:10 on the board; a title at your cold").keywords("cold freeze glacite tunnels warm"),
 						stepper("Warn at", 20, 95, 5, c -> c.coldWarnAt, (c, v) -> c.coldWarnAt = (int) v, v -> "-" + Math.round(v)).when(c -> c.coldMeter)

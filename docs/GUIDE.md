@@ -195,9 +195,12 @@ SkyBlock calendar maths (1 SkyBlock day = 20 minutes from 2019-06-11 17:55 UTC) 
 
 * **Item pickup log** (`/skyglass` > Tools > Trackers): what just went into or out of your inventory - and your sacks - right of the hotbar,
   each line for a few seconds: "+64 Enchanted Diamond  82k". Changes while a chest menu is open are not counted (moving items is no pickup).
-* **Profit tracker**: a glass card with everything gained this session and its value (Bazaar instant sell, else lowest BIN, else NPC): the
-  most valuable items, slayer quest costs taken off, powder chests and their powder, the total, coins per hour and the time (it pauses after
-  two minutes without a gain). Shown for three minutes after the last gain and while the inventory is open; `/skyglass profit reset` starts over.
+* **Profit cards** (`/skyglass` > Money > Money Making Methods): one card for what you do - mining, farming, fishing, foraging, fighting, slayer,
+  Zealots, ghosts, powder chests -, with everything it brought and its value (Bazaar instant sell, else lowest BIN, else NPC): the most valuable
+  items, the total, coins per hour, the time (it pauses after two minutes without a gain) and the next goal. Shown for three minutes after the
+  last gain; in your inventory it stays, and there the last one shows too. **Shows: Session / All time** - all time is everything you got so far,
+  also after a restart. What you sell, use or give away stays counted. `/skyglass profit reset` starts a new session, `/skyglass profit reset all` clears all time, `/skyglass profit alltime` and
+  `/skyglass profit session` switch.
 * **[Sacks] messages** get the value of what they added at their end ("[Sacks] +131 items. (Last 5s.) +82k coins"). The items are read from
   the message's hover text.
 * Both cards can be moved and resized in the HUD editor. What is still planned from Skyblocker and SkyHanni: `docs/FEATURES-MAP.md`.
@@ -210,7 +213,9 @@ SkyBlock calendar maths (1 SkyBlock day = 20 minutes from 2019-06-11 17:55 UTC) 
   and a small capsule at the top of the screen with an arrow (relative to where you look), the name and the distance. The path is found on the
   blocks the game has loaded (A*: walk, jump one block up, drop up to four, swim; never into lava or unloaded chunks); when the target is farther
   than what is loaded the line goes as far as it can ("path ahead") and is planned again while you walk. Arriving ends it.
-* **Commands**: `/skyglass goto <x> <y> <z>`, `/skyglass goto stop`; waypoints per island: `/skyglass wp add <name>` (where you stand),
+* **Commands**: `/skyglass goto <x> <y> <z>`, `/skyglass goto <ore or gemstone>` (Glacite Tunnels: `/sg goto jade` leads to the nearest place it
+  is mined at, once more to the next one; from elsewhere it offers `/warp base` and starts there by itself), `/skyglass goto stop`; waypoints
+  per island: `/skyglass wp add <name>` (where you stand),
   `wp go <name>`, `wp del <name>`, `wp list` - the waypoints of your island show as slim beams with their name.
 * **Coordinates in chat** ("x: 12, y: 70, z: -30", as players share them) get a **[Go]** button that starts the navigation there.
 * **Fairy souls** (`/skyglass souls` switches it on, the second time off again - boxes and path together): the fairy soul heads around you
@@ -247,11 +252,12 @@ SkyBlock calendar maths (1 SkyBlock day = 20 minutes from 2019-06-11 17:55 UTC) 
   found structure gets a box in its own colour at its real height, a short beam and a label with name, height and distance, seen through
   walls; the label grows with the distance so it stays readable across the Hollows. `/skyglass ch` lists them with height and distance,
   `/skyglass ch <structure>` guides you there. Every lobby starts empty.
-* **Map** (`/skyglass` > Mining > Crystal Hollows): a glass card at the top left with the four areas (Jungle north-west, Mithril Deposits
-  north-east, Goblin Holdout south-west, Precursor Remnants south-east), the Nucleus in the middle, you as an arrow, your waypoints, and every
-  found structure as a dot in its own colour with its short name (a tick once its crystal is found or placed - tab list). The rim turns red in
-  the Magma Fields (below y 64). Under the map: chests opened and the powder from them.
-* **Structures by their blocks** (1.8.4): besides the named structures, everything *built* in the loaded chunks is found at once - planks, wooden stairs / slabs / fences, stone bricks, quartz, bookshelves, sea lanterns, iron bars, smooth and polished building stone (the caves themselves are stone, ores, gemstone glass and plants). Touching 16-block cubes with such blocks form one structure; it gets a box around exactly its blocks in its area's colour, a label "Structure  y from-to  distance" through walls and a dot on the map. Very big ones carry a guess ("Jungle Temple?", "Mines of Divan?", "Lost Precursor City?", "Khazad-dûm?" below y 64); once a named marker is found in it, the name replaces the guess. The Nucleus area is left out (also for the Fairy Grotto's jasper - the Nucleus has jasper of its own).
+* **Map** (`/skyglass` > Mining > Crystal Hollows): the four areas in full colours with their names (Jungle north-west, Mithril Deposits
+  north-east, Goblin Holdout south-west, Precursor Remnants south-east), the Nucleus as a disc in the middle, you as an arrow, your waypoints,
+  and every found structure as **the ground it covers** in its own colour with its word on it (dark with a tick once its crystal is found or
+  placed - tab list). Where all its chunks are loaded that is what is built there, else a square of its usual size. The rim turns red in the
+  Magma Fields (below y 64). Under the map: chests opened and the powder from them.
+* **Structures by their blocks** (1.8.4): besides the named structures, everything *built* in the loaded chunks is found at once - planks, wooden stairs / slabs / fences, stone bricks, quartz, bookshelves, sea lanterns, iron bars, smooth and polished building stone (the caves themselves are stone, ores, gemstone glass and plants). Touching 16-block cubes with such blocks form one structure; it gets a box around exactly its blocks in its area's colour, a label "Structure  y from-to  distance" through walls. The biggest one of an area is on the map as a guess, see-through ("Temple?", "Divan?", "Queen?", "City?", "Bal?" below y 64); once a named marker is found in it, the name replaces the guess. The Nucleus area is left out (also for the Fairy Grotto's jasper - the Nucleus has jasper of its own).
 * **Area walls** (**off by default** since 1.8.4): translucent walls on the borders between the areas (x 512, z 512) and on the Magma Fields' ceiling (y 64), drawn while you
   are within 24 blocks of them.
 
@@ -267,15 +273,19 @@ from the edge it sits at. The positions are in `config/skyglass/config.json` (`h
 
 ## Scoreboard
 
-The vanilla sidebar is replaced by glass cards in the same style (and the same accent / tint / corner radius). It reads the
+The vanilla sidebar is replaced by one glass panel in the same style (and the same accent / tint / corner radius). It reads the
 sidebar, the tab list, the action bar and chat, works out which island / activity you are in, and shows what belongs there.
-**Since 1.42.2 a few sections are off by default** (lobby code, island line, cookie buff, tab list info, skill XP, stat lines, HotM, forge line, event lines, objective, footer; all can be switched on); each card is a little narrower than before. **Every category is its own rounded card with a border in its own colour** (Island blue, Wallet gold, Perks violet, Mining amber,
-Powder pink, Commissions yellow, Forge orange, Slayer red, Garden green, Fishing blue, Dungeon violet, Events orange, Mayor sand,
-Session teal, ...) and a small title pill; the top card holds the server name, date and place. **The size never changes**: every card
-is the same width and the text is always the same size (one setting, *Board -> Scale*, 80-130 %, default 100 % since 1.42.2); a line that is a bit too long
-shrinks to at most 78 % and is only then shortened. The board never grows taller than about 80 % of the screen: the next card starts a second
-(third, fourth) column to the left, so nothing is left out when the size is changed. **Tab widgets** that no module knows (Trophy Fish, Bestiary, ... whatever you switched on in `/tab`) are collected in **one "Info" card** with a small heading per widget (at most
-14 lines; the player list, commissions, crystals, party, visitors and anything that is already shown by another card are never repeated there). The account lines (profile, level, bank) are part of the Island card, and **Commissions and Crystals are not on the board any more** (the commission HUD below shows the commissions; *Mining > Also on the scoreboard* brings them back).
+A few sections are off by default (lobby code, island line, cookie buff, tab list info, skill XP, stat lines, HotM, forge line, event lines, objective,
+footer; all can be switched on). **Every category opens with a band in its own colour**, with its symbol and name - Wallet gold, Mining cyan, Slayer red,
+Garden green, Foraging emerald, Fishing blue, Perks violet, Events pink, Mayor lime, Session indigo, the same on every island. **Every line has a symbol** in
+the colour of its value; the purse is the biggest number. The head holds the server's name, below it are the date (with the sun or the moon) and the place.
+In the Classic theme it is Minecraft's own sidebar with the same lines, each category under its name in bold.
+**The size never changes**: the panel is always equally wide and the text equally big (one setting, *Board -> Scale*, 80-130 %); a line that is a bit too long
+shrinks to at most 78 % and is only then shortened. The board never grows taller than about 80 % of the screen: the next category goes on in a second
+(third, fourth) column under the same head. **Tab widgets** that no module knows (Trophy Fish, Bestiary, ... whatever you switched on in `/tab`) have a category
+of their own (the player list, commissions, crystals, party, visitors and anything that is already shown elsewhere are never repeated). The account lines
+(profile, level, bank) are part of the Island category, and **Commissions and Crystals are not on the board** (the commission HUD below shows the commissions;
+*Mining > Also on the scoreboard* brings them back).
 **Style** (*Board -> Style*: Full / **Balanced** / Compact; Full is the default since 1.42.2, Balanced was before): **Balanced** sits between the two - one card with
 server / date / place and the wallet (up to three lines each, empty currencies left out), the one or two cards of what you are doing with up to
 six lines, then forge, perks, a running event, mayor and alerts when they are there. **Compact** is the least, modelled on a custom scoreboard - few lines, the good ones.
@@ -283,7 +293,6 @@ It is **one column on the right, vertically in the middle**, about a fifth small
 the wallet (purse, bits, the next currency); then the **one or two cards of what you are doing** (mining, slayer, garden, dungeon, ...) with at most 4 lines each,
 and a slim card for a running event (2 lines). Island, perks, account, mayor, session, forge, tab widgets and commissions are left out (the commission HUD shows those);
 the footer line is gone too. Older configs are switched to it once.
-Every card is its own tinted glass (the dark glass mixed with the card's colour); no two cards on the board share a colour.
 Every module only appears when its data is really there. Currencies (purse, bits, ...) that the current board does not show (dungeons,
 the Rift) are shown with the last value seen and the note "last seen", so the wallet looks the same everywhere. Research notes: `docs/scoreboard-research.md`.
 

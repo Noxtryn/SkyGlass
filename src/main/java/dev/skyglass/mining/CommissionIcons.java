@@ -27,6 +27,11 @@ public final class CommissionIcons {
 			AUTOMATON = 26, TREASURITE = 27, YOG = 28, THYST = 29, SLUDGE = 30, CORLEONE = 31, CRYSTAL = 32, MINESHAFT = 33, CORPSE = 34,
 			SCRAP = 35, SLAYER = 36, WORM = 37, PICKAXE = 38;
 
+	/** The colour of each drawing, in the same order: a commission's line on the card has it. */
+	private static final int[] COLORS = {0x2FBF97, 0xB8C0CC, 0xF0B030, 0x5FC85F, 0x6CC0F0, 0xFFB638, 0xC88A4A, 0xC9D0DC, 0xFF9F3F, 0xF0554E, 0x2FBF8A, 0x8C93A0, 0xE8404E, 0xFF9A3A, 0x4AA0FF, 0x4CC86A, 0xA868F0,
+			0xF8D028, 0x8A8EA0, 0x3FC8E0, 0xD99A4A, 0x8CC83C, 0x8CD0F8, 0xB0683C, 0x8A919C, 0xB8743C, 0x9AA4B4, 0xF5B020, 0xFF6A30, 0x9A60E0, 0x6CC840, 0xD04048, 0xD090F0, 0xF0A840, 0xC8C4B0, 0xB87048, 0xE84848,
+			0xE87060, 0x5A90E0};
+
 	private static final Map<String, Integer> CACHE = new HashMap<>();
 
 	/** First match wins: a lower-case part of the commission's name, then its cell. */
@@ -80,6 +85,10 @@ public final class CommissionIcons {
 	/** The cell of a commission's icon (worked out once per name). */
 	public static int cell(String commission) {
 		return CACHE.computeIfAbsent(commission, CommissionIcons::pick);
+	}
+
+	public static int color(String commission) {
+		return COLORS[cell(commission)];
 	}
 
 	/** Draws the commission's icon, {@code size} GUI pixels square, at (x, y). */

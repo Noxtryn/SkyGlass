@@ -37,6 +37,8 @@ public final class MobBars {
 	private static final Pattern HP = Pattern.compile("(\\d[\\d,.]*[kKmMbB]?)/(\\d[\\d,.]*[kKmMbB]?)❤");
 	static final int MAX = 40;
 	private static final double WIDTH = 0.9, HEIGHT = 0.07;
+	/** From the top of a name tag's text to the bar's top: the text (0.225 blocks) and a small gap. */
+	static final double NAME_DROP = 0.25;
 
 	/** {have, max} from a name, or null when it shows no health this way. */
 	static double[] hp(String plain) {
@@ -160,8 +162,9 @@ public final class MobBars {
 		for (Bar b : list) {
 			Entity s = b.stand();
 			if (s.isRemoved()) continue;
-			// right under the name: the name stands half a block over the tag's own top
-			Vec3 c = s.getPosition(pt).add(0, s.getBbHeight() + 0.5 - 0.06, 0);
+			// right under the name (11.12.2026: it sat on the name and hid its middle): the name's text hangs from half a block over the
+			// tag's own top, nine pixels at 0.025 - 0.225 blocks down; the bar starts a little below that
+			Vec3 c = s.getPosition(pt).add(0, s.getBbHeight() + 0.5 - NAME_DROP, 0);
 			Vec3 edge = c.add(l.scale(WIDTH / 2)); // the screen's left end
 			quad(edge, l.scale(-WIDTH), u.scale(HEIGHT), 0xFF15171C);
 			if (b.frac() > 0.005f) {

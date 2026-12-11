@@ -1,0 +1,48 @@
+{
+	"width": 1568,
+	"height": 1200,
+	"pieces": [
+		{
+			"file": "cards-mining-glassy-0.webp",
+			"x": 0,
+			"y": 0,
+			"w": 378,
+			"h": 438
+		},
+		{
+			"file": "cards-mining-glassy-1.webp",
+			"x": 378,
+			"y": 0,
+			"w": 372,
+			"h": 366
+		},
+		{
+			"file": "cards-mining-glassy-2.webp",
+			"x": 762,
+			"y": 0,
+			"w": 378,
+			"h": 132
+		},
+		{
+			"file": "cards-mining-glassy-3.webp",
+			"x": 1152,
+			"y": 0,
+			"w": 396,
+			"h": 348
+		},
+		{
+			"file": "cards-mining-glassy-4.webp",
+			"x": 0,
+			"y": 450,
+			"w": 438,
+			"h": 312
+		},
+		{
+			"file": "cards-mining-glassy-5.webp",
+			"x": 408,
+			"y": 450,
+			"w": 438,
+			"h": 312
+		}
+	]
+}

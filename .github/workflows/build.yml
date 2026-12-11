@@ -47,13 +47,13 @@ jobs:
       - uses: actions/checkout@v5
         with:
           repository: Noxtryn/SkyAttribute
-          ref: 9e2f98c6ad359188b0aed9e3bb27b308911bb0b5
+          ref: 03c33a4a9d977ae86aacfa0d68020318c315dbfa
           path: ai-tools/SkyAttribute
 
       - uses: actions/checkout@v5
         with:
           repository: Noxtryn/SkyForge
-          ref: 55abf150c8c4de37b3e8c593b0287a0786db6708
+          ref: 56aaa40d7fad2ac50b2a4f5cb461dce5edfbdd2b
           path: ai-tools/SkyForge
 
       - name: Build SkyAttribute and SkyForge
@@ -68,16 +68,18 @@ jobs:
             jar=$(ls "ai-tools/$m/build/libs/$id-"*.jar | grep -v -- '-sources' | head -1)
             test -f "$jar" || { echo "::error::$m was not built"; exit 1; }
             cp "$jar" "libs/nested/$id.jar"
-            # 5.0: the same mod for Minecraft 26.3, where its commit can build it (its build.gradle knows -Pmc)
-            if grep -q editionSources "ai-tools/$m/build.gradle"; then
-              (cd "ai-tools/$m" && ./gradlew build --no-daemon -x test -Pmc=26.3 -PcloudUrl="$CLOUD_URL")
-              jar3=$(ls "ai-tools/$m/build/libs/$id-"*"+mc26.3.jar" | head -1)
-              test -f "$jar3" || { echo "::error::$m was not built for Minecraft 26.3"; exit 1; }
-              mkdir -p libs/nested/mc26.3
-              cp "$jar3" "libs/nested/mc26.3/$id.jar"
-            else
-              echo "::warning::$m is not built for Minecraft 26.3 at this commit - SkyGlass 26.3 goes without it"
-            fi
+            # 5.0: the same mod for the other Minecraft versions, as far as its commit can build them (its build.gradle names them)
+            for mc in 26.3 26.4; do
+              if grep -q "\"$mc\": \[" "ai-tools/$m/build.gradle"; then
+                (cd "ai-tools/$m" && ./gradlew build --no-daemon -x test -Pmc=$mc -PcloudUrl="$CLOUD_URL")
+                own=$(ls "ai-tools/$m/build/libs/$id-"*"+mc$mc.jar" | head -1)
+                test -f "$own" || { echo "::error::$m was not built for Minecraft $mc"; exit 1; }
+                mkdir -p "libs/nested/mc$mc"
+                cp "$own" "libs/nested/mc$mc/$id.jar"
+              else
+                echo "::warning::$m is not built for Minecraft $mc at this commit - SkyGlass for $mc goes without it"
+              fi
+            done
           done
 
       - name: Build
@@ -111,26 +113,30 @@ jobs:
           name: skyglass-${{ env.VERSION }}
           path: ${{ env.JAR }}
 
-      # 5.0: the same for Minecraft 26.3 (skyglass-<version>+mc26.3.jar; docs/WORKFLOW.md "Zwei Minecraft-Versionen"). Its updater
-      # downloads exactly this file from a release, so it is attached there with its own checksum.
-      - name: Build for Minecraft 26.3
+      # 5.0: the same for the other Minecraft versions (skyglass-<version>+mc26.3.jar ...; docs/WORKFLOW.md "Mehrere Minecraft-Versionen").
+      # The updater of each downloads exactly its file from a release, so all are attached there with their own checksums.
+      - name: Build for the other Minecraft versions
         env:
           CLOUD_URL: ${{ secrets.CLOUD_URL }}
         run: |
-          ./gradlew build --no-daemon -Pmc=26.3 -PcloudUrl="$CLOUD_URL"
-          JAR3="build/libs/skyglass-$VERSION+mc26.3.jar"
-          test -f "$JAR3" || { echo "::error::$JAR3 is missing"; exit 1; }
-          unzip -p "$JAR3" fabric.mod.json | grep -q '~26.3' || { echo "::error::$JAR3 does not ask for Minecraft 26.3"; exit 1; }
-          if unzip -l "$JAR3" | grep -qE 'DevHarness|dev/skyglass/tools/|META-INF/services/dev\.skyglass\.Addons'; then
-            echo "::error::The dev harness or a private part is inside $JAR3"
-            exit 1
-          fi
-          echo "JAR3=$JAR3" >> "$GITHUB_ENV"
+          OTHER=""
+          for mc in 26.3 26.4; do
+            ./gradlew build --no-daemon -Pmc=$mc -PcloudUrl="$CLOUD_URL"
+            OWN="build/libs/skyglass-$VERSION+mc$mc.jar"
+            test -f "$OWN" || { echo "::error::$OWN is missing"; exit 1; }
+            unzip -p "$OWN" fabric.mod.json | grep -q "~$mc" || { echo "::error::$OWN does not ask for Minecraft $mc"; exit 1; }
+            if unzip -l "$OWN" | grep -qE 'DevHarness|dev/skyglass/tools/|META-INF/services/dev\.skyglass\.Addons'; then
+              echo "::error::The dev harness or a private part is inside $OWN"
+              exit 1
+            fi
+            OTHER="$OTHER $OWN"
+          done
+          echo "OTHER=$OTHER" >> "$GITHUB_ENV"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: skyglass-${{ env.VERSION }}-mc26.3
-          path: ${{ env.JAR3 }}
+          name: skyglass-${{ env.VERSION }}-other-minecraft
+          path: build/libs/skyglass-${{ env.VERSION }}+mc*.jar
 
       # 4.27: the store edition (Modrinth, CurseForge; docs/STORE.md) from the same code. The build itself looks through its jar and
       # fails when anything of the soft cheats or the updater is in it. It is kept with the run - never attached to the release (the
@@ -139,7 +145,7 @@ jobs:
         env:
           CLOUD_URL: ${{ secrets.CLOUD_URL }}
         run: |
-          for mc in 26.2 26.3; do
+          for mc in 26.2 26.3 26.4; do
             ./gradlew build --no-daemon -Pmc=$mc -Pstore=modrinth -PcloudUrl="$CLOUD_URL"
             ./gradlew build --no-daemon -Pmc=$mc -Pstore=curseforge -x test -PcloudUrl="$CLOUD_URL"
           done
@@ -170,7 +176,7 @@ jobs:
             echo "::warning::CHANGELOG.md has no section '## $VERSION' (is it still called Next?) - the release has no notes"
           fi
           {
-            echo "For **Minecraft 26.2** (\`skyglass-$VERSION.jar\`) and **26.3** (\`skyglass-$VERSION+mc26.3.jar\`) with Fabric Loader 0.20.1+, Fabric API and Java 25."
+            echo "For **Minecraft 26.2** (\`skyglass-$VERSION.jar\`), **26.3** (\`skyglass-$VERSION+mc26.3.jar\`) and **26.4** (\`skyglass-$VERSION+mc26.4.jar\`) with Fabric Loader 0.20.1+, Fabric API and Java 25."
             echo
             echo "> [!WARNING]"
             echo "> SkyGlass contains ESP (mobs, blocks and secrets highlighted through walls). It is locked until you unlock it in"
@@ -180,12 +186,15 @@ jobs:
           } > notes.md
           PRE=""
           case "$TAG" in *-*) PRE="--prerelease" ;; esac
-          # the jar's SHA-256 beside it: SkyGlass's updater (1.59.38) installs a download only when it matches
-          sha256sum "$JAR" | cut -d' ' -f1 > "$JAR.sha256"
-          sha256sum "$JAR3" | cut -d' ' -f1 > "$JAR3.sha256"
+          # each jar's SHA-256 beside it: SkyGlass's updater (1.59.38) installs a download only when it matches
+          FILES=""
+          for j in "$JAR" $OTHER; do
+            sha256sum "$j" | cut -d' ' -f1 > "$j.sha256"
+            FILES="$FILES $j $j.sha256"
+          done
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$JAR" "$JAR.sha256" "$JAR3" "$JAR3.sha256" --clobber
+            gh release upload "$TAG" $FILES --clobber
             gh release edit "$TAG" --title "SkyGlass $VERSION" --notes-file notes.md
           else
-            gh release create "$TAG" "$JAR" "$JAR.sha256" "$JAR3" "$JAR3.sha256" --title "SkyGlass $VERSION" --notes-file notes.md $PRE
+            gh release create "$TAG" $FILES --title "SkyGlass $VERSION" --notes-file notes.md $PRE
           fi

@@ -154,6 +154,7 @@ public abstract class HudMixin {
 	}
 
 	// vanilla's experience bar (the jump and locator bars stay) and its level number
+	// #mc<26.4
 	@WrapOperation(method = "extractHotbarAndDecorations", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/contextualbar/ContextualBar;extractBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V"))
 	private void skyglass$noXpBack(ContextualBar bar, GuiGraphicsExtractor g, DeltaTracker dt, Operation<Void> original) {
 		if (!(bar instanceof ExperienceBar && HudBars.active())) original.call(bar, g, dt);
@@ -163,6 +164,15 @@ public abstract class HudMixin {
 	private void skyglass$noXpFront(ContextualBar bar, GuiGraphicsExtractor g, DeltaTracker dt, Operation<Void> original) {
 		if (!(bar instanceof ExperienceBar && HudBars.active())) original.call(bar, g, dt);
 	}
+	// #end
+	/* #mc26.4
+	@WrapOperation(method = "extractHotbarAndDecorations", at = {
+			@At(value = "INVOKE", target = "Lnet/minecraft/client/gui/contextualbar/ContextualBar;extractBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"),
+			@At(value = "INVOKE", target = "Lnet/minecraft/client/gui/contextualbar/ContextualBar;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V")})
+	private void skyglass$noXp(ContextualBar bar, GuiGraphicsExtractor g, Operation<Void> original) {
+		if (!(bar instanceof ExperienceBar && HudBars.active())) original.call(bar, g);
+	}
+	#end */
 
 	@WrapOperation(method = "extractHotbarAndDecorations", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/contextualbar/ContextualBar;extractExperienceLevel(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;I)V"))
 	private void skyglass$noXpLevel(GuiGraphicsExtractor g, Font font, int level, Operation<Void> original) {

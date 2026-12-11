@@ -25,8 +25,8 @@ public final class CursorKeep {
 			if (!(screen instanceof AbstractContainerScreen<?>)) return;
 			restore(mc);
 			ScreenEvents.remove(screen).register(s -> {
-				x = mc.mouseHandler.xpos();
-				y = mc.mouseHandler.ypos();
+				x = ((MouseHandlerAccessor) mc.mouseHandler).skyglass$x();
+				y = ((MouseHandlerAccessor) mc.mouseHandler).skyglass$y();
 				closedAt = System.currentTimeMillis();
 			});
 		});
@@ -36,7 +36,7 @@ public final class CursorKeep {
 		long since = System.currentTimeMillis() - closedAt;
 		closedAt = 0; // once per closed menu (a resize calls this again)
 		if (since > WINDOW_MS || !GlassConfig.get().keepCursor || !mc.isWindowActive()) return;
-		if (Math.abs(mc.mouseHandler.xpos() - x) < 1 && Math.abs(mc.mouseHandler.ypos() - y) < 1) return; // it never left
+		if (Math.abs(((MouseHandlerAccessor) mc.mouseHandler).skyglass$x() - x) < 1 && Math.abs(((MouseHandlerAccessor) mc.mouseHandler).skyglass$y() - y) < 1) return; // it never left
 		try {
 			((MouseHandlerAccessor) mc.mouseHandler).skyglass$setX(x);
 			((MouseHandlerAccessor) mc.mouseHandler).skyglass$setY(y);

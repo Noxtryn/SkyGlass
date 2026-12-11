@@ -24,25 +24,23 @@ public abstract class GuiGraphicsExtractorMixin {
 		return shadow || dev.skyglass.gui.Theme.hud && dev.skyglass.gui.Theme.classic();
 	}
 
-	/** Vanilla's panel texture: dropped while the glass card replaces it. */
-	@Inject(method = {"blit", "blitSprite"}, at = @At("HEAD"), cancellable = true)
-	private void skyglass$skip(CallbackInfo ci) {
-		if (GlassContainers.skipBlits) ci.cancel();
-	}
-
 	/** Minecraft's widgets (buttons, sliders, tabs, ...) are sprites: each is answered with its glass counterpart. */
 	@Inject(method = "blitSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIIII)V", at = @At("HEAD"), cancellable = true) // #mc26.2
 	//#mc26.3 @Inject(method = "blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIIII)V", at = @At("HEAD"), cancellable = true)
 	private void skyglass$glassSprite(RenderPipeline pipeline, Identifier sprite, int x, int y, int width, int height, int color, CallbackInfo ci) {
-		if (!ci.isCancelled() && GlassUi.sprite((GuiGraphicsExtractor) (Object) this, sprite, x, y, width, height, color)) ci.cancel();
+		if (GlassContainers.skipBlits || GlassUi.sprite((GuiGraphicsExtractor) (Object) this, sprite, x, y, width, height, color)) ci.cancel();
 	}
 
-	/** The menu backgrounds and separator lines are plain textures: they get the glass tint and hairlines. */
+	/**
+	 * The menu backgrounds and separator lines are plain textures: they get the glass tint and hairlines. The grey panel of a chest or the inventory is dropped while
+	 * the glass card replaces it (8.12.2026: before, it lay under the card - the hook for it sat in another of the methods called "blit", and this is the one all
+	 * of them lead to; seen without a texture pack only).
+	 */
 	@Inject(method = "blit(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIFFIIIIIII)V", at = @At("HEAD"), cancellable = true) // #mc26.2
 	//#mc26.3 @Inject(method = "blit(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIFFIIIIIII)V", at = @At("HEAD"), cancellable = true)
 	private void skyglass$glassTexture(RenderPipeline pipeline, Identifier texture, int x, int y, float u, float v, int width, int height, int regionWidth, int regionHeight,
 			int textureWidth, int textureHeight, int color, CallbackInfo ci) {
-		if (!ci.isCancelled() && GlassUi.texture((GuiGraphicsExtractor) (Object) this, texture, x, y, width, height, color)) ci.cancel();
+		if (GlassContainers.skipBlits || GlassUi.texture((GuiGraphicsExtractor) (Object) this, texture, x, y, width, height, color)) ci.cancel();
 	}
 
 	/** A tooltip asked for with an item (chat hover, ...): remember its rarity colour for the background. */
@@ -53,7 +51,8 @@ public abstract class GuiGraphicsExtractorMixin {
 
 	/** Every tooltip funnels through here: it takes over the colour that was announced just before (and nothing for tooltips without an item). */
 	@Inject(method = "setTooltipForNextFrameInternal", at = @At("HEAD")) // #mc26.2
-	//#mc26.3 @Inject(method = "setTooltipForNextFrameInternal(Lnet/minecraft/client/gui/Font;Ljava/util/List;IILnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;Lnet/minecraft/resources/Identifier;ZZ)V", at = @At("HEAD"))
+	//#mc26.3= @Inject(method = "setTooltipForNextFrameInternal(Lnet/minecraft/client/gui/Font;Ljava/util/List;IILnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;Lnet/minecraft/resources/Identifier;ZZ)V", at = @At("HEAD"))
+	//#mc26.4 @Inject(method = "setTooltipForNextFrameInternal(Lnet/minecraft/client/gui/Font;Ljava/util/List;IILnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;Lnet/minecraft/resources/Identifier;ZI)V", at = @At("HEAD"))
 	private void skyglass$takeTip(CallbackInfo ci) {
 		GlassTip.rgb = GlassTip.hint;
 		GlassTip.hint = -1;

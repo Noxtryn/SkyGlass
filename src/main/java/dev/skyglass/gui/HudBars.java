@@ -647,7 +647,7 @@ public final class HudBars {
 		boolean bow = held.getItem() instanceof net.minecraft.world.item.BowItem, rod = held.getItem() instanceof net.minecraft.world.item.FishingRodItem;
 		if ((bow || rod) && onSkyblock()) {
 			net.minecraft.world.item.ItemStack s = p.getInventory().getItem(8);
-			if (!s.isEmpty() && s != held && !s.is(net.minecraft.world.item.Items.NETHER_STAR)) itemCard(g, font, bow ? "arrows" : "bait", leftX, base, s);
+			if (!s.isEmpty() && s != held && !s.is(net.minecraft.world.item.Items.NETHER_STAR)) itemCard(g, font, bow ? "arrows" : "bait", leftX, base, s, rod ? p : null);
 		}
 	}
 
@@ -772,11 +772,31 @@ public final class HudBars {
 	private static net.minecraft.world.item.ItemStack infoFor;
 	private static Object infoLore;
 	private static int infoCount;
+	private static long infoAlso;
 	private static String[] info;
 
+	/**
+	 * All of a bait you have (11.12.2026, asked for): since SkyBlock 0.27.2 it comes out of the Bait Sack (the Fishing Bag is gone), and the last hotbar slot shows one
+	 * stack of it - 64. So: what the sack holds (as SkyGlass last read it, kept up to date by the "[Sacks]" lines) and the loose ones in your inventory. A sack never
+	 * read: what Hypixel shows ({@code shown}).
+	 */
+	static long baitTotal(LocalPlayer p, String name, long shown) {
+		Long sack = dev.skyglass.data.Sacks.stored().get(name);
+		if (sack == null) return shown;
+		long loose = 0;
+		var inv = p.getInventory();
+		for (int i = 0; i < 36; i++) {
+			if (i == 8) continue; // the item Hypixel puts there to show the bait
+			net.minecraft.world.item.ItemStack it = inv.getItem(i);
+			if (!it.isEmpty() && name.equals(dev.skyglass.util.Rx.noCodes(it.getHoverName().getString()).strip())) loose += it.getCount();
+		}
+		return sack + loose;
+	}
+
 	/** A card with an item: its own icon (the active resource pack's), its name and how many you have. */
-	private static void itemCard(GuiGraphicsExtractor g, Font font, String id, int x, int y, net.minecraft.world.item.ItemStack s) {
-		String[] t = itemInfo(font, s);
+	/** {@code baitOf}: the player whose bait it is (the count is all of it, see {@link #baitTotal}); null for the arrows. */
+	private static void itemCard(GuiGraphicsExtractor g, Font font, String id, int x, int y, net.minecraft.world.item.ItemStack s, LocalPlayer baitOf) {
+		String[] t = itemInfo(font, s, baitOf);
 		float cs = 1f, ns = 0.6f;
 		dev.skyglass.hud.HudLayout.begin(g, id, x, y, SIDE_W, SIDE_H);
 		try {
@@ -800,9 +820,11 @@ public final class HudBars {
 		}
 	}
 
-	private static String[] itemInfo(Font font, net.minecraft.world.item.ItemStack s) {
+	private static String[] itemInfo(Font font, net.minecraft.world.item.ItemStack s, LocalPlayer baitOf) {
 		Object lore = s.get(net.minecraft.core.component.DataComponents.LORE);
-		if (s == infoFor && lore == infoLore && s.getCount() == infoCount && info != null) return info;
+		// the bait's count also changes with the sack and the inventory
+		long also = baitOf == null ? 0 : (long) dev.skyglass.data.Sacks.version() << 32 | baitOf.getInventory().getTimesChanged() & 0xFFFFFFFFL;
+		if (s == infoFor && lore == infoLore && s.getCount() == infoCount && also == infoAlso && info != null) return info;
 		String name = dev.skyglass.util.Rx.noCodes(s.getHoverName().getString()).strip();
 		long n = s.getCount();
 		for (String l : dev.skyglass.data.ItemUtil.lore(s)) {
@@ -816,11 +838,13 @@ public final class HudBars {
 			}
 			break;
 		}
+		if (baitOf != null) n = baitTotal(baitOf, name, n);
 		String count = String.format(Locale.ROOT, "%,d", n);
 		int room = Math.round((SIDE_W - 22) / 0.6f);
 		infoFor = s;
 		infoLore = lore;
 		infoCount = s.getCount();
+		infoAlso = also;
 		info = new String[] {room > 14 ? Glass.ellipsize(font, name, room) : "", count};
 		return info;
 	}

@@ -1,161 +1,124 @@
 <p align="center">
-  <a href="https://noxtryn.github.io/SkyGlass/"><img src="docs/readme/banner.webp" width="100%" alt="SkyGlass - SkyBlock, refined. One mod for all of Hypixel SkyBlock, for Minecraft 26.2 with Fabric."></a>
+  <a href="https://noxtryn.github.io/SkyGlass/"><img src="docs/readme/banner.webp" width="100%" alt="SkyGlass - SkyBlock, refined. One mod for all of Hypixel SkyBlock, for Minecraft 26.2, 26.3 and 26.4."></a>
 </p>
 
 <p align="center">
   <a href="https://noxtryn.github.io/SkyGlass/"><img src="docs/readme/btn-website.svg" height="44" alt="Website"></a>&nbsp;
   <a href="https://github.com/Noxtryn/SkyGlass/releases/latest"><img src="docs/readme/btn-download.svg" height="44" alt="Download"></a>&nbsp;
-  <a href="#install"><img src="docs/readme/btn-minecraft.svg" height="44" alt="Minecraft 26.2 with Fabric"></a>&nbsp;
+  <a href="#install"><img src="docs/readme/btn-minecraft.svg" height="44" alt="Minecraft 26.2, 26.3 and 26.4 with Fabric"></a>&nbsp;
   <a href="#more-by-freelocs"><img src="docs/readme/btn-more.svg" height="44" alt="More by Freelocs"></a>
 </p>
 
 <p align="center">
-  <b>SkyGlass</b> is a free client mod for <b>Hypixel SkyBlock</b>.<br>
-  HUD, scoreboard, tab list, chat, menus, trackers and helpers for every island, and an AI that answers your SkyBlock questions,<br>
-  in a calm glass look or a plain classic one. <b>SkyAttribute</b> and <b>SkyForge</b> come inside - one jar, three tools - and <b>Glassy</b>, a little
-  glass spirit, listens when you call it.<br>
-  <i>Simple outside. Rich inside.</i>
+  <b>SkyGlass</b> is a free client mod for <b>Hypixel SkyBlock</b> - one mod for the whole game.<br>
+  HUD and scoreboard, menus and storage, helpers for every island and an AI that knows your profile, in one calm look.<br>
+  <b>SkyAttribute</b> and <b>SkyForge</b> come inside: one jar, three tools.
 </p>
+
+<p align="center">
+  <img src="docs/readme/scenes/hero.webp" width="100%" alt="SkyGlass's HUD cards coming in over a SkyBlock island">
+</p>
+
+## Tour
+
+Every moving picture here is SkyGlass itself: its own cards and windows, drawn by the mod's code, over the islands they belong to.
+
+### Cards that know where you are
+
+Each island brings its own cards, and they leave with you. In the mines: commissions with a guide, powder, the forge and the Crystal
+Hollows map. In the Garden: crops per hour, pests, visitors, contests and the composter. On the water and in the woods: bites, rare
+sea creatures, trophy fish, trees, shards and the hunt.
+
+<img src="docs/readme/scenes/islands.webp" width="100%" alt="Mining, Garden, fishing and foraging cards over their islands">
+
+### Everything you own, in one window
+
+Every backpack and Ender Chest page side by side, with a search that finds an item wherever it is - and every item in the game in a
+list of its own, with prices, recipes and uses. Nothing assumes you buy from the Bazaar: SkyGlass is made on Ironman.
+
+<img src="docs/readme/scenes/storage.webp" width="100%" alt="The storage window and the item list">
+
+### One app for every setting
+
+Type `/sg`. Every switch stands once, sorted by island and skill, and a search finds it in a word. Profiles switch your whole setup
+with a click. If you keep another SkyBlock mod, SkyGlass asks once who shows what, so nothing is there twice.
+
+<img src="docs/readme/scenes/settings.webp" width="100%" alt="The settings app: a skill page, the search and the look">
+
+### Two looks, both finished
+
+**Glassy** is smoked glass like a gauge, with its own type. **Classic** is the game's own font with a shadow - the way SkyBlock mods
+have always looked. One switch changes every card and window.
+
+<img src="docs/readme/scenes/themes.webp" width="100%" alt="The same HUD in the Glassy look and in the Classic look">
+
+### An assistant that knows your game
+
+Ask SkyGlass AI in your own words, in German or English. It reads your SkyBlock profile, looks things up in the wiki, prices and the
+web, shows every step while it works, and changes settings or HUD cards on your word - each with Undo. Type `/sg ai`.
+
+<img src="docs/readme/scenes/ai.webp" width="100%" alt="SkyGlass AI's window">
 
 ## Features
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/store/gallery/05-auction.png" alt="The Auction House as a glass window, with the price under every offer">
-      <h3>Markets</h3>
-      <p>The Auction House and the Bazaar as glass windows: the lowest BIN and the Bazaar price under every offer, a search that remembers, and buying or selling without leaving the window.</p>
+      <h3>On your screen</h3>
+      <ul>
+        <li>A scoreboard and tab list rebuilt from the game's own lines, sorted by what you do</li>
+        <li>Health and mana bars, health bars over mobs with Hypixel's numbers</li>
+        <li>A chat with tabs for public, party and guild, and the noise filtered out</li>
+        <li>Money making: one card for what you grind right now, with coins per hour and your goal</li>
+      </ul>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/store/gallery/06-icons.png" alt="SkyBlock menus with the SkyGlass Icons">
-      <h3>SkyGlass Icons</h3>
-      <p>More than 120 menu icons in one style, as their own resource pack inside the jar. The Heart of the Mountain and the Heart of the Forest are drawn as pipes that fill as you unlock perks.</p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <a href="https://noxtryn.github.io/SkyGlass/#diana"><img src="docs/readme/card-diana.webp" alt="Diana's tracker with session rates, chain progress and Chimera loot"></a>
-      <h3>Diana</h3>
-      <p>Follow the next burrow without using the spade again, track several chains, and see the loot roll land on your drop. The tracker counts active time. Party waypoints show shared mobs and disappear when they go down.</p>
-    </td>
-    <td width="50%" valign="top">
-      <a href="https://noxtryn.github.io/SkyGlass/#together"><img src="docs/readme/card-roles.webp" alt="A Chroma name with its role diamond, and progress toward the next role"></a>
-      <h3>Roles, Chroma and SkyGlass chat</h3>
-      <p>Earn roles as you play, customize your name with Chroma, and talk to other SkyGlass players. <code>/sg roles</code> shows your progress. <code>/sg diana profile &lt;name&gt;</code> compares their Diana stats with yours.</p>
+      <h3>On the islands</h3>
+      <ul>
+        <li><b>Mining:</b> commissions with the way, powder, forge, cold, Nucleus crystals, metal detector</li>
+        <li><b>Farming:</b> crop milestones, pests, visitors, contests, composter, farming weight</li>
+        <li><b>Fishing:</b> bite countdown, sea creatures with health, trophy fish, bait counted with your sack</li>
+        <li><b>Foraging and hunting:</b> trees, whispers, shards, Critter Safari, Trevor</li>
+        <li><b>Diana:</b> the next burrow without the spade again, Mob and Treasure apart, several chains, party waypoints</li>
+        <li><b>Combat:</b> slayer bosses and minibosses, the Crimson Isle's reputation and quests</li>
+      </ul>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/readme/card-ai.webp" alt="SkyGlass AI answers where to find Glacite Walkers and names the wiki as its source">
-      <h3>SkyGlass AI</h3>
-      <p>Ask anything about SkyBlock: how to get an item, the fastest way through a Bingo card, what to do next. Claude answers in the game, searches the web and shows its sources. Attach a screenshot and it reads the menu on it. Type <code>/sg ai</code>.</p>
+      <h3>Items and menus</h3>
+      <ul>
+        <li>Storage, wardrobe and equipment as large windows, every item with its worth (NPC value on Ironman)</li>
+        <li>The Auction House and Bazaar with the price under every offer and a search that remembers</li>
+        <li>SkyGlass Icons: 120+ menu icons in two styles - coloured tiles or modern symbols - as their own resource pack</li>
+        <li>Press O: one list of everything you own, and it takes you there</li>
+      </ul>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/readme/card-aitools.webp" alt="The three AI tools: SkyGlass AI, SkyAttribute and SkyForge">
-      <h3>Three tools, one jar</h3>
-      <p><a href="https://github.com/Noxtryn/SkyAttribute">SkyAttribute</a> (shards, attributes, fusions) and <a href="https://github.com/Noxtryn/SkyForge">SkyForge</a> (the forge planner) come inside SkyGlass, each with its own window and assistant. Your chats with all three meet in SkyGlass AI, sorted into projects.</p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <img src="docs/readme/card-glassy.webp" alt="Glassy, the Agent Pet, opens Ender Chest page 2 after hey Glassy in the chat">
-      <h3>Glassy, your Agent Pet</h3>
-      <p>A little glass spirit bottom right that breathes and blinks. Write <code>hey Glassy …</code> in the chat - the line stays with you: it opens a storage page, a backpack, a menu or a warp from its list, or asks SkyGlass AI and tells you the start of the answer.</p>
-    </td>
-    <td width="50%" valign="top">
-      <img src="docs/readme/card-todos.webp" alt="SkyGlass AI plans a Bingo week and offers to add three todos">
-      <h3>Plans become todos</h3>
-      <p>Ask for a plan and the answer ends with a short list. One click puts it into your SkyGlass todos (planner and Today card), Undo takes it out again. Your open todos go with every question.</p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <img src="docs/readme/card-scoreboard.webp" alt="SkyGlass's scoreboard card over a floating island">
-      <h3>A scoreboard that knows where you are</h3>
-      <p>The scoreboard and the tab list are rebuilt from the game's own lines and sorted by what you are doing. Each island brings its own lines, and they are gone when you leave.</p>
-    </td>
-    <td width="50%" valign="top">
-      <img src="docs/readme/card-menus.webp" alt="A storage menu as glass slots, with a tooltip that shows an item's worth">
-      <h3>Menus that fit</h3>
-      <p>Storage, wardrobe and equipment as large glass cards. Every item shows what it is worth, on Ironman at NPC value.</p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <img src="docs/readme/card-mining.webp" alt="A mine hall with SkyGlass's commissions card">
-      <h3>Mining</h3>
-      <p>Commissions with the way there, powder per hour, Heart of the Mountain costs in the tooltip, the cold counted down. In the Crystal Hollows: your Nucleus crystals at a glance and a solver for the metal detector.</p>
-    </td>
-    <td width="50%" valign="top">
-      <img src="docs/readme/card-fishing.webp" alt="A pier over lava with SkyGlass's fishing card">
-      <h3>Fishing</h3>
-      <p>The bite as a countdown, your sea creatures with their health, trophy fish with what each one needs, and a title when the rare one comes.</p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <img src="docs/readme/card-foraging.webp" alt="A forest of giant trees with SkyGlass's foraging card">
-      <h3>Foraging and hunting</h3>
-      <p>Tree progress, logs and whispers per hour, shards with every way to get them, and Trevor's way to your animal.</p>
-    </td>
-    <td width="50%" valign="top">
-      <img src="docs/readme/card-garden.webp" alt="A farm island with SkyGlass's garden card">
-      <h3>Garden</h3>
-      <p>Visitors with what they ask for and what you already have, pests by plot, the composter's cheapest feed, a card for your farming speed.</p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <img src="docs/readme/card-look.webp" alt="The commissions card in glass, its bars from red over yellow to green">
-      <h3>One look. Yours.</h3>
-      <p>One look - frosted glass, drawn sharp at your screen's own resolution - and ten accent colours. Every card, menu and tooltip follows.</p>
-    </td>
-    <td width="50%" valign="top">
-      <img src="docs/readme/card-keys.webp" alt="Short commands and keys that send long commands">
-      <h3>Your keys, your shortcuts</h3>
-      <p>Put any command on a key. Give long commands a short word: <code>/h</code> sends <code>/hub</code>.</p>
+      <h3>AI and tools</h3>
+      <ul>
+        <li><b>SkyGlass AI</b> with sources under every answer; plans become todos</li>
+        <li><a href="https://github.com/Noxtryn/SkyAttribute">SkyAttribute</a> (shards, attributes, fusions) and <a href="https://github.com/Noxtryn/SkyForge">SkyForge</a> (forge planner) inside</li>
+        <li><b>Glassy</b>, a little glass pet: write <code>hey Glassy …</code> and it opens a page, a menu or a warp</li>
+        <li>Roles, Chroma names and the SkyGlass chat</li>
+      </ul>
     </td>
   </tr>
 </table>
 
-**Also inside**
-
-- **Two themes:** Glassy - dark glass with fine edges, made like an instrument - and Classic, plain text in the game's own letters with no
-  cards behind it. One switch changes the HUD, the settings and every window.
-- **Farming:** your next crop milestone with the time left, pests and their cooldown, Jacob's contests, when to change your loadout, keys
-  of their own while you farm, and your farming weight per hour.
-- **Everything you own:** one list of your storage, wardrobe, pets, sacks, island chests and museum - press O, search, and it takes you there.
-- **Markets:** the Auction House and the Bazaar as glass windows - the price under every offer, a comparison card, your inventory
-  beside it, and a search that remembers your last searches per market.
-- **SkyGlass Icons:** more than 120 icons for SkyBlock's menus as their own resource pack. Put it above your texture pack, or take
-  it out; only pictures change.
-- **Money making:** one card for what you grind right now - mining, farming, fishing, slayer, Zealots, Ghosts - with coins per hour
-  and your own goal.
-- **Crimson Isle:** your reputation and the daily quests, tracked by themselves.
-- **The AI works the mod:** it reads your SkyBlock profile before it answers, shows every step while it works, and changes settings,
-  HUD cards and the shown way on your word - each with Undo. It never touches ESP or your privacy settings.
-- **AI Tools:** under Settings › AI Tools - SkyGlass AI, SkyAttribute and SkyForge. Chats are saved, searchable and can be put into
-  projects; nothing goes online until you allow it once.
-- **Slayer:** a boss card with the time it takes, kills until the next level, and a goal that counts the bosses down for you.
-- **Planner:** an Ironman planner and a forge planner that start from what you own and tell you the next step.
-- **Chat:** a glass chat with tabs for public, party and guild, and the noise filtered out.
-- **One settings app:** type `/sg`. Every option stands in one place, and a search finds it.
-- **It updates itself:** a new version downloads in the background and goes in when you close the game.
-- **Made on Ironman, frames first:** nothing assumes you buy from the Bazaar, every card is drawn as one piece, and nothing shows
-  on an island it does not belong to.
-
-Everything that changed, version by version: [CHANGELOG.md](CHANGELOG.md).
+Your keys and short commands, an Ironman planner, a self-updating jar, and frames first: every card is drawn as one piece, and
+nothing shows on an island it does not belong to. Everything that changed, version by version: [CHANGELOG.md](CHANGELOG.md).
 
 ## Install
 
-1. **Minecraft 26.2 or 26.3** with **Fabric Loader 0.20.1** or newer and **Java 25**.
-2. Put **Fabric API** and `skyglass-<version>.jar` (for 26.3: `skyglass-<version>+mc26.3.jar`) from
-   [Releases](https://github.com/Noxtryn/SkyGlass/releases/latest) into your `mods` folder. SkyAttribute and SkyForge are inside -
-   if you still have their own jars there, you can remove them.
+1. **Minecraft 26.2, 26.3 or 26.4** with **Fabric Loader 0.20.1** or newer and **Java 25**.
+2. Put **Fabric API** and the SkyGlass jar for your version from [Releases](https://github.com/Noxtryn/SkyGlass/releases/latest)
+   into your `mods` folder: `skyglass-<version>.jar` is for 26.2, the ones with `+mc26.3` or `+mc26.4` in their name for those
+   versions. SkyAttribute and SkyForge are inside - if you still have their own jars there, you can remove them.
 3. In the game, type `/sg`. The settings open, and from here on SkyGlass updates itself.
 
-**Two editions.** The jar on GitHub is the full edition. On Modrinth and CurseForge there is a store edition from the same code:
-no ESP, no updater (your launcher updates it), and its online features ask on the first start.
+**Two editions.** The jar on GitHub is the full edition. On CurseForge there is a store edition from the same code: no ESP, no
+updater (your launcher updates it), and its online features ask on the first start.
 
 > [!WARNING]
 > The full edition contains **ESP**: mobs, blocks and secrets highlighted through walls. Since 2.0 it is locked and hidden until you
@@ -212,7 +175,7 @@ SkyForge compute their numbers themselves; their assistants only pick what to sh
 <details>
 <summary><b>Which Minecraft versions does it support?</b></summary>
 
-Minecraft 26.2 and 26.3 with Fabric. Other versions are not planned.
+Minecraft 26.2, 26.3 and 26.4 with Fabric, each with a jar of its own.
 </details>
 
 ## More by Freelocs
@@ -246,7 +209,8 @@ Minecraft 26.2 and 26.3 with Fabric. Other versions are not planned.
   [docs/WORKFLOW.md](docs/WORKFLOW.md), "AI Tools"); GitHub's build does this by itself.
 - **Read first:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the code is built, [docs/WORKFLOW.md](docs/WORKFLOW.md) for
   building, testing and releasing, [docs/GUIDE.md](docs/GUIDE.md) for the older feature guide.
-- **Website:** the page at [noxtryn.github.io/SkyGlass](https://noxtryn.github.io/SkyGlass/) lives in [`site/`](site).
+- **Website:** the page at [noxtryn.github.io/SkyGlass](https://noxtryn.github.io/SkyGlass/) lives in [`site/`](site); its moving
+  scenes and this README's are made by [`tools/media`](tools/media/media.mjs) from the offline painter's pictures.
 
 ## Licence
 
@@ -258,4 +222,4 @@ notice is in `src/main/resources/assets/skyglass/data` and `.../font`. All code 
 Claude by Anthropic, reached through the SkyGlass service. SkyGlass is not affiliated with Hypixel Inc., Mojang, Microsoft or
 Anthropic.
 
-<p align="center"><sub>The pictures are illustrations, not screenshots.</sub></p>
+<p align="center"><sub>The cards and windows are drawn by SkyGlass's own code outside the game; the islands behind them are illustrations.</sub></p>

@@ -25,8 +25,8 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Ore and gemstone ESP (1.56.0): the blocks you pick, through walls, each kind in its own colour - one shape per vein with a soft fill and
  * a border only where the vein turns a corner (the fossil ESP's look). Gemstones of the Crystal Hollows and the Glacite Tunnels, Mithril and
- * Titanium, Umber and Tungsten, the ores of the Deep Caverns; each only on its island. A mined block leaves the shape at once (the client
- * sees the change), a new one joins within a second or two.
+ * Titanium, Umber and Tungsten, the ores of the Deep Caverns; each only on its island. A gemstone of two islands is two kinds, with a
+ * switch each. A mined block leaves the shape at once (the client sees the change), a new one joins within a second or two.
  * <p>
  * The chunks around you are read a few columns per tick (a section only when its palette has one of the blocks), and the shapes are
  * worked out on a background thread - nothing of it waits in a frame.
@@ -57,6 +57,13 @@ public final class OreEsp {
 		gem("aquamarine", "Aquamarine", Blocks.STAINED_GLASS.blue(), Blocks.STAINED_GLASS_PANE.blue(), 0x4E7BFF, TUNNELS);
 		gem("citrine", "Citrine", Blocks.STAINED_GLASS.brown(), Blocks.STAINED_GLASS_PANE.brown(), 0xB5793E, TUNNELS);
 		gem("peridot", "Peridot", Blocks.STAINED_GLASS.green(), Blocks.STAINED_GLASS_PANE.green(), 0x6BA83A, TUNNELS);
+		// 7.12.2026, asked for: the Hollows' gemstones that grow in the tunnels as well (all but Jasper and Opal), chosen there on their own
+		gem("ruby_tunnels", "Ruby", Blocks.STAINED_GLASS.red(), Blocks.STAINED_GLASS_PANE.red(), 0xFF4D4D, TUNNELS);
+		gem("amber_tunnels", "Amber", Blocks.STAINED_GLASS.orange(), Blocks.STAINED_GLASS_PANE.orange(), 0xFFA43C, TUNNELS);
+		gem("amethyst_tunnels", "Amethyst", Blocks.STAINED_GLASS.purple(), Blocks.STAINED_GLASS_PANE.purple(), 0xB56BFF, TUNNELS);
+		gem("jade_tunnels", "Jade", Blocks.STAINED_GLASS.lime(), Blocks.STAINED_GLASS_PANE.lime(), 0x5BEA6A, TUNNELS);
+		gem("sapphire_tunnels", "Sapphire", Blocks.STAINED_GLASS.lightBlue(), Blocks.STAINED_GLASS_PANE.lightBlue(), 0x5AC8FF, TUNNELS);
+		gem("topaz_tunnels", "Topaz", Blocks.STAINED_GLASS.yellow(), Blocks.STAINED_GLASS_PANE.yellow(), 0xFFE14D, TUNNELS);
 		KINDS.add(new Kind("umber", "Umber", CommissionGuide::umber, 0xC9824A, TUNNELS));
 		KINDS.add(new Kind("tungsten", "Tungsten", CommissionGuide::tungsten, 0xA0A8B4, TUNNELS));
 		KINDS.add(new Kind("titanium", "Titanium", s -> s.is(Blocks.POLISHED_DIORITE), 0xE8ECF0, DWARVEN));
@@ -100,8 +107,13 @@ public final class OreEsp {
 		};
 	}
 
+	/** Glacite Mineshafts and the mineable part of the Glacite Tunnels past the Base Camp. */
+	public static boolean inTunnelMiningArea(Island is, int z) {
+		return is == Island.MINESHAFT || is == Island.DWARVEN && z >= CommissionGuide.TUNNELS_MIN_Z;
+	}
+
 	private static boolean counts(Kind k, Island is, int z) {
-		return k.area() != TUNNELS || is != Island.DWARVEN || z >= CommissionGuide.TUNNELS_MIN_Z;
+		return k.area() != TUNNELS || inTunnelMiningArea(is, z);
 	}
 
 	/** Whether a block of this kind at this z is mined here (its island, tunnel blocks past the Base Camp; 1.57.1). */

@@ -78,6 +78,7 @@ public final class SignHelper {
 	private static final int ROW = 26;
 
 	public static void init() {
+		dev.skyglass.util.Typing.field(SignHelper::replacesSign); // the sign's own lines are hidden then: a click beside them must not end the typing
 		ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
 			if (screen instanceof AbstractContainerScreen<?>) {
 				lastMenu = screen.getTitle().getString().toLowerCase(Locale.ROOT);
@@ -120,7 +121,7 @@ public final class SignHelper {
 			ScreenMouseEvents.allowMouseScroll(screen).register((s, mx, my, sx, sy) -> mine != setUp || !scrolled(sy));
 			ScreenEvents.afterExtract(screen).register((s, g, mx, my, pt) -> {
 				if (mine != setUp) return;
-				boolean was = Letters.begin();
+				int was = Letters.begin();
 				try {
 					render(s, g, mx, my);
 				} finally {
@@ -495,7 +496,7 @@ public final class SignHelper {
 		String hint = query.isEmpty() ? "Examples  64  ·  1.5m  ·  64*32"
 				: result == null || result <= 0 || result >= Long.MAX_VALUE ? "Enter a positive number" : "= " + Calc.pretty(result);
 		Glass.text(g, font, Glass.ellipsize(font, hint, w - 24), x + 12, y + 57, 0xFFB7C7DA);
-		Glass.button(g, font, x + w - 78, y + 74, 66, 20, "Continue", !Theme.classic(),
+		Glass.button(g, font, x + w - 78, y + 74, 66, 20, "Continue", true,
 				Glass.inside(mx, my, x + w - 78, y + 74, 66, 20) ? 1f : 0f);
 	}
 

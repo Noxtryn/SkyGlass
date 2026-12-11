@@ -15,31 +15,18 @@ final class BoardLayout {
 	enum Kind { HEAD, DATE, LOC, SEP, KV, TEXT, BAR }
 
 	/**
-	 * One row. HEAD: a = title, b = lobby code. DATE: a = SkyBlock date, b = time. LOC: a = location with its symbol.
+	 * One row. HEAD: a = title, b = lobby code. DATE: a = SkyBlock date, b = time. LOC: a = location with its symbol, b = without.
 	 * SEP: a = optional small heading. KV: a = label, b = value, color, num = the value as number (NaN if none), gain = what the server printed.
 	 * TEXT: a, color. BAR: a = left text, b = right text, frac, color.
 	 */
 	record Row(Kind kind, String key, String a, String b, int color, float frac, double num, String gain) {
 		int height() {
 			return switch (kind) {
-				case HEAD -> 14;
-				case DATE -> 11;
-				case LOC -> 12;
-				case SEP -> a.isEmpty() ? 5 : 11;
-				case BAR -> 16;
-				default -> 10;
-			};
-		}
-
-		int minWidth(Font font) {
-			return switch (kind) {
-				case HEAD -> 10 + font.width(a) + (b.isEmpty() ? 0 : 14 + font.width(b));
-				case DATE -> font.width(a) + (b.isEmpty() || a.isEmpty() ? 0 : 14) + font.width(b);
-				case LOC -> font.width(a);
-				case SEP -> font.width(a) + 12;
-				case KV -> font.width(a) + 14 + font.width(b) + (gain.isEmpty() ? 0 : 6 + font.width(gain));
-				case TEXT -> Math.min(190, font.width(a));
-				case BAR -> Math.min(190, font.width(a) + 10 + font.width(b));
+				case HEAD -> 17;
+				case DATE, LOC -> 12;
+				case SEP -> a.isEmpty() ? 5 : 12;
+				case BAR -> 17;
+				default -> key.equals("stat:PURSE") ? 14 : 11; // the money you have with you is the board's biggest number (BoardPanel)
 			};
 		}
 	}
@@ -69,7 +56,7 @@ final class BoardLayout {
 		if (cfg.boardTimePlace) {
 			String time = st.time;
 			if (!st.skyblockDate.isEmpty() || !time.isEmpty()) rows.add(new Row(Kind.DATE, "date", st.skyblockDate, time, 0, 0, Double.NaN, ""));
-			if (!st.location.isEmpty()) rows.add(new Row(Kind.LOC, "loc", (st.locationIcon.isEmpty() ? "" : st.locationIcon + " ") + st.location, "", 0, 0, Double.NaN, ""));
+			if (!st.location.isEmpty()) rows.add(new Row(Kind.LOC, "loc", (st.locationIcon.isEmpty() ? "" : st.locationIcon + " ") + st.location, st.location, 0, 0, Double.NaN, ""));
 		}
 
 		Island isl = BoardModules.island(st, tab);

@@ -76,7 +76,7 @@ public final class DianaScan {
 			int k = b.kind();
 			if (!includeNearby && !b.closing) continue;
 			if (k == 0 && b.enchant < 2 && !b.closing) continue;
-			if (!DianaSolver.diggable(new BlockPos(b.x, b.y, b.z), true)) continue;
+			if (!DianaSolver.seenBlock(new BlockPos(b.x, b.y, b.z))) continue;
 			DianaPick.Spot s = new DianaPick.Spot();
 			s.x = b.x + 0.5;
 			s.y = b.y + 1;
@@ -193,7 +193,7 @@ public final class DianaScan {
 		if (dugAt != null && now - dugAt < DUG_MS) return;
 		Burrow b = BURROWS.get(key);
 		if (b == null) {
-			if (!DianaSolver.diggable(new BlockPos(x, y, z), true)) return;
+			if (!DianaSolver.seenBlock(new BlockPos(x, y, z))) return;
 			BURROWS.put(key, b = new Burrow(x, y, z));
 			// the real burrow next to one that was only guessed there: it takes its place
 			for (Iterator<Burrow> it = BURROWS.values().iterator(); it.hasNext(); ) {
@@ -247,11 +247,23 @@ public final class DianaScan {
 		return Math.round(v * 100f) / 100f;
 	}
 
-	/** Whether a burrow that is sure of its kind is on the block under a place (the spade's guess found its burrow). */
-	static boolean at(Vec3 top) {
-		BlockPos pos = DianaSolver.blockUnder(top);
-		Burrow b = BURROWS.get(pos.asLong());
-		return b != null && (b.kind() != 0 || b.closing) && DianaSolver.diggable(pos, true);
+	/** The top centres of the burrows seen by their own particles: their kind is known, or they were opened and wait to be closed. */
+	static void seen(java.util.List<Vec3> out) {
+		syncLevel(Minecraft.getInstance());
+		for (Burrow b : BURROWS.values()) {
+			if (b.kind() == 0 && !b.closing) continue;
+			if (DianaSolver.seenBlock(new BlockPos(b.x, b.y, b.z))) out.add(new Vec3(b.x + 0.5, b.y + 1, b.z + 0.5));
+		}
+	}
+
+	/** Whether one of those lies within {@code r} blocks of a place. */
+	static boolean seenNear(Vec3 p, double r) {
+		syncLevel(Minecraft.getInstance());
+		for (Burrow b : BURROWS.values()) {
+			if (b.kind() == 0 && !b.closing) continue;
+			if (p.distanceToSqr(b.x + 0.5, b.y + 1, b.z + 0.5) < r * r && DianaSolver.seenBlock(new BlockPos(b.x, b.y, b.z))) return true;
+		}
+		return false;
 	}
 
 	/** How closely a recent clicked block matches the server's acknowledgement. */
@@ -295,7 +307,7 @@ public final class DianaScan {
 		for (Burrow b : BURROWS.values()) {
 			if (b.kind() == 0) continue;
 			if (p.distanceToSqr(b.x + 0.5, b.y + 1, b.z + 0.5) < r * r
-					&& DianaSolver.diggable(new BlockPos(b.x, b.y, b.z), true)) return true;
+					&& DianaSolver.seenBlock(new BlockPos(b.x, b.y, b.z))) return true;
 		}
 		return false;
 	}

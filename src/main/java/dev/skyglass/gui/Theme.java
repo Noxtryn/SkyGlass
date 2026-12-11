@@ -8,9 +8,10 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
  * <ul>
  * <li><b>Glassy</b> - dark smoked glass like an instrument: light falling in from the top left, a fine bright edge with a dark one around
  * it, titles in white over a line that runs out into a scale ({@link Glass#scale}), bars of small cells ({@link Glass#meter}).</li>
- * <li><b>Classic</b> - plain, as the old SkyBlock mods look: the game's own letters with their shadow, colours instead of shapes, square
- * corners, no glass, no shadows, no movement. The HUD has no background (or a flat dark one, {@code classicBox}), and Minecraft's own
- * parts - hotbar, tooltips, buttons, chests - stay Minecraft's.</li>
+ * <li><b>Classic</b> - over the world plain, as the SkyBlock mods look ({@link #plain}): the game's own letters with their shadow, colours
+ * instead of shapes, square corners, no background (or a flat dark one, {@code classicBox}); Minecraft's own parts - hotbar, tooltips, chests -
+ * stay Minecraft's. Its windows - the settings, the planners - are flat and modern: matte surfaces, one step lighter each, no edges and no
+ * light on them, round switches, and only the accent has a colour.</li>
  * </ul>
  * The drawing pieces ({@link Glass}, {@link GlassKit}, {@code ui/Widget}, {@code ui/Controls}) ask here; whoever draws with them has both
  * themes. SkySupra and Cupertino are gone since 2.1: a config that names them loads as Glassy.
@@ -49,15 +50,20 @@ public enum Theme {
 		return cur() == CLASSIC;
 	}
 
+	/** Whether what is drawn right now is Classic's HUD: text over the world, nothing round. (Its windows are flat, see the colours F_.) */
+	public static boolean plain() {
+		return hud && classic();
+	}
+
 	/**
 	 * Set while SkyGlass draws its HUD over the world (hud/HudCards, the scoreboard, the bars): in Classic its surfaces are left out or flat
 	 * then ({@link Glass#surface}) and every text has its shadow (mixin/GuiGraphicsExtractorMixin).
 	 */
 	public static boolean hud;
 
-	/** A corner radius as the theme rounds it: Classic has square corners. */
+	/** A corner radius as the theme rounds it: Classic's HUD has square corners, its windows never very round ones. */
 	public static int r(int r) {
-		return classic() ? 0 : r;
+		return plain() ? 0 : classic() ? Math.min(r, 8) : r;
 	}
 
 	/** How dense the surfaces are (0..1, the "glass density"). */
@@ -104,9 +110,9 @@ public enum Theme {
 		return darkFrom + (target - darkFrom) * t * t * (3 - 2 * t);
 	}
 
-	/** Whether text needs the game's shadow: in Classic always, in Glassy only on glass one can see through. */
+	/** Whether text needs the game's shadow: on Classic's HUD always, in Glassy only on glass one can see through. */
 	public static boolean textShadow() {
-		return classic() || opacity() < 0.5f;
+		return classic() ? hud : opacity() < 0.5f;
 	}
 
 	/** How strong the soft shadows are. */
@@ -121,6 +127,16 @@ public enum Theme {
 
 	// Classic's colours: the game's own (its colour codes f, 7, e, 6, a, c), the greys lighter to be read over any world
 	public static final int C_LABEL = 0xFFEAEAEA, C_DIM = 0xFFC4C4C4, C_VALUE = 0xFFFFFF55, C_GOLD = 0xFFFFAA00, C_GREEN = 0xFF55FF55, C_RED = 0xFFFF5555, C_BOX = 0x73000000;
+
+	// Classic's windows (6.12.2026, asked for: modern), from dark to light: where one types, the sidebar, the window, a group on it, the line
+	// under the mouse, a control, a control under the mouse; and the fine lines between them
+	public static final int F_FIELD = 0xFF0D0F12, F_SIDE = 0xFF101215, F_GROUND = 0xFF16181C, F_CARD = 0xFF1E2126, F_HOT = 0xFF262A31, F_CTRL = 0xFF2D323B, F_CTRL_HOT = 0xFF3A404B, F_LINE = 0xFF2B2F37;
+
+	/** The ink one reads on a field of that colour: nearly black on a light one, white on a dark one. */
+	public static int ink(int rgb) {
+		float l = 0.299f * (rgb >> 16 & 255) + 0.587f * (rgb >> 8 & 255) + 0.114f * (rgb & 255);
+		return l > 150 ? 0xFF14161A : 0xFFFFFFFF;
+	}
 
 	/** A colour as strong as the game's own letters, for a title in Classic: full and bright, its hue kept. */
 	public static int vivid(int rgb) {

@@ -7,6 +7,8 @@
       (four rows since 1.12.2026: 25 icons; settings/App.SHEET_H follows)
     The 1024 x 1024 masters (docs/brand/app-icons/<name>.png):
       node tools/icons/render-apps.mjs
+    The same symbols in one colour, for the Classic theme (set=line: white, what is coloured in them cut out; 8 columns of 48 px, settings/App.glyph):
+      node tools/site/render.mjs "tools/icons/apps.html?set=line&size=48" src/main/resources/assets/skyglass/textures/gui/apps-line.png 384 192 --scale 1 --clear --wait 300
     Diana's 1024 x 1024 icons (set=diana, indices 0 to 4, files named below):
       node tools/site/render.mjs "tools/icons/apps.html?set=diana&only=0&size=512" src/main/resources/assets/skyglass/textures/gui/diana/overview.png 512 512 --scale 2 --clear --wait 300
 -->
@@ -145,9 +147,16 @@ const SPIDER = [['spiders-den', '#D78FEA', '#4B1866', `<path d="${web(512, 480, 
 	<path d="M468 528h88l-44 70zM512 606l44 70h-88z" fill="#D8344F"/>
 	<circle cx="484" cy="386" r="15" fill="#D8344F"/><circle cx="540" cy="386" r="15" fill="#D8344F"/>`]];
 const sets = { diana: DIANA, bestiary: BESTIARY, waypoints: WAYPOINTS, visuals: VISUALS, crimson: CRIMSON, spider: SPIDER };
-const icons = sets[q.get('set')] ?? ICONS;
+const line = q.get('set') === 'line'; // every symbol of the sidebar, the ones with a texture of their own after the sheet's
+const icons = line ? [...ICONS, ...BESTIARY, ...WAYPOINTS, ...VISUALS, ...CRIMSON, ...SPIDER] : sets[q.get('set')] ?? ICONS;
 icons.forEach(([name, a, b, sym], i) => {
 	if (only >= 0 && i !== only) return;
+	if (line) { // a mask: white stays, every other colour is a hole
+		const cut = sym.replace(/<path[^>]*stroke-opacity="[.]3"[^>]*>/, '').replace(/#(?!fff)[0-9A-Fa-f]{6}/g, '#000'); // without the spider's web: too fine here
+		g.insertAdjacentHTML('beforeend', `<svg viewBox="128 132 768 768" xmlns="http://www.w3.org/2000/svg"><mask id="m${i}" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">${cut}</mask>
+			<rect width="1024" height="1024" fill="#fff" mask="url(#m${i})"/></svg>`);
+		return;
+	}
 	const id = 'i' + i;
 	g.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg"><defs>
 		<linearGradient id="${id}bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>

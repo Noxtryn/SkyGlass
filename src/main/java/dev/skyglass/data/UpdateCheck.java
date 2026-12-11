@@ -1,5 +1,6 @@
 package dev.skyglass.data;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.skyglass.Addons;
@@ -28,6 +29,9 @@ import java.util.zip.ZipFile;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.loader.api.FabricLoader;
+import net.fabricmc.loader.api.Version;
+import net.fabricmc.loader.api.VersionParsingException;
+import net.fabricmc.loader.api.metadata.version.VersionPredicate;
 import net.minecraft.client.Minecraft;
 
 /**
@@ -175,14 +179,34 @@ public final class UpdateCheck {
 		return d;
 	}
 
+	/** The Minecraft version this SkyGlass was built for ("26.4"), as the build wrote it down; empty when that cannot be read. */
+	static final String MINECRAFT = minecraft();
+
+	private static String minecraft() {
+		try (InputStream in = UpdateCheck.class.getResourceAsStream("/assets/skyglass/edition.properties")) {
+			java.util.Properties p = new java.util.Properties();
+			p.load(in);
+			return p.getProperty("minecraft", "").trim();
+		} catch (Exception e) {
+			return "";
+		}
+	}
+
+	/**
+	 * 5.0: a release holds one jar per Minecraft version; this build takes its own (kept under the plain name in the update folder). The one for 26.2 has no version
+	 * in its name. (8.12.2026: from the version built for - before, every version after 26.2 would have asked for the one of 26.3.)
+	 */
+	static String remote(String v, String minecraft) {
+		return "skyglass-" + v + (minecraft.equals("26.2") ? "" : "%2Bmc" + minecraft) + ".jar";
+	}
+
 	/** True when the new jar is there and checked; false when it was not kept ({@link #state} says why). */
 	private static boolean download(String v) throws Exception {
 		state = "Downloading " + v + " …";
 		Path dir = dir();
 		String name = "skyglass-" + v + ".jar";
-		// 5.0: the release holds one jar per Minecraft version; this build takes its own (kept under the plain name in the update folder)
-		String remote = name; // #mc26.2
-		//#mc26.3 String remote = "skyglass-" + v + "%2Bmc26.3.jar";
+		if (MINECRAFT.isEmpty()) return false; // without knowing which of the jars is ours, none is taken
+		String remote = remote(v, MINECRAFT);
 		String base = REPO + "/releases/download/v" + v + "/";
 		HttpResponse<String> sum = client(true).send(request(base + remote + ".sha256").GET().build(), HttpResponse.BodyHandlers.ofString());
 		String want = sum.statusCode() == 200 ? sum.body().strip().split("\\s+")[0].toLowerCase(Locale.ROOT) : "";
@@ -254,18 +278,31 @@ public final class UpdateCheck {
 		return HexFormat.of().formatHex(md.digest());
 	}
 
-	/** Whether the jar is SkyGlass in that version (its fabric.mod.json). */
+	/** Whether the jar is SkyGlass in that version, for the Minecraft that runs (its fabric.mod.json). */
 	private static boolean isSkyGlass(Path jar, String v) {
 		try (ZipFile z = new ZipFile(jar.toFile())) {
 			var e = z.getEntry("fabric.mod.json");
 			if (e == null) return false;
 			try (InputStream in = z.getInputStream(e)) {
 				JsonObject o = JsonParser.parseString(new String(in.readAllBytes(), StandardCharsets.UTF_8)).getAsJsonObject();
-				return "skyglass".equals(o.get("id").getAsString()) && v.equals(o.get("version").getAsString());
+				return "skyglass".equals(o.get("id").getAsString()) && v.equals(o.get("version").getAsString())
+						&& starts(o, FabricLoader.getInstance().getModContainer("minecraft").orElseThrow().getMetadata().getVersion());
 			}
 		} catch (Exception ex) {
 			return false;
 		}
+	}
+
+	/**
+	 * Whether a mod with this fabric.mod.json starts in that Minecraft (8.12.2026): one for another version would keep the game from starting - also a download that was
+	 * still waiting when you moved to a newer Minecraft.
+	 */
+	static boolean starts(JsonObject mod, Version minecraft) throws VersionParsingException {
+		JsonElement want = mod.getAsJsonObject("depends").get("minecraft");
+		for (JsonElement one : want.isJsonArray() ? want.getAsJsonArray() : java.util.List.of(want)) {
+			if (VersionPredicate.parse(one.getAsString()).test(minecraft)) return true;
+		}
+		return false;
 	}
 
 	// ------------------------------------------------------------------------------------------- installing

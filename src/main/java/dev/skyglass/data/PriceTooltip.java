@@ -113,11 +113,38 @@ public final class PriceTooltip {
 			if (!coins) can = Math.min(can, have / Math.max(1, in.amount()));
 			if (shown >= 4) continue;
 			if (shown++ > 0) l.append(dim(" + "));
-			String text = coins ? Prices.fmt(in.amount()) + " coins" : String.format(Locale.ROOT, "%,d ", in.amount()) + shortGem(dev.skyglass.planner.ForgeData.name(in.id()));
+			String text = coins ? Prices.fmt(in.amount()) + " coins" : String.format(Locale.ROOT, "%,d ", in.amount()) + shortGem(dev.skyglass.planner.ForgeData.name(in.id()))
+					+ (have < in.amount() && have > 0 ? String.format(Locale.ROOT, " (%,d)", have) : ""); // what you have of a missing one (11.12.2026)
 			l.append(Component.literal(text).withStyle(coins ? ChatFormatting.GOLD : have >= in.amount() ? ChatFormatting.GREEN : ChatFormatting.RED));
 		}
 		if (r.inputs().size() > 4) l.append(dim(" + " + (r.inputs().size() - 4) + " more"));
 		if (can != Long.MAX_VALUE && can >= 1) l.append(dim("  ·  ")).append(Component.literal("can make " + can * Math.max(1, r.count())).withStyle(ChatFormatting.GREEN));
+		out.add(l);
+	}
+
+	private static final java.util.regex.Pattern MINION = java.util.regex.Pattern.compile("^(.+_GENERATOR)_(\\d+)$");
+
+	/** (11.12.2026, Ironman) A minion's next tier: "Next tier: Wheat Minion VI · 16 Enchanted Wheat" with what you have, green or red. */
+	static void minionNext(String id, List<Component> out) {
+		java.util.regex.Matcher m = MINION.matcher(id);
+		if (!m.matches()) return;
+		String next = m.group(1) + "_" + (Integer.parseInt(m.group(2)) + 1);
+		dev.skyglass.planner.ForgeData.Recipe r = dev.skyglass.planner.ForgeData.recipe(next);
+		if (r == null || r.inputs().isEmpty()) {
+			if (dev.skyglass.planner.ForgeData.known(m.group(1) + "_" + m.group(2))) out.add(dim("Minion: highest tier"));
+			return;
+		}
+		MutableComponent l = label("Next tier: ");
+		int shown = 0;
+		for (dev.skyglass.planner.ForgeData.Ing in : r.inputs()) {
+			if (in.id().equals(id)) continue; // the minion itself
+			if (shown++ > 0) l.append(dim(" + "));
+			boolean coins = dev.skyglass.planner.ForgeData.COINS.equals(in.id());
+			long have = coins ? 0 : dev.skyglass.planner.Stock.seen(in.id());
+			String text = coins ? Prices.fmt(in.amount()) + " coins" : String.format(Locale.ROOT, "%,d %s", in.amount(), dev.skyglass.planner.ForgeData.name(in.id()))
+					+ (!coins && have < in.amount() ? String.format(Locale.ROOT, " (%,d)", have) : "");
+			l.append(Component.literal(text).withStyle(coins ? ChatFormatting.GOLD : have >= in.amount() ? ChatFormatting.GREEN : ChatFormatting.RED));
+		}
 		out.add(l);
 	}
 
@@ -150,6 +177,7 @@ public final class PriceTooltip {
 		if (cfg.prices && cfg.priceNpc) {
 			Double v = Prices.npc(key.id());
 			if (v != null && v > 0) out.add(withStack(label("NPC sell: ").append(value(v)), v, n));
+			if (cfg.itemNpcCraft && cfg.ironman()) NpcCraft.lines(key.id(), n, out);
 		}
 		if (cfg.prices && cfg.priceMotes && BoardReader.island() == Island.RIFT) {
 			Double v = Prices.motes(key.id());
@@ -198,6 +226,8 @@ public final class PriceTooltip {
 		if (cfg.itemStars) stars(key.id(), data, out);
 		if (cfg.itemGemSlots) gemSlots(key.id(), data, out);
 		if (cfg.itemCraft) craft(stack, key.id(), out);
+		if (cfg.itemMinionNext) minionNext(key.id(), out);
+		if (cfg.itemCollection) dev.skyglass.planner.Collections.lines(key.id(), out);
 		ItemExtras.add(stack, key.id(), data, out); // 5.2: Compactor / Deletor, armour colour, time held, trophy fish fillet
 		if (cfg.accessoryHelper) {
 			dev.skyglass.inventory.Accessories.Status acc = dev.skyglass.inventory.Accessories.status(key.id(), inAccessoryBag());

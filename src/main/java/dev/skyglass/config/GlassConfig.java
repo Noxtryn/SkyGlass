@@ -273,6 +273,12 @@ public final class GlassConfig {
 	public boolean slotStars = false;
 	/** Tooltip: what an item is made of, in one line, with what you have of it (1.56.11). */
 	public boolean itemCraft = true;
+	/** (11.12.2026, Ironman) Tooltip: the next tier of the item's collection and what it unlocks; a recipe still locked says by which tier. */
+	public boolean itemCollection = true;
+	/** (11.12.2026, Ironman) Tooltip under the NPC price: worth more crafted up first ("craft into Enchanted Diamond +25%"). */
+	public boolean itemNpcCraft = true;
+	/** (11.12.2026, Ironman) Tooltip of a minion: what its next tier costs, with what you have. */
+	public boolean itemMinionNext = true;
 	/** Pets menu: the pet that is out gets a green frame (1.56.11). */
 	public boolean petActiveFrame = true;
 	/** The SkyBlock event calendar (in your computer's time) next to the inventory. */
@@ -298,10 +304,11 @@ public final class GlassConfig {
 	public boolean pickupLog = false;
 	public boolean pickupLogSacks = true;
 	public int pickupLogSeconds = 6;
-	/** Session profit card (items gained x price, per hour). */
+	/** The money cards of foraging, of fights that are no slayer and no Zealots, and of the commissions' mobs (until 7.12.2026 the tracker's own card). */
 	public boolean profitTracker = true;
+	/** How many items a money card lists. */
 	public int profitItems = 8;
-	/** The profit card shows all-time numbers (kept in tracker.json) instead of this session's. */
+	/** The money cards show the numbers of all time (kept in tracker.json, ghosts.json, powder.json) instead of this session's. */
 	public boolean trackerAllTime = false;
 	/** The value of what a "[Sacks]" message added, at its end. */
 	public boolean sackPrices = true;
@@ -329,6 +336,8 @@ public final class GlassConfig {
 	public boolean hideEffects = false;
 	/** Fishing: bite title and ping, titles for rare sea creatures. */
 	public boolean fishingAlerts = true;
+	/** 8.12.2026: two parts of it that another mod may show instead (settings/OtherMods): the bite and its countdown, the titles of rare creatures. */
+	public boolean fishingBiteTitle = true, fishingRareTitles = true;
 	/** The sea creature card: counts, shares, per hour, double hooks. */
 	public boolean fishingTracker = false;
 	public boolean fishingTrackerTotal = false;
@@ -689,6 +698,10 @@ public final class GlassConfig {
 	public boolean aiReady = true;
 	/** 4.27: the store edition has asked about the online features. */
 	public boolean storeAsked = false;
+	/** 8.12.2026 (asked for): the other SkyBlock mods the player was asked about (settings/OtherMods), by id. */
+	public java.util.Set<String> otherModsAsked = new java.util.LinkedHashSet<>();
+	/** ... and what SkyGlass left to them: the setting -> the ids of the mods that show it, with commas. */
+	public java.util.Map<String, String> leftToOthers = new java.util.LinkedHashMap<>();
 	/** 1.53: own short commands, "d" -> "warp dungeon_hub" (see chat/Aliases). */
 	public java.util.Map<String, String> aliases = new java.util.HashMap<>();
 	/** 1.54: beside the Accessory Bag, its Accessory Power, what is missing, upgrades and recombobulator gains. */
@@ -1037,8 +1050,8 @@ public final class GlassConfig {
 	public boolean dianaMobEsp = true;
 	/** Skin texture ids of the fairy soul head (the last part of its texture URL). */
 	public java.util.List<String> fairySoulTextures = new java.util.ArrayList<>(java.util.List.of("299ea120bd83d0c81a3c4627f5bce1b12fb03bcb57779c63dcc77e3f4ae8a793"));
-	/** Garden: pest boxes, infested plot borders. */
-	public boolean gardenPests = true;
+	/** Garden: the pests through walls (soft); the infested plots' borders with their number. */
+	public boolean gardenPests = true, pestPlots = true;
 	/** Preview of where Aspect of the End / Void / Etherwarp would put you. */
 	public boolean tpPreview = false;
 	/** The camera glides to where a teleport put you instead of jumping. */
@@ -1063,6 +1076,16 @@ public final class GlassConfig {
 	/** An extra panel with the 27 slots of the main inventory above the status bars. */
 	public boolean hudInventory = true;
 	public boolean crownAvariceHud = true;
+	/** (11.12.2026, ordered) The "Now playing" card: Spotify's song (or any player's) from Windows' media controls; /sg music play|next|prev. */
+	public boolean nowPlaying = false;
+	/** (11.12.2026, ordered) Your Discord status while you play SkyBlock (hud/DiscordStatus): two lines of your choice and the time. */
+	public boolean discordStatus = false;
+	/** Its lines: 0 island, 1 place, 2 purse, 3 your own text, 4 nothing (DiscordStatus.LINES). */
+	public int discordTop = 0, discordBottom = 1;
+	/** Your own line (/sg discord text ...) and your own Discord application id (/sg discord app ...; empty: SkyGlass's). */
+	public String discordText = "", discordAppId = "";
+	/** A "Get SkyGlass" button under the status. */
+	public boolean discordButton = true;
 	/** Hides SkyBlock's own action bar (the numbers are on the bars). */
 	public boolean hudHideActionBar = true;
 	/** The small cards beside the hotbar: vitality, charges and drill fuel on the right, arrows or bait on the left (1.57.3). */
@@ -1075,7 +1098,7 @@ public final class GlassConfig {
 	public boolean glassTooltips = true;
 	/** The rarity colour as the border of an item's tooltip. */
 	public boolean rarityTooltips = true;
-	/** Dropped items and items in item frames glow in their rarity colour. */
+	/** Dropped items glow in their rarity colour (10.12.2026: no longer the items in item frames). */
 	public boolean rarityDropped = true;
 	/** The same tile behind the items of the vanilla hotbar and the off-hand slot. */
 	public boolean rarityHotbar = true;
@@ -1314,6 +1337,7 @@ public final class GlassConfig {
 			// 2.0: whatever the start settings say - nobody starts with the soft cheats unlocked
 			start.softCheats = false;
 			start.streamerMode = false;
+			dev.skyglass.Edition.start(start);
 			return start;
 		} catch (Exception e) {
 			SkyGlass.LOGGER.warn("Could not read the start settings, using the essentials", e);
@@ -1403,6 +1427,9 @@ public final class GlassConfig {
 
 	private void sanitize() {
 		if (bestiaryMobs == null) bestiaryMobs = new java.util.HashSet<>();
+		if (otherModsAsked == null) otherModsAsked = new java.util.LinkedHashSet<>();
+		if (leftToOthers == null) leftToOthers = new java.util.LinkedHashMap<>();
+		leftToOthers.values().removeIf(java.util.Objects::isNull);
 		if (bestiaryMode != 1) bestiaryMode = 0;
 		if (rev < 1) { // 1.39: the ring around the crosshair while fishing is gone (asked for)
 			fishingBiteRing = false;

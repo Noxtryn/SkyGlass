@@ -36,6 +36,14 @@ public enum Crop {
 		return label;
 	}
 
+	/** In the order of the crops. */
+	private static final int[] COLORS = {0xF2C94C, 0xFF9F43, 0xE0B368, 0xFF6F7D, 0xFF8C2E, 0x9BE15D, 0xC98B5A, 0x4CD07D, 0xFF7B6B, 0xD8455A, 0xA79BFF, 0xFFD23F, 0xFF7AA8};
+
+	/** The crop's colour on the cards (7.12.2026). */
+	public int color() {
+		return COLORS[ordinal()];
+	}
+
 	/** The item one crop is (for its price): "WHEAT", "INK_SACK:3". */
 	public String item() {
 		return item;

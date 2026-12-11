@@ -4,7 +4,8 @@ import dev.skyglass.config.GlassConfig;
 import dev.skyglass.gui.GlassContainers;
 import dev.skyglass.planner.ForgeData;
 import dev.skyglass.planner.Stock;
-import dev.skyglass.ui.Symbols;
+import dev.skyglass.ui.Hues;
+import dev.skyglass.ui.Signs;
 import dev.skyglass.ui.Ui;
 import dev.skyglass.ui.Widget;
 import java.util.Locale;
@@ -53,13 +54,13 @@ public final class MinionCard {
 	}
 
 	private static Widget build(String base, int tier) {
-		Widget w = Widget.of("minion", Symbols.GEM, Ui.TEAL, base, 160).trailing(tier > 0 ? "Tier " + ROMAN[tier] : "");
+		Widget w = Widget.of("minion", Signs.GEAR, Hues.SKILL, base, 176).trailing(tier > 0 ? "Tier " + ROMAN[tier] : "");
 		if (tier <= 0 || tier + 1 >= ROMAN.length) return w.foot("No tier above this one is known.");
 		String next = base + " " + ROMAN[tier + 1];
 		ForgeData.Recipe r = ForgeData.recipe(ForgeData.idOf(next));
 		if (r == null) return w.foot(next + ": not known - this may be the top tier.");
 		long times = Long.MAX_VALUE;
-		w.caption("Next: " + next);
+		w.band(Signs.ANVIL, "For " + next, Hues.SKILL);
 		for (ForgeData.Ing i : r.inputs()) {
 			if (ForgeData.COINS.equals(i.id())) {
 				w.row(RecipeView.icon(i.id()), "Coins", Ui.LABEL, dev.skyglass.data.Prices.fmt(i.amount()), "");
@@ -68,9 +69,9 @@ public final class MinionCard {
 			long have = Stock.seen(i.id());
 			times = Math.min(times, have / i.amount());
 			boolean ok = have >= i.amount();
-			w.row(RecipeView.icon(i.id()), ForgeData.name(i.id()), ok ? 0xFF000000 | Ui.GREEN : Ui.LABEL, String.format(Locale.ROOT, "%,d/%,d", have, i.amount()), "");
+			w.row(RecipeView.icon(i.id()), ForgeData.name(i.id()), Ui.LABEL, String.format(Locale.ROOT, "%,d/%,d", have, i.amount()), "", ok ? 0xFF000000 | Hues.GOOD : Ui.LABEL).fill(Math.min(1, have / (double) i.amount()), ok ? Hues.GOOD : Hues.SKILL);
 		}
-		w.hero(ROMAN[tier + 1], "next tier");
+		w.hero(ROMAN[tier + 1], "next tier").heroColor(0xFF000000 | Hues.SKILL);
 		if (times != Long.MAX_VALUE && times > 0) w.foot("You can upgrade it now.");
 		return w;
 	}

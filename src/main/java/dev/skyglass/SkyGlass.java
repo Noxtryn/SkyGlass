@@ -15,6 +15,7 @@ public class SkyGlass implements ClientModInitializer {
 		Addons.load(); // 1.59.38: extra parts of a build of its own (none in the public jar) read their settings before SkyGlass's
 		GlassConfig.load();
 		dev.skyglass.gui.UnderTooltip.init(); // menu cards and buttons under the tooltip
+		dev.skyglass.util.Typing.init(); // 8.12.2026: letters for SkyGlass's own text fields (from Minecraft 26.3 on they have to be asked for)
 		dev.skyglass.overlay.OverlayManager.init();
 		dev.skyglass.data.PageStore.init(); // 5.2: one page cache per SkyBlock profile
 		dev.skyglass.overlay.MarketHelpers.init(); // 5.2: trading helpers (not on Ironman)
@@ -108,6 +109,7 @@ public class SkyGlass implements ClientModInitializer {
 		dev.skyglass.data.PriceTooltip.init();
 		dev.skyglass.gui.SignHelper.init();
 		dev.skyglass.data.Museum.init();
+		dev.skyglass.planner.Collections.init();
 		dev.skyglass.events.EventPanel.init();
 		dev.skyglass.nav.Navigator.init();
 		dev.skyglass.nav.RouteLibrary.init();
@@ -123,6 +125,8 @@ public class SkyGlass implements ClientModInitializer {
 		dev.skyglass.events.EggSpots.init();
 		dev.skyglass.events.Diana.init();
 		dev.skyglass.hud.CrownAvariceHud.init();
+		dev.skyglass.hud.NowPlaying.init();
+		dev.skyglass.hud.DiscordStatus.init();
 		dev.skyglass.events.DianaMobs.init();
 		dev.skyglass.chat.ChatRules.init(dev.skyglass.config.GlassConfig.dir());
 		dev.skyglass.nav.GardenPests.init();
@@ -135,6 +139,7 @@ public class SkyGlass implements ClientModInitializer {
 		dev.skyglass.mining.DwarvenAreas.init(); // 2.5: which area of the Dwarven Mines a block is in
 		dev.skyglass.mining.FossilSolver.init();
 		dev.skyglass.mining.OreEsp.init();
+		dev.skyglass.mining.TunnelOres.init(); // 7.12.2026: /sg goto jade
 		dev.skyglass.mining.ColdMeter.init();
 		dev.skyglass.mining.BreakTimer.init();
 		dev.skyglass.mining.WormTracker.init();
@@ -167,6 +172,7 @@ public class SkyGlass implements ClientModInitializer {
 		dev.skyglass.inventory.CursorKeep.init();
 		dev.skyglass.data.UpdateCheck.init();
 		Edition.init(); // 4.27: the store edition asks about the online features first
+		dev.skyglass.settings.OtherMods.init(); // 8.12.2026, asked for: SkyHanni, Skyblocker ... are there, too - who shows what
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> dev.skyglass.chat.ChatPipeline.tick());
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(dev.skyglass.roles.RolesCloud::tick); // 3.4: roles
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(dev.skyglass.roles.Irc::tick); // 3.8: the chat between SkyGlass users
@@ -196,6 +202,6 @@ public class SkyGlass implements ClientModInitializer {
 	/** The version of the jar that is actually running (shown in the settings, so a stale copy in mods/ is easy to spot). */
 	public static String version() {
 		return net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer(MOD_ID)
-				.map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("?");
+				.map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse(System.getProperty("skyglass.version", "?")); // tests: the build says it
 	}
 }

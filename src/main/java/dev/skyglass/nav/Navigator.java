@@ -44,15 +44,23 @@ public final class Navigator {
 	}
 
 	/**
-	 * A point on the way of a longer route ({@link IslandGraph}) and the length of the route after it (1.56.29): no box and no label
-	 * there - it is not where you are going - and the capsule counts the whole way that is left.
+	 * A point on the way of a longer route ({@link IslandGraph}) and the route after it: the line goes on along it, the box and the label
+	 * stand at its end - that is where you are going -, and the capsule counts the whole way that is left.
 	 */
 	private static Target via;
-	private static double viaRest;
+	private static List<Vec3> viaRest = List.of();
+	private static double viaLength;
 
-	static void via(Target t, double rest) {
+	/** Call it before the point is set as the target; {@code rest}: the points after it, the last one is the goal. */
+	static void via(Target t, List<Vec3> rest) {
 		via = t;
 		viaRest = rest;
+		viaLength = 0;
+		Vec3 a = t.pos();
+		for (Vec3 b : rest) {
+			viaLength += a.distanceTo(b);
+			a = b;
+		}
 	}
 
 	/**
@@ -98,6 +106,8 @@ public final class Navigator {
 
 	private static boolean searchFly;
 	private static Pathfinder search;
+	/** The route after the point the search is for ({@link #via}), empty when it is for the goal itself. */
+	private static List<Vec3> searchRest = List.of();
 	private static List<Vec3> path = List.of();
 	/** How far along the path each of its points is, and the path at chest height (made when first drawn) - both once per path. */
 	private static double[] along = new double[0];
@@ -234,6 +244,7 @@ public final class Navigator {
 			plannedTo = target.pos();
 			plannedFrom = me;
 			searchFly = (GlassConfig.get().navFly || flyFor == target) && walkFor != target;
+			searchRest = target == via ? viaRest : List.of();
 			search = new Pathfinder(level, mc.player.blockPosition(), BlockPos.containing(target.pos()), Math.max(1.2, target.reach()), searchFly,
 					sightFor == target ? sightBlock : null, jumpFor == target);
 			// the first stretch of the search right now, not a tick later
@@ -248,7 +259,8 @@ public final class Navigator {
 	private static void found() {
 		Pathfinder s = search;
 		search = null;
-		setPath(Curve.spline(searchFly ? s.pullFly(s.path) : s.pull(Pathfinder.smooth(s.path))));
+		List<Vec3> way = searchFly ? s.pullFly(s.path) : s.pull(Pathfinder.smooth(s.path));
+		setPath(Curve.spline(s.reached ? onward(way, searchRest) : way));
 		partial = !s.reached;
 		finishedFor = target;
 		finishedOk = s.reached;
@@ -261,6 +273,20 @@ public final class Navigator {
 		double d = path.isEmpty() ? Double.MAX_VALUE : path.get(path.size() - 1).distanceTo(target.pos());
 		backoff = d < partialDist - 1 ? 3000 : Math.min(12_000, backoff * 2);
 		partialDist = Math.min(partialDist, d);
+	}
+
+	/** A path to a point on the way, and on along the route after it as far as the line is drawn. */
+	static List<Vec3> onward(List<Vec3> way, List<Vec3> rest) {
+		if (way.isEmpty() || rest.isEmpty()) return way;
+		List<Vec3> out = new ArrayList<>(way);
+		double left = AHEAD;
+		for (Vec3 p : rest) {
+			Vec3 before = out.get(out.size() - 1), next = p.add(0, 0.12, 0); // as high over the ground as the path
+			out.add(next);
+			left -= before.distanceTo(next);
+			if (left <= 0) break;
+		}
+		return out;
 	}
 
 	/** You walked to the end of a path that does not reach (planned from farther away): time to look on from there. */
@@ -305,10 +331,10 @@ public final class Navigator {
 			drawCurve(mc);
 			if (partial) Gizmos.line(path.get(path.size() - 1), target.pos(), 0x80000000 | (target.color() & 0xFFFFFF), 4f);
 		}
-		if (target == via) return; // a point on the way of a route: not where you are going, so no box or label there
-		Vec3 t = target.pos();
+		boolean route = target == via; // a point on the way of a route: the box and the label are where you are going, at its end
+		Vec3 t = route ? viaRest.get(viaRest.size() - 1) : target.pos();
 		if (target != plain) Gizmos.cuboid(new AABB(t.x - 0.5, t.y, t.z - 0.5, t.x + 0.5, t.y + 1, t.z + 0.5), GizmoStyle.strokeAndFill(col, 3.0f, 0x40000000 | (target.color() & 0xFFFFFF))).setAlwaysOnTop();
-		double d = mc.player.position().distanceTo(t);
+		double d = mc.player.position().distanceTo(target.pos()) + (route ? viaLength : 0);
 		Gizmos.billboardText(target.name() + " (" + Math.round(d) + "m)", t.add(0, 1.6, 0), TextGizmo.Style.forColorAndCentered(col).withScale(0.6f)).setAlwaysOnTop();
 	}
 
@@ -390,7 +416,7 @@ public final class Navigator {
 		Font font = mc.font;
 		Vec3 me = mc.player.position();
 		Vec3 d = target.pos().subtract(me);
-		double dist = d.length() + (target == via ? viaRest : 0); // along a route: the whole way that is left, not the next point
+		double dist = d.length() + (target == via ? viaLength : 0); // along a route: the whole way that is left, not the next point
 		double yawTo = Math.toDegrees(Math.atan2(-d.x, d.z));
 		double rel = ((yawTo - mc.player.getYRot()) % 360 + 540) % 360 - 180; // -180..180, 0 = straight ahead
 		String arrow = ARROWS[(int) Math.floorMod(Math.round(rel / 45.0), 8)];
@@ -400,11 +426,21 @@ public final class Navigator {
 		int y = dev.skyglass.gui.BossBars.height() + 6;
 		dev.skyglass.hud.HudLayout.begin(g, "nav", x, y, w, 16);
 		try {
-			GlassKit.pane(g, x, y, w, 16, 8);
-			Glass.text(g, font, arrow, x + 8, y + 4, Glass.argb(0xFF, target.color()));
-			Glass.text(g, font, text, x + 20, y + 4, 0xFFE4EAF4);
+			capsule(g, font, arrow, text, target.color(), x, y, w);
 		} finally {
 			dev.skyglass.hud.HudLayout.end(g);
 		}
+	}
+
+	private static void capsule(GuiGraphicsExtractor g, Font font, String arrow, String text, int rgb, int x, int y, int w) {
+		Glass.begin();
+		try {
+			GlassKit.pane(g, x, y, w, 16, 8);
+			dev.skyglass.ui.Bands.field(g, x, y, w, 16, 8, rgb, 1f);
+		} finally {
+			Glass.end(g);
+		}
+		Glass.text(g, font, arrow, x + 8, y + 4, dev.skyglass.gui.Theme.classic() ? Glass.argb(0xFF, rgb) : 0xFFFFFFFF);
+		Glass.text(g, font, text, x + 20, y + 4, 0xFFF2F5FA);
 	}
 }

@@ -1,5 +1,7 @@
 package dev.skyglass.mining;
 
+import dev.skyglass.ui.Signs;
+import dev.skyglass.ui.Hues;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.BoardState.Stat;
 import dev.skyglass.board.Island;
@@ -24,7 +26,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 
@@ -32,8 +33,9 @@ import net.minecraft.network.chat.MutableComponent;
  * What the powder chests gave (1.59.35), read from their chat block ("CHEST LOCKPICKED", "REWARDS", one line per reward):
  * <ul>
  * <li><b>The powder card</b> - only what the chests gave. On top, big and pink, the gemstone powder per hour; then the items, most valuable
- * first, as many lines as the profit tracker shows; the rest as one grey line at the very bottom ("+ 4 others" and what they are worth
- * together), however much that is. In the Crystal Hollows while chests are being opened; the profit tracker steps aside meanwhile.</li>
+ * first, as many lines as the other money cards show; the rest as one grey line at the very bottom ("+ 4 others" and what they are worth
+ * together), however much that is. In the Crystal Hollows while chests are being opened - this session's or, with "Shows: All time", every
+ * chest's so far (config/skyglass/powder.json).</li>
  * <li><b>One chat line for many chests</b> - a chest without a real drop (only powder, rough or flawed gemstones, essence) joins the last
  * powder chest line: the amounts add up and "(2x)" counts the chests. A chest with a drop starts a line of its own.</li>
  * </ul>
@@ -59,18 +61,49 @@ public final class PowderLoot {
 
 	/** One item on the card. */
 	private static final class Item {
-		final String name, id;
+		final String name;
 		long count;
+		private String id;
+		private boolean asked;
 
 		Item(String name) {
 			this.name = name;
-			this.id = Icons.idOf(name);
+		}
+
+		/** Looked up when it is first shown: the saved ones are there before the game knows its items. */
+		String id() {
+			if (!asked) {
+				asked = true;
+				id = Icons.idOf(name);
+			}
+			return id;
 		}
 	}
 
-	private static final Map<String, Item> ITEMS = new LinkedHashMap<>();
-	private static long gemstone, activeMs, lastAt, tickAt;
-	private static int chests;
+	/** What chests gave: this session's, or all of them. */
+	private static final class Loot {
+		final Map<String, Item> items = new LinkedHashMap<>();
+		long gemstone, activeMs;
+		int chests;
+
+		void clear() {
+			items.clear();
+			gemstone = activeMs = 0;
+			chests = 0;
+		}
+	}
+
+	/** What is written to powder.json. */
+	private static final class Saved {
+		Map<String, Long> items = new LinkedHashMap<>();
+		long gemstone, activeMs;
+		int chests;
+	}
+
+	private static final Loot SESSION = new Loot(), TOTAL = new Loot();
+	private static final Loot[] BOTH = {SESSION, TOTAL};
+	private static long lastAt, tickAt, savedAt;
+	private static boolean dirty, cardAll;
 	/** The reward lines of the chest being read (null: none). */
 	private static List<String> collecting;
 	private static long collectAt;
@@ -90,7 +123,43 @@ public final class PowderLoot {
 	private static long groupAt;
 	private static boolean merged;
 
+	private static java.nio.file.Path file() {
+		return GlassConfig.dir().resolve("powder.json");
+	}
+
+	private static void load() {
+		try {
+			if (!java.nio.file.Files.exists(file())) return;
+			Saved s = new com.google.gson.Gson().fromJson(java.nio.file.Files.readString(file()), Saved.class);
+			if (s == null) return;
+			TOTAL.gemstone = s.gemstone;
+			TOTAL.activeMs = s.activeMs;
+			TOTAL.chests = s.chests;
+			if (s.items != null) s.items.forEach((name, n) -> {
+				Item it = new Item(name);
+				it.count = n;
+				TOTAL.items.put(name, it);
+			});
+		} catch (Exception e) {
+			dev.skyglass.SkyGlass.LOGGER.warn("The powder chests' numbers could not be read: {}", e.toString());
+		}
+	}
+
+	/** Writes the numbers of all time when they changed (the game is closing, or half a minute has passed). */
+	public static void flush() {
+		if (!dirty) return;
+		dirty = false;
+		savedAt = System.currentTimeMillis();
+		Saved s = new Saved();
+		s.gemstone = TOTAL.gemstone;
+		s.activeMs = TOTAL.activeMs;
+		s.chests = TOTAL.chests;
+		for (Item it : TOTAL.items.values()) s.items.put(it.name, it.count);
+		dev.skyglass.util.Saver.write(file(), new com.google.gson.Gson().toJson(s));
+	}
+
 	public static void init() {
+		load();
 		ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
 			if (!overlay) onChat(message.getString());
 		});
@@ -187,18 +256,19 @@ public final class PowderLoot {
 				PowderChests.onReward(powder.name(), gain);
 				Stat stat = Stat.byLabel(powder.name());
 				if (stat != null && gain > 0) credits.merge(stat, gain, Long::sum);
-				if (powder.name().equals("gemstone powder")) gemstone += gain;
+				if (powder.name().equals("gemstone powder")) for (Loot of : BOTH) of.gemstone += gain;
 				any = true;
 				continue;
 			}
 			Reward r = parse(l);
 			if (r == null) continue;
 			any = true;
-			if (kind(r.name()) != 3) ITEMS.computeIfAbsent(r.name(), Item::new).count += r.count();
+			if (kind(r.name()) != 3) for (Loot of : BOTH) of.items.computeIfAbsent(r.name(), Item::new).count += r.count();
 		}
 		if (BoardReader.island() == Island.HOLLOWS) BALANCE.close(credits, System.currentTimeMillis());
 		if (!any) return;
-		chests++;
+		for (Loot l : BOTH) l.chests++;
+		dirty = true;
 		lastAt = System.currentTimeMillis();
 		card = null; // built again with this chest
 	}
@@ -213,20 +283,26 @@ public final class PowderLoot {
 		if (collecting != null && now - collectAt > 1500) finish(); // the closing line never came
 		BALANCE.update(now);
 		if (tickAt > 0 && lastAt > 0 && now - lastAt < ACTIVE_MS && dev.skyglass.board.BoardReader.island() == dev.skyglass.board.Island.HOLLOWS)
-			activeMs += Math.min(1000, now - tickAt);
+			for (Loot l : BOTH) l.activeMs += Math.min(1000, now - tickAt);
 		tickAt = now;
+		if (dirty && now - savedAt > 30_000) flush();
 	}
 
 	/** /skyglass profit reset. */
 	public static void reset() {
 		collecting = null;
 		BALANCE.reset();
-		ITEMS.clear();
-		gemstone = 0;
-		chests = 0;
-		activeMs = 0;
+		SESSION.clear();
 		lastAt = 0;
 		card = null;
+	}
+
+	/** /skyglass profit reset all. */
+	public static void resetAll() {
+		reset();
+		TOTAL.clear();
+		dirty = true;
+		flush();
 	}
 
 	public static void observeBuff(List<String> lore) {
@@ -415,11 +491,10 @@ public final class PowderLoot {
 
 	// ------------------------------------------------------------------------------------------------ card --
 
-	/** The card shows in the Crystal Hollows while chests are being opened (and while the inventory is open). */
+	/** The card shows in the Crystal Hollows while chests are being opened. */
 	public static boolean active() {
-		if (chests == 0 || !GlassConfig.get().powderCard) return false;
-		if (dev.skyglass.board.BoardReader.island() != dev.skyglass.board.Island.HOLLOWS) return false;
-		return System.currentTimeMillis() - lastAt < 180_000 || Minecraft.getInstance().gui.screen() instanceof InventoryScreen;
+		if (SESSION.chests == 0 || !GlassConfig.get().powderCard) return false;
+		return dev.skyglass.board.BoardReader.island() == dev.skyglass.board.Island.HOLLOWS && System.currentTimeMillis() - lastAt < 180_000;
 	}
 
 	/** The powder chests as a money making method: its card stands in {@link dev.skyglass.mmm.MoneyHud} (4.17). */
@@ -436,10 +511,16 @@ public final class PowderLoot {
 			return lastAt;
 		}
 
+		@Override public boolean any() {
+			return SESSION.chests > 0 && GlassConfig.get().powderCard;
+		}
+
 		@Override public Widget card(long now, Font font) {
-			if (card == null || now - builtAt >= 1000) { // once a second (the clock, the prices), at once after a chest
+			boolean all = GlassConfig.get().trackerAllTime;
+			if (card == null || all != cardAll || now - builtAt >= 1000) { // once a second (the clock, the prices), at once after a chest
 				builtAt = now;
-				card = build(font, now);
+				cardAll = all;
+				card = build(font, now, all);
 			}
 			return card;
 		}
@@ -451,37 +532,40 @@ public final class PowderLoot {
 		}
 	};
 
-	private static Widget build(Font font, long now) {
+	private static Widget build(Font font, long now, boolean all) {
 		GlassConfig cfg = GlassConfig.get();
-		Widget w = Widget.of("powder", dev.skyglass.ui.Symbols.GEM, PINK, "Powder", 170).trailing(chests + (chests == 1 ? " chest" : " chests"));
-		double hours = Math.max(activeMs, 60_000) / 3_600_000.0; // the first minute counts as a whole one: no wild number at the start
-		w.hero(Prices.fmt(gemstone / hours), "powder/h").heroColor(0xFF000000 | PINK);
-		long sec = activeMs / 1000;
-		String time = (sec >= 3600 ? sec / 3600 + "h " : "") + (sec / 60 % 60) + "m" + (now - lastAt > ACTIVE_MS ? " · paused" : "");
-		w.caption(String.format(Locale.ROOT, "%,d", gemstone) + " in total · " + time);
-		if (BALANCE.result().isEmpty()) w.row("Balance check", BALANCE.pending() ? "Waiting…" : "No exact comparison");
+		Loot of = all ? TOTAL : SESSION;
+		Widget w = Widget.of("powder", Signs.POWDER, Hues.POWDER, "Powder", 176).trailing((all ? "all time · " : "") + String.format(Locale.ROOT, "%,d", of.chests) + (of.chests == 1 ? " chest" : " chests"));
+		double hours = Math.max(of.activeMs, 60_000) / 3_600_000.0; // the first minute counts as a whole one: no wild number at the start
+		w.hero(Prices.fmt(of.gemstone / hours), "powder/h").heroColor(0xFF000000 | Hues.POWDER);
+		w.row(null, "In total", Ui.FIELD, String.format(Locale.ROOT, "%,d", of.gemstone), "", 0xFF000000 | Hues.POWDER).sign(Signs.POWDER);
+		w.row("Time", dev.skyglass.mmm.Grind.time(of.activeMs), !all && now - lastAt > ACTIVE_MS ? "paused" : "").sign(Signs.CLOCK);
+		if (BALANCE.result().isEmpty()) w.row(null, "Balance check", Ui.FIELD, BALANCE.pending() ? "waiting…" : "not possible", "", Ui.SECONDARY).sign(Signs.INFO);
 		else for (Stat stat : POWDERS) {
 			var check = BALANCE.result().get(stat);
 			if (check == null) continue;
 			String observed = String.format(Locale.ROOT, "%+,d", check.observed());
 			String details = check.matches() ? "Matches chest chat" : String.format(Locale.ROOT, "Chest chat %+,d", check.estimated());
-			w.row(stat.shown + " balance", observed, details);
+			w.row(stat.shown + " balance", observed, details).sign(check.matches() ? Signs.CHECK : Signs.INFO, check.matches() ? Hues.GOOD : Hues.MONEY);
 		}
+		w.band(Signs.CHEST, "Loot", Hues.MONEY);
 		List<Object[]> valued = new ArrayList<>(); // each price looked up once, not in every comparison
-		for (Item it : ITEMS.values()) valued.add(new Object[] {it, it.id == null ? 0.0 : dev.skyglass.track.Tracker.price(it.id) * it.count});
+		for (Item it : of.items.values()) valued.add(new Object[] {it, it.id() == null ? 0.0 : dev.skyglass.track.Tracker.price(it.id()) * it.count});
+		double worth = 0;
+		for (Object[] v : valued) worth += (Double) v[1];
 		valued.sort((a, b) -> Double.compare((Double) b[1], (Double) a[1]));
 		int shown = Math.min(Math.max(1, cfg.profitItems), valued.size());
 		if (valued.size() == shown + 1) shown++; // one left over: that one instead of "+ 1 others"
 		for (int i = 0; i < shown; i++) {
 			Item it = (Item) valued.get(i)[0];
 			double v = (Double) valued.get(i)[1];
-			int c = 0xFF000000 | dev.skyglass.gui.Glass.lighten(colorOf(it.name, it.id), 0.2f);
-			w.row(Icons.of(it.id), label(it), c, v >= 1 ? Prices.fmt(v) : "-", String.format(Locale.ROOT, "%,d×", it.count));
+			int c = 0xFF000000 | dev.skyglass.ui.Bands.readable(colorOf(it.name, it.id()));
+			w.item(Icons.of(it.id()), label(it), c, v >= 1 ? Prices.fmt(v) : "-", String.format(Locale.ROOT, "%,d×", it.count), 0xFF000000 | Hues.COINS).share(worth > 0 ? v / worth : 0);
 		}
 		if (valued.size() > shown) { // the rest: one grey line at the very bottom, whatever they are worth together
 			double rest = 0;
 			for (int i = shown; i < valued.size(); i++) rest += (Double) valued.get(i)[1];
-			w.row(null, "+ " + (valued.size() - shown) + " others", Ui.SECONDARY, rest >= 1 ? Prices.fmt(rest) : "", "", Ui.SECONDARY);
+			dev.skyglass.mmm.MoneyCards.rest(w, valued.size() - shown, rest);
 		}
 		return w.layout(font);
 	}

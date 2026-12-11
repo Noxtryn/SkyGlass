@@ -32,17 +32,17 @@ final class Stage {
 	private Stage() {
 	}
 
-	private static Field field(Class<?> c, String name) throws ReflectiveOperationException {
+	static Field field(Class<?> c, String name) throws ReflectiveOperationException {
 		Field f = c.getDeclaredField(name);
 		f.setAccessible(true);
 		return f;
 	}
 
-	private static void set(Class<?> c, String name, Object v) throws ReflectiveOperationException {
+	static void set(Class<?> c, String name, Object v) throws ReflectiveOperationException {
 		field(c, name).set(null, v);
 	}
 
-	private static Object make(String type, Object... args) throws ReflectiveOperationException {
+	static Object make(String type, Object... args) throws ReflectiveOperationException {
 		for (Constructor<?> k : Class.forName(type).getDeclaredConstructors()) {
 			if (k.getParameterCount() != args.length) continue;
 			k.setAccessible(true);
@@ -51,11 +51,16 @@ final class Stage {
 		throw new NoSuchMethodException(type);
 	}
 
-	private static Object call(Class<?> c, String name, Object... args) throws ReflectiveOperationException {
+	static Object call(Class<?> c, String name, Object... args) throws ReflectiveOperationException {
+		return on(c, null, name, args);
+	}
+
+	/** The same of an object. */
+	static Object on(Class<?> c, Object of, String name, Object... args) throws ReflectiveOperationException {
 		for (Method m : c.getDeclaredMethods()) {
 			if (!m.getName().equals(name) || m.getParameterCount() != args.length) continue;
 			m.setAccessible(true);
-			return m.invoke(null, args);
+			return m.invoke(of, args);
 		}
 		throw new NoSuchMethodException(c + "#" + name);
 	}
@@ -111,11 +116,13 @@ final class Stage {
 		LocalPlayer p = Easel.bare(LocalPlayer.class);
 		field(Entity.class, "position").set(p, new Vec3(610, 92, 388));
 		field(Entity.class, "yRot").setFloat(p, 130f);
+		dev.skyglass.mining.HollowsSample.fill();
 		Easel.set(Minecraft.class, Minecraft.getInstance(), "player", p);
 	}
 
 	/** Nothing of it stays for another test. */
 	static void clear() throws ReflectiveOperationException {
+		dev.skyglass.mining.HollowsSample.clear();
 		PetHud.debug = null;
 		set(PetHud.class, "name", "");
 		set(SlayerHelper.class, "kind", SlayerHelper.Kind.OTHER);
@@ -143,8 +150,19 @@ final class Stage {
 		call(TrophyCard.class, "draw", g, f, true, true);
 		call(PetHud.class, "draw", g, f, cfg);
 		call(SlayerHelper.class, "bossCard", g, mc, cfg);
-		int w = 116, h = Widget.headHeight() + 104 + 7;
-		call(HollowsMap.class, "drawMap", g, mc, cfg, f, 6, 26, w, h, false);
+		Entity body = Easel.bare(net.minecraft.world.entity.item.ItemEntity.class);
+		body.setId(4711);
+		((it.unimi.dsi.fastutil.ints.Int2DoubleOpenHashMap) field(SlayerHelper.class, "MINI_MAX").get(null)).put(body.getId(), 12_000_000d);
+		set(SlayerHelper.class, "MINI_BARS", List.of(make("dev.skyglass.combat.SlayerHelper$Mini", body, "Voidling Radical", 9_400_000d), make("dev.skyglass.combat.SlayerHelper$Mini", body, "Voidcrazed Maniac", 2_100_000d)));
+		call(SlayerHelper.class, "miniBars", g, mc, cfg, 383, 118);
+		set(SlayerHelper.class, "MINI_BARS", List.of());
+		call(HollowsMap.class, "drawMap", g, mc, cfg, f, 6, 26, 128, 128, false);
+		// once more in the Magma Fields, with powder chests opened
+		Vec3 up = mc.player.position();
+		field(Entity.class, "position").set(mc.player, new Vec3(470, 41, 700));
+		dev.skyglass.mining.HollowsSample.chests(12, 84_300, 21_750);
+		call(HollowsMap.class, "drawMap", g, mc, cfg, f, 640, 330, 128, 149, true);
+		field(Entity.class, "position").set(mc.player, up);
 		dev.skyglass.gui.GlassKit.bar(g, 456, 308, 48, 7, 0.62f, cfg.accent & 0xFFFFFF);
 		dev.skyglass.gui.Fx.arc(g, 480, 300, 34f, 2f, 0, 360, 0x30FFFFFF);
 		dev.skyglass.gui.Fx.arc(g, 480, 300, 34f, 2.5f, 0, 230, 0xFFFFE14A);

@@ -18,6 +18,7 @@ node tools/build/all.mjs --cloud https://…               ->  alle Ausgaben nac
 | Updater | keiner; die Plattform aktualisiert |
 | Online (Rollen, SkyGlass-Chat, Namens-Looks) | erst nach der Frage beim ersten Start (`StoreWelcome`); die KI fragt wie immer vor der ersten Frage |
 | Beschreibung in `fabric.mod.json` | ohne ESP |
+| Ghosts | ein neuer Spieler sieht sie wie bei Hypixel (`Edition.start`), ein Aussehen kann er wählen |
 
 **Ehrlich:** Funktionen, die gemischt sind (z. B. Slayer, Ghosts, Foraging), enthalten noch Code ihrer ESP-Teile. Er läuft nie
 (`world/Soft` sagt immer „gesperrt“, der Zeichen-Block fehlt, nichts kann glühen oder durch Wände erscheinen), steht aber in der Jar,

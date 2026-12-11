@@ -5,7 +5,9 @@ import dev.skyglass.board.Island;
 import dev.skyglass.board.TabInfo;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.hud.HudLayout;
-import dev.skyglass.ui.Symbols;
+import dev.skyglass.ui.Bands;
+import dev.skyglass.ui.Hues;
+import dev.skyglass.ui.Signs;
 import dev.skyglass.ui.Ui;
 import dev.skyglass.ui.Widget;
 import java.util.Locale;
@@ -145,8 +147,8 @@ public final class NucleusHelper {
 			card.layout(mc.font);
 			cardAt = now;
 		}
-		int x = g.guiWidth() - 4 - 160, y = g.guiHeight() / 3;
-		HudLayout.begin(g, "nucleus", x, y, 160, card.height());
+		int x = g.guiWidth() - 4 - WIDTH, y = g.guiHeight() / 3;
+		HudLayout.begin(g, "nucleus", x, y, WIDTH, card.height());
 		try {
 			card.draw(g, mc.font, x, y);
 		} finally {
@@ -154,46 +156,54 @@ public final class NucleusHelper {
 		}
 	}
 
+	private static final int PINK = 0xFF6BD8, WIDTH = 168;
+
 	private static Widget build(Minecraft mc) {
 		int placed = 0, found = 0;
 		for (State s : STATE) {
 			if (s == State.PLACED) placed++;
 			if (s != State.MISSING) found++;
 		}
-		Widget w = Widget.of("nucleus", Symbols.GEM, 0xFF6BD8, "Crystal Nucleus", 160);
-		w.hero(placed + "/5", "placed");
+		Widget w = Widget.of("nucleus", Signs.GEM, PINK, "Crystal Nucleus", WIDTH).trailing(runs > 0 ? runs + (runs == 1 ? " run" : " runs") : "");
+		w.hero(placed + "/5", "placed").heroColor(0xFF000000 | (placed == 5 ? Hues.GOOD : Bands.readable(PINK)));
+		if (lastRunMs > 0) w.row("Last run", time(lastRunMs)).sign(Signs.CLOCK);
+		w.band(Signs.GEM, "Crystals", PINK);
 		Vec3 me = mc.player.position();
 		for (int i = 0; i < CRYSTALS.length; i++) {
 			Crystal c = CRYSTALS[i];
 			String value, extra = "";
-			int col = Ui.LABEL;
+			int col = Ui.SECONDARY, sign = Signs.DOT;
 			switch (STATE[i]) {
 				case PLACED -> {
 					value = "placed";
-					col = 0xFF6BE68A;
+					col = 0xFF000000 | Hues.GOOD;
+					sign = Signs.CHECK;
 				}
 				case FOUND -> {
 					value = "place it";
 					col = 0xFFFFD60A;
+					sign = Signs.GEM;
 				}
 				default -> {
-					value = "missing";
 					HollowsStructures.Found f = HollowsStructures.get(c.structure());
 					Vec3 a = f == null ? null : f.anchor();
-					extra = a != null ? Math.round(a.distanceTo(me)) + " m" : "not seen yet";
+					value = a != null ? Math.round(a.distanceTo(me)) + " m" : "not seen";
+					if (a != null) col = Ui.LABEL;
 					if (i == 3) { // Sapphire: the robot parts you carry
 						int have = 0;
 						for (String p : PARTS) if (dev.skyglass.planner.Stock.seen(p) > 0) have++;
-						extra = have + "/6 parts · " + extra;
-					} else if (i == 2 && dev.skyglass.planner.Stock.seen("JUNGLE_KEY") > 0) extra = "key ✔ · " + extra;
+						extra = have + "/6 parts";
+					} else if (i == 2 && dev.skyglass.planner.Stock.seen("JUNGLE_KEY") > 0) extra = "key ✔";
 				}
 			}
-			w.row(null, c.name(), 0xFF000000 | c.color(), value, extra);
+			w.row(null, c.name(), 0xFF000000 | c.color(), value, extra, col).sign(sign, c.color());
 		}
 		int n = next();
-		if (n >= 0) w.foot("Next: " + CRYSTALS[n].name() + " - " + CRYSTALS[n].structure() + " (" + CRYSTALS[n].needs() + ")");
-		else if (found == 5 && placed < 5) w.foot("All found - place them in the Nucleus");
-		if (runs > 0) w.foot(runs + (runs == 1 ? " run" : " runs") + (lastRunMs > 0 ? ", last " + time(lastRunMs) : ""));
+		if (n >= 0) {
+			w.band(Signs.PIN, "Next", CRYSTALS[n].color());
+			w.row(null, CRYSTALS[n].name(), 0xFF000000 | CRYSTALS[n].color(), CRYSTALS[n].structure(), "").sign(Signs.PIN);
+			w.foot(CRYSTALS[n].needs());
+		} else if (found == 5 && placed < 5) w.row(null, "All found", 0xFF000000 | Hues.GOOD, "to the Nucleus", "").sign(Signs.FLAG);
 		w.foot("/sg nucleus shows the way");
 		return w;
 	}

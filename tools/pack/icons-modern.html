@@ -1,0 +1,242 @@
+<!doctype html>
+<!--
+  SkyGlass Icons - the second theme, "Modern" (11.12.2026, the owner's wish): every menu icon of tools/pack/icons.html again, drawn new -
+  no tile, no background, only the symbol (Combat: a sword), in two tones of its kind's colour with a soft light from above and a fine dark
+  edge, so it reads on Minecraft's light chests and on SkyGlass's dark glass. Own drawings, SVG in 100 units.
+    node tools/pack/build.mjs --modern            renders them into the pack "SkyGlass Icons Modern" (512 x 512) and 2048 x 2048 masters
+                                                   into art/pack-2048
+  ?only=<name>  one icon      ?sheet=1  all of them side by side on light and dark, to look them over
+-->
+<html><head><meta charset="utf-8"><style>
+html,body{margin:0;background:transparent;overflow:hidden}
+#g{display:flex;flex-wrap:wrap;width:100vw}
+svg{display:block;width:var(--c);height:var(--c)}
+body.sheet{background:#1c1c1f;overflow:auto}
+body.sheet figure{margin:4px;width:var(--c);text-align:center;font:9px system-ui;color:#c9d3e3}
+body.sheet figure.light{background:#c6c6c6;color:#333}
+</style></head><body><div id="g"></div><script>
+// [deep, light]: the colour of the symbol's body and of its second part
+const BLUE = ['#2F7BFF', '#A9CDFF'], RED = ['#F43F5E', '#FFB4C0'], GREEN = ['#16B455', '#A6F0C2'], GOLD = ['#F59E0B', '#FFE08A'],
+	TEAL = ['#0EA5C6', '#A5EEF7'], VIOLET = ['#8B5CF6', '#D6C8FF'], PINK = ['#EC4899', '#FFC2DC'], GRAY = ['#6B7686', '#D7DCE4'],
+	BROWN = ['#B8742F', '#F1CB9A'], ORANGE = ['#F97316', '#FFC9A0'], LIME = ['#65A30D', '#D2F59A'], SKY = ['#0284C7', '#B4E4FF'];
+
+// layers: P body (gradient), S second part, D dark detail, K/L strokes in body / second colour, W a white shine
+const P = d => `<path d="${d}" fill="url(#p)"/>`, S = d => `<path d="${d}" fill="var(--s)"/>`, D = d => `<path d="${d}" fill="var(--d)"/>`;
+const K = (d, w = 9) => `<path d="${d}" fill="none" stroke="url(#p)" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const L = (d, w = 9) => `<path d="${d}" fill="none" stroke="var(--s)" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const DL = (d, w = 5) => `<path d="${d}" fill="none" stroke="var(--d)" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const PC = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#p)"/>`, SC = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="var(--s)"/>`;
+const DC = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="var(--d)"/>`;
+const PR = (x, y, w, h, rx = 4) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="url(#p)"/>`;
+const SR = (x, y, w, h, rx = 4) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="var(--s)"/>`;
+const DR = (x, y, w, h, rx = 3) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="var(--d)"/>`;
+const rot = (a, x, y, inner) => `<g transform="rotate(${a} ${x} ${y})">${inner}</g>`;
+const at = (x, y, k, inner) => `<g transform="translate(${x} ${y}) scale(${k})">${inner}</g>`;
+
+// shapes many icons share
+const sword = () => P('M80 10h10v10L48 62l-10-10z') + W('M84 12l4 0-40 40-2-2z') + S('M24 50l8-8 26 26-8 8z') + D('M30 64l6 6-14 14-6-6z') + SC(15, 85, 6);
+const pickaxe = () => L('M24 86L62 36', 9) + K('M30 22Q70 8 86 58', 12) + D('M58 32l8 6-4 5-8-6z');
+const axe = () => L('M28 88L60 30', 9) + P('M50 16q26-8 38 14 4 10-4 18-14 6-26-4l-12-14z') + S('M78 24q6 6 6 14-2 4-6 6-4-10-14-16 6-6 14-4z');
+const wheat = () => L('M50 92V22', 6) + [0, 1, 2, 3].map(i => P(`M50 ${30 + i * 14}c-12-2-18-8-18-16 8 0 16 4 18 14z`) + P(`M50 ${30 + i * 14}c12-2 18-8 18-16-8 0-16 4-18 14z`)).join('') + P('M50 8c6 6 6 14 0 18-6-4-6-12 0-18z');
+const rod = () => K('M16 88Q38 36 84 12', 8) + L('M84 12V60', 3) + DL('M84 60q0 12-9 12-7 0-7-7', 4) + S('M20 76l10 4-4 10-10-4z');
+const potion = () => P('M39 10h22v8h-4v16l17 28a12 12 0 0 1-10 18H36a12 12 0 0 1-10-18l17-28V18h-4z') + S('M31 60h38l6 10a6 6 0 0 1-5 9H30a6 6 0 0 1-5-9z') + W('M45 22h4v14l-6 11-3-2 5-10z') + SC(44, 68, 3) + SC(56, 72, 2.4);
+const book = () => P('M10 24c14-6 28-5 38 3v56c-10-7-24-8-38-3z') + P('M90 24c-14-6-28-5-38 3v56c10-7 24-8 38-3z') + S('M16 30c10-3 20-2 28 3v42c-8-4-18-5-28-3z') + S('M84 30c-10-3-20-2-28 3v42c8-4 18-5 28-3z');
+const person = (x = 50, y = 0, k = 1) => at(x - 50 * k, y, k, PC(50, 32, 17) + S('M18 88c0-20 14-32 32-32s32 12 32 32z'));
+const people = () => person(36, 6, 0.78) + at(28, 4, 0.78, PC(50, 32, 17) + P('M18 88c0-20 14-32 32-32s32 12 32 32z'));
+const coin = (x = 50, y = 50, r = 34) => PC(x, y, r) + SC(x, y, r * 0.72) + `<text x="${x}" y="${y + r * 0.36}" text-anchor="middle" font-family="Arial Black,Arial" font-weight="900" font-size="${r * 1.05}" fill="var(--d)">$</text>`;
+const chest = () => P('M10 44c0-18 10-28 26-28h28c16 0 26 10 26 28z') + P('M10 50h80v30a8 8 0 0 1-8 8H18a8 8 0 0 1-8-8z') + S('M10 44h80v6H10z') + D('M42 40h16v22H42z') + SR(46, 46, 8, 10, 2);
+const bag = () => L('M34 34v-6a16 16 0 0 1 32 0v6', 7) + P('M18 34h64l6 46a10 10 0 0 1-10 11H22a10 10 0 0 1-10-11z') + S('M24 34h52v8H24z');
+const sack = () => P('M34 22h32l-6 10c18 8 28 24 28 40a18 18 0 0 1-18 18H30a18 18 0 0 1-18-18c0-16 10-32 28-40z') + S('M36 26h28l-4 8H40z') + DL('M38 32q12 6 24 0', 4);
+const gavel = () => rot(-40, 50, 40, P('M28 26h40v26H28z') + S('M24 22h8v34h-8zM64 22h8v34h-8z') + D('M44 52h8v40h-8z')) + SR(46, 82, 44, 10, 4);
+const tag = () => P('M14 18h34l40 40-30 30-44-44z') + SC(30, 34, 7) + DC(30, 34, 3.5);
+const cart = () => DL('M8 16h14l12 48h44l10-34H26', 7) + P('M28 30h58l-9 30H35z') + SC(38, 80, 8) + SC(72, 80, 8);
+const clock = () => PC(50, 50, 40) + SC(50, 50, 31) + DL('M50 30v22l14 10', 7);
+const gear = (x = 50, y = 50, k = 1) => at(x - 50 * k, y - 50 * k, k, [0, 45, 90, 135].map(a => rot(a, 50, 50, PR(43, 8, 14, 84, 5))).join('') + PC(50, 50, 30) + SC(50, 50, 14) + DC(50, 50, 7));
+const arrow = (dir) => rot(dir, 50, 50, P('M50 10l34 34H64v44H36V44H16z'));
+const chevron = (dir) => rot(dir, 50, 50, K('M36 16l34 34-34 34', 16));
+const check = () => K('M16 52l22 22 46-48', 16);
+const cross = () => K('M22 22l56 56M78 22L22 78', 16);
+const plus = (x, y, k = 1) => at(x, y, k, K('M0 -12v24M-12 0h24', 7));
+const badge = (inner) => `<g>${inner}</g>`;
+const star = (x = 50, y = 50, k = 1) => at(x - 50 * k, y - 50 * k, k, P('M50 6l12 26 28 3-21 19 6 28-25-14-25 14 6-28-21-19 28-3z') + S('M50 22l7 15 16 2-12 11 3 16-14-8z'));
+const sparkle = (x, y, k = 1) => at(x, y, k, P('M0 -40c4 26 14 36 40 40-26 4-36 14-40 40-4-26-14-36-40-40 26-4 36-14 40-40z'));
+const heart = (x = 50, y = 50, k = 1) => at(x - 50 * k, y - 50 * k, k, P('M50 88C20 66 8 50 8 34A20 20 0 0 1 50 24a20 20 0 0 1 42 10c0 16-12 32-42 54z') + W('M26 26a12 12 0 0 1 14 2 10 10 0 0 0-16 8z'));
+const bank = () => P('M50 8l42 22v8H8v-8z') + S('M16 42h12v36H16zM44 42h12v36H44zM72 42h12v36H72z') + P('M8 82h84v10H8z');
+const chat = (x = 0, y = 0, k = 1, s = false) => at(x, y, k, (s ? S : P)('M14 16h72a8 8 0 0 1 8 8v40a8 8 0 0 1-8 8H44L24 88V72H14a8 8 0 0 1-8-8V24a8 8 0 0 1 8-8z'));
+const tray = () => P('M10 60h20l6 10h28l6-10h20v22a8 8 0 0 1-8 8H18a8 8 0 0 1-8-8z');
+const gem = (x = 50, y = 50, k = 1) => at(x - 50 * k, y - 50 * k, k, P('M26 14h48l18 24-42 50L8 38z') + S('M26 14h48L62 38H38z') + W('M38 38h24L50 82z'));
+const shield = () => P('M50 6l38 14v26c0 24-16 40-38 48-22-8-38-24-38-48V20z') + S('M50 16l28 10v20c0 18-12 30-28 38z');
+const chestplate = () => P('M28 10l12 8h20l12-8 20 14-8 20-8-4v46H24V40l-8 4-8-20z') + S('M40 18h20l-10 14z') + DL('M50 34v52', 4);
+const helmet = () => P('M14 56c0-26 16-44 36-44s36 18 36 44v20H62V58H38v18H14z') + S('M24 52h52v8H24z');
+const cube = () => P('M50 8l38 20v44L50 92 12 72V28z') + S('M50 8l38 20-38 20-38-20z') + D('M50 48v44l38-20V28z');
+const hourglass = () => P('M20 8h60v10H20zM20 82h60v10H20z') + S('M28 18h44c0 18-14 24-14 32s14 14 14 32H28c0-18 14-24 14-32S28 36 28 18z') + P('M38 82c0-8 6-12 12-14 6 2 12 6 12 14z') + P('M40 30h20c-2 6-6 10-10 12-4-2-8-6-10-12z');
+const mountain = () => P('M4 88l34-60 16 26 12-18 30 52z') + S('M38 28l10 18-10-4-8 6z');
+const tree = () => D('M44 64h12v28H44z') + P('M50 4l28 34H62l20 24H18l20-24H22z') + S('M50 4l14 18H36z');
+const paw = () => PC(28, 40, 9) + PC(42, 26, 9) + PC(58, 26, 9) + PC(72, 40, 9) + P('M50 46c-16 0-28 18-28 28 0 8 8 12 16 9 5-2 8-3 12-3s7 1 12 3c8 3 16-1 16-9 0-10-12-28-28-28z');
+const skull = () => P('M50 8c22 0 38 14 38 36 0 12-6 20-14 24v14a6 6 0 0 1-6 6H32a6 6 0 0 1-6-6V68c-8-4-14-12-14-24C12 22 28 8 50 8z') + DC(35, 46, 10) + DC(65, 46, 10) + D('M50 58l6 10H44z') + SR(36, 80, 6, 8, 1) + SR(47, 80, 6, 8, 1) + SR(58, 80, 6, 8, 1);
+const target = () => PC(50, 50, 42) + SC(50, 50, 32) + PC(50, 50, 22) + SC(50, 50, 12) + DC(50, 50, 5);
+const W = d => `<path d="${d}" fill="#fff" fill-opacity=".55"/>`;
+
+const ICONS = {
+	close: [RED, cross()],
+	back: [GRAY, rot(180, 50, 50, P('M10 38h44V18l36 32-36 32V62H10z'))],
+	next: [BLUE, chevron(0)],
+	previous: [BLUE, chevron(180)],
+	search: [TEAL, PC(42, 42, 32) + SC(42, 42, 22) + W('M30 30a16 16 0 0 1 16-6 18 18 0 0 0-18 14z') + rot(45, 76, 76, PR(62, 68, 34, 16, 8))],
+	sort: [GRAY, P('M30 8l22 26H38v56H22V34H8z') + S('M70 92L48 66h14V10h16v56h14z')],
+	filter: [GRAY, P('M8 12h84L60 50v34l-20 10V50z') + S('M16 18h68L56 46H44z')],
+	settings: [GRAY, gear()],
+	info: [BLUE, PC(50, 50, 42) + `<circle cx="50" cy="28" r="7" fill="var(--s)"/>` + SR(43, 42, 14, 36, 6)],
+	confirm: [GREEN, check()],
+	cancel: [RED, `<circle cx="50" cy="50" r="34" fill="none" stroke="url(#p)" stroke-width="14"/>` + K('M28 72l44-44', 14)],
+	claim: [GREEN, tray() + arrow(180)],
+	profile: [VIOLET, person()],
+	skills: [TEAL, star()],
+	collections: [GOLD, PR(8, 8, 38, 38, 8) + SR(54, 8, 38, 38, 8) + SR(8, 54, 38, 38, 8) + PR(54, 54, 38, 38, 8)],
+	recipes: [ORANGE, book() + DL('M22 44h16M22 54h12M62 44h16M62 54h12', 4)],
+	trades: [GREEN, P('M8 26h60V10l26 24-26 24V42H8z') + S('M92 74H32v16L6 66l26-24v16h60z')],
+	quests: [BROWN, P('M22 14h52a8 8 0 0 1 8 8v58a8 8 0 0 1-8 8H30a8 8 0 0 1-8-8z') + S('M14 14h16v14H14a7 7 0 0 1 0-14z') + DL('M36 36h32M36 50h32M36 64h20', 5)],
+	calendar: [RED, PR(8, 16, 84, 76, 10) + SR(16, 36, 68, 48, 4) + DR(26, 6, 10, 20, 4) + DR(64, 6, 10, 20, 4) + PR(54, 58, 20, 18, 3)],
+	storage: [BROWN, chest()],
+	bags: [PINK, bag()],
+	pets: [PINK, paw()],
+	crafting: [BROWN, P('M8 8h84v84H8z') + [0, 1, 2].map(y => [0, 1, 2].map(x => SR(14 + x * 25, 14 + y * 25, 21, 21, 3)).join('')).join('')],
+	wardrobe: [VIOLET, DL('M50 30v-8a8 8 0 1 1 8 8', 5) + P('M50 30L6 64a6 6 0 0 0 4 10h80a6 6 0 0 0 4-10z') + S('M50 40L20 64h60z')],
+	bank: [GOLD, bank()],
+	travel: [SKY, PC(50, 50, 42) + SC(50, 50, 33) + rot(40, 50, 50, P('M50 18l10 32H40z') + D('M40 50h20L50 82z'))],
+	cookie: [BROWN, PC(50, 50, 40) + SC(50, 50, 31) + DC(38, 38, 6) + DC(60, 34, 5) + DC(62, 58, 6) + DC(40, 62, 5) + DC(52, 48, 3)],
+	profiles: [VIOLET, SR(26, 6, 56, 70, 10) + PR(16, 20, 56, 72, 10) + at(18, 26, 0.52, S('M50 15a17 17 0 1 1 0 34 17 17 0 0 1 0-34zM18 88c0-20 14-32 32-32s32 12 32 32z'))],
+	potions: [PINK, potion()],
+	quiver: [BROWN, P('M30 30h40l-6 62H36z') + S('M30 30h40v8H30z') + DL('M40 30V10M50 30V6M60 30V10', 4) + `<path d="M34 14l6-8 6 8M44 10l6-8 6 8M54 14l6-8 6 8" fill="var(--s)"/>`],
+	fishing_bag: [SKY, bag() + at(30, 50, 0.4, P('M10 50c20-24 50-24 70 0-20 24-50 24-70 0zM80 50l16-14v28z'))],
+	accessory_bag: [VIOLET, bag() + gem(50, 66, 0.32)],
+	sacks: [BROWN, sack()],
+	museum: [GOLD, P('M50 6l44 24H6z') + S('M14 36h12v44H14zM44 36h12v44H44zM74 36h12v44H74z') + P('M6 84h88v10H6z')],
+	bestiary: [RED, book() + DL('M24 38l10 20M34 36l8 18M64 38l10 20M74 36l8 18', 4)],
+	leveling: [GREEN, SR(8, 62, 20, 30, 4) + SR(40, 44, 20, 48, 4) + PR(72, 24, 20, 68, 4) + K('M12 44L40 24l16 10 30-26', 7)],
+	effects: [VIOLET, sparkle(50, 50, 1.05) + at(78, 18, 0.28, S('M0 -40c4 26 14 36 40 40-26 4-36 14-40 40-4-26-14-36-40-40 26-4 36-14 40-40z'))],
+	orders: [BLUE, PR(14, 10, 72, 84, 10) + SR(34, 4, 32, 14, 5) + DL('M28 40h44M28 56h44M28 72h28', 5)],
+	auctions: [GOLD, gavel()],
+	bids: [GOLD, at(0, -4, 0.8, gavel()) + coin(72, 72, 20)],
+	create_auction: [GOLD, at(0, -4, 0.8, gavel()) + PC(74, 74, 20) + `<path d="M74 64v20M64 74h20" stroke="var(--s)" stroke-width="6" stroke-linecap="round"/>`],
+	browse: [TEAL, SR(6, 6, 34, 34, 6) + SR(46, 6, 34, 34, 6) + SR(6, 46, 34, 34, 6) + PC(66, 66, 20) + `<circle cx="66" cy="66" r="11" fill="var(--s)"/>` + rot(45, 84, 84, PR(78, 80, 18, 9, 4))],
+	sell_now: [GREEN, coin(50, 56, 34) + P('M50 2l18 18H32z')],
+	buy_now: [BLUE, cart()],
+	buy_order: [BLUE, cart() + PC(78, 24, 14) + `<path d="M72 24h12M72 18h12M72 30h8" stroke="var(--s)" stroke-width="3" stroke-linecap="round"/>`],
+	sell_offer: [ORANGE, tag()],
+	amount: [GRAY, PR(8, 20, 84, 60, 14) + `<text x="50" y="62" text-anchor="middle" font-family="Arial Black,Arial" font-weight="900" font-size="34" fill="var(--s)">123</text>`],
+	auction_house: [GOLD, P('M50 6l44 22H6z') + SR(12, 34, 76, 54, 4) + at(22, 36, 0.56, gavel())],
+	bazaar: [ORANGE, P('M6 34l10-24h68l10 24z') + `<path d="M6 34q8 10 17 0 8 10 17 0 8 10 18 0 8 10 17 0 9 10 19 0z" fill="var(--s)"/>` + PR(14, 44, 72, 48, 4) + SR(40, 60, 20, 32, 3)],
+	history: [BLUE, `<path d="M18 50a32 32 0 1 1 10 23" fill="none" stroke="url(#p)" stroke-width="12" stroke-linecap="round"/>` + P('M4 44h28L18 64z') + DL('M50 32v20l12 8', 7)],
+	reset: [RED, `<path d="M80 50a30 30 0 1 1-10-23" fill="none" stroke="url(#p)" stroke-width="12" stroke-linecap="round"/>` + P('M60 10l26 6-10 24z')],
+	switch_auction: [TEAL, P('M8 30h56V14l28 24-28 24V46H8z') + S('M92 70H36v16L8 62l28-24v16h56z')],
+	price: [GOLD, tag() + coin(70, 70, 18)],
+	duration: [SKY, hourglass()],
+	select_item: [BLUE, SR(6, 6, 52, 52, 10) + P('M44 34l44 18-18 6 18 18-10 10-18-18-6 18z')],
+	cat_weapons: [RED, sword()],
+	cat_armor: [SKY, chestplate()],
+	cat_accessories: [VIOLET, `<circle cx="50" cy="58" r="28" fill="none" stroke="url(#p)" stroke-width="12"/>` + gem(50, 22, 0.42)],
+	cat_consumables: [RED, P('M50 26c-14-10-40-6-40 22 0 26 18 44 30 44 4 0 6-2 10-2s6 2 10 2c12 0 30-18 30-44 0-28-26-32-40-22z') + L('M50 26q0-14 10-20', 6) + S('M54 18q14-12 26-4-10 12-26 4z')],
+	cat_cosmetics: [PINK, sparkle(42, 54, 1) + at(78, 20, 0.36, S('M0 -40c4 26 14 36 40 40-26 4-36 14-40 40-4-26-14-36-40-40 26-4 36-14 40-40z'))],
+	cat_blocks: [BROWN, cube()],
+	cat_misc: [GRAY, rot(45, 50, 50, PR(42, 30, 16, 64, 6) + P('M30 6h40v14a20 20 0 0 1-40 0z') + D('M44 0h12v20H44z'))],
+	cat_farming: [LIME, wheat()],
+	cat_mining: [SKY, pickaxe()],
+	cat_combat: [RED, shield() + at(28, 28, 0.45, sword())],
+	cat_woods: [GREEN, tree()],
+	cat_oddities: [VIOLET, PC(50, 44, 34) + SC(50, 44, 26) + W('M34 32a18 18 0 0 1 14-10 22 22 0 0 0-18 16z') + P('M24 80h52l-6 14H30z') + sparkle(56, 48, 0.3)],
+	loadouts: [TEAL, S('M50 8l42 20-42 20L8 28z') + P('M8 46l42 20 42-20v10L50 76 8 56z') + P('M8 66l42 20 42-20v10L50 96 8 76z')],
+	equipment: [SKY, helmet()],
+	skill_farming: [LIME, wheat()],
+	skill_mining: [SKY, pickaxe()],
+	skill_combat: [RED, sword()],
+	skill_foraging: [GREEN, axe()],
+	skill_fishing: [SKY, rod()],
+	skill_enchanting: [VIOLET, book() + sparkle(50, 42, 0.38)],
+	skill_alchemy: [PINK, potion()],
+	skill_carpentry: [BROWN, rot(-35, 50, 50, PR(44, 30, 12, 64, 5) + P('M20 10h56a6 6 0 0 1 6 6v10a6 6 0 0 1-6 6H20l-10-11z') + S('M62 10h14v22H62z'))],
+	skill_runecrafting: [VIOLET, P('M50 6l34 18v52L50 94 16 76V24z') + DL('M50 26v48M36 40l14 10 14-10M36 62l14-10 14 10', 6)],
+	skill_social: [GREEN, people()],
+	skill_taming: [PINK, paw()],
+	skill_hunting: [ORANGE, target()],
+	skill_dungeoneering: [GRAY, skull()],
+	hotm: [SKY, mountain() + heart(72, 30, 0.36)],
+	hotf: [GREEN, tree() + heart(76, 26, 0.34)],
+	stats: [BLUE, SR(10, 56, 18, 36, 4) + PR(41, 28, 18, 64, 4) + SR(72, 44, 18, 48, 4) + P('M6 92h88v4H6z')],
+	tuning: [GRAY, DL('M22 10v80M50 10v80M78 10v80', 5) + PC(22, 64, 12) + PC(50, 32, 12) + PC(78, 54, 12) + SC(22, 64, 5) + SC(50, 32, 5) + SC(78, 54, 5)],
+	deposit: [GOLD, tray() + coin(50, 30, 22)],
+	withdraw: [GOLD, tray() + coin(50, 32, 22) + P('M50 0l12 12H38z')],
+	transactions: [BLUE, P('M16 6h68v88l-11-8-11 8-11-8-11 8-11-8-13 8z') + DL('M28 30h44M28 46h44M28 62h28', 5)],
+	time_pocket: [GOLD, SR(42, 2, 16, 12, 4) + clock()],
+	set_personal: [VIOLET, person(42, 6, 0.86) + gear(76, 76, 0.36)],
+	set_comms: [BLUE, chat() + DL('M28 40h44M28 54h28', 5)],
+	set_chat: [TEAL, chat(30, 26, 0.66, true) + chat(0, 0, 0.7)],
+	set_ui: [BLUE, PR(6, 12, 88, 76, 10) + SR(14, 30, 26, 50, 4) + SR(46, 30, 40, 22, 4) + SR(46, 58, 40, 22, 4) + DC(16, 21, 3) + DC(26, 21, 3)],
+	set_api: [TEAL, K('M32 20L10 50l22 30M68 20l22 30-22 30', 12) + L('M58 14L42 86', 9)],
+	set_island: [GREEN, P('M8 60q42-20 84 0-6 30-42 32-36-2-42-32z') + S('M8 60q42-20 84 0-42 10-84 0z') + D('M46 26h6v36h-6z') + P('M49 10q20 2 26 16-14-8-26-6zM49 10q-20 2-26 16 14-8 26-6z')],
+	set_garden: [LIME, L('M50 92V40', 8) + P('M50 52C30 54 14 40 12 18c22 0 36 12 38 34z') + S('M50 42c4-20 18-30 38-30-2 20-16 32-38 30z')],
+	set_sounds: [BLUE, P('M8 36h18l26-22v72L26 64H8z') + K('M66 34q10 16 0 32', 8) + L('M78 22q20 28 0 56', 8)],
+	widgets: [TEAL, PR(6, 6, 40, 40, 10) + SR(54, 6, 40, 40, 10) + SR(6, 54, 40, 40, 10) + PR(54, 54, 40, 40, 20)],
+	gift: [RED, PR(10, 38, 80, 54, 6) + SR(6, 26, 88, 18, 5) + SR(43, 26, 14, 66, 2) + `<path d="M50 26c-6-18-30-20-26-4 2 6 14 6 26 4zM50 26c6-18 30-20 26-4-2 6-14 6-26 4z" fill="url(#p)"/>`],
+	emblem: [GOLD, P('M50 4l14 8h16l4 16 10 12-8 14 2 16-16 6-10 12-12-8-12 8-10-12-16-6 2-16-8-14 10-12 4-16h16z') + star(50, 50, 0.5)],
+	special: [VIOLET, star() + at(76, 16, 0.3, S('M0 -40c4 26 14 36 40 40-26 4-36 14-40 40-4-26-14-36-40-40 26-4 36-14 40-40z'))],
+	bank_coop: [GOLD, at(0, -6, 0.82, bank()) + at(56, 56, 0.42, PC(50, 32, 17) + S('M18 88c0-20 14-32 32-32s32 12 32 32z'))],
+	bank_upgrades: [GOLD, at(0, 6, 0.82, bank()) + at(62, 0, 0.36, P('M50 6l40 40H64v48H36V46H10z'))],
+	wisdom: [GOLD, P('M50 6a32 32 0 0 1 20 57v9H30v-9A32 32 0 0 1 50 6z') + S('M32 76h36v8H32zM36 88h28v6H36z') + W('M38 20a20 20 0 0 1 14-4 22 22 0 0 0-20 14z')],
+	anvil: [GRAY, P('M8 20h62c8 0 16 6 22 14H70c-4 10-12 16-20 18v14h14v10H24V66h14V52C26 50 18 40 16 30H8z') + S('M30 80h40v12H30z')],
+	enchant: [VIOLET, rot(45, 50, 50, PR(44, 30, 12, 66, 5) + SR(44, 30, 12, 14, 3)) + sparkle(28, 28, 0.5) + at(78, 70, 0.26, P('M0 -40c4 26 14 36 40 40-26 4-36 14-40 40-4-26-14-36-40-40 26-4 36-14 40-40z'))],
+	xp: [LIME, P('M40 8h20v12l12 14v46a12 12 0 0 1-12 12H40a12 12 0 0 1-12-12V34l12-14z') + S('M34 50h32v28a6 6 0 0 1-6 6H40a6 6 0 0 1-6-6z') + sparkle(50, 66, 0.22)],
+	eye: [TEAL, P('M4 50q46-58 92 0-46 58-92 0z') + SC(50, 50, 22) + DC(50, 50, 11) + `<circle cx="44" cy="44" r="4" fill="#fff"/>`],
+	hex: [VIOLET, P('M50 4l40 23v46L50 96 10 73V27z') + S('M50 18l28 16v32L50 82 22 66V34z') + sparkle(50, 50, 0.4)],
+	fame: [GOLD, P('M24 8h52v22a26 26 0 0 1-52 0z') + K('M24 16H10q0 18 16 20M76 16h14q0 18-16 20', 6) + S('M44 54h12v16H44z') + P('M28 76h44l4 16H24z')],
+	shop: [ORANGE, P('M6 30L16 8h68l10 22z') + `<path d="M6 30q8 10 17 0 8 10 17 0 8 10 18 0 8 10 17 0 9 10 19 0z" fill="var(--s)"/>` + PR(12, 40, 76, 52, 4) + SR(22, 54, 24, 38, 3) + SR(54, 54, 26, 20, 3)],
+	bits: [SKY, gem(50, 50, 0.9)],
+	graph: [GREEN, DL('M8 8v84h84', 6) + K('M20 70l20-24 16 12 30-38', 10) + PC(86, 20, 8)],
+	ignore: [RED, PC(50, 50, 40) + SC(50, 50, 30) + K('M24 76L76 24', 12)],
+	advanced: [GRAY, gear(36, 36, 0.62) + gear(70, 70, 0.48)],
+	room: [GREEN, K('M14 34V14h20M66 14h20v20M86 66v20H66M34 86H14V66', 11) + SR(32, 32, 36, 36, 6)],
+	gems: [PINK, gem()],
+	toggle_effects: [GREEN, PR(4, 26, 92, 48, 24) + SC(70, 50, 18) + W('M14 40a14 14 0 0 1 12-8h20a18 18 0 0 0-32 8z')],
+	sell_item: [GREEN, tag() + P('M70 50l20 20H78v22H62V70H50z')],
+};
+
+// the SkyBlock menu: SkyGlass's diamond, faceted, and the quiet pane
+function special(name) {
+	if (name === 'filler') return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="6" fill="#fff" fill-opacity=".10"/></svg>`;
+	return null;
+}
+ICONS.skyblock_menu = [TEAL, gem()];
+
+const mix = (a, b, t) => '#' + [0, 2, 4].map(i => Math.round(parseInt(a.slice(1 + i, 3 + i), 16) * (1 - t) + parseInt(b.slice(1 + i, 3 + i), 16) * t).toString(16).padStart(2, '0')).join('');
+
+function tile(name) {
+	const own = special(name);
+	if (own) return own;
+	const [[deep, light], sym] = ICONS[name];
+	const top = mix(deep, '#ffffff', 0.32), bottom = mix(deep, '#000000', 0.12), dark = mix(deep, '#000000', 0.55);
+	return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="--s:${light};--d:${dark}"><defs>
+		<linearGradient id="p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${bottom}"/></linearGradient>
+		<filter id="edge" x="-15%" y="-15%" width="130%" height="135%">
+			<feMorphology in="SourceAlpha" operator="dilate" radius="1.6" result="fat"/>
+			<feFlood flood-color="${mix(deep, '#000000', 0.72)}" flood-opacity=".9"/><feComposite in2="fat" operator="in" result="line"/>
+			<feGaussianBlur in="fat" stdDeviation="1.8" result="soft"/><feOffset in="soft" dy="1.6" result="drop"/>
+			<feFlood flood-color="#000" flood-opacity=".28"/><feComposite in2="drop" operator="in" result="shadow"/>
+			<feMerge><feMergeNode in="shadow"/><feMergeNode in="line"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+		<g filter="url(#edge)" transform="translate(50 50) scale(.88) translate(-50 -50)">${sym}</g></svg>`;
+}
+
+const q = new URLSearchParams(location.search);
+const names = [...Object.keys(ICONS).filter(n => n !== 'skyblock_menu'), 'skyblock_menu', 'filler'];
+const g = document.getElementById('g');
+if (q.has('sheet')) {
+	document.body.className = 'sheet';
+	document.documentElement.style.setProperty('--c', (q.get('size') || '76') + 'px');
+	// each icon once on the dark glass and once on Minecraft's light grey; ids are kept apart per figure
+	g.innerHTML = names.flatMap(n => [`<figure>${tile(n)}<div>${n}</div></figure>`, `<figure class="light">${tile(n)}<div>${n}</div></figure>`])
+		.map((h, i) => h.replace(/id="(p|edge)"/g, `id="$1${i}"`).replace(/url\(#(p|edge)\)/g, `url(#$1${i})`)).join('');
+} else {
+	document.documentElement.style.setProperty('--c', '100vw');
+	g.innerHTML = tile(q.get('only') || 'close');
+}
+window.ICON_NAMES = names;
+</script></body></html>

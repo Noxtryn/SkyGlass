@@ -13,8 +13,13 @@ public interface Method {
 	/** A short name ("ghosts"). */
 	String key();
 
-	/** Whether its card is wanted right now: its switch, its place, what you are doing. Asked every frame - it must be cheap. */
+	/** Whether its card is wanted right now: its switch, its place, what you are doing. Asked every frame - it must be cheap. Menus are {@link MoneyHud}'s business. */
 	boolean active(long now);
+
+	/** Whether it has something to show in the inventory although you are not at it right now. */
+	default boolean any() {
+		return activityAt() > 0;
+	}
 
 	/** When it last had something to count (ms; 0 never): of two that are active the later one is the one you are doing. */
 	long activityAt();

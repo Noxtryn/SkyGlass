@@ -212,8 +212,7 @@ public final class ItemFinderScreen extends Screen {
 			Glass.end(g);
 		}
 		texts.flush(g, font);
-		boolean classic = dev.skyglass.gui.Theme.classic();
-		g.text(font, "Item Search", px + 10, py + 10, Ui.LABEL, classic);
+		g.text(font, "Item Search", px + 10, py + 10, Ui.LABEL, false);
 		Symbols.draw(g, Symbols.GEAR, gearX + 3, py + 9, 0xFFC8CCD6);
 		boolean narrow = sideW == SIDE_ICON_W;
 		for (int i = 0; i < SIDE.length; i++) {
@@ -222,7 +221,7 @@ public final class ItemFinderScreen extends Screen {
 			g.item(icons[i], sideX + 4, iy);
 			if (!narrow) {
 				String label = SIDE[i] == null ? "All" : SIDE[i].title;
-				g.text(font, Texts.fit(font, label, sideW - 28), sideX + 24, by + (btnH - 8) / 2, Controls.tabText(SIDE[i] == source, 0f), classic);
+				g.text(font, Texts.fit(font, label, sideW - 28), sideX + 24, by + (btnH - 8) / 2, Controls.tabText(SIDE[i] == source, 0f), false);
 			}
 		}
 		grid(g, hx, hy);
@@ -250,7 +249,7 @@ public final class ItemFinderScreen extends Screen {
 						int cx = gx + c * PITCH, cy = base + r * PITCH;
 						boolean hot = hit(mx, my, cx, cy, CELL, CELL) && hit(mx, my, gx, gy, gw, gh);
 						if (hot) hovered = e;
-						if (dev.skyglass.gui.Theme.classic()) Glass.plainSlot(g, cx, cy, CELL, CELL, hot ? 1f : 0f);
+						if (dev.skyglass.gui.Theme.classic()) Glass.flatSlot(g, cx, cy, CELL, CELL, hot ? 1f : 0f);
 						else Glass.round(g, cx, cy, CELL, CELL, 4, hot ? Ui.CONTROL_HOT : 0x14FFFFFF);
 						if (!ItemFinder.tile(g, e.stack, cx + 2, cy + 2, CELL - 4, CELL - 4)) Rarity.paint(g, e.stack, cx + 2, cy + 2, CELL - 4, CELL - 4);
 					}

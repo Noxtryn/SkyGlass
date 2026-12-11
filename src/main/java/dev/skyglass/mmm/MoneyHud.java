@@ -1,18 +1,30 @@
 package dev.skyglass.mmm;
 
+import dev.skyglass.config.GlassConfig;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 
-/** The card of the money making method you are doing right now (4.16) - one, never several. */
+/**
+ * The card of the money making method you are doing right now (4.16) - one, never several. 7.12.2026 (asked for: two different cards of the
+ * same thing, one outside and an older one in the inventory): it is the only profit card there is, and it stays up in your inventory. There
+ * it also shows when you are not at it: the last one, or with all-time numbers the one of this place.
+ */
 public final class MoneyHud {
 	private MoneyHud() {
 	}
 
 	private static final class Methods {
-		static final List<Method> ALL = List.of(dev.skyglass.combat.Ghosts.METHOD, dev.skyglass.events.DianaCard.METHOD,
-				dev.skyglass.mining.PowderLoot.METHOD, Grinds.ZEALOTS, Grinds.SLAYER, Grinds.MINING, Grinds.FARMING, Grinds.FISHING);
+		static final List<Method> ALL = new java.util.ArrayList<>(List.of(dev.skyglass.combat.Ghosts.METHOD, dev.skyglass.events.DianaCard.METHOD, dev.skyglass.mining.PowderLoot.METHOD));
+
+		static {
+			ALL.addAll(Grinds.ALL);
+		}
 	}
+
+	private static Method last;
 
 	/** Of the methods that are active the one with the latest activity, or null. */
 	static Method pick(List<Method> methods, long now) {
@@ -23,24 +35,30 @@ public final class MoneyHud {
 		return best;
 	}
 
-	/** Whether a method's card is up: other money cards (the profit tracker) step back then. */
-	public static boolean running() {
-		return Minecraft.getInstance().player != null && pick(Methods.ALL, System.currentTimeMillis()) != null;
-	}
-
-	/** Whether the running method is the one of this name: the older card of the same thing steps back then. */
+	/** Whether the running method is the one of this name: an older card that says the same steps back then. */
 	public static boolean running(String key) {
 		if (Minecraft.getInstance().player == null) return false;
 		Method m = pick(Methods.ALL, System.currentTimeMillis());
 		return m != null && m.key().equals(key);
 	}
 
-	/** Each method says itself whether it shows over a menu: {@link Method#active}. */
+	/** What is shown: the method you are doing; in the inventory, when there is none, {@code before} - or with all-time numbers the one of this place. */
+	static Method shown(Method running, boolean inventory, Method before, Method here, boolean allTime) {
+		if (running != null || !inventory) return running;
+		if (before != null && before.any()) return before;
+		return allTime && here != null && here.any() ? here : null;
+	}
+
 	public static void render(GuiGraphicsExtractor g) {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player == null) return;
+		Screen screen = mc.gui.screen();
+		boolean inventory = screen instanceof InventoryScreen;
+		if (screen != null && !inventory) return;
 		long now = System.currentTimeMillis();
-		Method m = pick(Methods.ALL, now);
+		Method running = pick(Methods.ALL, now);
+		if (running != null) last = running;
+		Method m = shown(running, inventory, last, inventory && running == null ? Grinds.here() : null, GlassConfig.get().trackerAllTime);
 		if (m == null) return;
 		dev.skyglass.ui.Widget card = m.card(now, mc.font);
 		int[] at = m.spot(g); // after the card: a place may depend on its height

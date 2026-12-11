@@ -8,7 +8,8 @@ import dev.skyglass.combat.Alerts;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.data.Prices;
 import dev.skyglass.track.ProfitRules;
-import dev.skyglass.ui.Symbols;
+import dev.skyglass.ui.Hues;
+import dev.skyglass.ui.Signs;
 import dev.skyglass.ui.Ui;
 import dev.skyglass.ui.Widget;
 import java.util.List;
@@ -16,59 +17,87 @@ import java.util.function.Predicate;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 
-/** The money making methods that the profit tracker feeds (4.17): Zealots, Slayer, gemstones, farming and fishing. */
+/**
+ * The money making methods that the profit tracker feeds (4.17): Zealots, Slayer, mining, farming, fishing - and since 7.12.2026, when the
+ * older card of the tracker went, also foraging, fighting and the mob commissions, each on every island.
+ */
 public final class Grinds {
 	private Grinds() {
 	}
 
-	private static final Predicate<String> ANY = id -> true;
+	private static final Predicate<Island> ANYWHERE = i -> i != Island.CATACOMBS && i != Island.KUUDRA;
 
-	private static boolean mines(Island i) {
-		return i == Island.DWARVEN || i == Island.HOLLOWS || i == Island.MINESHAFT;
-	}
+	/** The rows the tracker knows besides the items (commissions, corpses, pests, powder chests): of a session only. */
+	private static final Grind.Rows EXTRA = (w, m, all) -> {
+		if (!all) dev.skyglass.track.TrackerCard.extraRows(w);
+	};
 
-	static final Grind ZEALOTS = new Grind(new Grind.Spec("zealots", "Zealots", Symbols.EYE, Ui.PURPLE, ProfitRules.Activity.COMBAT,
-			i -> i == Island.END, c -> c.zealotMoneyCard, ANY, (w, m) -> {
-				w.row("Zealots", String.valueOf(Alerts.zealotKills));
-				w.bar(null, "Since special", 0xFF000000 | (Alerts.sinceSpecial >= 420 ? 0xFF6A5C : 0xFFC94A), String.valueOf(Alerts.sinceSpecial), "",
-						Math.min(1f, Alerts.sinceSpecial / 420f), 0);
-				if (Alerts.specials > 0) w.row("Specials", String.valueOf(Alerts.specials));
+	static final Grind ZEALOTS = new Grind(new Grind.Spec("zealots", "Zealots", Signs.EYE, Hues.END, ProfitRules.Activity.COMBAT,
+			i -> i == Island.END, c -> c.zealotMoneyCard, (w, m, all) -> {
+				w.band(Signs.EYE, "The End", Hues.END);
+				if (!all) w.row("Zealots", String.valueOf(Alerts.zealotKills)).sign(Signs.SWORD);
+				w.bar(null, "Since special", MoneyCards.QUIET, String.valueOf(Alerts.sinceSpecial), "", Math.min(1f, Alerts.sinceSpecial / 420f), Alerts.sinceSpecial >= 420 ? Hues.BAD : Hues.END)
+						.sign(Signs.HOURGLASS, Alerts.sinceSpecial >= 420 ? Hues.BAD : Hues.END);
+				if (all) return;
+				if (Alerts.specials > 0) w.row("Specials", String.valueOf(Alerts.specials)).sign(Signs.STAR, MoneyCards.GOLD);
 				dev.skyglass.combat.EndHud.rows(w);
 				dev.skyglass.track.TrackerCard.extraRows(w);
 			}));
 
-	static final Grind SLAYER = new Grind(new Grind.Spec("slayer", "Slayer profit", Symbols.SWORD, Ui.RED, ProfitRules.Activity.SLAYER,
-			i -> i != Island.CATACOMBS && i != Island.KUUDRA, c -> c.slayerMoneyCard, ANY, Grinds::slayerRows));
+	static final Grind SLAYER = new Grind(new Grind.Spec("slayer", "Slayer profit", Signs.SKULL, Hues.SLAYER, ProfitRules.Activity.SLAYER,
+			ANYWHERE, c -> c.slayerMoneyCard, Grinds::slayerRows));
 
-	// every mining drop, not gemstones alone: the profit card steps back for it, so it has to say all of it
-	static final Grind MINING = new Grind(new Grind.Spec("mining", "Mining", Symbols.PICKAXE, Ui.PINK, ProfitRules.Activity.MINING,
-			Grinds::mines, c -> c.gemstoneMoneyCard && !dev.skyglass.mining.PowderLoot.active() && !dev.skyglass.combat.Ghosts.inMist(), ANY,
-			(w, m) -> dev.skyglass.track.TrackerCard.extraRows(w)));
+	// every mining drop, not gemstones alone
+	static final Grind MINING = new Grind(new Grind.Spec("mining", "Mining", Signs.PICKAXE, Hues.MINING, ProfitRules.Activity.MINING,
+			ANYWHERE, c -> c.gemstoneMoneyCard && !dev.skyglass.mining.PowderLoot.active() && !dev.skyglass.combat.Ghosts.inMist(), EXTRA));
 
-	static final Grind FARMING = new Grind(new Grind.Spec("farming", "Farming", Symbols.LEAF, Ui.GREEN, ProfitRules.Activity.FARMING,
-			i -> i == Island.GARDEN, c -> c.farmingMoneyCard, ANY, (w, m) -> dev.skyglass.track.TrackerCard.extraRows(w)));
+	static final Grind FARMING = new Grind(new Grind.Spec("farming", "Farming", Signs.WHEAT, Hues.FARMING, ProfitRules.Activity.FARMING,
+			ANYWHERE, c -> c.farmingMoneyCard, EXTRA));
 
-	static final Grind FISHING = new Grind(new Grind.Spec("fishing", "Fishing", Symbols.FISH, Ui.BLUE, ProfitRules.Activity.FISHING,
-			i -> i != Island.CATACOMBS && i != Island.KUUDRA, c -> c.fishingMoneyCard, ANY, (w, m) -> {
+	static final Grind FISHING = new Grind(new Grind.Spec("fishing", "Fishing", Signs.FISH, Hues.FISHING, ProfitRules.Activity.FISHING,
+			ANYWHERE, c -> c.fishingMoneyCard, (w, m, all) -> {
 			}));
 
-	static final List<Grind> ALL = List.of(ZEALOTS, SLAYER, MINING, FARMING, FISHING);
+	static final Grind FORAGING = new Grind(new Grind.Spec("foraging", "Foraging", Signs.TREE, Hues.FORAGING, ProfitRules.Activity.FORAGING,
+			ANYWHERE, c -> c.profitTracker, EXTRA));
 
-	/** What the bosses cost and what is left of the money, from the slayer tracker's own count. */
-	private static void slayerRows(Widget w, MoneySession money) {
+	/** Every fight that is no slayer quest and no Zealot. */
+	static final Grind COMBAT = new Grind(new Grind.Spec("combat", "Combat", Signs.SWORD, Hues.COMBAT, ProfitRules.Activity.COMBAT,
+			i -> ANYWHERE.test(i) && (i != Island.END || !GlassConfig.get().zealotMoneyCard), c -> c.profitTracker && !dev.skyglass.combat.Ghosts.inMist(), EXTRA));
+
+	/** The mobs of the mines' commissions. */
+	static final Grind COMMISSIONS = new Grind(new Grind.Spec("commissions", "Commission mobs", Signs.SWORD, Hues.COMMISSIONS, ProfitRules.Activity.COMMISSIONS,
+			ANYWHERE, c -> c.profitTracker && !dev.skyglass.combat.Ghosts.inMist(), EXTRA));
+
+	static final List<Grind> ALL = List.of(ZEALOTS, SLAYER, MINING, FARMING, FISHING, FORAGING, COMBAT, COMMISSIONS);
+
+	/** The method of what is done where you are (in the mines mining, on the Garden farming), or null. */
+	static Grind here() {
+		ProfitRules.Activity a = dev.skyglass.track.Tracker.activity();
+		Island is = BoardReader.island();
+		for (Grind g : ALL) if (a != null && g.takes(a, is)) return g;
+		return null;
+	}
+
+	/** What the bosses cost and what is left of the money, from the slayer tracker's own count; the quest itself only where the session card does not say it. */
+	private static void slayerRows(Widget w, MoneySession money, boolean all) {
 		SlayerCalc.Info in = BoardTracker.slayer.info();
 		if (in == null) return;
-		// what the session card showed, since this card stands in its place
-		if (in.max() > 0 && in.phase() == SlayerCalc.Phase.GRIND) w.bar(null, "Quest", Ui.FIELD, Math.round(100 * in.cur() / in.max()) + "%", "",
-				(float) Math.min(1, in.cur() / in.max()), Ui.RED);
-		if (in.level() > 0 && !in.maxed() && in.bossesToNext() > 0) w.row("Level " + in.level(), in.bossesToNext() + " bosses to next");
+		boolean session = GlassConfig.get().slayerSessionCard; // 8.12.2026: it stands beside this one now - nothing twice
 		long bosses = since(in.bosses(), bossesBefore), spent = since(in.coinsSpent(), spentBefore);
-		if (bosses <= 0) return;
-		w.row("Bosses", String.valueOf(bosses), in.bossesPerHour() > 0 ? String.format(java.util.Locale.ROOT, "%.0f/h", in.bossesPerHour()) : "");
-		if (spent > 0) {
+		boolean costs = !all && bosses > 0 && spent > 0; // what the quests cost is only known of a session
+		if (session && !costs) return;
+		w.band(Signs.SKULL, "Quest", Hues.SLAYER);
+		if (!session) {
+			if (in.max() > 0 && in.phase() == SlayerCalc.Phase.GRIND) w.bar(null, "Quest", Ui.FIELD, Math.round(100 * in.cur() / in.max()) + "%", "",
+					(float) Math.min(1, in.cur() / in.max()), Hues.SLAYER).sign(Signs.SWORD);
+			if (in.level() > 0 && !in.maxed() && in.bossesToNext() > 0) w.row("Level " + in.level(), in.bossesToNext() + " bosses", "to next").sign(Signs.CHART, MoneyCards.GOLD);
+			if (bosses > 0 && !all) w.row("Bosses", String.valueOf(bosses), in.bossesPerHour() > 0 ? String.format(java.util.Locale.ROOT, "%.0f/h", in.bossesPerHour()) : "").sign(Signs.SKULL);
+		}
+		if (costs) {
 			double net = money.profit() - spent;
-			w.row("Quest costs", "-" + Prices.fmt(spent));
-			w.row("After costs", (net < 0 ? "-" : "") + Prices.fmt(Math.abs(net)));
+			w.row(null, "Quest costs", Ui.FIELD, "-" + Prices.fmt(spent), "", 0xFF000000 | Hues.BAD).sign(Signs.COIN);
+			w.row(null, "After costs", Ui.FIELD, (net < 0 ? "-" : "") + Prices.fmt(Math.abs(net)), "", 0xFF000000 | (net < 0 ? Hues.BAD : Hues.GOOD)).sign(Signs.COIN);
 		}
 	}
 
@@ -80,19 +109,19 @@ public final class Grinds {
 		return now >= before ? now - before : now;
 	}
 
-	/** Whether any of these cards is switched on: then the tracker has to count although the profit card and the pickup log are off. */
+	/** Whether any of these cards is switched on: then the tracker has to count although the pickup log is off. */
 	public static boolean wanted(GlassConfig c) {
-		return c.zealotMoneyCard || c.slayerMoneyCard || c.gemstoneMoneyCard || c.farmingMoneyCard || c.fishingMoneyCard;
+		return c.zealotMoneyCard || c.slayerMoneyCard || c.gemstoneMoneyCard || c.farmingMoneyCard || c.fishingMoneyCard || c.profitTracker;
 	}
 
-	/** A drop the profit tracker booked for an activity. */
+	/** A drop the profit tracker books for an activity ({@code delta} below nothing: it went into a craft). Called before it is in the tracker's own numbers. */
 	public static void onGain(ProfitRules.Activity activity, String id, String name, long delta) {
 		if (activity == null) return;
 		Island island = BoardReader.island();
 		long now = System.currentTimeMillis();
 		for (Grind g : ALL) {
 			if (delta > 0 && activity != g.spec.activity()) g.elsewhere(now);
-			if (g.spec.on().test(GlassConfig.get()) && g.takes(activity, island, id)) g.gain(id, name, delta, now);
+			if (g.spec.on().test(GlassConfig.get()) && g.takes(activity, island)) g.gain(id, name, delta, now);
 		}
 	}
 
@@ -123,5 +152,10 @@ public final class Grinds {
 	/** /skyglass profit reset. */
 	public static void reset() {
 		for (Grind g : ALL) g.reset();
+	}
+
+	/** /skyglass profit reset all. */
+	public static void resetAll() {
+		for (Grind g : ALL) g.resetAll();
 	}
 }

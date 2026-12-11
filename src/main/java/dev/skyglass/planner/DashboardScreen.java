@@ -13,7 +13,6 @@ import dev.skyglass.gui.Fx;
 import dev.skyglass.gui.Glass;
 import dev.skyglass.gui.Logo;
 import dev.skyglass.gui.SearchField;
-import dev.skyglass.gui.Theme;
 import dev.skyglass.ui.Controls;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -577,12 +576,11 @@ public final class DashboardScreen extends Screen {
 			Controls.tab(g, bx, y + 8, tabW[i], 16, i == tab, anim.toward(TABS[i], Glass.inside(mx, my, bx, y + 8, tabW[i], 16)), accent);
 			bx += tabW[i] + 5;
 		}
-		if (Theme.classic()) Glass.rect(g, x + 10, y + 32, x + w - 10, y + 33, 0xFF4E4E4E);
-		else Glass.scale(g, x + 10, y + 31, w - 20, accent & 0xFFFFFF, 1f);
+		Glass.scale(g, x + 10, y + 31, w - 20, accent & 0xFFFFFF, 1f);
 		Glass.end(g);
 		bx = tx;
 		for (int i = 0; i < TABS.length && bx + tabW[i] <= x + w - 10; i++) {
-			g.text(font, TABS[i], bx + 9, y + 12, Controls.tabText(i == tab, 0f), Theme.classic());
+			g.text(font, TABS[i], bx + 9, y + 12, Controls.tabText(i == tab, 0f), false);
 			hits.add(new Hit(bx, y + 8, tabW[i], 16, K_TAB, null, i, null, 0));
 			bx += tabW[i] + 5;
 		}
@@ -638,8 +636,8 @@ public final class DashboardScreen extends Screen {
 					}
 					ItemStack st = pk.stack();
 					if (st != null) g.item(st, lx + 5, ly + 1);
-					g.text(font, pk.shown, lx + 25, ly + 5, pk.id.equals(target) ? 0xFFFFFFFF : TEXT, Theme.classic());
-					g.text(font, pk.tag, lx + pk.tagX, ly + 5, DIM, Theme.classic());
+					g.text(font, pk.shown, lx + 25, ly + 5, pk.id.equals(target) ? 0xFFFFFFFF : TEXT, false);
+					g.text(font, pk.tag, lx + pk.tagX, ly + 5, DIM, false);
 					hits.add(new Hit(lx, ly, lw - 4, rh - 1, K_PICK, pk.id, 0, null, 1));
 				}
 			}
@@ -678,7 +676,7 @@ public final class DashboardScreen extends Screen {
 		Glass.end(g);
 		icon(g, d.target, cx + 9, top + 11, 1.5f);
 		Glass.textScaled(g, font, goalName, cx + 42, top + 8, 1.2f, 0xFFFFFFFF);
-		g.text(font, goalSub, cx + 42, top + 29, DIM, Theme.classic());
+		g.text(font, goalSub, cx + 42, top + 29, DIM, false);
 		String qtyVal = editing("#qty") ? typed() : String.valueOf(d.qty);
 		int gx = cx + cw - 8 - aw - 8 - gbw;
 		Glass.button(g, font, gx, top + 6, gbw, 15, goalBtn, isGoal, anim.toward("goalbtn", Glass.inside(mx, my, gx, top + 6, gbw, 15)));
@@ -732,7 +730,7 @@ public final class DashboardScreen extends Screen {
 		vx = cx;
 		for (int i = 0; i < names.length; i++) {
 			int bw2 = font.width(names[i]) + 18;
-			g.text(font, names[i], vx + 9, vy + 4, Controls.tabText(on == i, 0f), Theme.classic());
+			g.text(font, names[i], vx + 9, vy + 4, Controls.tabText(on == i, 0f), false);
 			hits.add(new Hit(vx, vy, bw2, 15, kind, null, i, null, 0));
 			vx += bw2 + 4;
 		}
@@ -786,7 +784,7 @@ public final class DashboardScreen extends Screen {
 		}
 		Glass.end(g);
 		ly = top + 12;
-		if (n == 0) g.text(font, "No goals yet.", lx + 6, ly + 5, DIM, Theme.classic());
+		if (n == 0) g.text(font, "No goals yet.", lx + 6, ly + 5, DIM, false);
 		for (int i = -1; i < n && ly + RH <= lBottom; i++) {
 			if (i == -1 && n == 0) break;
 			ForgePlan p = i < 0 ? Ironman.plan() : Ironman.plan(goals.get(i));
@@ -794,8 +792,8 @@ public final class DashboardScreen extends Screen {
 			int pw = font.width(pct);
 			String name = i < 0 ? "All goals" : ForgeData.name(goals.get(i).id) + (goals.get(i).qty > 1 ? " ×" + goals.get(i).qty : "");
 			if (i >= 0) g.item(stack(goals.get(i).id), lx + 5, ly + 1);
-			g.text(font, Glass.ellipsize(font, name, lw - (i >= 0 ? 30 : 12) - pw - 8), lx + (i >= 0 ? 25 : 8), ly + 5, sel == i ? 0xFFFFFFFF : TEXT, Theme.classic());
-			g.text(font, pct, lx + lw - 6 - pw, ly + 5, p != null && p.complete ? GOOD : SOFT, Theme.classic());
+			g.text(font, Glass.ellipsize(font, name, lw - (i >= 0 ? 30 : 12) - pw - 8), lx + (i >= 0 ? 25 : 8), ly + 5, sel == i ? 0xFFFFFFFF : TEXT, false);
+			g.text(font, pct, lx + lw - 6 - pw, ly + 5, p != null && p.complete ? GOOD : SOFT, false);
 			hits.add(new Hit(lx, ly, lw, RH - 1, K_GOAL, null, i, null, 0));
 			ly += RH;
 		}
@@ -820,9 +818,9 @@ public final class DashboardScreen extends Screen {
 		Glass.meter(g, bx, top + 9, bw, 3, mineFrac, accent & 0xFFFFFF, 1f);
 		Glass.end(g);
 		g.text(font, mineText[0], cx + 10, top + 6, 0xFFFFFFFF, true);
-		g.text(font, mineText[1], bx + bw + 10, top + 6, SOFT, Theme.classic());
-		g.text(font, mineText[2], cx + 10, top + 23, d.commToday >= d.commGoal ? GOOD : TEXT, Theme.classic());
-		g.text(font, mineText[3], cx + 24 + font.width(mineText[2]), top + 23, SOFT, Theme.classic());
+		g.text(font, mineText[1], bx + bw + 10, top + 6, SOFT, false);
+		g.text(font, mineText[2], cx + 10, top + 23, d.commToday >= d.commGoal ? GOOD : TEXT, false);
+		g.text(font, mineText[3], cx + 24 + font.width(mineText[2]), top + 23, SOFT, false);
 
 		// the goal looked at
 		ForgePlan p = ironPlan();
@@ -834,7 +832,7 @@ public final class DashboardScreen extends Screen {
 			int vw = Math.max(28, font.width("999") + 12);
 			int sw = vw + 30;
 			g.text(font, Glass.ellipsize(font, ForgeData.name(gl.id), cw - 30 - sw - 60), cx + 22, hy + 5, 0xFFFFFFFF, true);
-			g.text(font, "Amount", cx + cw - sw - 8 - font.width("Amount"), hy + 5, DIM, Theme.classic());
+			g.text(font, "Amount", cx + cw - sw - 8 - font.width("Amount"), hy + 5, DIM, false);
 			stepperBox(g, cx + cw - sw, hy + 1, String.valueOf(gl.qty), vw, K_GQTY, false, mx, my, accent);
 		} else {
 			g.text(font, goals.isEmpty() ? "No goals yet" : "All goals together · " + goals.size() + " goal" + (goals.size() == 1 ? "" : "s") + " (the first takes first)", cx + 2, hy + 5, 0xFFFFFFFF, true);
@@ -857,7 +855,7 @@ public final class DashboardScreen extends Screen {
 		viewTabs(g, cx, vy, IRON_VIEWS, ironView, K_IVIEW, mx, my, accent);
 		String src = d.autoStock ? "have: " + Stock.sources() : "have: only what you typed in";
 		int sw2 = font.width(src);
-		if (sw2 < cw - 200) g.text(font, src, cx + cw - sw2, vy + 4, DIM, Theme.classic());
+		if (sw2 < cw - 200) g.text(font, src, cx + cw - sw2, vy + 4, DIM, false);
 		drawList(g, cx, vy + 21, cw, bottom, mx, my, accent, dt);
 	}
 
@@ -925,28 +923,28 @@ public final class DashboardScreen extends Screen {
 		hits.add(new Hit(lx, cy, pw, 15, K_TODO_PRIO, null, 0, null, 0));
 		Glass.button(g, font, lx + pw + 4, cy, dw, 15, "Daily", newDaily, anim.toward("ndaily", Glass.inside(mx, my, lx + pw + 4, cy, dw, 15)));
 		hits.add(new Hit(lx + pw + 4, cy, dw, 15, K_TODO_DAILY, null, 0, null, 0));
-		Glass.button(g, font, lx + pw + dw + 8, cy, aw, 15, "Add", !Theme.classic(), anim.toward("nadd", Glass.inside(mx, my, lx + pw + dw + 8, cy, aw, 15)));
+		Glass.button(g, font, lx + pw + dw + 8, cy, aw, 15, "Add", true, anim.toward("nadd", Glass.inside(mx, my, lx + pw + dw + 8, cy, aw, 15)));
 		hits.add(new Hit(lx + pw + dw + 8, cy, aw, 15, K_TODO_ADD, null, 0, null, 0));
 
 		int sy = cy + 30;
 		Glass.textScaled(g, font, "SETTINGS", lx + 4, sy, 0.75f, 0x90B8C4D6);
 		sy += 12;
 		int vw = Math.max(36, font.width("23:00") + 12), bw = vw + 30;
-		g.text(font, Glass.ellipsize(font, "Day starts at", lw - bw - 6), lx + 2, sy + 4, SOFT, Theme.classic());
+		g.text(font, Glass.ellipsize(font, "Day starts at", lw - bw - 6), lx + 2, sy + 4, SOFT, false);
 		stepperBox(g, lx + lw - bw, sy, d.dayStart + ":00", vw, K_DAYSTART, false, mx, my, accent);
 		sy += 20;
-		g.text(font, Glass.ellipsize(font, "Commissions a day", lw - bw - 6), lx + 2, sy + 4, SOFT, Theme.classic());
+		g.text(font, Glass.ellipsize(font, "Commissions a day", lw - bw - 6), lx + 2, sy + 4, SOFT, false);
 		stepperBox(g, lx + lw - bw, sy, String.valueOf(d.commGoal), vw, K_COMMGOAL, false, mx, my, accent);
 		sy += 20;
 		boolean hud = GlassConfig.get().todayHud;
-		g.text(font, Glass.ellipsize(font, "\"Today\" card", lw - bw - 6), lx + 2, sy + 4, SOFT, Theme.classic());
+		g.text(font, Glass.ellipsize(font, "\"Today\" card", lw - bw - 6), lx + 2, sy + 4, SOFT, false);
 		Glass.button(g, font, lx + lw - bw, sy, bw, 15, hud ? "On" : "Off", hud, anim.toward("todayhud", Glass.inside(mx, my, lx + lw - bw, sy, bw, 15)));
 		hits.add(new Hit(lx + lw - bw, sy, bw, 15, K_TODAYHUD, null, 0, null, 0));
 		sy += 24;
 		String[] help = {"Daily todos untick when", "the day starts; the card", "shows the next three."};
 		for (String s : help) {
 			if (sy + 10 > bottom) break;
-			g.text(font, Glass.ellipsize(font, s, lw - 4), lx + 2, sy, DIM, Theme.classic());
+			g.text(font, Glass.ellipsize(font, s, lw - 4), lx + 2, sy, DIM, false);
 			sy += 10;
 		}
 	}
@@ -1031,21 +1029,21 @@ public final class DashboardScreen extends Screen {
 			return;
 		}
 		if (r.kind == R_NOTE) {
-			g.text(font, Glass.ellipsize(font, r.label, rw - 16), cx + 12, ly + 3, DIM, Theme.classic());
+			g.text(font, Glass.ellipsize(font, r.label, rw - 16), cx + 12, ly + 3, DIM, false);
 			return;
 		}
 		if (r.kind == R_NODE) hits.add(new Hit(cx, ly, rw, rh - 1, K_NODE, r.id, 0, r.node, 2));
-		else if (r.kind == R_STEP) g.text(font, r.number, cx + r.numberX, ly + 5, DIM, Theme.classic());
+		else if (r.kind == R_STEP) g.text(font, r.number, cx + r.numberX, ly + 5, DIM, false);
 		else if (r.kind == R_TODO) {
 			boolean done = r.bar >= 1f;
-			if (done) g.text(font, "✓", cx + 19, ly + 5, 0xFFFFFFFF, Theme.classic());
+			if (done) g.text(font, "✓", cx + 19, ly + 5, 0xFFFFFFFF, false);
 			hits.add(new Hit(cx, ly, 14, rh - 1, K_TODO_DRAG, null, r.num, null, 2));
 			hits.add(new Hit(cx + 14, ly, rw - 30, rh - 1, K_TODO_CHECK, null, r.num, null, 2));
 			boolean xh = Glass.inside(mx, my, cx + rw - 16, ly, 16, rh - 1);
-			g.text(font, "✕", cx + rw - 12, ly + 5, xh ? BAD : DIM, Theme.classic());
+			g.text(font, "✕", cx + rw - 12, ly + 5, xh ? BAD : DIM, false);
 			hits.add(new Hit(cx + rw - 16, ly, 16, rh - 1, K_TODO_DEL, null, r.num, null, 2));
-			g.text(font, r.text, cx + r.textX, ly + 5, done ? DIM : TEXT, Theme.classic());
-			if (r.shown != null) g.text(font, r.shown, cx + r.statusX, ly + 5, DIM, Theme.classic());
+			g.text(font, r.text, cx + r.textX, ly + 5, done ? DIM : TEXT, false);
+			if (r.shown != null) g.text(font, r.shown, cx + r.statusX, ly + 5, DIM, false);
 			return;
 		}
 		if (r.stack != null) g.item(r.stack, cx + r.iconX, ly + 1);
@@ -1053,12 +1051,12 @@ public final class DashboardScreen extends Screen {
 			int px = cx + rw - PILL_W - 2;
 			if (editing(r.id)) {
 				String typed = "+ " + typed();
-				g.text(font, typed, px + (PILL_W - font.width(typed)) / 2, ly + 5, typedColor(), Theme.classic());
-			} else g.text(font, r.pillText, cx + r.pillTextX, ly + 5, r.pillColor, Theme.classic());
+				g.text(font, typed, px + (PILL_W - font.width(typed)) / 2, ly + 5, typedColor(), false);
+			} else g.text(font, r.pillText, cx + r.pillTextX, ly + 5, r.pillColor, false);
 			hits.add(new Hit(px, ly + 2, PILL_W, rh - 5, K_HAVE, r.id, 0, null, 2));
 		}
-		g.text(font, r.text, cx + r.textX, ly + 5, r.kind == R_AUTO && r.status != null ? DIM : TEXT, Theme.classic());
-		if (r.shown != null) g.text(font, r.shown, cx + r.statusX, ly + 5, r.kind == R_AUTO ? GOOD : r.color, Theme.classic());
+		g.text(font, r.text, cx + r.textX, ly + 5, r.kind == R_AUTO && r.status != null ? DIM : TEXT, false);
+		if (r.shown != null) g.text(font, r.shown, cx + r.statusX, ly + 5, r.kind == R_AUTO ? GOOD : r.color, false);
 	}
 
 	private int stepperW(String label, int vw) {
@@ -1067,7 +1065,7 @@ public final class DashboardScreen extends Screen {
 
 	/** "Label [-] value [+]"; a click on the value types it when {@code typed}. */
 	private void stepper(GuiGraphicsExtractor g, int x, int y, String label, String val, int vw, int kind, boolean typed, int mx, int my, int accent) {
-		g.text(font, label, x, y + 4, DIM, Theme.classic());
+		g.text(font, label, x, y + 4, DIM, false);
 		stepperBox(g, x + font.width(label) + 6, y, val, vw, kind, typed, mx, my, accent);
 	}
 
@@ -1099,8 +1097,8 @@ public final class DashboardScreen extends Screen {
 			};
 		};
 		int dw = font.width("Done") + 30, dx = x + w - dw - 12;
-		g.text(font, Glass.ellipsize(font, hint, dx - x - 24), x + 12, by + 5, 0x70B8C4D6, Theme.classic());
-		Glass.button(g, font, dx, by, dw, 17, "Done", !Theme.classic(), anim.toward("done", Glass.inside(mx, my, dx, by, dw, 17)));
+		g.text(font, Glass.ellipsize(font, hint, dx - x - 24), x + 12, by + 5, 0x70B8C4D6, false);
+		Glass.button(g, font, dx, by, dw, 17, "Done", true, anim.toward("done", Glass.inside(mx, my, dx, by, dw, 17)));
 		hits.add(new Hit(dx, by, dw, 17, K_DONE, null, 0, null, 0));
 	}
 

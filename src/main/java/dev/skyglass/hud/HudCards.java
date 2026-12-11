@@ -72,6 +72,7 @@ public final class HudCards {
 				new Card("diana", dev.skyglass.events.DianaCard::render),
 				new Card("money making", dev.skyglass.mmm.MoneyHud::render),
 				new Card("crown", dev.skyglass.hud.CrownAvariceHud::render),
+				new Card("now playing", dev.skyglass.hud.NowPlaying::render),
 				new Card("live player", dev.skyglass.hud.PlayerHud::render),
 				new Card("shuriken", dev.skyglass.events.DianaMobs::renderShuriken),
 				new Card("loot roll", dev.skyglass.events.DianaRoll::render),

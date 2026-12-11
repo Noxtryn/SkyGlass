@@ -44,6 +44,35 @@ public final class IconPack {
 		return selected;
 	}
 
+	/** (11.12.2026) The second theme: the same icons drawn new - only the symbol, no tile (tools/pack/icons-modern.html). */
+	static final String MODERN_ID = "skyglass:skyglass_icons_modern";
+
+	/** Which icons are on: 0 none, 1 Classic (the tiles), 2 Modern (only the symbols). */
+	public static int theme() {
+		if (!selected()) return 0;
+		for (String id : Minecraft.getInstance().getResourcePackRepository().getSelectedIds()) if (id.equals(MODERN_ID)) return 2;
+		return 1;
+	}
+
+	/** Switches to a theme: the other pack goes out, the chosen one goes on top. */
+	public static void theme(int t) {
+		try {
+			var repo = Minecraft.getInstance().getResourcePackRepository();
+			boolean changed = false;
+			for (String id : java.util.List.copyOf(repo.getSelectedIds())) if (matches(id)) changed |= repo.removePack(id);
+			String want = t == 2 ? MODERN_ID : t == 1 ? ID : null;
+			if (want != null) {
+				if (repo.getAvailableIds().contains(want)) changed |= repo.addPack(want);
+				else SkyGlass.LOGGER.warn("The pack {} is not among the resource packs", want);
+			}
+			selectedAt = 0;
+			SkinSwap.changed();
+			if (changed) Minecraft.getInstance().options.updateResourcePacks(repo);
+		} catch (RuntimeException e) {
+			SkyGlass.LOGGER.warn("Could not switch the SkyGlass Icons theme: {}", e.toString());
+		}
+	}
+
 	/** Puts the pack among the packs in use (on top), or takes it out; the game then loads its resources anew. */
 	public static void set(boolean on) {
 		try {
@@ -52,7 +81,7 @@ public final class IconPack {
 			if (!on) {
 				for (String id : java.util.List.copyOf(repo.getSelectedIds())) if (matches(id)) changed |= repo.removePack(id);
 			} else if (repo.getSelectedIds().stream().noneMatch(id -> matches(id))) {
-				String id = repo.getAvailableIds().stream().filter(IconPack::matches).sorted(java.util.Comparator.comparing((String s) -> !s.startsWith("skyglass:"))).findFirst().orElse(null);
+				String id = repo.getAvailableIds().stream().filter(IconPack::matches).sorted(java.util.Comparator.comparing((String s) -> !s.equals(ID))).findFirst().orElse(null);
 				if (id != null) changed = repo.addPack(id);
 				else SkyGlass.LOGGER.warn("The SkyGlass Icons pack is not among the resource packs");
 			}
@@ -78,5 +107,8 @@ public final class IconPack {
 		FabricLoader.getInstance().getModContainer(SkyGlass.MOD_ID).ifPresent(container ->
 				ResourceManagerHelper.registerBuiltinResourcePack(Identifier.fromNamespaceAndPath("skyglass", "skyglass_icons"),
 						container, Component.literal("SkyGlass Icons"), ResourcePackActivationType.DEFAULT_ENABLED));
+		FabricLoader.getInstance().getModContainer(SkyGlass.MOD_ID).ifPresent(container ->
+				ResourceManagerHelper.registerBuiltinResourcePack(Identifier.fromNamespaceAndPath("skyglass", "skyglass_icons_modern"),
+						container, Component.literal("SkyGlass Icons Modern"), ResourcePackActivationType.NORMAL));
 	}
 }

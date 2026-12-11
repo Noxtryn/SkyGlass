@@ -30,12 +30,12 @@ class AiSettingsTest {
 	}
 
 	@Test void findsAndChangesASwitchWithAWayBack() {
-		String id = id("Trackers & Planner", "Profit tracker");
+		String id = id("Money Making Methods", "Foraging and combat money cards");
 		assertTrue(AiSettings.find("profit tracker").contains(id + " | now "));
 		boolean was = GlassConfig.get().profitTracker;
 		AiSettings.Done done = set(id, was ? "off" : "on");
 		assertEquals(!was, GlassConfig.get().profitTracker, done.report());
-		assertEquals("Profit tracker: " + (was ? "off" : "on"), done.summary());
+		assertEquals("Foraging and combat money cards: " + (was ? "off" : "on"), done.summary());
 		done.undo().run();
 		assertEquals(was, GlassConfig.get().profitTracker);
 		assertEquals("", set(id, was ? "on" : "off").summary(), "already so: nothing to undo");
@@ -43,8 +43,7 @@ class AiSettingsTest {
 	}
 
 	@Test void numbersChoicesAndTheUndoLeavesWhatThePlayerChangedSince() {
-		GlassConfig.get().profitTracker = true;
-		String items = id("Trackers & Planner", "Items listed");
+		String items = id("Money Making Methods", "Items listed");
 		int was = GlassConfig.get().profitItems;
 		int want = was == 9 ? 10 : 9;
 		AiSettings.Done done = set(items, String.valueOf(want));
@@ -53,7 +52,7 @@ class AiSettingsTest {
 		done.undo().run();
 		assertEquals(5, GlassConfig.get().profitItems);
 		assertTrue(set(items, "99").report().contains("fits nothing"));
-		String shows = id("Trackers & Planner", "Shows");
+		String shows = id("Money Making Methods", "Shows");
 		set(shows, "all time");
 		assertTrue(GlassConfig.get().trackerAllTime);
 		set(shows, "Session");

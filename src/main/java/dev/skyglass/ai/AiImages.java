@@ -20,7 +20,6 @@ import javax.imageio.ImageWriteParam;
 import javax.imageio.ImageWriter;
 import javax.imageio.stream.ImageOutputStream;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 
 /**
@@ -100,7 +99,7 @@ public final class AiImages {
 				NativeImage ni = new NativeImage(NativeImage.Format.RGBA, img.getWidth(), img.getHeight(), false);
 				for (int y = 0; y < img.getHeight(); y++) for (int x = 0; x < img.getWidth(); x++) ni.setPixel(x, y, img.getRGB(x, y) | 0xFF000000);
 				Identifier id = Identifier.fromNamespaceAndPath("skyglass", "ai/img" + (serial++));
-				Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(() -> "skyglass_ai_image", ni));
+				dev.skyglass.gui.Pictures.put(id, "skyglass_ai_image", ni);
 				t = new Thumb(id, img.getWidth(), img.getHeight());
 			}
 		} catch (Exception e) {
@@ -112,7 +111,7 @@ public final class AiImages {
 
 	/** Frees every picture texture (the window closed). */
 	public static void release() {
-		for (Thumb t : THUMBS.values()) if (t != null) Minecraft.getInstance().getTextureManager().release(t.id());
+		for (Thumb t : THUMBS.values()) if (t != null) dev.skyglass.gui.Pictures.drop(t.id());
 		THUMBS.clear();
 	}
 

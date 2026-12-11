@@ -71,6 +71,10 @@ public abstract class LevelRendererMixin {
 			if (rec) dev.skyglass.debug.DebugLog.scope("esp.mining.HollowsSolvers");
 			dev.skyglass.mining.HollowsSolvers.emit();
 			dev.skyglass.garden.Greenhouse.emit();
+			if (rec) dev.skyglass.debug.DebugLog.scope("esp.nav.GardenPests");
+			dev.skyglass.nav.GardenPests.plots(); // the plots' borders
+			if (rec) dev.skyglass.debug.DebugLog.scope("esp.fishing.SeaCreatures");
+			dev.skyglass.fishing.SeaCreatures.emit(); // the rings of loot share and of your totem
 			// the Voidgloom's beacon: a mechanic you must act on, not an ESP (2.1: line and timer)
 			if (rec) dev.skyglass.debug.DebugLog.scope("esp.combat.Alerts");
 			dev.skyglass.combat.Alerts.emit();
@@ -103,8 +107,6 @@ public abstract class LevelRendererMixin {
 					dev.skyglass.foraging.HuntingEsp.emit();
 					if (rec) dev.skyglass.debug.DebugLog.scope("esp.foraging.SafariEsp");
 					dev.skyglass.foraging.SafariEsp.emit();
-					if (rec) dev.skyglass.debug.DebugLog.scope("esp.fishing.SeaCreatures");
-					dev.skyglass.fishing.SeaCreatures.emit();
 					if (rec) dev.skyglass.debug.DebugLog.scope("esp.mining.ShaftPortal");
 					dev.skyglass.mining.ShaftPortal.emit();
 				} finally {

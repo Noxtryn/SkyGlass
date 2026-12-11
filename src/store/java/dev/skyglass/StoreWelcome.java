@@ -37,8 +37,9 @@ final class StoreWelcome extends Screen {
 
 	@Override
 	public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float partial) {
+		if (parent instanceof net.minecraft.client.gui.screens.TitleScreen) extractPanorama(g, partial); // no world behind it: the menu's own picture
 		if (GlassConfig.get().blur) g.blurBeforeThisStratum();
-		g.fillGradient(0, 0, width, height, 0x8A000000, 0xB0000000);
+		g.fillGradient(0, 0, width, height, 0x5A000000, 0x8A000000);
 	}
 
 	@Override
@@ -51,16 +52,13 @@ final class StoreWelcome extends Screen {
 			lines.addAll(Texts.wrap(font, t, inner));
 			lines.add("");
 		}
-		int h = 34 + lines.size() * 10 + 32;
+		int h = 44 + lines.size() * 10 + 28;
 		int x = (width - w) / 2, y = Math.max(8, (height - h) / 2);
 		Glass.begin();
 		try {
-			Glass.shadow(g, x, y, w, h, 12, 8, 0x90);
-			Glass.round(g, x, y, w, h, 12, 0xFA2C2C30, 0xFC242428);
-			Glass.outline(g, x, y, w, h, 12, 0x26FFFFFF);
-			String title = "Welcome to SkyGlass";
-			texts.add(title, x + (w - font.width(title)) / 2, y + 12, Ui.LABEL);
-			int ty = y + 30;
+			Glass.window(g, x, y, w, h);
+			texts.add("Welcome to SkyGlass", x + 14 + 28, y + 19, Ui.LABEL);
+			int ty = y + 44;
 			for (String l : lines) {
 				if (!l.isEmpty()) texts.add(l, x + 14, ty, Ui.SECONDARY);
 				ty += 10;
@@ -74,6 +72,7 @@ final class StoreWelcome extends Screen {
 			Glass.end(g);
 		}
 		texts.flush(g, font);
+		dev.skyglass.gui.Logo.draw(g, x + 14, y + 13, 20);
 	}
 
 	@Override

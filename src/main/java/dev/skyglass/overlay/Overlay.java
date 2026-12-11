@@ -62,7 +62,7 @@ public abstract class Overlay {
 
 	/**
 	 * The head of an overlay in the SkyGlass style: a picture, the title big, a quiet line on the right (what is equipped, how many pages)
-	 * and the cards' scale line under it (Classic: a grey line).
+	 * and the cards' scale line under it (Classic: a fine line).
 	 */
 	protected void drawHead(GuiGraphicsExtractor g, int x, int y, int w, ItemStack icon, String title, String right) {
 		if (premium()) {
@@ -71,20 +71,19 @@ public abstract class Overlay {
 		}
 		GlassConfig cfg = GlassConfig.get();
 		int accent = cfg.accent & 0xFFFFFF;
-		boolean classic = dev.skyglass.gui.Theme.classic();
-		float big = classic ? 1f : 1.3f;
+		boolean shadow = !dev.skyglass.gui.Theme.classic();
+		float big = 1.3f;
 		if (icon != null && !icon.isEmpty()) g.item(icon, x + 8, y + 5);
 		g.pose().pushMatrix();
-		g.pose().translate(x + 29, y + (classic ? 10 : 9));
+		g.pose().translate(x + 29, y + 9);
 		g.pose().scale(big, big);
-		g.text(font, title, 0, 0, 0xFFFFFFFF, true);
+		g.text(font, title, 0, 0, 0xFFFFFFFF, shadow);
 		g.pose().popMatrix();
 		if (right != null && !right.isEmpty()) {
 			String r = Glass.ellipsize(font, right, Math.max(40, w - 60 - Math.round(font.width(title) * big)));
-			g.text(font, r, x + w - 10 - font.width(r), y + 10, Glass.argb(0xB0, 0xC9D3E3), true);
+			g.text(font, r, x + w - 10 - font.width(r), y + 10, Glass.argb(0xB0, 0xC9D3E3), shadow);
 		}
-		if (classic) g.fill(x + 8, y + HEAD_H - 2, x + w - 8, y + HEAD_H - 1, 0xFF4E4E4E);
-		else Glass.scale(g, x + 8, y + HEAD_H - 3, w - 16, accent, 1f);
+		Glass.scale(g, x + 8, y + HEAD_H - 3, w - 16, accent, 1f);
 	}
 
 	/** Scales what is drawn next around a card's middle (pair with {@code g.pose().popMatrix()}). */
@@ -364,10 +363,19 @@ public abstract class Overlay {
 				return true;
 			}
 		}
+		/* #mc26.4
+		// the menu's own slots lie hidden under the overlay, and from 26.4 on the keyboard reaches them: no going there, and no click on what you do not see
+		if (e.isSelection() || e.isCycleFocus() || e.isLeft() || e.isRight() || e.isUp() || e.isDown()) return true;
+		#end */
 		return false;
 	}
 
 	public boolean charTyped(CharacterEvent e) {
+		return false;
+	}
+
+	/** Whether a text field of this overlay has the focus (util/Typing). */
+	public boolean typing() {
 		return false;
 	}
 

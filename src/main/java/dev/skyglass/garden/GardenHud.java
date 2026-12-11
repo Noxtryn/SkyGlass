@@ -9,7 +9,9 @@ import dev.skyglass.config.GlassConfig;
 import dev.skyglass.data.Icons;
 import dev.skyglass.events.SbEvents;
 import dev.skyglass.hud.HudLayout;
-import dev.skyglass.ui.Symbols;
+import dev.skyglass.ui.Bands;
+import dev.skyglass.ui.Hues;
+import dev.skyglass.ui.Signs;
 import dev.skyglass.ui.Ui;
 import dev.skyglass.ui.Widget;
 import dev.skyglass.util.Num;
@@ -154,12 +156,12 @@ public final class GardenHud {
 		GlassConfig cfg = GlassConfig.get();
 		CropCounts.fromTab();
 		CropCounts.Stand s = CropCounts.now(c);
-		Widget w = Widget.of("milestone", Symbols.LEAF, GOOD, c.label(), W).picture(FarmIcons.pic(c));
+		Widget w = Widget.of("milestone", Signs.WHEAT, c.color(), c.label(), W).picture(FarmIcons.pic(c));
 		if (s == null) w.trailing("Milestone").foot("Open Crop Milestones once (Desk > Garden Milestones)");
 		else {
 			long rate = CropCounts.rate(c), eta = CropCounts.time(s.left(), rate), all = toLast(GardenData.milestones(c), s);
-			w.trailing(s.label()).hero(String.format(Locale.ROOT, "%.1f%%", s.pct()), "to " + s.next()).caption("Crop milestone");
-			w.bar(null, "Crops left", Ui.FIELD, Rates.compact(s.left()), "", (float) (s.pct() / 100.0), GOOD).pic(FarmIcons.pic(c));
+			w.trailing(s.label()).hero(String.format(Locale.ROOT, "%.1f%%", s.pct()), "to " + s.next()).heroColor(0xFF000000 | Bands.readable(c.color()));
+			w.bar(null, "Crops left", Ui.FIELD, Rates.compact(s.left()), "", (float) (s.pct() / 100.0), c.color()).pic(FarmIcons.pic(c));
 			line(w, FarmIcons.COOLDOWN, "Time left", eta < 0 ? "" : Rates.duration(eta), "");
 			line(w, FarmIcons.HOE, "Crops / min", rate <= 0 ? "" : Rates.compact(rate / 60.0), "");
 			if (all > 0 && rate > 0) line(w, FarmIcons.MILESTONE, "To tier " + s.last(), Rates.duration(CropCounts.time(all, rate)), Rates.compact(all));
@@ -167,16 +169,15 @@ public final class GardenHud {
 		double weight = cfg.weightPerHour ? FarmWeight.perHour() : 0;
 		if (weight > 0) line(w, FarmIcons.WEIGHT, "Weight / h", String.format(Locale.ROOT, "%.1f", weight), "");
 		String[] l = FarmingHud.lower(mc, cfg, c);
+		w.rule();
 		line(w, FarmIcons.FORTUNE, "Fortune", l[0], "");
 		line(w, FarmIcons.TOOL_LEVEL, "Tool level", l[1], "");
 		line(w, FarmIcons.GARDEN, "Blocks today", l[2], "");
 		if (cfg.farmingRare) w.foot(FarmLuck.line()); // the rare crops of this session
 		if (cfg.milestoneOthers) {
 			List<CropCounts.Next> next = CropCounts.next(c, mc.getWindow().getGuiScaledHeight() < LOW ? 2 : 4);
-			if (!next.isEmpty()) {
-				w.rule();
-				for (CropCounts.Next n : next) w.row(n.crop().label(), Rates.duration(n.etaMs())).pic(FarmIcons.pic(n.crop()));
-			}
+			w.band(Signs.CLOCK, "The other crops", Hues.MONEY);
+			for (CropCounts.Next n : next) w.row(null, n.crop().label(), 0xFF000000 | Bands.readable(n.crop().color()), Rates.duration(n.etaMs()), "").pic(FarmIcons.pic(n.crop()));
 		}
 		return w;
 	}
@@ -195,24 +196,25 @@ public final class GardenHud {
 		Crop c = crop(mc);
 		if (c == null) return null;
 		if (FarmingHud.farming(60_000)) EliteRanks.refresh(c);
-		Widget w = Widget.of("weight", Symbols.TROPHY, GOLD, "Farming weight", W).picture(FarmIcons.pic(FarmIcons.WEIGHT));
+		Widget w = Widget.of("weight", Signs.TROPHY, GOLD, "Farming weight", W).picture(FarmIcons.pic(FarmIcons.WEIGHT));
 		if (!EliteRanks.mode().isEmpty()) w.trailing("Ironman");
 		EliteRanks.Place p = EliteRanks.place(EliteRanks.WEIGHT);
 		double now = p == null ? EliteRanks.weightNow() : EliteRanks.now(p, EliteRanks.WEIGHT, null);
 		if (now <= 0) return w.foot(EliteRanks.state());
 		int rank = p == null ? -1 : EliteRanks.rank(p, now);
-		w.hero(String.format(Locale.ROOT, "%,.1f", now), rank > 0 ? "#" + Num.grouped(rank) : "");
+		w.hero(String.format(Locale.ROOT, "%,.1f", now), rank > 0 ? "#" + Num.grouped(rank) : "").heroColor(0xFF000000 | GOLD);
 		if (p != null && rank < 1 && now < p.minimum()) line(w, FarmIcons.RANKS, "Ranks from", String.format(Locale.ROOT, "%,.0f", p.minimum()), "");
 		double perHour = FarmWeight.perHour();
 		EliteRanks.Entry next = p == null || rank < 1 ? null : EliteRanks.next(p, now);
 		if (next != null) {
+			w.band(Signs.TROPHY, "Who is next", GOLD);
 			line(w, FarmIcons.RANKS, "Next", next.name(), "");
 			double gap = next.amount() - now;
 			line(w, FarmIcons.COOLDOWN, "Behind", String.format(Locale.ROOT, "%,.2f", gap) + (perHour > 0 ? " · " + Rates.duration((long) (gap / perHour * 3_600_000)) : ""), "");
 		}
 		EliteRanks.Place crop = EliteRanks.place(EliteRanks.board(c));
 		int of = crop == null ? -1 : EliteRanks.rank(crop, EliteRanks.now(crop, EliteRanks.board(c), c));
-		if (of > 0) w.row(c.label(), "#" + Num.grouped(of)).pic(FarmIcons.pic(c));
+		if (of > 0) w.row(null, c.label(), 0xFF000000 | Bands.readable(c.color()), "#" + Num.grouped(of), "").pic(FarmIcons.pic(c));
 		return w.foot("eliteskyblock.com"); // their data: their link (a click on the card while the chat is open)
 	}
 
@@ -226,7 +228,7 @@ public final class GardenHud {
 		if (p.isEmpty()) return null;
 		double alive = BoardParser.number(p.get("Alive"));
 		boolean some = !Double.isNaN(alive) && alive > 0;
-		Widget w = Widget.of("pests", Symbols.EYE, BAD, "Pests", W).picture(FarmIcons.pic(FarmIcons.PEST))
+		Widget w = Widget.of("pests", Signs.BUG, BAD, "Pests", W).picture(FarmIcons.pic(FarmIcons.PEST))
 				.trailing(Double.isNaN(alive) ? "" : some ? Math.round(alive) + " alive" : "none", some ? 0xFF000000 | BAD : Ui.SECONDARY);
 		String text = p.get("Cooldown");
 		int cd = Loadouts.cooldown(text);
@@ -245,6 +247,7 @@ public final class GardenHud {
 		if (bonus != null) w.row(null, "Bonus", Ui.FIELD, bonus[0].isEmpty() ? "inactive" : bonus[1].isEmpty() ? bonus[0] : bonus[0] + " · " + bonus[1], "", bonus[0].isEmpty() ? 0xFF000000 | WARN : 0xFF000000 | GOOD).pic(FarmIcons.pic(FarmIcons.FORTUNE));
 		long last = GardenAlerts.lastSpawnAt();
 		if (last > 0) line(w, FarmIcons.PEST, "Last pests", GardenAlerts.ago(System.currentTimeMillis() - last), "");
+		w.band(Signs.DROP, "Spray and traps", Hues.SKILL);
 		String spray = p.get("Spray");
 		if (spray == null && tab != null) spray = tab.pairs("plot").get("Spray");
 		if (spray != null && !spray.isBlank()) w.row("Spray", spray).pic(FarmIcons.pic(FarmIcons.SPRAY));
@@ -274,7 +277,7 @@ public final class GardenHud {
 		long now = System.currentTimeMillis();
 		SbEvents.Slot slot = Contests.next(now);
 		boolean running = slot.running(now);
-		Widget w = Widget.of("contest", Symbols.TROPHY, GOLD, "Jacob's contest", W).picture(FarmIcons.pic(FarmIcons.CONTEST))
+		Widget w = Widget.of("contest", Signs.MEDAL, GOLD, "Jacob's contest", W).picture(FarmIcons.pic(FarmIcons.CONTEST))
 				.trailing(running ? Rates.clockText(slot.end() - now) + " left" : "in " + Rates.clockText(slot.start() - now), running ? 0xFF000000 | GOOD : Ui.SECONDARY);
 		List<String> board = running ? Contests.board() : List.of();
 		for (String l : board) {
@@ -282,11 +285,12 @@ public final class GardenHud {
 			w.row(null, l, 0xFF000000 | GOLD, "", "").pic(c != null ? FarmIcons.pic(c) : FarmIcons.pic(FarmIcons.CONTEST));
 		}
 		List<Crop> crops = Contests.crops(slot.start());
-		if (!board.isEmpty() && !crops.isEmpty()) w.rule();
+		w.band(Signs.WHEAT, "Crops", Hues.FARMING);
 		for (int i = 0; i < crops.size(); i++) {
 			Crop c = crops.get(i);
 			long rate = CropCounts.rate(c);
-			w.row(null, c.label(), i == 0 ? 0xFF000000 | GOOD : Ui.LABEL, rate > 0 ? Rates.compact(rate) + "/h" : "", "").pic(FarmIcons.pic(c)); // green: the bonus crop
+			w.row(null, c.label(), 0xFF000000 | Bands.readable(c.color()), rate > 0 ? Rates.compact(rate) + "/h" : "", i == 0 ? "bonus" : "").pic(FarmIcons.pic(c)); // the first one is the bonus crop
+			if (i == 0) w.extraColor(0xFF000000 | GOOD);
 		}
 		if (crops.isEmpty() && board.isEmpty()) w.foot("Open Jacob's menu once: then its crops stand here");
 		return w;
@@ -299,20 +303,21 @@ public final class GardenHud {
 		if (tab == null || !tab.has("visitors") && tab.get("next visitor") == null) return null;
 		List<String> names = tab.lines("visitors");
 		int count = Math.max(tab.count("visitors"), names.size());
-		Widget w = Widget.of("visitors", Symbols.PERSON, 0xFFD796, "Visitors", W).picture(FarmIcons.pic(FarmIcons.VISITOR)).trailing(count + " waiting");
+		Widget w = Widget.of("visitors", Signs.PERSON, 0xFFD796, "Visitors", W).picture(FarmIcons.pic(FarmIcons.VISITOR)).trailing(count + " waiting");
 		String next = tab.get("next visitor");
 		if (next != null) {
 			boolean full = Visitors.full(next);
 			w.row(null, "Next", Ui.FIELD, full ? "Queue full" : next, "", full ? 0xFF000000 | WARN : Ui.LABEL).pic(FarmIcons.pic(FarmIcons.COOLDOWN));
 		}
+		w.band(Signs.PERSON, "Who is there", 0xFFD796);
 		for (int i = 0; i < Math.min(6, names.size()); i++) {
 			int rc = GardenData.rarityColor(names.get(i));
 			Crop wants = GardenData.wants(names.get(i)); // what it asks for, before you have spoken to it
-			w.row(null, names.get(i), 0xFF000000 | (rc >= 0 ? rc : 0xB8C4D6), "", "").pic(wants != null ? FarmIcons.pic(wants) : FarmIcons.pic(FarmIcons.VISITOR));
+			w.row(null, names.get(i), 0xFF000000 | Bands.readable(rc >= 0 ? rc : 0xB8C4D6), "", "").pic(wants != null ? FarmIcons.pic(wants) : FarmIcons.pic(FarmIcons.VISITOR));
 		}
 		List<Object[]> shop = Visitors.shopping();
 		if (!shop.isEmpty()) {
-			w.rule();
+			w.band(Signs.BAG, "What they want", Hues.MONEY);
 			for (int i = 0; i < Math.min(6, shop.size()); i++) {
 				String name = (String) shop.get(i)[0];
 				long need = (Long) shop.get(i)[1], have = Visitors.have(name);
@@ -334,13 +339,15 @@ public final class GardenHud {
 		if (c.isEmpty()) return null;
 		String left = c.get("Time Left");
 		int secs = GardenAlerts.seconds(left);
-		Widget w = Widget.of("composter", Symbols.LEAF, 0xD9B77A, "Composter", W).picture(FarmIcons.pic(FarmIcons.COMPOSTER));
+		Widget w = Widget.of("composter", Signs.SPROUT, 0xD9B77A, "Composter", W).picture(FarmIcons.pic(FarmIcons.COMPOSTER));
 		if (left != null) w.trailing(left, secs >= 0 && secs <= GardenAlerts.COMPOSTER_SECS ? 0xFF000000 | BAD : Ui.SECONDARY);
 		for (Map.Entry<String, String> e : c.entrySet()) {
 			if (e.getKey().equals("Time Left")) continue;
 			double[] f = fraction(e.getValue());
+			boolean fuel = e.getKey().contains("Fuel");
 			if (f == null) w.row(e.getKey(), e.getValue());
-			else w.bar(null, e.getKey(), Ui.FIELD, Rates.compact(f[0]), "/ " + Rates.compact(f[1]), (float) (f[0] / f[1]), 0xD9B77A);
+			else w.bar(null, e.getKey(), Ui.FIELD, Rates.compact(f[0]), "/ " + Rates.compact(f[1]), (float) (f[0] / f[1]), fuel ? Hues.FORGE : Hues.FARMING);
+			w.sign(fuel ? Signs.DROP : e.getKey().contains("Organic") ? Signs.SPROUT : Signs.DOT, fuel ? Hues.FORGE : Hues.FARMING);
 		}
 		return w;
 	}

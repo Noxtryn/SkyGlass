@@ -126,6 +126,16 @@ public final class Badges {
 		return m.find() ? m.end() : 0;
 	}
 
+	/** A line as its pieces, each with its own style. */
+	private static List<Component> pieces(Component line) {
+		List<Component> out = new ArrayList<>();
+		line.visit((style, text) -> {
+			if (!text.isEmpty()) out.add(Component.literal(text).withStyle(style));
+			return Optional.empty();
+		}, Style.EMPTY);
+		return out;
+	}
+
 	/**
 	 * The name is not in the line as text - another mod drew it in its own way (the owner's Chroma mod replaces the name with its
 	 * own glyphs). The line is left exactly as it is, piece by piece, and the diamond goes between the level and what stands for the
@@ -135,7 +145,7 @@ public final class Badges {
 		MutableComponent out = Component.empty();
 		Component mark = diamond(e.role(), now).append(Component.literal(" "));
 		int lead = lead(raw);
-		List<Component> parts = lead > 0 ? line.toFlatList() : List.of();
+		List<Component> parts = lead > 0 ? pieces(line) : List.of();
 		int at = 0, cut = -1;
 		for (int i = 0; i < parts.size() && cut < 0; i++) {
 			at += parts.get(i).getString().length();

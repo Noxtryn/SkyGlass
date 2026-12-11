@@ -6,7 +6,10 @@ import dev.skyglass.config.GlassConfig;
 import dev.skyglass.debug.DebugLog;
 import dev.skyglass.gui.LuckShow;
 import dev.skyglass.hud.HudLayout;
-import dev.skyglass.ui.Symbols;
+import dev.skyglass.ui.Bands;
+import dev.skyglass.ui.Hues;
+import dev.skyglass.ui.Signs;
+import dev.skyglass.ui.Ui;
 import dev.skyglass.ui.Widget;
 import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -208,7 +211,7 @@ public final class WormTracker {
 		}
 		Widget w = card;
 		int x = 4, y = g.guiHeight() / 3;
-		HudLayout.begin(g, "worms", x, y, 150, w.height());
+		HudLayout.begin(g, "worms", x, y, WIDTH, w.height());
 		try {
 			w.draw(g, mc.font, x, y);
 		} finally {
@@ -219,18 +222,25 @@ public final class WormTracker {
 	private static Widget card;
 	private static long cardAt;
 
+	private static final int WIDTH = 160;
+
 	private static Widget build(GlassConfig cfg, boolean scatha, boolean fish, long now) {
-		Widget w = Widget.of("worms", Symbols.PICKAXE, PINK, scatha ? "Scatha farming" : "Worm fishing", 150);
+		Widget w = Widget.of("worms", scatha ? Signs.PICKAXE : Signs.HOOK, PINK, scatha ? "Scatha farming" : "Worm fishing", WIDTH);
 		if (scatha) {
-			w.hero(String.valueOf(worms + scathas), worms + scathas == 1 ? "worm" : "worms");
-			w.row("Scathas", String.valueOf(scathas));
-			w.row("Worm Membranes", String.valueOf(worms + 4 * scathas)); // a Stoneworm drops 1, a Scatha 4
-			if (lastScatha > 0) w.row("Since the last Scatha", ago(now - lastScatha));
+			w.hero(String.valueOf(worms + scathas), worms + scathas == 1 ? "worm" : "worms").heroColor(0xFF000000 | Bands.readable(PINK));
 			long left = COOLDOWN_MS - (now - lastSpawn);
-			w.bar("Next one can come", left > 0 ? (left + 999) / 1000 + "s" : "now", left > 0 ? 1f - left / (float) COOLDOWN_MS : 1f);
-			if (pets > 0) w.row("Scatha pets", String.valueOf(pets));
+			int c = left > 0 ? Hues.MONEY : Hues.GOOD;
+			w.bar(null, "Next one can come", Ui.FIELD, left > 0 ? (left + 999) / 1000 + "s" : "now", "", left > 0 ? 1f - left / (float) COOLDOWN_MS : 1f, c).sign(Signs.CLOCK, c);
+			w.band(Signs.STAR, "This session", PINK);
+			w.row(null, "Scathas", Ui.FIELD, String.valueOf(scathas), "", 0xFF000000 | Hues.MONEY).sign(Signs.STAR);
+			if (lastScatha > 0) w.row("Since the last", ago(now - lastScatha)).sign(Signs.HOURGLASS);
+			w.row("Worm Membranes", String.valueOf(worms + 4 * scathas)).sign(Signs.BAG); // a Stoneworm drops 1, a Scatha 4
+			if (pets > 0) w.row(null, "Scatha pets", Ui.FIELD, String.valueOf(pets), "", 0xFF000000 | Hues.MONEY).sign(Signs.PAW);
 		}
-		if (fish) w.bar("Worms around you", fishWorms + " / " + cfg.wormCap, Math.min(1f, fishWorms / (float) cfg.wormCap));
+		if (fish) {
+			if (scatha) w.band(Signs.HOOK, "Worm fishing", Hues.FISHING);
+			w.bar(null, "Worms around you", Ui.FIELD, fishWorms + " / " + cfg.wormCap, "", Math.min(1f, fishWorms / (float) cfg.wormCap), Hues.FISHING).sign(Signs.FISH, Hues.FISHING);
+		}
 		return w;
 	}
 

@@ -4,6 +4,12 @@ import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.Island;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.data.ItemUtil;
+import dev.skyglass.mmm.MoneyCards;
+import dev.skyglass.ui.Bands;
+import dev.skyglass.ui.Hues;
+import dev.skyglass.ui.Signs;
+import dev.skyglass.ui.Ui;
+import dev.skyglass.ui.Widget;
 import java.util.ArrayDeque;
 import java.util.Locale;
 import java.util.regex.Matcher;
@@ -310,6 +316,8 @@ public final class FarmingHud {
 		return true;
 	}
 
+	private static final int WIDTH = 160;
+
 	public static void render(GuiGraphicsExtractor g) {
 		Minecraft mc = Minecraft.getInstance();
 		GlassConfig cfg = GlassConfig.get();
@@ -340,19 +348,21 @@ public final class FarmingHud {
 			cardLock = lock;
 			cardUnit = unit;
 			int speed = bps >= 19 ? 0x6BE68A : bps >= 15 ? 0xFFC94A : 0xFF6A5C;
-			dev.skyglass.ui.Widget w = dev.skyglass.ui.Widget.of("farming", dev.skyglass.ui.Symbols.LEAF, dev.skyglass.ui.Ui.YELLOW, "Farming", 150).picture(FarmIcons.pic(cropNow)).trailing(crop)
-					.hero(perHour <= 0 ? "-" : perHour >= 1_000_000 ? dev.skyglass.board.Rates.compact(perHour) : String.format(Locale.ROOT, "%,d", perHour), "crops/h");
+			int tint = cropNow == null ? Hues.FARMING : cropNow.color();
+			Widget w = Widget.of("farming", Signs.WHEAT, tint, "Farming", WIDTH).picture(FarmIcons.pic(cropNow)).trailing(crop)
+					.hero(perHour <= 0 ? "-" : perHour >= 1_000_000 ? dev.skyglass.board.Rates.compact(perHour) : String.format(Locale.ROOT, "%,d", perHour), "crops/h").heroColor(0xFF000000 | Bands.readable(tint));
 			if (cfg.farmingCoins && unit > 0 && perHour > 0)
-				w.row("Coins / h", "≈ " + dev.skyglass.data.Prices.fmt(perHour * unit), cfg.ironman() ? "NPC" : "");
-			w.bar(null, "Blocks / s", 0xFF000000 | speed, String.format(Locale.ROOT, "%.1f", bps), "", (float) (bps / 20.0), speed);
-			if (!beside) w.row("Counter", counter >= 0 ? String.format(Locale.ROOT, "%,d", counter) : "-"); // the milestone card counts the crops
-			w.row("Yaw / pitch", String.format(Locale.ROOT, "%.1f° / %.1f°", yaw, pitch));
-			if (!more[0].isEmpty()) w.row("Fortune", more[0]);
-			if (!more[1].isEmpty()) w.row("Tool level", more[1]);
-			if (!more[2].isEmpty()) w.row("Blocks today", more[2]);
-			if (!more[3].isEmpty()) w.row(null, "Crop Fever", 0xFFFF7AD9, more[3], "");
+				w.row(null, "Coins / h", Ui.FIELD, "≈ " + dev.skyglass.data.Prices.fmt(perHour * unit), cfg.ironman() ? "NPC" : "", 0xFF000000 | MoneyCards.GOLD).pic(FarmIcons.pic(FarmIcons.COINS));
+			w.bar(null, "Blocks / s", Ui.FIELD, String.format(Locale.ROOT, "%.1f", bps), "", (float) (bps / 20.0), speed).pic(FarmIcons.pic(FarmIcons.HOE));
+			if (!beside) w.row("Counter", counter >= 0 ? String.format(Locale.ROOT, "%,d", counter) : "-").pic(FarmIcons.pic(FarmIcons.MILESTONE)); // the milestone card counts the crops
+			if (!more[3].isEmpty()) w.row(null, "Crop Fever", 0xFFFF7AD9, more[3], "").sign(Signs.FLAME);
+			w.row("Yaw / pitch", String.format(Locale.ROOT, "%.1f° / %.1f°", yaw, pitch)).pic(FarmIcons.pic(FarmIcons.LANE));
+			if (lock) w.row(null, "Mouse", Ui.FIELD, "locked", "", 0xFF000000 | Hues.MONEY).pic(FarmIcons.pic(FarmIcons.KEY));
+			w.band(Signs.CHART, "Your tool", Hues.FARMING);
+			if (!more[0].isEmpty()) w.row("Fortune", more[0]).pic(FarmIcons.pic(FarmIcons.FORTUNE));
+			if (!more[1].isEmpty()) w.row("Tool level", more[1]).pic(FarmIcons.pic(FarmIcons.TOOL_LEVEL));
+			if (!more[2].isEmpty()) w.row("Blocks today", more[2]).pic(FarmIcons.pic(FarmIcons.GARDEN));
 			w.foot(more[4]);
-			if (lock) w.row("Mouse", "locked");
 			card = w.layout(mc.font);
 		}
 		card.show(g, mc.font, 6, Math.round(g.guiHeight() * 0.36f));

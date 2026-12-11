@@ -1,6 +1,8 @@
 package dev.skyglass.events;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -10,6 +12,15 @@ class DianaPickTest {
 		DianaPick.Spot s = new DianaPick.Spot();
 		s.key = key; s.x = x; s.y = y; s.z = z; s.closing = closing; s.start = start;
 		return s;
+	}
+
+	@Test void aSeenBurrowTakesItsGuessPlace() {
+		var guess = new net.minecraft.world.phys.Vec3(10.5, 71, 10.5);
+		assertTrue(DianaPick.guessed(new net.minecraft.world.phys.Vec3(12.5, 71, 11.5), guess, List.of())); // the spade a block or two off
+		assertFalse(DianaPick.guessed(new net.minecraft.world.phys.Vec3(16.5, 71, 10.5), guess, List.of())); // another chain's burrow
+		var line = List.of(new net.minecraft.world.phys.Vec3(30.5, 72, 10.5), new net.minecraft.world.phys.Vec3(50.5, 73, 10.5));
+		assertTrue(DianaPick.guessed(new net.minecraft.world.phys.Vec3(50.5, 73, 10.5), guess, line)); // the arrow pointed past the first block
+		assertFalse(DianaPick.guessed(new net.minecraft.world.phys.Vec3(52.5, 73, 10.5), guess, line));
 	}
 
 	@Test void allTargetsRemainEvenBeyondRenderDistance() {

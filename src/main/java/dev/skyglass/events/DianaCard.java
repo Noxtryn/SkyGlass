@@ -3,6 +3,10 @@ package dev.skyglass.events;
 import static dev.skyglass.events.DianaSolver.*;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import dev.skyglass.ui.Ui;
+import dev.skyglass.ui.Signs;
+import dev.skyglass.ui.Hues;
+import dev.skyglass.mmm.MoneyCards;
 import dev.skyglass.SkyGlass;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.Island;
@@ -71,7 +75,7 @@ public final class DianaCard {
 
 		@Override public boolean active(long now) {
 			// in the Hub, within ten minutes of the last thing the ritual did
-			return GlassConfig.get().diana && lastAt != 0 && now - lastAt <= 600_000 && inHub() && Minecraft.getInstance().gui.screen() == null;
+			return GlassConfig.get().diana && lastAt != 0 && now - lastAt <= 600_000 && inHub();
 		}
 
 		@Override public long activityAt() {
@@ -139,7 +143,7 @@ public final class DianaCard {
 	static long savedAt;
 
 	static int bright(int rgb) {
-		return 0xFF000000 | dev.skyglass.gui.Glass.lighten(rgb, 0.2f);
+		return 0xFF000000 | dev.skyglass.ui.Bands.readable(rgb);
 	}
 
 	/** Each rare mob in a colour of its own. */
@@ -155,8 +159,8 @@ public final class DianaCard {
 	/**
 	 * The card (asked for, 1.12.2026): it never starts over - the big number is everything the ritual ever made you (the coins dug out
 	 * and every drop at today's price), counting up as a drop pays in, with the profit per hour and the burrows per hour of all your
-	 * digging time under it. Every line is all time too. Like the powder card: each line in its own colour, names bold, side notes in
-	 * italics.
+	 * digging time under it. Every line is all time too. 7.12.2026: in the scoreboard's look - the burrows, the mobs and the loot each under
+	 * a band, every line with its symbol and in its own colour.
 	 */
 	static dev.skyglass.ui.Widget build(long now, Font font) {
 		cardAt = now;
@@ -180,39 +184,40 @@ public final class DianaCard {
 		double allTime = before + MONEY.profit(), shown = fx ? before + MONEY.shownValue() : allTime;
 		double hours = allMs / 3_600_000.0;
 		long secs = allMs / 1000;
-		dev.skyglass.ui.Widget w = dev.skyglass.ui.Widget.of("diana", dev.skyglass.ui.Symbols.STAR, GOLD, "Diana", WIDTH)
-				.trailing("§o" + (secs >= 3600 ? secs / 3600 + "h " : "") + (secs / 60 % 60) + "m " + (secs % 60 < 10 ? "0" : "") + secs % 60 + "s" + (paused ? " · paused" : ""));
+		dev.skyglass.ui.Widget w = dev.skyglass.ui.Widget.of("diana", Signs.SHOVEL, GOLD, "Diana", WIDTH)
+				.trailing((secs >= 3600 ? secs / 3600 + "h " : "") + (secs / 60 % 60) + "m " + (secs % 60 < 10 ? "0" : "") + secs % 60 + "s" + (paused ? " · paused" : ""));
 		float fresh = fx ? MONEY.fresh(now) : 0f;
-		w.hero(shown >= 100_000_000 ? Prices.fmt(shown) : dev.skyglass.util.Num.grouped(Math.round(shown)), "coins")
-				.heroColor(dev.skyglass.gui.Glass.lerp(0xFF000000 | 0xFFC94A, 0xFF6BE68A, fresh * 0.8f));
-		w.caption(allMs < 60_000 ? "§oall time  ·  per hour after the first minute"
-				: "§oall time  ·  §6" + Prices.fmt(allTime / hours) + "/h§7§o  ·  §a" + dev.skyglass.util.Num.grouped(Math.round(total.burrows / hours)) + " burrows/h");
+		w.hero(shown >= 100_000_000 ? Prices.fmt(shown) : dev.skyglass.util.Num.grouped(Math.round(shown)), "coins").heroSign(Signs.COIN)
+				.heroColor(dev.skyglass.gui.Glass.lerp(0xFF000000 | MoneyCards.GOLD, 0xFF6BE68A, fresh * 0.8f));
+		w.row(null, "Per hour", Ui.FIELD, allMs < 60_000 ? "" : Prices.fmt(allTime / hours), allMs < 60_000 ? "after the first minute" : "all time", 0xFF000000 | Hues.GOOD).sign(Signs.UP, Hues.GOOD);
 		if (GlassConfig.get().mmmGoals) {
 			float progress = MONEY.shownGoalProgress(fx);
-			w.bar(null, "§oSession goal", 0xFFFFC93A, Prices.fmt(MONEY.shownGoal(fx)),
-					Math.round(progress * 100) + "%", progress, GOLD);
+			w.bar(null, "Session goal", MoneyCards.QUIET, Prices.fmt(MONEY.shownGoal(fx)), Math.round(progress * 100) + "%", progress, GOLD).sign(Signs.FLAG, GOLD);
 		}
 		long flashAt = DianaRewardsFx.flashAt();
 		if (flashAt > 0 && now - flashAt < 1500) w.flash(flashAt, GOLD);
 		String chain = chainMax > 0 && now - chainAt < 600_000 ? "chain " + chainNow + "/" + chainMax : "";
-		w.row(null, "§lBurrows", 0xFF6BE68A, dev.skyglass.util.Num.grouped(total.burrows), allMs >= 60_000 ? "§o" + dev.skyglass.util.Num.grouped(Math.round(total.burrows / hours)) + "/h" : "");
+		w.band(Signs.SHOVEL, "Burrows", Hues.GOOD);
+		w.row(null, "Burrows", Ui.FIELD, dev.skyglass.util.Num.grouped(total.burrows), allMs >= 60_000 ? dev.skyglass.util.Num.grouped(Math.round(total.burrows / hours)) + "/h" : "", 0xFF000000 | Hues.GOOD).sign(Signs.SHOVEL);
 		// the warp worth taking to the place the way leads to (asked for: shown, with its key)
-		if (hint != null && now - hintAt < 2000) w.row(null, "§lWarp " + hint.name(), 0xFF55E6FF, warpKey(), "§osaves " + hintSaved + "m").lit(hintSince);
+		if (hint != null && now - hintAt < 2000) w.row(null, "Warp " + hint.name(), 0xFF55E6FF, warpKey(), "saves " + hintSaved + "m").sign(Signs.WARP).lit(hintSince);
 		int open = openChains(now);
-		if (!chain.isEmpty()) w.bar(null, "§oChain", chainNow >= chainMax ? 0xFFFFD25A : 0xFF9FE7FF, chainNow + "/" + chainMax, open > 1 ? "§o" + open + " open" : "",
-				chainNow / (float) Math.max(1, chainMax), chainNow >= chainMax ? 0xFFD25A : 0x9FE7FF);
-		w.row(null, "§lMobs", 0xFFFF8A80, dev.skyglass.util.Num.grouped(total.mobs), allMs >= 60_000 ? "§o" + dev.skyglass.util.Num.grouped(Math.round(total.mobs / hours)) + "/h" : "");
+		if (!chain.isEmpty()) w.bar(null, "Chain", MoneyCards.QUIET, chainNow + "/" + chainMax, open > 1 ? open + " open" : "",
+				chainNow / (float) Math.max(1, chainMax), chainNow >= chainMax ? 0xFFD25A : 0x9FE7FF).sign(Signs.CHAIN, chainNow >= chainMax ? 0xFFD25A : 0x9FE7FF);
+		w.band(Signs.SKULL, "Mobs", 0xFF8A80);
+		w.row(null, "Mobs", Ui.FIELD, dev.skyglass.util.Num.grouped(total.mobs), allMs >= 60_000 ? dev.skyglass.util.Num.grouped(Math.round(total.mobs / hours)) + "/h" : "", 0xFFFF8A80).sign(Signs.SWORD);
 		for (String r : RARE) { // the four rare ones, each in its colour: how many, and how many mobs since the last
 			long n = total.rare.getOrDefault(r, 0L), since = total.since.getOrDefault(r, 0L);
 			if (n == 0 && since == 0 && !r.equals("Minos Inquisitor")) continue;
-			w.row(null, "§l" + r, n > 0 ? rareColor(r) : 0xFFC9D3E3, n + "×", "§o" + since + " since").lit(LIT.getOrDefault(r, 0L));
+			w.row(null, r, n > 0 ? rareColor(r) : MoneyCards.QUIET, n + "×", since + " since").sign(Signs.SKULL).lit(LIT.getOrDefault(r, 0L));
 		}
 		long inqs = total.rare.getOrDefault("Minos Inquisitor", 0L), sinceChim = total.sinceDrop.getOrDefault(DianaRewards.CHIMERA, 0L);
-		if (inqs > 0 && sinceChim > 0) w.row(null, "§oInquisitors since Chimera", sinceChim >= 40 ? 0xFFFF6A5C : 0xFFFFD25A, String.valueOf(sinceChim), "");
-		if (total.coins > 0) w.row(null, "§lCoins dug out", 0xFFFFC93A, Prices.fmt(total.coins), "").lit(LIT.getOrDefault("coins", 0L));
+		if (inqs > 0 && sinceChim > 0) w.row(null, "Inqs since Chimera", Ui.FIELD, String.valueOf(sinceChim), "", sinceChim >= 40 ? 0xFFFF6A5C : 0xFFFFD25A).sign(Signs.HOURGLASS);
+		w.band(Signs.BAG, "Loot", Hues.MONEY);
+		if (total.coins > 0) w.row(null, "Coins dug out", Ui.FIELD, Prices.fmt(total.coins), "", 0xFF000000 | MoneyCards.GOLD).sign(Signs.COIN).lit(LIT.getOrDefault("coins", 0L));
 		long crown = dev.skyglass.hud.CrownAvariceHud.equippedCoins();
-		if (!GlassConfig.get().crownAvariceHud && crown >= 0) w.row(null, "§oCrown of Avarice", 0xFFFFD25A, dev.skyglass.util.Num.grouped(crown), "§ocollected");
-		// the loot of all time, the most valuable first, each bold in its rarity's colour
+		if (!GlassConfig.get().crownAvariceHud && crown >= 0) w.row(null, "Crown of Avarice", Ui.FIELD, dev.skyglass.util.Num.grouped(crown), "collected", 0xFFFFD25A).sign(Signs.CROWN);
+		// the loot of all time, the most valuable first, each in its rarity's colour
 		int max = Math.max(3, GlassConfig.get().profitItems), shownRows = 0, rest = 0;
 		double restValue = 0;
 		for (Object[] l : loot) {
@@ -226,13 +231,14 @@ public final class DianaCard {
 			shownRows++;
 			String name = lootName(id, NAMES.get(id));
 			int rgb = dev.skyglass.data.Rarity.rgbOf(Icons.tier(id), 0xFFC94A);
-			w.item(Icons.of(id), "§l" + Icons.clean(name), bright(rgb), value >= 1 ? Prices.fmt(value) : "-", "§o" + dev.skyglass.util.Num.grouped((Long) l[1]) + "×", dev.skyglass.ui.Ui.LABEL).lit(LIT.getOrDefault(id, 0L));
+			w.item(Icons.of(id), Icons.clean(name), bright(rgb), value >= 1 ? Prices.fmt(value) : "-", dev.skyglass.util.Num.grouped((Long) l[1]) + "×", 0xFF000000 | Hues.COINS)
+					.share(allTime > 0 ? value / allTime : 0).lit(LIT.getOrDefault(id, 0L));
 		}
-		if (rest > 0) w.row(null, "§o+ " + rest + " · /sg diana stats", dev.skyglass.ui.Ui.SECONDARY,
+		if (rest > 0) w.row(null, "+ " + rest + " · /sg diana stats", dev.skyglass.ui.Ui.SECONDARY,
 				restValue >= 1 ? Prices.fmt(restValue) : "", "", dev.skyglass.ui.Ui.SECONDARY);
 		List<String> parts = new ArrayList<>();
-		if (total.bestMf > 0) parts.add("§obest MF " + total.bestMf + "% (" + total.bestMfItem + ")");
-		if (session.burrows > 0) parts.add("§othis session " + dev.skyglass.util.Num.grouped(session.burrows) + " burrows, " + Prices.fmt(MONEY.profit()));
+		if (total.bestMf > 0) parts.add("best MF " + total.bestMf + "% (" + total.bestMfItem + ")");
+		if (session.burrows > 0) parts.add("this session " + dev.skyglass.util.Num.grouped(session.burrows) + " burrows, " + Prices.fmt(MONEY.profit()));
 		if (!parts.isEmpty()) w.foot(String.join(" · ", parts));
 		return w.layout(font);
 	}

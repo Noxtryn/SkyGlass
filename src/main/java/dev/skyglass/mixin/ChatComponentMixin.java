@@ -26,6 +26,10 @@ import java.util.List;
 public abstract class ChatComponentMixin implements dev.skyglass.chat.ChatPipeline.Access {
 	private static final String PRIVATE_RENDER = "Lnet/minecraft/client/gui/components/ChatComponent;extractRenderState("
 			+ "Lnet/minecraft/client/gui/components/ChatComponent$ChatGraphicsAccess;IILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;)V";
+	private static final String RENDER = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;"
+			+ "III" // #mc<26.4
+			//#mc26.4 + "I"
+			+ "Lnet/minecraft/client/gui/components/ChatComponent$DisplayMode;Z)V";
 
 	@Shadow
 	@Final
@@ -92,16 +96,16 @@ public abstract class ChatComponentMixin implements dev.skyglass.chat.ChatPipeli
 	private int skyglass$mouseY;
 
 	/** 5.2: while your chat peek key is held (no screen open), the chat shows its lines as when it is open. */
-	@org.spongepowered.asm.mixin.injection.ModifyVariable(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;IIILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;Z)V",
-			at = @At("HEAD"), argsOnly = true)
+	@org.spongepowered.asm.mixin.injection.ModifyVariable(method = RENDER, at = @At("HEAD"), argsOnly = true)
 	private ChatComponent.DisplayMode skyglass$peek(ChatComponent.DisplayMode mode) {
 		return mode == ChatComponent.DisplayMode.BACKGROUND && dev.skyglass.chat.ShortCoins.peek() ? ChatComponent.DisplayMode.FOREGROUND : mode;
 	}
 
-	@Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;IIILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;Z)V",
-			at = @At("HEAD"))
-	private void skyglass$capture(GuiGraphicsExtractor graphics, Font font, int guiTicks, int mouseX, int mouseY,
+	@Inject(method = RENDER, at = @At("HEAD"))
+	private void skyglass$capture(GuiGraphicsExtractor graphics, Font font, int guiTicks, int mouseX, int mouseY, // #mc<26.4
+	//#mc26.4 private void skyglass$capture(GuiGraphicsExtractor graphics, Font font, int guiTicks,
 			ChatComponent.DisplayMode mode, boolean insertionClickMode, CallbackInfo ci) {
+		//#mc26.4 int mouseX = graphics.mouseX(), mouseY = graphics.mouseY();
 		GlassChat.sync();
 		skyglass$graphics = graphics;
 		skyglass$font = font;
@@ -109,8 +113,7 @@ public abstract class ChatComponentMixin implements dev.skyglass.chat.ChatPipeli
 		skyglass$mouseY = mouseY;
 	}
 
-	@WrapOperation(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;IIILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;Z)V",
-			at = @At(value = "INVOKE", target = PRIVATE_RENDER))
+	@WrapOperation(method = RENDER, at = @At(value = "INVOKE", target = PRIVATE_RENDER))
 	private void skyglass$wrapDraw(ChatComponent self, ChatComponent.ChatGraphicsAccess access, int guiHeight, int guiTicks,
 			ChatComponent.DisplayMode mode, Operation<Void> original) {
 		if (!GlassChat.enabled() || skyglass$graphics == null) {

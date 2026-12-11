@@ -778,6 +778,8 @@ public final class Diana {
 
 	static final List<DianaPick.Spot> SPOTS = new ArrayList<>();
 	static final List<Mark> MARKS = new ArrayList<>();
+	/** The burrows seen by their own particles, worked out again with each pick. */
+	private static final List<Vec3> SEEN = new ArrayList<>();
 	static long picked;
 	/** How high the line above a marked burrow goes. */
 	static final double BEAM = 90;
@@ -789,9 +791,12 @@ public final class Diana {
 	 */
 	static void pick(GlassConfig cfg, Vec3 me, long now) {
 		boolean spade = DianaScan.spadeHeld(now, 0);
+		SEEN.clear();
+		if (cfg.dianaBurrows) DianaScan.seen(SEEN);
 		for (int i = GUESSES.size() - 1; i >= 0; i--) {
 			Guess g = GUESSES.get(i);
-			boolean there = cfg.dianaBurrows && (g.exact ? DianaScan.at(g.pos) : DianaScan.near(g.pos, 2));
+			boolean there = false; // its burrow shows itself: the burrow's own box takes the guess's place
+			for (Vec3 s : SEEN) if (DianaPick.guessed(s, g.pos, g.more)) there = true;
 			if ((g != current || now - lastPointAt > POINT_GAP_MS) && spade && !there && Minecraft.getInstance().level.isLoaded(blockUnder(g.pos)) && g.pos.distanceToSqr(me) < 6 * 6) {
 				if (g.nearSince == 0) g.nearSince = now;
 			} else g.nearSince = 0;

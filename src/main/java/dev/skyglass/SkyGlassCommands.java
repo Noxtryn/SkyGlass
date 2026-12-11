@@ -200,23 +200,7 @@ public final class SkyGlassCommands {
 															c.getSource().sendFeedback(Component.literal("[SkyGlass] " + t.boss + " slayer XP set to " + Math.round(xp) + " (LVL " + t.levelFor(xp) + ")."));
 															return 1;
 														})))))
-						.then(ClientCommands.literal("goto")
-								.then(ClientCommands.literal("stop").executes(c -> {
-									dev.skyglass.nav.Navigator.stop();
-									c.getSource().sendFeedback(Component.literal("[SkyGlass] Navigation stopped."));
-									return 1;
-								}))
-								.then(ClientCommands.argument("x", com.mojang.brigadier.arguments.IntegerArgumentType.integer())
-										.then(ClientCommands.argument("y", com.mojang.brigadier.arguments.IntegerArgumentType.integer())
-												.then(ClientCommands.argument("z", com.mojang.brigadier.arguments.IntegerArgumentType.integer())
-														.executes(c -> {
-															int x = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "x");
-															int y = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "y");
-															int z = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "z");
-															dev.skyglass.nav.Navigator.go(new dev.skyglass.nav.Navigator.Target(x + " " + y + " " + z, new net.minecraft.world.phys.Vec3(x + 0.5, y, z + 0.5), GlassConfig.get().accent, 1.5, false));
-															c.getSource().sendFeedback(Component.literal("[SkyGlass] Showing the way to " + x + " " + y + " " + z + "  (/skyglass goto stop)"));
-															return 1;
-														})))))
+						.then(gotoCommand())
 						.then(ClientCommands.literal("wp")
 								.executes(c -> openWaypoints(c.getSource().getClient()))
 								.then(ClientCommands.literal("add").then(ClientCommands.argument("name", StringArgumentType.greedyString()).executes(c -> {
@@ -273,21 +257,21 @@ public final class SkyGlassCommands {
 								})))
 						.then(ClientCommands.literal("profit").then(ClientCommands.literal("reset").executes(c -> {
 							dev.skyglass.track.Tracker.reset();
-							c.getSource().sendFeedback(Component.literal("[SkyGlass] Profit tracker: session reset."));
+							c.getSource().sendFeedback(Component.literal("[SkyGlass] Profit cards: a new session. The numbers of all time stay (/sg profit reset all)."));
 							return 1;
 						}).then(ClientCommands.literal("all").executes(c -> {
 							dev.skyglass.track.Tracker.resetAll();
-							c.getSource().sendFeedback(Component.literal("[SkyGlass] Profit tracker: session and all-time numbers reset."));
+							c.getSource().sendFeedback(Component.literal("[SkyGlass] Profit cards: the session and the numbers of all time are cleared."));
 							return 1;
 						}))).then(ClientCommands.literal("alltime").executes(c -> {
 							GlassConfig.get().trackerAllTime = true;
 							GlassConfig.save();
-							c.getSource().sendFeedback(Component.literal("[SkyGlass] Profit tracker shows all-time numbers."));
+							c.getSource().sendFeedback(Component.literal("[SkyGlass] The profit cards show all time now."));
 							return 1;
 						})).then(ClientCommands.literal("session").executes(c -> {
 							GlassConfig.get().trackerAllTime = false;
 							GlassConfig.save();
-							c.getSource().sendFeedback(Component.literal("[SkyGlass] Profit tracker shows this session."));
+							c.getSource().sendFeedback(Component.literal("[SkyGlass] The profit cards show this session now."));
 							return 1;
 						})))
 						.then(ClientCommands.literal("hud").executes(c -> {
@@ -484,6 +468,25 @@ public final class SkyGlassCommands {
 							c.getSource().sendFeedback(Component.literal("[SkyGlass] Ghost session reset (all-time numbers stay)."));
 							return 1;
 						})))
+						.then(ClientCommands.literal("discord") // 11.12.2026: the Discord status's own text and application
+								.then(ClientCommands.argument("what", com.mojang.brigadier.arguments.StringArgumentType.word())
+										.executes(c -> {
+											c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.hud.DiscordStatus.command(
+													com.mojang.brigadier.arguments.StringArgumentType.getString(c, "what").toLowerCase(java.util.Locale.ROOT), "")));
+											return 1;
+										})
+										.then(ClientCommands.argument("rest", com.mojang.brigadier.arguments.StringArgumentType.greedyString()).executes(c -> {
+											c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.hud.DiscordStatus.command(
+													com.mojang.brigadier.arguments.StringArgumentType.getString(c, "what").toLowerCase(java.util.Locale.ROOT),
+													com.mojang.brigadier.arguments.StringArgumentType.getString(c, "rest"))));
+											return 1;
+										}))))
+						.then(ClientCommands.literal("music") // 11.12.2026: the "Now playing" card's buttons
+								.then(ClientCommands.argument("what", com.mojang.brigadier.arguments.StringArgumentType.word()).executes(c -> {
+									String said = dev.skyglass.hud.NowPlaying.command(com.mojang.brigadier.arguments.StringArgumentType.getString(c, "what").toLowerCase(java.util.Locale.ROOT));
+									if (said != null) c.getSource().sendFeedback(Component.literal("[SkyGlass] " + said));
+									return 1;
+								})))
 						.then(ClientCommands.literal("dashboard").executes(c -> {
 							Minecraft mc = c.getSource().getClient();
 							mc.execute(() -> mc.gui.setScreen(new dev.skyglass.planner.DashboardScreen(null)));
@@ -619,6 +622,36 @@ public final class SkyGlassCommands {
 				return 1;
 			}).redirect(root));
 		});
+	}
+
+	/** {@code /sg goto}: to a point ("12 70 -30", the [Go] button in the chat), to an ore or gemstone of the Glacite Tunnels ("jade"), or stop. */
+	static com.mojang.brigadier.builder.LiteralArgumentBuilder<net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource> gotoCommand() {
+		return ClientCommands.literal("goto")
+				.then(ClientCommands.literal("stop").executes(c -> {
+					dev.skyglass.mining.TunnelOres.stop();
+					dev.skyglass.nav.Navigator.stop();
+					c.getSource().sendFeedback(Component.literal("[SkyGlass] Navigation stopped."));
+					return 1;
+				}))
+				.then(ClientCommands.argument("x", com.mojang.brigadier.arguments.IntegerArgumentType.integer())
+						.then(ClientCommands.argument("y", com.mojang.brigadier.arguments.IntegerArgumentType.integer())
+								.then(ClientCommands.argument("z", com.mojang.brigadier.arguments.IntegerArgumentType.integer())
+										.executes(c -> {
+											int x = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "x");
+											int y = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "y");
+											int z = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "z");
+											dev.skyglass.mining.TunnelOres.stop();
+											dev.skyglass.nav.Navigator.go(new dev.skyglass.nav.Navigator.Target(x + " " + y + " " + z, new net.minecraft.world.phys.Vec3(x + 0.5, y, z + 0.5), GlassConfig.get().accent, 1.5, false));
+											c.getSource().sendFeedback(Component.literal("[SkyGlass] Showing the way to " + x + " " + y + " " + z + "  (/skyglass goto stop)"));
+											return 1;
+										}))))
+				// after the point: three numbers are one, everything else is a name
+				.then(ClientCommands.argument("ore", StringArgumentType.greedyString())
+						.suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(dev.skyglass.mining.TunnelOres.names(), b))
+						.executes(c -> {
+							c.getSource().sendFeedback(Component.literal("[SkyGlass] ").append(dev.skyglass.mining.TunnelOres.go(StringArgumentType.getString(c, "ore"))));
+							return 1;
+						}));
 	}
 
 	private static int openWaypoints(Minecraft mc) {

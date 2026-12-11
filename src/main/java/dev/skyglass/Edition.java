@@ -13,6 +13,10 @@ public final class Edition {
 	public static void init() {
 	}
 
+	/** What this edition changes about the settings a new player starts with: nothing. */
+	public static void start(dev.skyglass.config.GlassConfig c) {
+	}
+
 	/** Whether the player has been asked about the online features (the GitHub edition does not ask first). */
 	public static boolean online() {
 		return true;

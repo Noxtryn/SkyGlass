@@ -8,7 +8,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 /**
  * The controls of the design system, drawn as shapes into the open batch ({@code Glass.begin/end}); their words go to a {@link Texts}
  * queue and are drawn after the batch. All of them look the same in every window: a switch is always this switch - in Glassy a slot of glass
- * with a key in it, in Classic one of Minecraft's grey buttons that says ON or OFF (6.12.2026). The sizes are the same in both.
+ * with a key in it, in Classic a flat round one (6.12.2026, asked for: modern). The sizes are the same in both.
  */
 public final class Controls {
 	private Controls() {
@@ -20,34 +20,15 @@ public final class Controls {
 
 	// ------------------------------------------------------------------------------------------------ Classic's pieces
 
-	/** One of Minecraft's grey buttons: a black frame, light from the top left; pressed in: the light from below. */
-	public static void key(GuiGraphicsExtractor g, int x, int y, int w, int h, float hover, boolean pressed, float alpha) {
-		int face = Glass.lerp(pressed ? 0xFF4C4C4C : 0xFF6E6E6E, pressed ? 0xFF565656 : 0xFF7E88B4, hover);
-		int light = pressed ? 0xFF3A3A3A : 0xFFA9A9A9, dark = pressed ? 0xFF6A6A6A : 0xFF4B4B4B;
-		Glass.rect(g, x, y, x + w, y + h, Ui.fade(0xFF000000, alpha));
-		Glass.rect(g, x + 1, y + 1, x + w - 1, y + h - 1, Ui.fade(face, alpha));
-		Glass.rect(g, x + 1, y + 1, x + w - 1, y + 2, Ui.fade(light, alpha));
-		Glass.rect(g, x + 1, y + 2, x + 2, y + h - 1, Ui.fade(light, alpha));
-		Glass.rect(g, x + 2, y + h - 2, x + w - 1, y + h - 1, Ui.fade(dark, alpha));
-		Glass.rect(g, x + w - 2, y + 2, x + w - 1, y + h - 1, Ui.fade(dark, alpha));
+	/** A matte plate (a button, a key, a field that opens a menu) in one colour, a shade lighter under the mouse. */
+	public static void plate(GuiGraphicsExtractor g, int x, int y, int w, int h, int argb, float hover, float alpha) {
+		int a = argb >>> 24, hot = Glass.argb(Math.min(255, a < 255 ? a + 0x1C : a), Glass.lighten(argb & 0xFFFFFF, a < 255 ? 0f : 0.12f));
+		Glass.flat(g, x, y, w, h, Math.min(h / 2f, Ui.R_CONTROL), Glass.lerp(argb, hot, hover), 0, alpha);
 	}
 
-	/** A dark field in a grey frame (where one types, where a slider runs). */
-	static void field(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean bright, float alpha) {
-		Glass.rect(g, x, y, x + w, y + h, Ui.fade(bright ? 0xFFFFFFFF : 0xFF6A6A6A, alpha));
-		Glass.rect(g, x + 1, y + 1, x + w - 1, y + h - 1, Ui.fade(0xFF101010, alpha));
-	}
-
-	/** "ON" and "OFF" as the game's letters, drawn as squares: a switch has no text queue of its own. */
-	private static final String[] O = {".###.", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."}, N = {"#...#", "##..#", "#.#.#", "#..##", "#...#", "#...#", "#...#"},
-			F = {"#####", "#....", "###..", "#....", "#....", "#....", "#...."};
-	private static final String[][] ON = {O, N}, OFF = {O, F, F};
-
-	private static void word(GuiGraphicsExtractor g, String[][] letters, int x, int y, int argb) {
-		for (String[] l : letters) {
-			for (int r = 0; r < l.length; r++) for (int c = 0; c < 5; c++) if (l[r].charAt(c) == '#') Glass.rect(g, x + c, y + r, x + c + 1, y + r + 1, argb);
-			x += 6;
-		}
+	/** Where one types: the darkest field, its fine line in the accent while it has the keys. */
+	private static void field(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean focused, float alpha) {
+		Glass.flat(g, x, y, w, h, Math.min(h / 2f, Ui.R_CONTROL), Theme.F_FIELD, focused ? Ui.argb(0xFF, Ui.accent()) : Theme.F_LINE, alpha);
 	}
 
 	// ------------------------------------------------------------------------------------------------ switch
@@ -56,13 +37,11 @@ public final class Controls {
 	public static void toggle(GuiGraphicsExtractor g, int x, int y, float on, float alpha) {
 		Glass.begin();
 		try {
-			if (Theme.classic()) {
-				boolean lit = on >= 0.5f;
-				key(g, x, y, SWITCH_W, SWITCH_H, 0, false, alpha);
-				String[][] w = lit ? ON : OFF;
-				int wx = x + (SWITCH_W - w.length * 6 + 1) / 2;
-				word(g, w, wx + 1, y + 5, Ui.fade(lit ? 0xFF153F15 : 0xFF3F1515, alpha));
-				word(g, w, wx, y + 4, Ui.fade(lit ? Theme.C_GREEN : Theme.C_RED, alpha));
+			if (Theme.classic()) { // a round track, a round knob
+				float th = SWITCH_H - 1f, d = th - 4f;
+				int track = Glass.lerp(Ui.fade(Theme.F_CTRL_HOT, alpha), Ui.argb(Math.round(255 * alpha), Ui.accent()), on), knob = Ui.fade(Glass.lerp(0xFFB3BAC6, 0xFFFFFFFF, on), alpha);
+				Glass.shape(g, x, y + 0.5f, SWITCH_W, th, th / 2, (px, py) -> track);
+				Glass.shape(g, x + 2 + on * (SWITCH_W - 4 - d), y + 2.5f, d, d, d / 2, (px, py) -> knob);
 				return;
 			}
 			int accent = Ui.accent(), track = Glass.lerp(Ui.fade(0x1CFFFFFF, alpha), Ui.argb(Math.round(242 * alpha), accent), on);
@@ -95,11 +74,12 @@ public final class Controls {
 		int n = items.length;
 		int h = CONTROL_H;
 		float segW = (w - 4) / (float) n;
-		if (Theme.classic()) { // a row of buttons, the chosen one pressed in
+		if (Theme.classic()) { // a dark track, the chosen one a plate on it, gliding
+			Glass.flat(g, x, y, w, h, Ui.R_CONTROL, Theme.F_FIELD, Theme.F_LINE, alpha);
+			Glass.flat(g, x + 2 + sel * segW, y + 2, segW, h - 4, Ui.R_CONTROL - 1.5f, Theme.F_CTRL_HOT, 0, alpha);
 			for (int i = 0; i < n; i++) {
-				int bx = Math.round(x + 2 + i * segW), bw = Math.round(x + 2 + (i + 1) * segW) - bx;
-				key(g, bx, y, bw, h, i == hover && i != chosen ? 1f : 0f, i == chosen, alpha);
-				t.add(items[i], bx + (bw - font.width(items[i])) / 2, y + 4, Ui.fade(i == chosen ? Theme.C_VALUE : 0xFFE0E0E0, alpha));
+				int cx = Math.round(x + 2 + i * segW + segW / 2f);
+				t.add(items[i], cx - font.width(items[i]) / 2, y + 4, Ui.fade(i == chosen ? Ui.LABEL : i == hover ? 0xFFD3D8E0 : Ui.SECONDARY, alpha));
 			}
 			return;
 		}
@@ -115,15 +95,18 @@ public final class Controls {
 
 	// ------------------------------------------------------------------------------------------------ slider
 
-	/** A slider: a row of cells lit up to the key on it (Classic: a button in a dark slot). */
+	/** A slider: a row of cells lit up to the key on it (Classic: a thin line with a round knob). */
 	public static void slider(GuiGraphicsExtractor g, int x, int y, int w, float frac, float hover, float alpha) {
 		int cy = y + CONTROL_H / 2;
 		frac = Ui.clamp01(frac);
 		Glass.begin();
 		try {
 			if (Theme.classic()) {
-				field(g, x, y + 1, w, CONTROL_H - 2, false, alpha);
-				key(g, Math.round(x + frac * (w - 8)), y, 8, CONTROL_H, hover, false, alpha);
+				float at = x + frac * w, d = 9 + hover * 1.5f;
+				int back = Ui.fade(Theme.F_CTRL_HOT, alpha), lit = Ui.argb(Math.round(255 * alpha), Ui.accent()), dot = Ui.fade(0xFFFFFFFF, alpha);
+				Glass.shape(g, x, cy - 1.5f, w, 3, 1.5f, (px, py) -> back);
+				if (frac > 0.005f) Glass.shape(g, x, cy - 1.5f, Math.max(3, at - x), 3, 1.5f, (px, py) -> lit);
+				Glass.shape(g, at - d / 2, cy - d / 2, d, d, d / 2, (px, py) -> dot);
 				return;
 			}
 			float fx = x + frac * w;
@@ -143,8 +126,8 @@ public final class Controls {
 	public static void stepper(GuiGraphicsExtractor g, int x, int y, int hot, float alpha) {
 		int w = STEPPER_W, h = CONTROL_H;
 		if (Theme.classic()) {
-			key(g, x, y, w / 2 - 1, h, hot == 0 ? 1f : 0f, false, alpha);
-			key(g, x + w / 2 + 1, y, w - w / 2 - 1, h, hot == 1 ? 1f : 0f, false, alpha);
+			plate(g, x, y, w / 2 - 1, h, Theme.F_CTRL, hot == 0 ? 1f : 0f, alpha);
+			plate(g, x + w / 2 + 1, y, w - w / 2 - 1, h, Theme.F_CTRL, hot == 1 ? 1f : 0f, alpha);
 		} else {
 			Glass.round(g, x, y, w, h, Ui.R_CONTROL, Ui.fade(0x15FFFFFF, alpha));
 			if (hot == 0) Glass.round(g, x, y, w / 2, h, Ui.R_CONTROL, Ui.fade(0x1AFFFFFF, alpha));
@@ -161,7 +144,7 @@ public final class Controls {
 
 	/** A pop-up button: a value in a soft field with the up/down chevrons on the right. */
 	public static void popup(GuiGraphicsExtractor g, Font font, Texts t, int x, int y, int w, String value, float hover, float alpha) {
-		if (Theme.classic()) key(g, x, y, w, CONTROL_H, hover, false, alpha);
+		if (Theme.classic()) plate(g, x, y, w, CONTROL_H, Theme.F_CTRL, hover, alpha);
 		else {
 			Glass.round(g, x, y, w, CONTROL_H, Ui.R_CONTROL, Glass.lerp(Ui.fade(0x15FFFFFF, alpha), Ui.fade(0x26FFFFFF, alpha), hover));
 			frame(g, x, y, w, CONTROL_H, 0x24FFFFFF, alpha);
@@ -184,7 +167,7 @@ public final class Controls {
 		Glass.stroke(g, x, y, w, h, Ui.R_CONTROL, 1f, (px, py) -> c);
 	}
 
-	/** Where one types: a quiet field, its frame in the accent while it has the keys (Classic: black in a grey frame, white then). */
+	/** Where one types: a quiet field, its frame in the accent while it has the keys. */
 	public static void input(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean focused, float hover, float alpha) {
 		if (Theme.classic()) {
 			field(g, x, y, w, h, focused, alpha);
@@ -194,10 +177,10 @@ public final class Controls {
 		frame(g, x, y, w, h, focused ? Ui.argb(0xD0, Ui.accent()) : 0x24FFFFFF, alpha);
 	}
 
-	/** One of several, of which one is chosen (the pages of a window, a filter): tinted in {@code rgb} when it is; Classic: a button, pressed in. */
+	/** One of several, of which one is chosen (the pages of a window, a filter): tinted in {@code rgb} when it is; Classic: a plate in it. */
 	public static void tab(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean on, float hover, int rgb) {
 		if (Theme.classic()) {
-			key(g, x, y, w, h, on ? 0f : hover, on, 1f);
+			plate(g, x, y, w, h, on ? Glass.lerp(Theme.F_CTRL, 0xFF000000 | rgb, 0.34f) : Theme.F_HOT, on ? 0f : hover, 1f);
 			return;
 		}
 		Glass.round(g, x, y, w, h, Math.min(h / 2, Ui.R_CONTROL), on ? Ui.argb(0x50, rgb) : Glass.lerp(0x10FFFFFF, 0x26FFFFFF, hover));
@@ -206,28 +189,23 @@ public final class Controls {
 
 	/** The colour of a {@link #tab}'s words. */
 	public static int tabText(boolean on, float hover) {
-		if (Theme.classic()) return on ? Theme.C_VALUE : 0xFFE0E0E0;
 		return on ? Ui.LABEL : Glass.lerp(Ui.SECONDARY, Ui.LABEL, hover);
 	}
 
 	/** A key of the keyboard with its name's field ({@code wait}: it listens for the next one). */
 	public static void keycap(GuiGraphicsExtractor g, int x, int y, int w, boolean wait, float hover, float alpha) {
 		if (Theme.classic()) {
-			key(g, x, y, w, CONTROL_H, hover, wait, alpha);
+			if (wait) field(g, x, y, w, CONTROL_H, true, alpha);
+			else plate(g, x, y, w, CONTROL_H, Theme.F_CTRL, hover, alpha);
 			return;
 		}
 		Glass.round(g, x, y, w, CONTROL_H, Ui.R_CONTROL, wait ? Ui.argb(Math.round(0x40 * alpha), Ui.accent()) : Glass.lerp(Ui.fade(0x15FFFFFF, alpha), Ui.fade(0x26FFFFFF, alpha), hover));
 		frame(g, x, y, w, CONTROL_H, wait ? Ui.argb(0xD0, Ui.accent()) : 0x3AFFFFFF, alpha);
 	}
 
-	/** A colour dot; the chosen one gets a ring (Classic: a square in a white frame). */
+	/** A colour dot; the chosen one gets a ring. */
 	public static void swatch(GuiGraphicsExtractor g, int cx, int cy, int rgb, float chosen, float hover, float alpha) {
 		int r = 6;
-		if (Theme.classic()) {
-			Glass.rect(g, cx - 7, cy - 7, cx + 7, cy + 7, Ui.fade(chosen > 0.5f ? 0xFFFFFFFF : hover > 0.5f ? 0xFFB0B0B0 : 0xFF000000, alpha));
-			Glass.rect(g, cx - 6, cy - 6, cx + 6, cy + 6, Ui.argb(Math.round(255 * alpha), rgb));
-			return;
-		}
 		if (chosen > 0.01f) {
 			int ring = Ui.argb(Math.round(230 * chosen * alpha), 0xFFFFFF);
 			Glass.outline(g, cx - r - 3, cy - r - 3, 2 * r + 6, 2 * r + 6, r + 3, ring);
@@ -254,8 +232,20 @@ public final class Controls {
 	/** A button with its words centred. */
 	public static void button(GuiGraphicsExtractor g, Font font, Texts t, int x, int y, int w, int h, String label, Style style, float hover, float alpha) {
 		if (Theme.classic()) {
-			key(g, x, y, w, h, hover, false, alpha);
-			t.add(label, x + (w - font.width(label)) / 2, y + (h - 8) / 2, Ui.fade(style == Style.DESTRUCTIVE ? Theme.C_RED : hover > 0.5f ? 0xFFFFFFA0 : 0xFFFFFFFF, alpha));
+			int plate = switch (style) {
+				case FILLED -> Ui.argb(0xFF, Ui.accent());
+				case TINTED -> Ui.argb(0x30, Ui.accent());
+				case DESTRUCTIVE -> Ui.argb(0x38, Ui.RED);
+				default -> Theme.F_CTRL;
+			};
+			int ink = switch (style) {
+				case FILLED -> Theme.ink(Ui.accent());
+				case TINTED -> 0xFF000000 | Glass.lighten(Ui.accent(), 0.35f);
+				case DESTRUCTIVE -> 0xFFFF9A92;
+				default -> Ui.LABEL;
+			};
+			plate(g, x, y, w, h, plate, hover, alpha);
+			t.add(label, x + (w - font.width(label)) / 2, y + (h - 8) / 2, Ui.fade(ink, alpha));
 			return;
 		}
 		int accent = style == Style.DESTRUCTIVE ? Ui.RED : Ui.accent();
@@ -305,11 +295,10 @@ public final class Controls {
 
 	// ------------------------------------------------------------------------------------------------ lists
 
-	/** The field behind a group of rows: a breath of light in a fine frame (Classic: a dark grey box). */
+	/** The field behind a group of rows: a breath of light in a fine frame (Classic: a matte one, a step lighter than the window). */
 	public static void group(GuiGraphicsExtractor g, int x, int y, int w, int h, float alpha) {
 		if (Theme.classic()) {
-			Glass.rect(g, x, y, x + w, y + h, Ui.fade(0xFF000000, alpha));
-			Glass.rect(g, x + 1, y + 1, x + w - 1, y + h - 1, Ui.fade(0xFF262626, alpha));
+			Glass.flat(g, x, y, w, h, Ui.R_GROUP, Theme.F_CARD, 0, alpha);
 			return;
 		}
 		int edge = Ui.fade(0x18FFFFFF, alpha);
@@ -317,14 +306,10 @@ public final class Controls {
 		Glass.stroke(g, x, y, w, h, Ui.R_GROUP, 1f, (px, py) -> edge);
 	}
 
-	/** A hairline (one screen pixel) from x0 to x1; in Classic a black line between two boxes. */
+	/** A hairline (one screen pixel) from x0 to x1. */
 	public static void separator(GuiGraphicsExtractor g, int x0, int x1, int y, float alpha) {
-		if (Theme.classic()) {
-			Glass.rect(g, x0, y, x1, y + 1, Ui.fade(0xFF000000, alpha));
-			return;
-		}
 		float hh = Ui.hair();
-		int c = Ui.fade(Ui.SEPARATOR, alpha);
+		int c = Ui.fade(Theme.classic() ? Theme.F_LINE : Ui.SEPARATOR, alpha);
 		Glass.quad(g, x0, y, c, x0, y + hh, c, x1, y + hh, c, x1, y, c);
 	}
 }

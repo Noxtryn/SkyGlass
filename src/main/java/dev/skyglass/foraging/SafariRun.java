@@ -7,7 +7,9 @@ import dev.skyglass.data.ItemUtil;
 import dev.skyglass.data.SbKey;
 import dev.skyglass.gui.LuckShow;
 import dev.skyglass.gui.Titles;
-import dev.skyglass.ui.Symbols;
+import dev.skyglass.ui.Bands;
+import dev.skyglass.ui.Hues;
+import dev.skyglass.ui.Signs;
 import dev.skyglass.ui.Ui;
 import dev.skyglass.ui.Widget;
 import java.util.HashMap;
@@ -206,32 +208,34 @@ public final class SafariRun {
 
 	private static Widget build(long now) {
 		int minutes = (int) Math.ceil(Math.max(0, HOUR - (now - since)) / 60_000.0);
-		Widget w = Widget.of("safari", Symbols.ORB, Ui.MINT, "Critter Safari", 160).trailing("~" + minutes + " min", minutes <= 10 ? 0xFF000000 | Ui.ORANGE : Ui.SECONDARY);
-		w.hero(capsules < 0 ? "-" : String.valueOf(capsules), capsules == 1 ? "capsule" : "capsules");
+		Widget w = Widget.of("safari", Signs.PAW, Ui.MINT, "Critter Safari", 176).trailing("~" + minutes + " min", minutes <= 10 ? 0xFF000000 | Ui.ORANGE : Ui.SECONDARY);
+		w.hero(capsules < 0 ? "-" : String.valueOf(capsules), capsules == 1 ? "capsule" : "capsules").heroColor(0xFF000000 | Ui.MINT);
 		int n = captured >= 0 ? captured : CAUGHT.size();
-		w.caption(n + " caught · " + CAUGHT.size() + " of " + SafariData.ALL.size() + " kinds");
+		w.row("Caught", String.valueOf(n)).sign(Signs.CHECK, Hues.GOOD);
+		w.band(Signs.PAW, "Kinds", Ui.MINT, CAUGHT.size() + "/" + SafariData.ALL.size());
+		int[] color = {0xD98A5C, Hues.FORAGING, Hues.PERKS, 0x8CD0F8}, sign = {Signs.GEM, Signs.TREE, Signs.GHOST, Signs.SNOW}; // Cavern, Forest, Haunted, Icy
 		for (SafariData.Biome b : SafariData.Biome.values()) {
-			int have = caughtIn(b), of = SafariData.count(b);
-			w.bar(b.title, have + "/" + of, have / (float) of);
+			int have = caughtIn(b), of = SafariData.count(b), i = b.ordinal();
+			w.row(null, b.title, Ui.LABEL, have + "/" + of, have == of ? "all" : "").sign(sign[i], Bands.readable(color[i])).fill(have / (double) of, color[i]);
 		}
-		// what the big ones still need
+		w.band(Signs.STAR, "The big ones", Hues.MONEY); // what they still need
 		if (!CAUGHT.contains("Wumpa")) {
 			int left = icyLeft();
-			w.row("Wumpa", left == 0 ? "comes now" : left + " Icy kinds left");
+			w.row("Wumpa", left == 0 ? "comes now" : left + " Icy kinds left").sign(Signs.SNOW, 0x8CD0F8);
 		}
-		if (!CAUGHT.contains("Doomspiral")) w.row("Doomspiral", "Incense " + Math.min(4, item("Soothing Incense")) + "/4");
+		if (!CAUGHT.contains("Doomspiral")) w.row("Doomspiral", "Incense " + Math.min(4, item("Soothing Incense")) + "/4").sign(Signs.GHOST, Hues.PERKS);
 		if (!CAUGHT.contains("Gemzie")) {
 			int gems = Math.min(1, item("Orange Gem")) + Math.min(1, item("Purple Gem")) + Math.min(1, item("Lime Gem"));
-			w.row("Gemzie", "Gems " + gems + "/3");
+			w.row("Gemzie", "Gems " + gems + "/3").sign(Signs.GEM, 0xD98A5C);
 		}
-		if (!CAUGHT.contains("Gimmiegold") && item("Shining Coin") > 0) w.row("Gimmiegold", "Coin into the basement water");
+		if (!CAUGHT.contains("Gimmiegold") && item("Shining Coin") > 0) w.row("Gimmiegold", "Coin in basement water").sign(Signs.COIN, Hues.MONEY);
 		if (!CAUGHT.contains("Scrappy")) {
 			int food = item("Wholesale Wheat") + item("Flavor-packed Fish") + item("Lush Lily Pad");
-			if (food > 0) w.row("Scrappy", "Food " + Math.min(3, food) + "/3");
+			if (food > 0) w.row("Scrappy", "Food " + Math.min(3, food) + "/3").sign(Signs.COOKIE, Hues.FORGE);
 		}
 		boolean birds = !CAUGHT.contains("Bluebird") || !CAUGHT.contains("Parakeet") || !CAUGHT.contains("Macaw");
 		int berry = item("Yogi Berry"), worm = item("Wriggleworm"), seeds = item("Bag of Seeds");
-		if (birds && berry + worm + seeds > 0) w.row("Birdfeeder", "Berry " + berry + " · Worm " + worm + " · Seeds " + seeds);
+		if (birds && berry + worm + seeds > 0) w.row("Birds", "Berry " + berry + " · Worm " + worm + " · Seeds " + seeds).sign(Signs.TREE, Hues.FORAGING);
 		String next = SafariGuide.next();
 		if (!next.isEmpty()) w.foot("Next: " + next);
 		return w;

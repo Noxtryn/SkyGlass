@@ -1,0 +1,118 @@
+<!doctype html>
+<!--
+  The symbols of the scoreboard and the HUD's cards (7.12.2026, asked for: clearer, more colours, more structure): one per category and one per kind
+  of line, white - each is painted in the colour of its line. Own drawings (SVG, 1024 units; what is black in them is a hole), bold enough for 8 GUI
+  pixels. How the game's sheet is made stands at the top of the script. To look at them big on a dark ground: tools/icons/signs.html?size=128&show=1
+-->
+<html><head><meta charset="utf-8"><style>
+html,body{margin:0;background:transparent;overflow:hidden}
+body.show{background:#1b1f26}
+#g{display:grid;grid-template-columns:repeat(8,var(--c));grid-auto-rows:var(--c)}
+svg{width:var(--c);height:var(--c);display:block}
+</style></head><body><div id="g"></div><script>
+// the game's sheet (8 columns of 32 px, order = ICONS, read by ui/Signs):
+//   node tools/site/render.mjs tools/icons/signs.html src/main/resources/assets/skyglass/textures/gui/signs.png 256 256 --scale 1 --clear --wait 300
+const q = new URLSearchParams(location.search);
+document.documentElement.style.setProperty('--c', (q.get('size') || 32) + 'px');
+if (q.has('show')) document.body.className = 'show';
+const W = '#fff', K = '#000';
+const f = v => v.toFixed(1);
+function star(cx, cy, ro, ri, n = 5) {
+	let d = '';
+	for (let i = 0; i < n * 2; i++) {
+		const a = -Math.PI / 2 + i * Math.PI / n, r = i % 2 ? ri : ro;
+		d += (i ? 'L' : 'M') + f(cx + r * Math.cos(a)) + ' ' + f(cy + r * Math.sin(a)) + ' ';
+	}
+	return d + 'Z';
+}
+function gear(cx, cy, ro, ri, teeth) {
+	let d = '';
+	for (let i = 0; i < teeth * 2; i++) {
+		const a0 = (i / (teeth * 2)) * Math.PI * 2, a1 = ((i + 1) / (teeth * 2)) * Math.PI * 2, r = i % 2 === 0 ? ro : ri;
+		d += (i === 0 ? 'M' : 'L') + f(cx + r * Math.cos(a0 + 0.05)) + ' ' + f(cy + r * Math.sin(a0 + 0.05)) + ' L' + f(cx + r * Math.cos(a1 - 0.05)) + ' ' + f(cy + r * Math.sin(a1 - 0.05)) + ' ';
+	}
+	return d + 'Z';
+}
+const turned = (n, s) => Array.from({length: n}, (_, i) => `<g transform="rotate(${i * 360 / n} 512 512)">${s}</g>`).join('');
+const line = (d, w, c = W) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+
+const ICONS = [
+	// money
+	['coin', `<circle cx="512" cy="512" r="340" fill="${W}"/><circle cx="512" cy="512" r="252" fill="none" stroke="${K}" stroke-width="44"/><rect x="474" y="392" width="76" height="240" rx="38" fill="${K}"/>`],
+	['bank', `<path d="M512 180 840 372v66H184v-66z" fill="${W}"/><rect x="236" y="480" width="104" height="236" rx="20" fill="${W}"/><rect x="460" y="480" width="104" height="236" rx="20" fill="${W}"/><rect x="684" y="480" width="104" height="236" rx="20" fill="${W}"/><rect x="184" y="756" width="656" height="92" rx="26" fill="${W}"/>`],
+	['bits', `<path d="M512 166 812 338v348L512 858 212 686V338z" fill="${W}"/>${line('M232 350 512 512 792 350M512 512v320', 54, K)}`],
+	['gem', `<path d="M322 222h380l150 206-340 396-340-396z" fill="${W}"/>${line('M192 432h640M400 432l112 360 112-360-60-190H460z', 36, K)}`],
+	['ingot', `<path d="M340 330h344l148 340a40 40 0 0 1-36 56H228a40 40 0 0 1-36-56z" fill="${W}"/>${line('M372 430h280l34 80H338z', 40, K)}`],
+	['sparkle', `<path d="M470 190c24 190 96 290 300 330-204 40-276 140-300 330-24-190-96-290-300-330 204-40 276-140 300-330z" fill="${W}"/><path d="M748 176c10 74 38 112 114 128-76 16-104 54-114 128-10-74-38-112-114-128 76-16 104-54 114-128z" fill="${W}"/>`],
+	['star', `<path d="${star(512, 548, 356, 160)}" fill="${W}" stroke="${W}" stroke-width="44" stroke-linejoin="round"/>`],
+	['flame', `<path d="M540 150c20 140-60 190-130 290-60 86-100 150-100 240 0 120 90 200 208 200s210-84 210-212c0-96-48-160-82-222-10 60-34 92-72 112 20-150 10-300-34-408z" fill="${W}"/><path d="M520 590c-50 62-78 98-78 146 0 46 34 78 76 78s78-32 78-78c0-50-36-92-76-146z" fill="${K}"/>`],
+	// mining
+	['powder', `<path d="M150 800c80-60 150-260 362-260s282 200 362 260z" fill="${W}"/><circle cx="512" cy="416" r="62" fill="${W}"/><circle cx="348" cy="336" r="54" fill="${W}"/><circle cx="668" cy="300" r="54" fill="${W}"/><circle cx="508" cy="216" r="46" fill="${W}"/>`],
+	['up', `${line('M236 512 512 250l276 262M236 766l276-262 276 262', 108)}`],
+	['pickaxe', `<g transform="translate(70 30) rotate(-38 512 512)"><path d="M212 382 Q512 172 812 382" fill="none" stroke="${W}" stroke-width="112" stroke-linecap="round"/><rect x="468" y="300" width="88" height="540" rx="44" fill="${W}"/></g>`],
+	['heart', `<path d="M512 840C300 690 168 560 168 400c0-112 84-196 188-196 66 0 122 34 156 88 34-54 90-88 156-88 104 0 188 84 188 196 0 160-132 290-344 440z" fill="${W}"/>`],
+	['snow', turned(3, line('M512 168v688M400 250l112 108 112-108M400 774l112-108 112 108', 70))],
+	['bell', `<path d="M512 160c-34 0-58 24-58 56v20c-124 28-206 134-206 266v140l-62 90c-16 24 0 52 28 52h596c28 0 44-28 28-52l-62-90V502c0-132-82-238-206-266v-20c0-32-24-56-58-56z" fill="${W}"/><path d="M416 826a96 72 0 0 0 192 0z" fill="${W}"/>`],
+	['door', `<path d="M222 840V460c0-170 120-290 290-290s290 120 290 290v380z" fill="${W}"/><path d="M336 840V474c0-112 70-190 176-190s176 78 176 190v366z" fill="${K}"/><circle cx="512" cy="600" r="70" fill="${W}"/>`],
+	['skull', `<path d="M512 170c-186 0-322 122-322 292 0 96 46 168 112 212v86c0 34 26 60 60 60h300c34 0 60-26 60-60v-86c66-44 112-116 112-212 0-170-136-292-322-292z" fill="${W}"/><ellipse cx="392" cy="490" rx="78" ry="90" fill="${K}"/><ellipse cx="632" cy="490" rx="78" ry="90" fill="${K}"/><path d="M512 604l-48 86h96z" fill="${K}"/>`],
+	['gear', `<path d="${gear(512, 512, 356, 268, 8)}" fill="${W}"/><circle cx="512" cy="512" r="122" fill="${K}"/>`],
+	// fights and time
+	['sword', `<path d="M742 160l124-2-2 124-358 358-122-122z" fill="${W}"/><path d="M288 516l220 220-54 54-58-58-116 116-104-104 116-116-58-58z" fill="${W}"/>`],
+	['clock', `<circle cx="512" cy="512" r="344" fill="${W}"/>${line('M512 320v200l130 86', 82, K)}`],
+	['chart', `<rect x="196" y="560" width="162" height="270" rx="40" fill="${W}"/><rect x="431" y="390" width="162" height="440" rx="40" fill="${W}"/><rect x="666" y="200" width="162" height="630" rx="40" fill="${W}"/>`],
+	// farming
+	['sprout', `<path d="M470 850V560c-190 10-310-110-310-316 190-10 320 70 350 214 30-110 140-190 354-184 0 190-120 300-314 296v280z" fill="${W}"/>`],
+	['person', `<circle cx="512" cy="344" r="180" fill="${W}"/><path d="M180 850c0-180 148-292 332-292s332 112 332 292z" fill="${W}"/>`],
+	['bug', `<ellipse cx="512" cy="590" rx="196" ry="250" fill="${W}"/><circle cx="512" cy="300" r="112" fill="${W}"/>${line('M330 470 190 380M316 600H164M336 720 200 820M694 470l140-90M708 600h152M688 720l136 100M448 214l-70-76M576 214l70-76', 62)}<rect x="490" y="420" width="44" height="400" fill="${K}"/>`],
+	['drop', `<path d="M512 146c150 190 266 330 266 466 0 150-118 262-266 262S246 762 246 612c0-136 116-276 266-466z" fill="${W}"/>${line('M370 620c0 74 56 130 128 138', 56, K)}`],
+	['trophy', `<path d="M304 190h416v220c0 130-92 220-208 220s-208-90-208-220z" fill="${W}"/>${line('M304 262H196c0 120 46 190 132 210M720 262h108c0 120-46 190-132 210', 58)}<rect x="462" y="600" width="100" height="150" fill="${W}"/><rect x="326" y="744" width="372" height="100" rx="34" fill="${W}"/>`],
+	// wood, water
+	['tree', `<circle cx="512" cy="358" r="220" fill="${W}"/><circle cx="344" cy="470" r="156" fill="${W}"/><circle cx="680" cy="470" r="156" fill="${W}"/><rect x="462" y="540" width="100" height="310" rx="34" fill="${W}"/>`],
+	['fish', `<path d="M150 512c100-156 290-224 440-176 78 24 134 80 168 176-34 96-90 152-168 176-150 48-340-20-440-176z" fill="${W}"/><path d="M736 512l146-156v312z" fill="${W}"/><circle cx="330" cy="472" r="46" fill="${K}"/>`],
+	// what you have with you
+	['cookie', `<path d="M512 164a348 348 0 1 0 348 348c-70 20-130-20-140-84-74 10-126-40-122-112-60-6-96-70-86-152z" fill="${W}"/><circle cx="400" cy="430" r="52" fill="${K}"/><circle cx="376" cy="640" r="46" fill="${K}"/><circle cx="560" cy="590" r="54" fill="${K}"/><circle cx="620" cy="742" r="38" fill="${K}"/>`],
+	['arrow', `<path d="M862 162v262L768 330 420 678l-74-74 348-348-94-94z" fill="${W}"/><path d="M330 560l134 134-70 70H278v-20H258l-84 112-6-6 90-94V630l2-2z" fill="${W}"/><path d="M256 640l128 128-96 96H160V736z" fill="${W}"/>`],
+	['bolt', `<path d="M590 130 226 566h230l-56 328 398-466H556z" fill="${W}" stroke="${W}" stroke-width="30" stroke-linejoin="round"/>`],
+	['people', `<circle cx="388" cy="378" r="150" fill="${W}"/><path d="M110 812c0-160 124-256 278-256s278 96 278 256z" fill="${W}"/><path d="M620 236a146 146 0 1 1 44 284 236 236 0 0 0-44-284zM712 580c118 14 206 98 206 232H744c0-92-30-170-84-228z" fill="${W}"/>`],
+	['potion', `<path d="M400 160h224v84h-34v150c130 44 216 146 216 262 0 138-114 208-294 208S218 794 218 656c0-116 86-218 216-262V244h-34z" fill="${W}"/><path d="M312 640h400c-6 94-80 140-200 140s-194-46-200-140z" fill="${K}"/>`],
+	// the town
+	['crown', `<path d="M172 316l172 138 168-250 168 250 172-138-74 414H246z" fill="${W}" stroke="${W}" stroke-width="34" stroke-linejoin="round"/><rect x="240" y="766" width="544" height="84" rx="30" fill="${W}"/>`],
+	['check', `<circle cx="512" cy="512" r="344" fill="${W}"/>${line('M352 520l116 120 208-236', 88, K)}`],
+	['calendar', `<rect x="182" y="226" width="660" height="624" rx="96" fill="${W}"/><rect x="292" y="146" width="92" height="168" rx="40" fill="${W}"/><rect x="640" y="146" width="92" height="168" rx="40" fill="${W}"/><rect x="262" y="420" width="500" height="56" fill="${K}"/><rect x="300" y="560" width="130" height="130" rx="24" fill="${K}"/><rect x="520" y="560" width="130" height="130" rx="24" fill="${K}"/>`],
+	// islands
+	['portal', `${line('M512 190a322 322 0 1 1-322 322', 100)}${line('M512 372a140 140 0 1 0 140 140', 96)}`],
+	['eye', `<path d="M128 512c100-170 236-256 384-256s284 86 384 256c-100 170-236 256-384 256S228 682 128 512z" fill="${W}"/><circle cx="512" cy="512" r="170" fill="${K}"/><circle cx="512" cy="512" r="88" fill="${W}"/>`],
+	['spider', `${line('M590 400 720 260l110 70M600 470l160-40 96 100M600 530l150 60 60 140M570 590l100 120-20 130M434 400 304 260l-110 70M424 470l-160-40-96 100M424 530l-150 60-60 140M454 590l-100 120 20 130', 54)}<ellipse cx="512" cy="600" rx="140" ry="172" fill="${W}"/><circle cx="512" cy="396" r="96" fill="${W}"/>`],
+	['volcano', `<path d="M160 762 404 426h216l244 336c24 34 2 82-40 82H200c-42 0-64-48-40-82z" fill="${W}"/><path d="M398 520h228l60 82-74 70-66-60-66 78-80-86-62 30z" fill="${K}"/><path d="M552 140c14 70-24 96-56 134-26 30-36 58-28 94 60 0 128-6 130-66 2-52-40-90-46-162z" fill="${W}"/>`],
+	['home', `<path d="M512 160 880 486l-66 74-54-48v306c0 24-18 42-42 42H592V640H432v220H306c-24 0-42-18-42-42V512l-54 48-66-74z" fill="${W}"/>`],
+	['anvil', `<path d="M150 300h510c0 84 78 142 204 142v66c-120 0-190 54-214 124H334c-26-86-92-130-184-142z" fill="${W}"/><rect x="390" y="610" width="244" height="120" fill="${W}"/><rect x="288" y="720" width="448" height="116" rx="36" fill="${W}"/>`],
+	['pin', `<path d="M512 880S224 620 224 426a288 288 0 0 1 576 0c0 194-288 454-288 454z" fill="${W}"/><circle cx="512" cy="426" r="112" fill="${K}"/>`],
+	['sun', `<circle cx="512" cy="512" r="190" fill="${W}"/>${turned(8, line('M512 142v96', 78))}`],
+	['moon', `<path d="M640 168a360 360 0 1 0 232 480 300 300 0 0 1-232-480z" fill="${W}"/>`],
+	['info', `<circle cx="512" cy="512" r="344" fill="${W}"/><circle cx="512" cy="342" r="56" fill="${K}"/><rect x="462" y="446" width="100" height="262" rx="46" fill="${K}"/>`],
+	['wheat', `<rect x="476" y="300" width="72" height="570" rx="36" fill="${W}"/>${[0, 1, 2].map(i => `<ellipse cx="414" cy="${372 + i * 142}" rx="62" ry="110" transform="rotate(-38 414 ${372 + i * 142})" fill="${W}"/><ellipse cx="610" cy="${372 + i * 142}" rx="62" ry="110" transform="rotate(38 610 ${372 + i * 142})" fill="${W}"/>`).join('')}<ellipse cx="512" cy="228" rx="58" ry="102" fill="${W}"/>`],
+	['paw', `<ellipse cx="238" cy="466" rx="80" ry="112" transform="rotate(-28 238 466)" fill="${W}"/><ellipse cx="410" cy="316" rx="82" ry="118" transform="rotate(-8 410 316)" fill="${W}"/><ellipse cx="614" cy="316" rx="82" ry="118" transform="rotate(8 614 316)" fill="${W}"/><ellipse cx="786" cy="466" rx="80" ry="112" transform="rotate(28 786 466)" fill="${W}"/><path d="M512 474c-120 0-232 150-232 258 0 80 62 120 128 108 44-8 70-18 104-18s60 10 104 18c66 12 128-28 128-108 0-108-112-258-232-258z" fill="${W}"/>`],
+	['shield', `<path d="M512 150l318 112v240c0 190-130 310-318 376-188-66-318-186-318-376V262z" fill="${W}"/>${line('M372 506l106 108 180-206', 80, K)}`],
+	['dot', `<circle cx="512" cy="512" r="130" fill="${W}"/>`], // for a line without a symbol of its own
+	// what the cards need besides
+	['flag', `<rect x="222" y="146" width="92" height="740" rx="46" fill="${W}"/><path d="M300 190c130-60 230 70 520-14v344c-290 84-390-46-520 14z" fill="${W}"/>`],
+	['ghost', `<path d="M512 146c-172 0-300 132-300 310v404l100-84 100 84 100-84 100 84 100-84 100 84V456c0-178-128-310-300-310z" fill="${W}" stroke="${W}" stroke-width="24" stroke-linejoin="round"/><ellipse cx="408" cy="452" rx="60" ry="76" fill="${K}"/><ellipse cx="616" cy="452" rx="60" ry="76" fill="${K}"/>`],
+	['chest', `<path d="M168 474v-64c0-104 70-180 170-180h348c100 0 170 76 170 180v64z" fill="${W}"/><path d="M168 524h688v248c0 34-24 58-58 58H226c-34 0-58-24-58-58z" fill="${W}"/><rect x="420" y="420" width="184" height="208" rx="50" fill="${K}"/><rect x="466" y="462" width="92" height="124" rx="30" fill="${W}"/>`],
+	['key', `<circle cx="330" cy="512" r="204" fill="${W}"/><circle cx="330" cy="512" r="88" fill="${K}"/><path d="M500 462h378c20 0 34 14 34 34v138c0 20-14 34-34 34h-34c-20 0-34-14-34-34v-72h-70v46c0 20-14 34-34 34h-34c-20 0-34-14-34-34v-46H500z" fill="${W}"/>`],
+	['bag', `<path d="M356 150h312l-74 152H430z" fill="${W}" stroke="${W}" stroke-width="30" stroke-linejoin="round"/><path d="M414 350h196c150 74 246 220 246 350 0 124-100 180-344 180S168 824 168 700c0-130 96-276 246-350z" fill="${W}"/>`],
+	['hook', `<circle cx="628" cy="212" r="62" fill="none" stroke="${W}" stroke-width="58"/>${line('M628 290v344a172 172 0 1 1-344 0v-40', 92)}<path d="M284 404 190 600h188z" fill="${W}" stroke="${W}" stroke-width="30" stroke-linejoin="round"/>`],
+	['axe', `${line('M236 838 630 330', 104)}<path d="M470 250c60-30 96-70 106-128 168 26 296 150 322 330-70-14-132 0-186 44-30 24-58 54-86 92z" fill="${W}" stroke="${W}" stroke-width="24" stroke-linejoin="round"/>`],
+	['target', `<circle cx="512" cy="512" r="300" fill="none" stroke="${W}" stroke-width="92"/><circle cx="512" cy="512" r="112" fill="${W}"/>`],
+	['egg', `<path d="M512 136c158 0 284 250 284 450 0 180-126 298-284 298S228 766 228 586c0-200 126-450 284-450z" fill="${W}"/>${line('M262 560l92 76 80-76 78 76 78-76 80 76 92-76', 56, K)}`],
+	['shovel', `<g transform="rotate(45 512 512)"><rect x="380" y="84" width="264" height="92" rx="46" fill="${W}"/><rect x="466" y="130" width="92" height="420" fill="${W}"/><path d="M356 540h312v170c0 112-70 186-156 232-86-46-156-120-156-232z" fill="${W}"/></g>`],
+	['shard', `<path d="M512 116 724 392 634 896H390L300 392z" fill="${W}"/>${line('M300 392l212 92 212-92M512 484v400', 42, K)}`],
+	['chain', `<g transform="rotate(-45 512 512)"><rect x="118" y="388" width="420" height="248" rx="124" fill="none" stroke="${W}" stroke-width="88"/><rect x="486" y="388" width="420" height="248" rx="124" fill="none" stroke="${W}" stroke-width="88"/></g>`],
+	['medal', `<path d="M246 130h168l98 220-96 96zM778 130H610l-98 220 96 96z" fill="${W}"/><circle cx="512" cy="636" r="246" fill="${W}"/><path d="${star(512, 648, 150, 66)}" fill="${K}"/>`],
+	['hourglass', `<path d="M262 140h500v84h-40c0 150-120 214-160 288 40 74 160 138 160 288h40v84H262v-84h40c0-150 120-214 160-288-40-74-160-138-160-288h-40z" fill="${W}"/><path d="M404 760c30-80 78-110 108-150 30 40 78 70 108 150z" fill="${K}"/>`],
+	['warp', `${line('M512 180v560M306 388l206-208 206 208', 100)}<rect x="216" y="800" width="592" height="92" rx="46" fill="${W}"/>`],
+];
+const g = document.getElementById('g');
+ICONS.forEach(([name, sym], i) => g.insertAdjacentHTML('beforeend', `<svg viewBox="112 112 800 800" xmlns="http://www.w3.org/2000/svg"><mask id="m${i}" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">${sym}</mask>
+	<rect width="1024" height="1024" fill="#fff" mask="url(#m${i})"/></svg>`));
+window.ICON_NAMES = ICONS.map(i => i[0]);
+</script></body></html>

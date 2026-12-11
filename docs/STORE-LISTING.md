@@ -7,7 +7,9 @@ Was mit **(er)** markiert ist, kann nur der Besitzer: Konto, Anmelden, Bedingung
 
 ## Entschieden (4.12.2026, Besitzer)
 
-- Seitenname **SkyGlass**, Adresse `skyglass` (die Jar heißt trotzdem `skyglass-soft-…`).
+- Seitenname **SkyGlass**, Adresse `skyglass` (die Jar heißt trotzdem `skyglass-soft-…`). **Auf CurseForge seit 7.12.2026 „SkyGlass for Hypixel
+  SkyBlock“** (Adresse unverändert): die Suche dort geht nach dem Titel, „hypixel skyblock“ kam von Platz 32 auf 4. Auf Modrinth bleibt „SkyGlass“, dort
+  darf im Titel nur der Name stehen (Content Rules).
 - Ghost-Texturen sind **selbst gemacht** → das Ghost-Paket bleibt in den Store-Jars.
 - Konten gab es noch keine – er legt sie selbst an. **Erst Modrinth einreichen**, CurseForge danach.
 - Icon der Seiten: `docs/store/icon.png` (selbst gezeichnet; das ChatGPT-Logo nicht – Modrinth erlaubt keine KI-Bilder auf der Seite).
@@ -26,9 +28,18 @@ aus `docs/store/raw/`, zugeschnitten auf dunklem Grund; nichts erzeugt). Dateien
 lässt keine Dateiauswahl zu. CurseForge lehnt Benutzernamen mit "ass" ab (also auch "Glasswright"); beim Projektnamen "SkyGlass"
 nicht.
 
+**Dateien auf CurseForge (7.12.2026):** "SkyGlass 5.4 (Fabric 26.2)" am 7.12. hochgeladen und freigegeben (5.3 gab es dort nicht, ihre Neuheiten stehen im Text von 5.4), davor 5.2 und 5.0 für
+26.2; für 26.3 liegt dort noch 5.0. Das Formular übernimmt die Angaben der letzten Datei; der Text geht als formatierter Text in den Editor (vorher "WYSIWYG"
+wählen), die Jar zieht der Besitzer hinein.
+
 **26.3:** auf CurseForge am 4.12.2026 als zweite Datei hochgeladen - "SkyGlass 5.0 (Fabric 26.3)", Release, auf Wunsch des Besitzers,
 **obwohl 26.3 nie gestartet wurde** (die 26.2-Datei ist dort seit 4.12. "Approved"). Auf Modrinth am selben Tag als Version
 `5.0+mc26.3` angelegt (Release, Game version 26.3, dieselben fünf Abhängigkeiten); das Projekt war da noch "Under review".
+
+**26.4 (seit 8.12.2026 gebaut, noch nirgends hochgeladen):** eine eigene Datei wie 26.3 – "SkyGlass <Version> (Fabric 26.4)", Game version 26.4, Jar
+`skyglass-soft-<Version>+mc26.4-curseforge.jar`; auf Modrinth Version number `<Version>+mc26.4`. **Erst, wenn der Besitzer sie einmal gespielt hat**, und auf sein Wort. Am
+8.12. fand die Suche "skyblock" auf CurseForge für 26.4 noch keine einzige Mod: wer dort zuerst steht, wird gesehen. Dann auch unten bei den Anforderungen die Versionen nennen,
+die es wirklich gibt.
 
 ## Modrinth
 
@@ -103,12 +114,12 @@ Unter *Moderation* die Liste abhaken und **Submit for review (er)**. Hinweis an 
 ### 1. Projekt
 | Feld | Wert |
 |---|---|
-| Project name | `SkyGlass` |
+| Project name | `SkyGlass for Hypixel SkyBlock` (bis 7.12.2026 `SkyGlass`), Slug `skyglass` |
 | Summary | wie bei Modrinth |
 | Description | der Text unten (der Editor nimmt Markdown; sonst als formatierter Text einfügen) |
 | Logo | `docs/store/icon.png` (quadratisch, mindestens 400 × 400) |
 | Main category | Utility & QoL |
-| Additional categories | Cosmetic · Map and Information |
+| Additional categories | Map and Information · Addons > Skyblock (seit 7.12.2026) |
 | License | MIT License |
 | Source | `https://github.com/Noxtryn/SkyGlass` |
 | Issues | `https://github.com/Noxtryn/SkyGlass/issues` |
@@ -133,6 +144,8 @@ Dieselben echten Screenshots. Ein Bild, das kein Screenshot ist, braucht einen s
 
 ## Beschreibung (Englisch, für beide)
 
+**Auf den Seiten noch nicht eingetragen (8.12.2026):** der Punkt „Beside the mods you have“. Er gehört zur ersten Version nach 5.4; vorher stimmt er nicht.
+
 ```markdown
 **SkyGlass** brings all of Hypixel SkyBlock into one calm glass look - one mod instead of four.
 
@@ -151,6 +164,8 @@ Dieselben echten Screenshots. Ein Bild, das kein Screenshot ist, braucht einen s
 - **Planner:** an Ironman planner and a forge planner that start from what you own. SkyAttribute and SkyForge are inside.
 - **SkyGlass AI (optional):** ask in your own words; it reads your SkyBlock profile, looks things up, shows every step, and can change
   the mod's settings for you - each change with Undo.
+- **Beside the mods you have:** SkyHanni, Skyblocker, SkyOcean, Feesh … SkyGlass sees what they already show, asks once and leaves it to
+  them. Nothing is there twice, and you lose nothing you are used to.
 - **One settings app:** type `/sg`. Every option stands in one place, and a search finds it.
 
 Made on Ironman: nothing assumes that you buy from the Bazaar. Frames first: cards show only on their island.

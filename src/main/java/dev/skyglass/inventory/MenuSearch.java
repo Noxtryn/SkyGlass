@@ -47,6 +47,7 @@ public final class MenuSearch {
 	}
 
 	public static void init() {
+		dev.skyglass.util.Typing.field(s -> s == owner && focused);
 		ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
 			if (!(screen instanceof AbstractContainerScreen<?>)) return;
 			if (!preset.isEmpty() && System.currentTimeMillis() < presetUntil && dev.skyglass.overlay.OverlayManager.get(screen) == null) {

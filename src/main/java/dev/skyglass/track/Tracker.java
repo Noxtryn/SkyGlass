@@ -33,7 +33,7 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * What you gain while you play, in two glass cards (both can be moved in the HUD editor):
+ * What you gain while you play (the cards can be moved in the HUD editor):
  * <ul>
  * <li><b>Item pickup log</b> - what just went into or out of your inventory and your sacks ("+64 Enchanted Diamond  +82k"), each line for a
  * few seconds. Read from the inventory itself (not while a chest menu is open, so moving items is not counted) and from the hover text of
@@ -41,9 +41,11 @@ import net.minecraft.world.item.ItemStack;
  * <li><b>Profit tracker</b> (2.2, rebuilt) - per island and on it per activity ("Dwarven Mines · Mining", "Hub · Combat", "Garden ·
  * Farming"): what you are doing comes from the skill XP in the action bar (and a slayer quest, the fishing rod, the Garden). Only items
  * that fit that activity count ({@link ProfitRules}, tested with real grinds) - no moved gear, no bait, no other skill's materials.
- * Crafting is followed by its recipe: the materials that went in come off, what came out counts. An item without a market price is worth
- * what its recipe is ({@link #price}). The card shows the island's total, a pill per activity on it, and the items of the current one
- * with their picture and a white name. The clock stops after two minutes without a gain. {@code /skyglass profit reset} starts over.</li>
+ * Crafting is followed by its recipe: the materials that went in come off, what came out counts. What you sell, use or give away stays
+ * counted (7.12.2026; {@link Moves} tells it from what only moves between the inventory and the sacks). An item without a market price is
+ * worth what its recipe is ({@link #price}). It is the book-keeping behind the money making cards ({@code mmm/Grinds}; its own card went on
+ * 7.12.2026: two cards of the same thing) and keeps their numbers of all time in tracker.json. The clock stops after two minutes without
+ * a gain. {@code /skyglass profit reset} starts over.</li>
  * </ul>
  * The "[Sacks]" chat line also gets the value of what it added.
  */
@@ -164,9 +166,46 @@ public final class Tracker {
 		}
 	}
 
+	/** Writes the all-time numbers now (the game is closing). */
+	public static void flush() {
+		save();
+	}
+
+	/** What an activity brought in all the time it was counted: how many of each item, their names, and the time you were at it. */
+	public record AllTime(Map<String, Long> counts, Map<String, String> names, long activeMs) {
+	}
+
+	/** Everything booked so far for an activity on the islands given (only what still fits it - a rule may have changed since). */
+	public static AllTime allTime(ProfitRules.Activity activity, java.util.function.Predicate<dev.skyglass.board.Island> place) {
+		Map<String, Long> counts = new HashMap<>();
+		Map<String, String> names = new HashMap<>();
+		long ms = 0;
+		for (Map.Entry<String, Session> e : TOTALS.entrySet()) {
+			if (activityOf(e.getKey()) != activity || !place.test(islandOf(e.getKey()))) continue;
+			ms += e.getValue().activeMs;
+			for (Entry en : e.getValue().items.values()) {
+				if (en.count <= 0 || !rules().fits(activity, en.id)) continue;
+				counts.merge(en.id, en.count, Long::sum);
+				names.putIfAbsent(en.id, en.name);
+			}
+		}
+		return new AllTime(counts, names, ms);
+	}
+
+	/** The island of a tracker's name ("Glacite Tunnels · Mining" lies in the Dwarven Mines). */
+	static dev.skyglass.board.Island islandOf(String scenario) {
+		int i = scenario.lastIndexOf(SEP);
+		String place = i < 0 ? scenario : scenario.substring(0, i);
+		if (place.equals("Glacite Tunnels")) return dev.skyglass.board.Island.DWARVEN;
+		for (dev.skyglass.board.Island is : dev.skyglass.board.Island.values()) if (is.display.equals(place)) return is;
+		return dev.skyglass.board.Island.UNKNOWN;
+	}
+
 	/** /skyglass profit reset all: the all-time numbers too. */
 	public static void resetAll() {
 		reset();
+		dev.skyglass.mmm.Grinds.resetAll();
+		dev.skyglass.mining.PowderLoot.resetAll();
 		TOTALS.clear();
 		dirty = true;
 		save();
@@ -307,7 +346,7 @@ public final class Tracker {
 	public static void reset() {
 		SESSIONS.clear();
 		MADE_OF.clear();
-		PENDING.clear();
+		MOVES.clear();
 		RECENT.clear();
 		forgetOwned();
 		PowderChests.resetCounters();
@@ -323,6 +362,32 @@ public final class Tracker {
 	/** Uuids of the items that are yours (seen on you or in any menu you had open) and of the ones that came back: never loot. */
 	static final java.util.Set<String> OWNED = new java.util.HashSet<>(), RETURNED = new java.util.HashSet<>();
 	static java.util.Set<String> lastUuids = new java.util.HashSet<>();
+
+	static final Moves MOVES = new Moves();
+	/** The sacks' menu is open: what the inventory held when it was opened (or last looked at). What is less of it now went into the sacks. */
+	private static Map<String, Long> beforeSacks;
+
+	/** What the inventory holds, by normalised id. */
+	private static Map<String, Long> held(Minecraft mc) {
+		Map<String, Long> out = new HashMap<>();
+		for (int i = 0; i < 36; i++) {
+			ItemStack s = mc.player.getInventory().getItem(i);
+			String id = SbKey.idOf(s);
+			if (!id.isEmpty()) out.merge(ProfitRules.norm(id), (long) s.getCount(), Long::sum);
+		}
+		return out;
+	}
+
+	/** What was put into the sacks in their menu since the last look: it is no gain when they tell of it. */
+	private static void intoSacks(Minecraft mc, boolean open, long now) {
+		if (mc.player == null || !open && beforeSacks == null) return;
+		Map<String, Long> is = held(mc);
+		if (beforeSacks != null) beforeSacks.forEach((id, n) -> {
+			long less = n - is.getOrDefault(id, 0L);
+			if (less > 0) MOVES.went(id, less, now);
+		});
+		beforeSacks = open ? is : null;
+	}
 
 	/** Forgets which items are yours; the next look at the inventory is the new start (nothing in it counts as a gain then). */
 	static void forgetOwned() {
@@ -346,7 +411,7 @@ public final class Tracker {
 		}
 		lastTickAt = now;
 		GlassConfig cfg = GlassConfig.get();
-		boolean generalTracking = cfg.pickupLog || cfg.profitTracker || dev.skyglass.mmm.Grinds.wanted(cfg);
+		boolean generalTracking = cfg.pickupLog || dev.skyglass.mmm.Grinds.wanted(cfg);
 		boolean dianaTracking = cfg.diana && dev.skyglass.board.BoardReader.island() == dev.skyglass.board.Island.HUB;
 		if (mc.player == null || mc.level == null || !(generalTracking || dianaTracking)) {
 			lastInv = null;
@@ -355,10 +420,13 @@ public final class Tracker {
 		if (mc.level != lastLevel) { // a new world: the inventory arrives piece by piece, nothing of that is a pickup
 			lastLevel = mc.level;
 			lastInv = null;
+			beforeSacks = null;
 			settleUntil = now + 4000;
 		}
 		if (ticks++ % 4 != 0) return;
 		boolean menu = mc.gui.screen() instanceof AbstractContainerScreen<?> && !(mc.gui.screen() instanceof InventoryScreen);
+		boolean sacks = menu && dev.skyglass.data.Sacks.menu(mc.gui.screen());
+		if (sacks != (beforeSacks != null)) intoSacks(mc, sacks, now);
 		if (menu) { // moving items in a menu is no pickup; compare again once it is closed
 			lastInv = null;
 			settleUntil = Math.max(settleUntil, now + 300);
@@ -404,7 +472,7 @@ public final class Tracker {
 			String key = k != null && k.auction() != null ? k.auction() : id;
 			inv.computeIfAbsent(key, x -> new long[1])[0] += s.getCount();
 			names.putIfAbsent(key, s.getHoverName().getString());
-			ICONS.putIfAbsent(key, s.copyWithCount(1)); // what the item looks like, for the profit card
+			ICONS.putIfAbsent(key, s.copyWithCount(1)); // what the item looks like, for the cards
 		}
 		ItemStack carried = mc.player.containerMenu.getCarried();
 		if (now >= settleUntil && lastInv != null && carried.isEmpty()) {
@@ -416,7 +484,7 @@ public final class Tracker {
 			for (Map.Entry<String, long[]> e : lastInv.entrySet()) {
 				if (!inv.containsKey(e.getKey())) deltas.add(new Object[] {e.getKey(), lastNames.getOrDefault(e.getKey(), e.getKey()), -e.getValue()[0]});
 			}
-			// Something leaving the inventory is no loss by itself (dropped, used, put away, moved to a sack or a bag, sold). 2.2: only a
+			// Something leaving the inventory is no loss (dropped, used, put away, moved to a sack or a bag, sold). 2.2: only a
 			// craft takes materials off - found by its recipe: the product came in and its ingredients went out in the same moment (a
 			// compactor, the crafting table), or out of the sacks a moment later (crafting takes from the sacks).
 			java.util.Set<String> crafted = crafts(deltas, now);
@@ -428,14 +496,19 @@ public final class Tracker {
 				long delta = (Long) d[2];
 				if (dianaTracking && delta > 0) dev.skyglass.events.Diana.onItem(key, (String) d[1], delta);
 				if (!generalTracking) continue;
+				String name = (String) d[1], id = ProfitRules.norm(key);
+				if (delta < 0) {
+					log(key, name, delta);
+					takeOff(key, name, MOVES.went(id, -delta, now));
+					continue;
+				}
 				long held = inv.containsKey(key) ? inv.get(key)[0] : 0;
 				long[] peak = PEAK.get(key);
-				long d2 = delta;
-				if (d2 > 0 && peak != null && now - peak[1] < 300_000) {
-					long before = held - d2;
-					d2 = Math.max(0, held - Math.max(before, peak[0]));
-				}
-				if (d2 != 0 || delta < 0) change(key, (String) d[1], d2 != 0 ? d2 : delta, delta > 0 && d2 > 0);
+				if (peak != null && now - peak[1] < 300_000) delta = Math.max(0, held - Math.max(held - delta, peak[0]));
+				if (delta == 0) continue;
+				log(key, name, delta);
+				long fresh = MOVES.came(id, delta, now);
+				if (book(key, name, fresh)) MOVES.counted(id, fresh, now);
 			}
 		}
 		for (Map.Entry<String, long[]> e : inv.entrySet()) {
@@ -464,37 +537,34 @@ public final class Tracker {
 		return best;
 	}
 
-	/** An item count changed by {@code delta}: always a line in the pickup log; part of the profit only when {@code counts}. */
-	public static void change(String key, String name, long delta, boolean counts) {
-		if (delta == 0) return;
+	/** A line in the pickup log: so many more of an item, or fewer. */
+	private static void log(String key, String name, long delta) {
 		long now = System.currentTimeMillis();
 		Recent r = RECENT.remove(key);
 		if (r == null || now - r.at > GlassConfig.get().pickupLogSeconds * 1000L) r = new Recent(key, name);
 		r.delta += delta;
 		r.at = now;
 		if (r.delta != 0) RECENT.put(key, r);
-		dev.skyglass.combat.Ghosts.onItem(key, name, delta); // gemstones while you grind ghosts (1.56.17)
-		dev.skyglass.foraging.Foraging.onItem(name, delta); // logs per hour on the Foraging card
-		if (delta < 0 && PENDING.containsKey(ProfitRules.norm(key))) { // a craft took it out of the sacks: off the session now
-			takeOff(key, name, -delta, PENDING.get(ProfitRules.norm(key)));
-			return;
-		}
+	}
+
+	/** {@code n} of an item came in: part of the profit when they fit what you are doing. Whether they counted. */
+	private static boolean book(String key, String name, long n) {
+		if (n <= 0) return false;
+		dev.skyglass.combat.Ghosts.onItem(key, name, n); // gemstones while you grind ghosts (1.56.17)
+		dev.skyglass.foraging.Foraging.onItem(name, n); // logs per hour on the Foraging card
+		long now = System.currentTimeMillis();
 		String scen = scenario();
-		if (!counts || scen == null || !fits(scen, key, name)) return;
-		if (activityOf(scen) == ProfitRules.Activity.FISHING && (delta < 0 || now - fishEventAt > 15_000)) return; // not from a catch
-		dev.skyglass.mmm.Grinds.onGain(activityOf(scen), key, name, delta); // 4.17: the money making cards count the same drops
-		Session ses = cur();
-		for (Session target : new Session[] {ses, total()}) {
+		if (scen == null || !fits(scen, key, name)) return false;
+		if (activityOf(scen) == ProfitRules.Activity.FISHING && now - fishEventAt > 15_000) return false; // not from a catch
+		dev.skyglass.mmm.Grinds.onGain(activityOf(scen), key, name, n); // 4.17: the money making cards count the same drops (before TOTALS below: see Grind.total)
+		for (Session target : new Session[] {cur(), total()}) {
 			Entry e = target.items.computeIfAbsent(key, k -> new Entry(k, name));
-			e.count = Math.max(0, e.count + delta); // never below nothing: you cannot lose what the tracker never saw you get
-			e.changedAt = now;
+			e.count += n;
+			e.changedAt = target.lastGainAt = now;
 		}
 		dirty = true;
-		if (delta > 0) {
-			total().lastGainAt = now;
-			ses.lastGainAt = now;
-			if (lastTickAt == 0) lastTickAt = now;
-		}
+		if (lastTickAt == 0) lastTickAt = now;
+		return true;
 	}
 
 	/**
@@ -537,17 +607,13 @@ public final class Tracker {
 
 	// ------------------------------------------------------------------------------------------------ crafting (2.2) --
 
-	/** Ingredients a craft took from the sacks, not yet seen leaving them: normalised id -> {amount left, until}. */
-	static final Map<String, long[]> PENDING = new HashMap<>();
-
 	/**
 	 * The crafts in one look at the inventory: every item that came in whose recipe's ingredients went out with it (the whole of them, for
 	 * as many as came in). The product counts as a gain as any other; what went into it comes off the session (only as much as the session
 	 * had, see {@link #takeOff}). Ingredients that were not in the inventory came from the sacks: they come off when the sacks' line says
-	 * so (within ten seconds). Returns the inventory ingredients handled here.
+	 * so. Returns the inventory ingredients handled here.
 	 */
 	static java.util.Set<String> crafts(List<Object[]> deltas, long now) {
-		PENDING.values().removeIf(p -> p[1] < now);
 		Map<String, Long> byId = new HashMap<>();
 		Map<String, Object[]> rows = new HashMap<>();
 		for (Object[] d : deltas) {
@@ -560,23 +626,17 @@ public final class Tracker {
 		for (Map.Entry<String, Long> e : c.fromInventory().entrySet()) {
 			Object[] d = rows.get(e.getKey());
 			used.add((String) d[0]);
-			takeOff((String) d[0], (String) d[1], e.getValue(), null);
+			takeOff((String) d[0], (String) d[1], e.getValue());
 		}
-		for (Map.Entry<String, Long> e : c.fromSacks().entrySet()) {
-			PENDING.merge(e.getKey(), new long[] {e.getValue(), now + 10_000}, (x, y) -> new long[] {x[0] + y[0], y[1]});
-		}
+		c.fromSacks().forEach((id, n) -> MOVES.owed(id, n, now));
 		return used;
 	}
 
-	/** {@code n} of an item went into a craft: off the session's count (never below what the session gained of it). */
-	static void takeOff(String key, String name, long n, long[] pending) {
-		if (pending != null) {
-			long take = Math.min(n, pending[0]);
-			pending[0] -= take;
-			if (pending[0] <= 0) PENDING.remove(ProfitRules.norm(key));
-			n = take;
-		}
+	/** {@code n} of an item became something else (a craft, the sack's press) or only came out of a sack: off the count, never below nothing. */
+	private static void takeOff(String key, String name, long n) {
 		if (n <= 0) return;
+		dev.skyglass.combat.Ghosts.onItem(key, name, -n);
+		dev.skyglass.mmm.Grinds.onGain(activityOf(scenario()), key, name, -n);
 		for (Session target : new Session[] {cur(), total()}) {
 			Entry e = target.items.get(key);
 			if (e != null) e.count = Math.max(0, e.count - n);
@@ -598,6 +658,8 @@ public final class Tracker {
 			return Optional.empty();
 		}, Style.EMPTY);
 		double value = 0;
+		boolean log = cfg.pickupLog && cfg.pickupLogSacks, books = log || dev.skyglass.mmm.Grinds.wanted(cfg);
+		List<Moves.Line> changes = new ArrayList<>();
 		for (String l : lines) {
 			Matcher m = SACK_LINE.matcher(l);
 			if (!m.matches()) continue;
@@ -609,10 +671,18 @@ public final class Tracker {
 			String id = dev.skyglass.data.Sacks.idFor(name);
 			dev.skyglass.data.Sacks.change(name, delta);
 			if (cfg.diana) dev.skyglass.events.Diana.onItem(id, name, delta);
-			boolean log = cfg.pickupLog && cfg.pickupLogSacks;
-			if (log || cfg.profitTracker || dev.skyglass.mmm.Grinds.wanted(cfg)) change(id, name, delta, true);
+			if (log) log(id, name, delta);
+			if (books) changes.add(new Moves.Line(id, name, delta));
 			else dev.skyglass.foraging.Foraging.onItem(name, delta); // the Foraging card counts its logs whatever the tracker is set to
 			value += price(id) * delta;
+		}
+		if (!changes.isEmpty()) {
+			long now = System.currentTimeMillis();
+			if (beforeSacks != null) intoSacks(Minecraft.getInstance(), true, now); // the message came while their menu is still open
+			for (Moves.Line b : MOVES.sacks(changes, now)) {
+				if (b.delta() > 0) book(b.id(), b.name(), b.delta());
+				else takeOff(b.id(), b.name(), -b.delta());
+			}
 		}
 		if (!cfg.sackPrices || Math.abs(value) < 1) return msg;
 		return msg.copy().append(Component.literal(" " + (value > 0 ? "+" : "-") + Prices.fmt(Math.abs(value)) + " coins").withStyle(value > 0 ? ChatFormatting.GOLD : ChatFormatting.RED));

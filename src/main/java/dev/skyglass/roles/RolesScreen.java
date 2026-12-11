@@ -398,7 +398,7 @@ public final class RolesScreen extends Screen {
 				// the caret goes where you clicked: before the letter whose middle lies right of the click
 				int px = (int) e.x() - fieldX;
 				caret = s.text.length();
-				boolean was = dev.skyglass.gui.Letters.begin(); // measured in the letters the field is drawn in
+				int was = dev.skyglass.gui.Letters.begin(); // measured in the letters the field is drawn in
 				for (int c = 0, i2 = 0; i2 < s.text.length(); ) {
 					int n = i2 + Character.charCount(s.text.codePointAt(i2));
 					int w2 = font.width(s.text.substring(0, n));

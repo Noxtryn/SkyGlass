@@ -4,6 +4,8 @@ import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.Island;
 import dev.skyglass.board.TabInfo;
 import dev.skyglass.config.GlassConfig;
+import dev.skyglass.ui.Hues;
+import dev.skyglass.ui.Signs;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -38,6 +40,8 @@ public final class Ironman {
 		// a todo ticked just before quitting is not lost
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> {
 			PlannerStore.flush();
+			dev.skyglass.track.Tracker.flush(); // 7.12.2026: the profit cards' numbers of all time, to the last drop
+			dev.skyglass.mining.PowderLoot.flush();
 			dev.skyglass.combat.Ghosts.flush();
 			dev.skyglass.events.DianaCard.flush();
 		});
@@ -248,18 +252,18 @@ public final class Ironman {
 		long now = System.currentTimeMillis();
 		if (now - cardAt > 1000) {
 			cardAt = now;
-			dev.skyglass.ui.Widget w = dev.skyglass.ui.Widget.of("today", dev.skyglass.ui.Symbols.LIST, dev.skyglass.ui.Ui.BLUE, "Today", 150);
+			dev.skyglass.ui.Widget w = dev.skyglass.ui.Widget.of("today", Signs.CHECK, Hues.ISLAND, "Today", 168);
 			int n = 0, shown = 0;
 			for (PlannerStore.Todo t : ownSorted()) {
 				if (t.done) continue;
 				n++;
-				if (shown++ < 3) w.row(null, t.text, 0xFF000000 | (t.prio > 0 ? 0xFF6B6B : t.prio < 0 ? 0x8A96A8 : 0xE4EAF4), "", "");
+				if (shown++ < 3) w.row(null, t.text, 0xFF000000 | (t.prio > 0 ? 0xFF6B6B : t.prio < 0 ? 0x8A96A8 : 0xE4EAF4), "", "").sign(t.prio > 0 ? Signs.FLAG : Signs.CHECK);
 			}
 			if (here == Island.DWARVEN || here == Island.HOLLOWS || here == Island.MINESHAFT) {
 				for (Auto a : autoTodos()) {
 					if (a.done()) continue;
 					n++;
-					if (shown++ < 3) w.row(null, a.text(), 0xFF000000 | a.color(), "", "");
+					if (shown++ < 3) w.row(null, a.text(), 0xFF000000 | a.color(), "", "").sign(Signs.PICKAXE);
 				}
 			}
 			card = n == 0 ? null : w.trailing(n + " open").layout(mc.font);

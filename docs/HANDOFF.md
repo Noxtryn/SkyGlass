@@ -1,5 +1,33 @@
 # Übergabe: Stand des Projekts
 
+> **Nachtrag 10.12.2026:** SkyBlock 0.28 (8.12.) schreibt den Miniboss als „MINIBOSS! A … spawned!“ – der Titel kam nicht mehr (`combat/SlayerNames.miniboss`, alle drei
+> Formen mit Test). Die Slayer-Session-Karte stand nie neben der Slayer-Profit-Karte (sie trat für sie zurück, also die ganze Zeit beim Slayern); jetzt stehen beide, die
+> Quest-Zeilen nur noch auf der Session-Karte. Sven Packmaster V kennt XP und Kosten (Wiki). Auf seinen Wunsch leuchten Items in Item-Rahmen nicht mehr (`data/RarityGlow`).
+> Am selben Abend alle zwölf Jars gebaut (26.2, 26.3, 26.4 je privat, GitHub, Modrinth, CurseForge; Jar-Prüfung und Mixin-Prüfung ohne Fehler, 26.3 und 26.4 streng). Die private
+> 26.2-Jar liegt in Nissan_200SX, MatchaDye und ReeeelRooool, eine saubere CurseForge-Jar (aus einer Kopie ohne die fünf Haken) in „SkyGlass Test“. Nichts hochgeladen, nichts committet.
+
+> **Nachtrag 8.12.2026, abends: Minecraft 26.4** (erschienen am selben Tag; sein Ja). SkyGlass, SkyAttribute und SkyForge bauen für 26.4, alle Tests laufen dort, jeder Eingriff ins Spiel
+> greift (`mixin_check --strict`). **Noch nie gestartet** – das kann nur er. Wie es gemacht ist und wie die nächste Version geht: `docs/WORKFLOW.md`, „Mehrere Minecraft-Versionen“.
+> Nichts ist hochgeladen oder committet. Vor einem Release: die Änderungen in `skyattribute-src` und `skyforge-src` (auch dort uncommittet) committen und pushen und ihre Commits in
+> `build.yml` eintragen.
+> Nebenbei gefunden und behoben, in allen Versionen: Minecrafts hellgraue Tafel lag in Glassy unter jeder Glaskarte eines Menüs (nur ohne Texturpaket zu sehen, mit Aetherion nicht) –
+> **bitte in „SkyGlass Test“ ansehen**. Der Updater hätte auf 26.4 die Jar für 26.3 geholt. Und ab 26.3 bekamen unsere eigenen Textfelder vermutlich keine Buchstaben
+> (`util/Typing`) – das betrifft auch die 5.0 für 26.3, die auf CurseForge liegt.
+
+> **Nachtrag 8.12.2026: neben anderen Mods** (`CHANGELOG.md` unter `## Next`, Phase 1 des Plans für mehr Spieler, sein Ja). Wer SkyHanni, Skyblocker, SkyOcean,
+> Custom Scoreboard, Feesh, SBO oder Skysoft hat, wird einmal gefragt, wer was zeigt: `settings/OtherMods` (Logik), `settings/OtherModsScreen` (Fenster),
+> `data/other_mods.json` (welche Einstellung von SkyGlass welcher Stelle in deren Einstellungsdatei entspricht; 133 Dinge). Die Namen der Stellen stammen aus den
+> Einstellungsdateien auf seinem Rechner (SkyHanni 9.4.0, Skyblocker 6.11.0, SkyOcean 1.18.2, Custom Scoreboard 1.13.2, Feesh 1.18.1, SBO 0.7.2-beta.3, Skysoft 0.1.32),
+> die Bedeutung aus deren Feature-Listen – kein fremder Code. Benennt eine Mod eine Stelle um, zählt, wie sie startet (`=on`). **Im Spiel ungetestet.** Zum Testen gibt es
+> seit 8.12. die Prism-Instanz „SkyGlass Test“ (CurseForge-Ausgabe neben SkyHanni und Skyblocker, die fünf anderen liegen ausgeschaltet dabei). Ohne Spielstart geprüft:
+> `tools/dev/mixin_check.py` – alle Mixins laden neben allen sieben Mods.
+
+> **Nachtrag 7.12.2026, abends: Version 5.4** (`CHANGELOG.md` unter `## 5.4`; das frühere `## Next`). Auf Ansage des Besitzers ist davon **nur die Store-Ausgabe für
+> 26.2 auf CurseForge** hochgeladen (online; die Seite heißt dort jetzt „SkyGlass for Hypixel SkyBlock“). Auf GitHub ist weiter v5.3 der letzte Release, nichts davon ist committet. Beworben wird nur die Store-Ausgabe; **die ESP
+> bleibt in der GitHub-Ausgabe und in seiner eigenen Jar** (sein Wort vom 7.12.). Was kein ESP ist, aber am Schloss hing, geht jetzt ohne: die Plot-Grenzen
+> und befallenen Plots im Garten (`GardenPests.plots`, eigener Schalter `pestPlots`), die Ringe beim Fischen (`SeaCreatures.emit`) und in der Store-Ausgabe der
+> Titanium-Hinweis.
+
 > **Nachtrag 6.12.2026:** Letzter Release ist **v5.3** (6.12.2026, auf Ansage des Besitzers). Was darin ist, steht im `CHANGELOG.md` und im
 > Plan `docs/PHASES-53.md` (alle fünf Phasen und die Zusätze Farming und Themes, je mit „gebaut“, „nicht gebaut“ und warum). Das meiste davon
 > war beim Release **im Spiel noch nicht getestet**. Der Rest dieser Datei ist der Stand vom 4.12.
@@ -7,6 +35,18 @@
 > Am selben Tag dazu: **zwei Themes** (Glassy neu, Classic; `gui/Theme`, Regeln in `CLAUDE.md`, Maße in `docs/REDESIGN.md`) – gezeichnet geprüft
 > mit `look/LookTest`, im Spiel ungetestet – und **Farming Weight mit Elites Ranglisten** (`garden/EliteRanks`): in den öffentlichen Ausgaben
 > gesperrt, bis Elite zustimmt (`docs/ELITE.md`; die Anfrage schickt der Besitzer selbst).
+>
+> **Nach v5.3** (`CHANGELOG.md` unter `## 5.4`): die Fenster von Classic sind flach und modern; das HUD von
+> Classic bleibt, wie es ist („sehen gut aus“). Gezeichnet geprüft, im Spiel ungetestet. Dazu (7.12.): alle Edelsteine der Tunnel in der Erz-ESP der
+> Glacite Tunnels und `/sg goto <Erz oder Edelstein>` (`mining/TunnelOres`); die Wege läuft `look/WalkTest` ohne Spiel ab, im Spiel ungetestet. Ebenso neu: die Karte der Crystal Hollows mit Flächen
+> statt Punkten (`HollowsMap`, `HollowsStructures.shown`/`cover`). Vorbild war auf seinen Wunsch Skyblockers Karte („1 zu 1“, er legte den
+> Quellcode dazu): angesehen wurden nur das Kartenbild, die Options-Texte und die Voreinstellungen; Code und Zeichnung sind eigen (LGPL bleibt draußen).
+> Ebenfalls am 7.12.: **eine** Profit-Karte (`mmm`; die alte des Trackers ist weg, sie kam im Inventar als zweite hoch) mit „Shows: Session / All time“, die
+> nach einem Neustart weiterzählt; Verkauftes bleibt gezählt (`track/Moves`, geprüft mit den Sack-Zeilen aus seinem Log); das Scoreboard in Glassy mit
+> Bändern, Symbolen und festen Farben (`board/BoardPanel`). Danach auf seinen Wunsch in sechs Phasen **jedes HUD im selben Look** (`ui/Widget` + `BandFace`,
+> `Bands`, `Signs`, `Hues`; der alte Karten-Look ist entfernt). Die Bilder malt `look/LookTest` (`build/look/boards-*.png`, `cards-*.png`) aus dem echten Code
+> (`look/Cards`). Scoreboard und die ersten Phasen liefen in seinem Spiel ohne Fehler im Log; wie es ihm gefällt, hat er noch nicht gesagt.
+> Das KI-Handbuch im Dienst (`skyglass-Cloud`, `src/knowledge/manual.js`) beschreibt noch den alten Profit-Tracker – ändern geht nur mit einem Deploy auf sein Wort.
 
 Stand **4.12.2026**, Version in `gradle.properties`: **4.40** (lokaler Test-Build). Letzter Release auf GitHub: **v4.9**.
 Alles seit 4.9 liegt uncommittet im Arbeitsverzeichnis – rund 30 Test-Builds, **im Spiel vom Besitzer noch nicht durchgetestet**.
@@ -40,8 +80,7 @@ Markt (`gui/SignHelper`), der Fix am Accessory-Panel („Left-click to remove!�
    Ghost-Texturen, Modrinth vorab fragen (KI-Regel §6), Hypixel **Production Key**, Tagesgrenze für die KI-Kosten.
 
 **Kann ohne ihn weitergehen**
-- **26.3 fertig portieren** (Stand und Liste: `docs/WORKFLOW.md`, "Zwei Minecraft-Versionen"): SkyAttribute und SkyForge für 26.3,
-  Bild-Filter und Hand-Mixin neu, `build.yml` für beide Versionen. Der Besitzer hat 26.3 am 4.12. in der Instanz "SkyGlass" gestartet ("es geht alles, nichts auffällig") - ebenso die Neuheiten vom 4.12.: Routen-Katalog (`nav/RouteCatalog*`, KI-Operationen search/install), HotM/HotF-Rohre (`mining/TreePipes`), Rollen-Anmeldung ohne Spielerschlüssel (No Chat Reports). Die private Ausgabe bleibt nur 26.2 (sein Wort, 4.12.). In den Stores liegen noch die Jars vom 4.12. mittags, ohne diese Neuheiten.
+- ~~26.3 fertig portieren~~ – fertig (Stand: `docs/WORKFLOW.md`, "Mehrere Minecraft-Versionen"). Der Besitzer hat 26.3 am 4.12. in der Instanz "SkyGlass" gestartet ("es geht alles, nichts auffällig") - ebenso die Neuheiten vom 4.12.: Routen-Katalog (`nav/RouteCatalog*`, KI-Operationen search/install), HotM/HotF-Rohre (`mining/TreePipes`), Rollen-Anmeldung ohne Spielerschlüssel (No Chat Reports). Die private Ausgabe bleibt nur 26.2 (sein Wort, 4.12.). In den Stores liegen noch die Jars vom 4.12. mittags, ohne diese Neuheiten.
 - Changelog `## Next` für Spieler ordnen (wird beim Release `## 5.0 - …`).
 - ~~Jar kleiner, Loom auf feste Version~~ - erledigt 4.12.2026 abends: Bilder verlustfrei dichter gepackt (`tools/dev/png_squeeze.mjs`), doppelte Ghost-Textur nur noch einmal, Loom 1.19.7. Größter Rest: die beiden eingebetteten Add-on-Jars (3,4 MB).
 - README-Karten für Märkte, Icons, zwei Ausgaben (heute nur Text).

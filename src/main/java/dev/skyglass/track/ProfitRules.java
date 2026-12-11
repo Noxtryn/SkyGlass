@@ -202,4 +202,31 @@ public final class ProfitRules {
 		}
 		return new Crafts(inv, sacks);
 	}
+
+	/**
+	 * What of the items in one "[Sacks]" message became others in it: normalised id -> how many. The gemstone sack presses 80 Rough into a
+	 * Flawed by itself, a supercraft takes from the sacks and can put back into them. {@code in} and {@code out} are all that came in and went
+	 * out (one item can be in both: mined, and pressed). As many as both sides allow; what else went out was taken, used or sold. Only where
+	 * many become few: a block taken apart is no press.
+	 */
+	public static Map<String, Long> pressed(Map<String, Long> in, Map<String, Long> out) {
+		Map<String, Long> left = new HashMap<>(out), used = new HashMap<>();
+		for (Map.Entry<String, Long> e : in.entrySet()) {
+			ForgeData.Recipe r = ForgeData.recipe(e.getKey());
+			if (r == null || r.npc() || r.forge()) continue;
+			long times = e.getValue() / Math.max(1, r.count()), many = 0;
+			for (ForgeData.Ing i : r.inputs()) {
+				if (ForgeData.COINS.equals(i.id())) continue;
+				many += i.amount();
+				times = Math.min(times, left.getOrDefault(i.id(), 0L) / i.amount());
+			}
+			if (times <= 0 || many < 4L * r.count()) continue;
+			for (ForgeData.Ing i : r.inputs()) {
+				if (ForgeData.COINS.equals(i.id())) continue;
+				left.merge(i.id(), -i.amount() * times, Long::sum);
+				used.merge(i.id(), i.amount() * times, Long::sum);
+			}
+		}
+		return used;
+	}
 }

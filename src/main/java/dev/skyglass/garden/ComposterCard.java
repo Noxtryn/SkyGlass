@@ -10,7 +10,8 @@ import dev.skyglass.data.Prices;
 import dev.skyglass.gui.GlassContainers;
 import dev.skyglass.planner.ForgeData;
 import dev.skyglass.planner.Stock;
-import dev.skyglass.ui.Symbols;
+import dev.skyglass.ui.Hues;
+import dev.skyglass.ui.Signs;
 import dev.skyglass.ui.Ui;
 import dev.skyglass.ui.Widget;
 import java.io.InputStream;
@@ -136,20 +137,21 @@ public final class ComposterCard {
 		load();
 		GlassConfig c = GlassConfig.get();
 		boolean ironman = !c.priceBazaar && !c.priceBin && !c.priceAvg;
-		Widget w = Widget.of("composter", Symbols.LEAF, Ui.GREEN, "Composter", W).trailing(ironman ? "your items" : "Bazaar");
+		Widget w = Widget.of("composter", Signs.SPROUT, Hues.FARMING, "Composter", W).trailing(ironman ? "your items" : "Bazaar");
 		if (ironman) {
 			List<Pick> om = held(matter), fu = held(fuel);
 			double total = 0, ft = 0;
 			for (Pick p : om) total += p.value();
 			for (Pick p : fu) ft += p.value();
-			w.hero(Prices.fmt(total), "organic matter");
-			w.caption(om.isEmpty() ? "No crops seen yet - open your sacks once" : "What you hold, the most first");
+			w.hero(Prices.fmt(total), "organic matter").heroColor(0xFF000000 | Hues.FARMING);
+			if (om.isEmpty()) w.caption("No crops seen yet - open your sacks once");
+			w.band(Signs.SPROUT, "Organic matter", Hues.FARMING);
 			for (int i = 0; i < Math.min(5, om.size()); i++) {
 				Pick p = om.get(i);
 				w.row(icon(p.id()), ForgeData.name(p.id()), Ui.LABEL, Prices.fmt(p.value()), Prices.fmt(p.amount()) + "x");
 			}
 			if (!fu.isEmpty()) {
-				w.row(null, "Fuel", Ui.SECONDARY, Prices.fmt(ft), "");
+				w.band(Signs.DROP, "Fuel", Hues.FORGE, Prices.fmt(ft));
 				for (int i = 0; i < Math.min(3, fu.size()); i++) {
 					Pick p = fu.get(i);
 					w.row(icon(p.id()), ForgeData.name(p.id()), Ui.LABEL, Prices.fmt(p.value()), Prices.fmt(p.amount()) + "x");
@@ -158,13 +160,14 @@ public final class ComposterCard {
 			w.foot("Sacks, storage and inventory as SkyGlass saw them");
 		} else {
 			List<Pick> om = cheapest(matter), fu = cheapest(fuel);
-			w.caption(om.isEmpty() ? "No Bazaar prices yet" : "Organic matter: coins per 1,000");
+			w.band(Signs.SPROUT, "Organic matter", Hues.FARMING, "per 1,000");
+			if (om.isEmpty()) w.foot("No Bazaar prices yet");
 			for (int i = 0; i < Math.min(5, om.size()); i++) {
 				Pick p = om.get(i);
 				w.row(icon(p.id()), ForgeData.name(p.id()), Ui.LABEL, Prices.fmt(p.value()), "");
 			}
 			if (!fu.isEmpty()) {
-				w.row(null, "Fuel: coins per 1,000", Ui.SECONDARY, "", "");
+				w.band(Signs.DROP, "Fuel", Hues.FORGE, "per 1,000");
 				for (int i = 0; i < Math.min(3, fu.size()); i++) {
 					Pick p = fu.get(i);
 					w.row(icon(p.id()), ForgeData.name(p.id()), Ui.LABEL, Prices.fmt(p.value()), "");

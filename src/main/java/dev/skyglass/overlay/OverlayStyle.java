@@ -14,8 +14,8 @@ import net.minecraft.world.item.ItemStack;
  * as every card of SkyGlass - the player's tint and density from {@link Theme} - only a little darker and denser, so items read well:
  * black and see-through, never coloured on its own. The one colour is the player's accent (the frame of what is chosen or under the
  * mouse, the search field, the scroll bar). A header with the picture in a glass chip over the cards' own scale line, quiet cards with a
- * light edge, slots set into the glass. In Classic (6.12.2026) the same places as the game's own menus have them: grey boxes, slots with
- * their shadow, grey buttons. Everything goes through {@link Glass}, so a card is still one element for the game.
+ * light edge, slots set into the glass. In Classic (6.12.2026) flat and matte, as all its windows: cards a step lighter than the window, slots a
+ * step darker. Everything goes through {@link Glass}, so a card is still one element for the game.
  */
 public final class OverlayStyle {
 	private OverlayStyle() {
@@ -43,29 +43,28 @@ public final class OverlayStyle {
 		Glass.glass(g, x, y, w, h, Ui.R_WINDOW, 1f, 0, Math.min(0.94f, Theme.opacity() * 0.75f + 0.25f), Glass.lighten(tint, 0.06f), tint);
 	}
 
-	/** The header: the picture in a glass chip, the title, a quiet line under it, the scale to the content (Classic: a grey line). */
+	/** The header: the picture in a chip, the title, a quiet line under it, the scale to the content (Classic: a fine line). */
 	static void header(GuiGraphicsExtractor g, Font font, int x, int y, int w, ItemStack icon, String title, String sub) {
-		boolean classic = Theme.classic();
 		Glass.begin();
 		try {
-			if (classic) Glass.rect(g, x + 8, y + HEAD - 2, x + w - 8, y + HEAD - 1, 0xFF4E4E4E);
+			if (Theme.classic()) Glass.flat(g, x + 8, y + 5, 22, 22, Ui.R_CONTROL, Theme.F_HOT, 0, 1f);
 			else {
 				Glass.round(g, x + 8, y + 5, 22, 22, Ui.R_CONTROL, 0x20FFFFFF, 0x0AFFFFFF);
 				Glass.stroke(g, x + 8, y + 5, 22, 22, Ui.R_CONTROL, 1f, (px, py) -> 0x34FFFFFF);
-				Glass.scale(g, x + 10, y + HEAD - 3, w - 20, accent(), 1f);
 			}
+			Glass.scale(g, x + 10, y + HEAD - 3, w - 20, accent(), 1f);
 		} finally {
 			Glass.end(g);
 		}
 		if (icon != null && !icon.isEmpty()) g.item(icon, x + 11, y + 8);
 		int max = Math.max(40, w - 48);
-		float big = classic ? 1f : 1.15f; // the game's letters only at whole sizes
+		float big = 1.15f;
 		g.pose().pushMatrix();
 		g.pose().translate(x + 36, y + 7);
 		g.pose().scale(big, big);
-		g.text(font, Glass.ellipsize(font, title, Math.round(max / big)), 0, 0, 0xFFFFFFFF, true);
+		g.text(font, Glass.ellipsize(font, title, Math.round(max / big)), 0, 0, 0xFFFFFFFF, !Theme.classic());
 		g.pose().popMatrix();
-		if (sub != null && !sub.isEmpty()) g.text(font, Glass.ellipsize(font, sub, max), x + 36, y + 19, classic ? Theme.C_DIM : 0xB0C9D3E3, classic);
+		if (sub != null && !sub.isEmpty()) g.text(font, Glass.ellipsize(font, sub, max), x + 36, y + 19, 0xB0C9D3E3, false);
 	}
 
 	/** A card inside the window; {@code selected}: framed in {@code color} (0: the accent). */
@@ -73,7 +72,7 @@ public final class OverlayStyle {
 		int r = Ui.R_GROUP;
 		int mark = (color != 0 ? color : GlassConfig.get().accent) & 0xFFFFFF;
 		if (Theme.classic()) {
-			Glass.plainCard(g, x, y, w, h, hover, selected, mark);
+			Glass.flatCard(g, x, y, w, h, hover, selected, mark);
 			return;
 		}
 		Glass.begin();
@@ -95,7 +94,7 @@ public final class OverlayStyle {
 	/** A slot set into the glass: black and see-through, a fine edge, lit while the mouse is on it. */
 	public static void slot(GuiGraphicsExtractor g, int x, int y, int w, int h, float hover) {
 		if (Theme.classic()) {
-			Glass.plainSlot(g, x, y, w, h, hover);
+			Glass.flatSlot(g, x, y, w, h, hover);
 			return;
 		}
 		int r = Math.max(2, Math.min(4, Math.min(w, h) / 4));
@@ -109,12 +108,12 @@ public final class OverlayStyle {
 		}
 	}
 
-	/** A button; {@code active}: filled with the accent (Classic: pressed in, its words yellow). */
+	/** A button; {@code active}: filled with the accent. */
 	public static void button(GuiGraphicsExtractor g, Font font, int x, int y, int w, int h, String label, boolean active, float hover) {
 		boolean classic = Theme.classic();
 		Glass.begin();
 		try {
-			if (classic) Controls.key(g, x, y, w, h, hover, active, 1f);
+			if (classic) Controls.plate(g, x, y, w, h, active ? Glass.argb(0xFF, accent()) : Theme.F_CTRL, hover, 1f);
 			else if (active) {
 				int accent = accent(), edge = Glass.argb(0xE0, Glass.lighten(accent, 0.4f));
 				Glass.round(g, x, y, w, h, Ui.R_CONTROL, Glass.argb(0xD8, Glass.lighten(accent, 0.06f)), Glass.argb(0xC0, accent));
@@ -127,8 +126,7 @@ public final class OverlayStyle {
 		} finally {
 			Glass.end(g);
 		}
-		int color = classic ? active ? Theme.C_VALUE : hover > 0.5f ? 0xFFFFFFA0 : 0xFFFFFFFF : 0xFFFFFFFF;
-		if (label != null && !label.isEmpty()) g.text(font, label, x + (w - font.width(label)) / 2, y + (h - 8) / 2, color, true);
+		if (label != null && !label.isEmpty()) g.text(font, label, x + (w - font.width(label)) / 2, y + (h - 8) / 2, classic && active ? Theme.ink(accent()) : 0xFFFFFFFF, !classic);
 	}
 
 	/** The search field with its magnifier; text and cursor are the caller's, from {@code x + 17}. */
@@ -149,8 +147,8 @@ public final class OverlayStyle {
 	public static void scrollbar(GuiGraphicsExtractor g, int x, int y, int h, int thumbY, int thumbH) {
 		Glass.begin();
 		try {
-			Glass.round(g, x, y, 3, h, 1, Theme.classic() ? 0xFF000000 : 0x14FFFFFF);
-			Glass.round(g, x, thumbY, 3, thumbH, 1, Theme.classic() ? 0xFF9A9A9A : Glass.argb(0xC0, accent()));
+			Glass.round(g, x, y, 3, h, 1, Theme.classic() ? Theme.F_CARD : 0x14FFFFFF);
+			Glass.round(g, x, thumbY, 3, thumbH, 1, Theme.classic() ? 0xFF5A616D : Glass.argb(0xC0, accent()));
 		} finally {
 			Glass.end(g);
 		}

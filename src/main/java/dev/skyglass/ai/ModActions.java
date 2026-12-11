@@ -4,6 +4,7 @@ import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.Island;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.hud.HudLayout;
+import dev.skyglass.mining.TunnelOres;
 import dev.skyglass.nav.IslandGraph;
 import dev.skyglass.nav.Navigator;
 import dev.skyglass.nav.Route;
@@ -197,8 +198,9 @@ final class ModActions {
 			case "find": {
 				List<String> out = new ArrayList<>();
 				if (here != null) {
-					for (String place : IslandGraph.names(here)) if (place.toLowerCase(Locale.ROOT).contains(want) && out.size() < 40) out.add("place: " + place);
+					for (String place : IslandGraph.namesHere()) if (place.toLowerCase(Locale.ROOT).contains(want) && out.size() < 40) out.add("place: " + place);
 				}
+				for (String ore : TunnelOres.names()) if (!want.isEmpty() && (ore.contains(want) || want.contains(ore))) out.add("ore or gemstone of the Glacite Tunnels: " + ore);
 				for (RouteLibrary.Saved r : RouteLibrary.all()) {
 					if ((r.name() + " " + r.island()).toLowerCase(Locale.ROOT).contains(want) && out.size() < 60) out.add("saved route: " + r.name() + " (" + r.island() + ", " + r.points().size() + " points)");
 				}
@@ -217,6 +219,10 @@ final class ModActions {
 					return said + " (the player sees an Undo button)";
 				}
 				String said = IslandGraph.go(name.strip(), COLOR);
+				if (said == null) { // "jade": to the nearest one in the Glacite Tunnels - or, from elsewhere, what the player has to do first
+					said = TunnelOres.guide(name);
+					if (said != null && !TunnelOres.leading()) return said + " (the player warps there: /warp base)";
+				}
 				if (said == null) return "\"" + name + "\" is no place of the island the player is on and no saved route. Use find.";
 				Navigator.Target to = Navigator.target();
 				String way = to == null ? "" : to.name();

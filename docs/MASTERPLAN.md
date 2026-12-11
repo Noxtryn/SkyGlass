@@ -175,6 +175,8 @@ GitHub Pages kommen nach 2.0.
   YouTube Shorts / TikTok mit kurzen Clips (Insel, Widgets, Drop-Flug, ESP).
 - **Nicht:** Hypixel-Forum und Hypixel-Discord (Cheats dort zu bewerben ist verboten); r/HypixelSkyblock nur nach Lesen der
   Regeln – im Zweifel nicht.
+  *Nachtrag 7.12.2026:* Das galt der Ausgabe mit ESP. Für die Ausgabe ohne ESP ist das Hypixel-Forum offen (SkyBlock > Creative Corner, dort stehen
+  auch Modpacks); der Text muss aber selbst geschrieben sein, KI darf dort nur übersetzen. Im Spiel nie werben.
 - **Launch-Tag:** Release 2.0.0 mit Changelog, Trailer 45 s, Ankündigung im Discord.
 - **Danach:** jede Woche ein Update mit kurzer Changelog-Geschichte; Abstimmungen im Discord; Tester-Programm.
 - **Kennzahlen:** Downloads je Release (GitHub zählt sie je Datei), Stars, Discord-Mitglieder, Fehlermeldungen.

@@ -5,13 +5,14 @@ import java.util.Set;
 
 /** Measured main-Hub chunk footprint plus observed block-level terrain. */
 final class DianaHubTerrain {
-    // Live bounds and chunk ranges measured by SkyblockOverhaul (Nov 2026); see diana.NOTICE.txt.
-    // The chunk survey includes Alpha as well, so intersect it with the live coordinate limits.
-    static final int MIN_Y = 52, MAX_Y = 110;
+    // The Hub after Hypixel's Hub update (December 2026): the colosseum on the east side is gone, the new fairy forest has grass east
+    // to x 203. Chunk ranges of the island and where burrows were dug, measured by SkyblockOverhaul (11.12.2026); see diana.NOTICE.txt.
+    // Before (November): the island ended at x 174 - a burrow in the fairy forest was not seen and the guess went to a wrong block.
+    static final int MIN_Y = 52, MAX_Y = 110, MAX_X = 204;
     private static final int[][] ROWS = {
         {-10,0}, {-10,2}, {-11,4}, {-12,6}, {-13,8}, {-13,9}, {-13,9},
-        {-13,8}, {-14,10}, {-14,10}, {-15,9}, {-15,9}, {-15,10}, {-15,11},
-        {-16,11}, {-17,10}, {-18,10}, {-18,10}, {-18,12}, {-18,13}, {-17,13},
+        {-13,8}, {-14,8}, {-14,8}, {-15,8}, {-15,8}, {-15,6}, {-15,6},
+        {-16,6}, {-17,7}, {-18,7}, {-18,9}, {-18,12}, {-18,13}, {-17,13},
         {-17,12}, {-17,-11,-5,12}, {-3,11}, {2,9}, {3,8}
     };
     static boolean islandChunk(int cx, int cz) {
@@ -23,7 +24,7 @@ final class DianaHubTerrain {
         return false;
     }
     static boolean inside(int x, int y, int z) {
-        return x >= -283 && x < 175 && z >= -208 && z < 208 && y >= MIN_Y && y <= MAX_Y
+        return x >= -283 && x <= MAX_X && z >= -208 && z < 208 && y >= MIN_Y && y <= MAX_Y
                 && islandChunk(x >> 4, z >> 4);
     }
     private final Set<Long> grass = new HashSet<>(), surface = new HashSet<>(), chunks = new HashSet<>(), invalid = new HashSet<>();

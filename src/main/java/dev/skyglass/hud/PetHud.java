@@ -314,6 +314,7 @@ public final class PetHud {
 			Glass.begin(); // all of it as one element: the bar, then the round tile on top of it with its ring
 			try {
 				Glass.surface(g, bx, by, bw, barH, dev.skyglass.ui.Ui.R_GROUP, 1f, Glass.argb(0x90, Glass.lerp(0xFFFFFF, rare, 0.55f)));
+				dev.skyglass.ui.Bands.field(g, bx, by, bw, barH, dev.skyglass.ui.Ui.R_GROUP, rare, 1f); // 7.12.2026: in its rarity's colour, as every head
 				disc(g, cx, cy + 1.5f, r + 1.5f, 0x50000000);
 				disc(g, cx, cy, r, Glass.argb(0xFF, Glass.lerp(0xFF000000 | tint, 0xFF000000, 0.5f) & 0xFFFFFF));
 				disc(g, cx, cy, r - 4.6f, Glass.argb(0xFF, Glass.lighten(tint, 0.13f)));
@@ -324,18 +325,18 @@ public final class PetHud {
 			}
 			int tx = x + d + 5;
 			boolean shadow = dev.skyglass.gui.Theme.textShadow();
-			g.text(font, title, tx, by + 3, 0xFF000000 | rare, shadow);
+			g.text(font, title, tx, by + 3, 0xFFFFFFFF, shadow);
 			if (!item.isEmpty()) {
 				g.pose().pushMatrix();
 				g.pose().translate(tx + font.width(title) + 5, by + 5);
 				g.pose().scale(small, small);
-				g.text(font, lv, 0, 0, 0xFF000000 | Glass.lighten(accent, 0.35f), shadow);
+				g.text(font, lv, 0, 0, 0xFF000000 | Glass.lighten(rare, 0.35f), shadow);
 				g.pose().popMatrix();
 			}
 			g.pose().pushMatrix();
 			g.pose().translate(tx, by + 13);
 			g.pose().scale(small, small);
-			g.text(font, sub, 0, 0, 0xFFA8B2C4, shadow);
+			g.text(font, sub, 0, 0, 0xFFC6CEDC, shadow);
 			g.pose().popMatrix();
 
 			g.pose().pushMatrix();

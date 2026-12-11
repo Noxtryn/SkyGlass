@@ -1,0 +1,34 @@
+{
+	"width": 1568,
+	"height": 1200,
+	"pieces": [
+		{
+			"file": "cards-wild-glassy-0.webp",
+			"x": 0,
+			"y": 0,
+			"w": 396,
+			"h": 456
+		},
+		{
+			"file": "cards-wild-glassy-1.webp",
+			"x": 378,
+			"y": 0,
+			"w": 384,
+			"h": 342
+		},
+		{
+			"file": "cards-wild-glassy-2.webp",
+			"x": 762,
+			"y": 0,
+			"w": 408,
+			"h": 366
+		},
+		{
+			"file": "cards-wild-glassy-3.webp",
+			"x": 1152,
+			"y": 0,
+			"w": 414,
+			"h": 546
+		}
+	]
+}

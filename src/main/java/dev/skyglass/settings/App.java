@@ -19,6 +19,8 @@ public final class App {
 	private static final Identifier CRIMSON_ICON = Identifier.fromNamespaceAndPath("skyglass", "textures/gui/crimson-isle.png");
 	private static final Identifier SPIDER_ICON = Identifier.fromNamespaceAndPath("skyglass", "textures/gui/spiders-den.png");
 	private static final int CELL = 192, COLS = 8, SHEET_W = 1536, SHEET_H = 768;
+	/** 6.12.2026: the same symbols in one colour, for Classic's sidebar (set=line): 8 columns of 48 pixels. */
+	private static final Identifier LINES = Identifier.fromNamespaceAndPath("skyglass", "textures/gui/apps-line.png");
 
 	// the cells of the sheet, in the order of tools/icons/apps.html
 	static final int GENERAL = 0, LOOK = 1, SCREEN = 2, CHAT = 3, ITEMS = 4, TRAVEL = 5, MONEY = 6, PROFILES = 7, MINING = 8, COMBAT = 9,
@@ -61,6 +63,16 @@ public final class App {
 	public boolean holds(Page p) {
 		while (p != null && p.parent() != null) p = p.parent();
 		return pages.contains(p);
+	}
+
+	/** The app's symbol alone, in one colour, {@code size} GUI pixels square. */
+	public static void glyph(GuiGraphicsExtractor g, int icon, float x, float y, float size, int argb) {
+		int cell = icon == NOTIFICATIONS ? NOTIFICATIONS_CELL : icon >= BESTIARY && icon <= CRIMSON ? icon + 1 : icon; // the sheet's order: after its 26 the six with a texture of their own
+		g.pose().pushMatrix();
+		g.pose().translate(x, y);
+		g.pose().scale(size / 48f, size / 48f);
+		g.blit(RenderPipelines.GUI_TEXTURED, LINES, 0, 0, (cell % COLS) * 48, (cell / COLS) * 48, 48, 48, 48, 48, 384, 192, argb);
+		g.pose().popMatrix();
 	}
 
 	/** Draws the icon, {@code size} GUI pixels square. */

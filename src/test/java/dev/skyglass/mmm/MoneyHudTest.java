@@ -32,10 +32,32 @@ class MoneyHudTest {
 		assertNull(MoneyHud.pick(List.of(), 10_000));
 	}
 
+	/** 7.12.2026: the same card in the inventory, and never another one of the same thing. */
+	@Test void whatShowsInTheInventory() {
+		var running = method("mining", true, 5_000);
+		var before = method("farming", false, 2_000);
+		var never = method("fishing", false, 0);
+		assertSame(running, MoneyHud.shown(running, true, before, null, false), "the one you are doing, as outside");
+		assertSame(running, MoneyHud.shown(running, false, before, null, false));
+		assertNull(MoneyHud.shown(null, false, before, before, true), "outside nothing when you do nothing");
+		assertSame(before, MoneyHud.shown(null, true, before, null, false), "in the inventory the last one");
+		var here = method("mining", false, 1);
+		assertSame(here, MoneyHud.shown(null, true, null, here, true), "right after a restart: all time of this place");
+		assertNull(MoneyHud.shown(null, true, null, here, false), "a session has nothing to show yet");
+		assertNull(MoneyHud.shown(null, true, never, never, true));
+	}
+
+	/** The line under the money: what it makes, and the note before it. */
+	private static String pace(double perHour, double best, double gain) {
+		dev.skyglass.ui.Widget w = dev.skyglass.ui.Widget.of("money", 0, 0, "", 180);
+		MoneyCards.pace(w, perHour, best, gain);
+		return dev.skyglass.ui.WidgetLook.line(w, 0);
+	}
+
 	@Test void saysThePaceUnderTheMoney() {
-		assertEquals("per hour after the first minute", MoneyCards.caption("", 500, "best 1M/h"));
-		assertEquals("2M/h  ·  +500", MoneyCards.caption("2M/h", 500, "best 1M/h"));
-		assertEquals("2M/h  ·  best 1M/h", MoneyCards.caption("2M/h", 0, "best 1M/h"));
-		assertEquals("2M/h", MoneyCards.caption("2M/h", 0, ""));
+		assertEquals(" after the first minute", pace(0, 1e6, 500));
+		assertEquals("2M +500", pace(2e6, 1e6, 500));
+		assertEquals("2M best 1M", pace(2e6, 1e6, 0));
+		assertEquals("2M ", pace(2e6, 0, 0));
 	}
 }

@@ -5,7 +5,7 @@ import dev.skyglass.data.Icons;
 import dev.skyglass.data.ItemUtil;
 import dev.skyglass.data.Prices;
 import dev.skyglass.gui.GlassContainers;
-import dev.skyglass.ui.Symbols;
+import dev.skyglass.ui.Signs;
 import dev.skyglass.ui.Ui;
 import dev.skyglass.ui.Widget;
 import java.util.ArrayList;
@@ -89,16 +89,18 @@ public final class HuntingBox {
 			count += r.owned();
 		}
 		rows.sort(Comparator.comparingDouble((Row r) -> r.owned() * r.each()).reversed().thenComparing(Row::name));
-		Widget w = Widget.of("huntingbox", Symbols.GEM, Ui.CYAN, "Hunting Box", 170);
-		if (total >= 1) w.hero(Prices.fmt(total), "coins").caption(String.format(Locale.ROOT, "%,d shards on this page", count));
-		else w.hero(String.format(Locale.ROOT, "%,d", count), "shards");
+		Widget w = Widget.of("huntingbox", Signs.SHARD, 0x4FE0F0, "Hunting Box", 180);
+		if (total >= 1) w.hero(Prices.fmt(total), "coins").heroSign(Signs.COIN).heroColor(0xFF000000 | dev.skyglass.mmm.MoneyCards.GOLD);
+		else w.hero(String.format(Locale.ROOT, "%,d", count), "shards").heroColor(0xFF6FE8F5);
+		w.band(Signs.SHARD, "On this page", 0x4FE0F0, String.format(Locale.ROOT, "%,d shards", count));
 		for (int i = 0; i < Math.min(9, rows.size()); i++) {
 			Row r = rows.get(i);
 			String right = r.each() > 0 ? Prices.fmt(r.owned() * r.each()) : String.valueOf(r.owned());
-			String extra = r.toNext() > 0 ? "+" + r.toNext() + (r.each() > 0 ? " (" + Prices.fmt(r.toNext() * r.each()) + ")" : "") + " to level" : "";
+			String extra = r.toNext() > 0 ? "+" + r.toNext() + (r.each() > 0 ? " · " + Prices.fmt(r.toNext() * r.each()) : "") : "";
 			w.row(Icons.of(Shards.idOf(r.name())) != null ? Icons.of(Shards.idOf(r.name())) : r.icon(), r.name() + " ×" + r.owned(), Ui.LABEL, right, extra);
 		}
 		if (rows.size() > 9) w.foot((rows.size() - 9) + " more on this page");
+		w.foot("+: what the next level needs");
 		return w;
 	}
 }

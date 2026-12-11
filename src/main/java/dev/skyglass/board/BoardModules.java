@@ -184,7 +184,7 @@ final class BoardModules {
 	private static void hotf(List<Row> rows) {
 		double xp = BoardTracker.hotfXp();
 		if (Double.isNaN(xp)) {
-			rows.add(BoardLayout.text("hotf:unknown", "HotF: open the Heart of the Forest once", DIM));
+			rows.add(BoardLayout.text("hotf:unknown", "HotF: open its menu once", DIM));
 			return;
 		}
 		long[] cum = HotmCalc.FOREST_CUM;

@@ -268,15 +268,15 @@ class FarmingTest {
 
 	// ------------------------------------------------------------------------------------------------ the cards' places
 
-	/** The owner's screen (1920 x 1080 at GUI scale 2) with his own places of the farming, profit, scoreboard and live player cards. */
+	/** The owner's screen (1920 x 1080 at GUI scale 2) with his own places of the farming, scoreboard and live player cards, the profit card where it stands by itself. */
 	@Test
 	void theCardsStandClearOfEachOther() {
 		int sw = 960, sh = 540;
 		java.util.Map<String, int[]> box = new java.util.LinkedHashMap<>(); // x, y, width, height - as tall as they get
-		box.put("farming", new int[] {4, 54, 150, 94});
-		box.put("profit", new int[] {4, 150, 196, 230});
+		box.put("farming", new int[] {4, 50, 160, 130});
+		box.put("profit", new int[] {6, 227, 184, 240});
 		box.put("live player", new int[] {304, 402, 76, 116});
-		box.put("scoreboard", new int[] {802, 168, 148, 250});
+		box.put("scoreboard", new int[] {792, 171, 158, 250});
 		int[][] size = {{156, 250}, {156, 150}, {156, 105}, {156, 140}, {156, 120}, {156, 54}};
 		String[] ids = {"milestone", "pests", "contest", "weight", "visitors", "composter"};
 		for (int i = 0; i < ids.length; i++) {

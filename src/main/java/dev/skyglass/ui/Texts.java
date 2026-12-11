@@ -36,9 +36,9 @@ public final class Texts {
 		n++;
 	}
 
-	/** Draws everything queued (no shadow: SkyGlass's own windows always have a dense base; in Classic the game's own) and empties the queue. */
+	/** Draws everything queued (no shadow: SkyGlass's own windows always have a dense base; Classic's HUD gets the game's, mixin/GuiGraphicsExtractorMixin) and empties the queue. */
 	public void flush(GuiGraphicsExtractor g, Font font) {
-		boolean shadow = dev.skyglass.gui.Theme.classic();
+		boolean shadow = false;
 		for (int i = 0; i < n; i++) {
 			if (sizes[i] == 1) g.text(font, str[i], xs[i], ys[i], cols[i], shadow);
 			else {

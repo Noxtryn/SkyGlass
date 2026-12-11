@@ -272,12 +272,26 @@ public final class DianaSolver {
 				|| pos.getY() < world.getMinY() || pos.getY() >= world.getMaxY()) return false;
 		syncGuessLevel(Minecraft.getInstance());
 		if (!world.isLoaded(pos)) return allowUnloaded && HUB_TERRAIN.allowsUnloaded(pos.getX(),pos.getY(),pos.getZ(),pos.asLong());
-		BlockPos above = pos.above();
-		var state = world.getBlockState(above);
-		boolean valid = world.getBlockState(pos).is(Blocks.GRASS_BLOCK)
-				&& state.getFluidState().isEmpty() && state.getCollisionShape(world, above).isEmpty();
+		boolean valid = grassWithRoom(world, pos);
 		HUB_TERRAIN.observe(pos.asLong(), valid, valid && world.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pos.getX(), pos.getZ()) == pos.getY() + 1);
 		return valid;
+	}
+
+	/**
+	 * Whether a burrow whose own particles came can be on this block: grass with room above, wherever it lies (11.12.2026: after
+	 * Hypixel's Hub update burrows came in the new fairy forest, past the island SkyGlass knew, and were not shown - the particles
+	 * are proof enough; the island's outline is for the guesses).
+	 */
+	static boolean seenBlock(BlockPos pos) {
+		var world = Minecraft.getInstance().level;
+		if (world == null || pos.getY() < world.getMinY() || pos.getY() >= world.getMaxY()) return false;
+		return !world.isLoaded(pos) || grassWithRoom(world, pos);
+	}
+
+	private static boolean grassWithRoom(net.minecraft.client.multiplayer.ClientLevel world, BlockPos pos) {
+		BlockPos above = pos.above();
+		var state = world.getBlockState(above);
+		return world.getBlockState(pos).is(Blocks.GRASS_BLOCK) && state.getFluidState().isEmpty() && state.getCollisionShape(world, above).isEmpty();
 	}
 
 	static boolean validGuess(Vec3 top, boolean exactTrail) {
@@ -319,7 +333,7 @@ public final class DianaSolver {
 		if (r == null || r.error() > 0.05 || !r.exact() && TRAIL.size() < 4) return;
 		Vec3 at = new Vec3(r.x() + 0.5, r.y() + 1, r.z() + 0.5);
 		boolean exactTrail = r.exact() && TRAIL.size() >= 6;
-		if (!validGuess(at, exactTrail) || DianaScan.at(at)) return;
+		if (!validGuess(at, exactTrail) || DianaScan.seenNear(at, DianaPick.SAME_SPOT)) return; // its burrow shows itself already
 		if (current == null) { // this use's guess: the one already standing there (or an arrow's whose line holds this block), or a new one
 			for (Guess g : GUESSES) if (g.pos.distanceToSqr(at) < 2 * 2 || g.has(at, 2)) current = g;
 			if (current == null) {

@@ -2,6 +2,7 @@ package dev.skyglass.events;
 
 import java.util.Comparator;
 import java.util.List;
+import net.minecraft.world.phys.Vec3;
 
 /** Limit visible targets and prefer existing chains once the configured chain budget is reached. */
 final class DianaPick {
@@ -14,6 +15,22 @@ final class DianaPick {
 		boolean closing, mobOpened, start, sure;
 		long key;
 		double dist;
+	}
+
+	/** A burrow seen within this many blocks of a guess is the guess's burrow: the end of the spade's trail can be a block or two off. */
+	static final double SAME_SPOT = 3;
+	/** The same for the other blocks on an arrow's line: those are exact blocks. */
+	static final double SAME_BLOCK = 1.5;
+
+	/**
+	 * Whether a burrow seen by its own particles ({@code seen}: its top centre) is the one a guess stands for (11.12.2026, asked for: a
+	 * box stayed at the wrong place, without its kind): near the guess, or on another block of the guess's arrow line - an arrow can
+	 * point past the first block on it. The burrow's own box, with its kind, then takes the guess's place.
+	 */
+	static boolean guessed(Vec3 seen, Vec3 guess, List<Vec3> line) {
+		if (seen.distanceToSqr(guess) < SAME_SPOT * SAME_SPOT) return true;
+		for (Vec3 c : line) if (seen.distanceToSqr(c) < SAME_BLOCK * SAME_BLOCK) return true;
+		return false;
 	}
 
 	/** Asked for (1.12.2026): up to eight chains open at once and up to ten places marked - each as the settings say, never more. */

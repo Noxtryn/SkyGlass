@@ -2,7 +2,8 @@ package dev.skyglass.mining;
 
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.data.ItemUtil;
-import dev.skyglass.ui.Symbols;
+import dev.skyglass.ui.Hues;
+import dev.skyglass.ui.Signs;
 import dev.skyglass.ui.Ui;
 import dev.skyglass.ui.Widget;
 import java.util.ArrayList;
@@ -294,17 +295,17 @@ public final class FossilSolver {
 
 	private static void finish(int kindBySize, int found, int fits) {
 		anyKind = false;
-		Widget w = Widget.of("fossilsolver", Symbols.PICKAXE, 0x9FE7FF, "Fossil solver", 170);
-		if (best >= 0) w.hero(Math.round(bestChance * 100) + "%", "best tile");
+		Widget w = Widget.of("fossilsolver", Signs.TARGET, 0x9FE7FF, "Fossil solver", 170);
+		if (best >= 0) w.hero(Math.round(bestChance * 100) + "%", "best tile").heroColor(0xFF000000 | Hues.GOOD);
 		w.caption(status);
+		w.band(Signs.CHART, "Which one it is", 0x9FE7FF);
 		for (int k = 0; k < FOSSILS.size(); k++) {
 			if (KIND[k] <= 0) continue;
 			anyKind = true;
 			Fossil f = FOSSILS.get(k);
-			w.bar(null, f.name(), Ui.LABEL, Math.round(KIND[k] * 100) + "%", f.size() + " tiles", (float) KIND[k], 0x9FE7FF);
+			w.bar(null, f.name(), Ui.LABEL, Math.round(KIND[k] * 100) + "%", f.size() + " tiles", (float) KIND[k], 0x9FE7FF).sign(Signs.DOT);
 		}
-		if (fits > 0) w.foot(fits + (fits == 1 ? " way fits" : " ways fit") + " - the green tile is the best click");
-		w.foot("You click; SkyGlass only marks");
+		if (fits > 0) w.foot(fits + (fits == 1 ? " way fits" : " ways fit") + " · click the green tile");
 		w.layout(Minecraft.getInstance().font);
 		card = w;
 	}

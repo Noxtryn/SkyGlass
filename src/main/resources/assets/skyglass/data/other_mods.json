@@ -1,0 +1,349 @@
+{
+  "about": [
+    "8.12.2026: what SkyGlass and another SkyBlock mod can both show (settings/OtherMods).",
+    "mods: the mod's id, its name and the files it keeps its settings in (inside the config folder). 'more' is a second file, named in a path as 'more:'.",
+    "twice: group, what it is called in the window, and for each SkyGlass setting the places in the other mods' settings that say 'on'.",
+    "A place is the way through their JSON. Several in a list: one that is on is enough. 'a & b': both have to be on. '*': any name.",
+    "'=on' at the end: how the other mod starts, for a file that is not there yet or does not name it.",
+    "'needs': the SkyGlass setting without which this one shows nothing ('a|b': one of them).",
+    "On is: true, a word other than off, none or disabled, a list or group with something in it."
+  ],
+  "mods": {
+    "skyhanni": {"name": "SkyHanni", "file": "skyhanni/config.json"},
+    "skyblocker": {"name": "Skyblocker", "file": "skyblocker.json", "more": "skyblocker/hud_widgets.json"},
+    "skyocean": {"name": "SkyOcean", "file": "skyocean/config.jsonc"},
+    "customscoreboard": {"name": "Custom Scoreboard", "file": "customscoreboard/config.jsonc"},
+    "feesh": {"name": "Feesh", "file": "feesh/config.jsonc"},
+    "sbo": {"name": "SBO", "file": "sbo/config.jsonc"},
+    "skysoft": {"name": "Skysoft", "file": "skysoft/skysoft.json"}
+  },
+  "twice": [
+    {"group": "On the screen", "what": "Scoreboard", "ours": {
+      "boardEnabled": {"skyhanni": "gui.customScoreboard.enabled", "customscoreboard": "enabled=on"}}},
+    {"group": "On the screen", "what": "Tab list", "ours": {
+      "tabGlass": {"skyblocker": "uiAndVisuals.tabHud.tabHudEnabled=on", "skyhanni": "gui.compactTabList.enabled", "skysoft": "gui.betterTab.isEnabled=on"}}},
+    {"group": "On the screen", "what": "Health, mana and XP bars", "ours": {
+      "hudBars": {"skyblocker": "uiAndVisuals.bars.enableBars=on", "skysoft": "gui.playerHud.customBars.enabled"}}},
+    {"group": "On the screen", "what": "Skill XP bar", "ours": {
+      "hudSkillBar": {"needs": "hudBars", "skyhanni": ["skillProgress.enabled", "skillProgress.skillProgressBarConfig.enabled"], "skysoft": "gui.playerHud.skillExpDisplay.enabled=on"}}},
+    {"group": "On the screen", "what": "Your pet", "ours": {
+      "petHud": {"skyhanni": "misc.pets.display.general.enabled", "skysoft": "pets.petDisplay.display.general.enabled=on"}}},
+    {"group": "On the screen", "what": "Your inventory", "ours": {
+      "hudInventory": {"skysoft": "gui.playerHud.inventoryHud.enabled"}}},
+    {"group": "On the screen", "what": "What you pick up", "ours": {
+      "pickupLog": {"skyhanni": "inventory.itemPickupLog.enabled", "skysoft": "loot.itemChangeLog.enabled", "sbo": "General.pickuplogOverlay"}}},
+    {"group": "On the screen", "what": "Power orbs and lanterns", "ours": {
+      "deployableHud": {"skyhanni": "combat.deployable.enabled=on", "feesh": "Overlays.deployablesTimerOverlay"},
+      "deployableGone": {"skyhanni": "combat.deployable.deployableReminder.enabled", "feesh": "Alerts.alertOnDeployableExpiresSoon=on"}}},
+    {"group": "On the screen", "what": "FPS, ping and TPS", "ours": {
+      "statsHud": {"skysoft": "gui.information.serverInfoDisplay.enabled"}}},
+    {"group": "On the screen", "what": "Crown of Avarice", "ours": {
+      "crownAvariceHud": {"skyhanni": "inventory.itemAbilities.crownOfAvarice.enable"}}},
+
+    {"group": "In the world", "what": "Etherwarp: the block you would land on", "ours": {
+      "tpPreview": {"skyblocker": "uiAndVisuals.teleportOverlay.enableTeleportOverlays & uiAndVisuals.teleportOverlay.enableEtherTransmission"}}},
+    {"group": "In the world", "what": "Smooth teleport", "ours": {
+      "tpSmooth": {"skyblocker": ["uiAndVisuals.smoothAOTE.enableInstantTransmission", "uiAndVisuals.smoothAOTE.enableEtherTransmission", "uiAndVisuals.smoothAOTE.enableWeirdTransmission",
+        "uiAndVisuals.smoothAOTE.enableSinrecallTransmission", "uiAndVisuals.smoothAOTE.enableWitherImpact"]}}},
+    {"group": "In the world", "what": "Health bars over mobs", "ours": {
+      "mobHealthBars": {"skyblocker": "uiAndVisuals.healthBars.enabled"}}},
+    {"group": "In the world", "what": "Names of items on the ground", "ours": {
+      "groundItemNames": {"skyhanni": "slayer.itemsOnGround.enabled=on"},
+      "groundItemNamesFishing": {"skyhanni": "fishing.fishedItemName.enabled=on"}}},
+    {"group": "In the world", "what": "Reach of the Gyrokinetic Wand", "ours": {
+      "wandRadius": {"skyblocker": "uiAndVisuals.gyroOverlay.gyroOverlayMode"}}},
+    {"group": "In the world", "what": "Fairy souls", "ours": {
+      "fairySouls": {"skyblocker": "helpers.fairySouls.enableFairySoulsHelper"}}},
+
+    {"group": "Tooltips", "what": "Prices", "ours": {
+      "priceNpc": {"needs": "prices", "skyblocker": "general.itemTooltip.enableNPCPrice=on"},
+      "priceBazaar": {"needs": "prices", "skyblocker": "general.itemTooltip.enableBazaarPrice=on", "skysoft": "items.priceTooltips.enabled"},
+      "priceBin": {"needs": "prices", "skyblocker": "general.itemTooltip.enableLowestBIN=on", "skysoft": "items.priceTooltips.enabled"},
+      "priceAvg": {"needs": "prices", "skyblocker": "general.itemTooltip.enableAvgBIN=on"},
+      "priceMotes": {"needs": "prices", "skyblocker": "general.itemTooltip.enableMotesPrice=on", "skyhanni": "rift.motes.showPrice=on"}}},
+    {"group": "Tooltips", "what": "Estimated value of an item", "ours": {
+      "itemEstValue": {"skyblocker": "general.itemTooltip.enableEstimatedItemValue=on", "skyhanni": "inventory.estimatedItemValues.enabled"}}},
+    {"group": "Tooltips", "what": "Enchantments in colour", "ours": {
+      "enchantColors": {"skyhanni": "inventory.enchantParsing.colorParsing=on"},
+      "enchantChroma": {"needs": "enchantColors", "skyhanni": "inventory.enchantParsing.colorParsing=on", "skysoft": "inventory.tooltips.maxEnchantChroma.enabled"},
+      "enchantNumbers": {"needs": "enchantColors", "skyhanni": "inventory.enchantParsing.colorParsing=on"},
+      "enchantHideDesc": {"skyhanni": ["inventory.enchantParsing.colorParsing=on", "inventory.enchantParsing.hideEnchantDescriptions=on"]}}},
+    {"group": "Tooltips", "what": "Stacking enchantments", "ours": {
+      "itemStacking": {"skyblocker": "general.itemTooltip.enableStackingEnchantProgress=on", "skyhanni": "inventory.enchantParsing.stackingEnchantProgress=on"}}},
+    {"group": "Tooltips", "what": "Pet XP", "ours": {
+      "petXpTooltip": {"skyhanni": "misc.pets.petExperienceToolTip.petDisplay=on"}}},
+    {"group": "Tooltips", "what": "Museum, and since when you have it", "ours": {
+      "itemMuseum": {"skyblocker": "general.itemTooltip.enableMuseumInfo=on", "skyocean": "lore_modifiers.museumDonation"},
+      "itemObtained": {"skyblocker": "general.itemTooltip.enableObtainedDate=on"}}},
+    {"group": "Tooltips", "what": "What the next star costs", "ours": {
+      "itemStars": {"skyblocker": "general.itemTooltip.showEssenceCost=on"}}},
+    {"group": "Tooltips", "what": "Items that grow while held", "ours": {
+      "itemHeld": {"skyblocker": "general.itemTooltip.enableEvolvingItemProgress=on", "skyhanni": ["inventory.evolvingItems.timeHeldInLore", "inventory.evolvingItems.timeLeftInLore"]}}},
+    {"group": "Tooltips", "what": "What is set in a Compactor", "ours": {
+      "itemCompactor": {"skyblocker": "uiAndVisuals.compactorDeletorPreview=on", "skyhanni": "inventory.personalCompactor.enabled=on"}}},
+    {"group": "Tooltips", "what": "Colour code of dyed armour", "ours": {
+      "itemHex": {"skyblocker": "general.itemTooltip.enableExoticTooltip=on", "skyocean": "lore_modifiers.dyeHex"}}},
+    {"group": "Tooltips", "what": "Trophy fish: their fillet", "ours": {
+      "itemFillet": {"skyhanni": "fishing.trophyFishing.filletTooltip=on"}}},
+    {"group": "Tooltips", "what": "Costs in the Heart of the Mountain", "ours": {
+      "hotmCalc": {"skyhanni": ["mining.hotm.powderSpent=on", "mining.hotm.powderFor10Levels=on", "foraging.hotf.whispersSpent=on", "foraging.hotf.whispersFor10Levels=on"],
+        "skyocean": ["mining.hotmDisplayTotalLeft=on", "mining.hotmDisplayShiftCost=on", "foraging.hotfDisplayTotalLeft=on", "foraging.hotfDisplayShiftCost=on"]}}},
+
+    {"group": "Tooltips", "what": "Long tooltips scroll", "ours": {
+      "tooltipScroll": {"skysoft": "inventory.tooltips.tooltipScroll.enabled"}}},
+
+    {"group": "Menus", "what": "Colours behind items", "ours": {
+      "rarityBackground": {"skyblocker": "general.itemInfoDisplay.itemRarityBackgrounds", "skysoft": "inventory.appearance.rarityHighlight.isEnabled"}}},
+    {"group": "Menus", "what": "Cooldowns on items", "ours": {
+      "abilityCooldowns": {"skyblocker": "uiAndVisuals.itemCooldown.enableItemCooldowns", "skyhanni": "inventory.itemAbilities.itemAbilityCooldown"}}},
+    {"group": "Menus", "what": "Numbers on items", "ours": {
+      "slotText": {"skyblocker": "uiAndVisuals.slotText.slotTextMode=on", "skyhanni": "inventory.itemNumberAsStackSize=on"},
+      "attributeMarks": {"skyhanni": "inventory.attributeShards.tierAsStackSize=on", "skyblocker": "uiAndVisuals.slotText.slotTextMode=on"}}},
+    {"group": "Menus", "what": "Storage", "ours": {
+      "storageOverlay": {"skyblocker": "uiAndVisuals.storageOverlay.enabled", "skysoft": "storageFeatures.storageOverlay.enabled"}}},
+    {"group": "Menus", "what": "Wardrobe", "ours": {
+      "wardrobeOverlay": {"skyhanni": "inventory.customWardrobe.enabled"},
+      "wardrobeHotkeys": {"skyblocker": "helpers.enableWardrobeHelper", "skysoft": "inventory.equipment.wardrobeKeybinds.enabled"}}},
+    {"group": "Menus", "what": "Auction House as a window of its own", "ours": {
+      "marketOverlay": {"skyblocker": "uiAndVisuals.fancyAuctionHouse.enabled"}}},
+    {"group": "Menus", "what": "Search in the Auction House and the Bazaar", "ours": {
+      "signHelper": {"skyblocker": ["uiAndVisuals.searchOverlay.enableAuctionHouse=on", "uiAndVisuals.searchOverlay.enableBazaar=on"]}}},
+    {"group": "Menus", "what": "Search in a menu", "ours": {
+      "menuSearch": {"skyblocker": "uiAndVisuals.inventorySearch.enabled=on"}}},
+    {"group": "Menus", "what": "Your active pet in the menu", "ours": {
+      "petActiveFrame": {"skyhanni": "misc.pets.highlightInMenu.enabled=on"}}},
+    {"group": "Menus", "what": "What the museum is missing", "ours": {
+      "museumHelper": {"skyblocker": "uiAndVisuals.museumOverlay=on"}}},
+    {"group": "Menus", "what": "Buttons around the inventory", "ours": {
+      "quickNav": {"skyblocker": "quickNav.enableQuickNav", "skyocean": "inventory.inventoryButtons", "skysoft": "inventory.controls.inventoryButtons.enabled"}}},
+    {"group": "Menus", "what": "Value of a chest", "ours": {
+      "chestValue": {"skyblocker": "uiAndVisuals.chestValue.enableChestValue=on", "skyhanni": "inventory.chestValueConfig.enabled"}}},
+    {"group": "Menus", "what": "Value of a sack", "ours": {
+      "sackValue": {"skyocean": "inventory.sackValue.enabled=on", "skyhanni": "inventory.sackDisplay.enabled", "skysoft": "storageFeatures.sackDisplay.enabled"},
+      "sackFullMark": {"skyhanni": "inventory.sackDisplay.enabled & inventory.sackDisplay.highlightFull"}}},
+    {"group": "Menus", "what": "Accessories you are missing", "ours": {
+      "accessoryHelper": {"skyblocker": ["helpers.enableAccessoriesHelperWidget=on", "general.itemTooltip.enableAccessoriesHelper=on"], "skyocean": "inventory.accessoriesHelper=on"}}},
+    {"group": "Menus", "what": "Minions: the next tier", "ours": {
+      "minionCard": {"skyocean": "inventory.minionHelper=on"}}},
+    {"group": "Menus", "what": "Reforges", "ours": {
+      "reforgeHelper": {"skyhanni": "inventory.helper.reforge.enabled=on"}}},
+    {"group": "Menus", "what": "Experimentation Table", "ours": {
+      "experimentSolver": {"skyhanni": "inventory.experimentationTable.addons.enabled", "skyblocker": ["helpers.experiments.enableChronomatronSolver",
+        "helpers.experiments.enableUltrasequencerSolver", "helpers.experiments.enableSuperpairsSolver"], "skysoft": "enchanting.isExperimentationTableHelperEnabled"}}},
+    {"group": "Menus", "what": "Books that combine in the anvil", "ours": {
+      "anvilHelper": {"skyblocker": "helpers.enableAnvilHelper=on", "skyhanni": "inventory.anvilCombineHelper", "skyocean": "misc.anvilHelper"}}},
+    {"group": "Menus", "what": "Shops: what you can pay for", "ours": {
+      "shopCosts": {"skyhanni": ["inventory.npcTrade.highlightAffordable", "inventory.npcTrade.costBreakdown"]}}},
+    {"group": "Menus", "what": "SkyBlock Guide: what is still open", "ours": {
+      "guideMarks": {"skyhanni": "inventory.skyblockGuide.menuGuide=on"}}},
+    {"group": "Menus", "what": "Tab widgets: on and off", "ours": {
+      "widgetMenu": {"skyhanni": "inventory.highlightWidgets=on"}}},
+    {"group": "Menus", "what": "Shards you still need", "ours": {
+      "shardNeeds": {"skyhanni": "inventory.attributeShards.enabled=on"}}},
+    {"group": "Menus", "what": "Value of your Hunting Box", "ours": {
+      "huntingBox": {"skyhanni": "inventory.attributeShards.huntingBoxValue=on", "skyblocker": "hunting.huntingBox.enabled"}}},
+    {"group": "Menus", "what": "Bestiary", "ours": {
+      "bestiaryKills": {"skyhanni": "combat.bestiary.enabled", "skysoft": "combat.bestiaryHelper.enabled"}}},
+    {"group": "Menus", "what": "Chocolate Factory", "ours": {
+      "chocolateHelper": {"skyhanni": "inventory.chocolateFactory.enabled=on", "skyblocker": "helpers.chocolateFactory.enableChocolateFactoryHelper=on"},
+      "chocolateStray": {"skyhanni": "inventory.chocolateFactory.enabled=on", "skyblocker": "helpers.chocolateFactory.enableChocolateFactoryHelper=on"}}},
+    {"group": "Menus", "what": "Mouse wheel turns the pages", "ours": {
+      "pageFlip": {"skyhanni": "inventory.pageScrolling.enable"}}},
+    {"group": "Menus", "what": "Wiki key", "ours": {
+      "wikiLookup": {"skyblocker": "general.wikiLookup.enableWikiLookup"}}},
+
+    {"group": "Chat", "what": "Repeated lines with a counter", "ours": {
+      "chatCompact": {"skysoft": "chat.compacting.enabled=on"}}},
+    {"group": "Chat", "what": "Experiments, stash and visitors in one line", "ours": {
+      "chatCompactExperiments": {"skyhanni": "chat.compactExperimentationTable=on"},
+      "chatCompactStash": {"skyhanni": "chat.filterType.stashMessages.enabled=on"},
+      "visitorChatCompact": {"skyhanni": "garden.visitors.compactRewardChat=on"}}},
+    {"group": "Chat", "what": "Short catch lines", "ours": {
+      "fishingCompactChat": {"skyhanni": "fishing.shortenFishingMessage", "feesh": "Chat.compactSeaCreaturesMessages"}}},
+    {"group": "Chat", "what": "Foraging contest in one line", "ours": {
+      "contestOneLine": {"skyhanni": "foraging.starlynContest.compactResults"}}},
+    {"group": "Chat", "what": "Players' names without brackets", "ours": {
+      "chatCleanNames": {"skyhanni": "chat.playerMessage.enable"}}},
+
+    {"group": "Titles", "what": "The server restarts", "ours": {
+      "serverCloseTitle": {"skyhanni": "misc.serverRestartTitle=on"}}},
+    {"group": "Titles", "what": "When you may join again after a kick", "ours": {
+      "kickTimer": {"skyhanni": "misc.kickDuration.enabled=on"}}},
+    {"group": "Titles", "what": "A server you were on lately", "ours": {
+      "lastServers": {"skyhanni": "misc.lastServers.enabled", "skyocean": "misc.previousServer"}}},
+    {"group": "Titles", "what": "Your pet levels up", "ours": {
+      "petLevelTitle": {"feesh": "Alerts.alertOnPetLevelUp=on"}}},
+    {"group": "Titles", "what": "Reminders before events", "ours": {
+      "eventReminders": {"skyblocker": "eventNotifications.criterion"}}},
+
+    {"group": "Mining", "what": "Commissions", "ours": {
+      "mineCommHud": {"skyblocker": "more:configs.*.hud.widgets.commissions"},
+      "commMenuDone": {"skyblocker": "mining.commissionHighlight=on"}}},
+    {"group": "Mining", "what": "Drill fuel on the item", "ours": {
+      "fuelBar": {"skyblocker": "mining.enableDrillFuel"}}},
+    {"group": "Mining", "what": "Fetchur", "ours": {
+      "fetchurHelper": {"skyocean": "mining.fetchurHelper=on", "skyblocker": "mining.dwarvenMines.solveFetchur"}}},
+    {"group": "Mining", "what": "Puzzler", "ours": {
+      "puzzlerSolver": {"skyblocker": "mining.dwarvenMines.solvePuzzler=on", "skyocean": "mining.puzzlerSolver=on"}}},
+    {"group": "Mining", "what": "Map of the Crystal Hollows", "ours": {
+      "hollowsMap": {"skyblocker": "mining.crystalsHud.enabled=on"}}},
+    {"group": "Mining", "what": "Borders in the Crystal Hollows", "ours": {
+      "hollowsWalls": {"skyhanni": "mining.crystalHollowsAreaWalls.enabled", "skyocean": "mining.chAreaWalls"}}},
+    {"group": "Mining", "what": "Metal detector", "ours": {
+      "metalDetector": {"skyhanni": "mining.metalDetector.metalDetectorSolver=on", "skyblocker": "mining.crystalHollows.metalDetectorHelper", "skyocean": "mining.metalDetectorSolver"}}},
+    {"group": "Mining", "what": "Wishing compass", "ours": {
+      "wishingCompass": {"skyblocker": "mining.crystalsWaypoints.wishingCompassSolver=on"}}},
+    {"group": "Mining", "what": "Crystal Nucleus", "ours": {
+      "nucleusHelper": {"skyblocker": "mining.crystalHollows.nucleusWaypoints=on"}}},
+    {"group": "Mining", "what": "Powder per hour", "ours": {
+      "powderCard": {"skyhanni": "mining.powderTracker.enabled"}}},
+    {"group": "Mining", "what": "Worms and Scathas", "ours": {
+      "wormTracker": {"skyocean": ["mining.scatha.wormAnnouncer=on", "mining.scatha.wormCooldown=on"]}}},
+    {"group": "Mining", "what": "Cold in the Glacite Tunnels", "ours": {
+      "coldMeter": {"skyhanni": "mining.coldOverlay.enabled", "skyblocker": "mining.glacite.coldOverlay"}}},
+    {"group": "Mining", "what": "Fossils", "ours": {
+      "fossilSolver": {"skyhanni": "mining.fossilExcavator.solver.enabled=on", "skyblocker": "mining.glacite.fossilSolver"}}},
+    {"group": "Mining", "what": "Which mineshaft it is", "ours": {
+      "shaftTitle": {"skyocean": "mining.mineshaft.showTitle"}}},
+    {"group": "Mining", "what": "What a corpse was worth", "ours": {
+      "corpseProfit": {"skyhanni": "mining.mineshaft.profitPerCorpseLoot=on", "skyblocker": "mining.glacite.enableCorpseProfitTracker"}}},
+    {"group": "Mining", "what": "The forge is ready", "ours": {
+      "forgeReadyTitle": {"skyocean": "mining.forgeReminder=on"}}},
+    {"group": "Mining", "what": "Mining money", "ours": {
+      "gemstoneMoneyCard": {"skyhanni": "mining.gemstoneMoneyPerHour.enabled", "skysoft": "loot.profitTrackers.mining.enabled"}}},
+
+    {"group": "Combat", "what": "Slayer boss: health and time", "ours": {
+      "slayerBossCard": {"skyhanni": "combat.damageIndicator.enabled", "skyblocker": "slayers.displayBossbar"}}},
+    {"group": "Combat", "what": "Slayer titles", "ours": {
+      "slayerSoon": {"skyhanni": "slayer.slayerBossWarning.enabled"},
+      "slayerAlerts": {"skyblocker": ["slayers.bossSpawnAlert", "slayers.slainTime"], "skysoft": ["slayer.alerts.bossAlerts.enabled=on", "slayer.timeToKill.enabled=on"]}}},
+    {"group": "Combat", "what": "Slayer quest", "ours": {
+      "slayerSessionCard": {"skyblocker": "slayers.enableHud"}}},
+    {"group": "Combat", "what": "Slayer money", "ours": {
+      "slayerMoneyCard": {"skyhanni": "slayer.itemProfitTracker.enabled=on", "skysoft": ["loot.profitTrackers.zombie.enabled", "loot.profitTrackers.spider.enabled", "loot.profitTrackers.wolf.enabled",
+        "loot.profitTrackers.enderman.enabled", "loot.profitTrackers.blaze.enabled", "loot.profitTrackers.vampire.enabled"]}}},
+    {"group": "Combat", "what": "Voidgloom's beacon", "ours": {
+      "slayerBeacon": {"skyhanni": "slayer.endermen.beacon.highlightBeacon=on", "skyblocker": "slayers.endermanSlayer.highlightBeacons"}}},
+    {"group": "Combat", "what": "RNG Meter without a drop", "ours": {
+      "rngNoDrop": {"skyhanni": "slayer.rngMeterDisplay.warnEmpty"}}},
+    {"group": "Combat", "what": "Few arrows left", "ours": {
+      "quiverWarn": {"skyhanni": "combat.quiverConfig.lowQuiverNotification=on", "skyblocker": "general.quiverWarning.enableQuiverWarning"}}},
+    {"group": "Combat", "what": "Ghosts", "ours": {
+      "ghostCard": {"skyhanni": "combat.ghostCounter.enabled"}}},
+    {"group": "Combat", "what": "Broodmother", "ours": {
+      "broodmotherAlert": {"skyhanni": "combat.broodmother.alertOnSpawn"},
+      "broodmotherImminent": {"skyhanni": "combat.broodmother.imminentWarning"}}},
+
+    {"group": "Fishing", "what": "Bite and its countdown", "ours": {
+      "fishingBiteTitle": {"needs": "fishingAlerts", "skyhanni": "fishing.fishingHookDisplay.enabled=on", "skyblocker": ["helpers.fishing.enableFishingHelper", "helpers.fishing.fishingHookDisplay"]}}},
+    {"group": "Fishing", "what": "Rare catches", "ours": {
+      "fishingRareTitles": {"needs": "fishingAlerts", "skyhanni": "fishing.rareCatches.alertOwnCatches=on", "feesh": "Alerts.alertOnRareSeaCreatures=on"}}},
+    {"group": "Fishing", "what": "Telling your party about a rare catch", "ours": {
+      "partyCatchShare": {"needs": "fishingAlerts", "feesh": "Chat.shareRareSeaCreatures=on", "skyhanni": "fishing.rareCatches.announceRareInParty"}}},
+    {"group": "Fishing", "what": "Seconds since the cast", "ours": {
+      "fishingBobberTimer": {"skyhanni": "fishing.bobberTimer.enabled", "skyocean": "fishing.bobberTime", "feesh": "Overlays.fishingHookTimerOverlay"}}},
+    {"group": "Fishing", "what": "Too many sea creatures", "ours": {
+      "fishingCapAlert": {"skyhanni": "fishing.barnTimer.enabled=on", "feesh": ["Alerts.alertOnSeaCreaturesPersonalCap=on", "Alerts.alertOnSeaCreaturesTimerThreshold=on"],
+        "skyblocker": ["helpers.fishing.seaCreatureCapNotification", "helpers.fishing.seaCreatureTimerNotification"]}}},
+    {"group": "Fishing", "what": "Bait", "ours": {
+      "baitWarn": {"feesh": ["Alerts.alertOnBaitChanged=on", "Alerts.alertOnBaitRunningOut=on"], "skyhanni": ["fishing.fishingBaitWarnings.baitChangeWarning", "fishing.fishingBaitWarnings.noBaitWarning"]}}},
+    {"group": "Fishing", "what": "Hotspots", "ours": {
+      "fishingHotspots": {"feesh": ["Alerts.alertOnHotspotSeen", "Alerts.alertOnHotspotGone=on"], "skyocean": "fishing.hotspot.warning"}}},
+    {"group": "Fishing", "what": "Totem of Corruption", "ours": {
+      "fishingTotem": {"skyhanni": "fishing.totemOfCorruption.showOverlay=on"},
+      "fishingTotemRing": {"skyhanni": "fishing.totemOfCorruption.showOverlay=on & fishing.totemOfCorruption.outlineType=on"},
+      "fishingTotemWarn": {"needs": "fishingTotem", "feesh": "Alerts.alertOnDeployableExpiresSoon=on"}}},
+    {"group": "Fishing", "what": "Lootshare range", "ours": {
+      "fishingLootshareRing": {"skyhanni": "fishing.lootshareRange"}}},
+    {"group": "Fishing", "what": "Running out of air", "ours": {
+      "fishingAirAlert": {"feesh": "Alerts.alertOnOutOfAir=on"}}},
+    {"group": "Fishing", "what": "Creatures in a cocoon", "ours": {
+      "cocoonTitle": {"skyhanni": "fishing.cocoonSettings.warnWhenCocooned", "feesh": "Alerts.alertOnSeaCreaturesIncludeCocooned=on"}}},
+    {"group": "Fishing", "what": "Golden fish", "ours": {
+      "fishingGoldenTimer": {"skyhanni": "fishing.trophyFishing.goldenFishTimer.enabled"}}},
+    {"group": "Fishing", "what": "Geysers", "ours": {
+      "geyserBox": {"skyhanni": "fishing.trophyFishing.geyserOptions.drawBox=on"}}},
+    {"group": "Fishing", "what": "Trophy fish you have", "ours": {
+      "trophyCard": {"skyhanni": "fishing.trophyFishing.display.enabled"}}},
+    {"group": "Fishing", "what": "Sea creatures you caught", "ours": {
+      "fishingTracker": {"skyhanni": "fishing.seaCreatureTracker.enabled", "feesh": "Overlays.seaCreaturesTrackerOverlay"}}},
+    {"group": "Fishing", "what": "Fishing money", "ours": {
+      "fishingMoneyCard": {"skyhanni": "fishing.fishingProfitTracker.enabled", "feesh": "Overlays.fishingProfitTrackerOverlay", "skysoft": "loot.profitTrackers.fishing.enabled"}}},
+
+    {"group": "Garden", "what": "Crops and coins per hour", "ours": {
+      "farmingHud": {"skyhanni": ["garden.moneyPerHours.display", "garden.gardenBpsTracker.showDisplay"]}}},
+    {"group": "Garden", "what": "Crop milestone", "ours": {
+      "milestoneHud": {"skyhanni": "garden.cropMilestones.progress"},
+      "milestoneTitle": {"skyhanni": "garden.cropMilestones.warnClose"}}},
+    {"group": "Garden", "what": "Pests", "ours": {
+      "pestHud": {"skyhanni": ["garden.pests.pestFinder.showDisplay=on", "garden.pests.pestTimer.enabled=on"]},
+      "pestPlots": {"skyhanni": "garden.pests.pestFinder.showPlotInWorld=on"},
+      "pestProfit": {"skyhanni": "garden.pests.pestProfitTracker.enabled=on"},
+      "plotPests": {"skyhanni": "garden.plotMenuHighlighting.enabled"}}},
+    {"group": "Garden", "what": "Pest titles", "ours": {
+      "pestSpawnTitle": {"skyhanni": "garden.pests.pestSpawn.showTitle=on"},
+      "pestCooldownWarn": {"skyhanni": "garden.pests.pestTimer.cooldownOverWarning", "skysoft": "farming.pests.pestSpawnCooldownWarning.enabled"},
+      "pestTrapAlerts": {"skyhanni": "garden.pests.pestTrap.warningConfig.enabledWarnings"},
+      "sprayOverTitle": {"skyhanni": "garden.pests.spray.expiryNotification=on"}}},
+    {"group": "Garden", "what": "Visitors", "ours": {
+      "visitorHelper": {"skyhanni": ["garden.visitors.notificationTitle=on", "garden.visitors.inventory.showPrice=on"], "skyblocker": "farming.visitorHelper.enabled"},
+      "visitorHud": {"skyhanni": "garden.visitors.shoppingList.enabled=on", "skyblocker": "farming.visitorHelper.enabled"},
+      "boardVisitorList": {"skyhanni": "garden.visitors.shoppingList.enabled=on", "skyblocker": "farming.visitorHelper.enabled"},
+      "visitorFarmTime": {"needs": "visitorStock", "skyhanni": "garden.visitors.inventory.exactAmountAndTime=on"},
+      "visitorRareGuard": {"skyhanni": "garden.visitors.rewardWarning.preventRefusing=on"},
+      "visitorQueueFull": {"skyhanni": "garden.visitors.timer.sixthVisitorWarning=on"}}},
+    {"group": "Garden", "what": "Composter", "ours": {
+      "composterCard": {"skyhanni": "garden.composters.overlay=on"},
+      "composterHud": {"skyhanni": "garden.composters.displayEnabled"},
+      "composterNumbers": {"skyhanni": "garden.composters.inventoryNumbers=on"},
+      "composterLow": {"skyhanni": ["garden.composters.notifyLow.enabled", "garden.composters.warnAlmostEmpty"]}}},
+    {"group": "Garden", "what": "Jacob's contests", "ours": {
+      "contestSummary": {"skyhanni": "garden.jacobContest.contestSummary.enabled=on"},
+      "contestTimes": {"skyhanni": "inventory.jacobFarmingContests.realTime=on"}}},
+    {"group": "Garden", "what": "Crop tiers as numbers", "ours": {
+      "cropTiers": {"skyhanni": ["garden.number.cropMilestone=on", "garden.number.cropUpgrades=on"], "skyblocker": "uiAndVisuals.slotText.slotTextMode=on"}}},
+    {"group": "Garden", "what": "Rare crops", "ours": {
+      "farmingRare": {"needs": "farmingHud|milestoneHud", "skyhanni": "garden.rareCropTracker.enabled"}}},
+    {"group": "Garden", "what": "The end of a lane", "ours": {
+      "laneEndTitle": {"skyhanni": "garden.farmingLane.laneSwitchNotification.enabled"}}},
+    {"group": "Garden", "what": "Farming money", "ours": {
+      "farmingMoneyCard": {"skysoft": "loot.profitTrackers.farming.enabled"}}},
+
+    {"group": "Foraging and hunting", "what": "Foraging money", "ours": {
+      "profitTracker": {"skyhanni": "foraging.tracker.enabled=on", "skysoft": "loot.profitTrackers.foraging.enabled"}}},
+    {"group": "Foraging and hunting", "what": "Your tree and the logs per hour", "ours": {
+      "foragingHud": {"skyhanni": "foraging.trees.progress.enabled=on"}}},
+    {"group": "Foraging and hunting", "what": "A tree falls", "ours": {
+      "foragingTitles": {"skyblocker": "foraging.enableTreeFelledNotification"}}},
+    {"group": "Foraging and hunting", "what": "Lasso", "ours": {
+      "lassoHud": {"skyhanni": "hunting.lassoDisplay=on", "skysoft": "hunting.lassoDisplay.enabled"}}},
+    {"group": "Foraging and hunting", "what": "Shards you caught", "ours": {
+      "shardCard": {"skyhanni": "hunting.shardTracker.enabled"}}},
+    {"group": "Foraging and hunting", "what": "Honeyhives", "ours": {
+      "hiveTimers": {"skyhanni": "foraging.honeyhiveReminder.enabled", "skysoft": "foraging.honeyhiveHelper.enabled=on"}}},
+    {"group": "Foraging and hunting", "what": "Critter Safari", "ours": {
+      "safariHud": {"skyhanni": "hunting.safari.checklist.enabled=on"}}},
+    {"group": "Foraging and hunting", "what": "Trevor's animals", "ours": {
+      "peltGuide": {"skyhanni": "misc.trevorTheTrapper.solver=on"}}},
+
+    {"group": "Events", "what": "Diana: burrows and the way to them", "ours": {
+      "dianaGuess": {"needs": "diana", "sbo": "Burrows.spadeGuess=on", "skyhanni": "event.diana.guess", "skyblocker": "helpers.mythologicalRitual.enableMythologicalRitualHelper", "skysoft": "events.diana.burrowHelper.enabled"},
+      "dianaBurrows": {"needs": "diana", "sbo": "Burrows.closeBurrowDetection=on", "skyhanni": "event.diana.burrowsNearbyDetection", "skyblocker": "helpers.mythologicalRitual.enableMythologicalRitualHelper",
+        "skysoft": "events.diana.burrowHelper.enabled"}}},
+    {"group": "Events", "what": "Diana: rare mobs and your party", "ours": {
+      "dianaMobs": {"needs": "diana", "sbo": ["Rare Mobs.HighlightRareMobs=on", "Rare Mobs.mythosMobHp=on"], "skyhanni": "event.diana.highlightRareMobs"},
+      "dianaShared": {"sbo": "Rare Mobs.receiveRareMob=on", "skyhanni": "event.diana.rareMobsSharing.enabled", "skysoft": "events.diana.rareMobSharing.enabled"},
+      "dianaAutoShare": {"needs": "diana", "sbo": "Rare Mobs.shareRareMob=on", "skyhanni": "event.diana.rareMobsSharing.enabled & event.diana.rareMobsSharing.instantShare"},
+      "dianaShurikenHud": {"needs": "diana", "sbo": "Rare Mobs.noShurikenOverlay=on"},
+      "dianaPartyCommands": {"needs": "diana", "sbo": "Party Commands.dianaPartyCommands=on", "skysoft": "events.diana.partyCommands.enabled"}}},
+    {"group": "Events", "what": "Diana: digging without a Griffin", "ours": {
+      "dianaGriffinWarn": {"needs": "diana", "skyhanni": "event.diana.petWarning=on"}}},
+    {"group": "Events", "what": "Hoppity's eggs", "ours": {
+      "hoppityCard": {"skyhanni": ["event.hoppityEggs.unclaimedEggs.enabled", "event.hoppityEggs.eventSummary.liveDisplay.enabled"]},
+      "hoppityCallTitle": {"skyhanni": "event.hoppityEggs.hoppityCallWarning.enabled"}}},
+    {"group": "Events", "what": "Crimson Isle reputation", "ours": {
+      "crimsonReputationHud": {"skyhanni": "crimsonIsle.reputationHelper.enabled"}}},
+    {"group": "Events", "what": "Heavy Pearls", "ours": {
+      "heavyPearls": {"skyhanni": "crimsonIsle.matriarchHelper.enabled=on"}}}
+  ]
+}

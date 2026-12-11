@@ -57,7 +57,7 @@ public final class PestProfit {
 		for (Map.Entry<String, double[]> e : l) {
 			if (shown++ >= 6) break; // the card stays short: the six best kinds
 			double[] s = e.getValue();
-			w.row(null, e.getKey() + " ×" + (int) s[0], RED, s[1] >= 1 ? "+" + Prices.fmt(s[1]) : "-", "");
+			w.row(null, e.getKey() + " ×" + (int) s[0], RED, s[1] >= 1 ? "+" + Prices.fmt(s[1]) : "-", "").sign(dev.skyglass.ui.Signs.BUG);
 		}
 	}
 }

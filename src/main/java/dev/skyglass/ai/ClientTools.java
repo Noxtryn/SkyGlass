@@ -179,6 +179,8 @@ public final class ClientTools {
 	/** Where an item lies and how many there are, from what SkyGlass has seen (inventory, sacks, the storage pages opened once). */
 	static String items(String name) {
 		if (name.isBlank()) return "Name the item.";
+		String asked = name.strip().toLowerCase(Locale.ROOT);
+		if (PROGRESS.contains(asked)) return progress(asked);
 		PetFind.Spot spot = PetFind.find(name, "");
 		if (spot == null || spot.id() == null || spot.id().isEmpty()) {
 			return "SkyGlass has seen no \"" + name + "\" in the inventory, the sacks or the storage pages it knows (Ender Chest and backpacks the player has "
@@ -188,6 +190,34 @@ public final class ClientTools {
 		long all = Stock.seen(spot.id());
 		return spot.name() + " (" + spot.id() + "): " + (where.isEmpty() ? String.format(Locale.ROOT, "%,d", Math.max(all, spot.count())) + " seen" : where)
 				+ ". Counted is what SkyGlass has seen: the inventory now, the sacks as last opened, the Ender Chest and backpack pages as last opened.";
+	}
+
+	/** (11.12.2026) What my_items answers with the player's progress instead of one item (the service's tool list stays the same). */
+	private static final java.util.Set<String> PROGRESS = java.util.Set.of("progress", "my progress", "collections", "craftable", "can craft", "minions");
+
+	/**
+	 * The player's progress as SkyGlass knows it: the next tier of every collection opened once (with what it unlocks), what can be
+	 * crafted right now from what SkyGlass has seen, and which minions among it.
+	 */
+	static String progress(String asked) {
+		StringBuilder b = new StringBuilder();
+		if (!asked.equals("craftable") && !asked.equals("can craft") && !asked.equals("minions")) {
+			String c = dev.skyglass.planner.Collections.summary();
+			b.append("Next collection tiers (from the collection menus the player opened):\n")
+					.append(c.isEmpty() ? "none known yet - the player has to open a collection's menu once\n" : c);
+		}
+		List<String> can = new ArrayList<>(), minions = new ArrayList<>();
+		for (String id : dev.skyglass.planner.Stock.makeable()) {
+			String n = dev.skyglass.planner.ForgeData.name(id);
+			(id.contains("_GENERATOR_") ? minions : can).add(n);
+		}
+		java.util.Collections.sort(can);
+		java.util.Collections.sort(minions);
+		if (!asked.equals("minions")) b.append("Can craft or forge right now (").append(can.size()).append("): ")
+				.append(can.isEmpty() ? "nothing known" : String.join(", ", can.subList(0, Math.min(80, can.size()))) + (can.size() > 80 ? ", ..." : "")).append('\n');
+		b.append("Minions that can be crafted or upgraded now: ").append(minions.isEmpty() ? "none" : String.join(", ", minions)).append('\n');
+		b.append("Counted from: ").append(dev.skyglass.planner.Stock.sources()).append(". Recipes still locked by a collection are not checked.");
+		return b.toString();
 	}
 
 	/** The proposals of the question that just got its answer (then forgotten here; the window keeps them with the answer). */

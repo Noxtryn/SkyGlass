@@ -1,0 +1,69 @@
+{
+	"width": 1920,
+	"height": 1200,
+	"pieces": [
+		{
+			"file": "hud-classic-0.webp",
+			"x": 1632,
+			"y": 6,
+			"w": 288,
+			"h": 180
+		},
+		{
+			"file": "hud-classic-1.webp",
+			"x": 390,
+			"y": 78,
+			"w": 360,
+			"h": 324
+		},
+		{
+			"file": "hud-classic-2.webp",
+			"x": 0,
+			"y": 102,
+			"w": 312,
+			"h": 150
+		},
+		{
+			"file": "hud-classic-3.webp",
+			"x": 0,
+			"y": 360,
+			"w": 372,
+			"h": 246
+		},
+		{
+			"file": "hud-classic-4.webp",
+			"x": 1608,
+			"y": 444,
+			"w": 312,
+			"h": 408
+		},
+		{
+			"file": "hud-classic-5.webp",
+			"x": 402,
+			"y": 570,
+			"w": 342,
+			"h": 162
+		},
+		{
+			"file": "hud-classic-6.webp",
+			"x": 402,
+			"y": 702,
+			"w": 342,
+			"h": 78
+		},
+		{
+			"file": "hud-classic-7.webp",
+			"x": 402,
+			"y": 750,
+			"w": 342,
+			"h": 84
+		},
+		{
+			"file": "hud-classic-8.webp",
+			"x": 750,
+			"y": 1068,
+			"w": 420,
+			"h": 96
+		}
+	]
+}

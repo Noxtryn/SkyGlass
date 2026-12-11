@@ -4,6 +4,9 @@ import dev.skyglass.config.GlassConfig;
 import dev.skyglass.data.Prices;
 import dev.skyglass.data.Rarity;
 import dev.skyglass.gui.LuckShow;
+import dev.skyglass.ui.Hues;
+import dev.skyglass.ui.Signs;
+import dev.skyglass.ui.Ui;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -186,12 +189,18 @@ public final class Hoppity {
 					: new String[] {"Breakfast", "Lunch", "Dinner"};
 			int found = 0;
 			for (String meal : meals) if (EGGS.getOrDefault(meal, 0) == 2) found++;
-			dev.skyglass.ui.Widget w = dev.skyglass.ui.Widget.of("hoppity", dev.skyglass.ui.Symbols.EGG, 0xFF7AD9, "Hoppity's Hunt", 140).trailing(found + "/" + meals.length);
+			int pink = 0xFF7AD9;
+			dev.skyglass.ui.Widget w = dev.skyglass.ui.Widget.of("hoppity", Signs.EGG, pink, "Hoppity's Hunt", 150).trailing(found + "/" + meals.length);
 			for (String meal : meals) { // found in green, one to find in pink, the rest grey
-				int st = EGGS.getOrDefault(meal, 0);
-				w.row(null, meal, st == 0 ? dev.skyglass.ui.Ui.SECONDARY : dev.skyglass.ui.Ui.LABEL, st == 2 ? "found" : st == 1 ? "find it" : "", "");
+				int st = EGGS.getOrDefault(meal, 0), rgb = st == 2 ? Hues.GOOD : pink;
+				if (st == 0) w.row(null, meal, Ui.SECONDARY, "", "").sign(Signs.EGG);
+				else w.row(null, meal, Ui.LABEL, st == 2 ? "found" : "find it", "", 0xFF000000 | rgb).sign(st == 2 ? Signs.CHECK : Signs.EGG);
 			}
-			if (newRabbits + duplicates > 0) w.foot(newRabbits + " new · " + duplicates + " dupes" + (dupChocolate > 0 ? " · +" + Prices.fmt(dupChocolate) : ""));
+			if (newRabbits + duplicates > 0) {
+				w.band(Signs.PAW, "Rabbits", Hues.MONEY);
+				w.row("New", String.valueOf(newRabbits)).sign(Signs.SPARKLE, Hues.GOOD);
+				w.row("Duplicates", String.valueOf(duplicates), dupChocolate > 0 ? "+" + Prices.fmt(dupChocolate) : "").sign(Signs.COOKIE);
+			}
 			card = w.layout(mc.font);
 		}
 		card.show(g, mc.font, 6, Math.round(g.guiHeight() * 0.52f));

@@ -50,7 +50,9 @@ class DianaHubTerrainTest {
         assertTrue(terrain.allowsUnloaded(0,70,-200,1));
         assertFalse(terrain.allowsUnloaded(160,70,-200,2));
         assertFalse(terrain.allowsUnloaded(-120,70,150,3));
-        assertFalse(terrain.allowsUnloaded(180,70,80,4));
+        assertTrue(terrain.allowsUnloaded(180,70,80,4)); // the fairy forest since the Hub update
+        assertFalse(terrain.allowsUnloaded(206,70,80,8)); // past its east end
+        assertFalse(terrain.allowsUnloaded(150,70,20,9)); // where the colosseum was
         assertFalse(terrain.allowsUnloaded(0,111,0,5));
         assertFalse(terrain.allowsUnloaded(0,51,0,6));
         assertTrue(terrain.allowsUnloaded(-207,109,88,7));

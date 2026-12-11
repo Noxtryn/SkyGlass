@@ -64,7 +64,7 @@ public final class BiteRing {
 				if (cfg.fishingBiteSound) mc.player.playSound(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BELL.value(), 1f, 1.6f);
 			}
 			bite = true;
-			if (cfg.fishingAlerts) dev.skyglass.gui.Titles.hold("!!!", "", 0xFF5555); // as long as the bite lasts
+			if (cfg.fishingAlerts && cfg.fishingBiteTitle) dev.skyglass.gui.Titles.hold("!!!", "", 0xFF5555); // as long as the bite lasts
 			return;
 		}
 		bite = false;
@@ -76,7 +76,7 @@ public final class BiteRing {
 			seenAt = now;
 		}
 		// the countdown as a title: only Hypixel's own number over your own bobber, held through a short lag
-		if (cfg.fishingAlerts && seenAt > 0 && now - seenAt < 1500) dev.skyglass.gui.Titles.hold(text, "", 0xFFE64D);
+		if (cfg.fishingAlerts && cfg.fishingBiteTitle && seenAt > 0 && now - seenAt < 1500) dev.skyglass.gui.Titles.hold(text, "", 0xFFE64D);
 	}
 
 	/** When the bite of this cast came ("!!!" over your own bobber), or 0 while there is none (1.56.33). */

@@ -2,6 +2,8 @@ package dev.skyglass.combat;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Whether a name is a slayer boss's (5.2) - only from the name, no game needed (tested). The "Spawned by" tag is also over Diana's
@@ -21,5 +23,15 @@ public final class SlayerNames {
 		String l = name.toLowerCase(Locale.ROOT);
 		for (String b : BOSS) if (l.contains(b)) return true;
 		return false;
+	}
+
+	// since SkyBlock 0.28 (8.12.2026) "MINIBOSS! A Revenant Champion spawned!", before "SLAYER MINIBOSS! The Voidling Devotee spawned!", long ago "SLAYER MINI-BOSS Sven Alpha has spawned!"
+	private static final Pattern MINIBOSS = Pattern.compile("^(?:SLAYER )?MINI-?BOSS!? (?:(?:The|An?) )?(.{2,40}?)(?: has)? spawned!$");
+
+	/** The miniboss of your quest that a chat line (plain) says is there, or null. */
+	public static String miniboss(String line) {
+		if (line == null || !line.endsWith(" spawned!")) return null;
+		Matcher m = MINIBOSS.matcher(line);
+		return m.matches() ? m.group(1) : null;
 	}
 }

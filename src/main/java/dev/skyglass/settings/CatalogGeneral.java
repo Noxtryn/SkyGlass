@@ -38,6 +38,9 @@ final class CatalogGeneral {
 								.keywords("crit enchanted hit damage sweep particles fps"),
 						feature("Potion swirls", c -> c.hideEffectParticles, (c, v) -> c.hideEffectParticles = v).keywords("potion effect swirl witch particles fps"));
 		Page general = page("General", "How SkyGlass behaves everywhere.", Symbols.GEAR, Ui.GRAY)
+				.group("Other SkyBlock mods", "What they show and SkyGlass can show, too: who does it. SkyGlass only reads their settings. When such a mod is gone, SkyGlass shows its part again.",
+						screen("Shown by two mods", OtherMods::open, OtherMods::hereNames).when(c -> OtherMods.any())
+								.keywords("other mods skyhanni skyblocker skyocean feesh sbo skysoft custom scoreboard twice double duplicate missing"))
 				.group("Soft cheats", "ESP: mobs, blocks and drops shown through walls. Hypixel does not allow it - use it at your own risk. Click the SkyGlass card 15 times within two seconds to lock and hide all of it again.",
 						sw("Streamer mode", c -> c.streamerMode, (c, v) -> c.streamerMode = v).soft().note("Only what is in sight - nothing shows through walls")
 								.keywords("streamer stream mode esp walls sight highlight record video"))
@@ -87,6 +90,9 @@ final class CatalogGeneral {
 				.group("SkyGlass Pack", "Textures that come with SkyGlass. Only pictures change - names, lore and clicks stay the server's. The icons are the resource pack \"SkyGlass Icons\": in the game's pack list, put it above Aetherion.",
 						sw("SkyGlass Icons pack", c -> dev.skyglass.packs.IconPack.selected(), (c, v) -> dev.skyglass.packs.IconPack.set(v))
 								.note("The pack with every icon below. Switching loads the game's textures anew").keywords("skyglass icons resource pack texture menu aetherion above"),
+						seg("Icon style", new String[] {"Classic", "Modern"}, c -> dev.skyglass.packs.IconPack.theme() == 2 ? 1 : 0,
+								(c, v) -> dev.skyglass.packs.IconPack.theme(v + 1)).when(c -> dev.skyglass.packs.IconPack.selected())
+								.note("Classic: coloured tiles. Modern: only the symbol, no tile").keywords("icon theme style modern classic symbol tile"),
 						feature("SkyGlass diamond for the SkyBlock menu", c -> c.skinMenuStar, (c, v) -> {
 							c.skinMenuStar = v;
 							dev.skyglass.packs.SkinSwap.changed();
@@ -139,16 +145,16 @@ final class CatalogGeneral {
 		// 6.12.2026 (asked for): two themes, as different as can be; what only glass has is gone while Classic is on
 		java.util.function.Predicate<dev.skyglass.config.GlassConfig> glass = c -> !Theme.CLASSIC.id.equals(c.theme);
 		appearance
-				.group("Theme", "Glassy: dark glass with fine edges, made like an instrument. Classic: plain text in the game's own letters, no glass, nothing that moves - Minecraft's hotbar, chests and tooltips stay Minecraft's.",
+				.group("Theme", "Glassy: dark glass with fine edges, made like an instrument. Classic: plain text over the world in the game's own letters, and flat, matte windows - Minecraft's hotbar, chests and tooltips stay Minecraft's.",
 						seg("Theme", new String[] {Theme.GLASSY.label, Theme.CLASSIC.label}, c -> Theme.byId(c.theme).ordinal(), (c, i) -> c.theme = Theme.values()[i].id)
 								.keywords("theme style design look glassy classic plain simple skyhanni skyblocker vanilla background"),
 						sw("Dark background behind the HUD", c -> c.classicBox, (c, v) -> c.classicBox = v).when(glass.negate()).note("Off: only the text, over the world")
 								.keywords("classic background box hud text"),
 						preview)
-				.group("Style", "Frosted glass in your tint, drawn sharp at your screen's own resolution.",
-						swatches("Accent colour", ACCENTS, c -> c.accent, (c, v) -> c.accent = v).when(glass).keywords("color"),
+				.group("Style", "The accent is the colour of switches, buttons and of what is chosen.",
+						swatches("Accent colour", ACCENTS, c -> c.accent, (c, v) -> c.accent = v).keywords("color"),
 						swatches("Glass tint", TINTS, c -> c.tint, (c, v) -> c.tint = v).when(glass).keywords("color"),
-						sw("SkyGlass's own letters", c -> c.ownLetters, (c, v) -> c.ownLetters = v).when(glass).note("Smooth ones on the HUD and in SkyGlass's windows; off: the game's, or your resource pack's")
+						sw("SkyGlass's own letters", c -> c.ownLetters, (c, v) -> c.ownLetters = v).note("Smooth, in SkyGlass's windows and on Glassy's HUD. Off: the game's font")
 								.keywords("font letters text smooth russo pixel typeface"))
 				.group("Glass", "",
 						slider("Glass density", 0.15, 1.0, 0.05, c -> c.glassOpacity, (c, v) -> c.glassOpacity = (float) v, PCT).when(glass)

@@ -3,6 +3,186 @@
 What changed in each version of SkyGlass, newest first. The section of a version is also its release note on GitHub.
 **Next** collects what the coming version brings - it is not released yet (there is none while everything is in a version).
 
+## 5.5 - Minecraft 26.4, a modern look for the icons and your next goals
+
+*On GitHub this version comes right after 5.3: what 5.4 brought (the HUD in the look of the scoreboard, the Classic windows) is in its section below.*
+
+### New look and new extras
+
+- **Classic scoreboard, redone:** in the Classic look the scoreboard is now one rounded, see-through field with a fine edge in your accent
+  colour - the title in the middle, plain lines such as "Purse: 59,439,100" in the game's colours, the groups set apart by an empty line.
+- **Menu icons in two styles:** `Visuals > SkyGlass Pack > Icon style` - *Classic* (the coloured tiles) or the new *Modern*: every icon drawn anew,
+  only the symbol without a tile (Combat is a sword, Mining a pickaxe), in two tones of its colour with a fine dark edge, so it reads on light
+  chests and dark glass alike. The Modern pictures are 512 x 512 in the pack (drawn at 2048).
+- **Now playing:** a card with the song Spotify plays (or any player Windows knows) - cover, title, artist and a time line - without logging in.
+  `/sg music play`, `next`, `prev`. Windows only; off until you turn it on (`HUD & Widgets > Equipment > Now playing`).
+- **Discord status:** shows in Discord what you do in SkyBlock - two lines you choose (island, place, purse, your own text), the time since
+  you joined and a "Get SkyGlass" button. `/sg discord text ...` sets your own line, `/sg discord app <id>` your own Discord application.
+  Off by default; needs the Discord app on the same computer (Windows).
+
+### Ironman
+
+- **Collection goals:** open a collection's menu once and the item's tooltip says its next tier, how far it is (`Gemstone XII 4.3B/5B (86%)`)
+  and what that tier unlocks; a recipe that a tier you have not reached yet unlocks says "locked until Gemstone III".
+- **NPC money:** on Ironman, under the NPC price - "craft into Enchanted Diamond +25%" when an item is worth more crafted up first.
+- **Minion tiers:** a minion's tooltip says what its next tier costs, with what you have of it.
+- **Craft line:** an ingredient you have too few of shows how many you have.
+- **SkyGlass AI knows your progress:** asked what to do next, what you can craft or about collections and minions, it reads your next
+  collection tiers, everything you can craft or forge right now and which minions you can make - and combines it with SkyForge and SkyAttribute.
+
+### Minecraft 26.4
+
+- **SkyGlass for Minecraft 26.4:** a jar of its own (`skyglass-<version>+mc26.4.jar`) beside the ones for 26.2 and 26.3, with everything they have, SkyAttribute
+  and SkyForge included. Your settings are the same in all three.
+- **Item texts keep their lines:** Minecraft 26.4 wraps long lines in tooltips, which would tear SkyBlock's item descriptions apart. On Hypixel they stay as they
+  are sent.
+- **Typing in 26.3 and 26.4:** there Minecraft only passes on the letters you type when a window asks for them. SkyGlass's own text fields do now - the search of the
+  settings, the AI chat, the item finder, the planner, the routes, the searches in storage, sacks and menus.
+
+### Beside SkyHanni, Skyblocker and the others
+
+- **SkyGlass asks once who shows what.** With another SkyBlock mod installed, dozens of things were on the screen twice - beside SkyHanni as it starts,
+  more than forty. At the first start SkyGlass now says how many, and you choose: **only what you are missing** (nothing twice, SkyGlass shows the
+  rest), **everything from SkyGlass**, or a list with one switch for each. Without another SkyBlock mod, or when nothing is there twice, it does not ask.
+- **It looks at what is really on over there,** not only at which mod is installed: the settings files of SkyHanni, Skyblocker, SkyOcean, Custom
+  Scoreboard, Feesh, SBO and Skysoft are read, never changed, and nothing of them leaves your computer. So SkyGlass keeps its scoreboard beside
+  SkyHanni - unless you switched SkyHanni's own on.
+- **When the other mod is gone, SkyGlass takes over:** what was left to it comes back by itself at the next start.
+- Later in `/sg` under General, "Shown by two mods": the same window with everything the other mods show right now.
+- **One possible clash less:** the colour of a menu's title can be changed by SkyGlass and by another mod at the same time (before, the second one to try
+  would have stopped the game).
+
+### Items
+
+- **No more glow on item frames:** the rarity glow (unlocked soft cheats only) is for dropped items now; the items in frames on the walls do not light up any more.
+
+### Slayer (SkyBlock 0.28)
+
+- **The miniboss title is back:** Hypixel says "MINIBOSS! A ... spawned!" since 0.28; the title and the chat filter know the new line.
+- **The session card shows beside the profit card:** before, it stepped back as long as the Slayer profit card was up - so the whole time you were slaying. With both on,
+  the quest, the bosses and the level are on the session card, the drops and the costs on the profit card.
+- **Sven Packmaster V** counts with its XP and its cost.
+
+### Fishing
+
+- **The bait beside the hotbar counts all of it:** since the Bait Sack took the Fishing Bag's place, the last hotbar slot shows one stack - 64. The card adds what your
+  Bait Sack holds (as SkyGlass last saw it: open the sack once, the "[Sacks]" lines keep it current) and the loose bait in your inventory.
+- **Two switches more:** the bite with its countdown and the titles for rare creatures can be switched off one by one (before only together with
+  everything else that fishing announces).
+
+### Health bars over mobs
+
+- **Under the name, not on it:** the bar sat in the middle of the mob's name and covered it. It is under the name now, so Hypixel's "100/100❤" stays
+  readable next to it.
+- **A clear switch:** "Health numbers out of the name" is now "Hide Hypixel's health numbers" - off, the name keeps its numbers over the bar.
+
+### Diana
+
+- **Burrows in the new part of the Hub:** Hypixel's Hub update moved the Hub's east side (the colosseum is gone, a fairy forest reaches to x 203).
+  SkyGlass still knew the old Hub: a burrow out there was not boxed, and the guess of the spade or the arrow went to a wrong block, without
+  Mob or Treasure. The Hub's outline is the new one now (measured by SBO), and a burrow whose own particles come is shown wherever it is.
+- **A wrong guess goes at once:** when the burrow itself shows up - a block or two off the spade's guess, or further along the arrow's line -
+  its own box with its kind takes the guess's place, and the way leads there.
+
+### Windows
+
+- **Real glass in menus and the inventory:** without a texture pack Minecraft's light grey panel still lay under the glass card and shone through, with light titles
+  on it that were hard to read. It is gone now: chests, SkyBlock's menus and your inventory look like the rest of SkyGlass.
+- **The store edition's first question** (the online features) has the look of the other windows and the menu's picture behind it instead of black.
+
+### Updates
+
+- **Only a jar that starts:** the updater takes the file for your Minecraft version and looks into it before it goes in. A download that was still waiting when you
+  moved to a newer Minecraft is not installed any more.
+
+## 5.4 - The HUD in the look of the scoreboard
+
+### The Classic theme's windows, modern
+
+- **The settings in Classic are new:** flat and matte instead of Minecraft's grey buttons and black frames. The sidebar a step darker, its
+  symbols in one colour; over the rows a head that stays, with the category large, its sentence, its main switch and the pages as words over
+  a line; round switches, thin sliders, quiet fields, and only your accent has a colour. The text over the world - the HUD - stays as it was.
+- **Every other window of SkyGlass in Classic the same way:** the planner, routes, items, recipes, leaderboards, roles, the AI chat, storage, wardrobe,
+  equipment, the Auction House and the Bazaar, the chat rules and the mob list.
+- **Smooth letters in Classic's windows too** ("SkyGlass's own letters"; the HUD keeps the game's), and the accent colour can be chosen there.
+- **Smoother signs in both themes:** cross, tick, plus, arrows and the magnifier are drawn as lines, not as pixels.
+
+### Mining
+
+- **The Crystal Hollows map, new:** every place is the ground it covers and no longer a dot - Divan, City, Bal, Temple, Queen, Grotto, King,
+  Corleone, Odawa, Dragon, each in its colour with its name on it. The four areas are in full colours with their names, the Nucleus is a disc in
+  the middle, you are a clear arrow. Where a structure's blocks are loaded the map shows exactly what is built there, else its usual size; a
+  big one nobody named yet is see-through with a question mark ("Queen?"); once its crystal is found it goes dark and gets a tick.
+- **Structures from the chat:** "city 655 120 710" is enough now (before only "x: ... y: ... z: ..."), and the names players use count (city,
+  bal, divan, temple). What you saw yourself is not moved by a chat line any more. `/sg ch city` shows the way.
+- **`/sg goto jade`:** the way to an ore or gemstone of the Glacite Tunnels, along the tunnels to the nearest place it is mined at. The same
+  once more leads to the next place; one you were at counts again after three minutes, when its gemstones are back. From anywhere else it
+  offers the warp to the Base Camp and starts by itself once you are there. It knows every gemstone of the tunnels, Umber, Tungsten, Mithril
+  and Titanium, with Tab for the names, and small slips are fine ("topas"). The AI can show these ways too.
+- **All gemstones of the Glacite Tunnels in the ore & gemstone ESP:** Ruby, Amber, Amethyst, Jade, Sapphire and Topaz can be chosen there and
+  for the mineshafts too, each with a switch of its own; the Crystal Hollows keep theirs.
+
+### Money
+
+- **One profit card, also in the inventory:** with the inventory open another, older card of the same thing came up - that one is gone. The card
+  of what you are doing stays where it is, with the same numbers. Foraging, fighting and the mobs of the mines' commissions have theirs too
+  now, and every card is there on every island.
+- **This session or all time** (Money > Money Making Methods > Shows): with all time the card has everything that was ever counted for it, at once
+  after a restart too, with the hours it took ("all time · 4h 44m"). What was counted before this version is in it. Ghosts and powder chests keep
+  theirs as well. `/sg profit alltime` and `/sg profit session` switch.
+- **What you sold stays counted:** items that left the sacks came off the card - a sale made the profit smaller. Now only what became something
+  else does: the 80 Rough gemstones a sack presses into a Flawed one, or a craft's materials. What you take out of the sacks or put back into them
+  is no gain either.
+
+### The HUD in the look of the scoreboard
+
+Every card of the HUD has what the scoreboard has now (Glassy): a head in its colour, a band over each part with its symbol and name, and every line
+with its own symbol or picture, all names in one column. An activity has the same colour everywhere - mining cyan, fishing blue, slayer red. Classic keeps its
+plain lines, with the parts a little apart and item names in their rarity's colour.
+
+- **The profit cards** (mining, farming, fishing, foraging, combat, slayer, Zealots, ghosts, powder chests, Diana): the money big and gold with what it
+  makes an hour under it, then the items - each in the colour of its rarity or gemstone, and tinted as far as it is of the whole profit, so one
+  sees at once what brings the money -, then what belongs to the grind, then the way to the next goal.
+- **The mining cards:** each commission is a band in the colour of what it asks for - Mithril green, Titanium silver, a gemstone its own -, green once it
+  is done, in your accent colour with a target while the guide leads there. The Crystal Nucleus (the crystals, then what to do next), Scatha and
+  worm farming and the fossil solver have the same build.
+- **The farming cards:** the head, the big number and the bar in the colour of the crop you farm - wheat gold, cactus green, melon red -, the other crops in
+  theirs. Pests, Jacob's contest, farming weight, visitors (who is there, then what they want), the composter and its menu, and Hoppity's Hunt.
+- **The combat cards:** a slayer's boss has its head in its colour, its health across the whole card and below it what it does right now; the quest, your goal with its
+  steps and the last drop each under a band. The End, the Crimson Isle's faction with today's quests, the Crown of Avarice. In the bestiary the line itself
+  is the bar, gold when the next level is close - the card is shorter for it.
+- **Fishing, foraging and hunting:** the fishing card (each creature in its colour, tinted as far as it is of all catches; what is around you under its own band), the
+  trophy collection, foraging (the tree, your axe, what is going on around you), the Critter Safari with its four areas in four colours, the shards and the
+  Hunting Box.
+- **And everything else:** today's todos, what your sacks are worth, the panels beside the sacks and the accessory bag, a minion's next tier and the shops' values
+  (beside a menu also in Classic, flat). FPS, ping, TPS and CPS, the way to somewhere, the waypoints, a power orb, the pet and the item pickup log each have
+  a field in their colour.
+- **The minibosses stand under the slayer's boss card,** also when you moved that one.
+
+### Scoreboard
+
+- **Clearer, with more colours (Glassy):** each category opens with a band in its own colour across the whole board, with its symbol and name -
+  the wallet is gold, mining cyan, slayer red, the mayor lime, on every island the same. Every line has a symbol in the colour of its value, the
+  purse is the biggest number, the date has the sun or the moon and the place a pin.
+- **Two columns under one head:** a board too tall for one column goes on beside it, and the server's name stands over both.
+- **In Classic** each category has its name over it, bold and in its colour; hints are grey.
+- **Less work for the game:** the board is worked out a few times a second and only drawn in between.
+
+### Ways
+
+- **A long way along an island's paths is one line now:** to the goal and not only to the next corner, with the box and the name at the goal
+  and the whole distance at the top. Who leaves it - another tunnel, a fall, a teleport - gets a new one from there. That is also the way to
+  Trevor's animals, to the Spider's Den relics, to the Crystal Nucleus and of `/sg area`.
+
+### Switches that did nothing
+
+Some features hung on the lock of the soft cheats although they are none. They work without it now, in the store edition too:
+
+- **The Garden's plot borders**, and the infested plots with their border and number - those have a switch of their own (Farming > Pests).
+- **The fishing rings:** how far a rare creature's loot share reaches, and your Totem of Corruption.
+- **"Titanium next to you"** in the store edition.
+- **The store edition starts with the ghosts as Hypixel shows them;** a look can be chosen as before.
+
 ## 5.3 - Two themes, the Garden, and everything you own
 
 ### Two themes: Glassy and Classic

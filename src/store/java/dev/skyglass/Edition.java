@@ -21,6 +21,11 @@ public final class Edition {
 		ClientTickEvents.END_CLIENT_TICK.register(Edition::tick);
 	}
 
+	/** What this edition changes about the settings a new player starts with: ghosts look as Hypixel shows them until the player picks a look. */
+	public static void start(GlassConfig c) {
+		c.ghostLook = 0;
+	}
+
 	/** Nothing online of SkyGlass's own before the player has answered. */
 	public static boolean online() {
 		return GlassConfig.get().storeAsked;

@@ -12,6 +12,9 @@ import dev.skyglass.gui.GlassKit;
 import dev.skyglass.gui.LuckShow;
 import dev.skyglass.gui.Titles;
 import dev.skyglass.hud.HudLayout;
+import dev.skyglass.ui.Bands;
+import dev.skyglass.ui.Hues;
+import dev.skyglass.ui.Signs;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import java.util.ArrayList;
@@ -471,10 +474,11 @@ public final class SlayerHelper {
 		t = t.strip();
 		// "SLAYER BOSS! The Sven Packmaster IV spawned!" (seen in a recording of 28.11.): the surest sign, a fast kill ends before the
 		// board or the tab list shows "Slay the boss!" (1.57.15)
+		String mini = SlayerNames.miniboss(t);
 		if (t.startsWith("SLAYER BOSS!") && t.endsWith("spawned!")) {
 			bossUp(spawnedName(t, 12));
-		} else if (t.startsWith("SLAYER MINIBOSS!") && t.endsWith("spawned!")) {
-			if (!(cfg.miniTag && BoardReader.island() == dev.skyglass.board.Island.PARK)) miniboss(spawnedName(t, 16)); // the Park's tags say it already
+		} else if (mini != null) {
+			if (!(cfg.miniTag && BoardReader.island() == dev.skyglass.board.Island.PARK)) miniboss(mini); // the Park's tags say it already
 		} else if (t.equals("SLAYER QUEST COMPLETE!")) {
 			slain();
 		} else if (t.equals("SLAYER QUEST FAILED!")) {
@@ -709,31 +713,49 @@ public final class SlayerHelper {
 		GlassConfig cfg = GlassConfig.get();
 		boolean card = cfg.slayerBossCard && boss != null;
 		if (card) bossCard(g, mc, cfg);
-		if (cfg.slayerMiniBars && !MINI_BARS.isEmpty()) miniBars(g, mc, cfg, card ? 26 + 46 + 4 : 26);
+		if (cfg.slayerMiniBars && !MINI_BARS.isEmpty()) {
+			HudLayout.Box over = card ? HudLayout.last("slayerboss") : null; // under the boss's card, wherever the player put that
+			if (over == null) miniBars(g, mc, cfg, (g.guiWidth() - MINI_W) / 2, 26);
+			else miniBars(g, mc, cfg, Math.round(over.x() + (over.w() - MINI_W) / 2), Math.round(over.y() + over.h()) + 4);
+		}
 		if (cfg.slayerSessionCard) sessionCard(g, mc, cfg);
 	}
+
+	private static final int BOSS_H = 50, MINI_W = 200;
 
 	private static void bossCard(GuiGraphicsExtractor g, Minecraft mc, GlassConfig cfg) {
 		Font font = mc.font;
 		long now = System.currentTimeMillis();
-		int w = 200, h = 46;
+		int w = 200, h = BOSS_H;
 		int x = (g.guiWidth() - w) / 2, y = 26;
+		boolean classic = dev.skyglass.gui.Theme.classic();
 		HudLayout.begin(g, "slayerboss", x, y, w, h);
 		try {
-			int c = kind == Kind.INFERNO && attune != null ? attuneColor(attune) : kind.color;
+			int c = kind == Kind.INFERNO && attune != null ? attuneColor(attune) : kind.color, r = cfg.cornerRadius <= 0 ? 0 : Math.min(14, cfg.cornerRadius + 2);
 			float hit = Math.max(0f, 1f - (now - lastHitAt) / 220f);
 			Fx.sprite(g, Fx.GLOW, x + w / 2f, y + h / 2f, w * 1.1f, c, 0.12f + 0.12f * hit);
-			GlassKit.pane(g, x, y, w, h, Math.max(4, Math.min(10, cfg.cornerRadius)));
-			// the picture of the boss kind, in a ring that turns while the fight runs
-			if (Fx.full()) Fx.arc(g, x + 13, y + 13, 9.5f, 1.6f, (now % 3000) / 3000f * 360f, 300, Glass.mulAlpha(0xC0000000 | c, 1f));
-			g.item(icon(kind), x + 5, y + 5);
+			Glass.begin();
+			try {
+				GlassKit.pane(g, x, y, w, h, r);
+				if (!classic) Bands.head(g, x, y, w, r, c, 1f); // 7.12.2026: the head in the boss's colour, as on the scoreboard
+			} finally {
+				Glass.end(g);
+			}
+			if (classic) g.item(icon(kind), x + 5, y + 5);
+			else {
+				g.pose().pushMatrix();
+				g.pose().translate(x + 6, y + 4);
+				g.pose().scale(0.75f, 0.75f);
+				g.item(icon(kind), 0, 0);
+				g.pose().popMatrix();
+			}
 			String title = name.isEmpty() ? "Your boss" : name;
-			g.text(font, title, x + 26, y + 5, 0xFF000000 | Glass.lighten(c, 0.15f), true);
+			g.text(font, title, classic ? x + 26 : x + 22, classic ? y + 5 : y + 6, classic ? 0xFF000000 | Glass.lighten(c, 0.15f) : 0xFFFFFFFF, classic);
 			long fight = (now - fightFrom) / 1000;
 			String right = (secsLeft >= 0 ? secsLeft / 60 + ":" + String.format(Locale.ROOT, "%02d", secsLeft % 60) + "  " : "") + fight + "s";
-			g.text(font, right, x + w - 7 - font.width(right), y + 5, secsLeft >= 0 && secsLeft < 30 ? 0xFFFF6A5C : 0xFFC9D3E3, true);
+			g.text(font, right, x + w - 7 - font.width(right), classic ? y + 5 : y + 6, secsLeft >= 0 && secsLeft < 30 ? 0xFFFF6A5C : 0xFFC9D3E3, classic);
 			// the bar: health easing down with a white trail behind it - or the shield hits while a Voidgloom has them
-			int bx = x + 26, by = y + 16, bw = w - 33, bh = 9;
+			int bx = classic ? x + 26 : x + 7, by = classic ? y + 16 : y + 22, bw = classic ? w - 33 : w - 14, bh = classic ? 9 : 10, chipY = classic ? y + 29 : y + 35;
 			float f = maxHp > 0 && hp >= 0 ? (float) Math.max(0, Math.min(1, hp / maxHp)) : 0f;
 			float shown = BAR.to(f, 14f);
 			trail = TRAIL.to(now - lastHitAt < 350 ? Math.max(trail, shown) : shown, 3f);
@@ -742,7 +764,7 @@ public final class SlayerHelper {
 			GlassKit.bar(g, bx, by, bw, bh, shown, low > 0 ? Glass.lighten(c, low / 300f) : c);
 			if (tw > fw) g.fill(bx + 1 + fw, by + 2, bx + 1 + tw, by + bh - 2, 0xB0FFFFFF);
 			String label = hits >= 0 ? hits + " hits" : hp >= 0 ? short_(hp) + " ❤" : "";
-			g.text(font, label, bx + (bw - font.width(label)) / 2, by + 1, hits >= 0 ? 0xFFE08CFF : 0xFFFFFFFF, true);
+			g.text(font, label, bx + (bw - font.width(label)) / 2, classic ? by + 1 : by + 1, hits >= 0 ? 0xFFE08CFF : 0xFFFFFFFF, true);
 			// the chips: what the boss does right now
 			List<String[]> chips = new ArrayList<>();
 			if (laserFrom > 0) chips.add(new String[] {"LASER " + Math.max(0, 8 - (now - laserFrom) / 1000) + "s", "D070FF"});
@@ -756,20 +778,19 @@ public final class SlayerHelper {
 			if (heads > 0) chips.add(new String[] {heads + " HEAD" + (heads > 1 ? "S" : ""), "D070FF"});
 			if (tnt) chips.add(new String[] {"TNT", "FF5555"});
 			int cx = bx;
-			boolean classic = dev.skyglass.gui.Theme.classic();
 			for (String[] ch : chips) {
 				int cc = Integer.parseInt(ch[1], 16);
 				if (classic) { // the words in their colour
 					if (cx + font.width(ch[0]) > x + w) break;
-					g.text(font, ch[0], cx, y + 29, 0xFF000000 | cc, true);
+					g.text(font, ch[0], cx, chipY, 0xFF000000 | cc, true);
 					cx += font.width(ch[0]) + 8;
 					continue;
 				}
 				int cw = Math.round(font.width(ch[0]) * 0.7f) + 8;
 				if (cx + cw > x + w - 6) break;
-				Glass.round(g, cx, y + 29, cw, 11, 4, Glass.argb(0xC0, Glass.lerp(cc, 0x000000, 0.7f)), Glass.argb(0xC0, Glass.lerp(cc, 0x000000, 0.8f)));
-				Glass.outline(g, cx, y + 29, cw, 11, 4, 0xB0000000 | cc);
-				Fx.textCentered(g, font, ch[0], cx + cw / 2f, y + 34.5f, 0.7f, 0xFF000000 | cc);
+				Glass.round(g, cx, chipY, cw, 11, 4, Glass.argb(0xC0, Glass.lerp(cc, 0x000000, 0.7f)), Glass.argb(0xC0, Glass.lerp(cc, 0x000000, 0.8f)));
+				Glass.outline(g, cx, chipY, cw, 11, 4, 0xB0000000 | cc);
+				Fx.textCentered(g, font, ch[0], cx + cw / 2f, chipY + 5.5f, 0.7f, 0xFF000000 | cc);
 				cx += cw + 3;
 			}
 			if (chips.isEmpty()) {
@@ -782,8 +803,8 @@ public final class SlayerHelper {
 					case REVENANT -> "keep moving";
 					default -> "";
 				};
-				if (classic) g.text(font, hint, x + (w - font.width(hint)) / 2, y + 29, dev.skyglass.gui.Theme.C_DIM, true);
-				else Fx.textCentered(g, font, hint, x + 26 + (w - 33) / 2f, y + 34.5f, 0.7f, 0x90C9D3E3);
+				if (classic) g.text(font, hint, x + (w - font.width(hint)) / 2, chipY, dev.skyglass.gui.Theme.C_DIM, true);
+				else Fx.textCentered(g, font, hint, x + w / 2f, chipY + 5.5f, 0.8f, 0xC0C9D3E3);
 			}
 		} finally {
 			HudLayout.end(g);
@@ -794,7 +815,7 @@ public final class SlayerHelper {
 	 * 5.2 (asked for): a bar for each miniboss near you, under the boss card (or where it stands): its name, its health and a bar - green,
 	 * yellow below half, red below a quarter. At most the three nearest; a dead one is gone at once.
 	 */
-	private static void miniBars(GuiGraphicsExtractor g, Minecraft mc, GlassConfig cfg, int top) {
+	private static void miniBars(GuiGraphicsExtractor g, Minecraft mc, GlassConfig cfg, int x, int top) {
 		Font font = mc.font;
 		List<Mini> list = new ArrayList<>(3);
 		for (Mini m : MINI_BARS) {
@@ -803,18 +824,25 @@ public final class SlayerHelper {
 			if (list.size() == 3) break;
 		}
 		if (list.isEmpty()) return;
-		int w = 200, h = 21, gap = 3;
-		int x = (g.guiWidth() - w) / 2;
+		int w = MINI_W, h = 21, gap = 3;
 		HudLayout.begin(g, "slayerminis", x, top, w, list.size() * (h + gap) - gap);
 		try {
 			int y = top;
 			for (Mini m : list) {
-				GlassKit.pane(g, x, y, w, h, Math.max(4, Math.min(8, cfg.cornerRadius)));
+				int r = Math.max(4, Math.min(8, cfg.cornerRadius));
+				Glass.begin();
+				try {
+					GlassKit.pane(g, x, y, w, h, r);
+					Bands.field(g, x, y, w, h, r, 0xFFA030, 1f);
+				} finally {
+					Glass.end(g);
+				}
 				double max = Math.max(m.hp(), MINI_MAX.get(m.body().getId()));
 				float f = max > 0 ? (float) Math.max(0, Math.min(1, m.hp() / max)) : 0f;
-				g.text(font, m.name(), x + 6, y + 3, 0xFFFFA030, true);
+				boolean classic = dev.skyglass.gui.Theme.classic();
+				g.text(font, m.name(), x + 7, y + 3, classic ? 0xFFFFA030 : 0xFFFFFFFF, classic);
 				String hp = short_(m.hp()) + " ❤";
-				g.text(font, hp, x + w - 6 - font.width(hp), y + 3, 0xFFC9D3E3, true);
+				g.text(font, hp, x + w - 6 - font.width(hp), y + 3, 0xFFC9D3E3, classic);
 				Glass.meter(g, x + 6, y + 14, w - 12, 3, f, MobBars.color(f) & 0xFFFFFF, 1f);
 				y += h + gap;
 			}
@@ -831,8 +859,8 @@ public final class SlayerHelper {
 	private static long sessionAt;
 
 	private static void sessionCard(GuiGraphicsExtractor g, Minecraft mc, GlassConfig cfg) {
+		// 8.12.2026 (asked for): also while the Slayer profit card is up - before, this one stepped back for it, and that was the whole time you were slaying
 		long now = System.currentTimeMillis();
-		if (dev.skyglass.mmm.MoneyHud.running("slayer")) return; // the Slayer profit card is up
 		// 2.1 (asked for): only while a quest really runs - not after it failed, not once it is done and none follows
 		BoardState st = BoardReader.state();
 		if (st == null || st.slayerBoss == null || st.slayerBoss.isEmpty()) return;
@@ -846,14 +874,14 @@ public final class SlayerHelper {
 			sessionAt = now;
 			session = buildSession(mc.font, cfg, in, now);
 		}
-		session.show(g, mc.font, 6, Math.round(g.guiHeight() * 0.33f));
+		session.show(g, mc.font, 6, Math.max(4, dev.skyglass.mmm.Grind.top(g.guiHeight()) - 6 - session.height())); // right above the profit card
 	}
 
 	/** The boss and your level on top, the quest as a bar (what is left, how long), then one fact per line and the last good drop. */
 	private static dev.skyglass.ui.Widget buildSession(Font font, GlassConfig cfg, SlayerCalc.Info in, long now) {
 		Kind k = kindOf(in.type().boss);
 		String head = in.type().boss + (in.tier() > 0 ? " " + roman(in.tier()) : "");
-		dev.skyglass.ui.Widget w = dev.skyglass.ui.Widget.of("slayersession", dev.skyglass.ui.Symbols.SWORD, k.color, head, 170)
+		dev.skyglass.ui.Widget w = dev.skyglass.ui.Widget.of("slayersession", Signs.SKULL, k.color, head, 176)
 				.trailing(in.level() < 0 ? "" : in.maxed() ? "MAX" : "LVL " + in.level(), in.maxed() ? 0xFFFFC93A : dev.skyglass.ui.Ui.SECONDARY);
 		float qf = in.max() > 0 && in.cur() >= 0 ? (float) Math.min(1, in.cur() / in.max()) : 0f;
 		boolean grind = in.phase() == SlayerCalc.Phase.GRIND;
@@ -863,15 +891,17 @@ public final class SlayerHelper {
 			default -> in.killsLeft() >= 0 ? in.killsLeft() + " kills left" : "Grinding";
 		};
 		String right = in.phase() == SlayerCalc.Phase.BOSS && in.fightMs() >= 0 ? in.fightMs() / 1000 + "s" : grind && in.etaMs() > 0 ? "~" + clock(in.etaMs()) : "";
-		w.bar(null, left, dev.skyglass.ui.Ui.LABEL, right, "", grind ? qf : 1f, in.phase() == SlayerCalc.Phase.BOSS ? 0xFF5555 : 0);
+		boolean up = in.phase() == SlayerCalc.Phase.BOSS;
+		w.bar(null, left, dev.skyglass.ui.Ui.LABEL, right, "", grind ? qf : 1f, up ? 0xFF5555 : 0).sign(up ? Signs.SKULL : Signs.SWORD, up ? 0xFF5555 : k.color);
 		// 1.57.16: compact - three facts, then the goal with its steps
-		w.row("Bosses", String.valueOf(in.bosses()), Double.isNaN(in.bossesPerHour()) ? "" : Math.round(in.bossesPerHour()) + "/h");
+		w.row("Bosses", String.valueOf(in.bosses()), Double.isNaN(in.bossesPerHour()) ? "" : Math.round(in.bossesPerHour()) + "/h").sign(Signs.SKULL);
 		if (!in.maxed() && in.level() >= 0 && !Double.isNaN(in.xpToNext()))
-			w.row("To LVL " + (in.level() + 1), Prices.fmt(in.xpToNext()) + " XP", in.bossesToNext() > 0 ? in.bossesToNext() + " bosses" : "");
-		if (!rngXp.isEmpty()) w.row("RNG meter", rngXp + " XP");
+			w.row("To LVL " + (in.level() + 1), Prices.fmt(in.xpToNext()) + " XP", in.bossesToNext() > 0 ? in.bossesToNext() + " bosses" : "").sign(Signs.CHART, Hues.MONEY);
+		if (!rngXp.isEmpty()) w.row("RNG meter", rngXp + " XP").sign(Signs.STAR, Hues.EVENTS);
 		SlayerGoal.View goal = cfg.slayerGoalRows ? SlayerGoal.view(k) : null;
 		if (goal != null) {
 			boolean all = goal.frac() >= 1f;
+			w.band(Signs.FLAG, "Goal", all ? Hues.GOOD : Hues.MONEY);
 			w.bar(dev.skyglass.data.Icons.of(goal.id()), goal.name(), all ? 0xFF5BEA6A : 0xFFFFC93A, all ? "READY" : Math.round(goal.frac() * 100) + "%", "", goal.frac(), all ? 0x5BEA6A : 0xFFC93A);
 			for (SlayerGoal.Step s : goal.steps()) {
 				int c = s.done() ? 0xFF5BEA6A : dev.skyglass.ui.Ui.LABEL;
@@ -882,14 +912,14 @@ public final class SlayerHelper {
 			if (per[0] > 0) {
 				long bosses = (long) Math.ceil(goal.missing() / per[0]);
 				String pace = Double.isNaN(in.bossesPerHour()) || in.bossesPerHour() <= 0 ? "" : "~" + hours(bosses / in.bossesPerHour());
-				w.row("Bosses to go", (per[1] > 0 ? "" : "~") + Prices.fmt(bosses), pace);
+				w.row("Bosses to go", (per[1] > 0 ? "" : "~") + Prices.fmt(bosses), pace).sign(Signs.SKULL, k.color);
 				long cost = bosses * in.type().spawnCost(in.tier());
-				if (cost > 0) w.row("Quest cost", Prices.fmt(cost) + (in.type().motes() ? " Motes" : ""), String.format(Locale.ROOT, "%.0f/boss", per[0]));
+				if (cost > 0) w.row("Quest cost", Prices.fmt(cost) + (in.type().motes() ? " Motes" : ""), String.format(Locale.ROOT, "%.0f/boss", per[0])).sign(Signs.COIN, Hues.MONEY);
 			}
 		}
 		if (!lastDrop.isEmpty() && now - lastDropAt < 10 * 60_000) {
 			float pop = Math.max(0f, 1f - (now - lastDropAt) / 600f);
-			w.row(lastDropIcon, lastDrop, 0xFF000000 | Glass.lerp(0xFF7AD9, 0xFFFFFF, pop), "", "");
+			w.band(Signs.BAG, "Last drop", 0xFF7AD9).row(lastDropIcon, lastDrop, 0xFF000000 | Glass.lerp(0xFF7AD9, 0xFFFFFF, pop), "", "").sign(Signs.STAR);
 		}
 		return w.layout(font);
 	}

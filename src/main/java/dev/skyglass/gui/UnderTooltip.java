@@ -57,7 +57,7 @@ public final class UnderTooltip {
 		List<Draw> list = BY_SCREEN.get(screen);
 		if (list == null) return;
 		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.hit("menu.UnderTooltip.card");
-		boolean was = Letters.begin(); // 6.12.2026: in SkyGlass's own letters, as on the HUD
+		int was = Letters.begin(); // 6.12.2026: in SkyGlass's own letters, as on the HUD
 		try {
 			for (int i = 0; i < list.size(); i++) list.get(i).draw(screen, g, mouseX, mouseY, partialTick);
 		} finally {

@@ -20,22 +20,29 @@ public abstract class ScreenMixin {
 
 	/** The quick buttons and the cards beside a menu: drawn before the tooltip's own layer, so the tooltip covers them (1.55.3). */
 	@org.spongepowered.asm.mixin.injection.Inject(method = "extractRenderStateWithTooltipAndSubtitles", require = 0,
-			at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;extractDeferredElements(IIF)V"))
-	private void skyglass$underTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick,
-			org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
-		dev.skyglass.gui.UnderTooltip.fire((Screen) (Object) this, graphics, mouseX, mouseY, partialTick);
+			at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;extractDeferredElements(IIF)V")) // #mc<26.4
+			//#mc26.4 at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;extractDeferredElements()V"))
+	private void skyglass$underTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, // #mc<26.4
+			org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) { // #mc<26.4
+		dev.skyglass.gui.UnderTooltip.fire((Screen) (Object) this, graphics, mouseX, mouseY, partialTick); // #mc<26.4
+	//#mc26.4 private void skyglass$underTooltip(GuiGraphicsExtractor graphics, org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+		//#mc26.4 dev.skyglass.gui.UnderTooltip.fire((Screen) (Object) this, graphics, graphics.mouseX(), graphics.mouseY(), graphics.partialTicks());
 	}
 
 	@WrapOperation(method = "extractRenderStateWithTooltipAndSubtitles",
-			at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;extractBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V"))
-	private void skyglass$background(Screen self, GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, Operation<Void> original) {
+			at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;extractBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V")) // #mc<26.4
+	private void skyglass$background(Screen self, GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, Operation<Void> original) { // #mc<26.4
+			//#mc26.4 at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;extractBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
+	//#mc26.4 private void skyglass$background(Screen self, GuiGraphicsExtractor graphics, Operation<Void> original) {
 		if (!GlassContainers.enabled(self)) {
-			original.call(self, graphics, mouseX, mouseY, partialTick);
+			original.call(self, graphics, mouseX, mouseY, partialTick); // #mc<26.4
+			//#mc26.4 original.call(self, graphics);
 			return;
 		}
 		GlassContainers.skipBlits = true;
 		try {
-			original.call(self, graphics, mouseX, mouseY, partialTick);
+			original.call(self, graphics, mouseX, mouseY, partialTick); // #mc<26.4
+			//#mc26.4 original.call(self, graphics);
 		} finally {
 			GlassContainers.skipBlits = false;
 		}

@@ -2,10 +2,12 @@ package dev.skyglass.data;
 
 import dev.skyglass.config.GlassConfig;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.entity.item.ItemEntity;
 
-/** Dropped items and the items in item frames glow in their rarity colour (the outline effect vanilla uses for the glowing status). */
+/**
+ * Dropped items glow in their rarity colour (the outline effect vanilla uses for the glowing status). Items in item frames no longer do (10.12.2026, asked for:
+ * the frames on the walls lit up everywhere).
+ */
 public final class RarityGlow {
 	private RarityGlow() {
 	}
@@ -14,7 +16,6 @@ public final class RarityGlow {
 	public static int colorOf(Entity e) {
 		if (!GlassConfig.get().rarityDropped) return -1;
 		if (e instanceof ItemEntity item) return Rarity.colorOf(item.getItem());
-		if (e instanceof ItemFrame frame) return Rarity.colorOf(frame.getItem());
 		return -1;
 	}
 }

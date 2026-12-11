@@ -126,8 +126,9 @@ public final class RulesScreen extends Screen {
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float partial) {
-		super.extractRenderState(g, mx, my, partial);
 		int x = (width - W) / 2;
+		dev.skyglass.gui.Glass.window(g, x - 18, 6, W + 36, height - 12);
+		super.extractRenderState(g, mx, my, partial);
 		int tw = font.width(title);
 		dev.skyglass.gui.Logo.draw(g, (width - tw) / 2 - 20, 16, 16);
 		g.centeredText(font, title, width / 2, 20, 0xFFFFFFFF);

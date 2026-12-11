@@ -16,27 +16,16 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * The glass scoreboard: replaces vanilla's sidebar while it is on a SkyBlock board (or always, by setting). 2.3 (asked for): one glass
- * panel without gaps - the categories are parts of it, each with its title (a dot in its colour) and a fine line between them; a board
- * too tall for one column continues in a second column of the same panel. The rows are the ones {@link BoardLayout} picks. Numbers that
- * change pop a "+250" / "-40" next to them and flash briefly.
- * <p>
- * 6.12.2026, two themes: in Glassy each category opens with a line in its colour that runs out into a scale, its bars are cells; in Classic
- * ({@link #drawPlain}) it is Minecraft's own sidebar with SkyGlass's rows: plain lines, "Purse: 59,439,100".
+ * The scoreboard: replaces vanilla's sidebar while it is on a SkyBlock board (or always, by setting). The rows are the ones
+ * {@link BoardLayout} picks; here they are put into categories, as many as the chosen style has (Full, Balanced, Compact). In Glassy
+ * {@link BoardPanel} draws them; in Classic ({@link #drawPlain}) it is a custom scoreboard (11.12.2026): one rounded field, the title in
+ * the middle, plain lines such as "Purse: 59,439,100", the categories apart by an empty line.
  */
 public final class BoardOverlay {
 	private BoardOverlay() {
 	}
 
-	private static final Anim anim = new Anim();
-	private static final Map<String, Pop> pops = new HashMap<>();
 	private static boolean warned;
-
-	private static final class Pop {
-		double last = Double.NaN;
-		double delta;
-		long at;
-	}
 
 	private static List<BoardLayout.Row> rowsCache;
 	private static long rowsAt;
@@ -45,8 +34,7 @@ public final class BoardOverlay {
 	/** Forget animation state (after switching demos, or when the board went away). */
 	public static void reset() {
 		rowsCache = null;
-		anim.clear();
-		pops.clear();
+		BoardPanel.reset();
 	}
 
 	/** Draws the glass board; false means "not now" and vanilla draws its own sidebar. */
@@ -58,7 +46,7 @@ public final class BoardOverlay {
 		try {
 			BoardState st = BoardReader.state();
 			if (st == null || (cfg.boardOnlySkyblock && !st.skyblock && !BoardReader.isDemo())) {
-				anim.clear();
+				BoardPanel.closed();
 				return false;
 			}
 			Mayor.Info mayor = cfg.boardMayor > 0 ? Mayor.get(BoardReader.onHypixel() && st.skyblock) : null;
@@ -86,29 +74,18 @@ public final class BoardOverlay {
 		dev.skyglass.gui.Theme.hud = true;
 		try {
 			if (dev.skyglass.gui.Theme.classic()) drawPlain(g, font, cfg, rows);
-			else draw(g, font, cfg, rows);
+			else BoardPanel.draw(g, font, cfg, rows);
 		} finally {
 			dev.skyglass.gui.Theme.hud = false;
 		}
 	}
 
-	/** The width of every card, in GUI units: it never changes with the content (long lines are shortened), so the board always looks the same. */
-	private static int W = 164;
-	private static final int PAD_X = 7;
-	private static final int PAD_Y = 5;
-	private static final int MARGIN = 6;
-
 	/** One category: a title (null for the top card with the server name), its colour and its rows. */
-	private record Card(String title, int rgb, List<BoardLayout.Row> rows) {
-		int height() {
-			int h = PAD_Y * 2 + (title == null ? 0 : 14);
-			for (BoardLayout.Row r : rows) h += r.height();
-			return h;
-		}
+	record Card(String title, int rgb, List<BoardLayout.Row> rows) {
 	}
 
 	/** Cuts the rows at each labelled heading: the top rows (server name, date, place) form the first card, every heading starts the next. */
-	private static List<Card> cards(List<BoardLayout.Row> rows, GlassConfig cfg) {
+	static List<Card> cards(List<BoardLayout.Row> rows, GlassConfig cfg) {
 		List<Card> out = new ArrayList<>();
 		List<BoardLayout.Row> cur = new ArrayList<>();
 		String title = null;
@@ -132,30 +109,23 @@ public final class BoardOverlay {
 		return distinct(cfg.boardMode == 2 ? compact(out) : cfg.boardMode == 1 ? balanced(out) : out);
 	}
 
-	/** No two cards on the board share a colour: a card whose hue is too close to an earlier one is turned away from it. Greys (other, footer) stay. */
+	/**
+	 * No two categories on the board share a colour ({@link BoardTheme#spread}): the ones every board knows keep theirs, one that only a tab
+	 * widget names gives way. The head has the accent, whatever it is.
+	 */
 	private static List<Card> distinct(List<Card> in) {
-		List<Card> out = new ArrayList<>();
-		List<Float> hues = new ArrayList<>();
-		for (Card c : in) {
-			int rgb = c.rgb();
-			float[] hsb = java.awt.Color.RGBtoHSB((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255, null);
-			if (hsb[1] > 0.2f) {
-				float hue = hsb[0];
-				for (int tries = 0; tries < 12 && near(hue, hues); tries++) hue = (hue + 0.09f) % 1f;
-				hues.add(hue);
-				rgb = java.awt.Color.HSBtoRGB(hue, hsb[1], hsb[2]) & 0xFFFFFF;
-			}
-			out.add(new Card(c.title(), rgb, c.rows()));
+		List<Integer> order = new ArrayList<>();
+		for (boolean known : new boolean[] {true, false}) {
+			for (int i = 0; i < in.size(); i++) if (in.get(i).title() != null && BoardTheme.known(in.get(i).title()) == known) order.add(i);
+		}
+		int[] rgb = order.stream().mapToInt(i -> in.get(i).rgb()).toArray();
+		BoardTheme.spread(rgb);
+		List<Card> out = new ArrayList<>(in);
+		for (int k = 0; k < rgb.length; k++) {
+			Card c = in.get(order.get(k));
+			out.set(order.get(k), new Card(c.title(), rgb[k], c.rows()));
 		}
 		return out;
-	}
-
-	private static boolean near(float hue, List<Float> others) {
-		for (float o : others) {
-			float d = Math.abs(hue - o);
-			if (Math.min(d, 1f - d) < 0.07f) return true;
-		}
-		return false;
 	}
 
 	/**
@@ -287,109 +257,18 @@ public final class BoardOverlay {
 		return r.kind() == BoardLayout.Kind.KV && !r.gain().isEmpty() ? new BoardLayout.Row(r.kind(), r.key(), r.a(), r.b(), r.color(), r.frac(), r.num(), "") : r;
 	}
 
-	/** The room a category takes in the panel: its title and rows (no padding of its own: the panel has it). */
-	private static int sectionH(Card c) {
-		int h = c.title() == null ? 0 : 13;
-		for (BoardLayout.Row r : c.rows()) h += r.height();
-		return h;
-	}
-
-	/** Between two categories: a little air and a fine line in its middle. */
-	private static final int SECTION_GAP = 7;
-
-	private static void draw(GuiGraphicsExtractor g, Font font, GlassConfig cfg, List<BoardLayout.Row> rows) {
-		anim.frame();
-		long now = System.currentTimeMillis();
-		float open = anim.toward("board", true);
-		float s = cfg.boardScale * (cfg.boardCompact ? 0.8f : 1f); // the one size setting: it never changes with what is on the board
-		W = cfg.boardCompact ? 150 : 148;
-		int gw = Math.round(g.guiWidth() / s);
-		int gh = Math.round(g.guiHeight() / s);
-		boolean slim = cfg.boardCompact;
-		int maxH = slim ? Math.round(gh * 0.52f) : Math.round(gh * 0.80f); // never from the top to the bottom of the screen
-		int maxCols = slim ? 1 : Math.max(1, Math.min(4, (gw - 2 * MARGIN) / W));
-
-		// the categories go top to bottom; a full column continues in the next one, all in the same panel
-		List<Card> cards = cards(rows, cfg);
-		List<List<Card>> cols = new ArrayList<>();
-		List<Integer> colH = new ArrayList<>();
-		List<Card> col = new ArrayList<>();
-		int h = PAD_Y * 2;
-		for (Card c : cards) {
-			int ch = sectionH(c) + (col.isEmpty() ? 0 : SECTION_GAP);
-			if (!col.isEmpty() && h + ch > maxH) {
-				cols.add(col);
-				colH.add(h);
-				if (cols.size() >= maxCols) {
-					col = null;
-					break;
-				}
-				col = new ArrayList<>();
-				h = PAD_Y * 2;
-				ch = sectionH(c);
-			}
-			col.add(c);
-			h += ch;
-		}
-		if (col != null && !col.isEmpty()) {
-			cols.add(col);
-			colH.add(h);
-		}
-		if (cols.isEmpty()) return;
-		int tallest = 0;
-		for (int ch : colH) tallest = Math.max(tallest, ch);
-
-		boolean right = cfg.boardAnchor <= 1;
-		boolean middle = cfg.boardAnchor % 2 == 0;
-		int y0 = middle ? Math.max(MARGIN, (Math.round(gh * (slim ? 0.9f : 1f)) - tallest) / 2) : MARGIN + 4;
-		int totalW = cols.size() * W;
-		int bx = right ? gw - MARGIN - totalW : MARGIN;
-		dev.skyglass.hud.HudLayout.begin(g, "board", bx * s, y0 * s, totalW * s, tallest * s);
-		g.pose().pushMatrix();
-		try {
-			g.pose().scale(s, s);
-			int r = cfg.cornerRadius <= 0 ? 0 : Math.min(14, cfg.cornerRadius + 2); // as every card
-			Glass.begin();
-			try {
-				Glass.surface(g, bx, y0, totalW, tallest, r, open, 0); // one panel, no gaps
-				float hair = dev.skyglass.ui.Ui.hair();
-				int line = Glass.mulAlpha(0x1EFFFFFF, open);
-				for (int ci = 1; ci < cols.size(); ci++) { // a fine line between two columns
-					float lx = bx + ci * W;
-					Glass.quad(g, lx, y0 + PAD_Y + 2, line, lx, y0 + tallest - PAD_Y - 2, line, lx + hair, y0 + tallest - PAD_Y - 2, line, lx + hair, y0 + PAD_Y + 2, line);
-				}
-			} finally {
-				Glass.end(g);
-			}
-			for (int ci = 0; ci < cols.size(); ci++) {
-				int x = bx + ci * W;
-				int y = y0 + PAD_Y;
-				boolean first = true;
-				for (Card c : cols.get(ci)) {
-					if (!first) { // the category's line: its colour, running out into a scale
-						if (c.title() != null) Glass.scale(g, x + PAD_X, y + SECTION_GAP / 2f - 0.5f, W - 2 * PAD_X, c.rgb(), open);
-						else hairline(g, x + PAD_X, y + SECTION_GAP / 2, x + W - PAD_X, Glass.mulAlpha(0x1CFFFFFF, open));
-						y += SECTION_GAP;
-					}
-					first = false;
-					float ca = Math.min(open, anim.toward("c:" + (c.title() == null ? "head" : c.title()), true));
-					drawSection(g, font, cfg, c, x, y, ca, now);
-					y += sectionH(c);
-				}
-			}
-		} finally {
-			g.pose().popMatrix();
-			dev.skyglass.hud.HudLayout.end(g);
-		}
-	}
-
 	// ------------------------------------------------------------------------------------------------ Classic
 
-	/** A line of the plain board; {@code text} null: a gap. */
-	private record Plain(net.minecraft.network.chat.Component text, int h, boolean head) {
+	/**
+	 * A line of the plain board; {@code text} null: a gap. {@code center}: the title, the lobby line and the footer stand in the middle.
+	 * (11.12.2026, the owner's wish: Classic's board in the way of a custom scoreboard - one rounded field with a fine edge, the title in
+	 * the middle, plain "Purse: 59,439,100" lines in the game's colours, groups only apart by an empty line, the footer at the bottom.)
+	 */
+	private record Plain(net.minecraft.network.chat.Component text, int h, boolean center) {
 	}
 
 	private static List<BoardLayout.Row> plainFor;
+	private static final int MARGIN = 6, PAD = 4, LINE = 10;
 	private static List<Plain> plain = List.of();
 	private static int plainW;
 
@@ -397,210 +276,77 @@ public final class BoardOverlay {
 		return net.minecraft.network.chat.Component.literal(s).withColor(rgb & 0xFFFFFF);
 	}
 
-	/** The rows as plain lines: the categories apart by a gap, "label: value (what came in)". */
+	/** A colour as strong as the game's own; a grey hint stays grey, a nearly white value is white. */
+	private static int strong(int rgb) {
+		int hi = Math.max(rgb >> 16 & 255, Math.max(rgb >> 8 & 255, rgb & 255)), lo = Math.min(rgb >> 16 & 255, Math.min(rgb >> 8 & 255, rgb & 255));
+		return hi - lo >= 40 ? dev.skyglass.gui.Theme.vivid(rgb) : hi > 200 ? 0xFFFFFF : 0x9C9C9C;
+	}
+
+	/** The rows as plain lines: title and lobby in the middle, every category after an empty line, "label: value (what came in)". */
 	private static List<Plain> plain(List<Card> cards) {
 		List<Plain> out = new ArrayList<>();
 		for (Card c : cards) {
-			if (!out.isEmpty()) out.add(new Plain(null, 5, false));
+			boolean footer = !c.rows().isEmpty() && c.rows().get(0).key().equals("footer");
+			if (!out.isEmpty()) out.add(new Plain(null, LINE - 3, false));
 			for (BoardLayout.Row r : c.rows()) {
 				switch (r.kind()) {
 					case HEAD -> {
-						out.add(new Plain(part(r.a(), 0xFFFF55).withStyle(net.minecraft.ChatFormatting.BOLD), 12, true));
-						if (!r.b().isEmpty()) out.add(new Plain(part(r.b(), 0x9C9C9C), 9, false));
+						out.add(new Plain(part(r.a(), 0xFFFF55).withStyle(net.minecraft.ChatFormatting.BOLD), LINE + 2, true));
+						if (!r.b().isEmpty()) out.add(new Plain(part(r.b(), 0x8C8C8C), LINE, true));
 					}
-					case DATE -> out.add(new Plain(part(r.a() + (r.a().isEmpty() ? "" : " "), 0xFFFFFF).append(part(r.b(), 0xC9C9C9)), 9, false));
-					case LOC -> out.add(new Plain(part(r.a(), 0x55FF55), 9, false));
+					case DATE -> out.add(new Plain(part(r.a() + (r.a().isEmpty() ? "" : " "), 0xFFFFFF).append(part(r.b(), 0xC9C9C9)), LINE, false));
+					case LOC -> out.add(new Plain(part(r.a(), 0x55FF55), LINE, false));
 					case SEP -> {
-						if (r.a().isEmpty()) out.add(new Plain(null, 5, false));
-						else out.add(new Plain(part(r.a() + ":", 0xC9C9C9), 9, false));
+						if (r.a().isEmpty() && !out.isEmpty() && out.get(out.size() - 1).text() != null) out.add(new Plain(null, LINE - 3, false));
 					}
-					case KV -> out.add(new Plain(part(r.a() + ": ", 0xFFFFFF).append(part(r.b(), dev.skyglass.gui.Theme.vivid(r.color())))
-							.append(r.gain().isEmpty() ? net.minecraft.network.chat.Component.empty() : part(" (" + r.gain() + ")", 0x9C9C9C)), 9, false));
-					case TEXT -> out.add(new Plain(part(r.a(), dev.skyglass.gui.Theme.vivid(r.color())), 9, false));
-					case BAR -> out.add(new Plain(part(r.a() + (r.b().isEmpty() ? "" : ": "), 0xFFFFFF).append(part(r.b(), dev.skyglass.gui.Theme.vivid(r.color()))), 9, false));
+					case KV -> out.add(new Plain(part(r.a() + ": ", 0xFFFFFF).append(part(r.b(), strong(r.color())))
+							.append(r.gain().isEmpty() ? net.minecraft.network.chat.Component.empty() : part(" (" + r.gain() + ")", 0x8C8C8C)), LINE, false));
+					case TEXT -> out.add(new Plain(part(r.a(), footer ? 0xFFFF55 : strong(r.color())), LINE, footer));
+					case BAR -> out.add(new Plain(part(r.a() + (r.b().isEmpty() ? "" : ": "), 0xFFFFFF).append(part(r.b(), strong(r.color()))), LINE, false));
 				}
 			}
 		}
+		while (!out.isEmpty() && out.get(out.size() - 1).text() == null) out.remove(out.size() - 1);
 		return out;
 	}
 
-	/** The board in Classic: Minecraft's sidebar - a darker strip for the title, a dark field, as wide as its longest line. */
+	/** The board in Classic: one rounded, see-through field with a fine edge in the accent, as wide as its longest line. */
 	private static void drawPlain(GuiGraphicsExtractor g, Font font, GlassConfig cfg, List<BoardLayout.Row> rows) {
 		float s = cfg.boardScale * (cfg.boardCompact ? 0.8f : 1f);
 		int gw = Math.round(g.guiWidth() / s), gh = Math.round(g.guiHeight() / s);
 		if (plainFor != rows) {
 			plainFor = rows;
 			List<Plain> all = plain(cards(rows, cfg));
-			int h = 0, w = 60;
+			int h = 0, w = 70;
 			plain = new ArrayList<>();
 			for (Plain p : all) { // never from the top to the bottom of the screen
 				if (h + p.h() > gh * 0.86f) break;
 				plain.add(p);
 				h += p.h();
-				if (p.text() != null) w = Math.max(w, font.width(p.text()) + (p.head() ? 12 : 0));
+				if (p.text() != null) w = Math.max(w, font.width(p.text()));
 			}
 			plainW = Math.min(w, gw / 3);
 		}
 		if (plain.isEmpty()) return;
-		int h = 2;
+		int h = PAD * 2 - 1;
 		for (Plain p : plain) h += p.h();
-		int w = plainW + 6;
-		int x = cfg.boardAnchor <= 1 ? gw - w - 1 : 1, y = cfg.boardAnchor % 2 == 0 ? Math.max(MARGIN, (gh - h) / 2) : MARGIN + 4;
+		int w = plainW + PAD * 2;
+		int x = cfg.boardAnchor <= 1 ? gw - w - 2 : 2, y = cfg.boardAnchor % 2 == 0 ? Math.max(MARGIN, (gh - h) / 2) : MARGIN + 4;
 		dev.skyglass.hud.HudLayout.begin(g, "board", x * s, y * s, w * s, h * s);
 		g.pose().pushMatrix();
 		try {
 			g.pose().scale(s, s);
-			int top = plain.get(0).head() ? 12 : 0;
-			Glass.begin();
-			try {
-				if (top > 0) Glass.rect(g, x, y, x + w, y + top, 0x70000000);
-				Glass.rect(g, x, y + top, x + w, y + h, 0x58000000);
-			} finally {
-				Glass.end(g);
-			}
+			Glass.flat(g, x, y, w, h, 4f, 0x78000000, 0x40000000 | (cfg.accent & 0xFFFFFF), 1f);
 			g.enableScissor(x, y, x + w, y + h);
-			int ly = y + 1;
+			int ly = y + PAD;
 			for (Plain p : plain) {
-				if (p.text() != null) g.text(font, p.text(), p.head() ? x + (w - font.width(p.text())) / 2 : x + 3, ly + (p.head() ? 1 : 0), 0xFFFFFFFF, true);
+				if (p.text() != null) g.text(font, p.text(), p.center() ? x + (w - font.width(p.text())) / 2 : x + PAD, ly, 0xFFFFFFFF, true);
 				ly += p.h();
 			}
 			g.disableScissor();
 		} finally {
 			g.pose().popMatrix();
 			dev.skyglass.hud.HudLayout.end(g);
-		}
-	}
-
-	// ------------------------------------------------------------------------------------------------ Glassy
-
-	/** One category in the panel: its name in capitals in its colour (the line over it is drawn with the gap), then its rows. */
-	private static void drawSection(GuiGraphicsExtractor g, Font font, GlassConfig cfg, Card c, int x, int y, float open, long now) {
-		int rgb = c.rgb();
-		int lx = x + PAD_X;
-		int rx = x + W - PAD_X;
-		int iw = W - PAD_X * 2;
-		int cy = y;
-		if (c.title() != null) {
-			String t = Glass.ellipsize(font, c.title().toUpperCase(Locale.ROOT), Math.round(iw / 0.8f));
-			Glass.textScaled(g, font, t, lx, cy + 1.5f, 0.8f, col(dev.skyglass.gui.Theme.titleColor(rgb), open));
-			cy += 13;
-		}
-		for (BoardLayout.Row r : c.rows()) {
-			float ra = Math.min(open, anim.toward("r:" + r.key(), true));
-			drawRow(g, font, cfg, r, lx, rx, iw, cy, ra, now);
-			cy += r.height();
-		}
-	}
-
-	private static void fitText(GuiGraphicsExtractor g, Font font, String s, int x, int y, int maxW, int color) {
-		int w = font.width(s);
-		if (w <= maxW) {
-			Glass.text(g, font, s, x, y, color);
-			return;
-		}
-		float sc = Math.max(0.78f, maxW / (float) w);
-		String t = sc * w > maxW ? Glass.ellipsize(font, s, Math.round(maxW / sc)) : s;
-		Glass.textScaled(g, font, t, x, y + Math.round(9 * (1f - sc) / 2f), sc, color);
-	}
-
-	/** A fine line one screen pixel thick from x0 to x1 at y. */
-	private static void hairline(GuiGraphicsExtractor g, int x0, int y, int x1, int color) {
-		float h = dev.skyglass.ui.Ui.hair();
-		Glass.quad(g, x0, y, color, x0, y + h, color, x1, y + h, color, x1, y, color);
-	}
-
-	private static int col(int rgb, float a) {
-		return Glass.mulAlpha(0xFF000000 | (rgb & 0xFFFFFF), a);
-	}
-
-	private static void drawRow(GuiGraphicsExtractor g, Font font, GlassConfig cfg, BoardLayout.Row r, int lx, int rx, int iw, int cy, float ra, long now) {
-		int dim = 0xB8C4D6;
-		switch (r.kind()) {
-			case HEAD -> {
-				Glass.round(g, lx, cy + 2, 3, 10, 1, col(cfg.accent, ra));
-				Glass.text(g, font, Glass.ellipsize(font, r.a(), iw - 12), lx + 7, cy + 3, col(0xFFFFFF, ra));
-				if (!r.b().isEmpty()) Glass.text(g, font, r.b(), rx - font.width(r.b()), cy + 3, Glass.mulAlpha(Glass.argb(0xA0, dim), ra));
-				hairline(g, lx, cy + 13, rx, Glass.mulAlpha(0x22FFFFFF, ra));
-			}
-			case DATE -> {
-				if (!r.a().isEmpty()) {
-					// the time keeps its room; a long date ("Late Autumn 14th") loses its Early / Mid / Late first, then is shortened
-					int avail = iw - font.width(r.b()) - 6;
-					String d = r.a();
-					if (font.width(d) > avail) d = d.replaceFirst("^(Early|Mid|Late) ", "");
-					Glass.text(g, font, Glass.ellipsize(font, d, avail), lx, cy + 1, Glass.mulAlpha(Glass.argb(0xC8, dim), ra));
-				}
-				if (!r.b().isEmpty()) Glass.text(g, font, r.b(), rx - font.width(r.b()), cy + 1, col(0xFFE7B0, ra));
-			}
-			case LOC -> Glass.text(g, font, Glass.ellipsize(font, r.a(), iw), lx, cy + 2, col(Glass.lighten(cfg.accent, 0.35f), ra));
-			case SEP -> {
-				if (r.a().isEmpty()) {
-					hairline(g, lx, cy + 2, rx, Glass.mulAlpha(0x1CFFFFFF, ra));
-				} else {
-					Glass.text(g, font, r.a(), lx, cy + 1, Glass.mulAlpha(Glass.argb(0x98, dim), ra));
-					hairline(g, lx + font.width(r.a()) + 4, cy + 5, rx, Glass.mulAlpha(0x1CFFFFFF, ra));
-				}
-			}
-			case KV -> drawKv(g, font, cfg, r, lx, rx, iw, cy, ra, now);
-			case TEXT -> fitText(g, font, r.a(), lx, cy + 1, iw, col(r.color(), ra));
-			case BAR -> {
-				Glass.text(g, font, Glass.ellipsize(font, r.a(), iw - font.width(r.b()) - 8), lx, cy + 1, Glass.mulAlpha(Glass.argb(0xD0, dim), ra));
-				Glass.text(g, font, r.b(), rx - font.width(r.b()), cy + 1, col(0xFFFFFF, ra));
-				Glass.meter(g, lx, cy + 11, iw, 2.5f, r.frac(), r.color(), ra);
-			}
-		}
-	}
-
-	private static void drawKv(GuiGraphicsExtractor g, Font font, GlassConfig cfg, BoardLayout.Row r, int lx, int rx, int iw, int cy, float ra, long now) {
-		int hw = r.gain().isEmpty() ? 0 : font.width(r.gain()) + 6;
-		// a line that is too wide gets a little smaller (down to 78 %) before anything is cut off
-		int need = font.width(r.a()) + font.width(r.b()) + 8 + hw;
-		float sc = need <= iw ? 1f : Math.max(0.78f, iw / (float) need);
-		if (sc < 1f) {
-			int vc2 = r.color();
-			int ty = cy + 1 + Math.round(9 * (1f - sc) / 2f);
-			float kw = font.width(r.a()) * sc;
-			String v2 = r.b();
-			float vw2 = font.width(v2) * sc;
-			float room = iw - kw - 5 - hw * sc;
-			if (vw2 > room) {
-				v2 = Glass.ellipsize(font, v2, Math.round(room / sc));
-				vw2 = font.width(v2) * sc;
-			}
-			Glass.textScaled(g, font, r.a(), lx, ty, sc, Glass.mulAlpha(Glass.argb(0xC8, 0xB8C4D6), ra));
-			Glass.textScaled(g, font, v2, rx - vw2, ty, sc, col(vc2, ra));
-			if (hw > 0) Glass.textScaled(g, font, r.gain(), rx - vw2 - (hw - 6) * sc - 6 * sc, ty, sc, Glass.mulAlpha(Glass.argb(0x9A, 0x8A94A6), ra));
-			return;
-		}
-		Glass.text(g, font, r.a(), lx, cy + 1, Glass.mulAlpha(Glass.argb(0xC8, 0xB8C4D6), ra));
-		String value = Glass.ellipsize(font, r.b(), iw - font.width(r.a()) - 8 - hw);
-		int vw = font.width(value);
-		int vc = r.color();
-		Pop p = null;
-		if (cfg.boardGains && !Double.isNaN(r.num()) && (r.key().startsWith("stat:") || r.key().startsWith("ess:"))) {
-			p = pops.computeIfAbsent(r.key(), k -> new Pop());
-			if (!Double.isNaN(p.last) && r.num() != p.last) {
-				double d = r.num() - p.last;
-				p.delta = (now - p.at < 1500 && Math.signum(p.delta) == Math.signum(d)) ? p.delta + d : d;
-				p.at = now;
-			}
-			p.last = r.num();
-			long age = now - p.at;
-			if (p.at > 0 && age < 450) vc = Glass.lerp(0xFF000000 | vc, 0xFFFFFFFF, (1f - age / 450f) * 0.85f) & 0xFFFFFF;
-		}
-		Glass.text(g, font, value, rx - vw, cy + 1, col(vc, ra));
-		if (hw > 0) Glass.text(g, font, r.gain(), rx - vw - hw, cy + 1, Glass.mulAlpha(Glass.argb(0x9A, 0x8A94A6), ra));
-		if (p != null && p.at > 0 && p.delta != 0) {
-			long age = now - p.at;
-			if (age < 2200) {
-				float t = age / 2200f;
-				String txt = (p.delta > 0 ? "+" : "-") + String.format(Locale.ROOT, "%,d", Math.round(Math.abs(p.delta)));
-				int px = rx - vw - hw - 5 - font.width(txt);
-				if (px > lx + font.width(r.a()) + 4) {
-					int rise = Math.round(2.5f * Anim.easeOut(Math.min(1f, age / 300f)));
-					Glass.text(g, font, txt, px, cy + 1 - rise, Glass.mulAlpha(0xFF000000 | (p.delta > 0 ? 0x6BE68A : 0xFF6A5C), ra * (1f - t * t)));
-				}
-			}
 		}
 	}
 }

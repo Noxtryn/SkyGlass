@@ -44,7 +44,12 @@ public final class Sacks {
 	private static long readAt;
 	private static long savedAt;
 
+	/** The sack menu that is open and the panel beside it. */
+	private static net.minecraft.client.gui.screens.Screen panelIn;
+	private static SackPanel open;
+
 	public static void init() {
+		dev.skyglass.util.Typing.field(s -> s == panelIn && open != null && open.typing());
 		file = GlassConfig.dir().resolve("sacks.json");
 		try {
 			if (Files.exists(file)) {
@@ -65,11 +70,16 @@ public final class Sacks {
 		}
 		ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
 			if (!(screen instanceof AbstractContainerScreen<?> cs)) return;
-			String title = dev.skyglass.util.Rx.noCodes(screen.getTitle().getString()).strip();
-			// one sack ("Agronomy Sack", "Large Enchanted Mining Sack") is read and shown; the list of all sacks ("Sacks", "Sack of Sacks") shows it
-			boolean one = title.endsWith("Sack"), list = title.endsWith("Sacks");
-			if (!one && !list) return;
+			if (!menu(screen)) return;
+			boolean one = title(screen).endsWith("Sack"); // one sack is read and shown; the list of all sacks shows it
 			SackPanel panel = new SackPanel(one); // the tall panel left of the menu: search, scroll, this sack or all
+			panelIn = screen;
+			open = panel;
+			ScreenEvents.remove(screen).register(s -> {
+				if (s != panelIn) return;
+				panelIn = null;
+				open = null;
+			});
 			dev.skyglass.gui.UnderTooltip.register(screen, (s, g, mx, my, pt) -> {
 				if (mc.player == null) return;
 				long now = System.currentTimeMillis();
@@ -162,6 +172,16 @@ public final class Sacks {
 		return java.util.Collections.unmodifiableMap(stored);
 	}
 
+	private static String title(net.minecraft.client.gui.screens.Screen s) {
+		return dev.skyglass.util.Rx.noCodes(s.getTitle().getString()).strip();
+	}
+
+	/** Whether this is a sack's menu ("Agronomy Sack", "Large Enchanted Mining Sack") or the list of them ("Sacks", "Sack of Sacks"). */
+	public static boolean menu(net.minecraft.client.gui.screens.Screen s) {
+		String t = title(s);
+		return t.endsWith("Sack") || t.endsWith("Sacks");
+	}
+
 	/** When a "[Sacks]" message last came (the HUD card shows while your sacks fill). */
 	private static long changedAt;
 
@@ -250,7 +270,7 @@ public final class Sacks {
 		boolean home = here == dev.skyglass.board.Island.PRIVATE || here == dev.skyglass.board.Island.HUB;
 		if (!home && System.currentTimeMillis() - changedAt > 120_000) return;
 		if (rows().isEmpty()) return; // nothing read yet: no card that only asks to open the sacks
-		draw(g, mc.font, 6, Math.round(g.guiHeight() * 0.10f), 150, true);
+		draw(g, mc.font, 6, Math.round(g.guiHeight() * 0.10f), 172, true);
 	}
 
 	private static dev.skyglass.ui.Widget card;
@@ -268,13 +288,13 @@ public final class Sacks {
 			cardRows = cfg.sackRows;
 			double total = 0;
 			for (Row r : rows) total += r.value();
-			dev.skyglass.ui.Widget wd = dev.skyglass.ui.Widget.of("sacks", dev.skyglass.ui.Symbols.BAG, 0xFFC94A, "Sacks", w).trailing(cfg.sackBazaar ? "Bazaar" : "NPC");
+			dev.skyglass.ui.Widget wd = dev.skyglass.ui.Widget.of("sacks", dev.skyglass.ui.Signs.BAG, dev.skyglass.ui.Hues.MONEY, "Sacks", w).trailing(cfg.sackBazaar ? "Bazaar" : "NPC");
 			if (rows.isEmpty()) wd.foot("Open your sacks once - SkyGlass remembers them.");
-			else wd.hero(Prices.fmt(total), "coins");
+			else wd.hero(Prices.fmt(total), "coins").heroSign(dev.skyglass.ui.Signs.COIN).heroColor(0xFF000000 | dev.skyglass.mmm.MoneyCards.GOLD);
 			int shown = Math.min(cfg.sackRows, rows.size());
 			for (int i = 0; i < shown; i++) {
 				Row r = rows.get(i);
-				wd.row(Icons.of(r.id()), r.name(), dev.skyglass.ui.Ui.LABEL, Prices.fmt(r.value()), String.format(Locale.ROOT, "%,d", r.count()));
+				dev.skyglass.mmm.MoneyCards.item(wd, r.id(), r.name(), r.count(), r.value(), total);
 			}
 			if (rows.size() > shown) wd.foot("+ " + (rows.size() - shown) + " more items");
 			card = wd.layout(font);

@@ -71,7 +71,8 @@ public final class GardenPests {
 	}
 
 	private static void tick(Minecraft mc) {
-		if (mc.level == null || mc.player == null || !GlassConfig.get().gardenPests || !inGarden()) {
+		GlassConfig cfg = GlassConfig.get();
+		if (mc.level == null || mc.player == null || !(cfg.gardenPests || cfg.pestPlots || cfg.gardenPlotBorders) || !inGarden()) {
 			pests = List.of();
 			infested = List.of();
 			return;
@@ -183,7 +184,7 @@ public final class GardenPests {
 
 	/** Pests glow through walls in red. */
 	public static int glowColor(Entity e) {
-		return bodies.isEmpty() ? -1 : bodies.getOrDefault(e.getId(), -1);
+		return bodies.isEmpty() || !GlassConfig.get().gardenPests ? -1 : bodies.getOrDefault(e.getId(), -1);
 	}
 
 	/**
@@ -271,11 +272,13 @@ public final class GardenPests {
 		return LAYOUT[cell];
 	}
 
-	public static void emit() {
+	/** The plots' borders, and the infested ones with their number (as the tab list names them): no ESP, always drawn when chosen. */
+	public static void plots() {
 		if (!inGarden()) return;
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player == null) return;
 		plotBorders(mc);
+		if (!GlassConfig.get().pestPlots) return;
 		for (int plot : infested) {
 			int[] c = corner(plot);
 			if (c == null) continue;
@@ -293,6 +296,11 @@ public final class GardenPests {
 			for (Vec3 corner : new Vec3[] {a, b, d, e}) Gizmos.line(corner, corner.add(0, 12, 0), 0x90000000 | RED, 2f).setAlwaysOnTop();
 			Gizmos.billboardText("Plot " + plot + " ൠ", new Vec3(c[0] + 48, y + 6, c[1] + 48), TextGizmo.Style.forColorAndCentered(0xFF000000 | RED).withScale(1.2f)).setAlwaysOnTop();
 		}
+	}
+
+	/** The pests themselves, through walls. */
+	public static void emit() {
+		if (!inGarden() || !GlassConfig.get().gardenPests || Minecraft.getInstance().player == null) return;
 		float pulse = dev.skyglass.gui.Fx.full() ? 0.6f + 0.4f * (float) Math.sin(System.currentTimeMillis() / 250.0) : 0.85f;
 		List<Entity[]> liveNow = pestLive;
 		int[] colorNow = pestColor;

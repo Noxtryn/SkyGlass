@@ -171,7 +171,8 @@ Gelesen: nur `docs/FEATURES.md` des Ordners (LGPL: kein Code); die Texte des Spi
   Item-Suche, Rezepten, KI-Chat, Rollen, Diana-Profil.
 - **Geprüft:** gezeichnet mit dem echten Code (`look/LookTest`, Bilder in `build/look`), **nicht im Spiel**. Nicht gezeichnet: Tab-Liste, Chat,
   Titel, Markt-Fenster, Wardrobe/Equipment (ihr Stil ist der der Storage-Vorschau).
-- **In Classic gilt die Spielschrift:** wer ein Resource Pack mit eigener Schrift hat (er selbst: Aetherion), sieht dort diese.
+- **Auf dem HUD von Classic gilt die Spielschrift:** wer ein Resource Pack mit eigener Schrift hat (er selbst: Aetherion), sieht dort diese.
+- **Nach dem Release:** die Fenster von Classic sind neu (flach und modern statt Minecraft-Knöpfe, `CHANGELOG.md` unter `## Next`).
 
 ## Was er entscheidet
 

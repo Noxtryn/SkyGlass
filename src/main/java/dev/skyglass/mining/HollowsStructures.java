@@ -44,35 +44,40 @@ import net.minecraft.world.phys.Vec3;
  * <li><b>by coordinates in chat</b> - "x y z" next to a structure's name;</li>
  * <li><b>by its blocks</b> - the jasper (magenta glass) of a Fairy Grotto, searched in every loaded chunk.</li>
  * </ul>
- * In the world each structure gets a box in its own colour at its real height and a label with name, height and distance, seen through
- * walls ({@code Mining > Crystal Hollows > Structure ESP}); the map shows them as coloured dots.
+ * In the world each structure gets a dot in its own colour with name and distance, seen through walls ({@code Mining > Crystal Hollows});
+ * the map shows what it covers (7.12.2026, {@link #shown}): where its blocks are loaded exactly that, else a square of its usual size.
  */
 public final class HollowsStructures {
 	private HollowsStructures() {
 	}
 
 	/**
-	 * One kind of structure. {@code areas}: its name on the scoreboard; {@code npcs}: name tags that are exactly this (NPC holograms);
-	 * {@code mobs}: words in a mob name tag (one with health, so pets of that name do not count).
+	 * One kind of structure. {@code label}: its word on the map; {@code size}: about how many blocks it is wide and long; {@code areas}: its
+	 * name on the scoreboard; {@code npcs}: name tags that are exactly this (NPC holograms); {@code mobs}: words in a mob name tag (one with
+	 * health, so pets of that name do not count).
 	 */
-	public record Def(String name, String tag, int color, String crystal, String[] areas, String[] npcs, String[] mobs) {
+	public record Def(String name, String label, String tag, int size, int color, String crystal, String[] areas, String[] npcs, String[] mobs) {
+		/** Whether it can lie under the borders of the four areas: what is in the Magma Fields, and what every area can have. */
+		boolean anywhere() {
+			return name.startsWith("Khazad") || name.equals("Fairy Grotto") || name.equals("Dragon's Lair");
+		}
 	}
 
 	private static final String[] NONE = {};
 
 	public static final Def[] DEFS = {
-			new Def("Jungle Temple", "JT", 0xB56BFF, "Amethyst", new String[] {"Jungle Temple"}, new String[] {"Kalhuiki Door Guardian"}, NONE),
-			new Def("Mines of Divan", "MoD", 0x5BEA6A, "Jade", new String[] {"Mines of Divan"}, NONE, new String[] {"Keeper of"}),
-			new Def("Goblin Queen's Den", "GQ", 0xFFA43C, "Amber", new String[] {"Goblin Queen's Den"}, NONE, new String[] {"Goblin Queen"}),
-			new Def("Lost Precursor City", "LPC", 0x5AC8FF, "Sapphire", new String[] {"Lost Precursor City"}, new String[] {"Professor Robot"}, NONE),
-			new Def("Khazad-dûm", "KD", 0xFFE14D, "Topaz", new String[] {"Khazad-dûm", "Khazad-dum"}, NONE, new String[] {"Bal"}),
-			new Def("Fairy Grotto", "FG", 0xFF6BD8, null, new String[] {"Fairy Grotto"}, NONE, NONE),
-			new Def("Dragon's Lair", "DL", 0xFFC832, null, new String[] {"Dragon's Lair"}, new String[] {"Golden Dragon"}, NONE),
-			new Def("King Yolkar", "King", 0xFF8A3C, null, NONE, new String[] {"King Yolkar"}, NONE),
-			new Def("Odawa", "Oda", 0x8BE36B, null, NONE, new String[] {"Odawa"}, NONE),
-			new Def("Xalx", "Xalx", 0xD8B07A, null, NONE, new String[] {"Xalx"}, NONE),
-			new Def("Boss Corleone", "Cor", 0xFF5A5A, null, NONE, NONE, new String[] {"Boss Corleone"}),
-			new Def("Key Guardian", "Key", 0xFFD76B, null, NONE, NONE, new String[] {"Key Guardian"})};
+			new Def("Jungle Temple", "Temple", "JT", 104, 0xB56BFF, "Amethyst", new String[] {"Jungle Temple"}, new String[] {"Kalhuiki Door Guardian"}, NONE),
+			new Def("Mines of Divan", "Divan", "MoD", 104, 0x5BEA6A, "Jade", new String[] {"Mines of Divan"}, NONE, new String[] {"Keeper of"}),
+			new Def("Goblin Queen's Den", "Queen", "GQ", 104, 0xFFA43C, "Amber", new String[] {"Goblin Queen's Den"}, NONE, new String[] {"Goblin Queen"}),
+			new Def("Lost Precursor City", "City", "LPC", 104, 0x5AC8FF, "Sapphire", new String[] {"Lost Precursor City"}, new String[] {"Professor Robot"}, NONE),
+			new Def("Khazad-dûm", "Bal", "KD", 104, 0xFFE14D, "Topaz", new String[] {"Khazad-dûm", "Khazad-dum"}, NONE, new String[] {"Bal"}),
+			new Def("Fairy Grotto", "Grotto", "FG", 48, 0xFF6BD8, null, new String[] {"Fairy Grotto"}, NONE, NONE),
+			new Def("Dragon's Lair", "Dragon", "DL", 64, 0xFFC832, null, new String[] {"Dragon's Lair"}, new String[] {"Golden Dragon"}, NONE),
+			new Def("King Yolkar", "King", "King", 56, 0xFF8A3C, null, NONE, new String[] {"King Yolkar"}, NONE),
+			new Def("Odawa", "Odawa", "Oda", 56, 0x8BE36B, null, NONE, new String[] {"Odawa"}, NONE),
+			new Def("Xalx", "Xalx", "Xalx", 32, 0xD8B07A, null, NONE, new String[] {"Xalx"}, NONE),
+			new Def("Boss Corleone", "Corleone", "Cor", 56, 0xFF5A5A, null, NONE, NONE, new String[] {"Boss Corleone"}),
+			new Def("Key Guardian", "Key", "Key", 32, 0xFFD76B, null, NONE, NONE, new String[] {"Key Guardian"})};
 
 	/** What is known of one structure: an exact point (and how it was found) and the box of the part you walked through. */
 	public static final class Found {
@@ -120,6 +125,8 @@ public final class HollowsStructures {
 
 	private static final Map<String, Found> FOUND = new LinkedHashMap<>();
 	private static final Pattern COORDS = Pattern.compile("(?i)x:?\\s*(-?\\d{1,4})[,\\s]+y:?\\s*(-?\\d{1,3})[,\\s]+z:?\\s*(-?\\d{1,4})");
+	/** The same without the letters ("city 655 120 710"): only a spot of the Hollows counts. */
+	private static final Pattern PLAIN = Pattern.compile("(?<![\\d.-])(\\d{3})[\\s,;/]+(\\d{2,3})[\\s,;/]+(\\d{3})(?![\\d.])");
 	private static final Pattern BAL = Pattern.compile("(^|[\\s\\]])Bal(\\s|$)");
 	private static final Pattern MOB_LEVEL = Pattern.compile("^\\[Lv\\d");
 	private static String lobby = "";
@@ -201,24 +208,32 @@ public final class HollowsStructures {
 		scanJasper(mc);
 	}
 
-	/** Name tags of the NPCs and bosses that live in the structures. */
+	/** Name tags of the NPCs and bosses that live in the structures; of several of one (the four Keepers) the spot in their middle. */
 	private static void scanEntities(Minecraft mc) {
+		AABB[] seen = new AABB[DEFS.length];
+		String[] who = new String[DEFS.length];
 		for (Entity e : mc.level.entitiesForRendering()) {
 			if (!(e instanceof ArmorStand) || !e.hasCustomName()) continue;
 			String name = dev.skyglass.world.NameCache.plain(e); // colour codes off and trimmed already
 			if (name.isEmpty()) continue;
 			boolean mob = name.contains("❤") || MOB_LEVEL.matcher(name).find(); // "[Lv100] Bal" is a mob, "[Lvl 100] Bal" a pet - once per name
-			for (Def d : DEFS) {
-				if (matches(d, name, mob)) {
-					Found f = entry(d);
-					Vec3 p = feet(mc.level, e);
-					if (!p.equals(f.point)) {
-						f.point = p;
-						version++;
-					}
-					f.source = "seen: " + name.replaceAll("\\s+", " ");
-				}
+			for (int i = 0; i < DEFS.length; i++) {
+				if (!matches(DEFS[i], name, mob)) continue;
+				Vec3 p = feet(mc.level, e);
+				AABB at = new AABB(p, p);
+				seen[i] = seen[i] == null ? at : seen[i].minmax(at);
+				who[i] = name;
 			}
+		}
+		for (int i = 0; i < DEFS.length; i++) {
+			if (seen[i] == null) continue;
+			Found f = entry(DEFS[i]);
+			Vec3 p = seen[i].getCenter();
+			if (f.point == null || f.point.distanceToSqr(p) > 1) {
+				f.point = p;
+				version++;
+			}
+			f.source = "seen: " + who[i].replaceAll("\\s+", " ");
 		}
 	}
 
@@ -272,22 +287,41 @@ public final class HollowsStructures {
 				}
 			}
 		}
+		Vec3 p = coords(t);
+		Def d = p == null ? null : called(t);
+		if (d == null) return;
+		Found f = entry(d);
+		if (f.point != null && !f.source.equals("chat coordinates")) return; // seen with your own eyes: that counts more
+		f.point = p;
+		f.source = "chat coordinates";
+		version++;
+	}
+
+	/** The spot a chat line gives ("x: 655 y: 120 z: 710", or just the numbers when they lie in the Hollows), or null. */
+	static Vec3 coords(String t) {
 		Matcher m = COORDS.matcher(t);
-		if (!m.find()) return;
+		if (m.find()) return new Vec3(Integer.parseInt(m.group(1)) + 0.5, Integer.parseInt(m.group(2)), Integer.parseInt(m.group(3)) + 0.5);
+		m = PLAIN.matcher(t);
+		while (m.find()) {
+			int x = Integer.parseInt(m.group(1)), y = Integer.parseInt(m.group(2)), z = Integer.parseInt(m.group(3));
+			if (x >= HollowsMap.MIN && x <= HollowsMap.MAX && z >= HollowsMap.MIN && z <= HollowsMap.MAX && y >= 30 && y <= 190) return new Vec3(x + 0.5, y, z + 0.5);
+		}
+		return null;
+	}
+
+	/** The structure a chat line speaks of, as players call them ("mines of divan", "mod", "city", "bal"), or null. */
+	static Def called(String t) {
 		String low = t.toLowerCase(Locale.ROOT);
 		for (Def d : DEFS) {
 			String n = d.name().toLowerCase(Locale.ROOT);
-			boolean named = low.contains(n) || low.matches(".*\\b" + Pattern.quote(d.tag().toLowerCase(Locale.ROOT)) + "\\b.*")
-					|| (n.startsWith("khazad") && low.contains("khazad")) || (n.startsWith("goblin queen") && low.contains("queen"))
-					|| (n.startsWith("lost precursor") && low.contains("precursor")) || (n.startsWith("king") && low.contains("king"));
-			if (named) {
-				Found f = entry(d);
-				f.point = new Vec3(Integer.parseInt(m.group(1)) + 0.5, Integer.parseInt(m.group(2)), Integer.parseInt(m.group(3)) + 0.5);
-				f.source = "chat coordinates";
-				version++;
-				return;
-			}
+			if (low.contains(n) || word(low, d.tag()) || word(low, d.label()) || n.startsWith("khazad") && low.contains("khazad")
+					|| n.startsWith("lost precursor") && low.contains("precursor")) return d;
 		}
+		return null;
+	}
+
+	private static boolean word(String low, String w) {
+		return Rx.p("\\b" + Pattern.quote(w.toLowerCase(Locale.ROOT)) + "\\b").matcher(low).find();
 	}
 
 	// ------------------------------------------------------------------------------------------- jasper scan --
@@ -322,7 +356,7 @@ public final class HollowsStructures {
 				for (int dx = -d; dx <= d; dx++) {
 					for (int dz = -d; dz <= d; dz++) {
 						if (Math.max(Math.abs(dx), Math.abs(dz)) != d) continue;
-						long key = ((long) (pcx + dx) << 32) ^ ((pcz + dz) & 0xFFFFFFFFL);
+						long key = chunkKey(pcx + dx, pcz + dz);
 						Long at = SCANNED.get(key);
 						if (at == null || now - at > RESCAN_MS) QUEUE.add(new long[] {pcx + dx, pcz + dz, key});
 					}
@@ -384,8 +418,8 @@ public final class HollowsStructures {
 
 	// ----------------------------------------------------------------------------------------- built blocks --
 
-	/** A structure seen by its blocks: its box, how many built blocks, and a guess at what it is ("" for none). */
-	public record Building(AABB box, int blocks, String guess, int color) {
+	/** A structure seen by its blocks: its box, how many built blocks, and for a big one what is built there (null: it can be anything). */
+	public record Building(AABB box, int blocks, Def guess) {
 		public Vec3 center() {
 			return box.getCenter();
 		}
@@ -458,15 +492,15 @@ public final class HollowsStructures {
 			AABB box = new AABB(minX, minY, minZ, maxX + 1, maxY + 1, maxZ + 1);
 			double cx = (minX + maxX) / 2.0, cy = (minY + maxY) / 2.0, cz = (minZ + maxZ) / 2.0;
 			boolean east = cx >= HollowsMap.MID, south = cz >= HollowsMap.MID;
-			int color = !east && !south ? 0xB56BFF : east && !south ? 0x5BEA6A : !east ? 0xFFA43C : 0x5AC8FF;
-			String guess = "";
-			if (count >= 1500 || n >= 12) { // the big one of an area is most likely its main structure
-				guess = cy < 64 ? "Khazad-dûm?" : !east && !south ? "Jungle Temple?" : east && !south ? "Mines of Divan?" : !east ? "Goblin structure" : "Lost Precursor City?";
-			}
-			out.add(new Building(box, count, guess, color));
+			boolean big = count >= 1500 || n >= 12; // the big one of an area is most likely its main structure
+			out.add(new Building(box, count, !big ? null : def(cy < 64 ? "Khazad-dûm" : !east && !south ? "Jungle Temple" : east && !south ? "Mines of Divan" : !east ? "Goblin Queen's Den" : "Lost Precursor City")));
 		}
 		buildings = out;
 		version++;
+	}
+
+	private static long chunkKey(int cx, int cz) {
+		return ((long) cx << 32) ^ (cz & 0xFFFFFFFFL);
 	}
 
 	private static long cellKey(int x, int y, int z) {
@@ -525,13 +559,157 @@ public final class HollowsStructures {
 		throw new IllegalArgumentException(name);
 	}
 
+	// --------------------------------------------------------------------------------------------------- map --
+
+	/** What a structure covers, seen from above (blocks). */
+	public record Area(double x0, double z0, double x1, double z1) {
+		boolean holds(Vec3 p) {
+			return p.x >= x0 && p.x <= x1 && p.z >= z0 && p.z <= z1;
+		}
+
+		double size() {
+			return (x1 - x0) * (z1 - z0);
+		}
+	}
+
+	/**
+	 * A structure on the map: which one it is, what it covers and how high it lies. {@code sure}: not only its blocks were seen - then it is
+	 * a guess at what is built there.
+	 */
+	public record Shown(Def def, Area area, double y, boolean sure) {
+		/** Whether a building belongs to it: it lies over the same ground at about the same height. */
+		boolean has(Building b) {
+			return area.holds(b.center()) && Math.abs(b.center().y - y) <= 56;
+		}
+	}
+
+	private static List<Shown> shown = List.of();
+	private static int shownVersion = -1;
+	private static long shownAt;
+
+	/**
+	 * Everything the map shows, the biggest first; worked out again when something changed, at most four times a second. Of what only its
+	 * blocks tell of, the biggest of an area is its main structure (unless that one was found elsewhere); the small buildings are left out.
+	 */
+	static List<Shown> shown() {
+		long now = System.currentTimeMillis();
+		if (shownVersion == version || now >= shownAt && now - shownAt < 250) return shown;
+		shownVersion = version;
+		shownAt = now;
+		List<Shown> out = new ArrayList<>();
+		for (Found f : FOUND.values()) {
+			Vec3 a = f.anchor();
+			if (a == null) continue;
+			AABB box = f.box();
+			Area area = f.def.name().equals("Fairy Grotto") && box != null ? around(a, 28, true, box) // its jasper says where it is
+					: cover(a, f.def.size(), f.def.anywhere(), box, BUILT, SCANNED.keySet());
+			out.add(new Shown(f.def, area, a.y, true));
+		}
+		List<Building> rest = new ArrayList<>(unnamed());
+		rest.sort(java.util.Comparator.comparingInt(b -> -b.blocks()));
+		for (Building b : rest) {
+			Def d = b.guess();
+			if (d == null || FOUND.containsKey(d.name()) || out.stream().anyMatch(s -> s.def() == d || s.has(b))) continue;
+			out.add(new Shown(d, cover(b.center(), d.size(), d.anywhere(), null, BUILT, SCANNED.keySet()), b.center().y, false));
+		}
+		out.sort(java.util.Comparator.comparingDouble(s -> -s.area().size()));
+		shown = List.copyOf(out);
+		return shown;
+	}
+
+	/**
+	 * What a structure of about {@code size} blocks covers that has the spot {@code at} in it. Once all the chunks there were looked at: of the
+	 * squares it fits in the one with the most built blocks, cut to where those are - and where more than one structure can be is built there,
+	 * the thinner edges go. Before that, or where hardly anything is built: {@link #around}.
+	 */
+	static Area cover(Vec3 at, int size, boolean anywhere, AABB walked, Map<Long, List<int[]>> built, java.util.Set<Long> looked) {
+		int n = (size + 30) / 16, m = 2 * n - 1; // the chunks it can lie in each way, and the ones it can reach from the spot
+		int cx = ((int) Math.floor(at.x) >> 4) - n + 1, cz = ((int) Math.floor(at.z) >> 4) - n + 1;
+		int[][] blocks = new int[m][m];
+		for (int i = 0; i < m; i++) {
+			for (int j = 0; j < m; j++) {
+				for (int[] c : built.getOrDefault(chunkKey(cx + i, cz + j), List.of())) if (atHeight(c, at)) blocks[i][j] += c[3];
+			}
+		}
+		int best = 0, i0 = 0, j0 = 0;
+		for (int i = 0; i < n; i++) {
+			for (int j = 0; j < n; j++) {
+				int sum = count(blocks, i, j, i + n - 1, j + n - 1);
+				if (sum <= best) continue;
+				best = sum;
+				i0 = i;
+				j0 = j;
+			}
+		}
+		Area square = around(at, size, anywhere, walked);
+		if (best < size * 8) return square;
+		for (int i = 0; i < n; i++) for (int j = 0; j < n; j++) if (!looked.contains(chunkKey(cx + i0 + i, cz + j0 + j))) return square;
+		int i1 = i0 + n - 1, j1 = j0 + n - 1;
+		while (true) {
+			double x0 = Double.MAX_VALUE, z0 = Double.MAX_VALUE, x1 = -Double.MAX_VALUE, z1 = -Double.MAX_VALUE;
+			for (int i = i0; i <= i1; i++) {
+				for (int j = j0; j <= j1; j++) {
+					for (int[] c : built.getOrDefault(chunkKey(cx + i, cz + j), List.of())) {
+						if (!atHeight(c, at)) continue;
+						x0 = Math.min(x0, c[4]);
+						z0 = Math.min(z0, c[6]);
+						x1 = Math.max(x1, c[7] + 1);
+						z1 = Math.max(z1, c[9] + 1);
+					}
+				}
+			}
+			if (x1 - x0 > size * 1.15) {
+				if (count(blocks, i0, j0, i0, j1) <= count(blocks, i1, j0, i1, j1)) i0++;
+				else i1--;
+			} else if (z1 - z0 > size * 1.15) {
+				if (count(blocks, i0, j0, i1, j0) <= count(blocks, i0, j1, i1, j1)) j0++;
+				else j1--;
+			} else {
+				Area a = new Area(x0, z0, x1, z1);
+				boolean part = x1 - x0 < size / 3.0 || z1 - z0 < size / 3.0; // only a piece of it, or something else
+				return part || at.x < x0 - 16 || at.x > x1 + 16 || at.z < z0 - 16 || at.z > z1 + 16 ? square : a;
+			}
+		}
+	}
+
+	/** The built blocks in the chunks from (i0, j0) to (i1, j1). */
+	private static int count(int[][] blocks, int i0, int j0, int i1, int j1) {
+		int sum = 0;
+		for (int i = i0; i <= i1; i++) for (int j = j0; j <= j1; j++) sum += blocks[i][j];
+		return sum;
+	}
+
+	/** Whether a cube of built blocks belongs to a structure at that height: what lies far over or under it is another one. */
+	private static boolean atHeight(int[] cell, Vec3 at) {
+		return Math.abs(cell[1] * 16 + 8 - at.y) <= 56;
+	}
+
+	/** A square of {@code size} blocks around a spot, with the part you walked through in it, moved into its area of the map ({@code anywhere}: into the map). */
+	static Area around(Vec3 at, int size, boolean anywhere, AABB walked) {
+		double[] x = {at.x - size / 2.0, at.x + size / 2.0}, z = {at.z - size / 2.0, at.z + size / 2.0};
+		if (walked != null) {
+			x = new double[] {Math.min(x[0], walked.minX), Math.max(x[1], walked.maxX)};
+			z = new double[] {Math.min(z[0], walked.minZ), Math.max(z[1], walked.maxZ)};
+		}
+		into(x, at.x, anywhere);
+		into(z, at.z, anywhere);
+		return new Area(x[0], z[0], x[1], z[1]);
+	}
+
+	private static void into(double[] r, double at, boolean anywhere) {
+		double lo = anywhere || at < HollowsMap.MID ? HollowsMap.MIN : HollowsMap.MID, hi = anywhere || at >= HollowsMap.MID ? HollowsMap.MAX : HollowsMap.MID;
+		double by = r[0] < lo ? lo - r[0] : r[1] > hi ? hi - r[1] : 0;
+		r[0] = Math.max(lo, r[0] + by);
+		r[1] = Math.min(hi, r[1] + by);
+	}
+
 	// ------------------------------------------------------------------------------------------------- guide --
 
 	public static String guide(String name) {
 		String low = name.toLowerCase(Locale.ROOT);
 		for (Found f : FOUND.values()) {
 			Def d = f.def;
-			if (d.name().toLowerCase(Locale.ROOT).contains(low) || d.tag().equalsIgnoreCase(name)) {
+			if (d.name().toLowerCase(Locale.ROOT).contains(low) || d.tag().equalsIgnoreCase(name) || d.label().equalsIgnoreCase(name)) {
 				Vec3 a = f.anchor();
 				if (a == null) continue;
 				Navigator.go(new Navigator.Target(d.name(), a, d.color(), 6, false));

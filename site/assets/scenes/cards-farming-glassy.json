@@ -1,0 +1,34 @@
+{
+	"width": 1568,
+	"height": 1200,
+	"pieces": [
+		{
+			"file": "cards-farming-glassy-0.webp",
+			"x": 0,
+			"y": 0,
+			"w": 396,
+			"h": 804
+		},
+		{
+			"file": "cards-farming-glassy-1.webp",
+			"x": 378,
+			"y": 0,
+			"w": 366,
+			"h": 504
+		},
+		{
+			"file": "cards-farming-glassy-2.webp",
+			"x": 762,
+			"y": 0,
+			"w": 372,
+			"h": 696
+		},
+		{
+			"file": "cards-farming-glassy-3.webp",
+			"x": 1152,
+			"y": 0,
+			"w": 366,
+			"h": 600
+		}
+	]
+}

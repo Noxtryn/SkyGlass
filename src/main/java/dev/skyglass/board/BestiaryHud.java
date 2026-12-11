@@ -4,7 +4,6 @@ import dev.skyglass.combat.SlayerHelper;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.data.Icons;
 import dev.skyglass.data.SbKey;
-import dev.skyglass.ui.Symbols;
 import dev.skyglass.ui.Ui;
 import dev.skyglass.ui.Widget;
 import java.io.*;
@@ -12,6 +11,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 import dev.skyglass.board.BestiaryText.Progress;
 import dev.skyglass.gui.Titles;
+import dev.skyglass.ui.Hues;
+import dev.skyglass.ui.Signs;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
@@ -170,7 +171,7 @@ public final class BestiaryHud {
 		var tab = BoardReader.tab();
 		var widget = tab.wPrefix("bestiary");
 		List<String> lines = widget == null ? tab.lines("bestiary") : widget.lines();
-		Widget next = Widget.of("bestiary", Symbols.SKULL, Ui.MINT, "Bestiary", 172);
+		Widget next = Widget.of("bestiary", Signs.PAW, Ui.MINT, "Bestiary", 176);
 		boolean automatic = GlassConfig.get().bestiaryMode != 1;
 		boolean missingWidget = widget == null && lines.isEmpty();
 		if (!automatic && missingWidget) {
@@ -201,7 +202,7 @@ public final class BestiaryHud {
 			if (!visible.add(key(p.name()))) continue;
 			ItemStack head = icon(Catalog.BY_NAME.get(key(p.name())));
 			if (p.left() == Long.MAX_VALUE) next.row(head, p.name(), Ui.SECONDARY, p.value(), p.levelLabel(), Ui.SECONDARY);
-			else next.bar(head, p.name(), Ui.LABEL, p.value(), p.levelLabel(), p.fraction(), Ui.MINT);
+			else next.row(head, p.name(), Ui.LABEL, p.value(), p.levelLabel()).fill(p.fraction(), p.fraction() > 0.9f ? Hues.MONEY : Ui.MINT); // gold: nearly the next level
 			shown++;
 		}
 		if (automatic && shown < AUTOMATIC_ROWS) {

@@ -9,14 +9,16 @@ import net.minecraft.resources.Identifier;
  * Minecraft's own menus in the glass look: every button, slider, checkbox, text field, tab, list, scroll bar, menu background, pop-up
  * and toast. Vanilla draws all of them from a handful of textures; those draws are caught in one place (see the graphics mixin) and
  * answered with rounded glass instead, so every screen that uses the standard widgets - the game's and other mods' - follows along
- * without being touched. Texts, icons and behaviour stay vanilla's.
+ * without being touched. Texts, icons and behaviour stay vanilla's. In Classic Minecraft's menus stay as they are; only where one of SkyGlass's own
+ * windows uses the standard widgets they are flat like the rest of it (6.12.2026).
  */
 public final class GlassUi {
 	private GlassUi() {
 	}
 
 	public static boolean on() {
-		return GlassConfig.get().uiGlass && !GlassContainers.skipBlits && !Theme.classic(); // Classic: Minecraft's own buttons and menus
+		if (GlassContainers.skipBlits) return false;
+		return Theme.classic() ? Letters.window() : GlassConfig.get().uiGlass;
 	}
 
 	// ------------------------------------------------------------------------------------------- sprites --
@@ -27,9 +29,9 @@ public final class GlassUi {
 		GlassConfig cfg = GlassConfig.get();
 		float a = (color >>> 24) / 255f;
 		switch (id.getPath()) {
-			case "widget/button" -> button(g, x, y, w, h, false, true, a, -1);
-			case "widget/button_highlighted" -> button(g, x, y, w, h, true, true, a, -1);
-			case "widget/button_disabled" -> button(g, x, y, w, h, false, false, a, -1);
+			case "widget/button", "widget/realms_button" -> button(g, x, y, w, h, false, true, a, -1); // the second: from 26.4 on
+			case "widget/button_highlighted", "widget/realms_button_highlighted" -> button(g, x, y, w, h, true, true, a, -1);
+			case "widget/button_disabled", "widget/realms_button_disabled" -> button(g, x, y, w, h, false, false, a, -1);
 			case "dialog/warning_button" -> button(g, x, y, w, h, false, true, a, 0xFFB454);
 			case "dialog/warning_button_highlighted" -> button(g, x, y, w, h, true, true, a, 0xFFB454);
 			case "dialog/warning_button_disabled" -> button(g, x, y, w, h, false, false, a, 0xFFB454);
@@ -117,6 +119,10 @@ public final class GlassUi {
 
 	/** The backdrop of a whole menu: the tint of the glass over the blurred world or panorama, a little denser towards the bottom. */
 	private static void backdrop(GuiGraphicsExtractor g, int x, int y, int w, int h, float strength, float a) {
+		if (Theme.classic()) {
+			g.fill(x, y, x + w, y + h, mul(0x94000000, a));
+			return;
+		}
 		GlassConfig cfg = GlassConfig.get();
 		float o = dev.skyglass.gui.Theme.opacity();
 		int top = Glass.argb(Math.round(255 * (0.26f + 0.34f * o) * strength * a), Glass.lighten(dev.skyglass.gui.Theme.tint(), 0.07f));
@@ -141,6 +147,10 @@ public final class GlassUi {
 	public static void button(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean hot, boolean active, float alpha, int rimRgb) {
 		GlassConfig c = GlassConfig.get();
 		float hv = hover(x, y, w, h, hot && active);
+		if (Theme.classic()) {
+			dev.skyglass.ui.Controls.plate(g, x, y, w, h, rimRgb >= 0 ? Glass.argb(0x40, rimRgb) : Theme.F_CTRL, hv, active ? alpha : alpha * 0.5f);
+			return;
+		}
 		int r = radius(h);
 		int accent = rimRgb >= 0 ? rimRgb : c.accent;
 		float dens = dev.skyglass.gui.Theme.dense(Math.min(0.92f, 0.30f + dev.skyglass.gui.Theme.opacity() * 0.62f));
@@ -198,6 +208,11 @@ public final class GlassUi {
 		GlassConfig c = GlassConfig.get();
 		float hv = hover(x, y, w, h, hot);
 		int r = Math.max(2, Math.min(5, Math.min(w, h) / 3));
+		if (Theme.classic()) {
+			Glass.flat(g, x, y, w, h, r, checked ? Glass.argb(0xFF, c.accent) : Theme.F_FIELD, checked ? 0 : Glass.lerp(Theme.F_LINE, 0xFF5A616D, hv), alpha);
+			if (checked) tick(g, x, y, w, h, mul(Theme.ink(c.accent & 0xFFFFFF), alpha));
+			return;
+		}
 		if (checked) {
 			Glass.round(g, x, y, w, h, r, mul(Glass.argb(0xE6, Glass.lighten(c.accent, 0.18f)), alpha), mul(Glass.argb(0xE6, Glass.lerp(c.accent, 0x000000, 0.12f)), alpha));
 			Glass.round(g, x + 1, y + 1, w - 2, Math.max(2, h / 2 - 1), Math.max(1, r - 1), mul(0x40FFFFFF, alpha), mul(0x08FFFFFF, alpha));
@@ -224,6 +239,10 @@ public final class GlassUi {
 	private static void field(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean focused, float alpha) {
 		GlassConfig c = GlassConfig.get();
 		float hv = hover(x, y, w, h, focused);
+		if (Theme.classic()) {
+			dev.skyglass.ui.Controls.input(g, x, y, w, h, focused, hv, alpha);
+			return;
+		}
 		int r = Math.max(3, Math.min(h / 2, c.cornerRadius - 2));
 		int a = Math.round(255 * dev.skyglass.gui.Theme.dense(Math.min(0.94f, 0.42f + dev.skyglass.gui.Theme.opacity() * 0.55f)) * alpha);
 		Glass.round(g, x, y, w, h, r, Glass.argb(a, Glass.lerp(dev.skyglass.gui.Theme.tint(), 0x000000, 0.55f)), Glass.argb(a, Glass.lerp(dev.skyglass.gui.Theme.tint(), 0x000000, 0.3f)));
@@ -236,6 +255,10 @@ public final class GlassUi {
 		float hv = hover(x, y, w, h, hot);
 		int px = x + 2, py = y + 3, pw = w - 4, ph = h - 5;
 		if (pw < 6 || ph < 6) return;
+		if (Theme.classic()) {
+			dev.skyglass.ui.Controls.tab(g, px, py, pw, ph, selected, hv, c.accent & 0xFFFFFF);
+			return;
+		}
 		int r = Math.max(3, Math.min(ph / 2, c.cornerRadius - 1));
 		if (selected) {
 			Glass.round(g, px, py, pw, ph, r, mul(Glass.argb(0x78, Glass.lighten(c.accent, 0.1f)), alpha), mul(Glass.argb(0x40, c.accent), alpha));
@@ -251,6 +274,10 @@ public final class GlassUi {
 		GlassConfig c = GlassConfig.get();
 		int sx = x + 1, sw = Math.max(2, w - 2);
 		int r = Math.max(1, Math.min(sw / 2, h / 2));
+		if (Theme.classic()) {
+			Glass.round(g, sx, y, sw, h, r, mul(0xFF5A616D, alpha));
+			return;
+		}
 		Glass.round(g, sx, y, sw, h, r, mul(Glass.argb(0xE0, Glass.lighten(c.accent, 0.55f)), alpha), mul(Glass.argb(0xB0, Glass.lighten(c.accent, 0.2f)), alpha));
 	}
 

@@ -6,7 +6,10 @@ import dev.skyglass.board.TabInfo;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.gui.Anim;
 import dev.skyglass.gui.Glass;
-import dev.skyglass.gui.GlassKit;
+import dev.skyglass.gui.Theme;
+import dev.skyglass.ui.Bands;
+import dev.skyglass.ui.Hues;
+import dev.skyglass.ui.Signs;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -20,7 +23,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * The commission HUD: one rounded glass card (teal, like the commissions colour of the scoreboard) with a line per commission - an icon,
+ * The commission HUD: one rounded glass card (green, like the commissions of the scoreboard) with a line per commission - an icon,
  * the name, the percentage and a slim progress bar that glides to every new value. Wherever the tab list has a "Commissions" widget.
  */
 public final class CommissionHud {
@@ -135,12 +138,10 @@ public final class CommissionHud {
 		}
 	}
 
-	private static final int GREY = 0xA2A8B3;
-
 	/*
-	 * 2.1 (asked for: "modern, like MiningQOL"): a calm glass card - the title with the count as a small pill, then per commission its
-	 * own icon (sharp drawings, see CommissionIcons), the name, the percentage in the colour of its progress and a bar that runs from red
-	 * over yellow to green. A done one turns green with a tick.
+	 * 2.1 (asked for: "modern, like MiningQOL"): per commission its own icon (sharp drawings, see CommissionIcons), the name, the percentage in
+	 * the colour of its progress and a bar that runs from red over yellow to green. A done one turns green with a tick. 7.12.2026 (asked for: as
+	 * the scoreboard): the head in the commissions' colour, and each one is a band in the colour of what it asks for.
 	 */
 	static void draw(GuiGraphicsExtractor g, Font font, GlassConfig cfg, List<Entry> list) { // also for look/LookTest
 		long now = System.nanoTime();
@@ -149,21 +150,20 @@ public final class CommissionHud {
 		if (seenSince == 0) seenSince = now;
 		float open = Anim.easeOut((now - seenSince) / 280_000_000f);
 
-		boolean plain = dev.skyglass.gui.Theme.classic(), icons = cfg.mineCommIcons && !plain; // Classic: the names alone
+		boolean plain = Theme.classic(), icons = cfg.mineCommIcons && !plain; // Classic: the names alone
+		String followed = CommissionGuide.following();
 		int textX = PAD + (icons ? ICON + 6 : 0);
 		int nameW = 0, valW = 0, done = 0;
 		for (Entry e : list) {
-			nameW = Math.max(nameW, font.width(e.name()));
+			nameW = Math.max(nameW, Math.min(124, font.width(shown(e))) + (!plain && e.name().equals(followed) ? 11 : 0));
 			valW = Math.max(valW, font.width(shortValue(e)));
 			if (e.done()) done++;
 		}
 		String title = "Commissions";
 		String count = done + "/" + list.size();
-		int pillW = font.width(count) + 10;
-		nameW = Math.min(nameW, 124);
-		int w = Math.max(textX + nameW + 10 + valW + PAD, PAD * 2 + 13 + font.width(title) + 12 + pillW);
-		int head = plain ? 18 : 23;
-		int h = head + list.size() * ROW_H + PAD - 2;
+		int w = Math.max(textX + nameW + 10 + valW + PAD, PAD * 2 + 13 + font.width(title) + 22 + font.width(count));
+		int head = plain ? 18 : Bands.HEAD + 4;
+		int h = head + list.size() * ROW_H + (plain ? PAD - 2 : 2);
 
 		float s = cfg.mineCommScale;
 		int gw = Minecraft.getInstance().getWindow().getGuiScaledWidth();
@@ -181,18 +181,16 @@ public final class CommissionHud {
 		g.pose().translate(x + slide, y);
 		g.pose().scale(s, s);
 		try {
-			int headC = Glass.mulAlpha(0xFF000000 | dev.skyglass.gui.Theme.titleColor(dev.skyglass.ui.Ui.MINT), open);
 			boolean all = done == list.size();
-			int pillC = all ? 0x5BE07A : 0xC9D3E3;
+			int r = cfg.cornerRadius <= 0 ? 0 : Math.min(14, cfg.cornerRadius + 2);
 			// every shape of the card in one element; then the icons, then the words
 			Glass.begin();
 			try {
-				card(g, w, h, GREY, open);
-				if (!plain) dev.skyglass.ui.Symbols.draw(g, dev.skyglass.ui.Symbols.PICKAXE, PAD, PAD - 1, headC);
-				Glass.scale(g, PAD, head - 6, w - 2 * PAD, dev.skyglass.ui.Ui.MINT, open); // the title's line, as on every card
+				Glass.surface(g, 0, 0, w, h, r, open, 0);
+				if (!plain) Bands.head(g, 0, 0, w, r, Hues.COMMISSIONS, open);
 				int ry = head;
 				for (Entry e : list) {
-					rowShapes(g, e, ry, w, textX, icons, dt, open);
+					rowShapes(g, e, ry, w, textX, followed, dt, open);
 					ry += ROW_H;
 				}
 			} finally {
@@ -202,21 +200,26 @@ public final class CommissionHud {
 				int ry = head;
 				int white = Glass.mulAlpha(0xFFFFFFFF, open);
 				for (Entry e : list) {
-					CommissionIcons.draw(g, e.name(), PAD, ry + (ROW_H - 4 - ICON) / 2, ICON, white);
+					CommissionIcons.draw(g, e.name(), PAD, ry + (ROW_H - 1 - ICON) / 2, ICON, white);
 					ry += ROW_H;
 				}
 			}
 			if (plain) {
 				var bold = net.minecraft.network.chat.Component.literal(title).withStyle(net.minecraft.ChatFormatting.BOLD);
-				Glass.text(g, font, bold, PAD, PAD - 2, headC);
-				Glass.text(g, font, count, PAD + font.width(bold) + 4, PAD - 2, all ? dev.skyglass.gui.Theme.C_GREEN : dev.skyglass.gui.Theme.C_LABEL);
+				Glass.text(g, font, bold, PAD, PAD - 2, Bands.col(Theme.titleColor(Hues.COMMISSIONS), open));
+				Glass.text(g, font, count, PAD + font.width(bold) + 4, PAD - 2, all ? Theme.C_GREEN : Theme.C_LABEL);
 			} else {
-				Glass.text(g, font, title, PAD + 13, PAD, Glass.mulAlpha(0xFFFFFFFF, open));
-				Glass.text(g, font, count, w - PAD - font.width(count), PAD, Glass.mulAlpha(Glass.argb(0xFF, Glass.lighten(pillC, 0.2f)), open));
+				Signs.begin();
+				Signs.draw(Signs.CHECK, PAD - 0.5f, 5.5f, 9, Bands.col(0xFFFFFF, open));
+				for (int i = 0; i < list.size(); i++) if (list.get(i).name().equals(followed)) // the one the guide leads to
+					Signs.draw(Signs.TARGET, textX + Math.min(124, font.width(shown(list.get(i)))) + 3, head + i * ROW_H + 4, 8, Bands.col(cfg.accent, open));
+				Signs.end(g);
+				Glass.text(g, font, title, PAD + 12, 6, Bands.col(0xFFFFFF, open));
+				Glass.text(g, font, count, w - PAD - font.width(count), 6, Bands.col(all ? Hues.GOOD : Bands.NOTE, open));
 			}
 			int ry = head;
 			for (Entry e : list) {
-				rowContent(g, font, e, ry, w, textX, nameW, open);
+				rowContent(g, font, e, plain ? ry + 2 : ry + 4, w, textX, open);
 				ry += ROW_H;
 			}
 		} finally {
@@ -225,35 +228,35 @@ public final class CommissionHud {
 		}
 	}
 
+	/** Its name as it fits the card: which gemstone is enough ("Aquamarine Gemstone Collector"), its picture says the rest. */
+	private static String shown(Entry e) {
+		return e.name().replace(" Gemstone Collector", " Collector");
+	}
+
 	private static String shortValue(Entry e) {
 		return e.done() ? "✔ DONE" : e.value();
 	}
 
-	private static void card(GuiGraphicsExtractor g, int w, int h, int rgb, float open) {
-		GlassConfig cfg = GlassConfig.get();
-		int r = cfg.cornerRadius <= 0 ? 0 : Math.min(14, cfg.cornerRadius + 2);
-		float a = dev.skyglass.gui.Theme.dense(Math.min(0.85f, 0.18f + dev.skyglass.gui.Theme.opacity() * 0.7f)) * open;
-		dev.skyglass.gui.Theme.colorCard(g, 0, 0, w, h, r, rgb, open, Math.round(255 * a));
-	}
-
-	/** The shapes of a row, into the open batch: the guide's accent, and the bar in red, yellow and green. */
-	private static void rowShapes(GuiGraphicsExtractor g, Entry e, int y, int w, int textX, boolean icons, float dt, float open) {
+	/** The shapes of a row, into the open batch: its band - green once it is done, in the accent while the guide leads there -, and the bar in red, yellow and green. */
+	private static void rowShapes(GuiGraphicsExtractor g, Entry e, int y, int w, int textX, String followed, float dt, float open) {
 		float shown = SHOWN.merge(e.name(), e.frac(), (old, target) -> old + (target - old) * Math.min(1f, dt * 8f));
-		int accent = GlassConfig.get().accent;
-		if (e.name().equals(CommissionGuide.following())) { // the commission the guide follows: a soft accent behind the row
-			Glass.round(g, PAD - 3, y - 1, w - PAD * 2 + 6, ROW_H - 2, 6, Glass.argb(Math.round(0x2C * open), accent));
-			Glass.round(g, PAD - 3, y + 3, 2, ROW_H - 10, 1, Glass.argb(Math.round(0xF0 * open), accent));
+		if (Theme.classic()) {
+			Glass.progressBar(g, textX, y + 13, w - PAD - textX, 3, e.done() ? 1f : shown, open);
+			return;
 		}
-		// 2.6: no tile behind the icon any more - the icons stand on their own (asked for)
-		Glass.progressBar(g, textX, y + 13, w - PAD - textX, 3, e.done() ? 1f : shown, open);
+		boolean follows = e.name().equals(followed);
+		int c = e.done() ? Hues.GOOD : follows ? GlassConfig.get().accent & 0xFFFFFF : CommissionIcons.color(e.name());
+		Bands.box(g, 1, y, w - 2, ROW_H - 1, Glass.mulAlpha(Glass.argb(e.done() || follows ? 0x5C : 0x40, c), open), Glass.mulAlpha(Glass.argb(0x08, c), open));
+		Bands.box(g, 1, y, 2, ROW_H - 1, Bands.col(c, open), Bands.col(c, open));
+		Glass.progressBar(g, textX, y + 15, w - PAD - textX, 3, e.done() ? 1f : shown, open);
 	}
 
 	/** The texts of a row, over its shapes: the name, the value in the colour of the progress. */
-	private static void rowContent(GuiGraphicsExtractor g, Font font, Entry e, int y, int w, int textX, int nameW, float open) {
-		String name = Glass.ellipsize(font, e.name(), nameW);
-		Glass.text(g, font, name, textX, y + 2, Glass.mulAlpha(e.done() ? Glass.argb(0xFF, 0xC9F5D6) : 0xFFEEF2F8, open));
+	private static void rowContent(GuiGraphicsExtractor g, Font font, Entry e, int y, int w, int textX, float open) {
+		String name = Glass.ellipsize(font, shown(e), 124);
+		Glass.text(g, font, name, textX, y, Glass.mulAlpha(e.done() ? Glass.argb(0xFF, 0xC9F5D6) : 0xFFEEF2F8, open));
 		String val = shortValue(e);
 		int vc = e.done() ? 0x5BE07A : Glass.lighten(Glass.progress(e.frac()), 0.25f);
-		Glass.text(g, font, val, w - PAD - font.width(val), y + 2, Glass.mulAlpha(Glass.argb(0xFF, vc), open));
+		Glass.text(g, font, val, w - PAD - font.width(val), y, Glass.mulAlpha(Glass.argb(0xFF, vc), open));
 	}
 }

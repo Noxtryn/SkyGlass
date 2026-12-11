@@ -58,7 +58,7 @@ public final class ChatFilter {
 	private static final Pattern NO_PESTS = Pattern.compile("^There are(?: not any|n't any| no) Pests on your Garden right now!.*$");
 
 	/** 5.2: a slayer quest's lines that say again what SkyGlass shows (the miniboss title, its bar) - from the owner's logs. */
-	private static final Pattern SLAYER_SPAM = Pattern.compile("^(?:SLAYER MINIBOSS! .+ spawned!|You received kill credit for assisting on a slayer miniboss!"
+	private static final Pattern SLAYER_SPAM = Pattern.compile("^(?:(?:SLAYER )?MINI-?BOSS!? .+ spawned!|You received kill credit for assisting on a slayer miniboss!"
 			+ "|Your Slayer Kill gave you [\\d,]+ HP healing for \\d+ seconds!)(?: \\(\\d+\\))?$");
 	/** 5.2 (phase 15): what the Chocolate Factory says for every upgrade - from the owner's logs. */
 	private static final Pattern CHOC_UPGRADE = Pattern.compile("^(?:Rabbit .{2,30} has been promoted to \\[\\d+] .{2,20}!"

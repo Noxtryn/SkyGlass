@@ -4,6 +4,8 @@ import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.Island;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.data.SbKey;
+import dev.skyglass.ui.Hues;
+import dev.skyglass.ui.Signs;
 import java.util.Locale;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -69,8 +71,8 @@ public final class EndHud {
 
 	/** Armour kills and Ender Nodes for the Zealot money card, as far as this card has read them. */
 	public static void rows(dev.skyglass.ui.Widget w) {
-		if (kills >= 0) w.row("Armour kills", String.format(Locale.ROOT, "%,d", kills), "+" + String.format(Locale.ROOT, "%,d", Math.max(0, kills - startKills)));
-		if (nodes > 0) w.row("Ender Nodes", String.valueOf(nodes));
+		if (kills >= 0) w.row("Armour kills", String.format(Locale.ROOT, "%,d", kills), "+" + String.format(Locale.ROOT, "%,d", Math.max(0, kills - startKills))).sign(dev.skyglass.ui.Signs.SHIELD);
+		if (nodes > 0) w.row("Ender Nodes", String.valueOf(nodes)).sign(dev.skyglass.ui.Signs.GEM);
 	}
 
 	private static dev.skyglass.ui.Widget card;
@@ -80,18 +82,20 @@ public final class EndHud {
 	private static dev.skyglass.ui.Widget build(Font font, long now) {
 		long gained = Math.max(0, kills - startKills);
 		double hours = (now - startedAt) / 3_600_000.0;
-		dev.skyglass.ui.Widget w = dev.skyglass.ui.Widget.of("end", dev.skyglass.ui.Symbols.EYE, dev.skyglass.ui.Ui.PURPLE, "The End", 140)
+		dev.skyglass.ui.Widget w = dev.skyglass.ui.Widget.of("end", Signs.EYE, Hues.END, "The End", 156)
 				.trailing(kills >= 0 ? "FD " + pieces + "/4" : "")
-				.hero(String.format(Locale.ROOT, "%,d", Alerts.zealotKills), "zealots");
-		w.bar(null, "Since special", 0xFF000000 | (Alerts.sinceSpecial >= 420 ? 0xFF6A5C : 0xFFC94A), String.valueOf(Alerts.sinceSpecial), "", Alerts.sinceSpecial / 420f, 0);
-		w.row("Specials", String.valueOf(Alerts.specials), Alerts.specials > 0 ? "1 in " + Math.max(1, (Alerts.zealotKills - Alerts.sinceSpecial) / Alerts.specials) : "");
+				.hero(String.format(Locale.ROOT, "%,d", Alerts.zealotKills), "zealots").heroColor(0xFF000000 | Hues.END);
+		int c = Alerts.sinceSpecial >= 420 ? Hues.BAD : Hues.END;
+		w.bar(null, "Since special", dev.skyglass.ui.Ui.FIELD, String.valueOf(Alerts.sinceSpecial), "", Alerts.sinceSpecial / 420f, c).sign(Signs.HOURGLASS, c);
+		w.row("Specials", String.valueOf(Alerts.specials), Alerts.specials > 0 ? "1 in " + Math.max(1, (Alerts.zealotKills - Alerts.sinceSpecial) / Alerts.specials) : "").sign(Signs.STAR, Hues.MONEY);
 		if (kills >= 0) {
-			w.row("Armour kills", String.format(Locale.ROOT, "%,d", kills), "+" + String.format(Locale.ROOT, "%,d", gained));
-			if (hours > 0.01 && gained > 0) w.row("Per hour", String.format(Locale.ROOT, "%,d", Math.round(gained / hours)));
+			w.band(Signs.SHIELD, "Final Destination", Hues.PERKS);
+			w.row("Armour kills", String.format(Locale.ROOT, "%,d", kills), "+" + String.format(Locale.ROOT, "%,d", gained)).sign(Signs.SHIELD);
+			if (hours > 0.01 && gained > 0) w.row("Per hour", String.format(Locale.ROOT, "%,d", Math.round(gained / hours))).sign(Signs.UP, Hues.GOOD);
 		}
 		if (nodes > 0) {
 			double nh = (now - nodesSince) / 3_600_000.0;
-			w.row("Ender Nodes", String.valueOf(nodes), nh > 0.01 ? String.format(Locale.ROOT, "%,d/h", Math.round(nodes / nh)) : "");
+			w.row("Ender Nodes", String.valueOf(nodes), nh > 0.01 ? String.format(Locale.ROOT, "%,d/h", Math.round(nodes / nh)) : "").sign(Signs.GEM);
 		}
 		return w.layout(font);
 	}

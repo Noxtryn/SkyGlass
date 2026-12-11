@@ -181,7 +181,7 @@ public final class GhostMoney {
 				GlassConfig.HudPos position = cfg.hudPos.get(aim);
 				float scale = position == null ? 1f : position.scale;
 				tx = card == null ? 40 : card.x() + 26 * scale;
-				ty = card == null ? 30 : card.y() + 28 * scale;
+				ty = card == null ? 30 : card.y() + 30 * scale;
 				cardVisible = showEarned && card != null && HudLayout.visible(aim);
 			}
 			long t = now - c.start;

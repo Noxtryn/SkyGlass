@@ -15,6 +15,10 @@ public final class GlassKit {
 
 	/** A recessed rounded tile (an item slot, the player view): darker than the glass around it, with a faint rim. */
 	public static void tile(GuiGraphicsExtractor g, int x, int y, int w, int h, int r) {
+		if (Theme.classic() && !Theme.hud) {
+			Glass.flat(g, x, y, w, h, r, Theme.F_CARD, 0, 1f);
+			return;
+		}
 		Glass.begin();
 		try {
 			int tint = Theme.tint();

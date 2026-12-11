@@ -36,7 +36,8 @@ public abstract class ChatScreenMixin {
 		if (GlassChat.copy(dev.skyglass.util.Mc.button(event), event.hasControlDownWithQuirk()) || GlassChat.click(event.x(), event.y(), dev.skyglass.util.Mc.button(event))) cir.setReturnValue(true);
 	}
 
-	@WrapOperation(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V",
+	@WrapOperation(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V", // #mc<26.4
+	//#mc26.4 @WrapOperation(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V",
 			at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;fill(IIIII)V"))
 	private void skyglass$inputBar(GuiGraphicsExtractor graphics, int x0, int y0, int x1, int y1, int color, Operation<Void> original) {
 		if (GlassChat.enabled()) {

@@ -21,7 +21,19 @@ public final class OreEsp {
 		return false;
 	}
 
+	private static long titaniumAt;
+
+	/** A block changed: Titanium that turned up right next to you gets its short pop, as in the GitHub edition. */
 	public static void changed(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState now) {
+		if (!now.is(net.minecraft.world.level.block.Blocks.POLISHED_DIORITE) || !dev.skyglass.config.GlassConfig.get().titaniumAlert) return;
+		net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+		dev.skyglass.board.Island is = dev.skyglass.board.BoardReader.island();
+		if (mc.player == null || is != dev.skyglass.board.Island.DWARVEN && is != dev.skyglass.board.Island.HOLLOWS) return;
+		if (mc.player.blockPosition().distSqr(pos) > 7 * 7) return;
+		long t = System.currentTimeMillis();
+		if (t - titaniumAt < 1500) return;
+		titaniumAt = t;
+		dev.skyglass.gui.LuckShow.alert("TITANIUM", "right next to you", 0xE8ECF0);
 	}
 
 	public static void emit() {

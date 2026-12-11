@@ -1,13 +1,14 @@
 package dev.skyglass.hud;
 
 import dev.skyglass.config.GlassConfig;
-import dev.skyglass.data.Icons;
 import dev.skyglass.data.ItemUtil;
 import dev.skyglass.data.Prices;
 import dev.skyglass.data.SbKey;
 import dev.skyglass.gui.Fx;
 import dev.skyglass.gui.Glass;
-import dev.skyglass.ui.Symbols;
+import dev.skyglass.ui.Hues;
+import dev.skyglass.ui.Signs;
+import dev.skyglass.ui.Ui;
 import dev.skyglass.ui.Widget;
 import java.util.List;
 import java.util.Locale;
@@ -143,32 +144,31 @@ public final class CrownAvariceHud {
 	}
 
 	private static Widget makeCard(long now) {
-		var widget = Widget.of("crown-avarice", Symbols.STAR, GOLD, "Crown of Avarice", WIDTH);
-		ItemStack icon = Icons.of(ID);
-		if (icon == null || icon.isEmpty()) icon = observed;
-		if (coins < 0) return widget.item(icon, "Coins", 0xFFFFD25A, "Awaiting counter", "", 0xFFFFD25A);
+		var widget = Widget.of("crown-avarice", Signs.CROWN, GOLD, "Crown of Avarice", WIDTH);
+		if (coins < 0) return widget.row(null, "Coins", Ui.FIELD, "awaiting the counter", "", Ui.SECONDARY).sign(Signs.COIN, GOLD);
 		long age = now - session.gainAt;
 		boolean animate = Fx.light() && age >= 0;
 		boolean gaining = animate && age < GAIN_MS && session.gain > 0;
 		long shown = animate ? session.display(now) : coins;
 		float shine = gaining ? 1f - Math.clamp(age / 650f, 0f, 1f) : 0f;
 		int valueColor = Glass.lerp(0xFFFFD25A, 0xFFFFF3C3, shine);
-		widget.item(icon, "Coins", 0xFFFFD25A, dev.skyglass.util.Num.grouped(shown), gaining ? "+" + Prices.fmt(session.gain) : "", valueColor);
+		widget.hero(dev.skyglass.util.Num.grouped(shown), "coins").heroSign(Signs.COIN).heroColor(valueColor);
+		if (gaining) widget.trailing("+" + Prices.fmt(session.gain), 0xFF000000 | Hues.GOOD);
 
 		long goal = nextMilestone(coins);
 		boolean reached = animate && now - session.goalAt < MILESTONE_MS && session.goalAt != 0;
-		if (coins >= CAP) widget.bar("Satiated", "1B cap", 1f);
+		if (coins >= CAP) widget.bar("Satiated", "1B cap", 1f).sign(Signs.CHECK, Hues.GOOD);
 		else {
 			String name = milestoneName(reached ? session.goal : goal);
 			long from = goal <= 10 ? 0 : goal / 10;
 			float progress = (float) Math.clamp((coins - from) / (double) (goal - from), 0, 1);
 			String label = (reached ? "Reached" : "Next") + (name == null ? "" : " · " + name);
-			widget.bar(label, Prices.fmt(reached ? session.goal : goal), reached ? 1f : progress);
+			widget.bar(label, Prices.fmt(reached ? session.goal : goal), reached ? 1f : progress).sign(Signs.FLAG, GOLD);
 		}
 		if (reached) widget.flash(session.goalAt, GOLD);
 		// Diana's productivity clock pauses after 15 seconds without a burrow action.
 		long rate = dev.skyglass.events.Diana.burrowActive(now) ? session.perHour(now) : -1;
-		widget.row("Coins / h", rate >= 0 ? Prices.fmt(rate) : coins >= CAP ? "0" : "Measuring…");
+		widget.row(null, "Per hour", Ui.FIELD, rate >= 0 ? Prices.fmt(rate) : coins >= CAP ? "0" : "measuring…", "", rate >= 0 ? 0xFF000000 | Hues.GOOD : Ui.SECONDARY).sign(Signs.UP, Hues.GOOD);
 		return widget;
 	}
 

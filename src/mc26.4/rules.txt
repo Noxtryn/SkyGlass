@@ -1,0 +1,40 @@
+# What is called differently everywhere from Minecraft 26.4 on (build.gradle, "editionSources"): a regular expression over the whole file, " => ", the new text
+# ($1 ... the groups, \n and \t as written; nothing after the arrow: that text goes). Only what is the same change in every place; what differs from place to
+# place stands in the sources with #mc26.4.
+
+# --- windows: the mouse and the part of the tick come from the graphics now, not as parameters
+(public void (?:extractRenderState|extractBackground)\(GuiGraphicsExtractor (\w+)), int (\w+), int (\w+), float (\w+)\) \{ => $1) {\n\t\tint $3 = $2.mouseX(), $4 = $2.mouseY();\n\t\tfloat $5 = $2.partialTicks();
+super\.(extractRenderState|extractBackground)\((\w+), \w+, \w+, \w+\) => super.$1($2)
+Extract\(screen\)\.register\(\(s, g, mx, my, pt\) -> \{ => Extract(screen).register((s, g) -> {\n\t\t\t\tint mx = g.mouseX(), my = g.mouseY();\n\t\t\t\tfloat pt = g.partialTicks();
+Extract\(screen\)\.register\(\(s, g, mx, my, pt\) -> => Extract(screen).register((s, g) ->
+extractPanorama\((\w+), \w+\) => extractPanorama($1)
+
+# ... the same in the mixins
+(\(GuiGraphicsExtractor (\w+)), int (\w+), int (\w+), float \w+, CallbackInfo ci\) \{ => $1, CallbackInfo ci) {\n\t\tint $3 = $2.mouseX(), $4 = $2.mouseY();
+(\((?:net\.minecraft\.client\.gui\.)?GuiGraphicsExtractor \w+(?:, int x, int y)?), (?:net\.minecraft\.client\.)?DeltaTracker \w+, => $1,
+
+# --- drawing: the GUI has pipelines of its own
+^import net\.minecraft\.client\.renderer\.RenderPipelines;\n =>
+(?:net\.minecraft\.client\.renderer\.)?RenderPipelines\.GUI_TEXTURED\b => net.minecraft.client.gui.GuiPipeline.TEXTURED
+(?:net\.minecraft\.client\.renderer\.)?RenderPipelines\.GUI\b => net.minecraft.client.gui.GuiPipeline.DEFAULT
+public RenderPipeline pipeline\(\) => public net.minecraft.client.gui.GuiPipeline pipeline()
+\bRenderPipeline pipeline, Identifier => net.minecraft.client.gui.GuiPipeline pipeline, Identifier
+Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier; => Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;
+^import com\.mojang\.renderpearl\.api\.pipeline\.RenderPipeline; => import com.mojang.blaze3d.pipeline.RenderPipeline;
+\.getTextureView\(\), (\w+)\.getSampler\(\) => .textureView(), $1.sampler()
+
+# --- texts: the walk through a text has a limit now; ours are short and were walked without one
+\.visit\(\(((?:Style )?\w+, (?:String )?\w+)\) -> => .visitUnbounded(($1) ->
+
+# --- renamed
+\bm\.isLeftPressed\(\) => Mouse.held(0)
+\bm\.isRightPressed\(\) => Mouse.held(1)
+\bm\.isMiddlePressed\(\) => Mouse.held(2)
+(?:net\.minecraft\.util\.)?Mth\.clamp\( => Math.clamp(
+net\.minecraft\.util\.Crypt\. => net.minecraft.util.crypto.SigningCryptoUtils.
+\s*\|\|\s*\w+\.getType\(\) == Fluids\.FLOWING_(?:LAVA|WATER) =>
+net\.minecraft\.commands\.SharedSuggestionProvider\.suggest\( => net.minecraft.commands.suggestions.SuggestionContext.suggest(
+\.getOnlinePlayerNames\(\) => .onlinePlayerNames()
+SoundEvents\.UI_TOAST_CHALLENGE_COMPLETE\b(?!\.value) => SoundEvents.UI_TOAST_CHALLENGE_COMPLETE.value()
+\b(\w+)\.visible = ((?:[^;{]|\{[^}]*\})+); => $1.setVisible($2);
+\b(supply|control|row)\.visible\b => $1.isVisible()

@@ -25,10 +25,10 @@ public final class HudLayout {
 	/** Every place of the HUD editor. Extra parts of a build of their own add theirs at start ({@link #add}; 1.59.38). */
 	public static volatile List<Element> ELEMENTS = List.of(
 			new Element("live-player", "Live player", 76, 116),
-			new Element("board", "Scoreboard", 148, 180),
+			new Element("board", "Scoreboard", 158, 200),
 			new Element("commissions", "Commissions", 150, 84),
 			new Element("stats", "FPS / Ping / TPS / CPS", 240, 17),
-			new Element("hollows_map", "Crystal Hollows map", 116, 126),
+			new Element("hollows_map", "Crystal Hollows map", 128, 128),
 			new Element("nav", "Navigation", 150, 20),
 			new Element("boss", "Boss bars", 182, 22),
 			new Element("bars", "Health, mana, XP", 182, 30),
@@ -39,43 +39,42 @@ public final class HudLayout {
 			new Element("bait", "Bait", 74, 14),
 			new Element("inventory", "Inventory panel", 182, 62),
 			new Element("pickup", "Item pickup log", 150, 37),
-			new Element("profit", "Profit tracker", 150, 92),
 			new Element("powder", "Powder card", 170, 110),
 			new Element("chestcount", "Powder chests waiting", 9, 9),
-			new Element("end", "Final Destination kills", 132, 51),
+			new Element("end", "Final Destination kills", 156, 110),
 			new Element("pet", "Pet", 120, 36),
 			new Element("agentpet", "Agent Pet", 56, 56),
 			new Element("deploy", "Power orb", 96, 16),
-			new Element("farming", "Farming", 150, 83),
-			new Element("milestone", "Crop milestone", 156, 226),
+			new Element("farming", "Farming", 160, 130),
+			new Element("milestone", "Crop milestone", 156, 236),
 			new Element("pests", "Pests", 156, 114),
 			new Element("contest", "Jacob's contest", 156, 69),
 			new Element("weight", "Farming weight", 156, 119),
 			new Element("visitors", "Visitors", 156, 110),
 			new Element("composter", "Composter", 156, 54),
-			new Element("slayerboss", "Slayer boss", 200, 46),
-			new Element("slayersession", "Slayer session", 170, 150),
-			new Element("foraging", "Foraging", 150, 72),
+			new Element("slayerboss", "Slayer boss", 200, 50),
+			new Element("slayersession", "Slayer session", 176, 170),
+			new Element("foraging", "Foraging", 164, 110),
 			new Element("lasso", "Lasso", 120, 18),
-			new Element("bestiary", "Bestiary", 172, 154),
-			new Element("crimson-reputation", "Crimson Reputation", 158, 66),
+			new Element("bestiary", "Bestiary", 176, 118),
+			new Element("crimson-reputation", "Crimson Reputation", 176, 120),
 			new Element("route", "Waypoints", 145, 57),
-			new Element("crown-avarice", "Crown of Avarice", 154, 65),
+			new Element("crown-avarice", "Crown of Avarice", 154, 74),
 			new Element("diana", "Diana", 140, 81),
 			new Element("trophies", "Trophy collection", 242, 123),
-			new Element("sacks", "Sack value", 150, 112),
-			new Element("shards", "Shards", 150, 96),
-			new Element("hoppity", "Hoppity's Hunt", 140, 102),
-			new Element("fishing", "Sea creatures", 150, 100),
+			new Element("sacks", "Sack value", 172, 130),
+			new Element("shards", "Shards", 164, 140),
+			new Element("hoppity", "Hoppity's Hunt", 150, 110),
+			new Element("fishing", "Sea creatures", 176, 200),
 			new Element("bite", "Fishing countdown / bite", 110, 40),
-			new Element("today", "Today (todos)", 150, 54),
+			new Element("today", "Today (todos)", 168, 60),
 			new Element("ghosts", "Ghost grinding", 158, 108),
-			new Element("money", "Money making", 176, 110),
-			new Element("safari", "Critter Safari", 160, 150),
+			new Element("money", "Profit card", 184, 150),
+			new Element("safari", "Critter Safari", 176, 170),
 			new Element("treetitle", "Tree gift title", 150, 26),
 			new Element("breaktimer", "Break timer", 46, 15),
-			new Element("worms", "Worms / Scatha", 150, 90),
-			new Element("nucleus", "Crystal Nucleus", 160, 110));
+			new Element("worms", "Worms / Scatha", 160, 110),
+			new Element("nucleus", "Crystal Nucleus", 168, 150));
 
 	/** A place of an extra part (at start, once per id). */
 	public static synchronized void add(Element e) {
@@ -217,7 +216,7 @@ public final class HudLayout {
 			case "arrows", "bait" -> new Box(sw / 2 - 91 - 6 - w, sh - h - 1, w, h);
 			case "inventory" -> new Box((sw - w) / 2, sh - 25 - 30 - 22 - h, w, h);
 			case "pickup" -> new Box(sw / 2 + 100, sh - 28 - h, w, h);
-			case "profit", "powder" -> new Box(6, Math.min(sh * 0.62f, sh - 4 - h), w, h);
+			case "powder" -> new Box(6, Math.min(sh * 0.62f, sh - 4 - h), w, h);
 			case "chestcount" -> new Box((sw - w) / 2, sh / 2 - 18, w, h);
 			default -> new Box((sw - w) / 2, (sh - h) / 2, w, h);
 		};

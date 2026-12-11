@@ -1,0 +1,24 @@
+{
+  "pack": {
+    "min_format": [
+      84,
+      0
+    ],
+    "max_format": [
+      104,
+      0
+    ],
+    "description": {
+      "text": "✦ SKYGLASS ICONS · MODERN ✦",
+      "color": "#8CE7FA",
+      "bold": true,
+      "extra": [
+        {
+          "text": "\n       • BY FREELOCS •",
+          "color": "gray",
+          "bold": false
+        }
+      ]
+    }
+  }
+}

@@ -10,9 +10,10 @@ mob, treasure, dug) were measured in the game by the makers of SBO - SkyblockOve
 SkyGlass uses these measured facts with thanks. No source code of SBO is part of SkyGlass: the solver and everything around it
 are written anew (MIT, like the rest of SkyGlass). SBO's arrow guess is not used - its authors credit it to SkyHanni (LGPL).
 
-Hub footprint data (measured November 2026): live coordinate bounds from ArrowGuessBurrow.kt and main-island chunk ranges
-from HubIsland.kt, SkyblockOverhaul/SBO commit 5e3d2119f6b1081d2d5098a0b57369b46474680c (Apache-2.0).
-The ranges combine live and Alpha measurements; SkyGlass intersects them with the live bounds, without a neighbor ring.
+Hub footprint data: main-island chunk ranges from HubIsland.kt and the Hub's coordinate bounds from ArrowGuessBurrow.kt
+(where burrows were dug; the fairy forest's grass reaches x 203), as rescanned after Hypixel's Hub update in December 2026,
+SkyblockOverhaul/SBO commit b2efa18fdfb13b3efd8a07d2015ed96d6f2f07e9 (Apache-2.0). The first version used the November 2026
+measurements of commit 5e3d2119f6b1081d2d5098a0b57369b46474680c. SkyGlass uses the ranges without a neighbor ring.
 These are measured map facts, not a block-exact terrain snapshot. SkyGlass implements its own validation.
 
 Rare-mob name tag observations from DianaMobDetect.kt at the same SBO commit: the Shuriken icon uses U+E01A or the legacy

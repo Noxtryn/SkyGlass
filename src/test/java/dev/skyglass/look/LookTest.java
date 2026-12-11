@@ -8,7 +8,10 @@ import dev.skyglass.config.GlassConfig;
 import dev.skyglass.garden.FarmIcons;
 import dev.skyglass.gui.GlassKit;
 import dev.skyglass.gui.Theme;
+import dev.skyglass.mmm.MoneyCards;
 import dev.skyglass.settings.SettingsScreen;
+import dev.skyglass.ui.Hues;
+import dev.skyglass.ui.Signs;
 import dev.skyglass.ui.Symbols;
 import dev.skyglass.ui.Ui;
 import dev.skyglass.ui.Widget;
@@ -36,7 +39,9 @@ class LookTest {
 		net.minecraft.SharedConstants.tryDetectVersion();
 		net.minecraft.server.Bootstrap.bootStrap();
 		// the items' own data, which the game binds when it joins a world: without it no item can be made
-		for (var p : net.minecraft.core.registries.BuiltInRegistries.DATA_COMPONENT_INITIALIZERS.build(net.minecraft.data.registries.VanillaRegistries.createLookup())) p.apply();
+		var all = net.minecraft.data.registries.VanillaRegistries.createLookup(); // #mc26.2
+		//#mc26.3 var all = net.minecraft.data.registries.VanillaRegistries.createWorldLookup();
+		for (var p : net.minecraft.core.registries.BuiltInRegistries.DATA_COMPONENT_INITIALIZERS.build(all)) p.apply();
 		cfg = GlassConfig.get();
 		theme = cfg.theme;
 		tint = cfg.tint;
@@ -80,29 +85,37 @@ class LookTest {
 	}
 
 	private static Widget farming() {
-		return Widget.of("a", Symbols.LEAF, Ui.YELLOW, "Farming", 150).trailing("Wheat").hero("4.96M", "crops/h").row("Coins / h", "8.3M", "NPC")
-				.bar(null, "Blocks / s", Ui.FIELD, "19.7", "", 0.98f, 0x6BE68A).row("Yaw / pitch", "-90.0 / 3.0");
+		return Widget.of("a", Signs.WHEAT, dev.skyglass.garden.Crop.WHEAT.color(), "Farming", 160).picture(FarmIcons.pic(0)).trailing("Wheat").hero("4.96M", "crops/h").heroColor(0xFF000000 | dev.skyglass.garden.Crop.WHEAT.color())
+				.row(null, "Coins / h", Ui.FIELD, "≈ 8.3M", "NPC", 0xFF000000 | MoneyCards.GOLD).pic(FarmIcons.pic(FarmIcons.COINS))
+				.bar(null, "Blocks / s", Ui.FIELD, "19.7", "", 0.98f, 0x6BE68A).pic(FarmIcons.pic(FarmIcons.HOE)).row("Yaw / pitch", "-90.0° / 3.0°").pic(FarmIcons.pic(FarmIcons.LANE));
 	}
 
 	private static Widget milestone() {
-		return Widget.of("b", Symbols.LEAF, 0x6BE68A, "Wheat", 156).picture(FarmIcons.pic(0)).trailing("46 +331").hero("62.4%", "to 46 +332").caption("Crop milestone")
-				.bar(null, "Crops left", Ui.FIELD, "301k", "", 0.624f, 0x6BE68A).pic(FarmIcons.pic(0)).row("Time left", "43s").pic(FarmIcons.pic(FarmIcons.COOLDOWN))
-				.row("Crops / min", "413k").pic(FarmIcons.pic(FarmIcons.HOE)).row("Weight / h", "49.6").pic(FarmIcons.pic(FarmIcons.WEIGHT)).row("Fortune", "1,540 +327").pic(FarmIcons.pic(FarmIcons.FORTUNE))
-				.row("Tool level", "45 · 81%").pic(FarmIcons.pic(FarmIcons.TOOL_LEVEL)).row("Blocks today", "84.2k").pic(FarmIcons.pic(FarmIcons.GARDEN)).rule()
-				.row("Carrot", "12m 4s").pic(FarmIcons.pic(1)).row("Pumpkin", "38m 20s").pic(FarmIcons.pic(4)).row("Nether Wart", "1h 9m").pic(FarmIcons.pic(9)).foot("Cropie 38 · Squash 4 · Dung 2");
+		int wheat = dev.skyglass.garden.Crop.WHEAT.color();
+		return Widget.of("b", Signs.WHEAT, wheat, "Wheat", 156).picture(FarmIcons.pic(0)).trailing("46 +331").hero("62.4%", "to 46 +332").heroColor(0xFF000000 | wheat)
+				.bar(null, "Crops left", Ui.FIELD, "301k", "", 0.624f, wheat).pic(FarmIcons.pic(0)).row("Time left", "43s").pic(FarmIcons.pic(FarmIcons.COOLDOWN))
+				.row("Crops / min", "413k").pic(FarmIcons.pic(FarmIcons.HOE)).row("Weight / h", "49.6").pic(FarmIcons.pic(FarmIcons.WEIGHT)).rule().row("Fortune", "1,540 +327").pic(FarmIcons.pic(FarmIcons.FORTUNE))
+				.row("Tool level", "45 · 81%").pic(FarmIcons.pic(FarmIcons.TOOL_LEVEL)).row("Blocks today", "84.2k").pic(FarmIcons.pic(FarmIcons.GARDEN))
+				.band(Signs.CLOCK, "The other crops", Hues.MONEY).row(null, "Carrot", 0xFFFF9F43, "12m 4s", "").pic(FarmIcons.pic(1)).row(null, "Pumpkin", 0xFFFF8C2E, "38m 20s", "").pic(FarmIcons.pic(4))
+				.row(null, "Nether Wart", 0xFF000000 | dev.skyglass.ui.Bands.readable(0xD8455A), "1h 9m", "").pic(FarmIcons.pic(9)).foot("Cropie 38 · Squash 4 · Dung 2");
 	}
 
 	private static Widget pests() {
-		return Widget.of("c", Symbols.EYE, 0xFF5A4E, "Pests", 156).picture(FarmIcons.pic(FarmIcons.PEST)).trailing("3 alive", 0xFFFF5A4E)
+		return Widget.of("c", Signs.BUG, 0xFF5A4E, "Pests", 156).picture(FarmIcons.pic(FarmIcons.PEST)).trailing("3 alive", 0xFFFF5A4E)
 				.bar(null, "Cooldown", Ui.FIELD, "10s", "", 0.96f, 0xFFC94A).pic(FarmIcons.pic(FarmIcons.COOLDOWN)).row(null, "Loadout", Ui.FIELD, "→ Pest", "", 0xFFC77DFF).pic(FarmIcons.pic(FarmIcons.LOADOUT))
 				.row(null, "Plots", Ui.FIELD, "4, 12", "", 0xFFFF5A4E).pic(FarmIcons.pic(FarmIcons.GARDEN)).row("Last pests", "3m 2s ago").pic(FarmIcons.pic(FarmIcons.PEST))
-				.row("Spray", "Compost 12m").pic(FarmIcons.pic(FarmIcons.SPRAY));
+				.band(Signs.DROP, "Spray and traps", Hues.SKILL).row("Spray", "Compost 12m").pic(FarmIcons.pic(FarmIcons.SPRAY));
 	}
 
 	private static Widget profit() {
-		return Widget.of("d", Symbols.CHART, Ui.GREEN, "Garden", 196).trailing("1h 12m").hero("9.84M", "coins").caption("8.2M per hour")
-				.chips(List.of(new Widget.Chip(null, "Farming", "9.84M", true), new Widget.Chip(null, "Combat", "120k", false))).rule()
-				.row("Wheat", "6.1M", "1,842,300x").row("Enchanted Hay Bale", "1.9M", "42x").row("Cropie", "940k", "38x").row(null, "+ 3 more", Ui.SECONDARY, "", "");
+		Widget w = Widget.of("d", Signs.PICKAXE, Hues.MINING, "Mining", 184).trailing("all time · 4h 44m").hero("24,412,008", "coins").heroSign(Signs.COIN).heroColor(0xFF000000 | MoneyCards.GOLD);
+		MoneyCards.pace(w, 5.2e6, 74.7e6, 0);
+		w.band(Signs.BAG, "Items", Hues.MONEY);
+		MoneyCards.item(w, "GLOSSY_GEMSTONE", "Glossy Gemstone", 7, 9.85e6, 24.4e6);
+		MoneyCards.item(w, "FINE_TOPAZ_GEM", "Fine Topaz", 322, 9.66e6, 24.4e6);
+		MoneyCards.item(w, "ENCHANTED_TITANIUM", "Enchanted Titanium", 98, 1.69e6, 24.4e6);
+		MoneyCards.item(w, "ENCHANTED_TUNGSTEN", "Enchanted Tungsten", 83, 1.09e6, 24.4e6);
+		return MoneyCards.rest(w, 22, 2.1e6).rule().bar(null, "Next goal 25M", MoneyCards.QUIET, "98%", "", 0.96f, Hues.MINING).sign(Signs.FLAG);
 	}
 
 	private static Easel hud(String id) throws Exception {
@@ -122,7 +135,7 @@ class LookTest {
 		for (int i = 0; i < FRAMES; i++) { // the board and the commissions open with a little movement: blind until they stand
 			e.blind = i < FRAMES - 1;
 			BoardSample.paint(e, f, cfg, i == 0);
-			e.pose().pushMatrix().translate(0, 292); // commissions never stand beside the farming cards: below them for the picture
+			e.pose().pushMatrix().translate(196, 252); // commissions never stand beside the farming cards: under the crop card for the picture (not on the money card)
 			dev.skyglass.mining.CommissionSample.paint(e, f, cfg);
 			e.pose().popMatrix();
 			Thread.sleep(12);
@@ -203,10 +216,12 @@ class LookTest {
 		for (int i = 0; i < FRAMES; i++) {
 			e.blind = i < FRAMES - 1;
 			if (!e.blind) e.world();
-			s.extractBackground(e, 700, 260, 0);
-			boolean was = dev.skyglass.gui.Letters.begin(); // in the game the window's own hooks do it
+			s.extractBackground(e, Easel.MOUSE_X, Easel.MOUSE_Y, 0); // #mc<26.4
+			//#mc26.4 s.extractBackground(e);
+			int was = dev.skyglass.gui.Letters.begin(); // in the game the window's own hooks do it
 			try {
-				s.extractRenderState(e, 700, 260, 0);
+				s.extractRenderState(e, Easel.MOUSE_X, Easel.MOUSE_Y, 0); // #mc<26.4
+				//#mc26.4 s.extractRenderState(e);
 			} finally {
 				dev.skyglass.gui.Letters.end(was);
 			}
@@ -225,6 +240,212 @@ class LookTest {
 		both("shortcut", dev.skyglass.settings.SettingsSample::shortcut);
 	}
 
+	/** 8.12.2026: other SkyBlock mods are there, too - the question at the first start, its list, the same from the settings, and beside all seven. */
+	@Test
+	void whoShowsWhat() throws Exception {
+		try {
+			both("others-question", () -> dev.skyglass.settings.OtherModsSample.of(cfg, true, false, "skyhanni"));
+			both("others-list", () -> dev.skyglass.settings.OtherModsSample.of(cfg, true, true, "skyhanni", "skyblocker"));
+			both("others-settings", () -> dev.skyglass.settings.OtherModsSample.of(cfg, false, false, "skyhanni", "skyblocker", "skyocean"));
+			both("others-seven", () -> dev.skyglass.settings.OtherModsSample.of(cfg, true, false, "skyhanni", "skyblocker", "skyocean", "customscoreboard", "feesh", "sbo", "skysoft"));
+		} finally {
+			dev.skyglass.settings.OtherModsSample.back(cfg);
+		}
+	}
+
+	/** The scoreboard on twelve islands beside each other, as a player sees it there (board/BoardDemo). */
+	private static Easel boards(String id, String name) throws Exception {
+		cfg.theme = id;
+		int slot = 170, w = slot * BoardSample.SCENES.length / 2, h = 840;
+		Easel e = Easel.of(w, h);
+		e.world();
+		int anchor = cfg.boardAnchor;
+		var moved = cfg.hudPos == null ? null : cfg.hudPos.remove("board"); // at the top of its slot, not where it stands on the screen
+		cfg.boardAnchor = 1;
+		try {
+			for (int i = 0; i < BoardSample.SCENES.length; i++) {
+				Runnable board = BoardSample.scene(e, e.font(), cfg, BoardSample.SCENES[i]);
+				e.pose().pushMatrix().translate((i % 6 + 1) * slot - w, (i / 6) * h / 2f);
+				for (int f = 0; f < FRAMES; f++) {
+					e.blind = f < FRAMES - 1;
+					board.run();
+					Thread.sleep(8);
+				}
+				e.pose().popMatrix();
+			}
+		} finally {
+			cfg.boardAnchor = anchor;
+			if (moved != null) cfg.hudPos.put("board", moved);
+			BoardSample.off();
+		}
+		e.save(name + "-" + id);
+		return e;
+	}
+
+	@Test
+	void theScoreboardOnTheIslands() throws Exception {
+		assertTrue(boards("glassy", "boards").differs(boards("classic", "boards")) > 100_000);
+	}
+
+	/** The styles Full, Balanced and Compact beside each other, the full one with everything that can be switched on. */
+	private static Easel boardStyles(String id) throws Exception {
+		cfg.theme = id;
+		int slot = 340;
+		Easel e = Easel.of(slot * 3, 540);
+		e.world();
+		String was = new com.google.gson.Gson().toJson(cfg);
+		var moved = cfg.hudPos == null ? null : cfg.hudPos.remove("board");
+		int anchor = cfg.boardAnchor, mode = cfg.boardMode;
+		boolean slim = cfg.boardCompact, isl = cfg.boardIsland, tab = cfg.boardTabInfo, other = cfg.boardOther, session = cfg.boardSession, foot = cfg.boardFooter;
+		cfg.boardAnchor = 1;
+		try {
+			for (int i = 0; i < 3; i++) {
+				cfg.boardMode = i;
+				cfg.boardCompact = i == 2;
+				cfg.boardIsland = cfg.boardTabInfo = cfg.boardOther = cfg.boardSession = cfg.boardFooter = true;
+				Runnable board = BoardSample.scene(e, e.font(), cfg, "mines");
+				e.pose().pushMatrix().translate((i + 1) * slot - 3 * slot, 0);
+				for (int f = 0; f < FRAMES; f++) {
+					e.blind = f < FRAMES - 1;
+					board.run();
+					Thread.sleep(8);
+				}
+				e.pose().popMatrix();
+			}
+		} finally {
+			cfg.boardAnchor = anchor;
+			cfg.boardMode = mode;
+			cfg.boardCompact = slim;
+			cfg.boardIsland = isl;
+			cfg.boardTabInfo = tab;
+			cfg.boardOther = other;
+			cfg.boardSession = session;
+			cfg.boardFooter = foot;
+			if (moved != null) cfg.hudPos.put("board", moved);
+			BoardSample.off();
+		}
+		assertEquals(was, new com.google.gson.Gson().toJson(cfg));
+		e.save("boardstyles-" + id);
+		return e;
+	}
+
+	@Test
+	void theScoreboardInItsStyles() throws Exception {
+		assertTrue(boardStyles("glassy").differs(boardStyles("classic")) > 60_000);
+	}
+
+	/** 7.12.2026: the cards beside a menu. They are never Classic's lines of text there, but the same build, flat. */
+	@Test
+	void theCardsBesideAMenu() throws Exception {
+		Easel[] e = new Easel[2];
+		for (int k = 0; k < 2; k++) {
+			cfg.theme = k == 0 ? "glassy" : "classic";
+			e[k] = Easel.of(4 * 194 + 8, 400);
+			e[k].world();
+			int[] y = new int[4];
+			for (Widget w : Cards.menus(e[k].font())) {
+				w.layout(e[k].font());
+				int c = 0;
+				for (int i = 1; i < 4; i++) if (y[i] < y[c]) c = i;
+				w.draw(e[k], e[k].font(), 8 + c * 194, 8 + y[c]);
+				y[c] += w.height() + 8;
+			}
+			e[k].save("cards-menu-" + cfg.theme);
+		}
+		assertTrue(e[0].differs(e[1]) > 60_000);
+	}
+
+	/** 7.12.2026: what is always there - today, the sacks, the numbers at the top, the way to somewhere. */
+	@Test
+	void theCardsThatAreAlwaysThere() throws Exception {
+		Easel[] e = {deck("glassy", "cards-always", 4, Cards::always), deck("classic", "cards-always", 4, Cards::always)};
+		for (int k = 0; k < 2; k++) {
+			cfg.theme = k == 0 ? "glassy" : "classic";
+			Theme.hud = true;
+			Easel.set(dev.skyglass.gui.StatsHud.class, null, "SHOWN", new float[] {0.9f, 0.82f, 0.99f, 0.4f});
+			Stage.call(dev.skyglass.gui.StatsHud.class, "pills", e[k], e[k].font(), new String[] {"FPS", "PING", "TPS", "CPS"}, new String[] {"241", "38ms", "19.9", "6"},
+					new int[] {0xFF7AB6, 0x6BC8FF, 0x6BE68A, 0xFFB454}, 8, 200, 17, 8, 200, 6, 3);
+			Stage.call(dev.skyglass.nav.Navigator.class, "capsule", e[k], e[k].font(), "↗", "Onyx  148m", 0xB48CFF, 8, 228, 100);
+			Theme.hud = false;
+			e[k].save("cards-always-" + cfg.theme);
+		}
+		assertTrue(e[0].differs(e[1]) > 20_000);
+	}
+
+	private interface Deck {
+		List<Widget> cards(net.minecraft.client.gui.Font f) throws Exception;
+	}
+
+	/** Cards beside each other, each below the one that leaves the most room. */
+	private static Easel deck(String id, String name, int columns, Deck deck) throws Exception {
+		cfg.theme = id;
+		Easel e = Easel.of(columns * 194 + 8, 600);
+		e.world();
+		Theme.hud = true;
+		try {
+			int[] y = new int[columns];
+			for (Widget w : deck.cards(e.font())) {
+				w.layout(e.font());
+				int c = 0;
+				for (int i = 1; i < columns; i++) if (y[i] < y[c]) c = i;
+				w.draw(e, e.font(), 8 + c * 194, 8 + y[c]);
+				y[c] += w.height() + 8;
+			}
+		} finally {
+			Theme.hud = false;
+		}
+		e.save(name + "-" + id);
+		return e;
+	}
+
+	/** 7.12.2026: what you make - the card of every grind, the ghosts, the powder chests and Diana's ritual. */
+	@Test
+	void theProfitCards() throws Exception {
+		assertTrue(deck("glassy", "cards-profit", 4, Cards::profit).differs(deck("classic", "cards-profit", 4, Cards::profit)) > 60_000);
+	}
+
+	/** 7.12.2026: the Garden - what you farm, pests, the contest, your weight, visitors, the composter -, and Hoppity's Hunt. */
+	@Test
+	void theFarmingCards() throws Exception {
+		Deck all = f -> {
+			List<Widget> l = new java.util.ArrayList<>(List.of(farming(), milestone(), pests()));
+			l.addAll(Cards.farming(f));
+			return l;
+		};
+		assertTrue(deck("glassy", "cards-farming", 4, all).differs(deck("classic", "cards-farming", 4, all)) > 60_000);
+	}
+
+	/** 7.12.2026: what stands beside you when you fight (a slayer's boss itself is in the picture of the cards of the game's state). */
+	@Test
+	void theCombatCards() throws Exception {
+		assertTrue(deck("glassy", "cards-combat", 4, Cards::combat).differs(deck("classic", "cards-combat", 4, Cards::combat)) > 50_000);
+	}
+
+	/** 7.12.2026: fishing, foraging, the safari and the shards. */
+	@Test
+	void theFishingAndForagingCards() throws Exception {
+		assertTrue(deck("glassy", "cards-wild", 4, Cards::wild).differs(deck("classic", "cards-wild", 4, Cards::wild)) > 50_000);
+	}
+
+	/** 7.12.2026: what stands beside you in the mines, the commissions of the Dwarven Mines and of the Glacite Tunnels with it. */
+	@Test
+	void theMiningCards() throws Exception {
+		Easel[] e = {deck("glassy", "cards-mining", 4, Cards::mining), deck("classic", "cards-mining", 4, Cards::mining)};
+		for (int k = 0; k < 2; k++) {
+			cfg.theme = k == 0 ? "glassy" : "classic";
+			for (int i = 0; i < 2 * FRAMES; i++) {
+				e[k].blind = i % FRAMES < FRAMES - 1;
+				e[k].pose().pushMatrix().translate(i < FRAMES ? 0 : 210, 320 - 120);
+				if (i < FRAMES) dev.skyglass.mining.CommissionSample.paint(e[k], e[k].font(), cfg);
+				else dev.skyglass.mining.CommissionSample.tunnels(e[k], e[k].font(), cfg);
+				e[k].pose().popMatrix();
+				Thread.sleep(12);
+			}
+			e[k].save("cards-mining-" + cfg.theme);
+		}
+		assertTrue(e[0].differs(e[1]) > 60_000);
+	}
+
 	private static void both(String name, java.util.function.Supplier<net.minecraft.client.gui.screens.Screen> make) throws Exception {
 		assertTrue(window("glassy", name, make).differs(window("classic", name, make)) > 20_000, name);
 	}
@@ -233,7 +454,7 @@ class LookTest {
 		cfg.theme = id;
 		Easel e = Easel.of(W, H);
 		e.world();
-		boolean was = dev.skyglass.gui.Letters.begin();
+		int was = dev.skyglass.gui.Letters.begin();
 		try {
 			dev.skyglass.overlay.OverlaySample.paint(e, e.font());
 		} finally {
@@ -256,12 +477,23 @@ class LookTest {
 		s.height = H;
 		if (page != null) dev.skyglass.settings.SettingsSample.open(s, page);
 		open(e, s);
-		e.save("settings-" + id + (page == null ? "" : "-" + page.toLowerCase(java.util.Locale.ROOT)));
+		if ("menu".equals(page)) {
+			dev.skyglass.settings.SettingsSample.press(s);
+			open(e, s);
+		}
+		e.save("settings-" + id + (page == null ? "" : "-" + page.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z]+", "-")));
 		return e;
 	}
 
 	@Test
 	void theSettingsInBothThemes() throws Exception {
 		for (String page : new String[] {null, "Look", "Farming"}) assertTrue(settings("glassy", page).differs(settings("classic", page)) > 200_000, page);
+	}
+
+	/** The window in its other states: sliders and keys, a sub page with its way back, the search, the profiles, an open menu, a question. */
+	@Test
+	void theSettingsInTheirOtherStates() throws Exception {
+		for (String state : new String[] {"Visuals", "Keys", "Pests & Loadout", "search:title", "profiles", "menu", "dialog"})
+			assertTrue(settings("glassy", state).differs(settings("classic", state)) > 100_000, state);
 	}
 }

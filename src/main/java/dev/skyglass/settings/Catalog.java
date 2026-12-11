@@ -288,7 +288,7 @@ public final class Catalog {
 			out.add(sw(k.name(), c -> c.oreEsp.contains(key), (c, v) -> {
 				if (v) c.oreEsp.add(key);
 				else c.oreEsp.remove(key);
-			}).when(c -> c.oreEspOn).keywords("esp " + key));
+			}).when(c -> c.oreEspOn).keywords("esp " + key.replace('_', ' ')));
 		}
 		return out.toArray(new Opt[0]);
 	}

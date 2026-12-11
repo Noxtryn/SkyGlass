@@ -1,7 +1,8 @@
 package dev.skyglass.look;
 
 import com.mojang.blaze3d.font.GlyphInfo;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline; // #mc26.2
+//#mc26.3 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.skyglass.gui.Theme;
 import java.awt.AlphaComposite;
@@ -116,6 +117,10 @@ final class Easel extends GuiGraphicsExtractor {
 		var user = bare(net.minecraft.client.User.class);
 		set(net.minecraft.client.User.class, user, "name", "Player");
 		set(Minecraft.class, mc, "user", user);
+		var packs = bare(net.minecraft.server.packs.repository.PackRepository.class); // the settings ask which resource packs are on: none
+		set(net.minecraft.server.packs.repository.PackRepository.class, packs, "available", Map.of());
+		set(net.minecraft.server.packs.repository.PackRepository.class, packs, "selected", java.util.List.of());
+		set(Minecraft.class, mc, "resourcePackRepository", packs);
 		set(GuiGraphicsExtractor.class, e, "minecraft", mc);
 		set(Minecraft.class, null, "instance", mc);
 		return e;
@@ -143,7 +148,8 @@ final class Easel extends GuiGraphicsExtractor {
 	}
 
 	void save(String name) throws java.io.IOException {
-		File f = new File("build/look/" + name + ".png");
+		String dir = System.getenv("LOOK_OUT"); // the media tool paints the same pictures over black and over white, into its own folder
+		File f = new File((dir == null || dir.isBlank() ? "build/look" : dir) + "/" + name + ".png");
 		f.getParentFile().mkdirs();
 		ImageIO.write(image, "png", f);
 	}
@@ -158,6 +164,13 @@ final class Easel extends GuiGraphicsExtractor {
 	/** Sky over a field, so that see-through glass has something behind it. */
 	void world() {
 		Graphics2D g = image.createGraphics();
+		String plain = System.getenv("LOOK_BACKDROP"); // "black" or "white": tools/media cuts the windows out of the two (see-through glass and all)
+		if ("black".equals(plain) || "white".equals(plain)) {
+			g.setColor("black".equals(plain) ? Color.BLACK : Color.WHITE);
+			g.fillRect(0, 0, image.getWidth(), image.getHeight());
+			g.dispose();
+			return;
+		}
 		int w = image.getWidth(), h = image.getHeight(), hy = Math.round(h * 0.43f);
 		g.setPaint(new java.awt.GradientPaint(0, 0, new Color(0x6FA6DC), 0, hy, new Color(0xB4D4EC)));
 		g.fillRect(0, 0, w, hy);
@@ -177,7 +190,8 @@ final class Easel extends GuiGraphicsExtractor {
 	private final class Painter extends GuiRenderState {
 		@Override
 		public void addGuiElement(GuiElementRenderState e) {
-			e.buildVertices(new Corners(e.scissorArea()));
+			if (e instanceof dev.skyglass.gui.SheetBatch b) b.each(Easel.this::picture);
+			else e.buildVertices(new Corners(e.scissorArea()));
 		}
 
 		@Override
@@ -230,6 +244,10 @@ final class Easel extends GuiGraphicsExtractor {
 
 		@Override
 		public VertexConsumer setUv1(int u, int v) {
+			return this;
+		}
+
+		public VertexConsumer setUv3(float u, float v) { // from 26.4 on
 			return this;
 		}
 
@@ -304,6 +322,25 @@ final class Easel extends GuiGraphicsExtractor {
 		return gh;
 	}
 
+	/** Where the mouse is: the older versions are told with every call, 26.4 asks the graphics (8.12.2026) - for the mouse and for the time. */
+	static final int MOUSE_X = 700, MOUSE_Y = 260;
+
+	public int mouseX() {
+		return MOUSE_X;
+	}
+
+	public int mouseY() {
+		return MOUSE_Y;
+	}
+
+	public float partialTicks() {
+		return 0;
+	}
+
+	public net.minecraft.client.DeltaTracker deltaTracker() {
+		return net.minecraft.client.DeltaTracker.ZERO;
+	}
+
 	/** A brush with the pose and the clipping of this moment, in GUI pixels. */
 	private Graphics2D brush() {
 		Graphics2D g = image.createGraphics();
@@ -329,10 +366,11 @@ final class Easel extends GuiGraphicsExtractor {
 	}
 
 	@Override
-	public void blit(RenderPipeline p, Identifier id, int x, int y, float u, float v, int w, int h, int uw, int vh, int tw, int th, int argb) {
+	public void blit(RenderPipeline pipeline, Identifier id, int x, int y, float u, float v, int w, int h, int uw, int vh, int tw, int th, int argb) {
 		if (blind) return;
 		BufferedImage t = texture("/assets/" + id.getNamespace() + "/" + id.getPath());
 		if (t == null || argb >>> 24 == 0) return;
+		if ((argb & 0xFFFFFF) != 0xFFFFFF) t = tinted(t, argb);
 		Graphics2D g = brush();
 		g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (argb >>> 24) / 255f));
 		g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
@@ -341,11 +379,43 @@ final class Easel extends GuiGraphicsExtractor {
 		g.dispose();
 	}
 
+	/** A part of a sheet (0..1) anywhere on the screen. */
+	private void picture(Identifier id, float x0, float y0, float x1, float y1, float u0, float v0, float u1, float v1, int argb) {
+		BufferedImage t = blind ? null : texture("/assets/" + id.getNamespace() + "/" + id.getPath());
+		if (t == null) return;
+		int sx = Math.round(u0 * t.getWidth()), sy = Math.round(v0 * t.getHeight()), sw = Math.round(u1 * t.getWidth()) - sx, sh = Math.round(v1 * t.getHeight()) - sy;
+		Graphics2D g = brush();
+		g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (argb >>> 24) / 255f));
+		g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+		g.translate(x0, y0);
+		g.scale((x1 - x0) / sw, (y1 - y0) / sh);
+		g.drawImage(tinted(t, argb), 0, 0, sw, sh, sx, sy, sx + sw, sy + sh, null);
+		g.dispose();
+	}
+
+	/** A picture in the colour it is drawn in (kept: the same few are asked for again). */
+	private static BufferedImage tinted(BufferedImage of, int argb) {
+		return TINTED.computeIfAbsent(System.identityHashCode(of) + ":" + (argb & 0xFFFFFF), k -> {
+			BufferedImage out = new BufferedImage(of.getWidth(), of.getHeight(), BufferedImage.TYPE_INT_ARGB);
+			for (int y = 0; y < of.getHeight(); y++) for (int x = 0; x < of.getWidth(); x++) {
+				int c = of.getRGB(x, y);
+				out.setRGB(x, y, c & 0xFF000000 | (c >> 16 & 255) * (argb >> 16 & 255) / 255 << 16 | (c >> 8 & 255) * (argb >> 8 & 255) / 255 << 8 | (c & 255) * (argb & 255) / 255);
+			}
+			return out;
+		});
+	}
+
+	private static final Map<String, BufferedImage> TINTED = new HashMap<>();
+
 	@Override
 	public void item(ItemStack s, int x, int y) {
 		if (blind) return;
 		String id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(s.getItem()).getPath();
 		if (id.endsWith("chest") && chest(id, x, y)) return;
+		if (id.equals("player_head")) {
+			cube(x, y, 0xFF000000 | Color.HSBtoRGB(Math.floorMod(s.getComponents().hashCode(), 360) / 360f, 0.45f, 0.85f));
+			return;
+		}
 		BufferedImage t = texture("/assets/minecraft/textures/item/" + id + ".png");
 		if (t == null) t = texture("/assets/minecraft/textures/item/" + id + "_00.png"); // a clock: its first picture
 		if (t == null) t = texture("/assets/minecraft/textures/block/" + id + ".png");
@@ -353,6 +423,19 @@ final class Easel extends GuiGraphicsExtractor {
 		if (t == null) return;
 		Graphics2D g = brush();
 		g.drawImage(t, x, y, x + 16, y + 16, 0, 0, t.getWidth(), Math.min(t.getWidth(), t.getHeight()), null);
+		g.dispose();
+	}
+
+	private void cube(int x, int y, int argb) {
+		Graphics2D g = brush();
+		g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+		g.translate(x, y);
+		g.setColor(new Color(argb).brighter());
+		g.fill(new java.awt.geom.Path2D.Float(new java.awt.Polygon(new int[] {8, 14, 8, 2}, new int[] {2, 5, 8, 5}, 4)));
+		g.setColor(new Color(argb));
+		g.fill(new java.awt.geom.Path2D.Float(new java.awt.Polygon(new int[] {2, 8, 8, 2}, new int[] {5, 8, 14, 11}, 4)));
+		g.setColor(new Color(argb).darker());
+		g.fill(new java.awt.geom.Path2D.Float(new java.awt.Polygon(new int[] {14, 8, 8, 14}, new int[] {5, 8, 14, 11}, 4)));
 		g.dispose();
 	}
 

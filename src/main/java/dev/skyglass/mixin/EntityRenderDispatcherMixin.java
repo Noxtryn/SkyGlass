@@ -26,7 +26,8 @@ public abstract class EntityRenderDispatcherMixin {
 			return;
 		}
 		// Hypixel's own small countdown over the bobber ("1.2", "!!!"): SkyGlass shows it as a title, so the tag is left out
-		if (entity instanceof net.minecraft.world.entity.decoration.ArmorStand stand && stand.hasCustomName() && GlassConfig.get().fishingAlerts && GlassConfig.get().fishingHideTag) {
+		if (entity instanceof net.minecraft.world.entity.decoration.ArmorStand stand && stand.hasCustomName() && GlassConfig.get().fishingAlerts && GlassConfig.get().fishingBiteTitle
+				&& GlassConfig.get().fishingHideTag) {
 			Minecraft mc = Minecraft.getInstance();
 			if (mc.player != null && mc.player.fishing != null && stand.distanceToSqr(mc.player.fishing) < 16) {
 				String tag = dev.skyglass.world.NameCache.plain(stand).trim();

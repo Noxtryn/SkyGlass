@@ -5,10 +5,10 @@ import dev.skyglass.data.Icons;
 import dev.skyglass.gui.Glass;
 import dev.skyglass.gui.GlassContainers;
 import dev.skyglass.gui.GlassKit;
-import dev.skyglass.gui.Theme;
 import dev.skyglass.planner.ForgeData;
+import dev.skyglass.ui.Bands;
 import dev.skyglass.ui.Controls;
-import dev.skyglass.ui.Symbols;
+import dev.skyglass.ui.Signs;
 import dev.skyglass.ui.Texts;
 import dev.skyglass.ui.Ui;
 import dev.skyglass.ui.Widget;
@@ -64,7 +64,7 @@ final class AccessoryPanel {
 		if (small) { // no room for the panel: a small card with the total, if even that fits
 			if (card == null || cardFor != sum) {
 				cardFor = sum;
-				card = Widget.of("accessories", Symbols.ORB, TINT, "Accessories", 120).hero(String.format(Locale.ROOT, "%,d", sum.total()), "AP")
+				card = Widget.of("accessories", Signs.SPARKLE, TINT, "Accessories", 120).hero(String.format(Locale.ROOT, "%,d", sum.total()), "AP")
 						.caption(caption(sum)).layout(font);
 			}
 			if (box[0] - 8 - 120 >= 4) card.draw(g, font, box[0] - 8 - 120, box[1]);
@@ -74,8 +74,7 @@ final class AccessoryPanel {
 		float dt = frameAt == 0 ? 0f : Math.min(0.1f, (now - frameAt) / 1000f);
 		frameAt = now;
 		List<Accessories.Row> rows = rows(sum);
-		int head = 0xFF000000 | Theme.titleColor(Ui.accent() & 0xFFFFFF);
-		int heroY = py + 20, capY = heroY + 19;
+		int heroY = py + 23, capY = heroY + 18;
 		segY = capY + 13;
 		listTop = segY + 21;
 		listBottom = py + ph - 6;
@@ -86,17 +85,21 @@ final class AccessoryPanel {
 		int sw = pw - 2 * PAD;
 		Glass.begin();
 		try {
-			GlassKit.pane(g, px, py, pw, ph, Math.max(6, Math.min(12, GlassConfig.get().cornerRadius + 4)));
-			Symbols.draw(g, Symbols.ORB, px + PAD, py + 6, head);
+			int r = Math.max(6, Math.min(12, GlassConfig.get().cornerRadius + 4));
+			GlassKit.pane(g, px, py, pw, ph, r);
+			Bands.head(g, px, py, pw, r, TINT, 1f);
 			int hov = inside(mx, my, px + PAD, segY, sw, 16) ? Math.min(SEGMENTS.length - 1, (mx - px - PAD) * SEGMENTS.length / sw) : -1;
 			Controls.segmented(g, font, texts, px + PAD, segY, sw, SEGMENTS, tab, tab, hov, 1f);
 		} finally {
 			Glass.end(g);
 		}
 		texts.flush(g, font);
-		g.text(font, "Accessories", px + PAD + 13, py + 7, head, false);
+		Signs.begin();
+		Signs.draw(Signs.SPARKLE, px + PAD - 1, py + 5.5f, 9, 0xFFFFFFFF);
+		Signs.end(g);
+		g.text(font, "Accessories", px + PAD + 12, py + 6, Ui.LABEL, false);
 		String tuning = (sum.total() / 10) + " tuning pts"; // one Tuning Point per 10 Accessory Power
-		g.text(font, tuning, px + pw - PAD - font.width(tuning), py + 7, Ui.SECONDARY, false);
+		g.text(font, tuning, px + pw - PAD - font.width(tuning), py + 6, 0xFF000000 | Bands.NOTE, false);
 		String t = String.format(Locale.ROOT, "%,d", sum.total());
 		g.pose().pushMatrix();
 		g.pose().translate(px + PAD, heroY);

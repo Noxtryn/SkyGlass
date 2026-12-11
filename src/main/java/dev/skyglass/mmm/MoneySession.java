@@ -23,16 +23,22 @@ import net.minecraft.sounds.SoundEvents;
  * </ul>
  * A method feeds it ({@link #gain}, {@link #coins}), calls {@link #update} once a second and puts it on its card
  * ({@link MoneyCards}), which {@link MoneyHud} shows.
+ * <p>
+ * 7.12.2026 (asked for): beside its session a method keeps one {@link #allTime of all time}, fed with the same gains and started with what
+ * was there before - "Shows: All time" puts that one on the card, after a restart too.
  */
 public final class MoneySession {
 	/** One thing the method brought: how many, what they are worth now, when the last one came. */
 	public record Line(String id, String name, long count, double value, long changedAt) {
 	}
 
-	static final double[] GOALS = {250e3, 500e3, 1e6, 2.5e6, 5e6, 10e6, 25e6, 50e6, 100e6, 250e6, 500e6, 1e9};
+	static final double[] GOALS = {250e3, 500e3, 1e6, 2.5e6, 5e6, 10e6, 25e6, 50e6, 100e6, 250e6, 500e6, 1e9, 2.5e9, 5e9, 10e9, 25e9};
 
 	public final String name;
 	public final int tint;
+	/** Of all time: it beats no records, and the goals it starts beyond are no event. */
+	private final boolean allTime;
+	private boolean begun;
 	private final Map<String, long[]> items = new LinkedHashMap<>(); // id -> {count, when the last one came}
 	private final Map<String, String> names = new HashMap<>();
 	private double plainCoins;
@@ -41,8 +47,6 @@ public final class MoneySession {
 	private double profit, perHour;
 	private long activeMs;
 	private List<Line> lines = List.of();
-	private String paceText = "", bestText = "";
-	private int paceKind; // 0 below your best, 1 near it, 2 above it
 
 	// the events on the card
 	int goal;
@@ -68,8 +72,29 @@ public final class MoneySession {
 	private String shownText = "0";
 
 	public MoneySession(String name, int tint) {
+		this(name, tint, false);
+	}
+
+	private MoneySession(String name, int tint, boolean allTime) {
 		this.name = name;
 		this.tint = tint & 0xFFFFFF;
+		this.allTime = allTime;
+	}
+
+	/** The numbers of all time of the method of this name. */
+	public static MoneySession allTime(String name, int tint) {
+		return new MoneySession(name, tint, true);
+	}
+
+	/** (all time) What was there before: how many of each item, their names, plain coins. The number stands there at once. */
+	public void start(Map<String, Long> counts, Map<String, String> itemNames, double coins) {
+		reset();
+		for (Map.Entry<String, Long> e : counts.entrySet()) {
+			if (e.getValue() <= 0) continue;
+			items.put(e.getKey(), new long[] {e.getValue(), 0});
+			names.put(e.getKey(), itemNames.getOrDefault(e.getKey(), e.getKey()));
+		}
+		plainCoins = Math.max(0, coins);
 	}
 
 	/**
@@ -131,6 +156,7 @@ public final class MoneySession {
 		sessionRecordSaid = false;
 		bestHourBefore = -1;
 		holdUntil = shownFrame = 0;
+		begun = false;
 		incoming.clear();
 		shownRounded = -1;
 		shownText = "0";
@@ -138,6 +164,11 @@ public final class MoneySession {
 
 	/** Once a second: prices, the total, the pace - and whether a goal or a record was reached. */
 	public void update(long active) {
+		update(active, false);
+	}
+
+	/** The same; {@code quiet}: the card shows something else (all time), so nothing is said about a goal or a record of this one. */
+	public void update(long active, boolean quiet) {
 		long now = System.currentTimeMillis();
 		MoneyRecords.Rec rec = MoneyRecords.of(name);
 		if (bestHourBefore < 0) {
@@ -156,23 +187,26 @@ public final class MoneySession {
 		profit = total;
 		activeMs = active;
 		perHour = active >= 60_000 ? profit / (active / 3_600_000.0) : 0;
-		paceKind = bestHourBefore <= 0 || perHour <= 0 ? 1 : perHour >= bestHourBefore ? 2 : perHour >= bestHourBefore * 0.7 ? 1 : 0;
-		paceText = perHour > 0 ? Prices.fmt(perHour) + "/h" : "";
-		bestText = bestHourBefore > 0 ? "best " + Prices.fmt(bestHourBefore) + "/h" : "";
+		if (allTime && !begun) { // the first look: it stands where it stood
+			begun = true;
+			shown = profit;
+			while (goal < GOALS.length && profit >= GOALS[goal]) goal++;
+		}
 		if (!GlassConfig.get().mmmGoals) return;
 		boolean reached = false;
 		while (goal < GOALS.length && profit >= GOALS[goal]) {
 			goal++;
 			reached = true;
 		}
-		if (reached) {
+		if (reached && !quiet) {
 			milestoneAt = now;
 			sound(0.9f + 0.09f * goal, true);
 		}
+		if (allTime) return;
 		if (profit > rec.bestSession) {
 			if (bestSessionBefore > 0 && profit > bestSessionBefore && !sessionRecordSaid) {
 				sessionRecordSaid = true;
-				badge("Best " + name.toLowerCase(Locale.ROOT) + " session ever", now);
+				if (!quiet) badge("Best " + name.toLowerCase(Locale.ROOT) + " session ever", now);
 			}
 			rec.bestSession = profit;
 			MoneyRecords.changed();
@@ -180,7 +214,7 @@ public final class MoneySession {
 		if (active >= 10 * 60_000 && perHour > rec.bestHour) { // ten minutes at least, or a lucky first drop would be the record
 			if (bestHourBefore > 0 && perHour > bestHourBefore && now - paceRecordAt > 5 * 60_000) {
 				paceRecordAt = now;
-				badge("Record pace: " + Prices.fmt(perHour) + "/h", now);
+				if (!quiet) badge("Record pace: " + Prices.fmt(perHour) + "/h", now);
 			}
 			rec.bestHour = perHour;
 			MoneyRecords.changed();
@@ -202,6 +236,11 @@ public final class MoneySession {
 
 	// ------------------------------------------------------------------------------------------------ read by the card
 
+	/** Whether it brought anything yet (known before the first {@link #update}). */
+	public boolean hasItems() {
+		return !items.isEmpty() || plainCoins > 0;
+	}
+
 	public double profit() {
 		return profit;
 	}
@@ -219,17 +258,9 @@ public final class MoneySession {
 		return lines;
 	}
 
-	public String paceText() {
-		return paceText;
-	}
-
-	public String bestText() {
-		return bestText;
-	}
-
-	/** 0 below your best hour, 1 near it, 2 above it. */
-	public int paceKind() {
-		return paceKind;
+	/** Your best hour before this session began (0: none yet). */
+	public double best() {
+		return Math.max(0, bestHourBefore);
 	}
 
 	/** The number the card shows this frame, as a number (after {@link #shownText}): for a card that adds its own base to it. */

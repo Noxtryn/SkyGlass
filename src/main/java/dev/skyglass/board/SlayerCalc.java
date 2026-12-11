@@ -22,7 +22,7 @@ public final class SlayerCalc {
 				new long[] {5, 15, 200, 1000, 5000, 20000, 100000, 400000, 1000000}),
 		TARANTULA("Tarantula Broodfather", "Spider", new int[] {5, 25, 100, 500, 1500}, new long[] {2000, 7500, 20000, 50000, 100000},
 				new long[] {10, 25, 200, 1000, 5000, 20000, 100000, 400000, 1000000}),
-		SVEN("Sven Packmaster", "Wolf", new int[] {5, 25, 100, 500}, new long[] {2000, 7500, 20000, 50000},
+		SVEN("Sven Packmaster", "Wolf", new int[] {5, 25, 100, 500, 1500}, new long[] {2000, 7500, 20000, 50000, 100000},
 				new long[] {10, 30, 250, 1500, 5000, 20000, 100000, 400000, 1000000}),
 		VOID("Voidgloom Seraph", "Enderman", new int[] {5, 25, 100, 500}, new long[] {2000, 7500, 20000, 50000},
 				new long[] {10, 30, 250, 1500, 5000, 20000, 100000, 400000, 1000000}),

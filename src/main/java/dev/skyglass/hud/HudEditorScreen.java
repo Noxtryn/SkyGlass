@@ -123,7 +123,7 @@ public final class HudEditorScreen extends Screen {
 		for (int i = 0; i < 3; i++) {
 			int x0 = bx + i * (bw + gap);
 			boolean hov = mx >= x0 && my >= by && mx < x0 + bw && my < by + 14;
-			Glass.button(g, font, x0, by, bw, 14, labels[i], i == 2 && !dev.skyglass.gui.Theme.classic(), hov ? 1f : 0f);
+			Glass.button(g, font, x0, by, bw, 14, labels[i], i == 2, hov ? 1f : 0f);
 			buttons.add(new int[] {x0, by, bw, 14, i});
 		}
 	}

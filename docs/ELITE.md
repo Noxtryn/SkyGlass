@@ -41,3 +41,5 @@ Der Besitzer schickt das selbst ab: https://eliteskyblock.com/contact (oder dere
 1. `EliteRanks.PERMITTED = true` (und den Test anpassen), den User-Agent ohne „a personal build“.
 2. `weightHud` startet dann in den öffentlichen Ausgaben **aus**: wer es einschaltet, stimmt zu, dass seine Spieler-ID an Elite geht.
 3. `PRIVACY.md` (Abschnitt „Farming weight and ranks“) und `docs/STORE-LISTING.md` nachziehen.
+4. `weightHud` in `data/other_mods.json` eintragen (Gruppe „Garden“): SkyHanni zeigt es mit `garden.eliteFarmersLeaderboards.enabled=on`. Solange es gesperrt
+   ist, lehnt `OtherModsTest` die Zeile ab.

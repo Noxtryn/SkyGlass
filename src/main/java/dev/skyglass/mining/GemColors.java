@@ -37,11 +37,25 @@ public final class GemColors {
 		};
 	}
 
+	private static final java.util.Map<net.minecraft.world.level.block.Block, DyeColor> GLASS = new java.util.IdentityHashMap<>();
+
+	/** The dye of stained glass or a pane of it, by its name (8.12.2026: 26.4's block no longer says it), or null. */
+	private static DyeColor dye(net.minecraft.world.level.block.Block b) {
+		if (GLASS.isEmpty()) {
+			for (DyeColor d : DyeColor.values()) {
+				for (String kind : new String[] {"_stained_glass", "_stained_glass_pane"}) {
+					GLASS.put(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.withDefaultNamespace(d.getSerializedName() + kind)), d);
+				}
+			}
+		}
+		return GLASS.get(b);
+	}
+
 	/** The colour of a block if it is a gemstone (stained glass or pane), else -1. */
 	public static int ofState(BlockState st) {
-		if (st.getBlock() instanceof StainedGlassBlock g) return ofDye(g.getColor());
-		if (st.getBlock() instanceof StainedGlassPaneBlock g) return ofDye(g.getColor());
-		return -1;
+		if (!(st.getBlock() instanceof StainedGlassBlock) && !(st.getBlock() instanceof StainedGlassPaneBlock)) return -1;
+		DyeColor d = dye(st.getBlock());
+		return d == null ? -1 : ofDye(d);
 	}
 
 	/** The dye of a gemstone by its name ("Peridot" -> green), or null. */

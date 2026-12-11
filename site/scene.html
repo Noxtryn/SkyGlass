@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SkyGlass scene</title>
+<meta name="robots" content="noindex">
+<!-- One scene on a bare 1920 x 1080 page, held still: tools/media/media.mjs records it frame by frame (?scene=hud&still). -->
+<style>
+	html, body { margin: 0; background: #0B0C10; overflow: hidden; }
+	.host { position: relative; width: 1920px; height: 1080px; overflow: hidden; }
+</style>
+<link rel="stylesheet" href="scenes.css">
+</head>
+<body>
+<div class="host" id="host"></div>
+<script src="assets/scenes/looks.js"></script>
+<script src="scenes.js"></script>
+<script>
+	const q = new URLSearchParams(location.search);
+	window.sceneReady = SkyGlassScenes.build(document.getElementById('host'), q.get('scene') || 'hero', { still: true }).then(s => {
+		window.seek = t => s.seek(t);
+		window.sceneHold = 0;
+		return s;
+	});
+</script>
+</body>
+</html>
