@@ -22,6 +22,7 @@ public final class Status {
 		List<String> out = new ArrayList<>();
 		out.add("Hypixel: " + yes(BoardReader.onHypixel()));
 		out.add("Hypixel Mod API: " + dev.skyglass.board.ModApi.status());
+		out.add("Hypixel API: " + dev.skyglass.data.HypixelApi.status());
 		BoardState st = BoardReader.state();
 		if (st == null || !st.skyblock) {
 			out.add("Scoreboard: no SkyBlock board");
@@ -40,6 +41,7 @@ public final class Status {
 		if (BoardReader.island() == dev.skyglass.board.Island.FARMING) { // 1.59.39: the Mushroom Desert's helpers say what they see
 			out.add("Trevor's hunt: " + dev.skyglass.desert.PeltGuide.status());
 			out.add("Glowing mushrooms outlined: " + dev.skyglass.desert.GlowingMushrooms.count());
+		out.add("Endermite nests outlined: " + dev.skyglass.mining.EnderNodes.count());
 		}
 		out.add("Debug: " + DebugLog.status());
 		return out;

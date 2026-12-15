@@ -105,12 +105,68 @@ public final class CommissionHud {
 	 */
 	static List<Entry> current() {
 		TabInfo tab = BoardReader.tab();
+		long now = System.currentTimeMillis();
 		if (tab != readTab) {
+			if (tab == goneTab && now - goneAt < 2000) return shownList;
+			List<Entry> list = read(tab);
+			// 15.12.2026: while Hypixel rebuilds the tab list the widget is gone for a moment - the card and the path stay two seconds
+			if (list.isEmpty() && !readList.isEmpty()) {
+				if (goneAt == 0) goneAt = now;
+				goneTab = tab; // read once, not in every frame
+				if (now - goneAt < 2000) return shownList;
+			}
+			goneAt = 0;
+			goneTab = null;
 			readTab = tab;
-			readList = read(tab);
+			readList = list;
 			CommissionPace.tabRead(readList);
+			shownList = withChat(readList, CHAT_DONE, now);
+			chatAt = now + 1000;
+		} else if (!CHAT_DONE.isEmpty() && now >= chatAt) {
+			shownList = withChat(readList, CHAT_DONE, now);
+			chatAt = now + 1000;
 		}
-		return readList;
+		return shownList;
+	}
+
+	private static long goneAt, chatAt;
+	private static TabInfo goneTab;
+	/** {@link #readList} with what the chat already said is done. */
+	private static List<Entry> shownList = List.of();
+
+	/** A commission the chat said is done: the progress the tab list showed then, and when that was. */
+	record Said(float frac, long at) {
+	}
+
+	private static final Map<String, Said> CHAT_DONE = new HashMap<>();
+	private static final java.util.regex.Pattern COMPLETE = java.util.regex.Pattern.compile("^([A-Za-z0-9' ]+?) Commission Complete!", java.util.regex.Pattern.CASE_INSENSITIVE);
+
+	/** A chat line (15.12.2026): "ONYX GEMSTONE COLLECTOR Commission Complete!" - done at once, on the card and for the guide, not with the next tab list. */
+	public static void onChat(String line) {
+		if (!line.contains("Complete!")) return;
+		java.util.regex.Matcher m = COMPLETE.matcher(line.strip());
+		if (!m.find()) return;
+		String done = m.group(1).strip();
+		for (Entry e : readList) if (e.name().equalsIgnoreCase(done)) {
+			CHAT_DONE.put(e.name(), new Said(e.frac(), System.currentTimeMillis()));
+			chatAt = 0;
+		}
+	}
+
+	/** The list with the ones the chat said are done - ten seconds at most, and not one that began anew (its progress is lower than it was). */
+	static List<Entry> withChat(List<Entry> list, Map<String, Said> said, long now) {
+		if (said.isEmpty()) return list;
+		said.values().removeIf(s -> now - s.at() > 10_000);
+		List<Entry> out = new ArrayList<>(list.size());
+		for (Entry e : list) {
+			Said s = said.get(e.name());
+			if (s != null && (e.done() || e.frac() < s.frac())) { // the tab list knows by now
+				said.remove(e.name());
+				s = null;
+			}
+			out.add(s == null ? e : new Entry(e.name(), "DONE", 1f, true));
+		}
+		return out;
 	}
 
 	/** Draws the HUD; nothing happens when it is off, not on SkyBlock or the tab list has no commissions. */
@@ -239,7 +295,7 @@ public final class CommissionHud {
 
 	/** The shapes of a row, into the open batch: its band - green once it is done, in the accent while the guide leads there -, and the bar in red, yellow and green. */
 	private static void rowShapes(GuiGraphicsExtractor g, Entry e, int y, int w, int textX, String followed, float dt, float open) {
-		float shown = SHOWN.merge(e.name(), e.frac(), (old, target) -> old + (target - old) * Math.min(1f, dt * 8f));
+		float shown = SHOWN.merge(e.name(), e.frac(), (old, target) -> old + (target - old) * Math.min(1f, dt * 14f));
 		if (Theme.classic()) {
 			Glass.progressBar(g, textX, y + 13, w - PAD - textX, 3, e.done() ? 1f : shown, open);
 			return;

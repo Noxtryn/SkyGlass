@@ -38,6 +38,7 @@ public abstract class ClientPacketListenerMixin {
 		dev.skyglass.events.DianaSolver.onParticle(packet); // 3.2: the spade's trail
 		dev.skyglass.events.DianaScan.onParticle(packet); // 3.2: the burrows around you, and the recorder
 		dev.skyglass.mining.HollowsSolvers.onParticle(packet);
+		dev.skyglass.mining.EnderNodes.onParticle(packet); // 15.12.2026: End Stone or Obsidian with purple particles is an Endermite nest
 		dev.skyglass.desert.GlowingMushrooms.onParticle(packet); // 1.59.39: a mushroom with particles is a glowing one
 	}
 

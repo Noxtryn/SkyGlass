@@ -63,8 +63,11 @@ final class CatalogMore {
 								.note("The word after \"hey\"").keywords("agent pet name hey call"),
 						seg("Size", new String[]{"Small", "Normal", "Large"}, c -> c.aiPetSize, (c, i) -> c.aiPetSize = i).when(c -> c.aiPet)
 								.keywords("agent pet size small large"),
-						sw("Voice (push to talk)", c -> c.aiVoice, (c, v) -> c.aiVoice = v).when(c -> c.aiPet)
-								.note("Hold Keys > Talk to the pet and speak. The microphone is only on while you hold it (red dot, at most 15 s)")
+						sw("Voice (push to talk)", c -> c.aiVoice, (c, v) -> {
+							c.aiVoice = v;
+							if (v) c.giveTalkKey();
+						}).when(c -> c.aiPet)
+								.note("Hold the key (B, or yours under Keys > Talk to the pet) and speak. The microphone is only on while you hold it (red dot, at most 15 s)")
 								.keywords("agent pet voice speak talk microphone mic push to talk speech whisper"),
 						sw("Read answers aloud", c -> c.aiSpeak, (c, v) -> c.aiSpeak = v).when(c -> c.aiPet)
 								.note("What is in its bubble. The talk key stops it")

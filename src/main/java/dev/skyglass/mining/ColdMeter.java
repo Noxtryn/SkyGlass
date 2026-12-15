@@ -6,14 +6,13 @@ import dev.skyglass.board.BoardParser;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.gui.Fx;
 import dev.skyglass.gui.Titles;
-import java.util.ArrayDeque;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /**
  * The cold of the Glacite Tunnels and mineshafts (1.56.0): the scoreboard's "Cold: -45❄" counts towards -100, where the cold throws you
- * out. SkyGlass measures how fast it falls where you are and says how long you have: on the scoreboard row ("-45 · 2:10"), as a title at
+ * out. SkyGlass measures how fast it falls where you are ({@link ColdClock}) and says how long you have: on the scoreboard row ("-45 · 2:10"), as a title at
  * the cold you chose ({@link GlassConfig#coldWarnAt}, -50 unless changed; 1.57.1: it was always -50) and once more at -75 when that is
  * colder still (at -90 Hypixel shows its own FROSTBITE title) - the title says to use an Ascension Rope - and as frost creeping in from
  * the edges of the screen (from -40 on, stronger the colder it gets; with Effects off only the titles).
@@ -23,10 +22,9 @@ public final class ColdMeter {
 	}
 
 	private static final int ICE = 0x9FE7FF;
-	/** Cold readings of the last 30 seconds: {time ms, cold}. */
-	private static final ArrayDeque<long[]> SAMPLES = new ArrayDeque<>();
+	private static final ColdClock CLOCK = new ColdClock();
 	private static int cold;
-	private static double perSecond;
+	private static boolean inShaft;
 	private static int warned;
 	private static int ticks;
 
@@ -39,10 +37,12 @@ public final class ColdMeter {
 		return cold;
 	}
 
-	/** Seconds until -100 at the speed of the last half minute, or -1 while it does not fall. */
+	/** Seconds until -100, or -1 while it does not fall. */
 	public static int eta() {
-		if (cold <= 0 || perSecond <= 0.01) return -1;
-		return (int) Math.ceil((100 - cold) / perSecond);
+		if (cold <= 0) return -1;
+		long now = System.currentTimeMillis();
+		double s = CLOCK.left(inShaft ? ShaftTimer.colder() : 0, inShaft ? ShaftTimer.untilColder(now) : -1, now);
+		return s < 0 ? -1 : (int) Math.ceil(s);
 	}
 
 	/** "2:10" or "45s". */
@@ -53,24 +53,25 @@ public final class ColdMeter {
 	}
 
 	private static void tick(Minecraft mc) {
-		if (mc.player == null || ++ticks % 10 != 0) return;
+		if (mc.player == null || ++ticks % 4 != 0) return;
+		boolean shaft = BoardReader.island() == dev.skyglass.board.Island.MINESHAFT;
+		if (shaft != inShaft) {
+			inShaft = shaft;
+			CLOCK.pause();
+			if (shaft) ShaftTimer.arrived();
+		}
 		BoardState st = BoardReader.state();
 		BoardState.Entry e = st == null ? null : st.stats.get(BoardState.Stat.COLD);
 		double v = e == null ? Double.NaN : BoardParser.number(e.value());
 		int now = Double.isNaN(v) ? 0 : (int) Math.round(Math.min(100, Math.abs(v)));
 		long t = System.currentTimeMillis();
-		if (now < cold || now == 0) SAMPLES.clear(); // warmed up (or out of the cold): the speed is measured anew
 		cold = now;
 		if (now <= 0) {
-			perSecond = 0;
+			CLOCK.pause();
 			warned = 0;
 			return;
 		}
-		SAMPLES.addLast(new long[] {t, now});
-		while (!SAMPLES.isEmpty() && t - SAMPLES.peekFirst()[0] > 30_000) SAMPLES.pollFirst();
-		long[] first = SAMPLES.peekFirst();
-		double dt = (t - first[0]) / 1000.0;
-		perSecond = dt >= 5 ? (now - first[1]) / dt : perSecond;
+		CLOCK.read(now, shaft ? ShaftTimer.colder() : 0, t);
 		GlassConfig cfg = GlassConfig.get();
 		int at = cfg.coldWarnAt;
 		if (now < Math.min(40, at - 10)) warned = 0; // warmed up well below the warning: the next time it warns again

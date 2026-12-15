@@ -24,6 +24,8 @@ import net.minecraft.world.phys.Vec3;
  * <p>
  * 1.57.1: after "WOW! You found a Glacite Mineshaft portal!" the portal stays for 30 seconds (wiki): the label counts them down
  * ("Mineshaft  14m · 22s"), in red for the last ten.
+ * <p>
+ * 15.12.2026: while your portal is open the path leads to it (the commission guide waits for those seconds, any other way stays).
  */
 public final class ShaftPortal {
 	private ShaftPortal() {
@@ -32,7 +34,13 @@ public final class ShaftPortal {
 	private static final int GREEN = 0x6BFF8A, RED = 0xFF6A5C;
 	/** How long a portal you found stays open (wiki), and when you found the last one (0: none this session). */
 	private static final long OPEN_MS = 30_000;
-	private static long foundAt;
+	private static long foundAt, nearbyAt;
+	private static dev.skyglass.nav.Navigator.Target way;
+
+	/** "MINESHAFT! A Mineshaft portal spawned nearby!": yours or another player's - it is looked for more often now. */
+	public static void nearby() {
+		nearbyAt = System.currentTimeMillis();
+	}
 
 	/** "WOW! You found a Glacite Mineshaft portal!" came (from MiningFx, which reads that line): its 30 seconds start now. */
 	public static void found() {
@@ -51,9 +59,13 @@ public final class ShaftPortal {
 	}
 
 	private static void tick(Minecraft mc) {
-		if (ticks++ % 5 != 0) return;
+		long now = System.currentTimeMillis();
+		// four times a second while a portal is open, else once: going through every entity costs time, and a portal is rare
+		boolean open = now - foundAt < OPEN_MS + 2000 || now - nearbyAt < OPEN_MS + 2000 || !portals.isEmpty();
+		if (ticks++ % (open ? 5 : 20) != 0) return;
 		if (mc.level == null || mc.player == null || !GlassConfig.get().shaftPortal || BoardReader.island() != Island.DWARVEN) {
 			portals = List.of();
+			lead(mc, now);
 			return;
 		}
 		List<Portal> out = new ArrayList<>();
@@ -79,6 +91,37 @@ public final class ShaftPortal {
 			}
 		}
 		portals = out;
+		lead(mc, now);
+	}
+
+	/** The path to the portal you found, while it is open. */
+	private static void lead(Minecraft mc, long now) {
+		dev.skyglass.nav.Navigator.Target cur = dev.skyglass.nav.Navigator.target();
+		boolean ours = way != null && cur == way;
+		Vec3 to = null;
+		if (mc.player != null && GlassConfig.get().shaftPath && now - foundAt < OPEN_MS) {
+			double best = Double.MAX_VALUE;
+			for (Portal p : portals) {
+				AABB b = box(p);
+				Vec3 at = new Vec3(b.getCenter().x, b.minY, b.getCenter().z);
+				double d = at.distanceToSqr(mc.player.position());
+				if (d < best) {
+					best = d;
+					to = at;
+				}
+			}
+		}
+		if (to == null) {
+			if (ours) dev.skyglass.nav.Navigator.stop(); // in, closed or gone: the commission guide goes on
+			way = null;
+			return;
+		}
+		// a way you chose yourself stays; only the commission guide's makes room
+		if (!ours && cur != null && cur != CommissionGuide.mine) return;
+		if (ours && way.pos().distanceToSqr(to) < 1) return;
+		way = new dev.skyglass.nav.Navigator.Target("Mineshaft portal", to, GREEN, 2, true);
+		dev.skyglass.nav.Navigator.plain(way); // it has its own outline and label
+		dev.skyglass.nav.Navigator.follow(way);
 	}
 
 	/** What you click: the body under the name, else the spot of the tag itself; a thin one a little wider. Made from the entity each frame. */

@@ -77,7 +77,7 @@ public final class DebugLog {
 			"esp.fishing.FishingExtras", "esp.fishing.Geysers", "esp.fishing.BobberTimer", "esp.mining.HollowsSolvers", "esp.mining.ShaftPortal",
 			// glow (outline colour of an entity)
 			GLOW[0], GLOW[1], GLOW[2], GLOW[3], GLOW[4], GLOW[5], GLOW[6], GLOW[7], GLOW[8], GLOW[9], GLOW[10], GLOW[11], "glow.mining.BlockGlow",
-			"esp.desert.GlowingMushrooms", "esp.desert.PeltGuide", "chat.desert.PeltGuide",
+			"esp.desert.GlowingMushrooms", "esp.mining.EnderNodes", "esp.desert.PeltGuide", "chat.desert.PeltGuide",
 			// titles, alerts and pops, by the feature that asked for them
 			"show.SkyGlass", "show.nav.GardenPests", "show.planner.Ironman", "show.garden.Visitors", "show.dungeon.Weirdos", "show.fishing.BiteRing", "show.garden.FarmingHud",
 			"show.mining.ColdMeter", "show.mining.CommissionGuide", "show.fishing.TrophyShow", "show.fishing.FishingExtras", "show.mining.CorpseProfit",

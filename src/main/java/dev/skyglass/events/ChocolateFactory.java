@@ -1,82 +1,121 @@
 package dev.skyglass.events;
 
+import dev.skyglass.board.BoardReader;
+import dev.skyglass.board.Rates;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.data.ItemUtil;
 import dev.skyglass.data.Prices;
+import dev.skyglass.gui.Fx;
 import dev.skyglass.gui.Glass;
 import dev.skyglass.gui.GlassContainers;
 import dev.skyglass.gui.Titles;
+import dev.skyglass.ui.Hues;
+import dev.skyglass.ui.Signs;
+import dev.skyglass.ui.Widget;
+import dev.skyglass.util.Num;
 import dev.skyglass.util.Rx;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 
 /**
- * The Chocolate Factory menu, made easier. A stray rabbit (it runs through the menu for a moment - "CLICK ME!", a Golden Rabbit) is framed
- * the moment it shows, with a sound and a title; the employee upgrade that gives the most chocolate per chocolate spent is framed as the best
- * one; beside the menu a card shows your chocolate, per second and per hour, the multiplier, the barn, the Time Tower and the best upgrade
- * with how long until you can afford it.
- *
- * <p>Lore formats follow the SkyHanni-REPO regexes (MIT): "Your Barn: 150/200 Rabbits", "Charges: 2/3", "Status: ACTIVE", "1,234 per
- * second", "Total Multiplier: 2.5x", employees "Rabbit Bro - [20] Supervisor" with their cost under "Cost".
+ * The Chocolate Factory, made easier (1.42, everything SkyHanni's helper shows since 15.12.2026 - its feature list, SkyGlass's own code).
+ * <ul>
+ * <li><b>Frames</b>: every upgrade you can pay for green, the best of them brighter; a star on the one that pays for itself first, amber while you
+ * still save for it. A stray rabbit pulses gold with a sound and a title, a nearly full barn is red, a Time Tower with all its charges and a full
+ * Hitman amber, unclaimed milestones blue. Each employee and upgrade shows its level.</li>
+ * <li><b>In the tooltip</b> of an upgrade: the chocolate per second it brings, when it has paid for itself, when you can afford it.</li>
+ * <li><b>The card beside the menu</b>: chocolate, production, prestige, barn, Time Tower, Hitman, strays, your rank and the best upgrade.</li>
+ * <li><b>Titles</b> while you play: the Time Tower ends in a minute, all its charges are there - and, when switched on, the next upgrade.</li>
+ * <li><b>Keys 1 to 7</b> (off unless chosen): one press, one click on that employee - a key held down does nothing more.</li>
+ * <li><b>Hoppity's Collection and the milestones</b>: rabbits you lack and what is ready to claim.</li>
+ * </ul>
+ * What the menu says is read by {@link FactoryState}, only when the server changed it.
  */
 public final class ChocolateFactory {
 	private ChocolateFactory() {
 	}
 
-	/** The employees and the chocolate per second one level of each gives (before the multiplier, which is the same for all). */
-	private static final String[] EMPLOYEES = {"Bro", "Cousin", "Sis", "Daddy", "Granny", "Uncle", "Dog"};
-	private static final Pattern EMPLOYEE = Pattern.compile("^Rabbit (Bro|Cousin|Sis|Daddy|Granny|Uncle|Dog) - \\[(\\d+)\\]");
-	private static final Pattern COST = Pattern.compile("^([\\d,]+) Chocolate$");
-	private static final Pattern PER_SECOND = Pattern.compile("^([\\d.,]+) per second$");
-	private static final Pattern MULTIPLIER = Pattern.compile("^Total Multiplier: ([\\d.]+)x$");
-	private static final Pattern BARN = Pattern.compile("^Your Barn: (\\d+)/(\\d+) Rabbits$");
-	private static final Pattern CHARGES = Pattern.compile("^Charges: (\\d+)/(\\d+)$");
-	private static final Pattern STATUS = Pattern.compile("^Status: (ACTIVE|INACTIVE)\\s*(.*)$");
-	private static final Pattern NEXT_CHARGE = Pattern.compile("^Next Charge: (.+)$");
-	private static final Pattern AMOUNT = Pattern.compile("^([\\d,]+) Chocolate$");
+	private static final int GREEN = 0x6BE68A, GOLD = 0xFFD24A, AMBER = 0xFFB454, RED = 0xFF6A5C, BLUE = 0x6CB8FF, CHOCOLATE = 0xFFC07A;
 
 	private static AbstractContainerScreen<?> screen;
 	private static AbstractContainerMenu readMenu;
 	private static int readState = Integer.MIN_VALUE;
-	// what the menu says
-	private static long chocolate = -1;
-	private static double perSecond = -1, multiplier = -1;
-	private static int barn = -1, barnMax = -1, charges = -1, chargesMax = -1;
-	private static String towerStatus = "", nextCharge = "";
-	private static int bestSlot = -1;
-	private static String bestName = "";
-	private static long bestCost;
-	private static final List<Integer> STRAYS = new ArrayList<>();
-	private static final java.util.Set<Integer> ANNOUNCED = new java.util.HashSet<>();
+	private static FactoryState state = new FactoryState();
+	/** The upgrades by the item they stand on, for their tooltip. */
+	private static final Map<ItemStack, FactoryState.Upgrade> BY_ITEM = new IdentityHashMap<>();
+	private static final Set<Integer> ANNOUNCED = new HashSet<>(), COUNTED = new HashSet<>();
+	private static int straysCaught;
+	private static long strayChocolate;
+	private static Widget card;
+	private static long builtAt;
 
 	public static void init() {
 		ScreenEvents.AFTER_INIT.register((mc, s, w, h) -> {
-			if (!(s instanceof AbstractContainerScreen<?> acs) || !s.getTitle().getString().equals("Chocolate Factory")) return;
+			if (!(s instanceof AbstractContainerScreen<?> acs) || !Rx.noCodes(s.getTitle().getString()).strip().equals("Chocolate Factory")) return;
 			screen = acs;
 			readState = Integer.MIN_VALUE;
+			card = null;
+			ScreenEvents.afterTick(s).register(sc -> {
+				if (held != 0 && !dev.skyglass.util.Mc.keyDown(held)) held = 0;
+			});
 			ScreenEvents.remove(s).register(sc -> {
 				if (screen == acs) screen = null;
 				ANNOUNCED.clear();
+				COUNTED.clear();
+				BY_ITEM.clear();
+				readMenu = null;
+				held = 0;
 			});
 		});
+		ItemTooltipCallback.EVENT.register((stack, ctx, flag, lines) -> {
+			FactoryState.Upgrade u = screen == null || !GlassConfig.get().chocolateHelper ? null : BY_ITEM.get(stack);
+			if (u == null) return;
+			lines.add(Component.empty());
+			if (u.gain() > 0) {
+				lines.add(line("Brings ", "+" + amount(u.gain()) + " Chocolate per second", ChatFormatting.GOLD));
+				lines.add(line("Pays for itself in ", Rates.duration((long) (u.payback() * 1000)), u == state.best ? ChatFormatting.GREEN : ChatFormatting.YELLOW));
+			}
+			long wait = state.until(u.cost());
+			if (wait > 0) lines.add(line("You can afford it in ", Rates.duration(wait), ChatFormatting.AQUA));
+			if (u == state.best) lines.add(Component.literal("★ The best upgrade right now").withStyle(ChatFormatting.GREEN));
+		});
+		ClientTickEvents.END_CLIENT_TICK.register(ChocolateFactory::remind);
+	}
+
+	private static Component line(String label, String value, ChatFormatting color) {
+		return Component.literal(label).withStyle(ChatFormatting.GRAY).append(Component.literal(value).withStyle(color));
 	}
 
 	/** Drawn by the container screen after its items and before its tooltip, so a tooltip is never under the card. */
-	public static void panel(net.minecraft.client.gui.screens.Screen s, GuiGraphicsExtractor g) {
-		if (s == screen && GlassConfig.get().chocolateHelper) render(screen, g);
+	public static void panel(Screen s, GuiGraphicsExtractor g) {
+		if (s != screen || s == null) return;
+		GlassConfig cfg = GlassConfig.get();
+		if (!cfg.chocolateHelper && !cfg.chocolateStray && !cfg.chocolateTower) return;
+		read(screen.getMenu());
+		render(screen, g, cfg);
 	}
 
 	/** Reads the menu again when the server changed it. */
@@ -84,161 +123,237 @@ public final class ChocolateFactory {
 		if (menu == readMenu && menu.getStateId() == readState) return;
 		readMenu = menu;
 		readState = menu.getStateId();
-		STRAYS.clear();
-		bestSlot = -1;
-		bestName = "";
-		bestCost = 0;
-		double bestValue = 0;
+		List<FactoryState.Item> items = new ArrayList<>();
 		int top = Math.max(0, menu.slots.size() - 36);
 		for (int i = 0; i < top; i++) {
 			ItemStack st = menu.getSlot(i).getItem();
-			if (st.isEmpty()) continue;
-			String name = Rx.noCodes(st.getHoverName().getString()).strip();
-			if (name.equals("CLICK ME!") || name.startsWith("Golden Rabbit - ") || name.startsWith("Golden Rabbit -")) {
-				STRAYS.add(i);
-				continue;
-			}
-			List<String> lore = ItemUtil.lore(st);
-			Matcher em = EMPLOYEE.matcher(name);
-			if (em.find()) { // an employee: what one more level gives, against what it costs
-				long cost = costOf(lore);
-				int k = 1 + java.util.Arrays.asList(EMPLOYEES).indexOf(em.group(1));
-				if (cost > 0 && k > 0) {
-					double value = k / (double) cost;
-					if (value > bestValue) {
-						bestValue = value;
-						bestSlot = i;
-						bestName = "Rabbit " + em.group(1);
-						bestCost = cost;
-					}
-				}
-				continue;
-			}
-			Matcher am = AMOUNT.matcher(name);
-			if (am.matches()) chocolate = num(am.group(1)); // the big chocolate in the middle: its name is the amount
-			for (String raw : lore) {
-				String l = Rx.noCodes(raw).strip();
-				Matcher m;
-				if ((m = PER_SECOND.matcher(l)).matches()) perSecond = dbl(m.group(1));
-				else if ((m = MULTIPLIER.matcher(l)).matches()) multiplier = dbl(m.group(1));
-				else if ((m = BARN.matcher(l)).matches()) {
-					barn = Integer.parseInt(m.group(1));
-					barnMax = Integer.parseInt(m.group(2));
-				} else if ((m = CHARGES.matcher(l)).matches()) {
-					charges = Integer.parseInt(m.group(1));
-					chargesMax = Integer.parseInt(m.group(2));
-				} else if ((m = STATUS.matcher(l)).matches()) towerStatus = m.group(1).equals("ACTIVE") ? "active " + m.group(2).strip() : "inactive";
-				else if ((m = NEXT_CHARGE.matcher(l)).matches()) nextCharge = m.group(1).strip();
-			}
+			if (!st.isEmpty()) items.add(new FactoryState.Item(i, st.getHoverName().getString(), ItemUtil.lore(st)));
 		}
+		state = FactoryState.read(items);
+		BY_ITEM.clear();
+		for (FactoryState.Upgrade u : state.upgrades) BY_ITEM.put(menu.getSlot(u.slot()).getItem(), u);
+		card = null;
+		for (FactoryState.Caught c : state.caught) {
+			if (!COUNTED.add(c.slot())) continue;
+			straysCaught++;
+			strayChocolate += c.chocolate();
+		}
+		COUNTED.removeIf(slot -> state.caught.stream().noneMatch(c -> c.slot() == slot));
 		// a stray that just ran in: say so once
-		for (int s : STRAYS) {
-			if (ANNOUNCED.add(s)) {
-				if (GlassConfig.get().chocolateStray) {
-					Titles.showInstant("STRAY RABBIT", "click it before it runs off", 0xFFD24A);
-					Minecraft mc = Minecraft.getInstance();
-					if (mc.player != null) mc.player.playSound(SoundEvents.NOTE_BLOCK_PLING.value(), 1f, 1.6f);
-				}
-			}
+		for (int s : state.strays) {
+			if (!ANNOUNCED.add(s) || !GlassConfig.get().chocolateStray) continue;
+			boolean golden = state.golden.contains(s);
+			Titles.showInstant(golden ? "GOLDEN RABBIT" : "STRAY RABBIT", "click it before it runs off", golden ? 0xFFAA00 : GOLD);
+			Minecraft mc = Minecraft.getInstance();
+			if (mc.player != null) mc.player.playSound(golden ? SoundEvents.PLAYER_LEVELUP : SoundEvents.NOTE_BLOCK_PLING.value(), 1f, 1.6f);
 		}
-		ANNOUNCED.retainAll(STRAYS);
+		ANNOUNCED.retainAll(state.strays);
+		plan(System.currentTimeMillis());
 	}
 
-	/** What an upgrade costs: the chocolate on the line after "Cost". */
-	private static long costOf(List<String> lore) {
-		for (int i = 0; i + 1 < lore.size(); i++) {
-			if (!Rx.noCodes(lore.get(i)).strip().equals("Cost")) continue;
-			Matcher m = COST.matcher(Rx.noCodes(lore.get(i + 1)).strip());
-			if (m.matches()) return num(m.group(1));
-		}
-		return -1;
-	}
+	// ------------------------------------------------------------------------------------------------ frames and card
 
-	private static void render(AbstractContainerScreen<?> s, GuiGraphicsExtractor g) {
-		read(s.getMenu());
-		Minecraft mc = Minecraft.getInstance();
-		Font font = mc.font;
-		GlassConfig cfg = GlassConfig.get();
+	private static void render(AbstractContainerScreen<?> s, GuiGraphicsExtractor g, GlassConfig cfg) {
+		Font font = Minecraft.getInstance().font;
 		long now = System.currentTimeMillis();
 		int[] box = s instanceof GlassContainers.Access a ? a.skyglass$box() : new int[] {(s.width - 176) / 2, (s.height - 222) / 2, 176, 222};
-		// the frames on the slots: strays pulse gold, the best upgrade green
-		float pulse = dev.skyglass.gui.Fx.light() ? 0.55f + 0.45f * (float) Math.sin(now / 140.0) : 1f;
+		FactoryState f = state;
+		float pulse = Fx.light() ? 0.55f + 0.45f * (float) Math.sin(now / 140.0) : 1f;
 		Glass.begin();
 		try {
-			if (cfg.chocolateStray) for (int i : STRAYS) frame(g, s, box, i, Glass.argb((int) (0xFF * pulse), 0xFFD24A));
-			if (bestSlot >= 0) frame(g, s, box, bestSlot, 0xE06BE68A);
+			if (cfg.chocolateHelper) {
+				for (FactoryState.Upgrade u : f.upgrades) {
+					if (u == f.bestNow) frame(g, s, box, u.slot(), GREEN, 1f, 0x48);
+					else if (u == f.best) frame(g, s, box, u.slot(), AMBER, 0.9f, 0x20);
+					else if (u.cost() <= f.chocolate) frame(g, s, box, u.slot(), GREEN, 0.5f, 0x18);
+				}
+				if (barnLow(f)) frame(g, s, box, f.barnSlot, RED, 1f, 0x40);
+				if (!f.towerActive && f.charges > 0 && f.charges >= f.chargesMax) frame(g, s, box, f.towerSlot, AMBER, 1f, 0x40);
+				if (f.eggSlots > 0 && f.eggs >= f.eggSlots) frame(g, s, box, f.hitmanSlot, AMBER, 1f, 0x40);
+				for (int i : f.claims) frame(g, s, box, i, BLUE, 1f, 0x40);
+			}
+			if (cfg.chocolateStray) for (int i : f.strays) frame(g, s, box, i, GOLD, pulse, 0x60);
 		} finally {
 			Glass.end(g);
 		}
-		if (bestSlot >= 0) {
-			Slot sl = s.getMenu().getSlot(bestSlot);
-			g.pose().pushMatrix();
-			g.pose().translate(box[0] + sl.x + 8, box[1] + sl.y - 4);
-			g.pose().scale(0.55f, 0.55f);
-			String b = "BEST";
-			g.text(font, b, -font.width(b) / 2, 0, 0xFF6BE68A, true);
-			g.pose().popMatrix();
+		if (!cfg.chocolateHelper) return;
+		for (int[] l : f.levels) {
+			if (l[1] <= 0) continue;
+			Slot sl = s.getMenu().getSlot(l[0]);
+			String t = String.valueOf(l[1]);
+			g.text(font, t, box[0] + sl.x + 17 - font.width(t), box[1] + sl.y + 9, 0xFFFFFFFF, true);
 		}
-		// the card beside the menu
-		List<String[]> rows = new ArrayList<>(); // label, value, colour
-		if (chocolate >= 0) rows.add(new String[] {"Chocolate", Prices.fmt(chocolate), "FFC07A"});
-		if (perSecond >= 0) {
-			rows.add(new String[] {"Per second", fmt(perSecond), "FFFFFF"});
-			rows.add(new String[] {"Per hour", Prices.fmt(perSecond * 3600), "FFFFFF"});
+		if (f.best != null) {
+			Slot sl = s.getMenu().getSlot(f.best.slot());
+			g.text(font, "★", box[0] + sl.x - 1, box[1] + sl.y - 2, 0xFF000000 | (f.best == f.bestNow ? GREEN : GOLD), true);
 		}
-		if (multiplier > 0) rows.add(new String[] {"Multiplier", String.format(Locale.ROOT, "%.3fx", multiplier), "C9D3E3"});
-		if (barn >= 0) rows.add(new String[] {"Barn", barn + " / " + barnMax, barn >= barnMax - 2 ? "FF6A5C" : barn >= barnMax * 0.9 ? "FFB454" : "6BE68A"});
-		if (charges >= 0) rows.add(new String[] {"Time Tower", charges + "/" + chargesMax + (towerStatus.isEmpty() ? "" : "  " + towerStatus), charges >= chargesMax ? "FFB454" : "C9D3E3"});
-		if (!nextCharge.isEmpty() && charges >= 0 && charges < chargesMax) rows.add(new String[] {"Next charge", nextCharge, "9CA8BC"});
-		if (bestSlot >= 0) {
-			rows.add(new String[] {"Best upgrade", bestName, "6BE68A"});
-			String when = chocolate >= bestCost ? "now" : perSecond > 0 ? "in " + dev.skyglass.board.Rates.duration((long) ((bestCost - chocolate) / perSecond * 1000)) : "";
-			rows.add(new String[] {"Costs", Prices.fmt(bestCost) + (when.isEmpty() ? "" : "  ·  " + when), chocolate >= bestCost ? "6BE68A" : "C9D3E3"});
+		if (card == null || now - builtAt > 1000) {
+			builtAt = now;
+			card = card(f).layout(font);
 		}
-		if (rows.isEmpty()) return;
-		int w = 168, rowH = 11, h = 24 + rows.size() * rowH + 4;
-		int x = box[0] + box[2] + 6;
-		if (x + w > s.width - 2) x = box[0] - w - 6;
-		if (x < 2) return;
-		int y = Math.max(4, Math.min(box[1], s.height - h - 4));
-		dev.skyglass.gui.GlassKit.pane(g, x, y, w, h, Math.max(4, cfg.cornerRadius));
-		g.item(new ItemStack(Items.COCOA_BEANS), x + 5, y + 4);
-		g.text(font, "Chocolate Factory", x + 24, y + 8, 0xFFFFC07A, true);
-		Glass.rect(g, x + 6, y + 21, x + w - 6, y + 22, 0x22FFFFFF);
-		int ry = y + 26;
-		for (String[] r : rows) {
-			g.text(font, r[0], x + 7, ry, 0xFF9CA8BC, true);
-			String v = Glass.ellipsize(font, r[1], w - 14 - font.width(r[0]) - 6);
-			g.text(font, v, x + w - 7 - font.width(v), ry, 0xFF000000 | Integer.parseInt(r[2], 16), true);
-			ry += rowH;
-		}
+		if (card.isEmpty()) return;
+		int x = box[0] + box[2] + 8;
+		if (x + card.width > s.width - 4) x = box[0] - 8 - card.width;
+		if (x >= 4) card.draw(g, font, x, Math.max(4, Math.min(box[1], s.height - card.height() - 4)));
 	}
 
-	private static void frame(GuiGraphicsExtractor g, AbstractContainerScreen<?> s, int[] box, int slot, int color) {
+	private static boolean barnLow(FactoryState f) {
+		return f.barnMax > 0 && f.barn >= f.barnMax - 2;
+	}
+
+	private static Widget card(FactoryState f) {
+		Widget w = Widget.of("chocolatefactory", Signs.COOKIE, CHOCOLATE, "Chocolate Factory", 178);
+		if (f.chocolate >= 0) w.hero(Prices.fmt(f.chocolate), "chocolate").heroColor(0xFF000000 | CHOCOLATE);
+		if (f.perSecond >= 0) {
+			w.row("Per second", amount(f.perSecond), f.multiplier > 0 ? String.format(Locale.ROOT, "%.2fx", f.multiplier) : "").sign(Signs.UP);
+			w.row("Per hour", Prices.fmt(f.perSecond * 3600), Prices.fmt(f.perSecond * 86_400) + "/day").sign(Signs.CLOCK);
+		}
+		if (f.allTime >= 0) w.row("All time", Prices.fmt(f.allTime), f.place).sign(Signs.TROPHY);
+		if (f.max > 0 && f.chocolate >= 0 && f.until(f.max) >= 0 && f.until(f.max) < 86_400_000L) {
+			w.row("Factory full", f.chocolate >= f.max ? "now" : "in " + Rates.duration(f.until(f.max))).sign(Signs.BELL, Hues.BAD);
+		}
+		if (f.prestigeNeeds > 0 && f.prestige >= 0) {
+			long left = Math.max(0, f.prestigeNeeds - f.prestige);
+			String when = left == 0 ? "ready" : f.perSecond > 0 ? Rates.duration((long) (left / f.perSecond * 1000)) : "";
+			w.bar(null, "Prestige", 0xFFFFFFFF, Prices.fmt(f.prestige) + "/" + Prices.fmt(f.prestigeNeeds), when, (float) Math.min(1, f.prestige / (double) f.prestigeNeeds), 0xFF7EC0).sign(Signs.STAR);
+		}
+		if (f.barn >= 0) {
+			w.row(null, "Barn", 0xFFFFFFFF, f.barn + "/" + f.barnMax, "", 0xFF000000 | (barnLow(f) ? RED : f.barn >= f.barnMax * 0.9 ? AMBER : GREEN)).sign(Signs.HOME);
+		}
+		if (f.charges >= 0) {
+			String right = f.towerActive ? f.towerLeft > 0 ? "runs " + Rates.duration(f.towerLeft) : "runs" : f.charges < f.chargesMax && f.nextCharge > 0 ? "next " + Rates.duration(f.nextCharge) : "";
+			w.row(null, "Time Tower", 0xFFFFFFFF, f.charges + "/" + f.chargesMax, right, 0xFF000000 | (f.towerActive ? GREEN : f.charges >= f.chargesMax ? AMBER : 0xFFFFFF)).sign(Signs.HOURGLASS);
+		}
+		if (f.eggs >= 0 && f.eggSlots > 0) {
+			w.row(null, "Hitman", 0xFFFFFFFF, f.eggs + "/" + f.eggSlots, f.eggsFull.isEmpty() ? "" : "full in " + f.eggsFull, 0xFF000000 | (f.eggs >= f.eggSlots ? AMBER : 0xFFFFFF)).sign(Signs.EGG);
+		}
+		if (straysCaught > 0) w.row("Strays", String.valueOf(straysCaught), strayChocolate > 0 ? "+" + Prices.fmt(strayChocolate) : "").sign(Signs.PAW);
+		if (f.best != null) {
+			w.band(Signs.STAR, "Best upgrade", GREEN);
+			upgrade(w, f, f.best, f.best == f.bestNow);
+			if (f.bestNow != null && f.bestNow != f.best) upgrade(w, f, f.bestNow, true);
+		}
+		return w;
+	}
+
+	/** "Rabbit Uncle 41   3.0M   in 12m", and under it when it has paid for itself. */
+	private static void upgrade(Widget w, FactoryState f, FactoryState.Upgrade u, boolean now) {
+		long wait = f.until(u.cost());
+		String name = u.name() + " " + (u.level() + 1);
+		w.row(null, name, 0xFFFFFFFF, Prices.fmt(u.cost()), now ? "now" : wait > 0 ? "in " + Rates.duration(wait) : "", 0xFF000000 | (now ? GREEN : AMBER)).sign(Signs.UP);
+		w.row("Pays for itself", Rates.duration((long) (u.payback() * 1000)), "+" + amount(u.gain()) + "/s").sign(Signs.CLOCK);
+	}
+
+	private static String amount(double v) {
+		return v >= 10_000 ? Prices.fmt(v) : v >= 100 || v == Math.floor(v) ? Num.grouped(Math.round(v)) : String.format(Locale.ROOT, v >= 1 ? "%.1f" : "%.2f", v);
+	}
+
+	private static void frame(GuiGraphicsExtractor g, AbstractContainerScreen<?> s, int[] box, int slot, int rgb, float strength, int fill) {
 		if (slot < 0 || slot >= s.getMenu().slots.size()) return;
 		Slot sl = s.getMenu().getSlot(slot);
 		int x = box[0] + sl.x - 1, y = box[1] + sl.y - 1;
-		Glass.outline(g, x, y, 18, 18, 3, color);
-		Glass.outline(g, x - 1, y - 1, 20, 20, 4, Glass.mulAlpha(color, 0.45f));
+		Glass.round(g, x, y, 18, 18, 3, Glass.argb((int) (fill * strength), rgb));
+		Glass.outline(g, x, y, 18, 18, 3, Glass.argb((int) (0xFF * strength), rgb));
 	}
 
-	private static String fmt(double v) {
-		return v >= 1000 ? Prices.fmt(v) : String.format(Locale.ROOT, v == Math.floor(v) ? "%.0f" : "%.1f", v);
+	// ------------------------------------------------------------------------------------------------ keys
+
+	/** The key that is down since its click: it has to come up before it counts again. */
+	private static int held;
+
+	/** 1 to 7 in the factory: one click on that employee, as if you had clicked it. True: the key was ours. */
+	public static boolean key(Screen s, KeyEvent event) {
+		if (s != screen || s == null || !GlassConfig.get().chocolateKeys) return false;
+		int k = dev.skyglass.util.Mc.saved(event.key());
+		if (k < '1' || k > '7') return false;
+		if (held == k) return true;
+		held = k;
+		read(screen.getMenu());
+		String who = "Rabbit " + new String[] {"Bro", "Cousin", "Sis", "Daddy", "Granny", "Uncle", "Dog"}[k - '1'];
+		Minecraft mc = Minecraft.getInstance();
+		for (FactoryState.Upgrade u : state.upgrades) {
+			if (!u.name().equals(who) || u.cost() > state.chocolate || mc.gameMode == null || mc.player == null) continue;
+			mc.gameMode.handleContainerInput(screen.getMenu().containerId, u.slot(), 0, ContainerInput.PICKUP, mc.player);
+			break;
+		}
+		return true;
 	}
 
-	private static long num(String s) {
-		try {
-			return Long.parseLong(s.replace(",", ""));
-		} catch (NumberFormatException e) {
-			return 0;
+	// ------------------------------------------------------------------------------------------------ titles while you play
+
+	private static long endsAt, fullAt, upgradeAt;
+	private static boolean warned;
+	private static int chargesLeft;
+	private static String upgradeName = "";
+	private static int ticks;
+
+	/** When the Time Tower ends, when its charges are full, when the best upgrade can be paid - from what the menu says now. */
+	private static void plan(long now) {
+		FactoryState f = state;
+		if (f.charges >= 0) {
+			long ends = f.towerActive && f.towerLeft > 0 ? now + f.towerLeft : 0;
+			if (ends == 0 || Math.abs(ends - endsAt) > 120_000) warned = false;
+			endsAt = ends;
+			chargesLeft = f.charges;
+			fullAt = f.charges < f.chargesMax && f.nextCharge > 0 ? now + f.nextCharge + (f.chargesMax - f.charges - 1) * 8L * 3_600_000 : 0;
+		}
+		long wait = f.best == null ? -1 : f.until(f.best.cost());
+		upgradeAt = wait > 0 ? now + wait : 0;
+		upgradeName = f.best == null ? "" : f.best.name();
+	}
+
+	private static void remind(Minecraft mc) {
+		if (++ticks % 20 != 0 || endsAt == 0 && fullAt == 0 && upgradeAt == 0 || mc.player == null || screen != null || !BoardReader.onHypixel() || Titles.busy()) return;
+		long now = System.currentTimeMillis();
+		GlassConfig cfg = GlassConfig.get();
+		if (endsAt > 0 && now >= endsAt) {
+			endsAt = 0;
+			if (cfg.chocolateTower && chargesLeft > 0) Titles.show("TIME TOWER OVER", chargesLeft + (chargesLeft == 1 ? " charge" : " charges") + " left · /cf", AMBER);
+		} else if (endsAt > 0 && !warned && endsAt - now <= 60_000) {
+			warned = true;
+			if (cfg.chocolateTower) Titles.show("TIME TOWER", "ends in a minute", AMBER);
+		} else if (fullAt > 0 && now >= fullAt) {
+			fullAt = 0;
+			if (cfg.chocolateTower) Titles.show("TIME TOWER FULL", "all charges are there · /cf", GREEN);
+		} else if (upgradeAt > 0 && now >= upgradeAt) {
+			upgradeAt = 0;
+			if (cfg.chocolateUpgradeTitle) Titles.show("UPGRADE READY", upgradeName + " · /cf", GREEN);
 		}
 	}
 
-	private static double dbl(String s) {
-		try {
-			return Double.parseDouble(s.replace(",", ""));
-		} catch (NumberFormatException e) {
-			return -1;
+	// ------------------------------------------------------------------------------------------------ Hoppity's Collection and the milestones
+
+	private static Screen marksFor;
+	/** 0: another menu, 1: Hoppity's Collection, 2: the milestones. */
+	private static int marks;
+	private static final Map<ItemStack, Integer> MARK = new WeakHashMap<>();
+
+	/** Over a slot of those menus: what is ready to claim, and the rabbits you do not have. */
+	public static void paint(GuiGraphicsExtractor g, Screen s, Slot slot) {
+		if (s != marksFor) {
+			marksFor = s;
+			MARK.clear();
+			marks = s == null ? 0 : menu(Rx.noCodes(s.getTitle().getString()).strip());
 		}
+		if (marks == 0 || !slot.hasItem() || slot.container instanceof Inventory || !GlassConfig.get().chocolateHelper) return;
+		int c = MARK.computeIfAbsent(slot.getItem(), k -> mark(marks, ItemUtil.lore(k)));
+		if (c != 0) Glass.outline(g, slot.x - 1, slot.y - 1, 18, 18, 3, 0xE0000000 | c);
+	}
+
+	static int menu(String title) {
+		return title.matches("(?:\\(\\d+/\\d+\\) )?Hoppity's Collection") ? 1 : title.matches("Chocolate (?:Factory|Shop) Milestones") ? 2 : 0;
+	}
+
+	/** Green: to claim, or a rabbit you lack whose requirement you meet; red: its requirement is not met; amber: simply not found yet; 0: no mark. */
+	static int mark(int menu, List<String> lore) {
+		boolean missing = false, met = false, unmet = false;
+		for (String raw : lore) {
+			String l = Rx.noCodes(raw).strip();
+			if (menu == 2 && l.equals("Click to claim!")) return GREEN;
+			if (l.startsWith("You have not found this rabbit yet") || l.startsWith("You cannot find this rabbit until you")) missing = true;
+			else if (l.startsWith("✔ Requirement")) met = true;
+			else if (l.startsWith("✖ Requirement")) unmet = true;
+		}
+		return menu != 1 || !missing ? 0 : unmet ? RED : met ? GREEN : AMBER;
 	}
 }

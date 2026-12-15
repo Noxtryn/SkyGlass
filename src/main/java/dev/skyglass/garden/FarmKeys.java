@@ -109,6 +109,15 @@ public final class FarmKeys {
 		return changed ? out : null;
 	}
 
+	/** Physical attack state to restore when a tool lets go of the attack mapping. */
+	public static boolean attackDown(Minecraft mc) {
+		KeyMapping attack = mc.options.keyAttack;
+		if (active && keys[0] >= 0) return Mc.keyDown(keys[0]);
+		InputConstants.Key key = InputConstants.getKey(attack.saveString());
+		List<KeyMapping> routed = route(key, List.of(attack));
+		return (routed == null || routed.contains(attack)) && Mc.physicalKeyDown(mc, key);
+	}
+
 	public static void init() {
 		ClientTickEvents.START_CLIENT_TICK.register(FarmKeys::tick);
 	}

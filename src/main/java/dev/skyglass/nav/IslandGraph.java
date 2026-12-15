@@ -20,6 +20,7 @@ import java.util.PriorityQueue;
 import java.util.zip.GZIPInputStream;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -31,7 +32,8 @@ import net.minecraft.world.phys.Vec3;
  * <p>
  * 1.59.39: the Farming Islands (the Barn and the Mushroom Desert) as well, from the same REPO ({@code farming_graph.json.gz}) - for the
  * way to Trevor's animals ({@link #goPoint}). 7.12.2026: the Glacite Tunnels ({@code tunnels_graph.json.gz}) with the places of their ores
- * and gemstones - for {@code /sg goto jade} (mining/TunnelOres).
+ * and gemstones - for {@code /sg goto jade} (mining/TunnelOres). 15.12.2026: the Hub, The Park, Galatea, Torrhus Canyon, Jerry's Workshop,
+ * The Rift, the Critter Safari, The End, the Crimson Isle, the Gold Mine, the Dungeon Hub, the Bayou and the Lotus Atoll ({@code island_graphs.json.gz}) - for the way to every NPC ({@link Npcs}).
  */
 public final class IslandGraph {
 	private IslandGraph() {
@@ -49,9 +51,53 @@ public final class IslandGraph {
 	private static Graph graph(Island is) {
 		String key = is == Island.DEEP_CAVERNS ? "deep" : is == Island.DWARVEN ? "dwarven" : is == Island.HOLLOWS ? "hollows" : is == Island.FARMING ? "farming"
 				: is == Island.SPIDER ? "spider" : null;
+		if (key != null) {
+			if (graphs == null) load();
+			return graphs.get(key);
+		}
+		key = islandKey(is);
 		if (key == null) return null;
 		if (graphs == null) load();
+		if (!islandsRead) { // a file of their own, read the first time one of these islands is asked for
+			islandsRead = true;
+			read("/assets/skyglass/data/island_graphs.json.gz");
+		}
 		return graphs.get(key);
+	}
+
+	private static boolean islandsRead;
+
+	/** (15.12.2026) The islands of island_graphs.json.gz (tools/shrepo_islands.mjs); one that is not in the file has no graph. */
+	private static String islandKey(Island is) {
+		return switch (is) {
+			case HUB -> "hub";
+			case PARK -> "park";
+			case GALATEA -> "galatea";
+			case TORRHUS -> "torrhus";
+			case WINTER -> "winter";
+			case RIFT -> "rift";
+			case SAFARI -> "safari";
+			case END -> "end";
+			case CRIMSON -> "crimson";
+			case GOLD_MINE -> "gold";
+			case DUNGEON_HUB -> "dungeon_hub";
+			case BAYOU -> "bayou";
+			case LOTUS -> "lotus";
+			default -> null;
+		};
+	}
+
+	/** A named place and where it is. */
+	public record Place(String name, Vec3 pos) {
+	}
+
+	/** (15.12.2026) The NPCs of an island ({@code tunnels}: of the Glacite Tunnels), in the graph's order; empty without a graph. */
+	static List<Place> npcs(Island is, boolean tunnels) {
+		Graph g = tunnels ? tunnels() : graph(is);
+		if (g == null) return List.of();
+		List<Place> out = new ArrayList<>();
+		for (Object[] n : g.named()) if (n[2].equals("npc") || n[2].equals("mines_emissary")) out.add(new Place((String) n[1], pos(g, (int) n[0])));
+		return out;
 	}
 
 	private static void load() {
@@ -269,6 +315,139 @@ public final class IslandGraph {
 		}
 		out.sort(java.util.Comparator.comparingDouble(Walk::blocks));
 		return out;
+	}
+
+	// ------------------------------------------------------------------------------------------------ the tunnels' ways (15.12.2026)
+
+	/** The places of an ore or gemstone in the Glacite Tunnels ("onyx", "umber"), {x, y, z} each; empty without any. */
+	public static List<int[]> tunnelPoints(String ore) {
+		Graph g = tunnels();
+		return g == null ? List.of() : g.points().getOrDefault(ore, List.of());
+	}
+
+	/** The node nearest to a block of the tunnels: the paths never change, so it is worked out once per block. */
+	private static final it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap NODE_OF = new it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap();
+
+	/** Every way through the Glacite Tunnels from where you are; null without their paths. {@code cells}: the world, null: without a look at walls. */
+	public static Ways tunnelWays(Vec3 me, Sight.Cells cells) {
+		Graph g = tunnels();
+		return g == null ? null : new Ways(g, me, cells);
+	}
+
+	/**
+	 * How far it is to walk to a spot, and which way. It begins at the path points you can really see from where you stand (the nearest one
+	 * can lie behind a wall, in the next tunnel), and ends at one from which the block can be seen.
+	 */
+	public static final class Ways {
+		private static final double SEEDS = 16, ENDS = 14;
+		private final Graph g;
+		private final Vec3 me;
+		private final Sight.Cells cells;
+		private final double[] dist;
+		private final int[] prev;
+
+		private Ways(Graph g, Vec3 me, Sight.Cells cells) {
+			this.g = g;
+			this.me = me;
+			this.cells = cells;
+			int n = g.nodes().length;
+			dist = new double[n];
+			prev = new int[n];
+			Arrays.fill(dist, Double.MAX_VALUE);
+			Arrays.fill(prev, -1);
+			PriorityQueue<double[]> queue = new PriorityQueue<>((a, b) -> Double.compare(a[0], b[0]));
+			if (cells != null) {
+				Vec3 eye = me.add(0, 1.62, 0);
+				for (int i = 0; i < n; i++) {
+					Vec3 p = pos(g, i);
+					double d = p.distanceTo(me);
+					if (d > SEEDS || RoutePath.firstWall(cells, eye, p.add(0, 1, 0)) != null) continue;
+					dist[i] = d + 2 * Math.max(0, p.y - me.y - 1); // up there is farther than it looks
+					queue.add(new double[] {dist[i], i});
+				}
+			}
+			if (queue.isEmpty()) {
+				int i = nearest(g, me);
+				if (i < 0) return;
+				dist[i] = pos(g, i).distanceTo(me);
+				queue.add(new double[] {dist[i], i});
+			}
+			while (!queue.isEmpty()) {
+				double[] top = queue.poll();
+				int u = (int) top[1];
+				if (top[0] > dist[u]) continue;
+				int[] a = g.nodes()[u];
+				for (int v : g.edges()[u]) {
+					int[] b = g.nodes()[v];
+					double dx = a[0] - b[0], dy = a[1] - b[1], dz = a[2] - b[2], d = dist[u] + Math.sqrt(dx * dx + dy * dy + dz * dz);
+					if (d < dist[v]) {
+						dist[v] = d;
+						prev[v] = u;
+						queue.add(new double[] {d, v});
+					}
+				}
+			}
+		}
+
+		/** Roughly how many blocks it is to walk to {@code p} (by the path point nearest to it); {@link Double#MAX_VALUE} without a way. */
+		public double blocks(Vec3 p) {
+			int i = near(p);
+			return i < 0 || dist[i] == Double.MAX_VALUE ? Double.MAX_VALUE : dist[i] + pos(g, i).distanceTo(p);
+		}
+
+		/** The same for a block that has to be seen from the way's end; one that cannot be seen from any path point near it counts as farther. */
+		public double blocks(Vec3 p, BlockPos see) {
+			if (cells == null || see == null) return blocks(p);
+			if (open(p, see)) return me.distanceTo(p);
+			int i = end(p, see);
+			if (i >= 0) return dist[i] + pos(g, i).distanceTo(p);
+			double d = blocks(p);
+			return d == Double.MAX_VALUE ? d : d + 20;
+		}
+
+		/** The points of the way to {@code p}, itself the last; null without a way. */
+		public List<Vec3> to(Vec3 p, BlockPos see) {
+			if (cells != null && see != null && open(p, see)) return List.of(p);
+			int i = cells == null || see == null ? -1 : end(p, see);
+			if (i < 0) i = near(p);
+			if (i < 0 || dist[i] == Double.MAX_VALUE) return null;
+			List<Vec3> out = new ArrayList<>();
+			out.add(p);
+			for (int v = i; v >= 0; v = prev[v]) out.add(pos(g, v));
+			java.util.Collections.reverse(out);
+			return out;
+		}
+
+		/** Right in front of you: no path needed. */
+		private boolean open(Vec3 p, BlockPos see) {
+			return me.distanceTo(p) <= 20 && Sight.sees(cells, me.x, me.y + 1.62, me.z, see);
+		}
+
+		private int near(Vec3 p) {
+			long k = BlockPos.containing(p).asLong();
+			int i = NODE_OF.getOrDefault(k, -1);
+			if (i >= 0) return i;
+			i = nearest(g, p);
+			if (NODE_OF.size() > 8192) NODE_OF.clear();
+			NODE_OF.put(k, i);
+			return i;
+		}
+
+		/** The path point the shortest way ends at from which the block can be seen (the eight best are looked at), or -1. */
+		private int end(Vec3 p, BlockPos see) {
+			List<double[]> l = new ArrayList<>();
+			for (int i = 0; i < dist.length; i++) {
+				if (dist[i] == Double.MAX_VALUE) continue;
+				double d = pos(g, i).distanceTo(p);
+				if (d <= ENDS) l.add(new double[] {dist[i] + d, i});
+			}
+			l.sort((a, b) -> Double.compare(a[0], b[0]));
+			for (int k = 0; k < Math.min(8, l.size()); k++) {
+				Vec3 q = pos(g, (int) l.get(k)[1]);
+				if (Sight.sees(cells, q.x, q.y + 1.62, q.z, see)) return (int) l.get(k)[1];
+			}
+			return -1;
+		}
 	}
 
 	// ------------------------------------------------------------------------------------------------ routes

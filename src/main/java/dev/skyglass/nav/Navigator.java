@@ -52,7 +52,7 @@ public final class Navigator {
 	private static double viaLength;
 
 	/** Call it before the point is set as the target; {@code rest}: the points after it, the last one is the goal. */
-	static void via(Target t, List<Vec3> rest) {
+	public static void via(Target t, List<Vec3> rest) {
 		via = t;
 		viaRest = rest;
 		viaLength = 0;
@@ -129,6 +129,7 @@ public final class Navigator {
 
 	public static void init() {
 		ClientTickEvents.END_CLIENT_TICK.register(Navigator::tick);
+		TravelStats.init(); // 5.5: the way planner's times and the warp's eye height, measured
 	}
 
 	public static Target target() {
@@ -150,6 +151,20 @@ public final class Navigator {
 		target = null;
 		search = null;
 		setPath(List.of());
+		travel.clear();
+	}
+
+	/** Etherwarp chains and what the hotbar can do (5.5). */
+	private static final TravelGuide travel = new TravelGuide();
+
+	/** Seconds the drawn path still takes from where you are (a path that does not reach: the rest as the crow flies, slowly). */
+	private static double pathSeconds(Minecraft mc) {
+		if (path.size() < 2) return Double.POSITIVE_INFINITY;
+		Vec3 me = mc.player.position();
+		double left = along[along.length - 1] - along[Math.min(nearest(me), along.length - 1)];
+		if (partial) left += path.get(path.size() - 1).distanceTo(target.pos()) * 1.8;
+		double speed = searchFly ? TravelGuide.flySpeed(mc.player, travel.tools()) : TravelGuide.walkSpeed(mc.player);
+		return left / speed;
 	}
 
 	/**
@@ -161,6 +176,8 @@ public final class Navigator {
 			go(t);
 			return;
 		}
+		// 15.12.2026: a search for a spot far from the new one would only hold the new way up (it runs to its end otherwise)
+		if (search != null && plannedTo != null && plannedTo.distanceTo(t.pos()) > 8) search = null;
 		target = t; // the island stays the one it was set on
 	}
 
@@ -220,6 +237,8 @@ public final class Navigator {
 			}
 			return;
 		}
+		// 5.5: warps with the Etherwarp, planned beside the path (not for ways that must be walked or jumped)
+		travel.tick(mc, target.pos(), target.reach(), GlassConfig.get().navFly && walkFor != target && jumpFor != target && sightFor != target);
 		if (search != null) {
 			// as much as fits into a few milliseconds of this tick: short ways are there at once
 			long t0 = System.nanoTime();
@@ -243,7 +262,8 @@ public final class Navigator {
 			plannedAt = ms;
 			plannedTo = target.pos();
 			plannedFrom = me;
-			searchFly = (GlassConfig.get().navFly || flyFor == target) && walkFor != target;
+			// through the air when teleport ways are on and you carry Aspect of the End / Void (or the target asks for it); else on foot
+			searchFly = (GlassConfig.get().navFly && travel.tools().instant() > 0 || flyFor == target) && walkFor != target;
 			searchRest = target == via ? viaRest : List.of();
 			search = new Pathfinder(level, mc.player.blockPosition(), BlockPos.containing(target.pos()), Math.max(1.2, target.reach()), searchFly,
 					sightFor == target ? sightBlock : null, jumpFor == target);
@@ -322,12 +342,13 @@ public final class Navigator {
 		if (mc.player == null) return;
 		GlassConfig cfg = GlassConfig.get();
 		int col = 0xFF000000 | target.color();
-		if (cfg.navPath && cfg.navAir && path.size() < 2) { // no path yet (still searching, or not reachable): the line goes straight to it
+		if (cfg.navPath && target != via && travel.better(mc.player, pathSeconds(mc))) { // 5.5: the warps are quicker - they are the way shown
+			travel.draw(mc, target.pos());
+		} else if (cfg.navPath && cfg.navAir && path.size() < 2) { // no path yet (still searching, or not reachable): the line goes straight to it
 			float pt0 = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
 			Vec3 start = mc.player.getEyePosition(pt0).add(mc.player.getViewVector(pt0).scale(1.6)).add(0, -0.32, 0);
 			Gizmos.line(start, target.pos().add(0, 0.5, 0), (0xC8 << 24) | (col & 0xFFFFFF), 6.0f);
-		}
-		if (cfg.navPath && path.size() >= 2) {
+		} else if (cfg.navPath && path.size() >= 2) {
 			drawCurve(mc);
 			if (partial) Gizmos.line(path.get(path.size() - 1), target.pos(), 0x80000000 | (target.color() & 0xFFFFFF), 4f);
 		}
@@ -389,7 +410,7 @@ public final class Navigator {
 			lead = Curve.leadIn(me, dir, join, tangent);
 		}
 		// a thick rainbow band that runs along the path; it is part of the world, so walls hide it (the target's own outline shows through)
-		double shift = (System.currentTimeMillis() % 6000) / 6000.0;
+		double shift = Band.shift();
 		double walked = 0;
 		for (int k = 0; k + 1 < lead.size(); k++) {
 			Vec3 a = lead.get(k), b = lead.get(k + 1);
@@ -403,9 +424,7 @@ public final class Navigator {
 
 	/** One piece of the band, its colour by how far along the way it is. */
 	private static void band(Vec3 a, Vec3 b, double walked, double shift) {
-		double hue = walked / 24.0 - shift;
-		int rgb = java.awt.Color.HSBtoRGB((float) (hue - Math.floor(hue)), 0.85f, 1f) & 0xFFFFFF;
-		Gizmos.line(a, b, 0xFF000000 | rgb, 8.0f);
+		Band.piece(a, b, walked, shift);
 	}
 
 	/** The capsule at the top: an arrow towards the target (relative to where you look), its name and distance. */

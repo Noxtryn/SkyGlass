@@ -21,6 +21,9 @@
   Quelle: `github.com/SkyHanniStudios/SkyHanni-REPO`, `constants/island_graphs/SPIDER_DEN.json`.
   Die Glacite Tunnels (7.12.2026, Wegnetz und die Stellen der Erze und Edelsteine, Tag `grind_ores`): `python -I tools/shrepo_mines.py --tunnels
   <GLACITE_TUNNELS.json> src/main/resources/assets/skyglass/data` → `tunnels_graph.json.gz` (Lizenz als `tunnels_graph.LICENSE.txt` daneben).
+- `shrepo_islands.mjs` (15.12.2026) – dasselbe für Hub, Park, Galatea, Torrhus Canyon, Jerry's Workshop, Rift, Safari, The End, Crimson Isle, Gold Mine, Dungeon Hub, Bayou und Lotus Atoll (Wege und NPCs für
+  `/sg npc`): `node tools/shrepo_islands.mjs tools/data/raw/shrepo src/main/resources/assets/skyglass/data` → `island_graphs.json.gz` (Lizenz als
+  `island_graphs.LICENSE.txt` daneben). Quelle wie oben, `constants/island_graphs/<NAME>.json`, lokal als `island_graphs_<NAME>.json`.
 - `neu_hotm.py` – rechnet die HotM-/HotF-Kostenformeln des NEU-REPO (MIT) in Tabellen um (`hotm_costs.json`).
   `python -I tools/neu_hotm.py <master.zip> src/main/resources/assets/skyglass/data` (Lizenz als `hotm_costs.LICENSE.txt` daneben).
 - `aetherion_pack.py` – baut aus dem Aetherion-Paket des Besitzers den öffentlichen Download (`Aetherion-<version>.zip` + `.sha256`),

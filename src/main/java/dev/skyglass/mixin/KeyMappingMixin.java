@@ -1,11 +1,13 @@
 package dev.skyglass.mixin;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.skyglass.Addons;
 import dev.skyglass.garden.FarmKeys;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -24,10 +26,19 @@ public abstract class KeyMappingMixin {
 	private static Map<InputConstants.Key, List<KeyMapping>> MAP;
 
 	@Inject(method = "forAllKeyMappings", at = @At("HEAD"), cancellable = true)
-	private static void skyglass$farmKeys(InputConstants.Key key, Consumer<KeyMapping> action, CallbackInfo ci) {
-		List<KeyMapping> routed = FarmKeys.route(key, MAP.get(key));
-		if (routed == null) return; // as always
-		for (KeyMapping m : routed) action.accept(m);
+	private static void skyglass$routeInput(InputConstants.Key key, Consumer<KeyMapping> action, CallbackInfo ci) {
+		List<KeyMapping> bound = MAP.get(key);
+		List<KeyMapping> routed = FarmKeys.route(key, bound);
+		List<KeyMapping> mappings = routed == null ? bound : routed;
+		KeyMapping suppressed = null;
+		if (mappings != null && Addons.any()
+				&& key.getType() == InputConstants.Type.MOUSE && key.getValue() == InputConstants.MOUSE_BUTTON_LEFT) {
+			Minecraft mc = Minecraft.getInstance();
+			if (mappings.contains(mc.options.keyAttack) && Addons.ownsAttackKey(mc)) suppressed = mc.options.keyAttack;
+		}
+		if (routed == null && suppressed == null) return;
+		// Filter press, release and queued clicks for attack alone. The miner sets its KeyMapping directly.
+		for (KeyMapping m : mappings) if (m != suppressed) action.accept(m);
 		ci.cancel();
 	}
 }

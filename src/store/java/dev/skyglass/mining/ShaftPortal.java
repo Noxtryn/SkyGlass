@@ -10,6 +10,9 @@ public final class ShaftPortal {
 	public static void found() {
 	}
 
+	public static void nearby() {
+	}
+
 	public static void init() {
 	}
 

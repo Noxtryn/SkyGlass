@@ -52,3 +52,9 @@ dist/
 
 # The owner's raw screenshots (other players may be in them); the cut pictures in docs/store/gallery are the public ones
 docs/store/raw/
+
+# local JDK 25 for building (not part of the repo)
+tools/jdk/
+
+# the game's native libraries, unpacked by a local test run
+.lwjgl/

@@ -23,8 +23,25 @@ public final class CommissionPace {
 	private CommissionPace() {
 	}
 
-	/** Per commission: {progress the tab list showed, counted since, what one counts for (0: not learned yet)}. */
-	private static final Map<String, float[]> PACE = new HashMap<>();
+	/**
+	 * What is known of a commission. 15.12.2026 (asked for: more exact): what one block counts for is all progress since it was first seen
+	 * divided by all that was counted - not the mean of the last steps, which a late tab list threw off.
+	 */
+	private static final class Pace {
+		/** The progress the tab list showed last, and how much was counted that it does not show yet. */
+		float frac, ahead;
+		/** Counted since the tab list last moved; all progress and all counts it is learned from. */
+		float fresh, progress, counted;
+		/** When the last ones were counted: the tab list is a moment behind, these may still be missing in it. */
+		final java.util.ArrayDeque<Long> times = new java.util.ArrayDeque<>();
+
+		float one() {
+			return counted > 0 ? progress / counted : 0;
+		}
+	}
+
+	private static final long LATE_MS = 1200;
+	private static final Map<String, Pace> PACE = new HashMap<>();
 	/** Changes on every count and every new tab list: the card's list is made anew only then. */
 	private static int version;
 	private static int builtFor = -1;
@@ -52,28 +69,55 @@ public final class CommissionPace {
 
 	/** The tab list was read anew: what changed teaches what one block / mob is worth, and the counting starts over. */
 	static void tabRead(List<CommissionHud.Entry> list) {
+		tabRead(list, System.currentTimeMillis());
+	}
+
+	static void tabRead(List<CommissionHud.Entry> list, long now) {
 		for (CommissionHud.Entry e : list) {
-			float[] p = PACE.get(e.name());
+			Pace p = PACE.get(e.name());
 			if (p == null) {
-				PACE.put(e.name(), new float[] {e.frac(), 0, 0});
+				p = new Pace();
+				p.frac = e.frac();
+				PACE.put(e.name(), p);
 				continue;
 			}
-			if (e.frac() == p[0]) continue;
-			if (p[1] > 0 && e.frac() > p[0] && !e.done()) {
-				float step = (e.frac() - p[0]) / p[1];
-				p[2] = p[2] == 0 ? step : (p[2] + step) / 2;
+			if (e.frac() == p.frac) continue;
+			float gain = e.frac() - p.frac;
+			if (gain < 0 || e.done()) { // a new one of the same name, or done: nothing to learn from the jump
+				p.ahead = 0;
+				p.times.clear();
+			} else {
+				if (p.counted + p.fresh > 0) {
+					p.progress += gain;
+					p.counted += p.fresh;
+					if (p.counted > 400) { // the latest count most: another tool, another spread
+						p.progress /= 2;
+						p.counted /= 2;
+					}
+				}
+				while (!p.times.isEmpty() && now - p.times.peekFirst() > LATE_MS) p.times.pollFirst();
+				// what was counted just now is not in this tab list yet: it stays on top, so the bar does not jump back
+				float one = p.one();
+				p.ahead = one <= 0 ? 0 : Math.max(0, Math.min(p.times.size(), p.ahead - gain / one));
 			}
-			p[0] = e.frac();
-			p[1] = 0;
+			p.fresh = 0;
+			p.frac = e.frac();
 		}
 		version++;
 	}
 
 	/** One more of what this commission counts. */
 	static void count(String commission) {
-		float[] p = PACE.get(commission);
+		count(commission, System.currentTimeMillis());
+	}
+
+	static void count(String commission, long now) {
+		Pace p = PACE.get(commission);
 		if (p == null) return;
-		p[1]++;
+		p.ahead++;
+		p.fresh++;
+		p.times.addLast(now);
+		if (p.times.size() > 64) p.times.pollFirst();
 		version++;
 	}
 
@@ -104,12 +148,12 @@ public final class CommissionPace {
 		if (builtFor == version && builtFrom == list) return built;
 		List<CommissionHud.Entry> out = new ArrayList<>(list.size());
 		for (CommissionHud.Entry e : list) {
-			float[] p = PACE.get(e.name());
-			if (e.done() || p == null || p[1] == 0 || p[2] <= 0) {
+			Pace p = PACE.get(e.name());
+			if (e.done() || p == null || p.ahead <= 0 || p.one() <= 0) {
 				out.add(e);
 				continue;
 			}
-			float f = Math.min(0.999f, e.frac() + p[1] * p[2]);
+			float f = Math.min(0.999f, e.frac() + p.ahead * p.one());
 			String v = e.value().contains("%") ? String.format(Locale.ROOT, e.value().contains(".") ? "%.1f%%" : "%.0f%%", f * 100) : e.value();
 			out.add(new CommissionHud.Entry(e.name(), v, f, false));
 		}

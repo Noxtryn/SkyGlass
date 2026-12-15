@@ -94,6 +94,21 @@ public final class SkyGlassCommands {
 									c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.events.HeavyPearls.setExit(true)));
 									return 1;
 								}))))
+						// 5.5: your own Hypixel API key (developer.hypixel.net): /sg apikey <key>, /sg apikey clear, /sg apikey (how it goes)
+						.then(ClientCommands.literal("apikey")
+								.executes(c -> {
+									c.getSource().sendFeedback(Component.literal("[SkyGlass] Hypixel API: " + dev.skyglass.data.HypixelApi.status()));
+									return 1;
+								})
+								.then(ClientCommands.literal("clear").executes(c -> {
+									dev.skyglass.data.HypixelApi.setKey("", s -> c.getSource().sendFeedback(Component.literal("[SkyGlass] " + s)));
+									return 1;
+								}))
+								.then(ClientCommands.argument("key", StringArgumentType.word()).executes(c -> {
+									var src = c.getSource();
+									dev.skyglass.data.HypixelApi.setKey(StringArgumentType.getString(c, "key"), s -> src.sendFeedback(Component.literal("[SkyGlass] " + s)));
+									return 1;
+								})))
 						.then(ClientCommands.literal("status").executes(c -> { // what SkyGlass reads right now (1.57.19)
 							c.getSource().getClient().execute(() -> {
 								for (String l : dev.skyglass.debug.Status.lines()) c.getSource().sendFeedback(Component.literal("[SkyGlass] " + l));
@@ -449,6 +464,10 @@ public final class SkyGlassCommands {
 							c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.mining.HollowsMap.guide(StringArgumentType.getString(c, "structure"))));
 							return 1;
 						})))
+						.then(ClientCommands.literal("mineshafts").executes(c -> { // 15.12.2026: how often each Glacite Mineshaft came
+							for (String l : dev.skyglass.mining.ShaftStats.lines()) c.getSource().sendFeedback(Component.literal("[SkyGlass] " + l));
+							return 1;
+						}))
 						.then(ClientCommands.literal("comm").executes(c -> {
 							c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.mining.CommissionGuide.toggle()));
 							return 1;
@@ -502,6 +521,18 @@ public final class SkyGlassCommands {
 								}))
 								.then(ClientCommands.argument("name", StringArgumentType.greedyString())
 										.executes(c -> openFinder(c.getSource().getClient(), StringArgumentType.getString(c, "name")))))
+						// /sg npc [name]: every NPC with its place; with a name the way there at once
+						.then(ClientCommands.literal("npc")
+								.executes(c -> openNpcs(c.getSource().getClient()))
+								.then(ClientCommands.argument("name", StringArgumentType.greedyString())
+										.suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(dev.skyglass.nav.Npcs.all().stream().map(dev.skyglass.nav.Npcs.Npc::name).distinct(), b))
+										.executes(c -> {
+											String name = StringArgumentType.getString(c, "name");
+											dev.skyglass.nav.Npcs.Npc n = dev.skyglass.nav.Npcs.find(name);
+											String said = n == null ? "No NPC \"" + name + "\" is known. /sg npc shows them all." : dev.skyglass.nav.Npcs.go(n);
+											if (said != null) c.getSource().sendFeedback(Component.literal("[SkyGlass] " + said));
+											return 1;
+										})))
 						.then(ClientCommands.literal("recipes") // every SkyBlock item with its recipe (the old item list)
 								.executes(c -> openRecipes(c.getSource().getClient(), ""))
 								.then(ClientCommands.argument("name", StringArgumentType.greedyString())
@@ -629,6 +660,7 @@ public final class SkyGlassCommands {
 		return ClientCommands.literal("goto")
 				.then(ClientCommands.literal("stop").executes(c -> {
 					dev.skyglass.mining.TunnelOres.stop();
+					dev.skyglass.nav.Npcs.stop();
 					dev.skyglass.nav.Navigator.stop();
 					c.getSource().sendFeedback(Component.literal("[SkyGlass] Navigation stopped."));
 					return 1;
@@ -641,6 +673,7 @@ public final class SkyGlassCommands {
 											int y = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "y");
 											int z = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "z");
 											dev.skyglass.mining.TunnelOres.stop();
+											dev.skyglass.nav.Npcs.stop();
 											dev.skyglass.nav.Navigator.go(new dev.skyglass.nav.Navigator.Target(x + " " + y + " " + z, new net.minecraft.world.phys.Vec3(x + 0.5, y, z + 0.5), GlassConfig.get().accent, 1.5, false));
 											c.getSource().sendFeedback(Component.literal("[SkyGlass] Showing the way to " + x + " " + y + " " + z + "  (/skyglass goto stop)"));
 											return 1;
@@ -661,6 +694,11 @@ public final class SkyGlassCommands {
 
 	private static int openProfile(Minecraft mc, String name) {
 		mc.execute(() -> mc.gui.setScreen(new dev.skyglass.events.DianaProfileScreen(null, name)));
+		return 1;
+	}
+
+	private static int openNpcs(Minecraft mc) {
+		mc.execute(() -> mc.gui.setScreen(new dev.skyglass.nav.NpcScreen(null, "")));
 		return 1;
 	}
 

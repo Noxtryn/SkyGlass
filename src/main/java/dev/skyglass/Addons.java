@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.ServiceConfigurationError;
 import java.util.ServiceLoader;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
@@ -42,6 +43,11 @@ public final class Addons {
 
 		/** You clicked to attack (left click in the world). */
 		default void click() {
+		}
+
+		/** A tool is driving the attack key. It gives the key back if it can no longer run. */
+		default boolean ownsAttackKey(Minecraft mc) {
+			return false;
 		}
 
 		/** The server sent how far a block is broken (0 to 9, or out of range when it stopped). */
@@ -127,6 +133,11 @@ public final class Addons {
 
 	public static void click() {
 		for (Addon a : all) run(a::click);
+	}
+
+	public static boolean ownsAttackKey(Minecraft mc) {
+		for (Addon a : all) if (a.ownsAttackKey(mc)) return true;
+		return false;
 	}
 
 	public static void crack(BlockPos pos, int progress) {

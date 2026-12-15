@@ -296,6 +296,8 @@ final class CommissionSearch {
 		private boolean scanning;
 		private int wait;
 		int passes;
+		/** Where the last full pass was made (null: none yet). */
+		BlockPos centre;
 		/** Passes started so far; the one whose area count is known; where that pass was centred. */
 		int started;
 		private int areaPass = -1;
@@ -312,6 +314,7 @@ final class CommissionSearch {
 			found = List.of();
 			scanning = false;
 			passes = 0;
+			centre = null;
 			wait = 0;
 			areaPass = -1;
 			areaAt = null;
@@ -335,6 +338,7 @@ final class CommissionSearch {
 					next.clear();
 					scanning = false;
 					passes++;
+					centre = new BlockPos(cx, cy, cz);
 					wait = 6; // the next pass a moment later
 				}
 				if (wait > 0) {
@@ -362,7 +366,9 @@ final class CommissionSearch {
 				scanning = true;
 			}
 			ClientLevel level = mc.level;
-			for (int n = 0; n < 3 && !queue.isEmpty(); n++) { // three chunks a tick: the scan never makes a frame wait
+			// three chunks a tick: the scan never makes a frame wait; the first pass takes up to 1.5 ms, so that a new commission is found at once
+			long t0 = System.nanoTime();
+			for (int n = 0; (n < 3 || passes == 0 && System.nanoTime() - t0 < 1_500_000L) && !queue.isEmpty(); n++) {
 				int[] c = queue.poll();
 				ChunkAccess ch = level.getChunk(c[0], c[1], ChunkStatus.FULL, false);
 				if (ch != null) scanChunk(level, ch, c[0], c[1], c[2] == 1);

@@ -507,6 +507,8 @@ public final class GlassConfig {
 	public int coldWarnAt = 50;
 	/** 1.56.0: the break timer under the crosshair - green ("NEXT") once the block is as good as broken (its time minus your ping). */
 	public boolean breakTimer = true;
+	/** 15.12.2026: the pickaxe ability's cooldown as a ring at the crosshair; the blocks a Pickobulus would hit. */
+	public boolean abilityRing = true, pickoPreview = true;
 	public int breakTimerLead = 0;
 	public boolean breakTimerSound = false;
 	/** 1.56.0: over each frozen corpse its kind and the key it needs (and how many you have). */
@@ -536,6 +538,10 @@ public final class GlassConfig {
 	/** 1.56.5: dungeon solvers - the F7/M7 terminals (what to click framed) and the Three Weirdos (the right chest). */
 	public boolean terminalSolver = false;
 	public boolean weirdosSolver = false;
+	/** 5.6: Guildford's races in the Dungeon Hub - the way to the next point (nav/HubRaces). */
+	public boolean hubRaces = false;
+	/** 11.12.2026: the Chicken Race in Jerry's Workshop (Frozen Chicken talisman) - the way to the next point (nav/ChickenRace). */
+	public boolean chickenRace = false;
 	/** 1.56.6: in the Spirit Leap menu each head shows its player's class; dead players darkened. */
 	public boolean leapOverlay = false;
 	public java.util.List<String> mobEsp = new java.util.ArrayList<>(java.util.List.of("Ghoul|FFFFFF|1", "Littlefoot|000000|1"));
@@ -562,6 +568,8 @@ public final class GlassConfig {
 	public boolean wormCard = false;
 	public boolean fossilCard = false;
 	public boolean shopValueCard = false;
+	/** 11.12.2026 (asked for): the King Talisman card on the Dwarven Mines - Kings spoken to, today's King, the next new one. */
+	public boolean kingTalisman = false;
 	public boolean foragingHideSweepChat = true;
 	public boolean foragingHighlight = true;
 	public boolean mutePhantoms = true;
@@ -686,6 +694,13 @@ public final class GlassConfig {
 	 * while the key is held (at most 15 s) the sound goes to the SkyGlass service, which turns it into text and keeps nothing.
 	 */
 	public boolean aiVoice = false;
+
+	/** 15.12.2026 (asked for): the pet's talk key is B unless one was chosen or B does something else already. */
+	public void giveTalkKey() {
+		if (keybinds == null) keybinds = new java.util.HashMap<>();
+		if (!keybinds.containsValue(66)) keybinds.putIfAbsent(dev.skyglass.ai.PetVoice.KEY, 66);
+	}
+
 	/** AI 10.2: the pet reads its answers aloud (its bubble, via the SkyGlass service and a Microsoft Azure voice). */
 	public boolean aiSpeak = false;
 	/** AI 10.2: how loud the pet reads (0-1), times the game's master volume - its own slider, not "Voice/Speech" (owner, 30.11.2026). */
@@ -729,6 +744,8 @@ public final class GlassConfig {
 	public boolean hoppityCard = true;
 	public boolean chocolateHelper = true;
 	public boolean chocolateStray = true;
+	/** 15.12.2026: the Chocolate Factory in the SkyBlock menu above Storage; titles for the Time Tower and the next upgrade; 1 to 7 click the employees. */
+	public boolean factoryButton = true, chocolateTower = true, chocolateUpgradeTitle = false, chocolateKeys = false;
 	public boolean riftTimeWarnings = true;
 	/** Mobs and blocks glow (outline ESP) up to this many blocks away; farther ones are left out (the outline pass costs per glowing model). */
 	public int espRange = 16;
@@ -821,6 +838,8 @@ public final class GlassConfig {
 	public boolean dropFly = true;
 	/** The End: zealots glow in a slow rainbow, special ones in gold. */
 	public boolean zealotGlow = true;
+	/** 15.12.2026: the Endermite nests of The End (Ender Nodes) outlined through walls (mining/EnderNodes). */
+	public boolean endNestEsp = true;
 	/** The End: a gold title when a special zealot spawns. */
 	public boolean zealotAlert = true;
 	/** The End: the kill count of the Final Destination armour as a card. */
@@ -907,8 +926,18 @@ public final class GlassConfig {
 	public boolean chatHideHotmTokens = true;
 	/** Outline the entrance of a Glacite Mineshaft that spawned in the tunnels. */
 	public boolean shaftPortal = true;
+	/** 15.12.2026: the path leads to the portal you found while it is open. */
+	public boolean shaftPath = true;
 	/** 1.59.36: a title with the mineshaft's type right when you enter one ("JADE 1", "RUBY CRYSTAL", "VANGUARD"). */
 	public boolean shaftTitle = true;
+	/** 15.12.2026: under that title your keys for the corpses, and whether you carry an Ascension Rope. */
+	public boolean shaftKeys = true;
+	/** 15.12.2026: the path from corpse to corpse, and after the last one to the entrance. */
+	public boolean corpsePath = true, shaftExit = true;
+	/** 15.12.2026: a title once every corpse is looted; a scoreboard row with the Glacite Powder for leaving right now. */
+	public boolean corpsesDone = true, shaftBonus = true;
+	/** 15.12.2026: under the mineshaft pity what the block in front of you adds, and how many are left. */
+	public boolean pityBlock = true;
 	/** 1.59.39, the Mushroom Desert: the glowing mushrooms of the Glowing Mushroom Cave outlined through walls (desert/GlowingMushrooms). */
 	public boolean glowingMushrooms = true;
 	/** 1.59.39: Trevor's hunt - the way to your animal's area, to the animal and back to Trevor; and the animal's glow (desert/PeltGuide). */
@@ -1531,6 +1560,14 @@ public final class GlassConfig {
 			Integer finder = keybinds.remove("@finder");
 			if (finder != null && !keybinds.containsKey("@items")) keybinds.put("@items", finder);
 			rev = 20;
+		}
+		if (rev < 21) { // 15.12.2026 (asked for): the NPC list on H, once - unless H does something else already
+			if (!keybinds.containsValue(72)) keybinds.putIfAbsent("@npcs", 72);
+			rev = 21;
+		}
+		if (rev < 22) { // 15.12.2026 (asked for): Voice was on but had no key to hold
+			if (aiVoice) giveTalkKey();
+			rev = 22;
 		}
 		if (accessoryBag == null) accessoryBag = new java.util.HashMap<>();
 		if (honeyhives == null) honeyhives = new java.util.HashMap<>();

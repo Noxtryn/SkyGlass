@@ -74,7 +74,8 @@ public final class HudLayout {
 			new Element("treetitle", "Tree gift title", 150, 26),
 			new Element("breaktimer", "Break timer", 46, 15),
 			new Element("worms", "Worms / Scatha", 160, 110),
-			new Element("nucleus", "Crystal Nucleus", 168, 150));
+			new Element("nucleus", "Crystal Nucleus", 168, 150),
+			new Element("kings", "King Talisman", 164, 150));
 
 	/** A place of an extra part (at start, once per id). */
 	public static synchronized void add(Element e) {

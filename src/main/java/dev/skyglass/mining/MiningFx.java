@@ -102,6 +102,10 @@ public final class MiningFx {
 	// --------------------------------------------------------------------------------------------- input --
 
 	public static void onChat(String t) {
+		if (t.equals("MINESHAFT! A Mineshaft portal spawned nearby!")) {
+			ShaftPortal.nearby();
+			return;
+		}
 		// a mineshaft portal is something to act on, not a moment: it shows with the entrance outline's switch, archived or not
 		if (GlassConfig.get().shaftPortal && t.equals("WOW! You found a Glacite Mineshaft portal!")) {
 			ShaftPortal.found(); // its 30 seconds count down at the outline (1.57.1)

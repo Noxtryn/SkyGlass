@@ -59,6 +59,8 @@ public final class DianaMobs {
 	private static final class Mob {
 		final String name;
 		Vec3 pos;
+		/** The name tag itself: the box reads its position every frame from it, not from the 4 Hz scan. */
+		Entity tag;
 		String hp = "";
 		float frac = 1f;
 		long firstSeen, lastSeen;
@@ -235,6 +237,7 @@ public final class DianaMobs {
 			Mob m = MOBS.get(e.getId());
 			if (m == null) MOBS.put(e.getId(), m = new Mob(rare, now));
 			m.pos = e.position();
+			m.tag = e;
 			m.lastSeen = now;
 			if (f >= 0) {
 				m.frac = f;
@@ -312,9 +315,12 @@ public final class DianaMobs {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player == null) return;
 		boolean through = Soft.on() && !Soft.sightOnly() && GlassConfig.get().dianaMobEsp;
-		Vec3 me = mc.player.position();
+		float pt = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+		Vec3 me = mc.player.getPosition(pt);
 		for (Mob m : MOBS.values()) {
-			Vec3 p = m.pos;
+			// live position, interpolated between ticks: the box sits on the mob instead of trailing the scan
+			Entity tag = m.tag;
+			Vec3 p = tag != null && tag.isAlive() && tag.level() == mc.level ? tag.getPosition(pt) : m.pos;
 			if (p == null) continue;
 			double d = me.distanceTo(p);
 			boolean inside = d <= SHARE;

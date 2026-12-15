@@ -54,7 +54,7 @@ final class BoardIcons {
 			{"stat:PELTS", PAW}, {"stat:WHISPERS", TREE}, {"stat:HOTF", HEART}, {"stat:TOKENS", COIN}, {"stat:HEAT", FLAME}, {"stat:COLD", SNOW}, {"stat:MITHRIL", POWDER}, {"stat:GEMSTONE", POWDER},
 			{"stat:GLACITE", POWDER}, {"tab:bank", BANK}, {"soulflow", FLAME}, {"sbxp", UP}, {"bitsleft", BITS}, {"ess:", SPARKLE}, {"tab:ess:", SPARKLE},
 			{"hotm:skymall", STAR}, {"hotm:", HEART}, {"hotf:", HEART}, {"wh:", TREE}, {"pick", PICKAXE}, {"pick:", PICKAXE}, {"forge:", ANVIL}, {"shaft", DOOR}, {"cold", SNOW}, {"heat", FLAME},
-			{"worms", BUG}, {"mevent", BELL}, {"pity", DOOR}, {"corpses", SKULL}, {"scrap", GEAR}, {"com:", CHECK},
+			{"worms", BUG}, {"mevent", BELL}, {"pity", DOOR}, {"pityblock", PICKAXE}, {"corpses", SKULL}, {"scrap", GEAR}, {"com:", CHECK},
 			{"sl:bar", SWORD}, {"sl:left", SWORD}, {"sl:fight", SWORD}, {"sl:slain", CHECK}, {"sl:spawn", BELL}, {"sl:time", CLOCK}, {"sl:kt", CLOCK}, {"sl:avg", CLOCK}, {"sl:lvl", CHART},
 			{"sl:next", UP}, {"sl:cost", COIN}, {"sl:unknown", INFO}, {"sl:", SKULL}, {"slayer:bar", SWORD}, {"slayer:", SKULL},
 			{"g:lvl", SPROUT}, {"g:pests", BUG}, {"g:pplots", BUG}, {"g:plast", CLOCK}, {"g:spray", DROP}, {"g:jacob", TROPHY}, {"g:next", CLOCK}, {"g:vis", PERSON}, {"g:v:", PERSON}, {"g:ms", WHEAT},

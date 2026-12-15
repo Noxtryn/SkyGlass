@@ -39,6 +39,10 @@ public abstract class LevelRendererMixin {
 			dev.skyglass.nav.FairySouls.emit();
 			if (rec) dev.skyglass.debug.DebugLog.scope("esp.nav.EnigmaSouls");
 			dev.skyglass.nav.EnigmaSouls.emit();
+			if (rec) dev.skyglass.debug.DebugLog.scope("esp.nav.HubRaces");
+			dev.skyglass.nav.HubRaces.emit(); // 5.6: Guildford's races, the next stretch
+			if (rec) dev.skyglass.debug.DebugLog.scope("esp.nav.ChickenRace");
+			dev.skyglass.nav.ChickenRace.emit(); // 11.12.2026: the Chicken Race in Jerry's Workshop
 			if (rec) dev.skyglass.debug.DebugLog.scope("esp.nav.Relics");
 			dev.skyglass.nav.Relics.emit(); // 6.12.2026: the Spider's Den's relics, while their guide runs
 			dev.skyglass.finder.ItemFinder.emit(); // 6.12.2026: the chest of the item looked for, in the rainbow until it is opened
@@ -62,6 +66,7 @@ public abstract class LevelRendererMixin {
 			dev.skyglass.foraging.GalateaInfo.emit();
 			if (rec) dev.skyglass.debug.DebugLog.scope("esp.mining.MetalDetector");
 			dev.skyglass.mining.MetalDetector.emit();
+			dev.skyglass.mining.PickaxeAbility.emit(); // 15.12.2026: what a Pickobulus would hit - walls hide it
 			if (rec) dev.skyglass.debug.DebugLog.scope("esp.fishing.FishingExtras");
 			dev.skyglass.fishing.FishingExtras.emit();
 			if (rec) dev.skyglass.debug.DebugLog.scope("esp.fishing.Geysers");

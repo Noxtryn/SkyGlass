@@ -95,7 +95,9 @@ public final class CorpseProfit {
 			return;
 		}
 		if (t.isEmpty() || !raw.startsWith("  ")) return;
-		loot += lineValue(t);
+		double v = lineValue(t);
+		loot += v;
+		Finds.add(t, v); // 15.12.2026: the best of the session
 		items++;
 	}
 

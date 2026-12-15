@@ -62,10 +62,12 @@ public final class HudCards {
 				new Card("ironman", dev.skyglass.planner.Ironman::render),
 				new Card("ghosts", dev.skyglass.combat.Ghosts::render),
 				new Card("cold", dev.skyglass.mining.ColdMeter::render), // frost at the edges, under the cards
+				new Card("pickaxe ability", dev.skyglass.mining.PickaxeAbility::render),
 				new Card("break timer", dev.skyglass.mining.BreakTimer::render),
 				new Card("powder chests", dev.skyglass.mining.PowderChests::renderCount),
 				new Card("worms", dev.skyglass.mining.WormTracker::render),
 				new Card("nucleus", dev.skyglass.mining.NucleusHelper::render),
+				new Card("kings", dev.skyglass.mining.KingTalisman::render),
 				new Card("mining effects", dev.skyglass.mining.MiningFx::render),
 				new Card("damage numbers", dev.skyglass.combat.DamageNumbers::render),
 				new Card("shards", dev.skyglass.foraging.Shards::render),

@@ -35,6 +35,7 @@ public final class MenuSlots {
 	public static boolean key(Screen s, KeyEvent event, Slot hovered) {
 		if (s.getFocused() instanceof EditBox) return false; // you are typing
 		//#mc26.4 if (s.isInputCaptured()) return false; // ... also in a box that lies in a part of the menu
+		if (dev.skyglass.events.ChocolateFactory.key(s, event)) return true; // 15.12.2026: 1 to 7 in the Chocolate Factory
 		if (hovered != null && GlassConfig.get().itemLock && event.key() == InputConstants.KEY_L) {
 			// Ctrl + L over a hotbar slot locks the slot itself (5.2), also while it is empty; L an item
 			if (event.hasControlDown() && hovered.container instanceof Inventory && hovered.getContainerSlot() < 9) {
@@ -64,6 +65,7 @@ public final class MenuSlots {
 	}
 
 	private static String blockedBy(Screen s, AbstractContainerMenu menu, Slot slot, int slotId, ContainerInput type) {
+		if (dev.skyglass.inventory.FactoryButton.clicked(s, slot)) return "inventory.FactoryButton"; // 15.12.2026: our own button, the server has none there
 		if (ReforgeHelper.blockClick(slotId, type)) return "inventory.ReforgeHelper"; // the reforge target is there (or a stone reforge would go)
 		if (dev.skyglass.foraging.HuntrapGuard.blocks(s, slot)) return "foraging.HuntrapGuard"; // an empty Huntrap in the Hunting Toolkit
 		if (dev.skyglass.garden.Visitors.blocks(s, slot)) return "garden.Visitors (rare reward guard)"; // "Refuse Offer" of a visitor with a rare reward
@@ -113,6 +115,7 @@ public final class MenuSlots {
 		if (slot.hasItem()) dev.skyglass.combat.Cooldowns.paint(g, slot.getItem(), slot.x, slot.y);
 		SlotMarks.paint(g, s, slot); // menu search, anvil pairs, fuel bar
 		dev.skyglass.inventory.ShopCosts.paint(g, s, slot); // 6.12.2026: a shop offer you can pay for
+		dev.skyglass.events.ChocolateFactory.paint(g, s, slot); // 15.12.2026: Hoppity's Collection and the milestones
 		dev.skyglass.mining.TreePipes.paint(g, s, slot); // HotM / HotF: the pipe tile over the item
 		dev.skyglass.inventory.ProgressPipes.paint(g, s, slot); // 5.2: progress menus (milestones, levels) as a pipe
 		SlotText.draw(g, slot.getItem(), s, slot.x - 1, slot.y - 1); // a level number on pets, books, minions and skill / collection items

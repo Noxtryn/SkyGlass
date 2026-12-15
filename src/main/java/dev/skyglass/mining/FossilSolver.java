@@ -137,6 +137,9 @@ public final class FossilSolver {
 	private enum Tile { DIRT, FOSSIL, OTHER }
 
 	private static final Pattern PROGRESS = Pattern.compile("Fossil Excavation Progress: ?([\\d.]+)%");
+	/** SkyHanni-REPO (MIT): "Chisel Charges Remaining: 12". */
+	private static final Pattern CHARGES = Pattern.compile("Chisel Charges Remaining: ?(\\d+)");
+	private static int charges = -1;
 
 	/** The grid as last read (null: not the excavator), the chance of each tile and the best one; worked out when the grid changed. */
 	private static Tile[] grid;
@@ -191,6 +194,7 @@ public final class FossilSolver {
 		double progress = -1;
 		int dirt = 0;
 		int hash = 1;
+		charges = -1;
 		for (int i = 0; i < COLS * ROWS; i++) {
 			ItemStack st = slots.get(i).getItem();
 			Tile tile = kind(st);
@@ -199,6 +203,8 @@ public final class FossilSolver {
 			hash = hash * 31 + tile.ordinal();
 			if (!st.isEmpty()) {
 				for (String l : ItemUtil.lore(st)) {
+					Matcher left = CHARGES.matcher(l);
+					if (charges < 0 && left.find()) charges = Integer.parseInt(left.group(1));
 					Matcher m = PROGRESS.matcher(l);
 					if (m.find()) {
 						try {
@@ -215,7 +221,7 @@ public final class FossilSolver {
 			card = null;
 			return;
 		}
-		hash = hash * 31 + (int) Math.round(progress * 10);
+		hash = (hash * 31 + (int) Math.round(progress * 10)) * 31 + charges;
 		if (grid != null && hash == gridHash) return;
 		grid = t;
 		gridHash = hash;
@@ -255,11 +261,13 @@ public final class FossilSolver {
 		}
 		int fits = 0;
 		double total = 0;
+		List<Placement> fitting = new ArrayList<>();
 		for (int pass = 0; pass < 2 && fits == 0; pass++) {
 			for (Placement p : pass == 0 ? strict : loose) {
 				if (kindBySize >= 0 && p.kind() != kindBySize) continue;
 				if (!fits(p, t, found)) continue;
 				fits++;
+				fitting.add(p);
 				total += p.weight();
 				KIND[p.kind()] += p.weight();
 				for (int c : p.cells()) if (t[c] == Tile.DIRT) CHANCE[c] += p.weight();
@@ -271,16 +279,65 @@ public final class FossilSolver {
 			finish(kindBySize, found, 0);
 			return;
 		}
-		for (int i = 0; i < CHANCE.length; i++) {
-			CHANCE[i] /= total;
-			if (t[i] == Tile.DIRT && CHANCE[i] > bestChance) {
-				bestChance = CHANCE[i];
+		for (int i = 0; i < CHANCE.length; i++) CHANCE[i] /= total;
+		boolean[] dirt = new boolean[t.length];
+		for (int i = 0; i < t.length; i++) dirt[i] = t[i] == Tile.DIRT;
+		best = pick(fitting, dirt);
+		bestChance = best < 0 ? 0 : CHANCE[best];
+		for (int k = 0; k < KIND.length; k++) KIND[k] /= total;
+		status = found == 0 ? "No piece yet - if there is a fossil (1 in 10)" : found + " piece" + (found == 1 ? "" : "s") + " found";
+		if (charges >= 0) {
+			status += " · " + charges + (charges == 1 ? " charge" : " charges");
+			if (size > 0 && size - found > charges) status = "Too few charges: " + (size - found) + " pieces left, " + charges + " to dig";
+		}
+		finish(kindBySize, found, fits);
+	}
+
+	/**
+	 * The next tile to dig: the likeliest one. Of several equally likely ones (15.12.2026) the one after which the next click is likeliest - the best
+	 * chance left after a hit and after a miss. To prefer a less likely tile for that takes more clicks (measured over all fossils). -1: no tile.
+	 */
+	static int pick(List<Placement> fits, boolean[] dirt) {
+		double[] sum = weigh(fits, -1, true, dirt);
+		double most = 0;
+		for (double v : sum) most = Math.max(most, v);
+		int best = -1;
+		double value = 0;
+		for (int i = 0; i < sum.length; i++) {
+			if (sum[i] <= 0 || sum[i] < most - 1e-9) continue;
+			double v = sum[i] + top(weigh(fits, i, true, dirt)) + top(weigh(fits, i, false, dirt));
+			if (v > value + 1e-12) {
+				value = v;
 				best = i;
 			}
 		}
-		for (int k = 0; k < KIND.length; k++) KIND[k] /= total;
-		status = found == 0 ? "No piece yet - if there is a fossil (1 in 10)" : found + " piece" + (found == 1 ? "" : "s") + " found";
-		finish(kindBySize, found, fits);
+		return best;
+	}
+
+	/** For every tile, the weight of the placements that cover it - of those that cover {@code with} ({@code hit}) or do not; -1: of all. */
+	private static double[] weigh(List<Placement> fits, int with, boolean hit, boolean[] dirt) {
+		double[] sum = new double[dirt.length];
+		for (Placement p : fits) {
+			if (with >= 0) {
+				boolean in = false;
+				for (int c : p.cells()) if (c == with) in = true;
+				if (in != hit) continue;
+			}
+			for (int c : p.cells()) if (dirt[c] && c != with) sum[c] += p.weight();
+		}
+		return sum;
+	}
+
+	private static double top(double[] a) {
+		double m = 0;
+		for (double v : a) m = Math.max(m, v);
+		return m;
+	}
+
+	/** All placements on an empty grid, for the test. */
+	static List<Placement> all() {
+		build();
+		return strict;
 	}
 
 	/** All found pieces lie in the placement, no tile dug up without a piece does. */

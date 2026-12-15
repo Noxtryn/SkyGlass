@@ -18,6 +18,8 @@ import net.minecraft.world.item.Items;
  * every trophy you catch. The show grows with the tier: bronze and silver a small one-second hop with a faint glow (silver with a few
  * glints); gold two seconds, a turn in front of you and golden glitter falling; diamond three seconds, a turn, a big halo, a ring and
  * diamond sparkles.
+ * <p>15.12.2026 (asked for: "wieder rein"): it plays with Effects Minimal too and whatever Moments is set to - its own switch decides, only
+ * Effects Off keeps it away.
  */
 public final class TrophyShow {
 	private TrophyShow() {
@@ -60,22 +62,20 @@ public final class TrophyShow {
 	private static final Random RND = new Random();
 	private static long lastSparkle;
 
+	/** Whether the show plays; where it does not, a plain title says what was caught. */
+	public static boolean on() {
+		GlassConfig cfg = GlassConfig.get();
+		return cfg.trophyShow && cfg.effects > 0;
+	}
+
 	/** A trophy was caught: its show plays (every time; "NEW DISCOVERY" is a title of its own). */
 	public static void play(String fish, String tierName, boolean fresh, boolean frog) {
-		if (!GlassConfig.get().trophyShow || !dev.skyglass.gui.LuckShow.on()) return;
+		if (!on()) return;
 		Tier t;
 		try {
 			t = Tier.valueOf(tierName.toUpperCase(Locale.ROOT));
 		} catch (IllegalArgumentException e) {
 			t = Tier.BRONZE;
-		}
-		if (!dev.skyglass.gui.Fx.full()) { // minimal: no leap - gold a small line, diamond a bigger one; bronze and silver are in the chat
-			Minecraft mc0 = Minecraft.getInstance();
-			if (t == Tier.GOLD || t == Tier.DIAMOND) {
-				dev.skyglass.gui.LuckShow.line(t.name(), fish, t.color, icon(fish, tierName, frog), 0, t == Tier.DIAMOND, false);
-				if (mc0.player != null) mc0.player.playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 0.8f, t == Tier.DIAMOND ? 1.2f : 1.6f);
-			}
-			return;
 		}
 		tier = t;
 		stack = icon(fish, tierName, frog);

@@ -15,14 +15,50 @@ public final class ShaftTimer {
 	static final long CAVE_MS = 62_000;
 	static final String SENT = "Sending to Mineshaft...", CAVED = "The mineshaft entrance has caved in";
 	private static long sentAt;
+	/** 15.12.2026: when you came into the mineshaft you are in, how often it got colder since, and when last (wiki: every 150 seconds). */
+	private static long enteredAt, colderAt;
+	private static int colder;
+	static final String COLDER = "BRRR! It's getting colder in here";
+
+	private static void entered(long now) {
+		enteredAt = now;
+		colderAt = now;
+		colder = 0;
+	}
+
+	/** You are in a mineshaft: when the "Sending" line was not seen (someone took you along), its time starts now. */
+	static void arrived() {
+		long now = System.currentTimeMillis();
+		if (now - enteredAt > 20_000) entered(now);
+	}
+
+	/** How much faster than outside the cold falls in this mineshaft (0, 0.25, 0.5 ...). */
+	static double colder() {
+		return colder * ColdClock.MORE;
+	}
+
+	/** Seconds until it gets colder again. */
+	static double untilColder(long now) {
+		return Math.max(0, ColdClock.STRETCH - (now - colderAt) / 1000.0);
+	}
 
 	public static void init() {
 		ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
 			if (overlay) return;
 			String t = message.getString();
+			if (t.contains("colder in here")) {
+				if (Rx.noCodes(t).strip().startsWith(COLDER)) {
+					colder++;
+					colderAt = System.currentTimeMillis();
+				}
+				return;
+			}
 			if (!t.contains("ineshaft")) return;
 			String plain = Rx.noCodes(t).strip();
-			if (plain.equals(SENT)) sentAt = System.currentTimeMillis();
+			if (plain.equals(SENT)) {
+				sentAt = System.currentTimeMillis();
+				entered(sentAt);
+			}
 			else if (plain.startsWith(CAVED)) sentAt = 0;
 		});
 	}

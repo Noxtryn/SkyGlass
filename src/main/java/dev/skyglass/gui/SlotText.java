@@ -38,6 +38,8 @@ public final class SlotText {
 	private static final int GOLD = 0xFFFFD76B, RED = 0xFFFF5A4E, GREEN = 0xFF6BE68A;
 	private static final Pattern PET = Pattern.compile("\\[Lvl (\\d+)]");
 	private static final Pattern GENERATOR = Pattern.compile("_GENERATOR_(\\d+)$");
+	/** "Glacite Powder x1,500" in the Fossil Excavator. */
+	private static final Pattern GLACITE = Pattern.compile("^Glacite Powder x([\\d,.]+[kM]?)$");
 	private static final Pattern ROMAN_END = Pattern.compile(" ([IVXLC]+)$");
 	/** A perk's level in the Heart of the Mountain / Forest ("Level 12/50", "Level 3"). */
 	private static final Pattern PERK_LEVEL = Pattern.compile("^Level (\\d+)(?:/\\d+)?$");
@@ -110,6 +112,8 @@ public final class SlotText {
 		String name = ItemUtil.name(s);
 		Matcher m = PET.matcher(name);
 		if (m.find()) return m.group(1);
+		Matcher p = GLACITE.matcher(name.strip()); // 15.12.2026: what a tile of the Fossil Excavator held
+		if (p.matches()) return dev.skyglass.board.Rates.compact(dev.skyglass.board.BoardParser.number(p.group(1)));
 		String task = guide(s, false); // 6.12.2026: a task of the SkyBlock XP guide, in whichever of its menus
 		if (task != null) return task;
 		if (key != null) {

@@ -157,7 +157,32 @@ public final class Sacks {
 		Long old = stored.put(name, n);
 		boolean changed = old == null || old != n;
 		if (changed) version++;
+		toldAt.put(name, System.currentTimeMillis());
 		return changed;
+	}
+
+	/** When the game last told an item's count (an open sack, a "[Sacks]" line): newer than what the Hypixel API may still say. */
+	private static final Map<String, Long> toldAt = new HashMap<>();
+
+	/**
+	 * What the Hypixel API says is in your sacks (14.12.2026, with your API key): {@code byName} by the name SkyBlock shows. The API is a
+	 * few minutes behind the game, so an item the game told about in the last five minutes keeps the game's count; the rest - also every
+	 * sack you never opened - takes the API's.
+	 */
+	public static void fromApi(Map<String, Long> byName) {
+		long now = System.currentTimeMillis();
+		boolean changed = false;
+		for (Map.Entry<String, Long> e : byName.entrySet()) {
+			Long told = toldAt.get(e.getKey());
+			if (told != null && now - told < 300_000) continue;
+			Long old = stored.put(e.getKey(), e.getValue());
+			if (old == null || !old.equals(e.getValue())) changed = true;
+		}
+		if (changed) {
+			version++;
+			rowsCache = null;
+			save();
+		}
 	}
 
 	/** Goes up whenever what is stored changes (for the planners: work out again only then). */
@@ -188,6 +213,7 @@ public final class Sacks {
 	/** A "[Sacks]" message line: +12 or -3 of an item. */
 	public static void change(String name, long delta) {
 		stored.merge(name, delta, (a, b) -> Math.max(0, a + b));
+		toldAt.put(name, System.currentTimeMillis());
 		dev.skyglass.combat.SlayerGoal.onSack(name, delta);
 		changedAt = System.currentTimeMillis();
 		version++;

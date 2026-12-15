@@ -4,6 +4,8 @@ import com.mojang.blaze3d.platform.InputConstants;
 import java.nio.file.Path;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
@@ -99,6 +101,18 @@ public final class Mc {
 		//#mc26.3 return InputConstants.isKeyDown(k);
 	}
 
+	/** The hardware state of a game's binding, even while its KeyMapping is being driven by a tool. */
+	public static boolean physicalKeyDown(Minecraft mc, InputConstants.Key key) {
+		int value = key.getValue();
+		if (value < 0) return false;
+		if (key.getType() == InputConstants.Type.MOUSE) {
+			return org.lwjgl.glfw.GLFW.glfwGetMouseButton(mc.getWindow().handle(), value) == org.lwjgl.glfw.GLFW.GLFW_PRESS; // #mc26.2
+			//#mc26.3 return value > 0 && value <= 8 && (org.lwjgl.sdl.SDLMouse.SDL_GetMouseState(null, null) & (1 << (value - 1))) != 0;
+		}
+		return InputConstants.isKeyDown(mc.getWindow(), value); // #mc26.2
+		//#mc26.3 return InputConstants.isKeyDown(value);
+	}
+
 	/** The saved key's name as the player's keyboard shows it. */
 	public static String keyName(int saved) {
 		if (saved >= MOUSE) return saved == MOUSE ? "Left Mouse" : saved == MOUSE + 1 ? "Right Mouse" : saved == MOUSE + 2 ? "Middle Mouse" : "Mouse " + (saved - MOUSE + 1);
@@ -137,6 +151,15 @@ public final class Mc {
 	}
 
 	// ------------------------------------------------------------------------------------------------ the world
+
+	/** The standard main-hand swing and its matching game packet. */
+	public static void swingMainHand(LocalPlayer player) {
+		player.swing(InteractionHand.MAIN_HAND); // #mc26.2
+		/* #mc26.3
+		player.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
+		player.connection.send(net.minecraft.network.protocol.game.ServerboundPunchPacket.INSTANCE);
+		#end */
+	}
 
 	/** Where the server last said this entity is going (its interpolation target), or null. */
 	public static Vec3 target(Entity e) {

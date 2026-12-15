@@ -27,6 +27,7 @@ public class SkyGlass implements ClientModInitializer {
 		dev.skyglass.board.BoardHooks.init();
 		dev.skyglass.mining.MineshaftEsp.init();
 		dev.skyglass.mining.ShaftType.init();
+		dev.skyglass.mining.ShaftRun.init();
 		dev.skyglass.events.FrozenTreasure.init(); // 1.59.34: frozen treasures in the Glacial Cave
 		dev.skyglass.desert.GlowingMushrooms.init(); // 1.59.39: the Mushroom Desert
 		dev.skyglass.desert.PeltGuide.init();
@@ -37,6 +38,8 @@ public class SkyGlass implements ClientModInitializer {
 		dev.skyglass.data.ItemLock.init();
 		dev.skyglass.hud.PetHud.init();
 		dev.skyglass.mining.CorpseProfit.init();
+		dev.skyglass.mining.Excavations.init(); // 15.12.2026: the digs on the mining card
+		dev.skyglass.mining.ShaftStats.init(); // 15.12.2026: the mineshafts of all time
 		dev.skyglass.data.Keybinds.init();
 		dev.skyglass.planner.Ironman.init();
 		dev.skyglass.combat.Ghosts.init();
@@ -72,6 +75,8 @@ public class SkyGlass implements ClientModInitializer {
 		dev.skyglass.inventory.MenuNumbers.init(); // 5.2: the Bestiary menu's kills in the tooltip
 		dev.skyglass.combat.AbilitySwing.init(); // 5.2: after the click guards - a withheld click does not swing
 		dev.skyglass.combat.QuiverWarn.init(); // 5.2: below 50, below 10, empty
+		dev.skyglass.gui.AmmoCount.init(); // 5.5: the arrows card counts down live
+		dev.skyglass.data.HypixelApi.init(); // 5.5: your profile from the Hypixel API, with your own key (/sg apikey)
 		dev.skyglass.combat.MobBars.init(); // 5.2: health bars over mobs
 		dev.skyglass.combat.GroundItems.init(); // 5.2: dropped items' names and worth while slaying
 		dev.skyglass.inventory.LastPage.init(); // 5.2: "/bp -" and "/ec -"
@@ -118,6 +123,8 @@ public class SkyGlass implements ClientModInitializer {
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(dev.skyglass.nav.RouteRecorder::tick);
 		dev.skyglass.nav.FairySouls.init();
 		dev.skyglass.nav.EnigmaSouls.init();
+		dev.skyglass.nav.HubRaces.init();
+		dev.skyglass.nav.ChickenRace.init(); // 11.12.2026: the Chicken Race in Jerry's Workshop
 		dev.skyglass.nav.Relics.init(); // 6.12.2026: the Spider's Den - its relics and Arachne
 		dev.skyglass.combat.Arachne.init();
 		dev.skyglass.finder.IslandChests.init(); // 6.12.2026: the item finder - what lies in your island's chests and the Pets menu
@@ -140,10 +147,14 @@ public class SkyGlass implements ClientModInitializer {
 		dev.skyglass.mining.FossilSolver.init();
 		dev.skyglass.mining.OreEsp.init();
 		dev.skyglass.mining.TunnelOres.init(); // 7.12.2026: /sg goto jade
+		dev.skyglass.nav.Npcs.init(); // 15.12.2026: the way to every NPC
+		dev.skyglass.mining.EnderNodes.init(); // 15.12.2026: the Endermite nests of The End
 		dev.skyglass.mining.ColdMeter.init();
+		dev.skyglass.mining.PickaxeAbility.init(); // before the break timer: it asks whether the boost runs
 		dev.skyglass.mining.BreakTimer.init();
 		dev.skyglass.mining.WormTracker.init();
 		dev.skyglass.mining.NucleusHelper.init();
+		dev.skyglass.mining.KingTalisman.init(); // 11.12.2026: the King Talisman card
 		dev.skyglass.mining.DwarvenHelpers.init();
 		dev.skyglass.mining.HotmCalc.init();
 		dev.skyglass.dungeon.Weirdos.init();
@@ -153,6 +164,7 @@ public class SkyGlass implements ClientModInitializer {
 		dev.skyglass.mining.HollowsSolvers.init();
 		dev.skyglass.mining.ShaftPortal.init();
 		dev.skyglass.inventory.QuickNav.init();
+		dev.skyglass.inventory.FactoryButton.init(); // 15.12.2026: the Chocolate Factory above Storage in the SkyBlock menu
 		dev.skyglass.inventory.RecipePanel.init();
 		dev.skyglass.inventory.MenuSearch.init();
 		dev.skyglass.inventory.PageFlip.init();

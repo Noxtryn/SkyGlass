@@ -77,6 +77,7 @@ public final class MineshaftEsp {
 
 	private static void markLooted(Entity e) {
 		LOOTED.add(e.getId());
+		ShaftGuide.looted(e.getId());
 		CORPSES.removeIf(t -> t.entity() == e);
 	}
 
@@ -110,11 +111,31 @@ public final class MineshaftEsp {
 		}
 		if (cfg.mineEspFossils) BlockEsp.tick(mc);
 		else BlockEsp.clear();
-		if (ticks % 2 == 0) scanStands(mc.level, mc.player, cfg); // ten times a second; a corpse or mob that is gone loses its outline at once anyway (see glowColor)
+		if (ticks % 5 == 0) look(mc, cfg); // four times a second (15.12.2026: ten - corpses do not walk); a corpse or mob that is gone loses its outline at once anyway (see glowColor)
 	}
+
+	/** The look around, and the way that follows from it. */
+	private static void look(Minecraft mc, GlassConfig cfg) {
+		scanStands(mc.level, mc.player, cfg);
+		java.util.Map<Integer, ShaftGuide.Corpse> seen = new java.util.HashMap<>();
+		for (Target t : CORPSES) {
+			String kind = switch (t.rgb()) {
+				case 0x3F6BFF -> "LAPIS";
+				case 0xB4B8BF -> "TUNGSTEN";
+				case 0xFF8A1F -> "UMBER";
+				default -> "VANGUARD";
+			};
+			seen.put(t.entity().getId(), new ShaftGuide.Corpse(kind, t.entity().position(), t.rgb(), keyOf(t.rgb())));
+		}
+		ShaftGuide.tick(mc, seen, ENTRANCES.isEmpty() ? null : ENTRANCES.get(0).entity().position());
+	}
+
+	private static dev.skyglass.board.TabInfo lootedTab;
+	private static java.util.Set<Integer> looted = java.util.Set.of();
 
 	private static void off() {
 		inShaft = false;
+		ShaftGuide.off();
 		LOOTED.clear();
 		BlockEsp.clear();
 		CORPSES.clear();
@@ -147,9 +168,12 @@ public final class MineshaftEsp {
 	 * "Tungsten: NOT LOOTED". A kind is done when none of its lines says NOT LOOTED.
 	 */
 	private static java.util.Set<Integer> lootedKinds() {
+		if (BoardReader.tab() == lootedTab) return looted; // read again only when the tab list changed
 		java.util.Set<Integer> done = new java.util.HashSet<>();
+		lootedTab = BoardReader.tab();
+		looted = done;
 		try {
-			dev.skyglass.board.TabInfo tab = BoardReader.tab();
+			dev.skyglass.board.TabInfo tab = lootedTab;
 			dev.skyglass.board.TabInfo.Widget w = tab == null ? null : tab.widgets.get("frozen corpses");
 			if (w == null) return done;
 			java.util.Map<String, boolean[]> seen = new java.util.HashMap<>(); // kind -> {any looted, any open}

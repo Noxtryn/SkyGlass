@@ -29,9 +29,18 @@ public final class PlayerHud {
                 refreshVacuumHand(mc, armed.leftHandItemState, armed.leftHandItemStack,
                         net.minecraft.world.item.ItemDisplayContext.THIRD_PERSON_LEFT_HAND);
             }
+            // only the player: no name or score over the head, no shadow, no glow outline, no fire
+            state.nameTag = null;
+            state.scoreText = null;
+            state.shadowPieces.clear();
+            state.outlineColor = 0;
+            state.displayFireAnimation = false;
             if (state instanceof LivingEntityRenderState living) {
-                // Lock the observer in front of the body; retain relative head/pitch and all live animations.
+                // Lock the observer in front of the body; the head looks straight at you too (15.12.2026: turned and tilted it looked odd).
                 living.bodyRot = 180f;
+                living.yRot = 0f;
+                living.xRot = 0f;
+                living.hasRedOverlay = false;
                 living.boundingBoxWidth /= living.scale;
                 living.boundingBoxHeight /= living.scale;
                 living.scale = 1f;

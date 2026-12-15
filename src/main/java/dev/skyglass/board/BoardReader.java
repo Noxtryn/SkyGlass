@@ -297,6 +297,9 @@ public final class BoardReader {
 	private static Island islandCache = Island.UNKNOWN;
 
 	public static Island island() {
+		// 5.5: the server's own word first (Hypixel Mod API) - it comes the moment you arrive; board and tab list only where it says nothing
+		Island api = ModApi.island();
+		if (api != Island.UNKNOWN) return api;
 		BoardState st = state();
 		if (st == null) return ModApi.island(); // no board yet (just joined): what the server itself said, if the Hypixel Mod API is there
 		if (st != islandState || tab != islandTab) { // worked out again only when the board or the tab list changed
@@ -342,7 +345,7 @@ public final class BoardReader {
 
 	private static void refreshTab(Minecraft mc, Demo d) {
 		long now = System.currentTimeMillis();
-		if (now - tabAt < 250) return;
+		if (now - tabAt < (tab.widgets.containsKey("commissions") ? 100 : 250)) return; // 15.12.2026: the commission card follows faster
 		tabAt = now;
 		List<String> lines = d != null ? d.tab() : readTab(mc);
 		if (!lines.equals(lastTab)) {

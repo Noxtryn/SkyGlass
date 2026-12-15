@@ -26,6 +26,8 @@ public final class ShaftType {
 	private static final Pattern CODE = Pattern
 			.compile("\\b(TITA|TUNG|UMBE|JADE|AMBE|TOPA|SAPP|SAPH|AMET|JASP|RUBY|OPAL|ONYX|PERI|CITR|AQUA|FAIR|LITT)_?([12CL])\\b");
 
+	/** Under the title of a mineshaft with nothing special about it. */
+	private static final String PLAIN = "Glacite Mineshaft";
 	/** The code of this visit ("JADE_1"), "" while it is not known yet or outside a mineshaft. */
 	private static String current = "";
 	private static int ticks;
@@ -50,7 +52,14 @@ public final class ShaftType {
 		Matcher m = st == null ? null : st.find(CODE);
 		if (m == null) return; // the scoreboard of the mineshaft is not there yet
 		current = m.group(1) + "_" + m.group(2);
-		if (GlassConfig.get().shaftTitle) Titles.show(title(m.group(1), m.group(2).charAt(0)), sub(m.group(1), m.group(2).charAt(0)), color(m.group(1)));
+		ShaftStats.entered(m.group(1), m.group(2).charAt(0)); // 15.12.2026: how often each type came
+		if (!GlassConfig.get().shaftTitle) return;
+		String under = sub(m.group(1), m.group(2).charAt(0));
+		if (GlassConfig.get().shaftKeys) { // 15.12.2026: your keys beside what is special about it
+			String keys = ShaftRun.keys(m.group(1));
+			under = under.equals(PLAIN) ? keys : under + " · " + keys;
+		}
+		Titles.show(title(m.group(1), m.group(2).charAt(0)), under, color(m.group(1)));
 	}
 
 	/** The name of the type as players say it ("Jade", "Vanguard", "Littlefoot's Den"). */
@@ -90,7 +99,7 @@ public final class ShaftType {
 		if (type.equals("LITT")) return "Littlefoot spawns here";
 		if (variant == 'C') return "Gemstone Crystal inside";
 		if (variant == '2') return "Biggest veins";
-		return "Glacite Mineshaft";
+		return PLAIN;
 	}
 
 	/** Its gem's colour; the ores as their corpses glow (Tungsten grey, Umber orange, Vanguard gold). */

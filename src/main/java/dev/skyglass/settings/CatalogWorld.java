@@ -47,7 +47,11 @@ final class CatalogWorld {
 						feature("Starred mobs and minibosses", c -> c.dungeonStarredEsp, (c, v) -> c.dungeonStarredEsp = v).soft().recommended(),
 						feature("Wither and Blood key", c -> c.dungeonKeyEsp, (c, v) -> c.dungeonKeyEsp = v).soft().recommended())
 				.group("Chests", "",
-						feature("Reward chest value, cost and profit", c -> c.rewardChestProfit, (c, v) -> c.rewardChestProfit = v).recommended()),
+						feature("Reward chest value, cost and profit", c -> c.rewardChestProfit, (c, v) -> c.rewardChestProfit = v).recommended())
+				.group("Dungeon Hub", "Only in the Dungeon Hub.",
+						feature("Guildford's races: the way", c -> c.hubRaces, (c, v) -> c.hubRaces = v)
+								.note("Stand on the start plate: a line to the next points. Only the race without items and way back")
+								.keywords("guildford race racing parkour dungeon hub precursor ruins giant mushroom crystal core")),
 				"Dungeons", "Everything for the Catacombs. It only shows in a run.");
 		Page end = area(page("The End", "Zealots, specials and dragons.", Symbols.EYE, Ui.PURPLE)
 				.group("Zealots", "",
@@ -55,6 +59,10 @@ final class CatalogWorld {
 						feature("Special zealot title", c -> c.zealotAlert, (c, v) -> c.zealotAlert = v).recommended(),
 						feature("Counter card", c -> c.endKillsHud, (c, v) -> c.endKillsHud = v).recommended().note("Zealots, specials, armour kills"),
 						sw("Mute the enderman death sound", c -> c.muteEndermanDeath, (c, v) -> c.muteEndermanDeath = v))
+				.group("Endermite nests", "",
+						feature("Highlight Endermite nests", c -> c.endNestEsp, (c, v) -> c.endNestEsp = v).soft().recommended()
+								.note("Ender Nodes: the End Stone and Obsidian with purple particles, through walls")
+								.keywords("endermite nest ender node nodes mite gel esp outline obsidian end stone block highlight"))
 				.group("Dragon", "",
 						feature("Title when a dragon spawns", c -> c.dragonAlert, (c, v) -> c.dragonAlert = v).recommended()
 								.note("And when the Endstone Protector rises").keywords("dragon protector endstone end title")),
@@ -153,14 +161,27 @@ final class CatalogWorld {
 						feature("Title when Hoppity calls", c -> c.hoppityCallTitle, (c, v) -> c.hoppityCallTitle = v).recommended()
 								.keywords("hoppity call abiphone ring title"))
 				.group("Chocolate Factory", "",
-						feature("Card beside the menu, best upgrade framed", c -> c.chocolateHelper, (c, v) -> c.chocolateHelper = v).recommended(),
-						feature("Stray rabbits framed, with sound and title", c -> c.chocolateStray, (c, v) -> c.chocolateStray = v).recommended())
+						feature("Button in the SkyBlock menu", c -> c.factoryButton, (c, v) -> c.factoryButton = v).recommended()
+								.note("Above Storage; opens the factory with /cf").keywords("chocolate factory button skyblock menu storage shortcut cf"),
+						feature("Helper: upgrades framed, card beside the menu", c -> c.chocolateHelper, (c, v) -> c.chocolateHelper = v).recommended()
+								.note("Green: you can pay for it. Star: pays for itself first. Also marks Hoppity's Collection and the milestones")
+								.keywords("chocolate factory helper highlight best upgrade employee barn time tower hitman prestige collection milestone"),
+						feature("Stray rabbits framed, with sound and title", c -> c.chocolateStray, (c, v) -> c.chocolateStray = v).recommended(),
+						feature("Titles for the Time Tower", c -> c.chocolateTower, (c, v) -> c.chocolateTower = v).recommended()
+								.note("A minute before it ends, and when all charges are there").keywords("chocolate factory time tower charge reminder"),
+						feature("Title when the best upgrade can be paid", c -> c.chocolateUpgradeTitle, (c, v) -> c.chocolateUpgradeTitle = v)
+								.keywords("chocolate factory upgrade available warning"),
+						feature("Keys 1 to 7 click the employees", c -> c.chocolateKeys, (c, v) -> c.chocolateKeys = v)
+								.note("Only in the factory: one press, one click. Holding the key does nothing more").keywords("chocolate factory keybind hotkey employee number key"))
 				.group("Rift", "",
 						feature("Title when the Rift time runs low", c -> c.riftTimeWarnings, (c, v) -> c.riftTimeWarnings = v).recommended())
 				.group("Jerry's Workshop", "",
 						feature("Frozen treasures in the Glacial Cave (ESP)", c -> c.frozenTreasureEsp, (c, v) -> c.frozenTreasureEsp = v).soft().recommended()
 								.note("Through the ice, with their name - gold for the rare ones (Red Gift, Talisman, Frozen Bait)")
-								.keywords("jerry workshop winter glacial cave frozen treasure gift bait ice talisman esp highlight")),
+								.keywords("jerry workshop winter glacial cave frozen treasure gift bait ice talisman esp highlight"),
+						feature("Chicken Race: the way", c -> c.chickenRace, (c, v) -> c.chickenRace = v)
+								.note("Frozen Chicken talisman: a line to the next point and the stretch you are on")
+								.keywords("jerry workshop winter chicken race frozen chicken talisman parkour way guide")),
 				"Events", "Seasonal events and the Rift. Each shows only where and while it runs.");
 
 		// ---------------------------------------------------------------- Crimson Isle
@@ -182,7 +203,8 @@ final class CatalogWorld {
 								.note("In the Belly of the Beast: on foot and over jumps, upwards, then to the pigs")
 								.keywords("heavy pearl pearls matriarch belly beast route path exit balls crimson"))
 				.group("Trophy fish", "",
-						feature("Trophy show", c -> c.trophyShow, (c, v) -> c.trophyShow = v).recommended().note("Minimal effects: gold and diamond only").when(c -> c.moments),
+						feature("Trophy show", c -> c.trophyShow, (c, v) -> c.trophyShow = v).recommended()
+								.note("Every trophy fish and frog leaps out of the water, bigger by tier. Not with Effects Off").keywords("trophy fish frog animation pop up leap show"),
 						sw("Title for bronze too", c -> c.fishingTrophyBronze, (c, v) -> c.fishingTrophyBronze = v),
 						feature("Trophy collection card", c -> c.trophyCard, (c, v) -> c.trophyCard = v).recommended(),
 						feature("Geyser square (Steaming-Hot Flounder)", c -> c.geyserBox, (c, v) -> c.geyserBox = v),

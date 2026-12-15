@@ -5,6 +5,7 @@ import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(Minecraft.class)
@@ -15,6 +16,20 @@ public abstract class MinecraftMixin {
 		dev.skyglass.gui.StatsHud.onClick();
 		dev.skyglass.Addons.click();
 		if (((Minecraft) (Object) this).hitResult instanceof net.minecraft.world.phys.EntityHitResult eh) dev.skyglass.combat.MiniTag.onAttack(eh.getEntity()); // 1.57.12
+	}
+
+	/** 5.5: tabbing out never opens the pause menu - the vanilla "pause on lost focus" (F3+P) stays off, every tick. */
+	@Inject(method = "tick", at = @At("HEAD"))
+	private void skyglass$noFocusPause(CallbackInfo ci) {
+		net.minecraft.client.Options o = ((Minecraft) (Object) this).options;
+		if (o != null && o.pauseOnLostFocus) o.pauseOnLostFocus = false;
+	}
+
+	/** Release automated attack input after hotbar handling and before the game reads the attack key. */
+	@Inject(method = "handleKeybinds", at = @At(value = "FIELD",
+			target = "Lnet/minecraft/client/Options;keyAttack:Lnet/minecraft/client/KeyMapping;", ordinal = 1))
+	private void skyglass$refreshAttackKey(CallbackInfo ci) {
+		dev.skyglass.Addons.ownsAttackKey((Minecraft) (Object) this);
 	}
 
 	// #full

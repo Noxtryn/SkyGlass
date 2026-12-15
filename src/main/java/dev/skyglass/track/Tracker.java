@@ -353,6 +353,8 @@ public final class Tracker {
 		dev.skyglass.mining.PowderLoot.reset(); // 1.59.35: the powder card
 		dev.skyglass.mmm.Grinds.reset();
 		dev.skyglass.mining.CorpseProfit.reset(); // the keys and, since 1.57.1, the corpses by kind
+		dev.skyglass.mining.ShaftRun.reset();
+		dev.skyglass.mining.Excavations.newSession();
 		dev.skyglass.garden.PestProfit.reset();
 	}
 

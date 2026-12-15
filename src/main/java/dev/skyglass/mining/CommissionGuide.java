@@ -300,6 +300,7 @@ public final class CommissionGuide {
 	}
 
 	static void resetArea() {
+		TunnelGuide.reset();
 		prey = null;
 		hunted = false;
 		mobFrac = -1;
@@ -552,7 +553,9 @@ public final class CommissionGuide {
 		if (titan) MITHRIL_SCAN.step(mc);
 		if (task.blocks() != null) {
 			SCAN.step(mc);
-			if (ticks % 4 == 0) { // often: a mined block leaves the outline at once, a respawned one joins it
+			if (!GlassConfig.get().commHighlight) { // no outline: nothing to work out for it
+				if (!shown.isEmpty() || othersCache != null) clearHull();
+			} else if (ticks % 4 == 0) { // often: a mined block leaves the outline at once, a respawned one joins it
 				shown = vein(mc);
 				Set<BlockPos> inVein = new HashSet<>(shown);
 				// the same material near you that is not part of this vein. Looking those up is the costly part (there can be thousands
@@ -658,6 +661,11 @@ public final class CommissionGuide {
 				return;
 			}
 			stopAreaRoute();
+		}
+		// 15.12.2026: in the Glacite Tunnels along their own paths, to the vein that is the shortest walk away
+		if (task.place() == Place.TUNNELS && task.blocks() != null && TunnelGuide.here(mc)) {
+			TunnelGuide.aim(mc, label);
+			return;
 		}
 		// in the Dwarven Mines outside the tunnels: to the tunnels first
 		if (task.place() == Place.TUNNELS && BoardReader.island() == Island.DWARVEN && !inTunnels(location())) {

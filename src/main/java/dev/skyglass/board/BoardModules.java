@@ -288,6 +288,8 @@ final class BoardModules {
 	private static void mineExtra(List<Row> rows, Set<String> used, BoardState st, TabInfo tab, Island isl) {
 		String shaft = dev.skyglass.mining.ShaftTimer.left(); // 5.2: how long a new mineshaft's entrance stays open
 		if (shaft != null) rows.add(BoardLayout.kv("shaft", "Entrance closes", "in " + shaft, WARN, ""));
+		String leave = dev.skyglass.mining.ShaftRun.boardBonus(); // 15.12.2026: what leaving the mineshaft pays right now
+		if (leave != null) rows.add(BoardLayout.kv("leave", "Leave now", leave, GOOD, ""));
 		BoardState.Entry cold = st.stats.get(BoardState.Stat.COLD);
 		if (cold != null) {
 			double c = Math.abs(BoardParser.number(cold.value()));
@@ -320,6 +322,8 @@ final class BoardModules {
 				// shorter so the value keeps its room
 				String eta = pityEta(pity);
 				rows.add(BoardLayout.bar("pity", eta.isEmpty() ? "Mineshaft pity" : "Pity", dev.skyglass.util.Num.grouped(pity[0]) + "/" + dev.skyglass.util.Num.grouped(pity[1]) + eta, (float) (pity[0] / pity[1]), 0x76D8FF));
+				String[] here = dev.skyglass.mining.PityBlock.row(pity); // 15.12.2026: what the block in front of you adds
+				if (here != null) rows.add(BoardLayout.kv("pityblock", here[0], here[1], TEXT, ""));
 			}
 			List<String> corpses = tab.lines("frozen corpses");
 			if (!corpses.isEmpty()) {

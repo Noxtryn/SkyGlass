@@ -51,6 +51,43 @@ final class CatalogMining {
 				.group("Dwarven Mines", "Mithril and Titanium - in the Crystal Hollows too.", espKinds(dev.skyglass.mining.OreEsp.DWARVEN))
 				.group("Deep Caverns", "", espKinds(dev.skyglass.mining.OreEsp.DEEP));
 
+		// 15.12.2026: the tunnels and the mineshafts on a page of their own (Mining had more than 60 rows); its features follow Mining's switch
+		Page glacite = page("Glacite Tunnels & Mineshafts", "Cold, portals, corpses, fossils and the way through a mineshaft.", Symbols.PICKAXE, Ui.MINT)
+				.group("Glacite Tunnels", "/sg goto jade shows the way to the nearest Jade in the tunnels, once more to the next one - with every ore and gemstone there.",
+						feature("Cold: time left, titles, frost at the edges", c -> c.coldMeter, (c, v) -> c.coldMeter = v).recommended()
+								.note("-45 · 2:10 on the board; a title at your cold").keywords("cold freeze glacite tunnels warm"),
+						stepper("Warn at", 20, 95, 5, c -> c.coldWarnAt, (c, v) -> c.coldWarnAt = (int) v, v -> "-" + Math.round(v)).when(c -> c.coldMeter)
+								.note("The title says to use an Ascension Rope").keywords("cold warning threshold ascension rope"),
+						feature("Entrance outline in the tunnels", c -> c.shaftPortal, (c, v) -> c.shaftPortal = v).soft().recommended(),
+						sw("Path to the portal you found", c -> c.shaftPath, (c, v) -> c.shaftPath = v).soft().when(c -> c.shaftPortal)
+								.note("For its 30 seconds; the commission guide goes on after that").keywords("mineshaft portal path way entrance"),
+						feature("Fossil solver", c -> c.fossilSolver, (c, v) -> c.fossilSolver = v).recommended()
+								.note("In the Fossil Excavator: the one best tile framed green").keywords("fossil excavator solver chisel suspicious scrap tusk webbed clubbed spine footprint ugly"),
+						feature("Scoreboard: what this block adds to the pity", c -> c.pityBlock, (c, v) -> c.pityBlock = v).recommended()
+								.note("And how many are left until a mineshaft is sure. Needs Hypixel's Pity widget in the tab list")
+								.keywords("mineshaft pity block quality left umber tungsten gemstone portal"),
+						sw("Card with the possible fossils", c -> c.fossilCard, (c, v) -> c.fossilCard = v).when(c -> c.fossilSolver).keywords("fossil card chance"))
+				.group("Glacite Mineshaft", "",
+						feature("Title: which mineshaft it is", c -> c.shaftTitle, (c, v) -> c.shaftTitle = v).recommended()
+								.note("Right when you enter: JADE 1, RUBY CRYSTAL, VANGUARD").keywords("mineshaft type variant crystal vanguard littlefoot title which"),
+						sw("Your keys under that title", c -> c.shaftKeys, (c, v) -> c.shaftKeys = v).when(c -> c.shaftTitle)
+								.note("And a word when you carry no Ascension Rope").keywords("corpse key tungsten umber skeleton ascension rope"),
+						feature("Title: all corpses looted", c -> c.corpsesDone, (c, v) -> c.corpsesDone = v).recommended()
+								.note("Needs Hypixel's Frozen Corpses widget in the tab list").keywords("corpse looted done title"),
+						feature("Scoreboard: what leaving pays now", c -> c.shaftBonus, (c, v) -> c.shaftBonus = v).recommended()
+								.note("Glacite Powder for scraps, corpses and cold").keywords("leave bonus glacite powder bye rope"),
+						feature("Mobs (pink glow)", c -> c.mineEspMobs, (c, v) -> c.mineEspMobs = v).soft().recommended(),
+						feature("Fossils", c -> c.mineEspFossils, (c, v) -> c.mineEspFossils = v).soft().recommended(),
+						feature("Frozen corpses", c -> c.mineEspCorpses, (c, v) -> c.mineEspCorpses = v).soft().recommended(),
+						sw("Over each corpse: the key it needs, and yours", c -> c.corpseKeys, (c, v) -> c.corpseKeys = v).soft().when(c -> c.mineEspCorpses)
+								.keywords("corpse key umber tungsten skeleton vanguard lapis"),
+						feature("Path from corpse to corpse", c -> c.corpsePath, (c, v) -> c.corpsePath = v).soft().recommended().when(c -> c.mineEspCorpses)
+								.note("The shortest round; without its key a corpse is passed over").keywords("corpse path way guide route mineshaft"),
+						sw("Then to the entrance", c -> c.shaftExit, (c, v) -> c.shaftExit = v).soft().when(c -> c.mineEspCorpses && c.corpsePath)
+								.note("Not while you carry an Ascension Rope").keywords("exit leave entrance path mineshaft"),
+						feature("Entrance (green)", c -> c.mineEspEntrance, (c, v) -> c.mineEspEntrance = v).soft().recommended(),
+						feature("Corpse profit", c -> c.corpseProfit, (c, v) -> c.corpseProfit = v).note("Loot minus the key"));
+
 		// ---------------------------------------------------------------- Money Making Methods (MMM, 1.56.14)
 		// Every method is one row that opens: its settings stay out of the way until you want them.
 		Page mmm = page("Money Making Methods", "MMM: what you grind for coins. One card for what you do, also in your inventory.", Symbols.DOLLAR, Ui.GREEN)
@@ -125,6 +162,10 @@ final class CatalogMining {
 								.note("Green NEXT under the crosshair once the block is as good as broken").keywords("ping offset break timer mining speed next block"),
 						stepper("Extra lead", 0, 150, 10, c -> c.breakTimerLead, (c, v) -> c.breakTimerLead = (int) v, unit(" ms")).when(c -> c.breakTimer),
 						sw("A soft tick when it turns green", c -> c.breakTimerSound, (c, v) -> c.breakTimerSound = v).when(c -> c.breakTimer),
+						feature("Pickaxe ability: ring at the crosshair", c -> c.abilityRing, (c, v) -> c.abilityRing = v).recommended()
+								.note("Closes while it is on cooldown; green while it runs").keywords("pickaxe ability cooldown ring crosshair mining speed boost pickobulus timer"),
+						feature("Pickobulus preview", c -> c.pickoPreview, (c, v) -> c.pickoPreview = v).recommended()
+								.note("While it is ready: the space it hits and the ores in it").keywords("pickobulus preview box radius explosion blocks"),
 						feature("Titanium next to you: a pop", c -> c.titaniumAlert, (c, v) -> c.titaniumAlert = v).recommended().keywords("titanium alert"),
 						feature("HotM and HotF perk costs in the tooltip", c -> c.hotmCalc, (c, v) -> c.hotmCalc = v).recommended()
 								.note("Next 10 levels, to max, spent; a green level: your powder or whispers pay the next")
@@ -138,6 +179,9 @@ final class CatalogMining {
 								.note("A title with the item and how many you have").keywords("fetchur riddle daily"),
 						feature("Puzzler: the block to mine, boxed", c -> c.puzzlerSolver, (c, v) -> c.puzzlerSolver = v).recommended()
 								.keywords("puzzler arrows solver mithril powder"),
+						feature("King Talisman: Kings spoken to, the next new one", c -> c.kingTalisman, (c, v) -> c.kingTalisman = v)
+								.note("A card on the Dwarven Mines; gone once the talisman is yours")
+								.keywords("king talisman royal palace kings talked rotation countdown hotm commissions card"),
 						feature("Golden / Diamond Goblins glow", c -> c.goblinGlow, (c, v) -> c.goblinGlow = v).soft())
 				.group("Crystal Hollows", "",
 						feature("Map", c -> c.hollowsMap, (c, v) -> c.hollowsMap = v).recommended().note("Every place as the ground it covers: Divan, City, Bal, Temple, Queen ...")
@@ -167,25 +211,8 @@ final class CatalogMining {
 						stepper("Title at this many worms", 3, 60, 1, c -> c.wormCap, (c, v) -> c.wormCap = (int) v, NUM).when(c -> c.wormFishing)
 								.note("Your own cap is 10 sea creatures"),
 						sw("Card: worms, Scathas, next spawn", c -> c.wormCard, (c, v) -> c.wormCard = v).when(c -> c.wormTracker || c.wormFishing).keywords("scatha worm card hud"))
-				.group("Glacite Tunnels", "/sg goto jade shows the way to the nearest Jade in the tunnels, once more to the next one - with every ore and gemstone there.",
-						feature("Cold: time left, titles, frost at the edges", c -> c.coldMeter, (c, v) -> c.coldMeter = v).recommended()
-								.note("-45 · 2:10 on the board; a title at your cold").keywords("cold freeze glacite tunnels warm"),
-						stepper("Warn at", 20, 95, 5, c -> c.coldWarnAt, (c, v) -> c.coldWarnAt = (int) v, v -> "-" + Math.round(v)).when(c -> c.coldMeter)
-								.note("The title says to use an Ascension Rope").keywords("cold warning threshold ascension rope"),
-						feature("Entrance outline in the tunnels", c -> c.shaftPortal, (c, v) -> c.shaftPortal = v).soft().recommended(),
-						feature("Fossil solver", c -> c.fossilSolver, (c, v) -> c.fossilSolver = v).recommended()
-								.note("In the Fossil Excavator: the one best tile framed green").keywords("fossil excavator solver chisel suspicious scrap tusk webbed clubbed spine footprint ugly"),
-						sw("Card with the possible fossils", c -> c.fossilCard, (c, v) -> c.fossilCard = v).when(c -> c.fossilSolver).keywords("fossil card chance"))
-				.group("Glacite Mineshaft", "",
-						feature("Title: which mineshaft it is", c -> c.shaftTitle, (c, v) -> c.shaftTitle = v).recommended()
-								.note("Right when you enter: JADE 1, RUBY CRYSTAL, VANGUARD").keywords("mineshaft type variant crystal vanguard littlefoot title which"),
-						feature("Mobs (pink glow)", c -> c.mineEspMobs, (c, v) -> c.mineEspMobs = v).soft().recommended(),
-						feature("Fossils", c -> c.mineEspFossils, (c, v) -> c.mineEspFossils = v).soft().recommended(),
-						feature("Frozen corpses", c -> c.mineEspCorpses, (c, v) -> c.mineEspCorpses = v).soft().recommended(),
-						sw("Over each corpse: the key it needs, and yours", c -> c.corpseKeys, (c, v) -> c.corpseKeys = v).soft().when(c -> c.mineEspCorpses)
-								.keywords("corpse key umber tungsten skeleton vanguard lapis"),
-						feature("Entrance (green)", c -> c.mineEspEntrance, (c, v) -> c.mineEspEntrance = v).soft().recommended(),
-						feature("Corpse profit", c -> c.corpseProfit, (c, v) -> c.corpseProfit = v).note("Loot minus the key"))
+				.group("Glacite", "",
+						link("Glacite Tunnels & Mineshafts", glacite))
 				.group("Deep Caverns", "",
 						feature("Deep Caverns: the Lift Operator of your layer", c -> c.deepLift, (c, v) -> c.deepLift = v).recommended()
 								.note("/sg lift shows the way").keywords("deep caverns lift operator layer gunpowder lapis slimehill diamond obsidian"))

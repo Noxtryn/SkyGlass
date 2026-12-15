@@ -1,5 +1,9 @@
 # Übergabe: Stand des Projekts
 
+> **Nachtrag 15.12.2026: Version 5.6** für 26.2, 26.3 und 26.4 auf GitHub, auf seine Ansage. Was darin ist: `CHANGELOG.md` unter `## 5.6`; der Mining-Plan (Phasen 1 bis 4
+> gebaut, 5 offen) in `docs/PHASES-MINING.md`. **Fast alles davon ist im Spiel ungetestet.** Die Texte der Chocolate Factory (`events/FactoryState`) stammen aus dem Wiki und dem
+> SkyHanni-REPO, nicht aus einer Aufnahme. Modrinth und CurseForge: nichts hochgeladen.
+
 > **Nachtrag 10.12.2026:** SkyBlock 0.28 (8.12.) schreibt den Miniboss als „MINIBOSS! A … spawned!“ – der Titel kam nicht mehr (`combat/SlayerNames.miniboss`, alle drei
 > Formen mit Test). Die Slayer-Session-Karte stand nie neben der Slayer-Profit-Karte (sie trat für sie zurück, also die ganze Zeit beim Slayern); jetzt stehen beide, die
 > Quest-Zeilen nur noch auf der Session-Karte. Sven Packmaster V kennt XP und Kosten (Wiki). Auf seinen Wunsch leuchten Items in Item-Rahmen nicht mehr (`data/RarityGlow`).

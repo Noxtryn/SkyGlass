@@ -55,6 +55,7 @@ final class RoutePath {
 	private static int sightFor = -1;
 
 	static void clear() {
+		travel.clear();
 		search = null;
 		walk = null;
 		walkRoute = searchRoute = sightRoute = null;
@@ -146,6 +147,8 @@ final class RoutePath {
 		double dist = me.distanceTo(centre(target));
 		boolean changed = sightRoute != route || sightFor != next;
 		if (changed || ++sightTick >= 10) look(mc, level, route, points, next, ahead1, ahead2, dist);
+		// 5.5: Etherwarp chains to the waypoint, and what the hotbar can do (see TravelGuide)
+		travel.tick(mc, feet(target), route.radius(), dev.skyglass.config.GlassConfig.get().navFly);
 		if (!loaded || dist > FAR) { // too far to plan: nothing to search
 			search = null;
 			walk = null;
@@ -175,8 +178,17 @@ final class RoutePath {
 			searchFor = next;
 			searchTicks = 0;
 			if (!mine) walk = null; // another waypoint: the old path leads somewhere else
-			search = new Pathfinder(level, mc.player.blockPosition(), block(target), Math.max(1.2, route.radius()), false, null, true);
+			// with Aspect of the End / Void in the hotbar the way through the air, else on foot (jumps included)
+			searchFly = dev.skyglass.config.GlassConfig.get().navFly && travel.tools().instant() > 0;
+			search = new Pathfinder(level, mc.player.blockPosition(), block(target), Math.max(1.2, route.radius()), searchFly, null, !searchFly);
 		}
+	}
+
+	private static final TravelGuide travel = new TravelGuide();
+	private static boolean searchFly, walkFly;
+
+	private static Vec3 feet(Point p) {
+		return new Vec3(p.x() + 0.5, p.y(), p.z() + 0.5);
 	}
 
 	private static void found(RouteLibrary.Saved route, int next) {
@@ -184,7 +196,8 @@ final class RoutePath {
 		search = null;
 		walkRoute = route;
 		walkFor = next;
-		walk = s.done && s.reached && s.path.size() > 1 ? s.pull(Pathfinder.smooth(s.path)) : null;
+		walkFly = searchFly;
+		walk = s.done && s.reached && s.path.size() > 1 ? (searchFly ? s.pullFly(s.path) : s.pull(Pathfinder.smooth(s.path))) : null;
 		along = walk == null ? new double[0] : lengths(walk);
 	}
 
@@ -253,19 +266,25 @@ final class RoutePath {
 		double walkLeft = mine ? along[along.length - 1] - along[from] + walk.get(from).distanceTo(me) : 0;
 		Kind kind = decide(loaded && straight <= FAR, sees, mine, walkLeft, straight);
 		double left = kind == Kind.WALK ? walkLeft : straight;
-		switch (kind) {
+		// 5.5: the warps, when they are clearly quicker than this way (on foot, through the air, or straight over)
+		double speed = walkFly ? TravelGuide.flySpeed(mc.player, travel.tools()) : TravelGuide.walkSpeed(mc.player);
+		double seconds = kind == Kind.WALK ? walkLeft / speed : kind == Kind.WARP ? straight / TravelGuide.flySpeed(mc.player, travel.tools()) : Double.POSITIVE_INFINITY;
+		boolean warps = travel.better(mc.player, seconds);
+		if (warps) travel.draw(mc, feet(target));
+		else switch (kind) {
 			case WALK -> {
-				Gizmos.line(me, walk.get(from), 0xE0000000 | rgb, 3f).setAlwaysOnTop();
-				for (int i = from; i + 1 < walk.size(); i++) Gizmos.line(walk.get(i), walk.get(i + 1), 0xE0000000 | rgb, 3f).setAlwaysOnTop();
-				// arrows that run along the way, one every four blocks, for the next forty
+				// the thick rainbow band of /sg comm (asked for, 5.5), with arrows that run along the way, one every four blocks
+				double shift = Band.shift();
+				double walked = Band.straight(me, walk.get(from), 0, shift);
+				Band.line(walk, from, walked, FAR, shift);
 				double offset = (flow() * 3.0) % 4.0, total = along[along.length - 1];
 				for (double s = along[from] + offset; s < Math.min(total - 0.8, along[from] + 40); s += 4)
-					Gizmos.arrow(at(walk, along, s).add(0, 0.05, 0), at(walk, along, s + 0.7).add(0, 0.05, 0), 0xFFFFFFFF, 2f).setAlwaysOnTop();
+					Gizmos.arrow(at(walk, along, s).add(0, 0.25, 0), at(walk, along, s + 0.7).add(0, 0.25, 0), 0xFFFFFFFF, 2f).setAlwaysOnTop();
 			}
-			case WARP -> dashed(me, goal, 0.7, 0.45, 0xE0000000 | rgb, 2.5f, true);
+			case WARP -> Band.straight(me, goal, 0, Band.shift());
 			case WALL -> {
 				Vec3 stop = wall == null ? goal : Vec3.atCenterOf(wall);
-				dashed(me, stop, 0.16, 0.5, 0xC0000000 | rgb, 2.5f, false);
+				dashed(me, stop, 0.16, 0.5, 0xC0000000 | rgb, 5f, false);
 				if (wall != null) {
 					dashed(stop, goal, 0.16, 0.9, 0x60000000 | rgb, 1.5f, false);
 					Gizmos.cuboid(new AABB(wall).inflate(0.01), GizmoStyle.strokeAndFill(0xFFFF6B5E, 2f, 0x30FF6B5E)).setAlwaysOnTop();
@@ -273,10 +292,10 @@ final class RoutePath {
 						Gizmos.billboardText("dig", Vec3.atCenterOf(wall).add(0, 0.9, 0), TextGizmo.Style.forColorAndCentered(0xFFFF6B5E).withScale(0.4f)).setAlwaysOnTop();
 				}
 			}
-			default -> Gizmos.line(me, goal, 0x70000000 | rgb, 1.5f).setAlwaysOnTop();
+			default -> Gizmos.line(me, goal, 0x90000000 | rgb, 4f).setAlwaysOnTop();
 		}
 		// how far it still is: a mark every ten blocks, counted from the waypoint (so the marks stand still while you move)
-		if (kind != Kind.FAR) {
+		if (kind != Kind.FAR && !warps) {
 			for (int m = 10; m < left - 3 && m <= 50; m += 10) {
 				Vec3 spot = kind == Kind.WALK ? at(walk, along, along[along.length - 1] - m) : goal.add(me.subtract(goal).scale(m / straight));
 				Gizmos.point(spot, 0xFFFFFFFF, 5f).setAlwaysOnTop();

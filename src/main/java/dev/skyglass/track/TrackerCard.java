@@ -134,8 +134,13 @@ public final class TrackerCard {
 		if (act == ProfitRules.Activity.MINING) {
 			w.band(Signs.PICKAXE, "This session", Hues.MINING);
 			if (BoardTracker.counter("commissions") > 0) w.row("Commissions", String.valueOf(BoardTracker.counter("commissions"))).sign(Signs.CHECK, Hues.COMMISSIONS);
+			if (scen.startsWith("Glacite Tunnels") || scen.startsWith("Mineshaft")) dev.skyglass.mining.ShaftRun.rows(w); // 15.12.2026: the mineshafts of the session
 			if ((scen.startsWith("Glacite Tunnels") || scen.startsWith("Mineshaft")) && dev.skyglass.mining.CorpseProfit.looted() > 0) {
 				dev.skyglass.mining.CorpseProfit.rows(w); // the corpses by kind, with what their keys cost
+			}
+			if (scen.startsWith("Glacite Tunnels") || scen.startsWith("Mineshaft")) { // 15.12.2026: the Fossil Excavator, and the best of both
+				dev.skyglass.mining.Excavations.rows(w);
+				dev.skyglass.mining.Finds.rows(w);
 			}
 			if (scen.startsWith("Crystal Hollows") && PowderChests.opened > 0 && System.currentTimeMillis() - chestAt < 300_000) {
 				w.row("Powder chests", String.valueOf(PowderChests.opened)).sign(Signs.CHEST, MoneyCards.GOLD);

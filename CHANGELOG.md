@@ -3,6 +3,86 @@
 What changed in each version of SkyGlass, newest first. The section of a version is also its release note on GitHub.
 **Next** collects what the coming version brings - it is not released yet (there is none while everything is in a version).
 
+## 5.6 - The Glacite Tunnels, the mineshafts and the Chocolate Factory
+
+- **NPC list:** `H` (or `/sg npc`) opens a list of more than 500 NPCs on every public island
+  with their island and their coordinates in white. Type to search; a click leads you there: on another island first, SkyGlass warps you to the
+  island (one click, one `/warp`) and shows the way once you have arrived. `/sg npc <name>` does the same from the chat. The places come from the
+  SkyHanni-REPO (MIT). With them the ways of `/sg goto` now follow real paths on all these islands, too.
+- **Trophy fish and frogs leap again:** every catch jumps out of the water, shines and drops into your inventory, bigger by tier - now also with
+  Effects on Minimal and without Moments. `Crimson Isle > Trophy fish > Trophy show` switches it off; so does Effects Off.
+- **Talk to your Agent Pet with `B`:** the voice assistant had no key. Hold `B` and speak (change it under `Keys > Talk to the pet`). Switching
+  Voice on gives it the key, unless `B` is already in use. The microphone is on only while you hold it.
+- **Commission guide in the Glacite Tunnels - more exact, more real, faster:** it now takes the vein that is the shortest *walk* away, not the
+  one nearest through the rock, and leads there along the tunnels' real paths. The line is there at once, also for veins far away: where none
+  is loaded yet it leads to the nearest known place of the ore. A vein without a way to it is passed over, and who leaves the way (Etherwarp,
+  a fall) gets a new one within half a second. Places from the SkyHanni-REPO (MIT).
+- **Commission card - faster and more exact:** it reads the tab list up to ten times a second, learns more exactly what one block is worth,
+  does not jump back when the tab list is behind, and shows a commission as done the moment the chat says so.
+- **Cold clock by the real rules:** the time until -100 is measured from step to step instead of averaged over half a minute, runs down by the
+  second, and knows that a Glacite Mineshaft gets a quarter colder every 150 seconds - so it no longer promises too much time in there.
+- **The way to your mineshaft portal:** for the 30 seconds a portal you found is open, the path leads to it; then the commission guide goes on.
+  A way you chose yourself stays. `Mining > Glacite Tunnels & Mineshafts > Path to the portal you found`.
+- **The way through a mineshaft:** the path leads from corpse to corpse in the order that is the shortest round, passes over those whose key you
+  do not have, and after the last one leads to the entrance - unless you carry an Ascension Rope. `Mining > Glacite Tunnels & Mineshafts`
+  (a soft cheat, only while those are unlocked).
+- **ALL CORPSES LOOTED** as a title, once, with the Glacite Powder that leaving pays. Needs Hypixel's Frozen Corpses widget in the tab list.
+- **Your keys as you enter a mineshaft:** under its name stand your Tungsten and Umber Keys (in a Vanguard mineshaft your Skeleton Keys), and
+  a word when you carry no Ascension Rope.
+- **"Leave now +1,850 Glacite"** on the scoreboard: what leaving the mineshaft pays at this moment, from your scraps, corpses and cold.
+- **Your mineshafts on the mining card:** how many this session and how long each took, the last one, scraps and the powder for leaving.
+- **Your pickaxe ability at the crosshair:** a thin ring closes while it is on cooldown, and is green while the ability runs. How long yours takes
+  is measured, so perks and drill parts are in it; a mineshaft makes it ready at once. `Mining > While you mine`.
+- **Pickobulus preview:** while it is ready, a thin box shows the space it would hit and which ores are in it ("≈ Umber 23 · Citrine 9"). Walls
+  hide it, and it throws nothing. Its exact shape is still being measured.
+- **Break timer:** times are kept per tool and with or without Mining Speed Boost, and one block you started late no longer spoils them.
+- **Chocolate Factory in the SkyBlock menu:** a button right above Storage opens it with one click.
+- **Chocolate Factory helper:** every upgrade you can pay for is framed green, a star marks the one that pays for itself first (Coach Jackrabbit and
+  the Time Tower count, too), and each shows its level. An upgrade's tooltip says what it brings, when it has paid for itself and when you can afford
+  it. The card beside the menu now also has the prestige, the Hitman, your rank, caught strays and how soon the factory is full. A nearly full
+  barn, a full Time Tower, a full Hitman and unclaimed milestones are framed. Titles say when the Time Tower ends or is full. Hoppity's Collection
+  marks the rabbits you lack. Off unless you want them: a title for the next upgrade, and the keys 1 to 7 for the employees.
+- **What a block adds to the mineshaft pity:** under the pity on the scoreboard stands "Umber here  +4 · 90 left" for the block in front of you -
+  and near the end, how likely its own mineshaft is.
+- **Fossil Excavator:** the solver knows your chisel's charges and warns when they cannot be enough; Glacite Powder you dug up shows its amount on the tile.
+- **Excavations on the mining card:** digs, fossils, Glacite Powder, Fossil Essence and what it all was worth - and the best finds of corpses and
+  excavations.
+- **`/sg mineshafts`:** how often each mineshaft came, how long ago, and your corpses by kind, counted from now on.
+- **Settings:** everything for the Glacite Tunnels and the mineshafts is now on one page of its own inside Mining.
+- **Lighter in the tunnels and mineshafts:** portals and corpses are searched for only as often as needed.
+- **Player card:** only your player, standing straight - no name or text above the head, no fire, outline or shadow.
+- **Endermite nests in The End** (a soft cheat, only while those are unlocked): End Stone and Obsidian with Ender Node particles get a glow.
+- **SkyForge and SkyAttribute have a new dashboard:** all pages as tabs, the next thing to do on top, and a search (`Ctrl+K`) that also finds pages.
+- **Tabbing out no longer pauses:** leaving the game window never opens the pause menu any more. Minecraft's "pause on lost focus"
+  (F3+P) is kept off by SkyGlass; Escape still opens the menu as before.
+- **Arrows count down live:** Hypixel tells the quiver's count only now and then, so the card next to the hotbar lagged behind. Now
+  every own shot takes one off at once; Hypixel's next number takes over again. The bait card counts straight from the Bait Sack (a cast
+  or a catch does not always use a bait, so nothing is guessed).
+- **Your Hypixel API key:** `/sg apikey <key>` (from developer.hypixel.net; `/sg apikey` shows how it goes, `/sg apikey clear` removes it).
+  The key stays on your PC in its own file. With it SkyGlass reads your profile every 90 seconds in SkyBlock: what is in all your sacks,
+  also the ones you never opened (what the game told in the last five minutes wins - the API is a little behind), and your Heart of the
+  Mountain EXP. `/sg status` shows it too.
+- **Hypixel Mod API first:** where it is installed, the island the server names now counts before the board and the tab list.
+- **Smarter ways to waypoints - with Etherwarp, Aspect of the End and Void:** the way to a waypoint, a route's next point and every
+  target of the navigator now fits what you carry in your hotbar. With an Etherwarp item SkyGlass looks for the quickest chain of warps,
+  just as the warp works (the first block your look hits, with room on top); when it is clearly quicker than going there, it is shown
+  instead: a band to each landing block, the next one framed green with "Etherwarp 1/3". With Aspect of the End / Void the way goes through
+  the air, else on foot. The ways are drawn as the thick rainbow band of `/sg comm`.
+  What the planner needs is measured while you play, not guessed: how long one Etherwarp takes you, your pace with Instant Transmission,
+  your running speed, and from which eye height the warp is aimed (after each warp both heights are tried). Once the warps are shown they
+  stay while they are not slower, so the way does not flip back and forth; below 60 FPS the search takes half the time per tick.
+- **Guildford's races in the Dungeon Hub:** `Dungeons > Dungeon Hub` (off by default). Stand on the start plate and a line shows the
+  next stretch of the way, with a box on the next point. Once the race runs, the action bar names it ("PRECURSOR RUINS RACE"), and only
+  that race's way stays - also on the first stretch, which Giant Mushroom and Crystal Core share. Only a display - it moves nothing. Points from the SkyHanni-REPO (MIT), which has them only for the race without items and without the way back.
+- **Rare Diana mobs:** the box, name, line and ring around a Minos Inquisitor, Sphinx, Manticore or King Minos now sit on the mob every
+  frame instead of following it four times a second.
+- **Chicken Race in Jerry's Workshop:** `Events > Jerry's Workshop` (off by default). The way for the Frozen Chicken talisman: a line
+  along the next stretch, a box on the next point and above it the stretch you are on ("3 / 12"). Only a display - it moves nothing.
+  The points come from a recording of the race, which is still missing: until then nothing is drawn.
+- **King Talisman card:** `Mining > Dwarven Mines` (off by default). On the Dwarven Mines a card shows which Kings of the Royal Palace
+  you have spoken to (kept per profile), today's King and, once the order is known, when the next King you still need comes. It goes away
+  once the talisman is yours. The order is learned from what you see in the palace on whole SkyBlock days; names from SkyblockRepo (MIT).
+
 ## 5.5 - Minecraft 26.4, a modern look for the icons and your next goals
 
 *On GitHub this version comes right after 5.3: what 5.4 brought (the HUD in the look of the scoreboard, the Classic windows) is in its section below.*

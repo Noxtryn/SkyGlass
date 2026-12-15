@@ -823,7 +823,7 @@ public final class HudBars {
 	private static String[] itemInfo(Font font, net.minecraft.world.item.ItemStack s, LocalPlayer baitOf) {
 		Object lore = s.get(net.minecraft.core.component.DataComponents.LORE);
 		// the bait's count also changes with the sack and the inventory
-		long also = baitOf == null ? 0 : (long) dev.skyglass.data.Sacks.version() << 32 | baitOf.getInventory().getTimesChanged() & 0xFFFFFFFFL;
+		long also = (baitOf == null ? 0 : (long) dev.skyglass.data.Sacks.version() << 32 | baitOf.getInventory().getTimesChanged() & 0xFFFFFFFFL) * 31 + AmmoCount.version();
 		if (s == infoFor && lore == infoLore && s.getCount() == infoCount && also == infoAlso && info != null) return info;
 		String name = dev.skyglass.util.Rx.noCodes(s.getHoverName().getString()).strip();
 		long n = s.getCount();
@@ -838,7 +838,9 @@ public final class HudBars {
 			}
 			break;
 		}
-		if (baitOf != null) n = baitTotal(baitOf, name, n);
+		// the bait straight from the sack (a cast or a catch does not always use one, 14.12.2026); the arrows counted down with every own
+		// shot until Hypixel tells the number again (gui/AmmoCount)
+		n = baitOf != null ? baitTotal(baitOf, name, n) : AmmoCount.arrows(name, n);
 		String count = String.format(Locale.ROOT, "%,d", n);
 		int room = Math.round((SIDE_W - 22) / 0.6f);
 		infoFor = s;

@@ -51,6 +51,11 @@ public final class GemColors {
 		return GLASS.get(b);
 	}
 
+	/** The dye of a block if it is a gemstone (stained glass or pane), else null. */
+	static DyeColor dyeOfState(BlockState st) {
+		return st.getBlock() instanceof StainedGlassBlock || st.getBlock() instanceof StainedGlassPaneBlock ? dye(st.getBlock()) : null;
+	}
+
 	/** The colour of a block if it is a gemstone (stained glass or pane), else -1. */
 	public static int ofState(BlockState st) {
 		if (!(st.getBlock() instanceof StainedGlassBlock) && !(st.getBlock() instanceof StainedGlassPaneBlock)) return -1;

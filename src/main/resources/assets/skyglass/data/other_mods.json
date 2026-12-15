@@ -54,6 +54,8 @@
       "wandRadius": {"skyblocker": "uiAndVisuals.gyroOverlay.gyroOverlayMode"}}},
     {"group": "In the world", "what": "Fairy souls", "ours": {
       "fairySouls": {"skyblocker": "helpers.fairySouls.enableFairySoulsHelper"}}},
+    {"group": "In the world", "what": "Guildford's races in the Dungeon Hub", "ours": {
+      "hubRaces": {"skyhanni": "dungeon.dungeonsRaceGuide.enabled"}}},
 
     {"group": "Tooltips", "what": "Prices", "ours": {
       "priceNpc": {"needs": "prices", "skyblocker": "general.itemTooltip.enableNPCPrice=on"},
@@ -183,6 +185,8 @@
       "fuelBar": {"skyblocker": "mining.enableDrillFuel"}}},
     {"group": "Mining", "what": "Fetchur", "ours": {
       "fetchurHelper": {"skyocean": "mining.fetchurHelper=on", "skyblocker": "mining.dwarvenMines.solveFetchur"}}},
+    {"group": "Mining", "what": "King Talisman", "ours": {
+      "kingTalisman": {"skyhanni": "mining.kingTalisman.enabled"}}},
     {"group": "Mining", "what": "Puzzler", "ours": {
       "puzzlerSolver": {"skyblocker": "mining.dwarvenMines.solvePuzzler=on", "skyocean": "mining.puzzlerSolver=on"}}},
     {"group": "Mining", "what": "Map of the Crystal Hollows", "ours": {

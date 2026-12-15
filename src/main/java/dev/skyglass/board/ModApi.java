@@ -10,7 +10,8 @@ import net.fabricmc.loader.api.FabricLoader;
  * server's name. The island is then known before the tab list is, and with the "Area" widget switched off.
  * <p>
  * The API knows the place, your party, your rank and your ping - nothing of your SkyBlock profile (skills, slayers, items): that
- * still comes from what the game shows.
+ * comes from what the game shows and, with your own key, from the Hypixel API ({@code data/HypixelApi}). Since 5.5 the island it names
+ * comes first ({@link BoardReader#island}).
  * <p>
  * Nothing here names a class of the API: {@link ModApiBridge} does, and it is only loaded when the mod is there.
  */

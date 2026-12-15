@@ -250,6 +250,7 @@ public final class Alerts {
 		String t = plain.trim();
 		dev.skyglass.fishing.PartyCatch.onChat(t); // the party's state, and a party member's rare catch (1.59.32)
 		Cooldowns.onChat(t);
+		dev.skyglass.mining.CommissionHud.onChat(t); // 15.12.2026: a finished commission counts at once
 		dev.skyglass.inventory.TradeAlerts.onChat(t);
 		if (dev.skyglass.foraging.Shards.onChat(t)) return; // a shard line: its own moment, nothing else
 		dev.skyglass.fishing.FishingExtras.onChat(t);
@@ -399,7 +400,7 @@ public final class Alerts {
 						Titles.showInstant("NEW DISCOVERY", m.group(1) + (tier.isEmpty() ? "" : " " + tier), col);
 						Minecraft mc = Minecraft.getInstance();
 						if (mc.player != null) mc.player.playSound(SoundEvents.PLAYER_LEVELUP, 0.8f, 1.4f);
-					} else if ((!GlassConfig.get().trophyShow || !dev.skyglass.gui.LuckShow.on()) && (!tier.equals("BRONZE") || GlassConfig.get().fishingTrophyBronze)) {
+					} else if (!dev.skyglass.fishing.TrophyShow.on() && (!tier.equals("BRONZE") || GlassConfig.get().fishingTrophyBronze)) {
 						// with the trophy show on, the fish itself is the message: text only for a new discovery
 						Titles.showInstant(m.group(1), (tier.isEmpty() ? "trophy" : tier + " trophy") + (frog ? " frog" : " fish"), col);
 					}

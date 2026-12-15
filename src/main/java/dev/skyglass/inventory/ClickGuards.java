@@ -117,6 +117,10 @@ public final class ClickGuards {
 		};
 	}
 
+	public static boolean miningTool(ItemStack s) {
+		return miningTool(SbKey.idOf(s), path(s));
+	}
+
 	/** Whether a mining tool is in hand: a pickaxe, a drill or a gauntlet (pickaxe abilities fire from all of them). */
 	static boolean miningTool(String id, String item) {
 		return item.endsWith("_pickaxe") || id.contains("DRILL") || id.contains("GAUNTLET") || id.contains("PICKAXE") || id.contains("PICKONIMBUS");
