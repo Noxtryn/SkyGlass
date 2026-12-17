@@ -26,7 +26,8 @@ if (store && !(storeName in ["store", "modrinth", "curseforge"])) throw new Grad
 def targets = [
 		"26.2": [api: "0.161.0+26.2", range: "~26.2"],
 		"26.3": [api: "0.168.0+26.3", range: "~26.3"],
-		"26.4": [api: "0.169.2+26.4", range: "~26.4"]]
+		"26.4": [api: "0.169.2+26.4", range: "=26.4"],
+		"26.4.1": [api: "0.169.5+26.4.1", range: "=26.4.1"]]
 def mc = (project.findProperty("mc") ?: "26.2").toString().trim()
 if (!targets.containsKey(mc)) throw new GradleException("-Pmc=${mc}: one of ${targets.keySet()}")
 def mcTarget = targets[mc]
