@@ -3,6 +3,10 @@
 What changed in each version of SkyGlass, newest first. The section of a version is also its release note on GitHub.
 **Next** collects what the coming version brings - it is not released yet (there is none while everything is in a version).
 
+## 5.7 - Hold attack
+
+- Mining now has an optional Hold attack key. Press once to hold attack and again to release. Opening a menu, losing focus or changing worlds clears the hold. It never queues clicks.
+
 ## 5.6 - The Glacite Tunnels, the mineshafts and the Chocolate Factory
 
 - **NPC list:** `H` (or `/sg npc`) opens a list of more than 500 NPCs on every public island

@@ -134,6 +134,8 @@ final class CatalogMining {
 								.when(c -> ghosts()).keywords("low health hp warning ghost"));
 
 		Page mining = area(page("Mining", "Commissions, the mines, the Crystal Hollows and the Glacite Tunnels.", Symbols.PICKAXE, Ui.MINT)
+				.group("Controls", "Press once to hold attack, again to release. Opening a menu or leaving the window releases it.",
+						key("Hold attack", dev.skyglass.mining.HoldAttack.KEY).keywords("toggle break mine left click"))
 				.group("Commissions", "The guide leads you to the next block of your commission; where it led you, you stay until the area is mined out.",
 						feature("Commission HUD", c -> c.mineCommHud, (c, v) -> c.mineCommHud = v).recommended(),
 						feature("Commission guide", c -> c.commGuide, (c, v) -> {
