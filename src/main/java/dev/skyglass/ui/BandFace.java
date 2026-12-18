@@ -10,21 +10,12 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.item.ItemStack;
 
-/**
- * A card as Glassy draws it, in the look of the scoreboard (7.12.2026, asked for): its head in its colour, a band over every category, every
- * line with its symbol or picture and all names in one column ({@link Bands}, {@link Signs}). Classic has it beside its menus, flat.
- * <p>
- * It is laid out when the card is built; a frame only draws it: all shapes as one element, all symbols as another, then the pictures and the
- * words. Everything is measured from the card's own corner.
- */
+/** Both themes use the same measured columns, with their own fonts and panel finish. */
 final class BandFace {
-	private static final int ROW = 11, PICTURE_ROW = 13, BAR_ROW = 17, RULE = 5, GRAPH = 19, GRAPH_CELLS = 4, FOOT = 10, PAD = Bands.PAD;
+	private static final int ROW = 12, PICTURE_ROW = 13, BAR_ROW = 18, RULE = 5, GRAPH = 19, GRAPH_CELLS = 4, FOOT = 10, PAD = Bands.PAD;
 	private static final long LIT_MS = 4000, FLASH_MS = Widget.FLASH_MS;
 
 	private record Ink(String s, float x, float y, float scale, int argb) {
-	}
-
-	private record Mark(int sign, float x, float y, float size, int rgb) {
 	}
 
 	private record Picture(ItemStack item, Widget.Pic pic, float x, float y, float size) {
@@ -41,7 +32,6 @@ final class BandFace {
 	private final Widget card;
 	private final int w, inner, column;
 	private final List<Shape> shapes = new ArrayList<>();
-	private final List<Mark> marks = new ArrayList<>();
 	private final List<Picture> pictures = new ArrayList<>();
 	private final List<Ink> words = new ArrayList<>();
 	private final List<Lit> lit = new ArrayList<>();
@@ -53,7 +43,7 @@ final class BandFace {
 		inner = w - 2 * PAD;
 		boolean pictured = false;
 		for (Widget.Row r : card.rows) pictured |= r.pictured();
-		column = pictured ? 15 : Bands.SIGN; // the names stand in one column, whatever their lines begin with
+		column = pictured ? 15 : 0; // the names stand in one column, whatever their lines begin with
 		head(font);
 		int y = Bands.HEAD + 1 + Bands.GAP;
 		if (!card.hero.isEmpty()) y = hero(font, y);
@@ -90,22 +80,19 @@ final class BandFace {
 
 	private void head(Font font) {
 		shapes.add(g -> Bands.head(g, 0, 0, w, Widget.radius(), card.tint, 1f));
-		if (card.picture != null) pictures.add(new Picture(null, card.picture, PAD - 1, 4.5f, 11));
-		else marks.add(new Mark(card.sign, PAD - 0.5f, 5.5f, 9, 0xFFFFFF));
-		int tw = card.trailing.isEmpty() ? 0 : font.width(card.trailing);
-		word(Texts.fit(font, card.title, inner - 12 - (tw > 0 ? tw + 6 : 0)), PAD + 12, 6, 1f, 0xFFFFFFFF);
-		word(card.trailing, w - PAD - tw, 6, 1f, card.trailingColor == Ui.SECONDARY ? 0xFF000000 | Bands.NOTE : card.trailingColor);
+		int titleWidth = Math.min(font.width(card.title), inner * 2 / 3);
+		String trailing = Texts.fit(font, card.trailing, Math.max(0, inner - titleWidth - 6));
+		int tw = font.width(trailing);
+		word(Texts.fit(font, card.title, inner - (tw > 0 ? tw + 6 : 0)), PAD, 6, 1f, Bands.col(Bands.bandName(card.tint), 1f));
+		word(trailing, w - PAD - tw, 6, 1f, card.trailingColor == Ui.SECONDARY ? 0xFF000000 | Bands.NOTE : card.trailingColor);
 	}
 
-	/** The big number - with a symbol before it when that says what it is, else with its unit after it - and a grey line under it. */
 	private int hero(Font font, int y) {
-		boolean signed = card.heroSign >= 0;
-		int left = signed ? 18 : 0, unitW = signed || card.unit.isEmpty() ? 0 : font.width(card.unit) + 4, room = inner - left - unitW;
+		int unitW = card.unit.isEmpty() ? 0 : font.width(card.unit) + 4, room = inner - unitW;
 		// too long: smaller, and never without its last digits
 		float sc = Widget.heroScale(font.width(card.hero), room);
 		String s = Texts.fit(font, card.hero, Math.round(room / sc));
-		if (signed) marks.add(new Mark(card.heroSign, PAD, y + 1, 14, card.heroColor & 0xFFFFFF));
-		word(s, PAD + left, y + 7 * (2 - sc), sc, card.heroColor);
+		word(s, PAD, y + 7 * (2 - sc), sc, card.heroColor);
 		if (unitW > 0) word(card.unit, PAD + font.width(s) * sc + 4, y + 7, 1f, 0xFF000000 | Bands.DIM);
 		y += 18;
 		if (!card.caption.isEmpty()) {
@@ -116,20 +103,23 @@ final class BandFace {
 	}
 
 	private int band(Font font, Widget.Row r, int y) {
-		int rgb = r.barColor;
-		shapes.add(g -> Bands.band(g, 1, y, w - 2, rgb, 1f));
-		marks.add(new Mark(r.sign, PAD + (column - Bands.SIGN) / 2f - 0.5f, y + 2.5f, 8, Bands.bandSign(rgb)));
-		float nw = r.value.isEmpty() ? 0 : font.width(r.value) * Bands.BAND_TEXT;
-		word(Texts.fit(font, r.label.toUpperCase(Locale.ROOT), Math.round((inner - column - (nw > 0 ? nw + 6 : 0)) / Bands.BAND_TEXT)), PAD + column, y + 3.2f, Bands.BAND_TEXT,
-				0xFF000000 | Bands.bandName(rgb));
-		word(r.value, w - PAD - nw, y + 3.2f, Bands.BAND_TEXT, r.valueColor == Ui.LABEL ? 0xFF000000 | Bands.NOTE : r.valueColor);
+		int hue = Bands.bandName(r.barColor);
+		float sc = dev.skyglass.gui.Theme.plain() ? 1f : Bands.BAND_TEXT;
+		String note = Texts.fit(font, r.value, (int) (inner / (2 * sc)));
+		float nw = font.width(note) * sc;
+		String label = Texts.fit(font, r.label.toUpperCase(Locale.ROOT), (int) ((inner - (nw > 0 ? nw + 6 : 0)) / sc));
+		word(label, PAD, y + 3, sc, Bands.col(hue, 1f));
+		float start = PAD + font.width(label) * sc + 6;
+		float end = w - PAD - (nw > 0 ? nw + 6 : 0);
+		shapes.add(g -> Bands.rule(g, start, y + 6, end - start, hue, 1f));
+		word(note, w - PAD - nw, y + 3, sc, r.valueColor == Ui.LABEL ? 0xFF000000 | Bands.NOTE : r.valueColor);
 		return y + Bands.BAND + Bands.AIR;
 	}
 
 	private int line(Font font, Widget.Row r, int category, int y) {
 		boolean bar = r.frac >= 0, picture = r.pictured();
 		int down = bar && picture ? 1 : 0; // beside pictures a little more air over a line with a bar, so that all lines are equally far apart
-		int h = bar ? BAR_ROW + down : picture ? PICTURE_ROW : ROW, ty = picture && !bar ? y + 3 : y + 1 + down, tx = PAD + column, room = inner - column;
+		int h = bar ? BAR_ROW + down : picture ? PICTURE_ROW : ROW, ty = picture && !bar ? y + 3 : y + 1 + down, tx = PAD + (picture ? column : 0), room = w - PAD - tx;
 		// its symbol has the colour of its value, else of its name, else of its category
 		int sign = r.signRgb >= 0 ? r.signRgb : r.labelColor == Ui.SECONDARY ? Ui.SECONDARY & 0xFFFFFF
 				: !Bands.pale(r.valueColor) ? r.valueColor & 0xFFFFFF : !Bands.pale(r.labelColor) ? r.labelColor & 0xFFFFFF : category;
@@ -143,19 +133,33 @@ final class BandFace {
 			});
 		}
 		if (r.litAt > 0) lit.add(new Lit(r.litAt, Bands.pale(r.labelColor) ? sign : r.labelColor & 0xFFFFFF, y, h));
-		if (r.pic != null) pictures.add(new Picture(null, r.pic, bar ? PAD + 0.5f : PAD - 0.5f, bar ? y + 1 : y + 0.5f, bar ? 10 : 12));
+		if (r.pic != null && dev.skyglass.gui.Theme.plain() && r.pic.item() != null)
+			pictures.add(new Picture(r.pic.item(), null, PAD - 0.5f, y + 0.5f, 12));
+		else if (r.pic != null) pictures.add(new Picture(null, r.pic, bar ? PAD + 0.5f : PAD - 0.5f, bar ? y + 1 : y + 0.5f, bar ? 10 : 12));
 		else if (r.icon != null) pictures.add(new Picture(r.icon, null, PAD - 0.5f, y + 0.5f, 12));
-		else marks.add(new Mark(r.sign, PAD + (column - Bands.SIGN) / 2f, ty, 8, sign));
 
-		int lw = font.width(r.label), vw = r.value.isEmpty() ? 0 : font.width(r.value), ew = r.extra.isEmpty() ? 0 : font.width(r.extra), need = lw + (vw > 0 ? vw + 6 : 0) + (ew > 0 ? ew + 6 : 0);
-		float sc = need <= room ? 1f : Math.max(0.82f, room / (float) need), wy = ty + (1f - sc) * 4; // a little smaller before anything is cut off
-		String label = need * sc <= room + 0.5f ? r.label : Texts.fit(font, r.label, Math.max(12, Math.round(room / sc) - (need - lw)));
-		word(label, tx, wy, sc, r.labelColor == Ui.FIELD || r.labelColor == Widget.QUIET ? 0xFF000000 | Bands.nameColor(sign) : r.labelColor);
-		float vx = w - PAD - vw * sc;
-		word(r.value, vx, wy, sc, r.valueColor);
-		word(r.extra, vx - (vw > 0 ? 6 * sc : 0) - ew * sc, wy, sc, r.extraColor == Ui.SECONDARY ? 0xFF000000 | (r.shareRgb >= 0 ? 0xC2CAD8 : Bands.DIM) : r.extraColor); // lighter on a filled line
-		if (bar) shapes.add(g -> Glass.meter(g, tx, y + 11 + down, room, 3f, r.frac, r.barColor, 1f));
-		return y + h;
+		String value = Texts.fit(font, r.value, r.label.isEmpty() ? room : room * 2 / 3);
+		int vw = font.width(value), vx = w - PAD - vw;
+		int available = room - (vw == 0 ? 0 : vw + 7);
+		float sc = dev.skyglass.gui.Theme.plain() ? 1f : 0.84f;
+		int noteWidth = r.extra.isEmpty() ? 0 : 6 + (int) Math.ceil(font.width(r.extra) * sc);
+		// Keep item, quantity and proceeds together where a small reduction in label size suffices.
+		int lw = font.width(r.label);
+		float labelScale = picture && sc < 1f && lw > 0 && available - noteWidth >= lw * 0.86f
+				? Math.min(1f, (available - noteWidth) / (float) lw) : 1f;
+		String label = Texts.fit(font, r.label, (int) (available / labelScale));
+		boolean below = noteWidth > 0 && Math.round(font.width(label) * labelScale) + noteWidth > available;
+		word(label, tx, ty + (1f - labelScale) * 4, labelScale, r.labelColor == Ui.FIELD || r.labelColor == Widget.QUIET ? 0xFFC6D1DF : r.labelColor);
+		word(value, vx, ty, 1f, r.valueColor == Ui.LABEL && r.signRgb >= 0 ? Bands.col(Bands.bandName(sign), 1f) : r.valueColor);
+		if (!r.extra.isEmpty()) {
+			String extra = Texts.fit(font, r.extra, (int) (room / sc));
+			int edge = below ? w - PAD : tx + available;
+			int color = r.extra.startsWith("+") ? 0x8CD5BA : r.extra.startsWith("-") ? 0xFFA49E : Bands.DIM;
+			word(extra, edge - font.width(extra) * sc, ty + (below ? 10 : 0), sc, r.extraColor == Ui.SECONDARY ? Bands.col(color, 1f) : r.extraColor);
+		}
+		int more = below ? 10 : 0;
+		if (bar) shapes.add(g -> Bands.meter(g, tx, y + 12 + down + more, room, r.frac, r.barColor == 0 ? Glass.progress(r.frac) : r.barColor, 1f));
+		return y + h + more;
 	}
 
 	/** A column of cells per part, lit from below, the last one the newest and the brightest. */
@@ -204,9 +208,6 @@ final class BandFace {
 			} finally {
 				Glass.end(g);
 			}
-			Signs.begin();
-			for (Mark m : marks) Signs.draw(m.sign(), m.x(), m.y(), m.size(), 0xFF000000 | m.rgb());
-			Signs.end(g);
 			for (Picture p : pictures) {
 				if (p.pic() != null) p.pic().draw(g, p.x(), p.y(), p.size());
 				else {
@@ -218,7 +219,7 @@ final class BandFace {
 				}
 			}
 			for (Ink i : words) {
-				if (i.scale() == 1f) g.text(font, i.s(), Math.round(i.x()), Math.round(i.y()), i.argb(), false);
+				if (i.scale() == 1f) g.text(font, i.s(), Math.round(i.x()), Math.round(i.y()), i.argb(), dev.skyglass.gui.Theme.textShadow());
 				else Glass.textScaled(g, font, i.s(), i.x(), i.y(), i.scale(), i.argb());
 			}
 		} finally {

@@ -173,8 +173,8 @@ public final class CrimsonReputationScreen extends Screen {
 		var state = CrimsonReputation.current();
 		var faction = state.shown();
 		int x = left(), y = top(), w = panelWidth();
-		Theme.colorCard(graphics, x, y, w, panelHeight(), Ui.R_WINDOW, faction.color, 1, 220);
-		draw(graphics, "Crimson Isle Reputation", x + 10, y + 10, w - 68, Ui.LABEL);
+		dev.skyglass.gui.GlassKit.pane(graphics, x, y, w, panelHeight(), Ui.R_WINDOW);
+		draw(graphics, "Crimson Isle Reputation", x + 10, y + 10, w - 68, 0xFF000000 | dev.skyglass.ui.Bands.bandName(faction.color));
 		long reset = minutesToReset();
 		draw(graphics, "Reset " + reset / 60 + "h " + reset % 60 + "m", x + 12 + 2 * ((w - 20) / 3 + 2),
 				y + 27, (w - 20) / 3 - 4, Ui.SECONDARY);

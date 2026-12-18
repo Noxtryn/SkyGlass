@@ -81,23 +81,13 @@ public final class TrackerCard {
 			pickupWidth = widest;
 		}
 		if (pickups.isEmpty()) return;
-		// a quiet list: the item, +N in green (or -N in red), the name in its colour, its value in grey; each line has a field of green or red, and fades as it goes
+		// a quiet list: the item, +N in green (or -N in red), the name in its colour, its value in grey; each line fades as it goes
 		int w = pickupWidth + 16 + 13;
 		int h = pickups.size() * 11 + 9;
 		int x = g.guiWidth() / 2 + 100, y = g.guiHeight() - 28 - h;
 		HudLayout.begin(g, "pickup", x, y, w, h);
 		try {
-			Glass.begin();
-			try {
-				GlassKit.pane(g, x, y, w, h, Math.max(6, Math.min(12, cfg.cornerRadius + 4)));
-				for (int i = 0; i < pickups.size() && !dev.skyglass.gui.Theme.classic(); i++) {
-					int c = pickups.get(i).amount().startsWith("+") ? Hues.GOOD : Hues.BAD;
-					float fade = Math.max(0f, Math.min(1f, (life - (now - pickups.get(i).rec().at)) / 600f));
-					Bands.box(g, x + 1, y + 4 + i * 11, w - 2, 10, Glass.argb(Math.round(0x50 * fade), c), Glass.argb(0x06, c));
-				}
-			} finally {
-				Glass.end(g);
-			}
+			GlassKit.pane(g, x, y, w, h, Math.max(6, Math.min(12, cfg.cornerRadius + 4)));
 			for (int i = 0; i < pickups.size(); i++) {
 				Pickup r = pickups.get(i);
 				float fade = Math.max(0f, Math.min(1f, (life - (now - r.rec().at)) / 600f));

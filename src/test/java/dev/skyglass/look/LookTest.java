@@ -256,7 +256,7 @@ class LookTest {
 	/** The scoreboard on twelve islands beside each other, as a player sees it there (board/BoardDemo). */
 	private static Easel boards(String id, String name) throws Exception {
 		cfg.theme = id;
-		int slot = 170, w = slot * BoardSample.SCENES.length / 2, h = 840;
+		int slot = 198, w = slot * BoardSample.SCENES.length / 2, h = 1080;
 		Easel e = Easel.of(w, h);
 		e.world();
 		int anchor = cfg.boardAnchor;
@@ -290,7 +290,7 @@ class LookTest {
 	/** The styles Full, Balanced and Compact beside each other, the full one with everything that can be switched on. */
 	private static Easel boardStyles(String id) throws Exception {
 		cfg.theme = id;
-		int slot = 340;
+		int slot = 410;
 		Easel e = Easel.of(slot * 3, 540);
 		e.world();
 		String was = new com.google.gson.Gson().toJson(cfg);
@@ -495,5 +495,34 @@ class LookTest {
 	void theSettingsInTheirOtherStates() throws Exception {
 		for (String state : new String[] {"Visuals", "Keys", "Pests & Loadout", "search:title", "profiles", "menu", "dialog"})
 			assertTrue(settings("glassy", state).differs(settings("classic", state)) > 100_000, state);
+	}
+
+	@Test
+	void miningScoreboard() throws Exception {
+		var sample = new GlassConfig();
+		sample.boardMode = 0;
+		sample.boardCompact = false;
+		sample.boardAnchor = 1;
+		sample.accent = 0x65BBFF;
+		String old = cfg.theme;
+		try {
+			Easel e = Easel.of(412, 374);
+			e.world();
+			for (int i = 0; i < 2; i++) {
+				cfg.theme = sample.theme = i == 0 ? "glassy" : "classic";
+				Runnable board = BoardSample.mining(e, e.font(), sample);
+				e.pose().pushMatrix().translate(i == 0 ? -206 : 0, 0);
+				for (int f = 0; f < FRAMES; f++) {
+					e.blind = f < FRAMES - 1;
+					board.run();
+					Thread.sleep(8);
+				}
+				e.pose().popMatrix();
+			}
+			e.save("mining-scoreboard");
+		} finally {
+			cfg.theme = old;
+			BoardSample.off();
+		}
 	}
 }

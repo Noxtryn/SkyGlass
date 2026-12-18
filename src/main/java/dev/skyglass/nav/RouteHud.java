@@ -125,12 +125,12 @@ final class RouteHud {
 			int tx = Math.round(cx + rOut + 7);
 			if (s > 0.5f) { // the large card: name, the distance large, where you are in the route and the lap
 				float a = (s - 0.5f) * 2f;
-				texts.add(name, tx, y + 7, Ui.fade(off ? 0xFF000000 | Ui.ORANGE : lapShown ? 0xFF000000 | Ui.GREEN : Ui.LABEL, a));
+				texts.add(name, tx, y + 7, Ui.fade(off ? 0xFF000000 | Ui.ORANGE : lapShown ? 0xFF000000 | Ui.GREEN : 0xFF000000 | dev.skyglass.ui.Bands.bandName(rgb), a));
 				texts.add(far, tx, y + 19, Ui.fade(Ui.LABEL, a), 2);
 				texts.add(count, tx, y + 40, Ui.fade(Ui.SECONDARY, a));
 			} else {
 				float a = (0.5f - s) * 2f;
-				texts.add(lap, tx, y + 5, Ui.fade(lapShown ? 0xFF000000 | Ui.GREEN : Ui.LABEL, a));
+				texts.add(lap, tx, y + 5, Ui.fade(lapShown ? 0xFF000000 | Ui.GREEN : 0xFF000000 | dev.skyglass.ui.Bands.bandName(rgb), a));
 				texts.add(small, tx, y + 15, Ui.fade(Ui.SECONDARY, a));
 			}
 			texts.flush(g, font);

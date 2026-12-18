@@ -52,7 +52,7 @@ public final class OverlayStyle {
 				Glass.round(g, x + 8, y + 5, 22, 22, Ui.R_CONTROL, 0x20FFFFFF, 0x0AFFFFFF);
 				Glass.stroke(g, x + 8, y + 5, 22, 22, Ui.R_CONTROL, 1f, (px, py) -> 0x34FFFFFF);
 			}
-			Glass.scale(g, x + 10, y + HEAD - 3, w - 20, accent(), 1f);
+			dev.skyglass.ui.Bands.rule(g, x + 10, y + HEAD - 3, w - 20, accent(), 1f);
 		} finally {
 			Glass.end(g);
 		}
@@ -62,7 +62,7 @@ public final class OverlayStyle {
 		g.pose().pushMatrix();
 		g.pose().translate(x + 36, y + 7);
 		g.pose().scale(big, big);
-		g.text(font, Glass.ellipsize(font, title, Math.round(max / big)), 0, 0, 0xFFFFFFFF, !Theme.classic());
+		g.text(font, Glass.ellipsize(font, title, Math.round(max / big)), 0, 0, 0xFF000000 | dev.skyglass.ui.Bands.bandName(accent()), !Theme.classic());
 		g.pose().popMatrix();
 		if (sub != null && !sub.isEmpty()) g.text(font, Glass.ellipsize(font, sub, max), x + 36, y + 19, 0xB0C9D3E3, false);
 	}

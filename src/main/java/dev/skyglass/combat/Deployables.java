@@ -74,7 +74,7 @@ public final class Deployables {
 		// a small capsule, like a live activity: the orb in its colour, its name, the seconds left (red in the last ten)
 		Font font = mc.font;
 		String name = ORDER[kind], time = secs + "s";
-		int w = 8 + 9 + 5 + font.width(name) + 10 + font.width(time) + 8, h = 17;
+		int w = 8 + font.width(name) + 10 + font.width(time) + 8, h = 17;
 		int x = g.guiWidth() / 2 + 100, y = g.guiHeight() - 40;
 		HudLayout.begin(g, "deploy", x, y, w, h);
 		try {
@@ -87,12 +87,7 @@ public final class Deployables {
 				Glass.end(g);
 			}
 			boolean classic = dev.skyglass.gui.Theme.classic();
-			if (!classic) {
-				dev.skyglass.ui.Signs.begin();
-				dev.skyglass.ui.Signs.draw(dev.skyglass.ui.Signs.SUN, x + 7, y + 4, 9, 0xFFFFFFFF);
-				dev.skyglass.ui.Signs.end(g);
-			}
-			g.text(font, name, x + 22, y + 5, classic ? c : 0xFFFFFFFF, false);
+			g.text(font, name, x + 8, y + 5, dev.skyglass.ui.Bands.col(dev.skyglass.ui.Bands.bandName(c), 1f), classic);
 			g.text(font, time, x + w - 8 - font.width(time), y + 5, 0xFF000000 | (secs <= 10 ? dev.skyglass.ui.Ui.RED : 0xFFFFFF), false);
 		} finally {
 			HudLayout.end(g);

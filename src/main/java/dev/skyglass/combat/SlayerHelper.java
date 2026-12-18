@@ -750,9 +750,9 @@ public final class SlayerHelper {
 				g.pose().popMatrix();
 			}
 			String title = name.isEmpty() ? "Your boss" : name;
-			g.text(font, title, classic ? x + 26 : x + 22, classic ? y + 5 : y + 6, classic ? 0xFF000000 | Glass.lighten(c, 0.15f) : 0xFFFFFFFF, classic);
 			long fight = (now - fightFrom) / 1000;
 			String right = (secsLeft >= 0 ? secsLeft / 60 + ":" + String.format(Locale.ROOT, "%02d", secsLeft % 60) + "  " : "") + fight + "s";
+			g.text(font, Glass.ellipsize(font, title, w - 40 - font.width(right)), classic ? x + 26 : x + 22, classic ? y + 5 : y + 6, Bands.col(Bands.bandName(c), 1f), classic);
 			g.text(font, right, x + w - 7 - font.width(right), classic ? y + 5 : y + 6, secsLeft >= 0 && secsLeft < 30 ? 0xFFFF6A5C : 0xFFC9D3E3, classic);
 			// the bar: health easing down with a white trail behind it - or the shield hits while a Voidgloom has them
 			int bx = classic ? x + 26 : x + 7, by = classic ? y + 16 : y + 22, bw = classic ? w - 33 : w - 14, bh = classic ? 9 : 10, chipY = classic ? y + 29 : y + 35;
@@ -840,7 +840,7 @@ public final class SlayerHelper {
 				double max = Math.max(m.hp(), MINI_MAX.get(m.body().getId()));
 				float f = max > 0 ? (float) Math.max(0, Math.min(1, m.hp() / max)) : 0f;
 				boolean classic = dev.skyglass.gui.Theme.classic();
-				g.text(font, m.name(), x + 7, y + 3, classic ? 0xFFFFA030 : 0xFFFFFFFF, classic);
+				g.text(font, m.name(), x + 7, y + 3, 0xFFFFBA6B, classic);
 				String hp = short_(m.hp()) + " ❤";
 				g.text(font, hp, x + w - 6 - font.width(hp), y + 3, 0xFFC9D3E3, classic);
 				Glass.meter(g, x + 6, y + 14, w - 12, 3, f, MobBars.color(f) & 0xFFFFFF, 1f);

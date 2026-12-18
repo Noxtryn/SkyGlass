@@ -2,25 +2,15 @@ package dev.skyglass.board;
 
 import dev.skyglass.SkyGlass;
 import dev.skyglass.config.GlassConfig;
-import dev.skyglass.gui.Anim;
-import dev.skyglass.gui.Glass;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.util.Mth;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 
-/**
- * The scoreboard: replaces vanilla's sidebar while it is on a SkyBlock board (or always, by setting). The rows are the ones
- * {@link BoardLayout} picks; here they are put into categories, as many as the chosen style has (Full, Balanced, Compact). In Glassy
- * {@link BoardPanel} draws them; in Classic ({@link #drawPlain}) it is a custom scoreboard (11.12.2026): one rounded field, the title in
- * the middle, plain lines such as "Purse: 59,439,100", the categories apart by an empty line.
- */
+/** Select the visible categories for each style. Both themes share the same measured layout. */
 public final class BoardOverlay {
 	private BoardOverlay() {
 	}
@@ -73,15 +63,14 @@ public final class BoardOverlay {
 	static void paint(GuiGraphicsExtractor g, Font font, GlassConfig cfg, List<BoardLayout.Row> rows) {
 		dev.skyglass.gui.Theme.hud = true;
 		try {
-			if (dev.skyglass.gui.Theme.classic()) drawPlain(g, font, cfg, rows);
-			else BoardPanel.draw(g, font, cfg, rows);
+			BoardPanel.draw(g, font, cfg, rows);
 		} finally {
 			dev.skyglass.gui.Theme.hud = false;
 		}
 	}
 
-	/** One category: a title (null for the top card with the server name), its colour and its rows. */
-	record Card(String title, int rgb, List<BoardLayout.Row> rows) {
+	/** One category: a title (null for the top card with the server name), and its rows. */
+	record Card(String title, List<BoardLayout.Row> rows) {
 	}
 
 	/** Cuts the rows at each labelled heading: the top rows (server name, date, place) form the first card, every heading starts the next. */
@@ -96,7 +85,7 @@ public final class BoardOverlay {
 				continue;
 			}
 			if (r.kind() == BoardLayout.Kind.SEP && !r.a().isEmpty() && !r.a().equalsIgnoreCase("Tuning")) {
-				if (!cur.isEmpty()) out.add(new Card(title, title == null ? cfg.accent : BoardTheme.color(title), cur));
+				if (!cur.isEmpty()) out.add(new Card(title, cur));
 				cur = new ArrayList<>();
 				title = r.a();
 				continue;
@@ -104,28 +93,9 @@ public final class BoardOverlay {
 			if (r.kind() == BoardLayout.Kind.SEP && r.a().isEmpty() && cur.isEmpty()) continue; // a divider needs something above it
 			cur.add(r);
 		}
-		if (!cur.isEmpty()) out.add(new Card(title, title == null ? cfg.accent : BoardTheme.color(title), cur));
-		if (!footer.isEmpty() && cfg.boardMode == 0) out.add(new Card(null, 0x8A94A6, footer));
-		return distinct(cfg.boardMode == 2 ? compact(out) : cfg.boardMode == 1 ? balanced(out) : out);
-	}
-
-	/**
-	 * No two categories on the board share a colour ({@link BoardTheme#spread}): the ones every board knows keep theirs, one that only a tab
-	 * widget names gives way. The head has the accent, whatever it is.
-	 */
-	private static List<Card> distinct(List<Card> in) {
-		List<Integer> order = new ArrayList<>();
-		for (boolean known : new boolean[] {true, false}) {
-			for (int i = 0; i < in.size(); i++) if (in.get(i).title() != null && BoardTheme.known(in.get(i).title()) == known) order.add(i);
-		}
-		int[] rgb = order.stream().mapToInt(i -> in.get(i).rgb()).toArray();
-		BoardTheme.spread(rgb);
-		List<Card> out = new ArrayList<>(in);
-		for (int k = 0; k < rgb.length; k++) {
-			Card c = in.get(order.get(k));
-			out.set(order.get(k), new Card(c.title(), rgb[k], c.rows()));
-		}
-		return out;
+		if (!cur.isEmpty()) out.add(new Card(title, cur));
+		if (!footer.isEmpty() && cfg.boardMode == 0) out.add(new Card(null, footer));
+		return cfg.boardMode == 2 ? compact(out) : cfg.boardMode == 1 ? balanced(out) : out;
 	}
 
 	/**
@@ -163,7 +133,7 @@ public final class BoardOverlay {
 					n++;
 				}
 			}
-			out.add(new Card(null, head != null ? head.rgb() : wallet.rgb(), rows));
+			out.add(new Card(null, rows));
 		}
 		int taken = 0;
 		for (Card c : rest) {
@@ -174,14 +144,14 @@ public final class BoardOverlay {
 				if (rows.size() < 4) rows.add(withoutHint(r));
 			}
 			if (!rows.isEmpty()) {
-				out.add(new Card(c.title(), c.rgb(), rows));
+				out.add(new Card(c.title(), rows));
 				taken++;
 			}
 		}
 		if (events != null) {
 			List<BoardLayout.Row> rows = new ArrayList<>();
 			for (BoardLayout.Row r : events.rows()) if (r.kind() != BoardLayout.Kind.SEP && rows.size() < 2) rows.add(withoutHint(r));
-			if (!rows.isEmpty()) out.add(new Card(events.title(), events.rgb(), rows));
+			if (!rows.isEmpty()) out.add(new Card(events.title(), rows));
 		}
 		return out;
 	}
@@ -230,7 +200,7 @@ public final class BoardOverlay {
 					n++;
 				}
 			}
-			out.add(new Card(null, head != null ? head.rgb() : wallet.rgb(), rows));
+			out.add(new Card(null, rows));
 		}
 		int taken = 0;
 		for (Card c : acts) {
@@ -238,7 +208,7 @@ public final class BoardOverlay {
 			List<BoardLayout.Row> rows = new ArrayList<>();
 			for (BoardLayout.Row r : c.rows()) if (rows.size() < 6 && !(r.kind() == BoardLayout.Kind.SEP && r.a().isEmpty())) rows.add(r);
 			if (!rows.isEmpty()) {
-				out.add(new Card(c.title(), c.rgb(), rows));
+				out.add(new Card(c.title(), rows));
 				taken++;
 			}
 		}
@@ -247,7 +217,7 @@ public final class BoardOverlay {
 			if (c == null) continue;
 			List<BoardLayout.Row> rows = new ArrayList<>();
 			for (BoardLayout.Row r : c.rows()) if (r.kind() != BoardLayout.Kind.SEP && rows.size() < e.getValue()) rows.add(r);
-			if (!rows.isEmpty()) out.add(new Card(c.title(), c.rgb(), rows));
+			if (!rows.isEmpty()) out.add(new Card(c.title(), rows));
 		}
 		return out;
 	}
@@ -255,98 +225,5 @@ public final class BoardOverlay {
 	/** Hints such as "last seen" or "cd 4m" take room the short card does not have; dimmed values already say it. */
 	private static BoardLayout.Row withoutHint(BoardLayout.Row r) {
 		return r.kind() == BoardLayout.Kind.KV && !r.gain().isEmpty() ? new BoardLayout.Row(r.kind(), r.key(), r.a(), r.b(), r.color(), r.frac(), r.num(), "") : r;
-	}
-
-	// ------------------------------------------------------------------------------------------------ Classic
-
-	/**
-	 * A line of the plain board; {@code text} null: a gap. {@code center}: the title, the lobby line and the footer stand in the middle.
-	 * (11.12.2026, the owner's wish: Classic's board in the way of a custom scoreboard - one rounded field with a fine edge, the title in
-	 * the middle, plain "Purse: 59,439,100" lines in the game's colours, groups only apart by an empty line, the footer at the bottom.)
-	 */
-	private record Plain(net.minecraft.network.chat.Component text, int h, boolean center) {
-	}
-
-	private static List<BoardLayout.Row> plainFor;
-	private static final int MARGIN = 6, PAD = 4, LINE = 10;
-	private static List<Plain> plain = List.of();
-	private static int plainW;
-
-	private static net.minecraft.network.chat.MutableComponent part(String s, int rgb) {
-		return net.minecraft.network.chat.Component.literal(s).withColor(rgb & 0xFFFFFF);
-	}
-
-	/** A colour as strong as the game's own; a grey hint stays grey, a nearly white value is white. */
-	private static int strong(int rgb) {
-		int hi = Math.max(rgb >> 16 & 255, Math.max(rgb >> 8 & 255, rgb & 255)), lo = Math.min(rgb >> 16 & 255, Math.min(rgb >> 8 & 255, rgb & 255));
-		return hi - lo >= 40 ? dev.skyglass.gui.Theme.vivid(rgb) : hi > 200 ? 0xFFFFFF : 0x9C9C9C;
-	}
-
-	/** The rows as plain lines: title and lobby in the middle, every category after an empty line, "label: value (what came in)". */
-	private static List<Plain> plain(List<Card> cards) {
-		List<Plain> out = new ArrayList<>();
-		for (Card c : cards) {
-			boolean footer = !c.rows().isEmpty() && c.rows().get(0).key().equals("footer");
-			if (!out.isEmpty()) out.add(new Plain(null, LINE - 3, false));
-			for (BoardLayout.Row r : c.rows()) {
-				switch (r.kind()) {
-					case HEAD -> {
-						out.add(new Plain(part(r.a(), 0xFFFF55).withStyle(net.minecraft.ChatFormatting.BOLD), LINE + 2, true));
-						if (!r.b().isEmpty()) out.add(new Plain(part(r.b(), 0x8C8C8C), LINE, true));
-					}
-					case DATE -> out.add(new Plain(part(r.a() + (r.a().isEmpty() ? "" : " "), 0xFFFFFF).append(part(r.b(), 0xC9C9C9)), LINE, false));
-					case LOC -> out.add(new Plain(part(r.a(), 0x55FF55), LINE, false));
-					case SEP -> {
-						if (r.a().isEmpty() && !out.isEmpty() && out.get(out.size() - 1).text() != null) out.add(new Plain(null, LINE - 3, false));
-					}
-					case KV -> out.add(new Plain(part(r.a() + ": ", 0xFFFFFF).append(part(r.b(), strong(r.color())))
-							.append(r.gain().isEmpty() ? net.minecraft.network.chat.Component.empty() : part(" (" + r.gain() + ")", 0x8C8C8C)), LINE, false));
-					case TEXT -> out.add(new Plain(part(r.a(), footer ? 0xFFFF55 : strong(r.color())), LINE, footer));
-					case BAR -> out.add(new Plain(part(r.a() + (r.b().isEmpty() ? "" : ": "), 0xFFFFFF).append(part(r.b(), strong(r.color()))), LINE, false));
-				}
-			}
-		}
-		while (!out.isEmpty() && out.get(out.size() - 1).text() == null) out.remove(out.size() - 1);
-		return out;
-	}
-
-	/** The board in Classic: one rounded, see-through field with a fine edge in the accent, as wide as its longest line. */
-	private static void drawPlain(GuiGraphicsExtractor g, Font font, GlassConfig cfg, List<BoardLayout.Row> rows) {
-		float s = cfg.boardScale * (cfg.boardCompact ? 0.8f : 1f);
-		int gw = Math.round(g.guiWidth() / s), gh = Math.round(g.guiHeight() / s);
-		if (plainFor != rows) {
-			plainFor = rows;
-			List<Plain> all = plain(cards(rows, cfg));
-			int h = 0, w = 70;
-			plain = new ArrayList<>();
-			for (Plain p : all) { // never from the top to the bottom of the screen
-				if (h + p.h() > gh * 0.86f) break;
-				plain.add(p);
-				h += p.h();
-				if (p.text() != null) w = Math.max(w, font.width(p.text()));
-			}
-			plainW = Math.min(w, gw / 3);
-		}
-		if (plain.isEmpty()) return;
-		int h = PAD * 2 - 1;
-		for (Plain p : plain) h += p.h();
-		int w = plainW + PAD * 2;
-		int x = cfg.boardAnchor <= 1 ? gw - w - 2 : 2, y = cfg.boardAnchor % 2 == 0 ? Math.max(MARGIN, (gh - h) / 2) : MARGIN + 4;
-		dev.skyglass.hud.HudLayout.begin(g, "board", x * s, y * s, w * s, h * s);
-		g.pose().pushMatrix();
-		try {
-			g.pose().scale(s, s);
-			Glass.flat(g, x, y, w, h, 4f, 0x78000000, 0x40000000 | (cfg.accent & 0xFFFFFF), 1f);
-			g.enableScissor(x, y, x + w, y + h);
-			int ly = y + PAD;
-			for (Plain p : plain) {
-				if (p.text() != null) g.text(font, p.text(), p.center() ? x + (w - font.width(p.text())) / 2 : x + PAD, ly, 0xFFFFFFFF, true);
-				ly += p.h();
-			}
-			g.disableScissor();
-		} finally {
-			g.pose().popMatrix();
-			dev.skyglass.hud.HudLayout.end(g);
-		}
 	}
 }

@@ -522,8 +522,8 @@ public final class CrimsonReputation {
 		int w = font.width(label) + 22;
 		int x = (graphics.guiWidth() - w) / 2;
 		int y = 16 - Math.round(7 * (1 - fade));
-		Theme.colorCard(graphics, x, y, w, 22, 8, Ui.GREEN, fade, 200);
+		dev.skyglass.gui.GlassKit.pane(graphics, x, y, w, 22, 8, fade);
 		Glass.outline(graphics, x, y, w, 22, 8, Ui.argb(Math.round(100 * fade), Ui.GREEN));
-		graphics.text(font, label, x + 11, y + 7, Ui.argb(Math.round(255 * fade), Ui.LABEL), false);
+		graphics.text(font, label, x + 11, y + 7, Ui.argb(Math.round(255 * fade), Ui.GREEN), false);
 	}
 }

@@ -217,7 +217,7 @@ public final class CommissionHud {
 		}
 		String title = "Commissions";
 		String count = done + "/" + list.size();
-		int w = Math.max(textX + nameW + 10 + valW + PAD, PAD * 2 + 13 + font.width(title) + 22 + font.width(count));
+		int w = Math.max(textX + nameW + 10 + valW + PAD, PAD * 2 + font.width(title) + 22 + font.width(count));
 		int head = plain ? 18 : Bands.HEAD + 4;
 		int h = head + list.size() * ROW_H + (plain ? PAD - 2 : 2);
 
@@ -242,7 +242,7 @@ public final class CommissionHud {
 			// every shape of the card in one element; then the icons, then the words
 			Glass.begin();
 			try {
-				Glass.surface(g, 0, 0, w, h, r, open, 0);
+				dev.skyglass.gui.GlassKit.pane(g, 0, 0, w, h, r, open);
 				if (!plain) Bands.head(g, 0, 0, w, r, Hues.COMMISSIONS, open);
 				int ry = head;
 				for (Entry e : list) {
@@ -266,11 +266,10 @@ public final class CommissionHud {
 				Glass.text(g, font, count, PAD + font.width(bold) + 4, PAD - 2, all ? Theme.C_GREEN : Theme.C_LABEL);
 			} else {
 				Signs.begin();
-				Signs.draw(Signs.CHECK, PAD - 0.5f, 5.5f, 9, Bands.col(0xFFFFFF, open));
 				for (int i = 0; i < list.size(); i++) if (list.get(i).name().equals(followed)) // the one the guide leads to
 					Signs.draw(Signs.TARGET, textX + Math.min(124, font.width(shown(list.get(i)))) + 3, head + i * ROW_H + 4, 8, Bands.col(cfg.accent, open));
 				Signs.end(g);
-				Glass.text(g, font, title, PAD + 12, 6, Bands.col(0xFFFFFF, open));
+				Glass.text(g, font, title, PAD, 6, Bands.col(Bands.bandName(Hues.COMMISSIONS), open));
 				Glass.text(g, font, count, w - PAD - font.width(count), 6, Bands.col(all ? Hues.GOOD : Bands.NOTE, open));
 			}
 			int ry = head;
@@ -293,18 +292,11 @@ public final class CommissionHud {
 		return e.done() ? "✔ DONE" : e.value();
 	}
 
-	/** The shapes of a row, into the open batch: its band - green once it is done, in the accent while the guide leads there -, and the bar in red, yellow and green. */
+	/** The shapes of a row, into the open batch: the target uses the accent, completed tasks use green. */
 	private static void rowShapes(GuiGraphicsExtractor g, Entry e, int y, int w, int textX, String followed, float dt, float open) {
 		float shown = SHOWN.merge(e.name(), e.frac(), (old, target) -> old + (target - old) * Math.min(1f, dt * 14f));
-		if (Theme.classic()) {
-			Glass.progressBar(g, textX, y + 13, w - PAD - textX, 3, e.done() ? 1f : shown, open);
-			return;
-		}
-		boolean follows = e.name().equals(followed);
-		int c = e.done() ? Hues.GOOD : follows ? GlassConfig.get().accent & 0xFFFFFF : CommissionIcons.color(e.name());
-		Bands.box(g, 1, y, w - 2, ROW_H - 1, Glass.mulAlpha(Glass.argb(e.done() || follows ? 0x5C : 0x40, c), open), Glass.mulAlpha(Glass.argb(0x08, c), open));
-		Bands.box(g, 1, y, 2, ROW_H - 1, Bands.col(c, open), Bands.col(c, open));
-		Glass.progressBar(g, textX, y + 15, w - PAD - textX, 3, e.done() ? 1f : shown, open);
+		int c = e.done() ? Hues.GOOD : e.name().equals(followed) ? GlassConfig.get().accent : CommissionIcons.color(e.name());
+		Bands.meter(g, textX, y + (Theme.classic() ? 13 : 15), w - PAD - textX, e.done() ? 1f : shown, c, open);
 	}
 
 	/** The texts of a row, over its shapes: the name, the value in the colour of the progress. */

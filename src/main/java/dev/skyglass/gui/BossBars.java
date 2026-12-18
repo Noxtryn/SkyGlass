@@ -86,13 +86,13 @@ public final class BossBars {
 			float f = tw + 20 > w ? (w - 20) / (float) tw : 1f;
 			int x = (sw - w) / 2;
 			int r = Math.max(5, Math.min(cfg.cornerRadius + 2, H / 2));
-			Glass.surface(g, x, y, w, H, r, 1f, Glass.argb(0xB4, Glass.lighten(rgb, 0.15f))); // the one glass, its edge in the bar's colour
+			GlassKit.pane(g, x, y, w, H, r);
 
 			// the text, centred (squeezed a little when the capsule is not wide enough)
 			g.pose().pushMatrix();
 			g.pose().translate(sw / 2f, y + 4.5f);
 			g.pose().scale(f, f);
-			g.text(font, text, -tw / 2, 0, 0xFFFFFFFF, Theme.textShadow());
+			g.text(font, text, -tw / 2, 0, 0xFF000000 | dev.skyglass.ui.Bands.bandName(rgb), Theme.textShadow());
 			g.pose().popMatrix();
 
 			// the bar: a glass track with a glossy fill, notches where the overlay has them

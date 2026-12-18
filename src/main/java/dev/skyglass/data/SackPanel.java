@@ -5,7 +5,6 @@ import dev.skyglass.gui.Glass;
 import dev.skyglass.gui.GlassKit;
 import dev.skyglass.ui.Bands;
 import dev.skyglass.ui.Controls;
-import dev.skyglass.ui.Signs;
 import dev.skyglass.ui.Texts;
 import dev.skyglass.ui.Ui;
 import java.util.ArrayList;
@@ -120,10 +119,7 @@ final class SackPanel {
 			Glass.end(g);
 		}
 		texts.flush(g, font);
-		Signs.begin();
-		Signs.draw(Signs.BAG, px + PAD - 1, py + 5.5f, 9, 0xFFFFFFFF);
-		Signs.end(g);
-		g.text(font, "Sacks", px + PAD + 12, py + 6, Ui.LABEL, false);
+		g.text(font, "Sacks", px + PAD, py + 6, Bands.col(Bands.bandName(TINT), 1f), false);
 		g.text(font, mode, modeX, py + 6, 0xFF000000 | Glass.lighten(Ui.accent(), 0.2f), false); // a link: click switches the prices
 		String t = Prices.fmt(total);
 		g.pose().pushMatrix();

@@ -9,7 +9,6 @@ import dev.skyglass.gui.GlassKit;
 import dev.skyglass.gui.Theme;
 import dev.skyglass.hud.HudLayout;
 import dev.skyglass.ui.Bands;
-import dev.skyglass.ui.Signs;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -100,12 +99,9 @@ public final class TrophyCard {
 				g.text(font, title + ":", x + 7, y + 4, 0xFF000000 | Theme.titleColor(0xFFD24A), true);
 				g.text(font, prog, x + 11 + font.width(title + ":"), y + 4, Theme.C_VALUE, true);
 			} else { // the title, the whole collection as a row of cells, how many
-				Signs.begin();
-				Signs.draw(Signs.TROPHY, x + 6.5f, y + 5.5f, 9, 0xFFFFFFFF);
-				Signs.end(g);
-				g.text(font, title, x + 19, y + 6, dev.skyglass.ui.Ui.LABEL, Theme.textShadow());
+				g.text(font, title, x + 7, y + 6, Bands.col(Bands.bandName(gold), 1f), Theme.textShadow());
 				g.text(font, prog, x + w - 7 - font.width(prog), y + 6, 0xFF000000 | Bands.NOTE, Theme.textShadow());
-				int bx = x + 19 + font.width(title) + 6, bw = x + w - 7 - font.width(prog) - 5 - bx;
+				int bx = x + 7 + font.width(title) + 6, bw = x + w - 7 - font.width(prog) - 5 - bx;
 				if (bw > 10) Glass.meter(g, bx, y + 9, bw, 2.5f, have / (float) (list.length * 4), gold, 1f);
 			}
 			if (o < 0.15f) return;

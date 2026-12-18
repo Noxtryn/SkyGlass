@@ -94,10 +94,7 @@ final class AccessoryPanel {
 			Glass.end(g);
 		}
 		texts.flush(g, font);
-		Signs.begin();
-		Signs.draw(Signs.SPARKLE, px + PAD - 1, py + 5.5f, 9, 0xFFFFFFFF);
-		Signs.end(g);
-		g.text(font, "Accessories", px + PAD + 12, py + 6, Ui.LABEL, false);
+		g.text(font, "Accessories", px + PAD, py + 6, Bands.col(Bands.bandName(TINT), 1f), false);
 		String tuning = (sum.total() / 10) + " tuning pts"; // one Tuning Point per 10 Accessory Power
 		g.text(font, tuning, px + pw - PAD - font.width(tuning), py + 6, 0xFF000000 | Bands.NOTE, false);
 		String t = String.format(Locale.ROOT, "%,d", sum.total());

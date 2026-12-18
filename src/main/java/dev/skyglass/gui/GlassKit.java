@@ -10,7 +10,15 @@ public final class GlassKit {
 
 	/** A rounded frosted-glass card: soft shadow, light-to-tint body, a frosted sheen, a fine accent-tinted edge and the light on its top edge. */
 	public static void pane(GuiGraphicsExtractor g, int x, int y, int w, int h, int r) {
-		Glass.surface(g, x, y, w, h, Math.max(0, Math.min(r, Math.min(w, h) / 2)), 1f, 0); // 2.3: the website's glass
+		pane(g, x, y, w, h, r, 1f);
+	}
+
+	public static void pane(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, float fade) {
+		int radius = Math.max(0, Math.min(r, Math.min(w, h) / 2));
+		if (Theme.hud && !Theme.classic()) {
+			Glass.glass(g, x, y, w, h, radius, fade, 0, Math.max(0.78f, Theme.opacity()),
+					Glass.lerp(0xFF142031, 0xFF000000 | Theme.tint(), 0.28f) & 0xFFFFFF, 0x0B101B);
+		} else Glass.surface(g, x, y, w, h, radius, fade, 0);
 	}
 
 	/** A recessed rounded tile (an item slot, the player view): darker than the glass around it, with a faint rim. */

@@ -52,6 +52,7 @@ public final class HudCards {
 				new Card("navigator", dev.skyglass.nav.Navigator::renderHud),
 				new Card("hollows map", dev.skyglass.mining.HollowsMap::render),
 				new Card("commissions", dev.skyglass.mining.CommissionHud::render),
+				new Card("shaft pity", dev.skyglass.board.ShaftPityHud::render),
 				new Card("tracker", dev.skyglass.track.TrackerCard::render),
 				new Card("titles", dev.skyglass.gui.Titles::render),
 				new Card("trophy show", dev.skyglass.fishing.TrophyShow::render),

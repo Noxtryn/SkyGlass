@@ -60,4 +60,32 @@ public final class BoardSample {
 		if (anew) BoardOverlay.reset();
 		BoardOverlay.paint(g, font, cfg, rows);
 	}
+
+	public static Runnable mining(GuiGraphicsExtractor g, Font font, GlassConfig cfg) {
+		List<BoardLayout.Row> rows = List.of(
+				row(BoardLayout.Kind.HEAD, "SKYBLOCK ☃", ""),
+				BoardLayout.sep("Wallet"),
+				BoardLayout.kv("stat:PURSE", "Purse", "11,276,925", 0xFFC857, "+30k/h"),
+				BoardLayout.kv("stat:BITS", "Bits", "8,988", 0x5AD1E6, "+528/h"),
+				BoardLayout.kv("bank", "Bank", "1.7B / 0", 0xFFCC55, ""),
+				BoardLayout.sep("Perks"),
+				BoardLayout.kv("available", "Bits available", "38,820", 0x5AD1E6, ""),
+				BoardLayout.kv("power", "Power", "Sighted", 0xFFD76B, "1,211 AP"),
+				BoardLayout.sep("Tuning"),
+				BoardLayout.kv("int", "Intelligence", "+288", 0x76D8FF, "144 pts"),
+				BoardLayout.sep("Mining"),
+				BoardLayout.kv("mithril", "Mithril", "16,089", 0x3FD08A, "+10.3k/h"),
+				BoardLayout.kv("gem", "Gemstone", "63,121", 0xFF7AD9, "+85.9k/h"),
+				BoardLayout.kv("glacite", "Glacite", "891,353", 0x76D8FF, "+4.72M/h"),
+				BoardLayout.bar("hotm:bar", "HotM VII → VIII", "80%", .8f, 0xB48EFF),
+				BoardLayout.kv("hotm:next", "To tier VIII", "49.6k XP", 0xFFFFFF, "≈ 125 comm."),
+				BoardLayout.kv("hotm:max", "To tier X", "700k XP", 0xFFFFFF, "≈ 1,750 comm."),
+				BoardLayout.bar("pity", "Pity", "0/2,000 · ≈ 40 min", 0, 0x76D8FF),
+				BoardLayout.sep("Mayor"),
+				BoardLayout.kv("mayor:name", "Mayor", "Cole", 0xFFD76B, "in 4d 0h"),
+				BoardLayout.kv("minister", "Minister", "Aatrox", 0xC9D3E3, ""),
+				BoardLayout.text("footer", "www.hypixel.net", 0x8A94A6));
+		BoardOverlay.reset();
+		return () -> BoardOverlay.paint(g, font, cfg, rows);
+	}
 }

@@ -63,6 +63,8 @@ final class CatalogMining {
 								.note("For its 30 seconds; the commission guide goes on after that").keywords("mineshaft portal path way entrance"),
 						feature("Fossil solver", c -> c.fossilSolver, (c, v) -> c.fossilSolver = v).recommended()
 								.note("In the Fossil Excavator: the one best tile framed green").keywords("fossil excavator solver chisel suspicious scrap tusk webbed clubbed spine footprint ugly"),
+						sw("Mineshaft Pity HUD", c -> !c.hideShaftPityHud, (c, v) -> c.hideShaftPityHud = !v)
+								.note("Shows progress and time remaining in the Glacite Tunnels").keywords("mining mineshaft pity hud"),
 						feature("Scoreboard: what this block adds to the pity", c -> c.pityBlock, (c, v) -> c.pityBlock = v).recommended()
 								.note("And how many are left until a mineshaft is sure. Needs Hypixel's Pity widget in the tab list")
 								.keywords("mineshaft pity block quality left umber tungsten gemstone portal"),

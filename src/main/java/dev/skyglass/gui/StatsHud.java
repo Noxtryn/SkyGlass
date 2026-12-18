@@ -265,14 +265,13 @@ public final class StatsHud {
 			int c = colors[i];
 			Glass.begin();
 			try {
-				Glass.surface(g, x, y, w, h, Math.min(r, 6), 1f, 0); // 6.12.2026: the same glass as every card, the meter as cells
-				dev.skyglass.ui.Bands.field(g, x, y, w, h, Math.min(r, 6), c, 1f); // 7.12.2026: in the number's colour
+				GlassKit.pane(g, x, y, w, h, Math.min(r, 6)); // 6.12.2026: the same glass as every card, the meter as cells
 			} finally {
 				Glass.end(g);
 			}
 			int ty = y + 3;
 			g.text(font, label, x + padX, ty, 0xFFD3DAE6, false);
-			g.text(font, values[i], x + padX + lw + 4, ty, 0xFFFFFFFF, false);
+			g.text(font, values[i], x + padX + lw + 4, ty, dev.skyglass.ui.Bands.col(dev.skyglass.ui.Bands.bandName(c), 1f), false);
 			Glass.meter(g, x + padX, y + h - 4, w - padX * 2, 1.5f, SHOWN[i], c, 1f);
 			x += w + gap;
 		}

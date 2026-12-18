@@ -27,6 +27,7 @@ public final class HudLayout {
 			new Element("live-player", "Live player", 76, 116),
 			new Element("board", "Scoreboard", 158, 200),
 			new Element("commissions", "Commissions", 150, 84),
+			new Element("shaft_pity", "Mineshaft Pity", 164, 48),
 			new Element("stats", "FPS / Ping / TPS / CPS", 240, 17),
 			new Element("hollows_map", "Crystal Hollows map", 128, 128),
 			new Element("nav", "Navigation", 150, 20),
@@ -205,6 +206,7 @@ public final class HudLayout {
 			case "shards" -> new Box(6, Math.round(sh * 0.62f) - h - 6, w, h);
 			case "board" -> new Box(sw - 6 - w, (sh - h) / 2, w, h);
 			case "commissions" -> new Box(6, (sh - h) / 2, w, h);
+			case "shaft_pity" -> new Box((sw - w) / 2, 58, w, h);
 			case "stats" -> new Box(4, 4, w, h);
 			case "hollows_map" -> new Box(4, 26, w, h);
 			case "nav" -> new Box((sw - w) / 2, 33, w, h);

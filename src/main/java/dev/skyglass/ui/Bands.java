@@ -4,11 +4,7 @@ import dev.skyglass.gui.Glass;
 import dev.skyglass.gui.Theme;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
-/**
- * What the scoreboard and the HUD's cards are made of in Glassy since 7.12.2026 (asked for: clearer, more colours, more structure, on every
- * HUD the same): the head - the panel's top in its colour -, a band in its own colour over every category, and the colours a line's symbol and
- * name take from its value. The shapes go into the open batch ({@link Glass#begin}).
- */
+/** Shared HUD typography, rules and progress tracks. Shapes use the current Glass batch. */
 public final class Bands {
 	private Bands() {
 	}
@@ -18,7 +14,7 @@ public final class Bands {
 	/** The size of a band's name. */
 	public static final float BAND_TEXT = 0.85f;
 	/** A hint before a value; a note in the head. */
-	public static final int DIM = 0x8792A8, NOTE = 0xA9B2C4;
+	public static final int DIM = 0x9FABBF, NOTE = 0xA9B2C4;
 
 	public static int col(int rgb, float a) {
 		return Glass.mulAlpha(0xFF000000 | rgb & 0xFFFFFF, a);
@@ -52,7 +48,7 @@ public final class Bands {
 	}
 
 	public static int bandName(int rgb) {
-		return Glass.lighten(rgb, 0.62f);
+		return Glass.lighten(readable(rgb), Theme.classic() ? 0.12f : 0.22f);
 	}
 
 	public static void box(GuiGraphicsExtractor g, float x, float y, float w, float h, int left, int right) {
@@ -65,46 +61,24 @@ public final class Bands {
 		box(g, x, y, w, Ui.hair(), c, c);
 	}
 
-	/** A category's band: a bar in its colour at the edge, the colour running out to the right, a fine light on top. In Classic's windows a flat strip. */
-	public static void band(GuiGraphicsExtractor g, float x, float y, float w, int rgb, float a) {
-		if (Theme.classic()) {
-			int flat = Glass.mulAlpha(Theme.F_CARD, a);
-			box(g, x, y, w, BAND, flat, flat);
-			return;
-		}
-		box(g, x, y, w, BAND, Glass.mulAlpha(Glass.argb(0x78, rgb), a), Glass.mulAlpha(Glass.argb(0x0E, rgb), a));
-		box(g, x, y, 2, BAND, col(rgb, a), col(rgb, a));
-		int light = Glass.lighten(rgb, 0.3f);
-		box(g, x, y, w, Ui.hair(), Glass.mulAlpha(Glass.argb(0x90, light), a), Glass.argb(0, light));
+	/** A single fading rule. No tinted title surfaces or side strips. */
+	public static void rule(GuiGraphicsExtractor g, float x, float y, float width, int rgb, float alpha) {
+		if (width > 0) box(g, x, y, width, Ui.hair(), col(rgb, alpha * 0.55f), col(rgb, alpha * 0.08f));
 	}
 
-	/** A small capsule or bar of its own (a pill, a miniboss), {@code r} round: its whole field in the colour, running out to the right. Over its pane. */
-	public static void field(GuiGraphicsExtractor g, float x, float y, float w, float h, float r, int rgb, float a) {
-		if (Theme.classic()) return;
-		int from = Glass.argb(0x78, rgb), to = Glass.argb(0x12, rgb);
-		Glass.shape(g, x + 1, y + 1, w - 2, h - 2, Math.max(0, r - 1), (px, py) -> Glass.mulAlpha(Glass.lerp(from, to, Ui.clamp01((px - x) / w)), a));
-	}
-
-	/** Behind the title of a panel at x, y, {@code w} wide: its top in the colour, running out to the right, the corners the panel's, a line under it. In Classic's windows the line alone. */
 	public static void head(GuiGraphicsExtractor g, float x, float y, float w, float radius, int rgb, float a) {
-		if (Theme.classic()) {
-			hairline(g, x + PAD, y + HEAD + 1, w - 2 * PAD, Theme.F_LINE, a);
-			return;
+		rule(g, x + PAD, y + HEAD, w - 2 * PAD, bandName(rgb), a);
+	}
+
+	public static void field(GuiGraphicsExtractor g, float x, float y, float w, float h, float r, int rgb, float a) {
+		if (!Theme.classic()) rule(g, x + PAD, y + h - 2, w - 2 * PAD, rgb, a);
+	}
+
+	public static void meter(GuiGraphicsExtractor g, float x, float y, float width, float fraction, int rgb, float alpha) {
+		hairline(g, x, y, width, 0x42FFFFFF, alpha);
+		if (fraction > 0) {
+			int color = readable(rgb);
+			box(g, x, y, width * Math.min(fraction, 1f), 2, col(color, alpha), col(Glass.lighten(color, 0.32f), alpha));
 		}
-		float l = x + 1, t = y + 1, wide = w - 2, high = HEAD + 1, r = Math.max(0, radius - 1);
-		int from = Glass.argb(0x88, rgb), to = Glass.argb(0x18, rgb);
-		float px = l, pt = t + r;
-		int n = r <= 0 ? 0 : 6;
-		for (int i = 1; i <= 2 * n + 1; i++) { // in slices: round the left corner, across, round the right one
-			boolean left = i <= n;
-			double turn = (left ? i : i - n - 1) / (double) Math.max(1, n) * Math.PI / 2;
-			float nx = left ? l + r - (float) Math.cos(turn) * r : l + wide - r + (float) Math.sin(turn) * r;
-			float nt = t + r - (float) (left ? Math.sin(turn) : Math.cos(turn)) * r;
-			int c0 = Glass.mulAlpha(Glass.lerp(from, to, (px - l) / wide), a), c1 = Glass.mulAlpha(Glass.lerp(from, to, (nx - l) / wide), a);
-			Glass.quad(g, px, pt, c0, px, t + high, c0, nx, t + high, c1, nx, nt, c1);
-			px = nx;
-			pt = nt;
-		}
-		box(g, l, t + high - 1, wide, 1, col(rgb, a), Glass.argb(0, rgb));
 	}
 }

@@ -3,6 +3,12 @@
 What changed in each version of SkyGlass, newest first. The section of a version is also its release note on GitHub.
 **Next** collects what the coming version brings - it is not released yet (there is none while everything is in a version).
 
+## 5.8 - Scoreboard and HUD refresh
+
+- Full, Balanced and Compact now use aligned values, coloured headings and thin rules in Glassy and Classic. Long notes move below their values.
+- HUD cards use neutral backgrounds without coloured title strips. Profit trackers keep item pictures alongside quantities and proceeds.
+- Added a movable Mineshaft Pity HUD with progress and estimated time remaining.
+
 ## 5.7 - Hold attack
 
 - Mining now has an optional Hold attack key. Press once to hold attack and again to release. Opening a menu, losing focus or changing worlds clears the hold. It never queues clicks.

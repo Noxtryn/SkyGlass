@@ -938,6 +938,7 @@ public final class GlassConfig {
 	public boolean corpsesDone = true, shaftBonus = true;
 	/** 15.12.2026: under the mineshaft pity what the block in front of you adds, and how many are left. */
 	public boolean pityBlock = true;
+	public boolean hideShaftPityHud = false;
 	/** 1.59.39, the Mushroom Desert: the glowing mushrooms of the Glowing Mushroom Cave outlined through walls (desert/GlowingMushrooms). */
 	public boolean glowingMushrooms = true;
 	/** 1.59.39: Trevor's hunt - the way to your animal's area, to the animal and back to Trevor; and the animal's glow (desert/PeltGuide). */

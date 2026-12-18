@@ -459,7 +459,7 @@ public final class Navigator {
 		} finally {
 			Glass.end(g);
 		}
-		Glass.text(g, font, arrow, x + 8, y + 4, dev.skyglass.gui.Theme.classic() ? Glass.argb(0xFF, rgb) : 0xFFFFFFFF);
+		Glass.text(g, font, arrow, x + 8, y + 4, Glass.argb(0xFF, dev.skyglass.ui.Bands.bandName(rgb)));
 		Glass.text(g, font, text, x + 20, y + 4, 0xFFF2F5FA);
 	}
 }

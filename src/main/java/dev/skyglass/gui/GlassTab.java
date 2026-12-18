@@ -436,7 +436,7 @@ public final class GlassTab {
 					g.fill(cx + 8, ey + 9, cx + w - 8, ey + 10, Glass.mulAlpha(Glass.argb(0x88, rgb), open));
 					boolean clip = tw[i] > right - tx;
 					if (clip) g.enableScissor(tx, ey - 1, right, ey + rowH);
-					g.text(font, seq[i], clip ? tx : x1, ey, white, true);
+					g.text(font, seq[i], clip ? tx : x1, ey, dev.skyglass.ui.Bands.col(dev.skyglass.ui.Bands.bandName(rgb), open), true);
 					if (clip) g.disableScissor();
 					continue;
 				}
@@ -489,8 +489,7 @@ public final class GlassTab {
 
 	/** A column card inside the frame: a darker pane with a thin light rim, so the columns read as separate boxes on the glass. */
 	private static void card(GuiGraphicsExtractor g, GlassConfig cfg, int x, int y, int w, int h, int r, float open, int rgb) {
-		// each column in the colour of its title (players green, info blue, ...), as the theme draws a coloured card
-		Theme.colorCard(g, x, y, w, h, r, rgb, open, Math.round(0x94 * open));
+		GlassKit.pane(g, x, y, w, h, r, open);
 	}
 
 	/** One rounded frosted-glass card: soft shadow, light-to-tint body, sheen on top, a clear rim and a bright specular edge. */

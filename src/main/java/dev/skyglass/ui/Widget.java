@@ -1,7 +1,6 @@
 package dev.skyglass.ui;
 
 import dev.skyglass.config.GlassConfig;
-import dev.skyglass.gui.Glass;
 import dev.skyglass.gui.Letters;
 import dev.skyglass.gui.Theme;
 import dev.skyglass.hud.HudLayout;
@@ -11,15 +10,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.item.ItemStack;
 
-/**
- * A HUD card (docs/REDESIGN.md): every card has the same build, so all read alike and only the content differs - a head in its colour with its
- * symbol and title, an optional big number, lines (a symbol or an item's picture, a name, a value, a grey extra, a thin bar) under the bands of
- * their categories, and grey lines at the foot. 7.12.2026 (asked for): the same look as the scoreboard.
- * <p>
- * A feature builds its widget when its data changes, at most once a second, and calls {@link #layout} then: that measures and cuts every text.
- * {@link #show} draws it each frame without working anything out. In Glassy, and beside a menu, that is {@link BandFace}; on Classic's HUD it is
- * lines of text ({@link #drawPlain}), where a band is a little air between two parts of the list.
- */
+/** Shared HUD and menu cards. Measure using the same font that will draw each theme. */
 public final class Widget {
 	/** 6.12.2026: a picture of SkyGlass's own (the farming icons, garden/FarmIcons) - drawn at x, y, {@code size} GUI pixels square. */
 	public interface Pic {
@@ -314,7 +305,6 @@ public final class Widget {
 	private Widget cut(Font font, boolean asPlain) {
 		tidy();
 		plain = asPlain;
-		if (plain) return lines(font);
 		face = new BandFace(this, font);
 		height = face.height;
 		return this;
@@ -360,136 +350,25 @@ public final class Widget {
 	/** Draws the widget with its HUD element (moved and scaled where the player put it in the HUD editor). */
 	public void show(GuiGraphicsExtractor g, Font font, int x, int y) {
 		if (plain != Theme.classic()) measure(font, Theme.classic()); // the theme was changed since it was laid out
-		if (plain) { // as wide as its longest line: at the right edge of the screen it keeps to that edge
-			if (x + width > g.guiWidth() - 24) x += width - plainW;
-			HudLayout.begin(g, id, x, y, plainW, height);
-			int was = Letters.beginGame();
-			try {
-				drawPlain(g, font, x, y);
-			} finally {
-				Letters.end(was);
-				HudLayout.end(g);
-			}
-			return;
-		}
 		HudLayout.begin(g, id, x, y, width, height);
 		try {
-			draw(g, font, x, y);
+			paint(g, font, x, y);
 		} finally {
 			HudLayout.end(g);
 		}
 	}
 
-	// ------------------------------------------------------------------------------------------------ Classic (6.12.2026)
-
-	/** A line of Classic: an item, then texts one after the other, each in its colour. */
-	private static final class Line {
-		ItemStack icon;
-		final List<String> texts = new ArrayList<>();
-		final List<Integer> colors = new ArrayList<>();
-		boolean bold;
-		int h = 10;
-
-		Line add(String s, int argb) {
-			if (s != null && !s.isEmpty()) {
-				texts.add(s);
-				colors.add(argb);
-			}
-			return this;
-		}
-
-		int width(Font font) {
-			int w = icon == null ? 0 : 10;
-			for (int i = 0; i < texts.size(); i++) w += bold && i == 0 ? font.width(bold(texts.get(i))) : font.width(texts.get(i));
-			return w;
-		}
-	}
-
-	private static net.minecraft.network.chat.Component bold(String s) {
-		return net.minecraft.network.chat.Component.literal(s).withStyle(net.minecraft.network.chat.Style.EMPTY.withBold(true));
-	}
-
-	/** Laid out as Classic's HUD has it (then {@link #lines} are drawn, not the rows). */
 	private boolean plain;
-	private List<Line> lines = List.of();
-	private int plainW;
 
-	/**
-	 * Classic's card: the title bold in its colour, then plain lines - "Time left: 43s" - from the left, as wide as they are. No picture of
-	 * SkyGlass's own, no bar: the number says it.
-	 */
-	private Widget lines(Font font) {
-		List<Line> out = new ArrayList<>();
-		Line head = new Line().add(title, 0xFF000000 | Theme.titleColor(tint));
-		head.bold = true;
-		if (!trailing.isEmpty()) head.add(" " + trailing, trailingColor == Ui.SECONDARY ? Theme.C_LABEL : trailingColor);
-		out.add(head);
-		if (!hero.isEmpty()) {
-			out.add(new Line().add(hero, heroColor == Ui.LABEL ? Theme.C_VALUE : heroColor).add(unit.isEmpty() ? "" : " " + unit, Theme.C_LABEL));
-			if (!caption.isEmpty()) out.add(new Line().add(caption, Theme.C_LABEL));
-		}
-		for (Row r : rows) {
-			if (r.kind == GRAPH) continue; // the numbers say it
-			Line l = new Line();
-			if (r.kind >= RULE) l.h = 4;
-			else {
-				l.icon = r.icon != null ? r.icon : r.pic != null ? r.pic.item() : null;
-				boolean says = !r.value.isEmpty() || !r.extra.isEmpty();
-				l.add(r.label + (says && !r.label.isEmpty() && !r.label.endsWith(":") ? ": " : ""), r.labelColor != Ui.LABEL && r.labelColor != Ui.FIELD ? r.labelColor : says ? Theme.C_LABEL : 0xFFFFFFFF);
-				l.add(r.value, r.valueColor == Ui.LABEL || r.valueColor == 0xFFE4EAF4 ? Theme.C_VALUE : r.valueColor);
-				l.add(r.extra.isEmpty() ? "" : (r.value.isEmpty() ? "" : " ") + r.extra, r.extraColor == Ui.SECONDARY ? Theme.C_DIM : r.extraColor);
-			}
-			out.add(l);
-		}
-		for (String f : foot) for (String part : Texts.wrap(font, f, Math.max(width, 150))) out.add(new Line().add(part, Theme.C_LABEL));
-		int w = 0, h = 0;
-		for (Line l : out) {
-			w = Math.max(w, l.width(font));
-			h += l.h;
-		}
-		lines = out;
-		plainW = w + 8;
-		height = h + 6;
-		return this;
-	}
-
-	private void drawPlain(GuiGraphicsExtractor g, Font font, int x, int y) {
-		Glass.surface(g, x, y, plainW, height, 0, 1f, 0); // on the HUD: nothing, or a flat field
-		long now = flashAt > 0 ? System.currentTimeMillis() : 0;
-		int ly = y + 4;
-		for (Line l : lines) {
-			int cx = x + 4;
-			if (l.icon != null) {
-				g.pose().pushMatrix();
-				g.pose().translate(cx - 0.5f, ly - 0.5f);
-				g.pose().scale(0.5f, 0.5f);
-				g.item(l.icon, 0, 0);
-				g.pose().popMatrix();
-				cx += 10;
-			}
-			for (int i = 0; i < l.texts.size(); i++) {
-				if (l.bold && i == 0) {
-					var t = bold(l.texts.get(0));
-					g.text(font, t, cx, ly, now > 0 && now >= flashAt && now - flashAt < FLASH_MS ? 0xFFFFFFFF : l.colors.get(0), true);
-					cx += font.width(t);
-				} else {
-					g.text(font, l.texts.get(i), cx, ly, l.colors.get(i), true);
-					cx += font.width(l.texts.get(i));
-				}
-			}
-			ly += l.h;
-		}
-	}
-
-	// ------------------------------------------------------------------------------------------------ Glassy, and every card beside a menu
-
-	/** Draws the widget at x, y (no HUD element around it). */
 	public void draw(GuiGraphicsExtractor g, Font font, int x, int y) {
 		if (plain != Theme.plain()) measure(font, Theme.plain());
+		paint(g, font, x, y);
+	}
+
+	private void paint(GuiGraphicsExtractor g, Font font, int x, int y) {
 		int was = plain ? Letters.beginGame() : Letters.begin();
 		try {
-			if (plain) drawPlain(g, font, x, y);
-			else face.draw(g, font, x, y);
+			face.draw(g, font, x, y);
 		} finally {
 			Letters.end(was);
 		}
