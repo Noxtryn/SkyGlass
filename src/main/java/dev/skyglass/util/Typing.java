@@ -47,9 +47,10 @@ public final class Typing {
 
 	private static void ask(net.minecraft.client.Minecraft mc, Screen s) {
 		boolean want = wanted(s);
-		if (asked == (want ? s : null)) return;
+		// 5.8: asked again every tick while wanted - a field of the game or of another mod that takes the focus and lets it go stops the letters for us too
+		// (it becomes their owner, and its stop ends them); asking is cheap while they are on
 		if (want) mc.textInputManager().startTextInput(Typing.class);
-		else mc.textInputManager().stopTextInput(Typing.class); // only if nobody else asked since
+		else if (asked != null) mc.textInputManager().stopTextInput(Typing.class); // only if nobody else asked since
 		asked = want ? s : null;
 	}
 	#end */
