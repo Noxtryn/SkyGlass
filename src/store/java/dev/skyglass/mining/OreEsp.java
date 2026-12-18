@@ -21,6 +21,12 @@ public final class OreEsp {
 		return false;
 	}
 
+	/** Location check for the Pity HUD, independent of ore highlighting. */
+	public static boolean inTunnelMiningArea(dev.skyglass.board.Island island, int z) {
+		return island == dev.skyglass.board.Island.MINESHAFT
+				|| island == dev.skyglass.board.Island.DWARVEN && z >= CommissionGuide.TUNNELS_MIN_Z;
+	}
+
 	private static long titaniumAt;
 
 	/** A block changed: Titanium that turned up right next to you gets its short pop, as in the GitHub edition. */
