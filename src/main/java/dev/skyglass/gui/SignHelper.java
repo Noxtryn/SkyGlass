@@ -309,7 +309,7 @@ public final class SignHelper {
 				} else {
 					if (e.isConfirmation()) {
 						confirmNumber(a);
-					} else if (e.key() == 259 && !query.isEmpty()) {
+					} else if (e.key() == InputConstants.KEY_BACKSPACE && !query.isEmpty()) {
 						query = e.hasControlDown() ? "" : query.substring(0, query.length() - 1);
 					} else if (e.isPaste()) {
 						String paste = Minecraft.getInstance().keyboardHandler.getClipboard();
@@ -338,17 +338,17 @@ public final class SignHelper {
 			List<SignHelper.Hit> l = hits();
 			int n = l.size();
 			int k = e.key();
-			if (k == 264 && n > 0) {
+			if (k == InputConstants.KEY_DOWN && n > 0) {
 				select((selected + 1) % n);
-			} else if (k == 265 && n > 0) {
+			} else if (k == InputConstants.KEY_UP && n > 0) {
 				select(selected <= 0 ? n - 1 : selected - 1);
-			} else if (k == 267 && n > 0) {
+			} else if (k == InputConstants.KEY_PAGEDOWN && n > 0) {
 				select(Math.min(n - 1, selected + 5));
-			} else if (k == 266 && n > 0) {
+			} else if (k == InputConstants.KEY_PAGEUP && n > 0) {
 				select(Math.max(0, selected - 5));
-			} else if (k == 261 && query.isBlank() && selected < n) {
+			} else if (k == InputConstants.KEY_DELETE && query.isBlank() && selected < n) {
 				forget(l.get(selected).name());
-			} else if (k == 259) {
+			} else if (k == InputConstants.KEY_BACKSPACE) {
 				if (e.hasControlDown() || kept) {
 					query = "";
 				}

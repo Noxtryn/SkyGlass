@@ -431,7 +431,7 @@ public final class ItemFinderScreen extends Screen {
 	@Override
 	public boolean mouseClicked(MouseButtonEvent e, boolean doubleClick) {
 		double mx = e.x(), my = e.y();
-		boolean right = e.button() == 1;
+		boolean right = dev.skyglass.util.Mc.button(e) == 1;
 		if (picking != null) {
 			int x = pickX(), y = pickY();
 			if (!hit(mx, my, x, y, PICK_W, PICK_H)) {

@@ -239,7 +239,7 @@ public final class GifEditor extends Screen {
 	}
 
 	public boolean keyPressed(KeyEvent event) {
-		if (event.key() == 72) {
+		if (event.key() == com.mojang.blaze3d.platform.InputConstants.KEY_H) {
 			this.hidden = !this.hidden;
 			return true;
 		} else {
