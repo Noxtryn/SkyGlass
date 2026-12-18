@@ -135,9 +135,12 @@ final class CatalogMining {
 						feature("Low health warning at 15%", c -> c.ghostLowHealth, (c, v) -> c.ghostLowHealth = v).note("A title while you are that low")
 								.when(c -> ghosts()).keywords("low health hp warning ghost"));
 
-		Page mining = area(page("Mining", "Commissions, the mines, the Crystal Hollows and the Glacite Tunnels.", Symbols.PICKAXE, Ui.MINT)
+		Page mining = area(MiningSupplies.add(page("Mining", "Commissions, the mines, the Crystal Hollows and the Glacite Tunnels.", Symbols.PICKAXE, Ui.MINT))
 				.group("Controls", "Press once to hold attack, again to release. Opening a menu or leaving the window releases it.",
 						key("Hold attack", dev.skyglass.mining.HoldAttack.KEY).keywords("toggle break mine left click"))
+				.group("Mining feedback", "",
+						feature("Flowstate on the scoreboard", c -> c.flowstateBoard, (c, v) -> c.flowstateBoard = v),
+						feature("Precision Mining target", c -> c.precisionSpot, (c, v) -> c.precisionSpot = v))
 				.group("Commissions", "The guide leads you to the next block of your commission; where it led you, you stay until the area is mined out.",
 						feature("Commission HUD", c -> c.mineCommHud, (c, v) -> c.mineCommHud = v).recommended(),
 						feature("Commission guide", c -> c.commGuide, (c, v) -> {

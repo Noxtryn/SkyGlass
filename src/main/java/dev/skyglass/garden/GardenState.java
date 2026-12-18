@@ -23,4 +23,6 @@ public final class GardenState {
 	public Map<String, Long> sprays = new TreeMap<>();
 	/** Jacob's contests as his menu or the calendar named them: the real time one starts, as text - its crops' enum names, the one with the clover first. */
 	public Map<String, List<String>> contests = new TreeMap<>();
+
+	public Map<String, MedalDistance.Cutoffs> medals = new TreeMap<>();
 }

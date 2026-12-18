@@ -1,4 +1,17 @@
 package dev.skyglass.mixin;
+import dev.skyglass.config.GlassConfig;
+import dev.skyglass.debug.DebugLog;
+import dev.skyglass.desert.GlowingMushrooms;
+import dev.skyglass.events.RiftFinds;
+import dev.skyglass.foraging.Foraging;
+import dev.skyglass.mining.BlockEsp;
+import dev.skyglass.mining.BreakTimer;
+import dev.skyglass.mining.CommissionPace;
+import dev.skyglass.mining.EnderNodes;
+import dev.skyglass.mining.Flowstate;
+import dev.skyglass.mining.OreEsp;
+import dev.skyglass.mining.PickaxeAbility;
+import dev.skyglass.mining.PowderChests;
 
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
@@ -49,17 +62,18 @@ public abstract class ClientLevelMixin {
 
 	private static void changed(BlockPos pos, BlockState state) {
 		try {
-			dev.skyglass.mining.BlockEsp.changed(pos, state);
-			dev.skyglass.mining.OreEsp.changed(pos, state);
-			dev.skyglass.mining.BreakTimer.changed(pos, state);
-			dev.skyglass.mining.PickaxeAbility.changed(pos); // 15.12.2026: what a Pickobulus took
-			dev.skyglass.mining.CommissionPace.changed(pos, state); // 2.6: a mined block of a commission counts at once
-			dev.skyglass.mining.PowderChests.changed(pos, state); // 1.59.35: a chest that appears is a new powder chest
-			dev.skyglass.mining.EnderNodes.changed(pos, state); // 15.12.2026: a mined nest is forgotten at once
-			dev.skyglass.desert.GlowingMushrooms.changed(pos, state); // 1.59.39: a picked mushroom is forgotten at once
-		} catch (RuntimeException dbgEx) {
-			dev.skyglass.debug.DebugLog.error("mixin.ClientLevelMixin:54", dbgEx);
-			// a highlight must never break a block update
+			BlockEsp.changed(pos, state);
+			OreEsp.changed(pos, state);
+			BreakTimer.changed(pos, state);
+			Flowstate.changed(pos, state);
+			PickaxeAbility.changed(pos);
+			CommissionPace.changed(pos, state);
+			PowderChests.changed(pos, state);
+			EnderNodes.changed(pos, state);
+			RiftFinds.changed(pos);
+			GlowingMushrooms.changed(pos, state);
+		} catch (RuntimeException var3) {
+			DebugLog.error("mixin.ClientLevelMixin:54", var3);
 		}
 	}
 }

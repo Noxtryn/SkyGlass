@@ -203,6 +203,18 @@ final class CatalogGeneral {
 						feature("God Potion running out", c -> c.effectAlert, (c, v) -> c.effectAlert = v).note("One title; the time comes from the tab list")
 								.keywords("god potion effects expire timer alchemy"),
 						stepper("God Potion: minutes before", 1, 30, 1, c -> c.effectAlertMinutes, (c, v) -> c.effectAlertMinutes = (int) v, unit(" min")).when(c -> c.effectAlert),
+						feature("NoSuffocate", c -> c.noSuffocate, (c, v) -> c.noSuffocate = v)
+								.essential()
+								.note("Hide the block texture when your camera is inside a block")
+								.keywords("no suffocate suffocation in block texture overlay first person"),
+						feature("Other effects running out", c -> c.otherEffectAlert, (c, v) -> c.otherEffectAlert = v)
+								.essential()
+								.note("A minute before: Gummy Polar Bear, Glowy Tonic, Pest Repellent, Great Spook")
+								.keywords("effect potion timer expire gummy tonic repellent harbinger wisp"),
+						feature("No Gummy Polar Bear in the Smoldering Tomb", c -> c.gummyAlert, (c, v) -> c.gummyAlert = v)
+								.essential()
+								.note("And in the Wasteland; one title when you walk in")
+								.keywords("gummy polar bear smoldering polarization blaze slayer crimson"),
 						feature("Bazaar order filled, auction sold", c -> c.tradeTitles, (c, v) -> c.tradeTitles = v).essential());
 		// 6.12.2026: "Broodmother has spawned" moved to the Spider's Den's own page (CatalogWorld)
 		return new Pages(general, visuals, appearance, notifications, renderOptimizer);

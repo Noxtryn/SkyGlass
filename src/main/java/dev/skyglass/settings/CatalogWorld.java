@@ -150,6 +150,29 @@ final class CatalogWorld {
 						feature("Remind me a minute before events", c -> c.eventReminders, (c, v) -> c.eventReminders = v).recommended(),
 						stepper("And this many minutes before", 0, 30, 1, c -> c.eventLead2, (c, v) -> c.eventLead2 = (int) v, v -> v < 2 ? "Off" : Math.round(v) + " min")
 								.when(c -> c.eventReminders).keywords("reminder minutes before early second lead time"),
+						feature("New Year Cake not picked up yet", c -> c.cakeReminder, (c, v) -> c.cakeReminder = v)
+								.recommended()
+								.note("During the celebration, every 15 minutes until you have it")
+								.keywords("new year cake baker claim reminder"),
+						feature("Stonks Auction you bid in ends", c -> c.stonksReminder, (c, v) -> c.stonksReminder = v)
+								.recommended()
+								.note("Five minutes before, with your bid")
+								.keywords("stonks auction bid round ends"),
+						feature("Dark Auction: item and bid on the board", c -> c.darkAuctionRow, (c, v) -> c.darkAuctionRow = v)
+								.recommended()
+								.keywords("dark auction sirius item bid board"),
+						feature("Fallen Star Cult on the board", c -> c.starCultRow, (c, v) -> c.starCultRow = v)
+								.recommended()
+								.note("In the Dwarven Mines, from 15 minutes before")
+								.keywords("fallen star cult meeting dwarven mines timer"),
+						feature("Title when the Enchanted Time Clock is ready", c -> c.clockReady, (c, v) -> c.clockReady = v)
+								.recommended()
+								.note("48 hours after each time warp")
+								.keywords("enchanted time clock warp cooldown ready reminder"),
+						feature("Title when Split or Steal is ready", c -> c.ubikReady, (c, v) -> c.ubikReady = v)
+								.recommended()
+								.note("After the game names its wait in the chat")
+								.keywords("ubik cube split or steal rift cooldown reminder"),
 						sw("A sound with each reminder", c -> c.eventSound, (c, v) -> c.eventSound = v).when(c -> c.eventReminders).keywords("reminder sound bell"),
 						link("Which Events", reminders).when(c -> c.eventReminders))
 				.group("Diana", "",
@@ -174,6 +197,35 @@ final class CatalogWorld {
 						feature("Keys 1 to 7 click the employees", c -> c.chocolateKeys, (c, v) -> c.chocolateKeys = v)
 								.note("Only in the factory: one press, one click. Holding the key does nothing more").keywords("chocolate factory keybind hotkey employee number key"))
 				.group("Rift", "",
+						feature("Larvae and odonatas glow (ESP)", c -> c.riftAnimals, (c, v) -> c.riftAnimals = v)
+								.soft()
+								.recommended()
+								.note("With the Larva Hook or the empty bottle in your hand")
+								.keywords("rift larva odonata glow esp hook bottle wyldwoods"),
+						feature("Vermin glow (ESP)", c -> c.riftVermin, (c, v) -> c.riftVermin = v)
+								.soft()
+								.recommended()
+								.note("With the Turbomax Vacuum in your hand")
+								.keywords("rift vermin silverfish spider fly vacuum west village esp"),
+						feature("Blood Effigies: place and time (ESP)", c -> c.riftEffigies, (c, v) -> c.riftEffigies = v)
+								.soft()
+								.recommended()
+								.note("Each one you have seen, until you leave the Rift")
+								.keywords("rift blood effigy effigies stillgore respawn timer esp"),
+						feature("Wilted Berberis (ESP)", c -> c.riftBerberis, (c, v) -> c.riftBerberis = v)
+								.soft()
+								.recommended()
+								.note("With the Farming Wand in your hand")
+								.keywords("rift berberis wilted dreadfarm farming wand esp"),
+						feature("Motes orbs (ESP)", c -> c.riftOrbs, (c, v) -> c.riftOrbs = v).soft().recommended().keywords("rift motes orb esp highlight"),
+						feature("Carnival Tickets of the day", c -> c.carnivalTickets, (c, v) -> c.carnivalTickets = v)
+								.recommended()
+								.note("In the Hub while the Carnival is there, until you have them")
+								.keywords("carnival tickets daily claim foxy reminder"),
+						feature("Hidden Jerrys glow (ESP)", c -> c.jerryGlow, (c, v) -> c.jerryGlow = v)
+								.soft()
+								.recommended()
+								.keywords("jerry jerrypocalypse green blue purple golden glow esp"),
 						feature("Title when the Rift time runs low", c -> c.riftTimeWarnings, (c, v) -> c.riftTimeWarnings = v).recommended())
 				.group("Jerry's Workshop", "",
 						feature("Frozen treasures in the Glacial Cave (ESP)", c -> c.frozenTreasureEsp, (c, v) -> c.frozenTreasureEsp = v).soft().recommended()
@@ -198,6 +250,10 @@ final class CatalogWorld {
 								.note("Uses your Effects setting"),
 						feature("Pablo's requested flower and nearby boss spawn", c -> c.crimsonAlerts, (c, v) -> c.crimsonAlerts = v).recommended())
 				.group("Minibosses and Matriarch", "",
+						feature("When a miniboss is back, on the board", c -> c.crimsonRespawn, (c, v) -> c.crimsonRespawn = v)
+								.recommended()
+								.note("Two minutes after one went down next to you")
+								.keywords("crimson miniboss respawn timer bladesoul ashfang duke outlaw magma boss"),
 						feature("Vanquisher alert", c -> c.vanquisherAlert, (c, v) -> c.vanquisherAlert = v).recommended(),
 						feature("Heavy Pearls: the shortest round and the way out", c -> c.heavyPearls, (c, v) -> c.heavyPearls = v).recommended()
 								.note("In the Belly of the Beast: on foot and over jumps, upwards, then to the pigs")

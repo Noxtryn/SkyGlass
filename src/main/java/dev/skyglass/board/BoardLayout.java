@@ -1,4 +1,10 @@
 package dev.skyglass.board;
+import dev.skyglass.debug.DebugLog;
+import dev.skyglass.events.EventNotes;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.function.Consumer;
+import java.util.regex.Pattern;
 
 import dev.skyglass.config.GlassConfig;
 import net.minecraft.client.gui.Font;
@@ -48,62 +54,110 @@ final class BoardLayout {
 		return new Row(Kind.TEXT, key, s, "", color, 0, Double.NaN, "");
 	}
 
-	static List<Row> build(BoardState st, TabInfo tab, Mayor.Info mayor, GlassConfig cfg) {
-		List<Row> rows = new ArrayList<>();
+	static List<BoardLayout.Row> build(BoardState st, TabInfo tab, Mayor.Info mayor, GlassConfig cfg) {
+		List<BoardLayout.Row> rows = new ArrayList<>();
 		String title = st.title.isEmpty() ? "SkyBlock" : st.title;
-		rows.add(new Row(Kind.HEAD, "head", title, cfg.boardLobby ? st.lobby : "", 0, 0, Double.NaN, ""));
-
+		rows.add(new BoardLayout.Row(BoardLayout.Kind.HEAD, "head", title, cfg.boardLobby ? st.lobby : "", 0, 0.0F, Double.NaN, ""));
 		if (cfg.boardTimePlace) {
 			String time = st.time;
-			if (!st.skyblockDate.isEmpty() || !time.isEmpty()) rows.add(new Row(Kind.DATE, "date", st.skyblockDate, time, 0, 0, Double.NaN, ""));
-			if (!st.location.isEmpty()) rows.add(new Row(Kind.LOC, "loc", (st.locationIcon.isEmpty() ? "" : st.locationIcon + " ") + st.location, st.location, 0, 0, Double.NaN, ""));
+			if (!st.skyblockDate.isEmpty() || !time.isEmpty()) {
+				rows.add(new BoardLayout.Row(BoardLayout.Kind.DATE, "date", st.skyblockDate, time, 0, 0.0F, Double.NaN, ""));
+			}
+
+			if (!st.location.isEmpty()) {
+				rows.add(
+					new BoardLayout.Row(
+						BoardLayout.Kind.LOC, "loc", (st.locationIcon.isEmpty() ? "" : st.locationIcon + " ") + st.location, st.location, 0, 0.0F, Double.NaN, ""
+					)
+				);
+			}
 		}
 
-		Island isl = BoardModules.island(st, tab);
-		java.util.Set<String> used = new java.util.HashSet<>();
-		// every module is one category: it starts with its own heading (a module that has none gets the name given here), the overlay draws a card for each
+		Island api = BoardReader.isDemo() ? Island.UNKNOWN : ModApi.island();
+		Island isl = api == Island.UNKNOWN ? BoardModules.island(st, tab) : api;
+		boolean dungeon = isl == Island.CATACOMBS;
+		Set<String> used = new HashSet<>();
 		boolean miningHere = cfg.boardMining && isl.advancedMining();
-		// the island card also holds what used to be the separate "Account" card (SkyBlock level, pet, essence)
 		section(rows, "Island", r -> {
 			BoardInfo.island(r, used, st, tab, isl, cfg);
-			if (cfg.boardTabInfo && tab != null) addTab(r, tab, st.essence.isEmpty());
+			if (cfg.boardTabInfo && tab != null) {
+				addTab(r, tab, st.essence.isEmpty());
+			}
 		});
-		if (dev.skyglass.config.GlassConfig.get().boardAlerts) section(rows, "Alerts", BoardModules::alerts); // off by default: titles and chat say it
-		section(rows, "Wallet", r -> BoardModules.currencies(r, used, st, tab, cfg, !miningHere));
+		if (GlassConfig.get().boardAlerts) {
+			section(rows, "Alerts", BoardModules::alerts);
+		}
+
+		if (!dungeon) {
+			section(rows, "Wallet", r -> BoardModules.currencies(r, used, st, tab, cfg, !miningHere));
+		}
+
 		section(rows, "Perks", r -> BoardInfo.perks(r, used, st, tab, cfg));
 		section(rows, "Mining", r -> BoardModules.mining(r, used, st, tab, isl, cfg));
-		section(rows, "Slayer", r -> BoardModules.slayer(r, st, cfg));
+		if (isl.supportsSlayer(st.slayerBoss)) {
+			section(rows, "Slayer", r -> BoardModules.slayer(r, st, cfg));
+		}
+
 		section(rows, "Garden", r -> BoardModules.garden(r, used, st, tab, isl, cfg));
 		section(rows, "Foraging", r -> BoardModules.foraging(r, used, st, tab, isl, cfg));
 		section(rows, "Fishing", r -> BoardModules.fishing(r, tab, isl, cfg));
 		section(rows, "Combat", r -> BoardModules.combat(r, used, st, tab, isl, cfg));
 		section(rows, "Rift", r -> BoardModules.rift(r, used, st, tab, isl, cfg));
-		section(rows, "Events", r -> BoardEvents.add(r, used, st, tab, isl, cfg));
+		if (!dungeon) {
+			section(rows, "Events", r -> BoardEvents.add(r, used, st, tab, isl, cfg));
+		}
+
+		section(rows, "Dark Auction", r -> {
+			String[] a = EventNotes.auction();
+			if (a != null) {
+				r.add(kv("da:item", a[0], a[1], EventNotes.auctionColor(), ""));
+			}
+		});
 		section(rows, "Skill", r -> BoardModules.skill(r, cfg));
-		section(rows, "Mayor", r -> BoardInfo.mayor(r, mayor, cfg));
-		// everything else that is switched on in /tab on this island (widgets no module above asked for), without the ones nobody needs,
-		// merged into one card
-		if (cfg.boardTabInfo && tab != null) section(rows, "Info", r -> leftovers(r, tab, st, cfg));
-		if (cfg.boardOther) {
+		if (!dungeon) {
+			section(rows, "Mayor", r -> BoardInfo.mayor(r, mayor, cfg));
+		}
+
+		if (cfg.boardTabInfo && tab != null) {
+			section(rows, "Info", r -> leftovers(r, tab, st, cfg, dungeon));
+		}
+
+		if (!dungeon && cfg.boardOther) {
 			if (!st.objective.isEmpty()) {
 				rows.add(sep("Objective"));
 				int n = 0;
+
 				for (String o : st.objective) {
-					if (n++ >= 5) break;
-					rows.add(text("obj:" + o, o, colorOr(o, 0xE4EAF4)));
+					if (n++ >= 5) {
+						break;
+					}
+
+					rows.add(text("obj:" + o, o, colorOr(o, 15002356)));
 				}
 			}
+
 			List<String> rest = new ArrayList<>();
-			for (String x : st.extras) if (!used.contains(x)) rest.add(x);
+
+			for (String x : st.extras) {
+				if (!used.contains(x)) {
+					rest.add(x);
+				}
+			}
+
 			if (!rest.isEmpty()) {
 				rows.add(sep("Other"));
 				int n = 0;
-				for (String x : rest) {
-					if (n++ >= 10) break;
-					rows.add(text("x:" + x, x, colorOr(x, 0xE4EAF4)));
+
+				for (String xx : rest) {
+					if (n++ >= 10) {
+						break;
+					}
+
+					rows.add(text("x:" + xx, xx, colorOr(xx, 15002356)));
 				}
 			}
 		}
+
 		BoardModules.session(rows, cfg);
 		BoardInfo.footer(rows, st, cfg);
 		tidy(rows);
@@ -163,22 +217,40 @@ final class BoardLayout {
 	}
 
 	/** One card for the remaining tab widgets (Daily Quests, Bestiary, Collection, ...): a small heading per widget, at most four lines each. */
-	private static void leftovers(List<Row> rows, TabInfo tab, BoardState st, GlassConfig cfg) {
+	private static void leftovers(List<BoardLayout.Row> rows, TabInfo tab, BoardState st, GlassConfig cfg, boolean dungeon) {
 		int total = 0;
+
 		for (TabInfo.Widget w : new ArrayList<>(tab.widgets.values())) {
 			String nm = w.name();
-			if (nm.isEmpty() || tab.touched.contains(nm) || HIDDEN.contains(nm) || nm.startsWith("players") || nm.endsWith(" beacon")) continue;
-			if (playerLike(w) || (w.value().isEmpty() && w.lines().isEmpty())) continue;
-			if (total >= 14) break;
-			List<Row> part = new ArrayList<>();
-			widgetRows(part, tab, w);
-			if (part.isEmpty()) continue;
-			rows.add(sep(titleCase(nm)));
-			total++;
-			for (Row r : part) {
-				if (total >= 14) break;
-				rows.add(r);
-				total++;
+			if (!nm.equals("slayer")
+				&& !nm.equals("slayer quest")
+				&& (!dungeon || !nm.startsWith("mayor") && !nm.equals("wallet") && !nm.equals("other") && !nm.equals("others"))
+				&& !nm.isEmpty()
+				&& !tab.touched.contains(nm)
+				&& !HIDDEN.contains(nm)
+				&& !nm.startsWith("players")
+				&& !nm.endsWith(" beacon")
+				&& !playerLike(w)
+				&& (!w.value().isEmpty() || !w.lines().isEmpty())) {
+				if (total >= 14) {
+					break;
+				}
+
+				List<BoardLayout.Row> part = new ArrayList<>();
+				widgetRows(part, tab, w);
+				if (!part.isEmpty()) {
+					rows.add(sep(titleCase(nm)));
+					total++;
+
+					for (BoardLayout.Row r : part) {
+						if (total >= 14) {
+							break;
+						}
+
+						rows.add(r);
+						total++;
+					}
+				}
 			}
 		}
 	}

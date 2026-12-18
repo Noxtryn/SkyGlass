@@ -1,4 +1,23 @@
 package dev.skyglass.gui;
+import dev.skyglass.board.BoardParser;
+import dev.skyglass.board.MenuData;
+import dev.skyglass.board.Rates;
+import dev.skyglass.data.Enchants;
+import dev.skyglass.debug.DebugLog;
+import dev.skyglass.garden.GardenAlerts;
+import dev.skyglass.inventory.Accessories;
+import dev.skyglass.inventory.MenuNumbers;
+import dev.skyglass.inventory.SmartMenus;
+import dev.skyglass.mining.HotmCalc;
+import dev.skyglass.packs.SkinNames;
+import dev.skyglass.util.Rx;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.WeakHashMap;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.Items;
 
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.data.ItemUtil;
@@ -66,45 +85,137 @@ public final class SlotText {
 	}
 
 	private static Object[] entry(ItemStack s, Screen screen) {
-		if (s.isEmpty() || s.getCount() > 1) return null;
-		if (screen != titleScreen) {
-			titleScreen = screen;
-			String title = screen == null ? "" : screen.getTitle().getString().toLowerCase(java.util.Locale.ROOT);
-			titleRoman = title.contains("skill") || title.contains("collection");
-			titlePerks = title.contains("heart of the mountain") || title.contains("heart of the forest"); // 1.56.0: perk levels
-			titleTuning = title.contains("stats tuning"); // 1.56.10: the points on each stat
-			titleBag = title.contains("accessory bag") && !title.contains("thaumaturgy") && !title.contains("upgrade"); // 1.56.13: Accessory Power
-			titleSbMenu = title.strip().equals("skyblock menu"); // 1.56.13: your SkyBlock level on its item
-			titleBestiary = title.strip().startsWith("bestiary"); // 5.2: "Bestiary", "Bestiary ➜ Dwarven Mines"
-			titleLeveling = title.contains("leveling"); // 5.2: "SkyBlock Leveling"
-			titleThaumaturgy = title.contains("thaumaturgy"); // 5.2: its Stats Tuning item
-			titleGuide = title.contains("guide ➜"); // 6.12.2026: "(1/3) Guide ➜ Intermediate" - its stages count too
-			titleComposter = title.strip().equals("composter") || title.strip().equals("composter upgrades"); // 6.12.2026: its meters, each upgrade's level
-			titleCrops = title.strip().equals("crop milestones"); // 6.12.2026 (phase 2): each crop's tier
-			titleCropUpgrades = title.strip().equals("crop upgrades");
-			titlePlots = title.strip().equals("configure plots"); // the pests on a plot
-			titleAttributes = ATTRIBUTE_MENU.matcher(title.strip()).matches(); // 6.12.2026 (phase 4): each attribute's level
-			titleHuntingBox = HUNTING_BOX.matcher(title.strip()).matches(); // the shards you own
+		if (!s.isEmpty() && s.getCount() <= 1) {
+			if (screen != titleScreen) {
+				titleScreen = screen;
+				String title = screen == null ? "" : screen.getTitle().getString().toLowerCase(Locale.ROOT);
+				titleRoman = title.contains("skill") || title.contains("collection");
+				titlePerks = title.contains("heart of the mountain") || title.contains("heart of the forest");
+				titleTuning = title.contains("stats tuning");
+				titleBag = title.contains("accessory bag") && !title.contains("thaumaturgy") && !title.contains("upgrade");
+				titleSbMenu = title.strip().equals("skyblock menu");
+				titleBestiary = title.strip().startsWith("bestiary");
+				titleLeveling = title.contains("leveling");
+				titleThaumaturgy = title.contains("thaumaturgy");
+				titleGuide = title.contains("guide ➜");
+				titleComposter = title.strip().equals("composter") || title.strip().equals("composter upgrades");
+				titleCrops = title.strip().equals("crop milestones");
+				titleCropUpgrades = title.strip().equals("crop upgrades");
+				titlePlots = title.strip().equals("configure plots");
+				titleAttributes = ATTRIBUTE_MENU.matcher(title.strip()).matches();
+				titleHuntingBox = HUNTING_BOX.matcher(title.strip()).matches();
+			}
+
+			Object nameRef = s.get(DataComponents.CUSTOM_NAME);
+			Object dataRef = s.get(DataComponents.CUSTOM_DATA);
+			Object loreRef = s.get(DataComponents.LORE);
+			Object[] c = CACHE.get(s);
+			boolean smart = SmartMenus.numbers(screen);
+			Integer mode = titleTuning
+				? 3
+				: (
+					titlePerks
+						? 2 + HotmCalc.powderVersion() * 8
+						: (
+							titleRoman
+								? 1
+								: (
+									titleBag
+										? 5 + Accessories.version() * 8
+										: (
+											titleSbMenu
+												? 6
+												: (
+													titleBestiary
+														? 7
+														: (
+															titleLeveling
+																? 8
+																: (
+																	titleThaumaturgy
+																		? 9
+																		: (
+																			titleGuide
+																				? 10
+																				: (
+																					titleComposter
+																						? 11
+																						: (
+																							titleCrops
+																								? 12
+																								: (
+																									titleCropUpgrades
+																										? 13
+																										: (titlePlots ? 14 : (titleAttributes ? 15 : (titleHuntingBox ? 16 : (smart ? 17 : (GlassConfig.get().slotStars ? 4 : 0)))))
+																								)
+																						)
+																				)
+																		)
+																)
+														)
+												)
+										)
+								)
+						)
+				);
+			if (c != null && c[0] == nameRef && c[1] == dataRef && mode.equals(c[2]) && c[4] == loreRef) {
+				return c;
+			} else {
+				color = -10389;
+				String l = titleTuning
+					? tuning(s)
+					: (
+						titlePerks
+							? perkLevel(s, screen)
+							: (
+								titleBag
+									? bagPower(s)
+									: (
+										titleSbMenu
+											? sbLevel(s)
+											: (
+												titleBestiary
+													? menuNumber(s, 0)
+													: (
+														titleLeveling
+															? menuNumber(s, 1)
+															: (
+																titleThaumaturgy
+																	? menuNumber(s, 2)
+																	: (
+																		titleGuide
+																			? guide(s, true)
+																			: (
+																				titleComposter
+																					? composter(s)
+																					: (
+																						titleCrops
+																							? garden(s, 0)
+																							: (
+																								titleCropUpgrades
+																									? garden(s, 1)
+																									: (
+																										titlePlots
+																											? garden(s, 2)
+																											: (titleAttributes ? shards(s, true) : (titleHuntingBox ? shards(s, false) : (smart ? smart(s) : labelNow(s, titleRoman))))
+																									)
+																							)
+																					)
+																			)
+																	)
+															)
+													)
+											)
+									)
+							)
+					);
+				c = new Object[]{nameRef, dataRef, mode, l, loreRef, color};
+				CACHE.put(s, c);
+				return c;
+			}
+		} else {
+			return null;
 		}
-		Object nameRef = s.get(net.minecraft.core.component.DataComponents.CUSTOM_NAME);
-		Object dataRef = s.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
-		Object loreRef = s.get(net.minecraft.core.component.DataComponents.LORE); // perk levels and tuning points stand in the lore
-		Object[] c = CACHE.get(s);
-		// tuning, perk menus (again when the powder changed: what it pays turns green, 1.57.1), skill/collection menus, others (with or
-		// without the stars)
-		Integer mode = titleTuning ? 3 : titlePerks ? 2 + dev.skyglass.mining.HotmCalc.powderVersion() * 8 : titleRoman ? 1
-				: titleBag ? 5 + dev.skyglass.inventory.Accessories.version() * 8 : titleSbMenu ? 6 : titleBestiary ? 7 : titleLeveling ? 8
-						: titleThaumaturgy ? 9 : titleGuide ? 10 : titleComposter ? 11 : titleCrops ? 12 : titleCropUpgrades ? 13 : titlePlots ? 14
-								: titleAttributes ? 15 : titleHuntingBox ? 16 : GlassConfig.get().slotStars ? 4 : 0;
-		if (c != null && c[0] == nameRef && c[1] == dataRef && mode.equals(c[2]) && c[4] == loreRef) return c;
-		color = GOLD;
-		String l = titleTuning ? tuning(s) : titlePerks ? perkLevel(s, screen) : titleBag ? bagPower(s) : titleSbMenu ? sbLevel(s)
-				: titleBestiary ? menuNumber(s, 0) : titleLeveling ? menuNumber(s, 1) : titleThaumaturgy ? menuNumber(s, 2)
-						: titleGuide ? guide(s, true) : titleComposter ? composter(s) : titleCrops ? garden(s, 0) : titleCropUpgrades ? garden(s, 1)
-								: titlePlots ? garden(s, 2) : titleAttributes ? shards(s, true) : titleHuntingBox ? shards(s, false) : labelNow(s, titleRoman);
-		c = new Object[] {nameRef, dataRef, mode, l, loreRef, color};
-		CACHE.put(s, c);
-		return c;
 	}
 
 	private static String labelNow(ItemStack s, boolean roman) {
@@ -359,18 +470,39 @@ public final class SlotText {
 
 	/** Draws the label of a slot at (x, y) - the slot's top-left corner, in the current pose. */
 	public static void draw(GuiGraphicsExtractor g, ItemStack s, Screen screen, int x, int y) {
-		if (!GlassConfig.get().slotText) return;
-		if (GlassConfig.get().bookShort && s.is(net.minecraft.world.item.Items.ENCHANTED_BOOK)) bookShort(g, s, x, y);
-		Object[] e = entry(s, screen);
-		if (e == null || e[3] == null) return;
-		String l = (String) e[3];
-		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.hit("slot.SlotText.draw");
+		if (GlassConfig.get().slotText) {
+			if (GlassConfig.get().bookShort && s.is(Items.ENCHANTED_BOOK)) {
+				bookShort(g, s, x, y);
+			}
+
+			Object[] e = entry(s, screen);
+			if (e != null && e[3] != null) {
+				drawLabel(g, (String)e[3], (Integer)e[5], x, y);
+			}
+		}
+	}
+
+	private static String smart(ItemStack s) {
+		MenuNumbers.Label l = SmartMenus.number(s);
+		if (l == null) {
+			return labelNow(s, false);
+		} else {
+			color = l.color();
+			return l.text();
+		}
+	}
+
+	public static void drawLabel(GuiGraphicsExtractor g, String l, int color, int x, int y) {
+		if (DebugLog.on) {
+			DebugLog.hit("slot.SlotText.draw");
+		}
+
 		Font font = Minecraft.getInstance().font;
-		float sc = l.length() > 2 ? 0.75f : 1f;
+		float sc = l.length() > 2 ? 0.75F : 1.0F;
 		g.pose().pushMatrix();
-		g.pose().translate(x + 17 - font.width(l) * sc, y + 17 - 8 * sc);
+		g.pose().translate(x + 17 - font.width(l) * sc, y + 17 - 8.0F * sc);
 		g.pose().scale(sc, sc);
-		g.text(font, l, 0, 0, (Integer) e[5], true);
+		g.text(font, l, 0, 0, color, true);
 		g.pose().popMatrix();
 	}
 }

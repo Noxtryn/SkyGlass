@@ -63,6 +63,11 @@ final class CatalogSkills {
 							int n = dev.skyglass.combat.MobEsp.entries().size();
 							return n == 0 ? "None" : n + (n == 1 ? " mob" : " mobs");
 						}).soft().keywords("glow outline"),
+						feature("Small bosses of an area glow (ESP)", c -> c.areaBossGlow, (c, v) -> c.areaBossGlow = v)
+								.soft()
+								.recommended()
+								.note("Golden Ghoul, Old Wolf, Soul of the Alpha, Voidling Extremist, Millennia-Aged Blaze")
+								.keywords("area boss miniboss golden ghoul old wolf voidling extremist blaze esp glow"),
 						feature("Power orb card", c -> c.deployableHud, (c, v) -> c.deployableHud = v).recommended(),
 						feature("A title when your orb or lantern runs out", c -> c.deployableGone, (c, v) -> c.deployableGone = v).recommended()
 								.note("Place the next one").keywords("power orb lantern deployable despawned overflux plasmaflux glacite"),
@@ -138,6 +143,7 @@ final class CatalogSkills {
 						feature("Rare creature slain: stamp with the time", c -> c.fishingKillTime, (c, v) -> c.fishingKillTime = v).recommended()
 								.note("Last kill on the scoreboard; the stamp only with Moments").keywords("kill time fight slain jawbus thunder"))
 				.group("Scoreboard", "In the scoreboard's Fishing part while you fish, each row only while it has a value. Golden fish, totem, cap, health and kill time come from their own switches.",
+						feature("Show Thunder Sparks", c -> c.thunderSparks, (c, v) -> c.thunderSparks = v).recommended().note("Marks charge pickups in the Crimson Isle"),
 						feature("Title when your bait changes, warning when it runs out", c -> c.baitWarn, (c, v) -> c.baitWarn = v).recommended()
 								.keywords("bait fishing title warning empty change"),
 						feature("Title for a cocooned sea creature", c -> c.cocoonTitle, (c, v) -> c.cocoonTitle = v).recommended()
@@ -289,6 +295,19 @@ final class CatalogSkills {
 								.keywords("jacob contest blocks per second bps summary farming"),
 						feature("Crop Milestones and Crop Upgrades: the tier as a number", c -> c.cropTiers, (c, v) -> c.cropTiers = v).recommended()
 								.note("Green at the last tier").keywords("crop milestones upgrades tier number garden desk"),
+						feature("Anita: medal offers and Fortune upgrades", c -> c.anitaHelper, (c, v) -> c.anitaHelper = v)
+								.recommended()
+								.keywords("anita gold silver bronze medals jacob tickets extra farming fortune"),
+						feature("Jacob: crops to the next medal", c -> c.jacobMedalTarget, (c, v) -> c.jacobMedalTarget = v)
+								.recommended()
+								.note("Uses a recorded cutoff for the same crop when available")
+								.keywords("jacob medal goal cutoff"),
+						feature("Jacob's menu: medal labels", c -> c.contestMarks, (c, v) -> c.contestMarks = v)
+								.recommended()
+								.keywords("jacob contest medal bronze silver gold platinum diamond reward"),
+						feature("Title with the food he means", c -> c.hungryHiker, (c, v) -> c.hungryHiker = v)
+								.recommended()
+								.keywords("hungry hiker food riddle npc farming islands"),
 						feature("Jacob's menu: the next contests in your time", c -> c.contestTimes, (c, v) -> c.contestTimes = v).recommended()
 								.note("Summer 4th · 17:35 (in 25m)").keywords("jacob farming contest upcoming schedule time clock real"))
 				.group("Greenhouse", "",

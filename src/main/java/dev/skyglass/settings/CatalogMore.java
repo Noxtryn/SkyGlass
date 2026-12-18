@@ -93,19 +93,19 @@ final class CatalogMore {
 						screen("Users", p -> new dev.skyglass.roles.RolesScreen(p, dev.skyglass.roles.RolesScreen.USERS), () -> "Owner").when(c -> dev.skyglass.roles.RolesCloud.owner())
 								.note("Everyone who uses SkyGlass - give a role"))
 				.group("Shown", "",
-						feature("Diamonds before the names of SkyGlass users", c -> c.roleBadges, (c, v) -> c.roleBadges = v).recommended()
-								.note("In the tab list, above heads, in the chat and on the scoreboard - in the role's colour").keywords("badge diamond role icon tab chat nametag scoreboard"),
+						feature("SkyGlass role styling", c -> c.roleBadges, (c, v) -> c.roleBadges = v).recommended()
+								.note("Role colours in the tab list, above players, in chat and on the scoreboard").keywords("chroma role tab chat nametag scoreboard"),
 						feature("The looks others gave their names", c -> c.roleNames, (c, v) -> c.roleNames = v).recommended().when(c -> c.roleBadges)
-								.note("Off: only the diamond, the names stay as the game colours them").keywords("chroma name colour gradient look style"))
+								.note("Off: keep role styling without custom names").keywords("chroma name colour gradient look style"))
 				.group("SkyGlass chat", "Everyone who uses SkyGlass reads it, on any server. The service keeps the lines for a day.",
 						feature("Chat between SkyGlass users", c -> c.ircChat, (c, v) -> c.ircChat = v).recommended().when(c -> c.rolesOnline)
-								.note("/sgc <text> - with the diamond of your role and your name's look").keywords("irc chat skyglass users global sgc"),
+								.note("/sgc <text> - with your Chroma name").keywords("irc chat skyglass users global sgc"),
 						feature("A line when a SkyGlass user comes online", c -> c.ircOnline, (c, v) -> c.ircOnline = v).recommended().when(c -> c.rolesOnline)
 								.note("With their role").keywords("irc online join notice user role"))
 				.group("Online", "Signing in tells the SkyGlass service your Minecraft account (its id and name, confirmed by Mojang - your session never leaves the game) "
 						+ "and counts the time you play with the mod. Off: nothing is sent and your entry is taken away.",
 						feature("Show me to other SkyGlass users", c -> c.rolesOnline, (c, v) -> c.rolesOnline = v).recommended()
-								.note("Your role, its diamond and your name's look").keywords("roles online sign in privacy service account"),
+								.note("Your role and your Chroma name").keywords("roles online sign in privacy service account"),
 						feature("My Diana numbers and what I wear on my profile", c -> c.rolesProfile, (c, v) -> c.rolesProfile = v).recommended().when(c -> c.rolesOnline)
 								.note("What others see with /sg diana profile <your name>").keywords("diana profile stats gear share"));
 		Page chroma = page("Chroma", "The look of your name - for you and everyone with SkyGlass.", Symbols.GEM, Ui.PURPLE)

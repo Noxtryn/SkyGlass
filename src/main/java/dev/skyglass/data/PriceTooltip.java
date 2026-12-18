@@ -1,4 +1,25 @@
 package dev.skyglass.data;
+import dev.skyglass.debug.DebugLog;
+import dev.skyglass.garden.ToolLevel;
+import dev.skyglass.inventory.Accessories;
+import dev.skyglass.inventory.XpLine;
+import dev.skyglass.planner.ForgeData;
+import dev.skyglass.planner.Stock;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
+import java.util.Map.Entry;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.ListTag;
 
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.Island;
@@ -29,16 +50,21 @@ public final class PriceTooltip {
 	}
 
 	public static void init() {
-		ItemTooltipCallback.EVENT.register((stack, ctx, flag, lines) -> {
+		ItemTooltipCallback.EVENT.register((ItemTooltipCallback)(stack, ctx, flag, lines) -> {
 			try {
-				if (untouched()) return; // the Loadouts menu: its tooltips stay as Hypixel writes them
+				if (untouched()) {
+					return;
+				}
+
 				int dbgSize = lines.size();
 				lines.addAll(block(stack));
-				dev.skyglass.inventory.XpLine.add(stack, lines); // "Your XP: 213 levels" under a cost in levels
-				if (dev.skyglass.debug.DebugLog.on && lines.size() != dbgSize) dev.skyglass.debug.DebugLog.hit("tip.data.PriceTooltip");
-			} catch (RuntimeException dbgEx) {
-				dev.skyglass.debug.DebugLog.error("data.PriceTooltip:37", dbgEx);
-				// a strange item must never break its tooltip
+				HoverDetails.append(stack, lines);
+				XpLine.add(stack, lines);
+				if (DebugLog.on && lines.size() != dbgSize) {
+					DebugLog.hit("tip.data.PriceTooltip");
+				}
+			} catch (RuntimeException var5) {
+				DebugLog.error("data.PriceTooltip:37", var5);
 			}
 		});
 	}
@@ -163,95 +189,161 @@ public final class PriceTooltip {
 	static void add(ItemStack stack, List<Component> lines) {
 		GlassConfig cfg = GlassConfig.get();
 		SbKey key = SbKey.of(stack);
-		if (key == null) { // pets in menus can come without SkyBlock data: only their XP
+		if (key == null) {
 			List<Component> pet = new ArrayList<>();
 			PetXp.lines(stack, pet);
 			if (!pet.isEmpty()) {
 				lines.add(Component.empty());
 				lines.addAll(pet);
 			}
-			return;
-		}
-		int n = Math.max(1, stack.getCount());
-		List<Component> out = new ArrayList<>();
-		if (cfg.prices && cfg.priceNpc) {
-			Double v = Prices.npc(key.id());
-			if (v != null && v > 0) out.add(withStack(label("NPC sell: ").append(value(v)), v, n));
-			if (cfg.itemNpcCraft && cfg.ironman()) NpcCraft.lines(key.id(), n, out);
-		}
-		if (cfg.prices && cfg.priceMotes && BoardReader.island() == Island.RIFT) {
-			Double v = Prices.motes(key.id());
-			if (v != null && v > 0) out.add(withStack(label("Motes: ").append(Component.literal(Prices.fmt(v)).withStyle(ChatFormatting.LIGHT_PURPLE)), v, n));
-		}
-		if (cfg.prices && cfg.priceBazaar) {
-			double[] b = Prices.bazaar(key.bazaar());
-			if (b != null) {
-				MutableComponent l = label("Bazaar: ").append(dim("buy ")).append(value(b[0])).append(dim("  sell ")).append(value(b[1]));
-				out.add(withStack(l, b[1], n));
-			}
-		}
-		if (cfg.prices && cfg.priceBin) {
-			String note = key.note().isEmpty() ? "" : " (" + key.note() + ")";
-			Double v = Prices.bin(key.auction());
-			if (v != null && v > 0) out.add(withStack(label("Lowest BIN" + note + ": ").append(value(v)), v, n));
-			Double max = Prices.bin(key.auctionMax());
-			if (max != null && max > 0) out.add(label("Lowest BIN (Lvl 100): ").append(value(max)));
-		}
-		if (cfg.prices && cfg.priceAvg) {
-			Double a1 = Prices.avg(key.auction(), 1), a3 = Prices.avg(key.auction(), 3);
-			if ((a1 != null && a1 > 0) || (a3 != null && a3 > 0)) {
-				MutableComponent l = label("Avg BIN: ");
-				if (a1 != null && a1 > 0) l.append(value(a1)).append(dim(" 1d"));
-				if (a1 != null && a1 > 0 && a3 != null && a3 > 0) l.append(dim("  ·  "));
-				if (a3 != null && a3 > 0) l.append(value(a3)).append(dim(" 3d"));
-				out.add(l);
-			}
-		}
-		CompoundTag data = SbKey.data(stack);
-		if (cfg.itemMuseum) {
-			Prices.MuseumItem m = Prices.museum().get(key.id());
-			if (m != null) { // 1.56.10 (asked for): only whether it is donated - green or red, no category
-				// by the item list's name, armor as its set, like the museum list (1.56.29: the shown name - "Heroic Hyperion ✪✪✪✪✪", one
-				// piece of a set - never matched, so donated items said "not donated")
-				if (Museum.donatedId(key.id())) out.add(Component.literal("Museum: donated").withStyle(ChatFormatting.GREEN));
-				else if (Museum.known()) out.add(Component.literal("Museum: not donated").withStyle(ChatFormatting.RED));
-				else out.add(dim("Museum: open your Museum once"));
-			}
-		}
-		if (cfg.itemObtained && data != null) {
-			String date = obtained(data);
-			if (date != null) out.add(label("Obtained: ").append(Component.literal(date).withStyle(ChatFormatting.WHITE)));
-		}
-		if (cfg.itemStacking && data != null) stacking(data, out);
-		if (cfg.itemStars) stars(key.id(), data, out);
-		if (cfg.itemGemSlots) gemSlots(key.id(), data, out);
-		if (cfg.itemCraft) craft(stack, key.id(), out);
-		if (cfg.itemMinionNext) minionNext(key.id(), out);
-		if (cfg.itemCollection) dev.skyglass.planner.Collections.lines(key.id(), out);
-		ItemExtras.add(stack, key.id(), data, out); // 5.2: Compactor / Deletor, armour colour, time held, trophy fish fillet
-		if (cfg.accessoryHelper) {
-			dev.skyglass.inventory.Accessories.Status acc = dev.skyglass.inventory.Accessories.status(key.id(), inAccessoryBag());
-			if (acc != null) out.add(label("Accessory: ").append(Component.literal(acc.text())
-					.withStyle(acc.kind() == 0 ? ChatFormatting.GREEN : acc.kind() == 1 ? ChatFormatting.GOLD : ChatFormatting.DARK_GRAY)));
-		}
-		PetXp.lines(stack, out);
-		if (cfg.prices && cfg.itemEstValue) {
-			ItemValue.Result r = ItemValue.of(stack);
-			if (r != null && !r.parts().isEmpty() && r.total() > 0) {
-				out.add(label("Est. value: ").append(value(r.total())));
-				if (cfg.itemEstParts) { // what it is made of: only when asked for (1.56.10: the value alone)
-					for (int i = 0; i < Math.min(3, r.parts().size()); i++) {
-						ItemValue.Part p = r.parts().get(i);
-						out.add(dim("  + " + p.name() + " ").append(Component.literal(Prices.fmt(p.coins())).withStyle(ChatFormatting.YELLOW)));
-					}
-					if (r.parts().size() > 3) out.add(dim("  + " + (r.parts().size() - 3) + " more"));
+		} else {
+			int n = Math.max(1, stack.getCount());
+			List<Component> out = new ArrayList<>();
+			if (cfg.prices && cfg.priceNpc) {
+				Double v = Prices.npc(key.id());
+				if (v != null && v > 0.0) {
+					out.add(withStack(label("NPC sell: ").append(value(v)), v, n));
+				}
+
+				if (cfg.itemNpcCraft && cfg.ironman()) {
+					NpcCraft.lines(key.id(), n, out);
 				}
 			}
+
+			if (cfg.prices && cfg.priceMotes && BoardReader.island() == Island.RIFT) {
+				Double vx = Prices.motes(key.id());
+				if (vx != null && vx > 0.0) {
+					out.add(withStack(label("Motes: ").append(Component.literal(Prices.fmt(vx)).withStyle(ChatFormatting.LIGHT_PURPLE)), vx, n));
+				}
+			}
+
+			if (cfg.prices && cfg.priceBazaar) {
+				double[] b = Prices.bazaar(key.bazaar());
+				if (b != null) {
+					MutableComponent l = label("Bazaar: ").append(dim("buy ")).append(value(b[0])).append(dim("  sell ")).append(value(b[1]));
+					out.add(withStack(l, b[1], n));
+				}
+			}
+
+			if (cfg.prices && cfg.priceBin) {
+				String note = key.note().isEmpty() ? "" : " (" + key.note() + ")";
+				Double vx = Prices.bin(key.auction());
+				if (vx != null && vx > 0.0) {
+					out.add(withStack(label("Lowest BIN" + note + ": ").append(value(vx)), vx, n));
+				}
+
+				Double max = Prices.bin(key.auctionMax());
+				if (max != null && max > 0.0) {
+					out.add(label("Lowest BIN (Lvl 100): ").append(value(max)));
+				}
+			}
+
+			if (cfg.prices && cfg.priceAvg) {
+				Double a1 = Prices.avg(key.auction(), 1);
+				Double a3 = Prices.avg(key.auction(), 3);
+				if (a1 != null && a1 > 0.0 || a3 != null && a3 > 0.0) {
+					MutableComponent l = label("Avg BIN: ");
+					if (a1 != null && a1 > 0.0) {
+						l.append(value(a1)).append(dim(" 1d"));
+					}
+
+					if (a1 != null && a1 > 0.0 && a3 != null && a3 > 0.0) {
+						l.append(dim("  ·  "));
+					}
+
+					if (a3 != null && a3 > 0.0) {
+						l.append(value(a3)).append(dim(" 3d"));
+					}
+
+					out.add(l);
+				}
+			}
+
+			CompoundTag data = SbKey.data(stack);
+			if (cfg.itemMuseum) {
+				Prices.MuseumItem m = Prices.museum().get(key.id());
+				if (m != null) {
+					if (Museum.donatedId(key.id())) {
+						out.add(Component.literal("Museum: donated").withStyle(ChatFormatting.GREEN));
+					} else if (Museum.known()) {
+						out.add(Component.literal("Museum: not donated").withStyle(ChatFormatting.RED));
+					} else {
+						out.add(dim("Museum: open your Museum once"));
+					}
+				}
+			}
+
+			if (cfg.itemObtained && data != null) {
+				String date = obtained(data);
+				if (date != null) {
+					out.add(label("Obtained: ").append(Component.literal(date).withStyle(ChatFormatting.WHITE)));
+				}
+			}
+
+			if (cfg.itemStacking && data != null) {
+				stacking(data, out);
+			}
+
+			if (cfg.itemStars) {
+				stars(key.id(), data, out);
+			}
+
+			if (cfg.itemGemSlots) {
+				gemSlots(key.id(), data, out);
+			}
+
+			if (cfg.itemCraft) {
+				craft(stack, key.id(), out);
+			}
+
+			if (cfg.itemMinionNext) {
+				minionNext(key.id(), out);
+			}
+
+			if (cfg.itemCollection) {
+				dev.skyglass.planner.Collections.lines(key.id(), out);
+			}
+
+			ItemExtras.add(stack, key.id(), data, out);
+			if (cfg.accessoryHelper) {
+				Accessories.Status acc = Accessories.status(key.id(), inAccessoryBag());
+				if (acc != null) {
+					out.add(
+						label("Accessory: ")
+							.append(
+								Component.literal(acc.text()).withStyle(acc.kind() == 0 ? ChatFormatting.GREEN : (acc.kind() == 1 ? ChatFormatting.GOLD : ChatFormatting.DARK_GRAY))
+							)
+					);
+				}
+			}
+
+			ToolLevel.tooltip(stack, key.id(), out);
+			PetXp.lines(stack, out);
+			if (cfg.prices && cfg.itemEstValue) {
+				ItemValue.Result r = ItemValue.of(stack);
+				if (r != null && !r.parts().isEmpty() && r.total() > 0.0) {
+					out.add(label("Est. value: ").append(value(r.total())));
+					if (cfg.itemEstParts) {
+						if (r.base() > 0.0) {
+							out.add(valuePart("Base item", r.base(), r.total()));
+						}
+
+						for (ItemValue.Part part : r.parts()) {
+							out.add(valuePart(part.name(), part.coins(), r.total()));
+						}
+					}
+				}
+			}
+
+			if (cfg.priceShowId) {
+				out.add(dim("ID: " + key.id()));
+			}
+
+			if (!out.isEmpty()) {
+				lines.add(Component.empty());
+				lines.addAll(out);
+			}
 		}
-		if (cfg.priceShowId) out.add(dim("ID: " + key.id()));
-		if (out.isEmpty()) return;
-		lines.add(Component.empty());
-		lines.addAll(out);
 	}
 
 	/**
@@ -433,5 +525,11 @@ public final class PriceTooltip {
 	private static MutableComponent withStack(MutableComponent line, double each, int n) {
 		if (n > 1) line.append(dim("  (x" + n + ": ")).append(Component.literal(Prices.fmt(each * n)).withStyle(ChatFormatting.YELLOW)).append(dim(")"));
 		return line;
+	}
+
+	private static Component valuePart(String name, double coins, double total) {
+		return dim("  " + name + " ")
+			.append(Component.literal(Prices.fmt(coins)).withStyle(ChatFormatting.YELLOW))
+			.append(dim(String.format(Locale.ROOT, "  %.1f%%", 100.0 * coins / total)));
 	}
 }

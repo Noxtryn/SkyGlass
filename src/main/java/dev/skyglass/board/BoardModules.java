@@ -1,4 +1,30 @@
 package dev.skyglass.board;
+import dev.skyglass.combat.Arachne;
+import dev.skyglass.combat.Broodmother;
+import dev.skyglass.debug.DebugLog;
+import dev.skyglass.desert.PeltGuide;
+import dev.skyglass.events.CrimsonAlerts;
+import dev.skyglass.events.RiftTime;
+import dev.skyglass.events.SbEvents;
+import dev.skyglass.fishing.SeaCreatures;
+import dev.skyglass.garden.CropMilestones;
+import dev.skyglass.garden.GardenAlerts;
+import dev.skyglass.garden.GardenData;
+import dev.skyglass.garden.GardenHud;
+import dev.skyglass.garden.MedalDistance;
+import dev.skyglass.garden.Visitors;
+import dev.skyglass.gui.Glass;
+import dev.skyglass.mining.ColdMeter;
+import dev.skyglass.mining.Flowstate;
+import dev.skyglass.mining.PityBlock;
+import dev.skyglass.mining.ShaftRun;
+import dev.skyglass.mining.ShaftTimer;
+import dev.skyglass.mining.WormTracker;
+import dev.skyglass.nav.Relics;
+import dev.skyglass.util.Num;
+import dev.skyglass.util.Rx;
+import java.util.EnumMap;
+import java.util.Map.Entry;
 
 import dev.skyglass.board.BoardLayout.Row;
 import dev.skyglass.config.GlassConfig;
@@ -87,40 +113,57 @@ final class BoardModules {
 	private static final Map<BoardState.Stat, String> LAST_STAT = new java.util.EnumMap<>(BoardState.Stat.class);
 
 	/** Purse, bits, motes, copper... (and powder when it is not shown by the mining module). */
-	static void currencies(List<Row> rows, Set<String> used, BoardState st, TabInfo tab, GlassConfig cfg, boolean powderHere) {
+	static void currencies(List<BoardLayout.Row> rows, Set<String> used, BoardState st, TabInfo tab, GlassConfig cfg, boolean powderHere) {
 		if (cfg.boardCurrencies) {
-			List<Row> w = new ArrayList<>();
+			List<BoardLayout.Row> w = new ArrayList<>();
+
 			for (BoardState.Stat s : BoardState.Stat.values()) {
-				if (s.powder || s == BoardState.Stat.COLD || s == BoardState.Stat.HEAT) continue;
-				if (s == BoardState.Stat.WHISPERS && cfg.boardWhispers) continue; // 2.6: their own section (foraging)
-				BoardState.Entry e = st.stats.get(s);
-				if (e == null) {
-					// not on this board (dungeons, the Rift, ... have no purse line): the purse and the bits seen last are shown dimmed, so the
-					// wallet is the same everywhere. The currencies of one place or activity (Kuudra's tokens, the Rift's motes, the Garden's
-					// copper, whispers ...) only where they are on the board - elsewhere they only puzzle
-					String last = LAST_STAT.get(s);
-					if (last != null && st.skyblock && (s == BoardState.Stat.PURSE || s == BoardState.Stat.BITS)) {
-						int dim = dev.skyglass.gui.Glass.lerp(0xFF000000 | s.color, 0xFF8A94A6, 0.5f) & 0xFFFFFF;
-						w.add(BoardLayout.kv("last:" + s.name(), s.shown, last, dim, "last seen"));
+				if (!s.powder && s != BoardState.Stat.COLD && s != BoardState.Stat.HEAT && (s != BoardState.Stat.WHISPERS || !cfg.boardWhispers)) {
+					BoardState.Entry e = st.stats.get(s);
+					if (e == null) {
+						String last = LAST_STAT.get(s);
+						if (last != null && st.skyblock && (s == BoardState.Stat.PURSE || s == BoardState.Stat.BITS)) {
+							int dim = Glass.lerp(0xFF000000 | s.color, -7695194, 0.5F) & 16777215;
+							w.add(BoardLayout.kv("last:" + s.name(), s.shown, last, dim, "last seen"));
+						}
+					} else {
+						LAST_STAT.put(s, e.value());
+						if (s == BoardState.Stat.PURSE || BoardParser.number(e.value()) != 0.0) {
+							String seriesKey = BoardTracker.currencySeriesKey(s);
+							String hint = rate(cfg, seriesKey);
+							if (s == BoardState.Stat.SOWDUST && cfg.boardSowdustSession) {
+								Rates.Series balance = BoardTracker.seriesIfAny(seriesKey);
+								if (balance != null && balance.gained() > 0.0) {
+									String gained = "+" + Rates.compact(balance.gained()) + " session";
+									hint = hint.isEmpty() ? gained : gained + " · " + hint;
+								}
+							}
+
+							w.add(BoardLayout.kv("stat:" + s.name(), s.shown, e.value(), s.color, hint));
+						}
 					}
-					continue;
 				}
-				LAST_STAT.put(s, e.value());
-				if (s != BoardState.Stat.PURSE && BoardParser.number(e.value()) == 0) continue; // nothing to show
-				w.add(BoardLayout.kv("stat:" + s.name(), s.shown, e.value(), s.color, rate(cfg, "stat:" + s.name())));
 			}
+
 			BoardInfo.wallet(w, st, tab, used, cfg);
-			String sbxp = cfg.boardSbXp ? SbXp.now() : null; // 5.2: the last SkyBlock XP gain, a few seconds
-			if (sbxp != null) w.add(BoardLayout.kv("sbxp", "SkyBlock XP", sbxp, 0x55FFFF, ""));
-			for (Map.Entry<String, BoardState.Entry> e : st.essence.entrySet()) {
-				w.add(BoardLayout.kv("ess:" + e.getKey(), e.getKey(), e.getValue().value(), 0xD9A8FF, rate(cfg, "ess:" + e.getKey())));
+			String sbxp = cfg.boardSbXp ? SbXp.now() : null;
+			if (sbxp != null) {
+				w.add(BoardLayout.kv("sbxp", "SkyBlock XP", sbxp, 5636095, ""));
 			}
+
+			for (Entry<String, BoardState.Entry> e : st.essence.entrySet()) {
+				w.add(BoardLayout.kv("ess:" + e.getKey(), e.getKey(), e.getValue().value(), 14264575, rate(cfg, "ess:" + e.getKey())));
+			}
+
 			if (!w.isEmpty()) {
 				rows.add(BoardLayout.sep(""));
 				rows.addAll(w);
 			}
 		}
-		if (cfg.boardPowder && powderHere) powder(rows, st, null, cfg, true);
+
+		if (cfg.boardPowder && powderHere) {
+			powder(rows, st, null, cfg, true);
+		}
 	}
 
 	private static void powder(List<Row> rows, BoardState st, TabInfo tab, GlassConfig cfg, boolean header) {
@@ -139,23 +182,43 @@ final class BoardModules {
 
 	// -------------------------------------------------------------------------------------------- mining ---
 
-	static void mining(List<Row> rows, Set<String> used, BoardState st, TabInfo tab, Island isl, GlassConfig cfg) {
-		if (!cfg.boardMining || !isl.mining()) return;
-		boolean adv = isl.advancedMining();
-		rows.add(BoardLayout.sep("Mining"));
-		if (cfg.boardPowder && adv) powder(rows, st, tab, cfg, false);
-		if (cfg.boardHotm && adv) hotm(rows, cfg);
-		// today's Sky Mall buff, instead of its hidden chat line (1.56.13) - with the mining card, not behind the HotM rows, which start off
-		// (1.57.0: so it never showed)
-		String mall = DailyBuff.of("Sky Mall");
-		if (mall != null) rows.add(BoardLayout.text("hotm:skymall", "Sky Mall: " + mall, 0xB48EFF));
-		if (cfg.boardCommissions && adv && tab != null) {
-			if (cfg.mineCommOnBoard || !cfg.mineCommHud) commissions(rows, tab); // the commission HUD shows them otherwise
-			pickaxe(rows, tab);
-			forge(rows, tab);
+	static void mining(List<BoardLayout.Row> rows, Set<String> used, BoardState st, TabInfo tab, Island isl, GlassConfig cfg) {
+		if (cfg.boardMining && isl.mining()) {
+			boolean adv = isl.advancedMining();
+			rows.add(BoardLayout.sep("Mining"));
+			if (cfg.boardPowder && adv) {
+				powder(rows, st, tab, cfg, false);
+			}
+
+			if (cfg.boardHotm && adv) {
+				hotm(rows, cfg);
+			}
+
+			String mall = DailyBuff.of("Sky Mall");
+			if (mall != null) {
+				rows.add(BoardLayout.text("hotm:skymall", "Sky Mall: " + mall, 11833087));
+			}
+
+			if (cfg.boardCommissions && adv && tab != null) {
+				if (cfg.mineCommOnBoard || !cfg.mineCommHud) {
+					commissions(rows, tab);
+				}
+
+				pickaxe(rows, tab);
+				forge(rows, tab);
+			}
+
+			if (cfg.boardMineExtra) {
+				mineExtra(rows, used, st, tab, isl);
+			}
+
+			String flowstate = Flowstate.line();
+			if (adv && !flowstate.isEmpty()) {
+				rows.add(BoardLayout.kv("mining:flowstate", "Flowstate", flowstate, 7071370, ""));
+			}
+
+			stats(rows, cfg, tab, 3, "Mining Speed", "Mining Fortune", "Breaking Power");
 		}
-		if (cfg.boardMineExtra) mineExtra(rows, used, st, tab, isl);
-		stats(rows, cfg, tab, 3, "Mining Speed", "Mining Fortune", "Breaking Power");
 	}
 
 	private static void hotm(List<Row> rows, GlassConfig cfg) {
@@ -285,54 +348,99 @@ final class BoardModules {
 		}
 	}
 
-	private static void mineExtra(List<Row> rows, Set<String> used, BoardState st, TabInfo tab, Island isl) {
-		String shaft = dev.skyglass.mining.ShaftTimer.left(); // 5.2: how long a new mineshaft's entrance stays open
-		if (shaft != null) rows.add(BoardLayout.kv("shaft", "Entrance closes", "in " + shaft, WARN, ""));
-		String leave = dev.skyglass.mining.ShaftRun.boardBonus(); // 15.12.2026: what leaving the mineshaft pays right now
-		if (leave != null) rows.add(BoardLayout.kv("leave", "Leave now", leave, GOOD, ""));
+	private static void mineExtra(List<BoardLayout.Row> rows, Set<String> used, BoardState st, TabInfo tab, Island isl) {
+		if (isl == Island.DWARVEN && GlassConfig.get().starCultRow) {
+			starCult(rows);
+		}
+
+		String shaft = ShaftTimer.left();
+		if (shaft != null) {
+			rows.add(BoardLayout.kv("shaft", "Entrance closes", "in " + shaft, 16766827, ""));
+		}
+
+		String leave = ShaftRun.boardBonus();
+		if (leave != null) {
+			rows.add(BoardLayout.kv("leave", "Leave now", leave, 7071370, ""));
+		}
+
 		BoardState.Entry cold = st.stats.get(BoardState.Stat.COLD);
 		if (cold != null) {
 			double c = Math.abs(BoardParser.number(cold.value()));
-			String left = dev.skyglass.config.GlassConfig.get().coldMeter ? dev.skyglass.mining.ColdMeter.etaText() : ""; // how long until -100 (1.56.0)
-			if (!Double.isNaN(c)) rows.add(BoardLayout.bar("cold", "Cold", Math.round(-c) + (left.isEmpty() ? "" : " · " + left), (float) Math.min(1, c / 100.0), heat(c / 100.0)));
+			String left = GlassConfig.get().coldMeter ? ColdMeter.etaText() : "";
+			if (!Double.isNaN(c)) {
+				rows.add(BoardLayout.bar("cold", "Cold", Math.round(-c) + (left.isEmpty() ? "" : " · " + left), (float)Math.min(1.0, c / 100.0), heat(c / 100.0)));
+			}
 		}
+
 		BoardState.Entry hot = st.stats.get(BoardState.Stat.HEAT);
 		if (hot != null) {
 			double h = BoardParser.number(hot.value());
-			if (Double.isNaN(h)) rows.add(BoardLayout.kv("heat", "Heat", hot.value(), GOOD, ""));
-			else rows.add(BoardLayout.bar("heat", "Heat", String.valueOf(Math.round(h)), (float) Math.min(1, h / 100.0), h >= 70 ? BAD : h >= 40 ? WARN : 0x7FD8FF));
+			if (Double.isNaN(h)) {
+				rows.add(BoardLayout.kv("heat", "Heat", hot.value(), 7071370, ""));
+			} else {
+				rows.add(
+					BoardLayout.bar("heat", "Heat", String.valueOf(Math.round(h)), (float)Math.min(1.0, h / 100.0), h >= 70.0 ? 16738908 : (h >= 40.0 ? 16766827 : 8378623))
+				);
+			}
 		}
-		// worms and Scathas in the Crystal Hollows (1.57.1): one row while you farm or fish them - the worm card starts off
+
 		if (isl == Island.HOLLOWS) {
-			String worms = dev.skyglass.mining.WormTracker.boardLine();
-			if (worms != null && dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.hit("board.row.worms");
-			if (worms != null) rows.add(BoardLayout.kv("worms", "Worms", worms, 0xFF9BE8, ""));
+			String worms = WormTracker.boardLine();
+			if (worms != null && DebugLog.on) {
+				DebugLog.hit("board.row.worms");
+			}
+
+			if (worms != null) {
+				rows.add(BoardLayout.kv("worms", "Worms", worms, 16751592, ""));
+			}
 		}
+
 		if (tab != null) {
 			String ev = tab.get("mining event");
 			boolean sidebarEvent = false;
-			for (String l : st.lines) if (l.startsWith("Event:")) sidebarEvent = true;
+
+			for (String l : st.lines) {
+				if (l.startsWith("Event:")) {
+					sidebarEvent = true;
+				}
+			}
+
 			if (ev != null && !sidebarEvent && !ev.toLowerCase(Locale.ROOT).contains("not announced")) {
 				String ends = tab.get("ends in");
-				rows.add(BoardLayout.kv("mevent", "Event", ev, 0xFF9BE8, ends == null ? "" : ends));
+				rows.add(BoardLayout.kv("mevent", "Event", ev, 16751592, ends == null ? "" : ends));
 			}
+
 			double[] pity = BoardTracker.pity(tab, true);
 			if (pity != null) {
-				// with your own rate of the last ten minutes: about when it is full (1.57.1) - without a rate nothing, and the label gets
-				// shorter so the value keeps its room
 				String eta = pityEta(pity);
-				rows.add(BoardLayout.bar("pity", eta.isEmpty() ? "Mineshaft pity" : "Pity", dev.skyglass.util.Num.grouped(pity[0]) + "/" + dev.skyglass.util.Num.grouped(pity[1]) + eta, (float) (pity[0] / pity[1]), 0x76D8FF));
-				String[] here = dev.skyglass.mining.PityBlock.row(pity); // 15.12.2026: what the block in front of you adds
-				if (here != null) rows.add(BoardLayout.kv("pityblock", here[0], here[1], TEXT, ""));
+				rows.add(
+					BoardLayout.bar(
+						"pity", eta.isEmpty() ? "Mineshaft pity" : "Pity", Num.grouped(pity[0]) + "/" + Num.grouped(pity[1]) + eta, (float)(pity[0] / pity[1]), 7788799
+					)
+				);
+				String[] here = PityBlock.row(pity);
+				if (here != null) {
+					rows.add(BoardLayout.kv("pityblock", here[0], here[1], 15002356, ""));
+				}
 			}
+
 			List<String> corpses = tab.lines("frozen corpses");
 			if (!corpses.isEmpty()) {
 				int looted = 0;
-				for (String l : corpses) if (l.toUpperCase(Locale.ROOT).contains("LOOTED") && !l.toUpperCase(Locale.ROOT).contains("NOT")) looted++;
-				rows.add(BoardLayout.kv("corpses", "Corpses", looted + "/" + corpses.size(), looted == corpses.size() ? GOOD : TEXT, ""));
+
+				for (String lx : corpses) {
+					if (lx.toUpperCase(Locale.ROOT).contains("LOOTED") && !lx.toUpperCase(Locale.ROOT).contains("NOT")) {
+						looted++;
+					}
+				}
+
+				rows.add(BoardLayout.kv("corpses", "Corpses", looted + "/" + corpses.size(), looted == corpses.size() ? 7071370 : 15002356, ""));
 			}
+
 			String scrap = tab.get("scrap");
-			if (scrap != null) rows.add(BoardLayout.kv("scrap", "Scrap", scrap, TEXT, ""));
+			if (scrap != null) {
+				rows.add(BoardLayout.kv("scrap", "Scrap", scrap, 15002356, ""));
+			}
 		}
 	}
 
@@ -419,80 +527,132 @@ final class BoardModules {
 
 	// -------------------------------------------------------------------------------------------- garden ---
 
-	static void garden(List<Row> rows, Set<String> used, BoardState st, TabInfo tab, Island isl, GlassConfig cfg) {
-		if (!cfg.boardGarden || !(isl == Island.GARDEN || isl == Island.FARMING || isl == Island.TORRHUS)) return;
-		rows.add(BoardLayout.sep(isl == Island.GARDEN ? "Garden" : isl == Island.TORRHUS ? "Pests" : "Farming"));
-		if (isl == Island.FARMING) { // 5.2 (phase 14): Trevor's hunts of this session
-			String trevor = dev.skyglass.desert.PeltGuide.sessionRow(), kinds = dev.skyglass.desert.PeltGuide.raritiesRow();
-			if (trevor != null) rows.add(BoardLayout.kv("trevor", "Trevor", trevor, 0x8EE07C, ""));
-			if (kinds != null) rows.add(BoardLayout.text("trevor:kinds", kinds, 0xB8C4D6));
-		}
-		if (isl == Island.GARDEN) {
-			if (tab != null && tab.get("garden level") != null) rows.add(BoardLayout.kv("g:lvl", "Garden level", tab.get("garden level"), GOOD, ""));
-		}
-		if (tab != null) {
-			// 6.12.2026: what one of the Garden's cards shows does not stand here a second time (the widgets are asked for all the same: what
-			// no part wanted would show up below as a part of its own)
-			boolean cards = isl == Island.GARDEN;
-			Map<String, String> pests = tab.pairs("pests");
-			boolean pestCard = cards && cfg.pestHud && !pests.isEmpty();
-			String alive = pestCard ? null : pests.get("Alive");
-			if (alive == null && !pestCard) {
-				Matcher m = line(st, "Garden.*?x(\\d+)");
-				if (m != null) alive = m.group(1);
-			}
-			for (String l : st.lines) if (l.startsWith("The Garden") && l.contains("x")) used.add(l);
-			if (alive != null) {
-				double a = BoardParser.number(alive);
-				String cd = pests.get("Cooldown");
-				rows.add(BoardLayout.kv("g:pests", "Pests", alive + " alive", !Double.isNaN(a) && a > 0 ? BAD : GOOD, cd == null ? "" : "cd " + cd));
-				String plots = pests.get("Plots");
-				if (plots != null) rows.add(BoardLayout.kv("g:pplots", "Infested plots", plots, BAD, ""));
-				long last = dev.skyglass.garden.GardenAlerts.lastSpawnAt(); // 5.2: when pests last spawned
-				if (last > 0) rows.add(BoardLayout.kv("g:plast", "Last pests", dev.skyglass.garden.GardenAlerts.ago(System.currentTimeMillis() - last), TEXT, ""));
-			}
-			String spray = pests.get("Spray");
-			if (spray == null) spray = tab.pairs("plot").get("Spray");
-			if (spray != null && !pestCard) rows.add(BoardLayout.kv("g:spray", "Spray", spray, 0x6BE68A, ""));
-			String jacob = tab.get("jacob's contest");
-			if (jacob != null && !(cards && dev.skyglass.garden.GardenHud.contestShown())) rows.add(BoardLayout.kv("g:jacob", "Jacob's contest", jacob, 0xFFD76B, ""));
-			// 5.2 (phase 7): the next visitor's time, or that the queue is full (the tab list's "Next Visitor:")
-			String next = tab.get("next visitor");
-			boolean visitorCard = cards && cfg.visitorHud;
-			if (next != null && !visitorCard) {
-				boolean full = dev.skyglass.garden.Visitors.full(next);
-				rows.add(BoardLayout.kv("g:next", "Next visitor", full ? "Queue full" : next, full ? WARN : TEXT, ""));
-			}
-			Matcher vis = dev.skyglass.util.Rx.p("\\((\\d+)\\)").matcher(tab.w("visitors") == null ? "" : tab.w("visitors").value());
-			if (tab.has("visitors") && !visitorCard) {
-				List<String> names = tab.lines("visitors");
-				String count = vis.find() ? vis.group(1) : String.valueOf(names.size());
-				rows.add(BoardLayout.kv("g:vis", "Visitors", count, TEXT, ""));
-				int n = 0;
-				for (String v : names) {
-					if (n++ >= 4) break;
-					int rc = dev.skyglass.garden.GardenData.rarityColor(v); // 5.2: in its rarity's colour
-					rows.add(BoardLayout.text("g:v:" + v, "• " + v, rc >= 0 ? rc : 0xB8C4D6));
+	static void garden(List<BoardLayout.Row> rows, Set<String> used, BoardState st, TabInfo tab, Island isl, GlassConfig cfg) {
+		if (cfg.boardGarden && (isl == Island.GARDEN || isl == Island.FARMING || isl == Island.TORRHUS)) {
+			rows.add(BoardLayout.sep(isl == Island.GARDEN ? "Garden" : (isl == Island.TORRHUS ? "Pests" : "Farming")));
+			if (isl == Island.FARMING) {
+				String trevor = PeltGuide.sessionRow();
+				String kinds = PeltGuide.raritiesRow();
+				if (trevor != null) {
+					rows.add(BoardLayout.kv("trevor", "Trevor", trevor, 9363580, ""));
 				}
-				if (cfg.boardVisitorList) shopping(rows);
+
+				if (kinds != null) {
+					rows.add(BoardLayout.text("trevor:kinds", kinds, 12109014));
+				}
 			}
-			Map<String, String> comp = tab.pairs("composter");
-			int n = 0;
-			for (Map.Entry<String, String> e : comp.entrySet()) {
-				if (n++ >= 4 || cards && cfg.composterHud) break;
-				rows.add(BoardLayout.kv("g:comp:" + e.getKey(), e.getKey(), e.getValue(), 0xD9B77A, ""));
+
+			if (isl == Island.GARDEN && tab != null && tab.get("garden level") != null) {
+				rows.add(BoardLayout.kv("g:lvl", "Garden level", tab.get("garden level"), 7071370, ""));
 			}
-			List<String> ms = tab.lines("crop milestones");
-			if (!ms.isEmpty() && !(cards && cfg.milestoneHud)) {
-				Matcher m = dev.skyglass.util.Rx.p("^(.+?):\\s*([\\d.,]+)%").matcher(ms.get(0));
-				if (m.find()) {
-					double p = BoardParser.number(m.group(2));
-					// 5.2: and the time to the next tier while you farm that crop
-					rows.add(BoardLayout.bar("g:ms", m.group(1), m.group(2) + "%" + dev.skyglass.garden.CropMilestones.etaText(), (float) (p / 100.0), 0x6BE68A));
-				} else rows.add(BoardLayout.kv("g:ms", "Milestone", ms.get(0), TEXT, ""));
+
+			if (tab != null) {
+				boolean cards = isl == Island.GARDEN;
+				Map<String, String> pests = tab.pairs("pests");
+				boolean pestCard = cards && cfg.pestHud && !pests.isEmpty();
+				String alive = pestCard ? null : pests.get("Alive");
+				if (alive == null && !pestCard) {
+					Matcher m = line(st, "Garden.*?x(\\d+)");
+					if (m != null) {
+						alive = m.group(1);
+					}
+				}
+
+				for (String l : st.lines) {
+					if (l.startsWith("The Garden") && l.contains("x")) {
+						used.add(l);
+					}
+				}
+
+				if (alive != null) {
+					double a = BoardParser.number(alive);
+					String cd = pests.get("Cooldown");
+					rows.add(BoardLayout.kv("g:pests", "Pests", alive + " alive", !Double.isNaN(a) && a > 0.0 ? 16738908 : 7071370, cd == null ? "" : "cd " + cd));
+					String plots = pests.get("Plots");
+					if (plots != null) {
+						rows.add(BoardLayout.kv("g:pplots", "Infested plots", plots, 16738908, ""));
+					}
+
+					long last = GardenAlerts.lastSpawnAt();
+					if (last > 0L) {
+						rows.add(BoardLayout.kv("g:plast", "Last pests", GardenAlerts.ago(System.currentTimeMillis() - last), 15002356, ""));
+					}
+				}
+
+				String spray = pests.get("Spray");
+				if (spray == null) {
+					spray = tab.pairs("plot").get("Spray");
+				}
+
+				if (spray != null && !pestCard) {
+					rows.add(BoardLayout.kv("g:spray", "Spray", spray, 7071370, ""));
+				}
+
+				String jacob = tab.get("jacob's contest");
+				if (!cards || !GardenHud.contestShown()) {
+					if (jacob != null) {
+						rows.add(BoardLayout.kv("g:jacob", "Jacob's contest", jacob, 16766827, ""));
+					}
+
+					MedalDistance.Goal goal = cards ? MedalDistance.current() : null;
+					if (goal != null) {
+						rows.add(BoardLayout.kv("g:jacob-medal", goal.label(), goal.value(), 16766827, goal.historical() ? "previous contest" : ""));
+					}
+				}
+
+				String next = tab.get("next visitor");
+				boolean visitorCard = cards && cfg.visitorHud;
+				if (next != null && !visitorCard) {
+					boolean full = Visitors.full(next);
+					rows.add(BoardLayout.kv("g:next", "Next visitor", full ? "Queue full" : next, full ? 16766827 : 15002356, ""));
+				}
+
+				Matcher vis = Rx.p("\\((\\d+)\\)").matcher(tab.w("visitors") == null ? "" : tab.w("visitors").value());
+				if (tab.has("visitors") && !visitorCard) {
+					List<String> names = tab.lines("visitors");
+					String count = vis.find() ? vis.group(1) : String.valueOf(names.size());
+					rows.add(BoardLayout.kv("g:vis", "Visitors", count, 15002356, ""));
+					int n = 0;
+
+					for (String v : names) {
+						if (n++ >= 4) {
+							break;
+						}
+
+						int rc = GardenData.rarityColor(v);
+						rows.add(BoardLayout.text("g:v:" + v, "• " + v, rc >= 0 ? rc : 12109014));
+					}
+
+					if (cfg.boardVisitorList) {
+						shopping(rows);
+					}
+				}
+
+				Map<String, String> comp = tab.pairs("composter");
+				int n = 0;
+
+				for (Entry<String, String> e : comp.entrySet()) {
+					if (n++ >= 4 || cards && cfg.composterHud) {
+						break;
+					}
+
+					rows.add(BoardLayout.kv("g:comp:" + e.getKey(), e.getKey(), e.getValue(), 14268282, ""));
+				}
+
+				List<String> ms = tab.lines("crop milestones");
+				if (!ms.isEmpty() && (!cards || !cfg.milestoneHud)) {
+					Matcher m = Rx.p("^(.+?):\\s*([\\d.,]+)%").matcher(ms.get(0));
+					if (m.find()) {
+						double p = BoardParser.number(m.group(2));
+						rows.add(BoardLayout.bar("g:ms", m.group(1), m.group(2) + "%" + CropMilestones.etaText(), (float)(p / 100.0), 7071370));
+					} else {
+						rows.add(BoardLayout.kv("g:ms", "Milestone", ms.get(0), 15002356, ""));
+					}
+				}
 			}
+
+			stats(rows, cfg, tab, 2, "Farming Fortune", "Bonus Pest Chance");
 		}
-		stats(rows, cfg, tab, 2, "Farming Fortune", "Bonus Pest Chance");
 	}
 
 	/**
@@ -589,65 +749,99 @@ final class BoardModules {
 	// -------------------------------------------------------------------------------------------- combat ---
 
 
-	static void combat(List<Row> rows, Set<String> used, BoardState st, TabInfo tab, Island isl, GlassConfig cfg) {
-		if (!cfg.boardCombat || !isl.combat()) return;
-		switch (isl) {
-			case END -> {
-				rows.add(BoardLayout.sep("The End"));
-				if (tab != null) {
-					String d = tab.get("dragon");
-					if (d != null) rows.add(BoardLayout.kv("e:dragon", "Dragon", d.replaceAll("[()]", ""), 0xD9A8FF, ""));
-					String eyes = tab.get("eyes placed");
-					if (eyes != null) rows.add(BoardLayout.kv("e:eyes", "Eyes placed", eyes, TEXT, ""));
-					String prot = tab.get("protector");
-					if (prot != null) rows.add(BoardLayout.kv("e:prot", "Protector", prot, WARN, ""));
-				}
-				int dr = BoardTracker.counter("dragons");
-				if (dr > 0) rows.add(BoardLayout.kv("e:down", "Dragons down", String.valueOf(dr), TEXT, ""));
-			}
-			case SPIDER -> {
-				rows.add(BoardLayout.sep("Spider's Den"));
-				if (tab != null && tab.get("broodmother") != null) {
-					String b = tab.get("broodmother");
-					rows.add(BoardLayout.kv("sp:brood", "Broodmother", b, dev.skyglass.combat.Broodmother.color(b), ""));
-				}
-				// 6.12.2026: Arachne - the callings, the seconds until she comes, the fight's time, then the kill's
-				String arachne = dev.skyglass.combat.Arachne.board();
-				if (arachne != null) rows.add(BoardLayout.kv("sp:arachne", "Arachne", arachne, dev.skyglass.combat.Arachne.boardColor(), ""));
-				// the relics, while their guide runs
-				String relics = dev.skyglass.nav.Relics.board();
-				if (relics != null) rows.add(BoardLayout.kv("sp:relics", "Relics", relics, TEXT, ""));
-			}
-			case CRIMSON -> {
-				rows.add(BoardLayout.sep("Crimson Isle"));
-				if (tab != null) {
-					String vol = tab.get("volcano");
-					if (vol != null) rows.add(BoardLayout.kv("c:volcano", "Volcano", vol, vol.toLowerCase(Locale.ROOT).contains("erupt") ? BAD : TEXT, ""));
-					for (String f : new String[] {"barbarian reputation", "mage reputation"}) {
-						List<String> l = tab.lines(f);
-						if (!l.isEmpty()) rows.add(BoardLayout.kv("c:" + f, cap(f.replace(" reputation", "")) + " rep", l.get(0), 0xFF9B6B, ""));
+	static void combat(List<BoardLayout.Row> rows, Set<String> used, BoardState st, TabInfo tab, Island isl, GlassConfig cfg) {
+		if (cfg.boardCombat && isl.combat()) {
+			switch (isl) {
+				case END:
+					rows.add(BoardLayout.sep("The End"));
+					if (tab != null) {
+						String d = tab.get("dragon");
+						if (d != null) {
+							rows.add(BoardLayout.kv("e:dragon", "Dragon", d.replaceAll("[()]", ""), 14264575, ""));
+						}
+
+						String eyes = tab.get("eyes placed");
+						if (eyes != null) {
+							rows.add(BoardLayout.kv("e:eyes", "Eyes placed", eyes, 15002356, ""));
+						}
+
+						String prot = tab.get("protector");
+						if (prot != null) {
+							rows.add(BoardLayout.kv("e:prot", "Protector", prot, 16766827, ""));
+						}
 					}
-				}
-			}
-			case KUUDRA -> {
-				rows.add(BoardLayout.sep("Kuudra"));
-				Matcher tier = dev.skyglass.util.Rx.p("\\(T(\\d)\\)").matcher(st.location);
-				if (tier.find()) rows.add(BoardLayout.kv("k:tier", "Tier", "T" + tier.group(1), TEXT, ""));
-				int k = BoardTracker.counter("kuudra");
-				if (k > 0) rows.add(BoardLayout.kv("k:runs", "Kuudras down", String.valueOf(k), TEXT, ""));
-			}
-			case CATACOMBS -> dungeon(rows, used, st, tab);
-			case DUNGEON_HUB -> {
-				rows.add(BoardLayout.sep("Dungeon Hub"));
-				if (tab != null) {
-					int n = 0;
-					for (String l : tab.lines("dungeons")) {
-						if (n++ >= 4) break;
-						rows.add(BoardLayout.text("dh:" + n, l, 0xC9D3E3));
+
+					int dr = BoardTracker.counter("dragons");
+					if (dr > 0) {
+						rows.add(BoardLayout.kv("e:down", "Dragons down", String.valueOf(dr), 15002356, ""));
 					}
-				}
-			}
-			default -> {
+					break;
+				case SPIDER:
+					rows.add(BoardLayout.sep("Spider's Den"));
+					if (tab != null && tab.get("broodmother") != null) {
+						String b = tab.get("broodmother");
+						rows.add(BoardLayout.kv("sp:brood", "Broodmother", b, Broodmother.color(b), ""));
+					}
+
+					String arachne = Arachne.board();
+					if (arachne != null) {
+						rows.add(BoardLayout.kv("sp:arachne", "Arachne", arachne, Arachne.boardColor(), ""));
+					}
+
+					String relics = Relics.board();
+					if (relics != null) {
+						rows.add(BoardLayout.kv("sp:relics", "Relics", relics, 15002356, ""));
+					}
+					break;
+				case CRIMSON:
+					rows.add(BoardLayout.sep("Crimson Isle"));
+					String[] boss = CrimsonAlerts.respawning();
+					if (boss != null) {
+						rows.add(BoardLayout.kv("c:boss", boss[0], boss[1], boss[1].equals("soon") ? 16766827 : 15002356, ""));
+					}
+
+					if (tab != null) {
+						String vol = tab.get("volcano");
+						if (vol != null) {
+							rows.add(BoardLayout.kv("c:volcano", "Volcano", vol, vol.toLowerCase(Locale.ROOT).contains("erupt") ? 16738908 : 15002356, ""));
+						}
+
+						for (String f : new String[]{"barbarian reputation", "mage reputation"}) {
+							List<String> l = tab.lines(f);
+							if (!l.isEmpty()) {
+								rows.add(BoardLayout.kv("c:" + f, cap(f.replace(" reputation", "")) + " rep", l.get(0), 16751467, ""));
+							}
+						}
+					}
+					break;
+				case KUUDRA:
+					rows.add(BoardLayout.sep("Kuudra"));
+					Matcher tier = Rx.p("\\(T(\\d)\\)").matcher(st.location);
+					if (tier.find()) {
+						rows.add(BoardLayout.kv("k:tier", "Tier", "T" + tier.group(1), 15002356, ""));
+					}
+
+					int k = BoardTracker.counter("kuudra");
+					if (k > 0) {
+						rows.add(BoardLayout.kv("k:runs", "Kuudras down", String.valueOf(k), 15002356, ""));
+					}
+					break;
+				case CATACOMBS:
+					dungeon(rows, used, st, tab);
+					break;
+				case DUNGEON_HUB:
+					rows.add(BoardLayout.sep("Dungeon Hub"));
+					if (tab != null) {
+						int n = 0;
+
+						for (String l : tab.lines("dungeons")) {
+							if (n++ >= 4) {
+								break;
+							}
+
+							rows.add(BoardLayout.text("dh:" + n, l, 13226979));
+						}
+					}
 			}
 		}
 	}
@@ -765,6 +959,16 @@ final class BoardModules {
 		for (String[] k : c) {
 			int n = BoardTracker.counter(k[0]);
 			if (n > 0) rows.add(BoardLayout.kv("se:" + k[0], k[1], String.valueOf(n), TEXT, ""));
+		}
+	}
+
+	private static void starCult(List<BoardLayout.Row> rows) {
+		long now = System.currentTimeMillis();
+		SbEvents.Slot s = SbEvents.CULT.rule().next(now, 1).get(0);
+		boolean runs = s.running(now);
+		long left = (runs ? s.end() : s.start()) - now;
+		if (runs || left <= 900000L) {
+			rows.add(BoardLayout.kv("mx:cult", "Star Cult", (runs ? "now, " : "in ") + Rates.duration(left), runs ? 7071370 : 15002356, ""));
 		}
 	}
 }

@@ -1,4 +1,27 @@
 package dev.skyglass.gui;
+import dev.skyglass.board.BoardReader;
+import dev.skyglass.combat.Cooldowns;
+import dev.skyglass.dungeon.LeapOverlay;
+import dev.skyglass.dungeon.Terminals;
+import dev.skyglass.events.ChocolateFactory;
+import dev.skyglass.finder.ItemFinder;
+import dev.skyglass.foraging.HuntrapGuard;
+import dev.skyglass.garden.Visitors;
+import dev.skyglass.inventory.FactoryButton;
+import dev.skyglass.inventory.MenuProgress;
+import dev.skyglass.inventory.ProgressPipes;
+import dev.skyglass.inventory.RecipePanel;
+import dev.skyglass.inventory.SackFetch;
+import dev.skyglass.inventory.ShopCosts;
+import dev.skyglass.inventory.SmartMenus;
+import dev.skyglass.inventory.WikiLookup;
+import dev.skyglass.mining.FossilSolver;
+import dev.skyglass.mining.TreePipes;
+import dev.skyglass.overlay.BazaarOrders;
+import dev.skyglass.overlay.MarketHelpers;
+import dev.skyglass.overlay.MarketOverlay;
+import dev.skyglass.util.Rx;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.skyglass.config.GlassConfig;
@@ -35,6 +58,7 @@ public final class MenuSlots {
 	public static boolean key(Screen s, KeyEvent event, Slot hovered) {
 		if (s.getFocused() instanceof EditBox) return false; // you are typing
 		//#mc26.4 if (s.isInputCaptured()) return false; // ... also in a box that lies in a part of the menu
+		if (BazaarOrders.copy(s, hovered, event) || SmartMenus.key(s, event)) return true;
 		if (dev.skyglass.events.ChocolateFactory.key(s, event)) return true; // 15.12.2026: 1 to 7 in the Chocolate Factory
 		if (hovered != null && GlassConfig.get().itemLock && event.key() == InputConstants.KEY_L) {
 			// Ctrl + L over a hotbar slot locks the slot itself (5.2), also while it is empty; L an item
@@ -57,29 +81,56 @@ public final class MenuSlots {
 	/** Your click on a slot (null: beside all slots). True: it is not sent. */
 	public static boolean blocks(Screen s, AbstractContainerMenu menu, Slot slot, int slotId, int button, ContainerInput type) {
 		boolean rec = DebugLog.on;
-		if (rec) DebugProbe.click(s, slot, slotId, button, type);
+		if (rec) {
+			DebugProbe.click(s, slot, slotId, button, type);
+		}
+
 		String by = blockedBy(s, menu, slot, slotId, type);
-		if (by == null) return false;
-		if (rec) DebugProbe.blocked(by);
-		return true;
+		if (by == null) {
+			if (button == 0 && type == ContainerInput.PICKUP) {
+				BazaarOrders.quantityClick(s, slot);
+			}
+
+			return false;
+		} else {
+			if (rec) {
+				DebugProbe.blocked(by);
+			}
+
+			return true;
+		}
 	}
 
 	private static String blockedBy(Screen s, AbstractContainerMenu menu, Slot slot, int slotId, ContainerInput type) {
-		if (dev.skyglass.inventory.FactoryButton.clicked(s, slot)) return "inventory.FactoryButton"; // 15.12.2026: our own button, the server has none there
-		if (ReforgeHelper.blockClick(slotId, type)) return "inventory.ReforgeHelper"; // the reforge target is there (or a stone reforge would go)
-		if (dev.skyglass.foraging.HuntrapGuard.blocks(s, slot)) return "foraging.HuntrapGuard"; // an empty Huntrap in the Hunting Toolkit
-		if (dev.skyglass.garden.Visitors.blocks(s, slot)) return "garden.Visitors (rare reward guard)"; // "Refuse Offer" of a visitor with a rare reward
-		// 5.2: in the experiments the wrong click is not sent (Ctrl + click sends it anyway, should the solver ever be wrong)
-		if (GlassConfig.get().experimentGuard && Experiments.wrong(slot) && !Minecraft.getInstance().hasControlDown()) return "inventory.Experiments (wrong click)";
-		if (ClickGuards.blocks(s, slot)) return "inventory.ClickGuards"; // 5.2: worth far more than the shop pays, or it cannot go into this trade or auction
-		if (slot != null) Experiments.clicked(slot);
-		// a locked item is not sold to an NPC, salvaged or put into a trade (1.56.4), not thrown with the drop key over its slot and not by clicking it out of the window
-		boolean sold = slot != null && slot.container instanceof Inventory && ItemLock.locked(slot.getItem()) && ItemLock.sellingMenu(s);
-		boolean out = slotId == -999 && type != ContainerInput.QUICK_CRAFT && ItemLock.locked(menu.getCarried());
-		boolean thrown = type == ContainerInput.THROW && slot != null && ItemLock.locked(slot.getItem());
-		if (!sold && !out && !thrown) return null;
-		ItemLock.refused();
-		return "data.ItemLock";
+		if (FactoryButton.clicked(s, slot)) {
+			return "inventory.FactoryButton";
+		} else if (type == ContainerInput.PICKUP && blankMenuPane(s, slot)) {
+			return "inventory.blankMenuPane";
+		} else if (ReforgeHelper.blockClick(slotId, type)) {
+			return "inventory.ReforgeHelper";
+		} else if (HuntrapGuard.blocks(s, slot)) {
+			return "foraging.HuntrapGuard";
+		} else if (Visitors.blocks(s, slot)) {
+			return "garden.Visitors (rare reward guard)";
+		} else if (GlassConfig.get().experimentGuard && Experiments.wrong(slot) && !Minecraft.getInstance().hasControlDown()) {
+			return "inventory.Experiments (wrong click)";
+		} else if (ClickGuards.blocks(s, slot)) {
+			return "inventory.ClickGuards";
+		} else {
+			if (slot != null) {
+				Experiments.clicked(slot);
+			}
+
+			boolean sold = slot != null && slot.container instanceof Inventory && ItemLock.locked(slot.getItem()) && ItemLock.sellingMenu(s);
+			boolean out = slotId == -999 && type != ContainerInput.QUICK_CRAFT && ItemLock.locked(menu.getCarried());
+			boolean thrown = type == ContainerInput.THROW && slot != null && ItemLock.locked(slot.getItem());
+			if (!sold && !out && !thrown) {
+				return null;
+			} else {
+				ItemLock.refused();
+				return "data.ItemLock";
+			}
+		}
 	}
 
 	/** Closing with a locked item on the cursor: the free slot of your inventory it goes back into first; null: nothing to do. */
@@ -105,20 +156,31 @@ public final class MenuSlots {
 
 	/** After the item of a slot. */
 	public static void over(Screen s, GuiGraphicsExtractor g, Slot slot) {
-		if (slot.hasItem() && ItemLock.locked(slot.getItem())) ItemLock.mark(g, slot.x, slot.y);
-		if (slot.container instanceof Inventory && ItemLock.slotLocked(slot.getContainerSlot()) && GlassConfig.get().itemLock) ItemLock.markSlot(g, slot.x, slot.y);
-		ClickGuards.paint(g, s, slot); // 5.2: dimmed where it does not belong, framed where it is guarded
+		if (slot.hasItem() && ItemLock.locked(slot.getItem())) {
+			ItemLock.mark(g, slot.x, slot.y);
+		}
+
+		if (slot.container instanceof Inventory && ItemLock.slotLocked(slot.getContainerSlot()) && GlassConfig.get().itemLock) {
+			ItemLock.markSlot(g, slot.x, slot.y);
+		}
+
+		ClickGuards.paint(g, s, slot);
 		Experiments.paint(g, slot);
-		dev.skyglass.mining.FossilSolver.paint(g, slot);
-		dev.skyglass.dungeon.Terminals.paint(g, s, slot);
-		dev.skyglass.dungeon.LeapOverlay.paint(g, s, slot);
-		if (slot.hasItem()) dev.skyglass.combat.Cooldowns.paint(g, slot.getItem(), slot.x, slot.y);
-		SlotMarks.paint(g, s, slot); // menu search, anvil pairs, fuel bar
-		dev.skyglass.inventory.ShopCosts.paint(g, s, slot); // 6.12.2026: a shop offer you can pay for
-		dev.skyglass.events.ChocolateFactory.paint(g, s, slot); // 15.12.2026: Hoppity's Collection and the milestones
-		dev.skyglass.mining.TreePipes.paint(g, s, slot); // HotM / HotF: the pipe tile over the item
-		dev.skyglass.inventory.ProgressPipes.paint(g, s, slot); // 5.2: progress menus (milestones, levels) as a pipe
-		SlotText.draw(g, slot.getItem(), s, slot.x - 1, slot.y - 1); // a level number on pets, books, minions and skill / collection items
+		FossilSolver.paint(g, slot);
+		Terminals.paint(g, s, slot);
+		LeapOverlay.paint(g, s, slot);
+		if (slot.hasItem()) {
+			Cooldowns.paint(g, slot.getItem(), slot.x, slot.y);
+		}
+
+		SlotMarks.paint(g, s, slot);
+		ShopCosts.paint(g, s, slot);
+		ChocolateFactory.paint(g, s, slot);
+		TreePipes.paint(g, s, slot);
+		ProgressPipes.paint(g, s, slot);
+		if (!MenuProgress.draw(s, g, slot)) {
+			SlotText.draw(g, slot.getItem(), s, slot.x - 1, slot.y - 1);
+		}
 	}
 
 	/** The slot under the mouse on glass: a rounded light over its item in place of vanilla's square one. */
@@ -139,13 +201,35 @@ public final class MenuSlots {
 	 */
 	public static boolean tip(Slot hovered) {
 		boolean item = hovered != null && hovered.hasItem();
-		if (item && SlotMarks.blank(hovered.getItem())) return false;
-		TipScroll.hover(hovered == null ? -1 : hovered.index); // another slot: its tooltip starts at the top
-		GlassTip.hint = item && GlassConfig.get().rarityTooltips ? Rarity.colorOf(hovered.getItem()) : -1; // the border of the glass tooltip
-		return true;
+		if (!item || !SlotMarks.blank(hovered.getItem()) && !SmartMenus.hidesTips(Minecraft.getInstance().gui.screen())) {
+			TipScroll.hover(hovered == null ? -1 : hovered.index);
+			GlassTip.hint = item && GlassConfig.get().rarityTooltips ? Rarity.colorOf(hovered.getItem()) : -1;
+			return true;
+		} else {
+			return false;
+		}
 	}
 
 	public static void tipDone() {
 		GlassTip.hint = -1;
+	}
+
+	private static boolean blankMenuPane(Screen s, Slot slot) {
+		if (GlassConfig.get().guardMenuFillers
+			&& slot != null
+			&& slot.hasItem()
+			&& !(slot.container instanceof Inventory)
+			&& BoardReader.onHypixel()
+			&& !Minecraft.getInstance().hasControlDown()) {
+			String item = BuiltInRegistries.ITEM.getKey(slot.getItem().getItem()).getPath();
+			if (item.endsWith("stained_glass_pane") && SlotMarks.blank(slot.getItem())) {
+				String title = Rx.noCodes(s.getTitle().getString()).strip();
+				return title.equals("SkyBlock Menu") || title.equals("Fast Travel") || MarketOverlay.namedMarket(title);
+			} else {
+				return false;
+			}
+		} else {
+			return false;
+		}
 	}
 }

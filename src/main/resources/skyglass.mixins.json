@@ -16,6 +16,7 @@
 		"GuiGraphicsExtractorMixin",
 		"TooltipRenderUtilMixin",
 		"MinecraftMixin",
+		"MiningUseMixin",
 		"MinecraftInvoker",
 		"MinecraftKeysAccessor",
 		"EntityMixin",

@@ -67,10 +67,6 @@ class RoleTest {
 		assertNull(Badges.find("[312] xSteve: hi", "Steve"));
 		assertEquals(11, Badges.find("Steven and Steve", "Steve")[1]);
 		assertEquals("[312] Name", Badges.strip("§8[§b312§8] §bName"));
-		// where the level (and a rank) end: the place for the diamond when another mod drew the name in its own way
-		assertEquals(6, Badges.lead("[287] \uE000\uE001 x"));
-		assertEquals("\uE000", "§8[§b287§8] §b[MVP§c+§b] \uE000".substring(Badges.lead("§8[§b287§8] §b[MVP§c+§b] \uE000")));
-		assertEquals(0, Badges.lead("Steve: hi"));
 	}
 
 	@Test
@@ -115,5 +111,26 @@ class RoleTest {
 		assertTrue(s.allowed(Role.FRIEND).bold);
 		assertEquals(0x9AA5B1, s.allowed(Role.NEW).colorAt(Role.NEW, 0.3f, 5));
 		assertEquals(0xFF0000, member.colorAt(Role.MEMBER, 0.9f, 77));
+	}
+
+	@Test
+	void chromaPreservesCustomTextWithoutAddingABadge() {
+		var style = new NameStyle();
+		style.prefix = "★";
+		style.suffix = "!";
+		style.text = "Sorrow";
+		var entry = new RolesCloud.Entry(java.util.UUID.randomUUID(), "Steve", Role.OWNER, style);
+		var cfg = dev.skyglass.config.GlassConfig.get();
+		boolean previous = cfg.roleNames;
+		try {
+			cfg.roleNames = true;
+			assertEquals("★ Sorrow !", Badges.styled(entry, "Steve", 0).getString());
+			assertEquals("[287] ★ Sorrow !: hi", Badges.apply(net.minecraft.network.chat.Component.literal("[287] Steve: hi"), entry, 0).getString());
+			assertNull(Badges.apply(net.minecraft.network.chat.Component.literal("[287] \uE000"), entry, 0));
+			cfg.roleNames = false;
+			assertEquals("Steve", Badges.styled(entry, "Steve", 0).getString());
+		} finally {
+			cfg.roleNames = previous;
+		}
 	}
 }

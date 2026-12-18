@@ -135,6 +135,14 @@ final class CatalogScreen {
 						sw("Alerts card", c -> c.boardAlerts, (c, v) -> c.boardAlerts = v).when(c -> c.boardEnabled),
 						sw("Gain pop-ups (+250)", c -> c.boardGains, (c, v) -> c.boardGains = v).when(c -> c.boardEnabled),
 						sw("Per-hour rates", c -> c.boardRates, (c, v) -> c.boardRates = v).when(c -> c.boardEnabled),
+						sw("Sowdust earned this session", c -> c.boardSowdustSession, (c, v) -> c.boardSowdustSession = v)
+								.when(c -> c.boardEnabled && c.boardCurrencies)
+								.keywords("sowdust garden currency chips farming gains"),
+						feature("Marked players: name coloured in the chat", c -> c.markedChat, (c, v) -> c.markedChat = v)
+								.essential()
+								.keywords("mark player name highlight chat friend"),
+						feature("Marked players outlined", c -> c.markedGlow, (c, v) -> c.markedGlow = v).soft().essential().keywords("mark player glow esp outline"),
+						feature("Party members outlined", c -> c.partyGlow, (c, v) -> c.partyGlow = v).soft().keywords("party member glow esp outline highlight"),
 						sw("Only on SkyBlock", c -> c.boardOnlySkyblock, (c, v) -> c.boardOnlySkyblock = v).when(c -> c.boardEnabled));
 
 		// ---------------------------------------------------------------- Tab list

@@ -1,4 +1,20 @@
 package dev.skyglass.inventory;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonParser;
+import dev.skyglass.SkyGlass;
+import dev.skyglass.data.PriceTooltip;
+import dev.skyglass.debug.DebugLog;
+import dev.skyglass.gui.UnderTooltip;
+import dev.skyglass.util.Rx;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.text.Normalizer;
+import java.text.Normalizer.Form;
+import java.util.Map.Entry;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AfterInit;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.world.inventory.ChestMenu;
 
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.data.Icons;
@@ -84,42 +100,82 @@ public final class ShopValue {
 	private static double cookieBits;
 
 	public static void init() {
-		ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
-			if (!(screen instanceof ContainerScreen cs)) return;
-			int[] state = {Integer.MIN_VALUE};
-			long[] at = {0};
-			Widget[] card = {null};
-			dev.skyglass.gui.UnderTooltip.register(screen, (s, g, mx, my, pt) -> {
-				if (!GlassConfig.get().shopValue || mc.player == null) return;
-				long now = System.currentTimeMillis();
-				int st = cs.getMenu().getStateId();
-				if (st != state[0] || now - at[0] > 1000) { // the offers again when the menu changed (and once a second, for prices)
-					state[0] = st;
-					at[0] = now;
-					card[0] = build(mc, cs);
-					if (card[0] != null) card[0].layout(mc.font);
-				}
-				if (card[0] == null || !GlassConfig.get().shopValueCard) return; // the tooltips are the feature; the card is extra
-				int[] box = ((GlassContainers.Access) s).skyglass$box();
-				int x = box[0] - 8 - 170;
-				if (x >= 4) card[0].draw(g, mc.font, x, box[1]);
-			});
-		});
-		ItemTooltipCallback.EVENT.register((stack, ctx, flag, lines) -> {
-			if (!GlassConfig.get().shopValue || dev.skyglass.data.PriceTooltip.untouched()) return;
-			Offer o = BY_STACK.get(stack);
-			if (o == null) return;
-			if (o.value() <= 0 && !o.unit().equals("Bit")) return;
-			if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.hit("tip.inventory.ShopValue");
-			lines.add(Component.empty());
-			if (o.value() > 0) lines.add(Component.literal("≈ " + Prices.fmt(o.per()) + " coins per " + o.unit()).withStyle(ChatFormatting.GOLD)
-					.append(Component.literal(ironman() ? "  (NPC)" : "").withStyle(ChatFormatting.DARK_GRAY)));
-			if (o.unit().equals("Bit")) { // what it costs in Booster Cookies (the bits they give at your Fame Rank)
-				double cookies = o.cost() / bitsPerCookie();
-				lines.add(Component.literal(String.format(Locale.ROOT, "= %s Booster Cookie%s of bits", cookies < 10 ? String.format(Locale.ROOT, "%.1f", cookies) : String.valueOf(Math.round(cookies)),
-						cookies == 1 ? "" : "s")).withStyle(ChatFormatting.AQUA).append(Component.literal(fameRank.isEmpty() ? "" : "  (" + fameRank + ")").withStyle(ChatFormatting.DARK_GRAY)));
+		ScreenEvents.AFTER_INIT.register((AfterInit)(mc, screen, w, h) -> {
+			if (screen instanceof ContainerScreen cs) {
+				int[] state = new int[]{Integer.MIN_VALUE};
+				long[] at = new long[]{0L};
+				Widget[] card = new Widget[]{null};
+				UnderTooltip.register(screen, (s, g, mx, my, pt) -> {
+					if (GlassConfig.get().shopValue && mc.player != null) {
+						long now = System.currentTimeMillis();
+						int st = ((ChestMenu)cs.getMenu()).getStateId();
+						if (st != state[0] || now - at[0] > 1000L) {
+							state[0] = st;
+							at[0] = now;
+							card[0] = build(mc, cs);
+							if (card[0] != null) {
+								card[0].layout(mc.font);
+							}
+						}
+
+						if (card[0] != null && GlassConfig.get().shopValueCard) {
+							int[] box = ((GlassContainers.Access)s).skyglass$box();
+							int x = box[0] - 8 - 170;
+							if (x >= 4) {
+								card[0].draw(g, mc.font, x, box[1]);
+							}
+						}
+					}
+				});
 			}
 		});
+		ItemTooltipCallback.EVENT
+			.register(
+				(ItemTooltipCallback)(stack, ctx, flag, lines) -> {
+					if (!PriceTooltip.untouched()) {
+						Screen screen = Minecraft.getInstance().gui.screen();
+						if (screen != null && Rx.noCodes(screen.getTitle().getString()).strip().equals("Anita")) {
+							Anita.tooltip(stack, lines);
+						}
+
+						if (GlassConfig.get().shopValue) {
+							ShopValue.Offer o = BY_STACK.get(stack);
+							if (o != null) {
+								if (!(o.value() <= 0.0) || o.unit().equals("Bit")) {
+									if (DebugLog.on) {
+										DebugLog.hit("tip.inventory.ShopValue");
+									}
+
+									lines.add(Component.empty());
+									if (o.value() > 0.0) {
+										lines.add(
+											Component.literal("≈ " + Prices.fmt(o.per()) + " coins per " + o.unit())
+												.withStyle(ChatFormatting.GOLD)
+												.append(Component.literal(ironman() ? "  (NPC)" : "").withStyle(ChatFormatting.DARK_GRAY))
+										);
+									}
+
+									if (o.unit().equals("Bit")) {
+										double cookies = o.cost() / bitsPerCookie();
+										lines.add(
+											Component.literal(
+													String.format(
+														Locale.ROOT,
+														"= %s Booster Cookie%s of bits",
+														cookies < 10.0 ? String.format(Locale.ROOT, "%.1f", cookies) : String.valueOf(Math.round(cookies)),
+														cookies == 1.0 ? "" : "s"
+													)
+												)
+												.withStyle(ChatFormatting.AQUA)
+												.append(Component.literal(fameRank.isEmpty() ? "" : "  (" + fameRank + ")").withStyle(ChatFormatting.DARK_GRAY))
+										);
+									}
+								}
+							}
+						}
+					}
+				}
+			);
 	}
 
 	/** The menu's offers; a card when at least two items cost the same currency, else null. */
@@ -178,21 +234,32 @@ public final class ShopValue {
 	}
 
 	/** What the item (all of the stack) sells for: market price, or the NPC's on Ironman. */
-	private static double value(ItemStack st) {
+	static double value(ItemStack st) {
 		String id = SbKey.idOf(st);
-		if (id.isEmpty()) id = Icons.idOf(ItemUtil.name(st));
+		if (id.isEmpty()) {
+			id = Icons.idOf(ItemUtil.name(st));
+		}
+
 		int n = Math.max(1, st.getCount());
 		if (ironman()) {
 			Double npc = id == null ? null : Prices.npc(id);
-			return npc == null ? 0 : npc * n;
+			return npc == null ? 0.0 : npc * n;
+		} else {
+			double v = ItemValue.stack(st);
+			if (v > 0.0) {
+				return v;
+			} else if (id == null) {
+				return 0.0;
+			} else {
+				double[] bz = Prices.bazaar(id);
+				if (bz != null && bz[1] > 0.0) {
+					return bz[1] * n;
+				} else {
+					Double bin = Prices.bin(id);
+					return bin == null ? 0.0 : bin * n;
+				}
+			}
 		}
-		double v = ItemValue.stack(st);
-		if (v > 0) return v;
-		if (id == null) return 0;
-		double[] bz = Prices.bazaar(id);
-		if (bz != null && bz[1] > 0) return bz[1] * n;
-		Double bin = Prices.bin(id);
-		return bin == null ? 0 : bin * n;
 	}
 
 	private static String singular(String unit) {
@@ -207,7 +274,7 @@ public final class ShopValue {
 	}
 
 	/** An Ironman profile: only NPC prices count (the Bazaar and the auctions are closed to it). */
-	private static boolean ironman() {
+	static boolean ironman() {
 		GlassConfig c = GlassConfig.get();
 		return !c.priceBazaar && !c.priceBin && !c.priceAvg;
 	}

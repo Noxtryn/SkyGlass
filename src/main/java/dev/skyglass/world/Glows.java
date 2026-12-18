@@ -1,4 +1,18 @@
 package dev.skyglass.world;
+import dev.skyglass.combat.Alerts;
+import dev.skyglass.combat.MobEsp;
+import dev.skyglass.data.RarityGlow;
+import dev.skyglass.desert.PeltGuide;
+import dev.skyglass.dungeon.DungeonEsp;
+import dev.skyglass.events.FrozenTreasure;
+import dev.skyglass.events.RiftFinds;
+import dev.skyglass.foraging.Foraging;
+import dev.skyglass.foraging.HuntingEsp;
+import dev.skyglass.mining.CommissionMobs;
+import dev.skyglass.mining.MineshaftEsp;
+import dev.skyglass.mining.MiningFx;
+import dev.skyglass.nav.GardenPests;
+import dev.skyglass.social.People;
 
 import net.minecraft.world.entity.Entity;
 
@@ -17,51 +31,72 @@ public final class Glows {
 	/** The outline colour SkyGlass gives this entity, or -1. */
 	public static int color(Entity e) {
 		which = 0;
-		int c = dev.skyglass.data.RarityGlow.colorOf(e);
+		int c = RarityGlow.colorOf(e);
 		if (c < 0) {
 			which = 1;
-			c = dev.skyglass.combat.MobEsp.glowColor(e); // your own list first (Littlefoot stays black in a mineshaft)
+			c = MobEsp.glowColor(e);
 		}
+
 		if (c < 0) {
 			which = 2;
-			c = dev.skyglass.mining.MineshaftEsp.glowColor(e);
+			c = MineshaftEsp.glowColor(e);
 		}
+
 		if (c < 0) {
 			which = 3;
-			c = dev.skyglass.combat.Alerts.glowColor(e);
+			c = Alerts.glowColor(e);
 		}
+
 		if (c < 0) {
 			which = 4;
-			c = dev.skyglass.dungeon.DungeonEsp.glowColor(e);
+			c = DungeonEsp.glowColor(e);
 		}
+
 		if (c < 0) {
 			which = 5;
-			c = dev.skyglass.foraging.Foraging.glowColor(e);
+			c = Foraging.glowColor(e);
 		}
+
 		if (c < 0) {
 			which = 6;
-			c = dev.skyglass.foraging.HuntingEsp.glowColor(e);
+			c = HuntingEsp.glowColor(e);
 		}
+
 		if (c < 0) {
 			which = 7;
-			c = dev.skyglass.nav.GardenPests.glowColor(e);
+			c = GardenPests.glowColor(e);
 		}
+
 		if (c < 0) {
 			which = 8;
-			c = dev.skyglass.mining.MiningFx.glowColor(e);
+			c = MiningFx.glowColor(e);
 		}
+
 		if (c < 0) {
 			which = 9;
-			c = dev.skyglass.mining.CommissionMobs.glowColor(e); // 1.57.1: after the Golden / Diamond Goblins
+			c = CommissionMobs.glowColor(e);
 		}
+
 		if (c < 0) {
 			which = 10;
-			c = dev.skyglass.events.FrozenTreasure.glowColor(e); // 1.59.34: frozen treasures in the Glacial Cave
+			c = FrozenTreasure.glowColor(e);
 		}
+
 		if (c < 0) {
 			which = 11;
-			c = dev.skyglass.desert.PeltGuide.glowColor(e); // 1.59.39: your animal of Trevor's hunt
+			c = PeltGuide.glowColor(e);
 		}
+
+		if (c < 0) {
+			which = 12;
+			c = People.glowColor(e);
+		}
+
+		if (c < 0) {
+			which = 13;
+			c = RiftFinds.glowColor(e);
+		}
+
 		return c;
 	}
 }

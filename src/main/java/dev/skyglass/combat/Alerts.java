@@ -262,6 +262,11 @@ public final class Alerts {
 		dev.skyglass.mining.MiningFx.onChat(t);
 		dev.skyglass.desert.PeltGuide.onChat(t); // 1.59.39: Trevor's hunt
 		dev.skyglass.board.DailyBuff.onChat(t);
+		dev.skyglass.social.People.onChat(t);
+		dev.skyglass.events.RiftFinds.onChat(t);
+		dev.skyglass.events.EventNotes.onChat(t);
+		dev.skyglass.board.OtherEffects.onChat(t);
+		dev.skyglass.events.ReadyAgain.onChat(t);
 		dev.skyglass.planner.Ironman.onChat(t);
 		boolean ghostDrop = dev.skyglass.combat.Ghosts.onChat(t); // a ghost drop flies into the inventory: not the usual drop show as well
 		java.util.regex.Matcher pl = PET_LEVEL.matcher(t);

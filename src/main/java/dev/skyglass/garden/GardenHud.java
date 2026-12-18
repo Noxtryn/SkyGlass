@@ -1,4 +1,11 @@
 package dev.skyglass.garden;
+import dev.skyglass.data.SbKey;
+import java.util.Map.Entry;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AfterInit;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents.AllowMouseClick;
+import net.minecraft.client.gui.screens.ChatScreen;
 
 import dev.skyglass.board.BoardParser;
 import dev.skyglass.board.BoardReader;
@@ -273,27 +280,45 @@ public final class GardenHud {
 	}
 
 	private static Widget contest(Minecraft mc) {
-		if (!contestShown()) return null;
-		long now = System.currentTimeMillis();
-		SbEvents.Slot slot = Contests.next(now);
-		boolean running = slot.running(now);
-		Widget w = Widget.of("contest", Signs.MEDAL, GOLD, "Jacob's contest", W).picture(FarmIcons.pic(FarmIcons.CONTEST))
-				.trailing(running ? Rates.clockText(slot.end() - now) + " left" : "in " + Rates.clockText(slot.start() - now), running ? 0xFF000000 | GOOD : Ui.SECONDARY);
-		List<String> board = running ? Contests.board() : List.of();
-		for (String l : board) {
-			Crop c = Contests.crop(l);
-			w.row(null, l, 0xFF000000 | GOLD, "", "").pic(c != null ? FarmIcons.pic(c) : FarmIcons.pic(FarmIcons.CONTEST));
+		if (!contestShown()) {
+			return null;
+		} else {
+			long now = System.currentTimeMillis();
+			SbEvents.Slot slot = Contests.next(now);
+			boolean running = slot.running(now);
+			Widget w = Widget.of("contest", 61, 16766827, "Jacob's contest", 156)
+				.picture(FarmIcons.pic(17))
+				.trailing(running ? Rates.clockText(slot.end() - now) + " left" : "in " + Rates.clockText(slot.start() - now), running ? -9705846 : -6840917);
+			List<String> board = running ? Contests.board() : List.of();
+
+			for (String l : board) {
+				Crop c = Contests.crop(l);
+				w.row(null, l, -10389, "", "").pic(c != null ? FarmIcons.pic(c) : FarmIcons.pic(17));
+			}
+
+			MedalDistance.Goal goal = running ? MedalDistance.current() : null;
+			if (goal != null) {
+				w.row(null, goal.label(), 16766827, goal.value(), goal.historical() ? "previous contest" : "").sign(61);
+			}
+
+			List<Crop> crops = Contests.crops(slot.start());
+			w.band(45, "Crops", 7002959);
+
+			for (int i = 0; i < crops.size(); i++) {
+				Crop c = crops.get(i);
+				long rate = CropCounts.rate(c);
+				w.row(null, c.label(), 0xFF000000 | Bands.readable(c.color()), rate > 0L ? Rates.compact(rate) + "/h" : "", i == 0 ? "bonus" : "").pic(FarmIcons.pic(c));
+				if (i == 0) {
+					w.extraColor(-9705846);
+				}
+			}
+
+			if (crops.isEmpty() && board.isEmpty()) {
+				w.foot("Open Jacob's menu once: then its crops stand here");
+			}
+
+			return w;
 		}
-		List<Crop> crops = Contests.crops(slot.start());
-		w.band(Signs.WHEAT, "Crops", Hues.FARMING);
-		for (int i = 0; i < crops.size(); i++) {
-			Crop c = crops.get(i);
-			long rate = CropCounts.rate(c);
-			w.row(null, c.label(), 0xFF000000 | Bands.readable(c.color()), rate > 0 ? Rates.compact(rate) + "/h" : "", i == 0 ? "bonus" : "").pic(FarmIcons.pic(c)); // the first one is the bonus crop
-			if (i == 0) w.extraColor(0xFF000000 | GOOD);
-		}
-		if (crops.isEmpty() && board.isEmpty()) w.foot("Open Jacob's menu once: then its crops stand here");
-		return w;
 	}
 
 	// ------------------------------------------------------------------------------------------------ visitors

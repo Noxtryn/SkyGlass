@@ -1,4 +1,7 @@
 package dev.skyglass.overlay;
+import dev.skyglass.debug.DebugLog;
+import dev.skyglass.gui.LuckShow;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.EndTick;
 
 import dev.skyglass.board.BoardParser;
 import dev.skyglass.board.BoardReader;
@@ -84,7 +87,8 @@ public final class MarketHelpers {
 
 	/** The price to paste for a BIN auction of {@code count}: lowest BIN times count, minus one coin; -1 when not known. */
 	static long underbid(double lowestBin, int count) {
-		return lowestBin > 0 ? Math.max(1, Math.round(lowestBin * Math.max(1, count)) - 1) : -1;
+		double total = lowestBin * Math.max(1, count);
+		return Double.isFinite(total) && total > 0.0 && total < 9.223372E18F ? Math.max(1L, Math.round(total) - 1L) : -1L;
 	}
 
 	/** The command that looks an item up: "bz <name>" when the Bazaar sells it, else "ahs <name>". */
@@ -109,39 +113,51 @@ public final class MarketHelpers {
 	private static ItemStack binItem;
 
 	public static void init() {
-		// Create BIN Auction: the item you put in - its lowest BIN minus one to the clipboard, once per item
-		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-			if (!(mc.gui.screen() instanceof AbstractContainerScreen<?> cs) || !on()) return;
-			if (!cs.getTitle().getString().strip().equals("Create BIN Auction")) return;
-			if (cs != binScreen) {
-				binScreen = cs;
+		ClientTickEvents.END_CLIENT_TICK.register(BazaarOrders::tick);
+		ClientTickEvents.END_CLIENT_TICK.register((EndTick)mc -> {
+			if (mc.gui.screen() instanceof AbstractContainerScreen<?> cs && on() && binCreation(cs)) {
+				if (cs != binScreen) {
+					binScreen = cs;
+					binItem = null;
+				}
+
+				ItemStack listed = cs.getMenu().getSlot(13).getItem();
+				if (listed.isEmpty()) {
+					binItem = null;
+				} else if (binItem == null || !ItemStack.matches(listed, binItem)) {
+					Double bin = listedBin(listed);
+					long price = underbid(bin == null ? -1.0 : bin, listed.getCount());
+					if (price > 0L) {
+						binItem = listed.copy();
+						mc.keyboardHandler.setClipboard(String.valueOf(price));
+						LuckShow.say("Lowest BIN - 1 copied: " + String.format(Locale.ROOT, "%,d", price), 16766827);
+					}
+				}
+			} else {
+				binScreen = null;
 				binItem = null;
 			}
-			for (Slot slot : cs.getMenu().slots) {
-				if (slot.container instanceof Inventory || !slot.hasItem()) continue;
-				ItemStack s = slot.getItem();
-				if (SbKey.idOf(s).isEmpty() || s == binItem) continue; // the menu's buttons carry no SkyBlock id
-				binItem = s;
-				SbKey key = SbKey.of(s);
-				Double bin = key == null ? null : Prices.bin(key.auction());
-				long price = underbid(bin == null ? -1 : bin, s.getCount());
-				if (price > 0) {
-					mc.keyboardHandler.setClipboard(String.valueOf(price));
-					dev.skyglass.gui.LuckShow.say("Lowest BIN - 1 copied: " + String.format(Locale.ROOT, "%,d", price), 0xFFD76B);
-				}
-				break;
-			}
 		});
-		// a Bazaar product: what the purse buys, an order or an offer instead
-		ItemTooltipCallback.EVENT.register((stack, ctx, flag, lines) -> {
-			if (!on()) return;
-			String name = Rx.noCodes(stack.getHoverName().getString()).strip();
-			boolean buy = name.equals("Buy Instantly"), sell = name.equals("Sell Instantly");
-			if (!buy && !sell) return;
-			try {
-				bazaarLines(stack, buy, lines);
-			} catch (RuntimeException e) {
-				dev.skyglass.debug.DebugLog.error("overlay.MarketHelpers", e);
+		ItemTooltipCallback.EVENT.register((ItemTooltipCallback)(stack, ctx, flag, lines) -> {
+			if (on()) {
+				String name = Rx.noCodes(stack.getHoverName().getString()).strip();
+				BazaarOrders.tooltip(stack, lines);
+				if (Minecraft.getInstance().gui.screen() instanceof AbstractContainerScreen<?> cs && binCreation(cs) && stack == cs.getMenu().getSlot(13).getItem()) {
+					Double bin = listedBin(stack);
+					if (bin != null) {
+						lines.add(Component.literal("Fresh lowest BIN · " + Prices.fmt(bin) + " each").withStyle(ChatFormatting.GOLD));
+					}
+				}
+
+				boolean buy = name.equals("Buy Instantly");
+				boolean sell = name.equals("Sell Instantly");
+				if (buy || sell) {
+					try {
+						bazaarLines(stack, buy, lines);
+					} catch (RuntimeException var8) {
+						DebugLog.error("overlay.MarketHelpers", var8);
+					}
+				}
 			}
 		});
 	}
@@ -244,5 +260,19 @@ public final class MarketHelpers {
 		mc.player.connection.sendCommand(cmd);
 		dev.skyglass.gui.LuckShow.say("/" + cmd, 0xFFD76B);
 		return true;
+	}
+
+	private static boolean binCreation(AbstractContainerScreen<?> screen) {
+		return screen.getMenu().slots.size() > 13 && Rx.noCodes(screen.getTitle().getString()).strip().equals("Create BIN Auction");
+	}
+
+	private static Double listedBin(ItemStack stack) {
+		SbKey key = SbKey.of(stack);
+		if (key != null && key.auction() != null) {
+			Double price = Prices.freshBin(key.auction());
+			return price != null && Double.isFinite(price) && price > 0.0 ? price : null;
+		} else {
+			return null;
+		}
 	}
 }

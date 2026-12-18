@@ -1,4 +1,6 @@
 package dev.skyglass.events;
+import dev.skyglass.board.Mayor;
+import java.util.function.BooleanSupplier;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -96,17 +98,40 @@ public final class SbEvents {
 	public static final Event FISHING_FESTIVAL = new Event("Fishing Festival", Items.TROPICAL_FISH, 0x4FC3F7,
 			onlyIf(() -> dev.skyglass.board.Mayor.hasPerk("Fishing Festival"), monthly(1, 3)));
 
-	public static final List<Event> ALL = List.of(
-			new Event("Dark Auction", Items.ENDER_EYE, 0xB98CFF, cycle(3, 0, 0)),
-			new Event("Jacob's Contest", Items.WHEAT, 0xFFD76B, cycle(3, 1, SbTime.DAY_MS)),
-			new Event("Bank Interest", Items.GOLD_INGOT, 0xFFC94A, any(yearly(1, 1, 0), yearly(4, 1, 0), yearly(7, 1, 0), yearly(10, 1, 0))),
-			new Event("Traveling Zoo", Items.LEAD, 0x6CFF8A, any(yearly(4, 1, 3), yearly(10, 1, 3))),
-			new Event("Spooky Festival", Items.JACK_O_LANTERN, 0xFF9A3C, yearly(8, 29, 3)),
-			new Event("Jerry's Workshop", Items.SNOW_BLOCK, 0xBFE3FF, yearly(12, 1, 31)),
-			new Event("Season of Jerry", Items.SNOWBALL, 0x7FDBFF, yearly(12, 24, 3)),
-			new Event("New Year Celebration", Items.CAKE, 0xFF7AD9, yearly(12, 29, 3)),
-			new Event("Hoppity's Hunt", Items.EGG, 0xFFE9A8, yearly(1, 1, 93)),
-			new Event("Election opens", Items.WRITABLE_BOOK, 0x9FD3FF, yearly(6, 27, 0)),
-			new Event("New Mayor", Items.GOLDEN_HELMET, 0xFFD76B, yearly(3, 27, 0)),
-			FISHING_FESTIVAL);
+	public static final SbEvents.Event CULT = new SbEvents.Event("Fallen Star Cult", Items.NETHER_STAR, 16766827, cycleDays(7, 14, 21, 28));
+	public static final List<SbEvents.Event> ALL = List.of(
+		new SbEvents.Event("Dark Auction", Items.ENDER_EYE, 12160255, cycle(3, 0, 0L)),
+		new SbEvents.Event("Jacob's Contest", Items.WHEAT, 16766827, cycle(3, 1, 1200000L)),
+		new SbEvents.Event("Bank Interest", Items.GOLD_INGOT, 16763210, any(yearly(1, 1, 0), yearly(4, 1, 0), yearly(7, 1, 0), yearly(10, 1, 0))),
+		new SbEvents.Event("Traveling Zoo", Items.LEAD, 7143306, any(yearly(4, 1, 3), yearly(10, 1, 3))),
+		new SbEvents.Event("Spooky Festival", Items.JACK_O_LANTERN, 16751164, yearly(8, 29, 3)),
+		new SbEvents.Event("Jerry's Workshop", Items.SNOW_BLOCK, 12575743, yearly(12, 1, 31)),
+		new SbEvents.Event("Season of Jerry", Items.SNOWBALL, 8379391, yearly(12, 24, 3)),
+		new SbEvents.Event("New Year Celebration", Items.CAKE, 16743129, yearly(12, 29, 3)),
+		new SbEvents.Event("Hoppity's Hunt", Items.EGG, 16771496, yearly(1, 1, 93)),
+		new SbEvents.Event("Election opens", Items.WRITABLE_BOOK, 10474495, yearly(6, 27, 0)),
+		new SbEvents.Event("New Mayor", Items.GOLDEN_HELMET, 16766827, yearly(3, 27, 0)),
+		FISHING_FESTIVAL,
+		CULT
+	);
+
+
+
+	static SbEvents.Rule cycleDays(int... days) {
+		return (now, count) -> {
+			List<SbEvents.Slot> out = new ArrayList<>();
+
+			for (long month = 1560275700000L + Math.floorDiv(now - 1560275700000L, 37200000L) * 37200000L; out.size() < count; month += 37200000L) {
+				for (int day : days) {
+					long s = month + (day - 1) * 1200000L;
+					long e = s + 300000L;
+					if (e > now && out.size() < count) {
+						out.add(new SbEvents.Slot(s, e));
+					}
+				}
+			}
+
+			return out;
+		};
+	}
 }

@@ -1,4 +1,9 @@
 package dev.skyglass.gui;
+import dev.skyglass.debug.DebugLog;
+import dev.skyglass.hud.HudLayout;
+import dev.skyglass.mining.MiningFx;
+import dev.skyglass.util.Rx;
+import java.util.ArrayDeque;
 
 import dev.skyglass.config.GlassConfig;
 import java.util.regex.Matcher;
@@ -133,7 +138,8 @@ public final class Titles {
 	 * moment asks first (6.12.2026: the one for your loadout wiped out where the pests had come).
 	 */
 	public static boolean busy() {
-		return SHOWN.visible(System.currentTimeMillis());
+		long now = System.currentTimeMillis();
+		return WORM.visible(now) || SHOWN.visible(now);
 	}
 
 	public static void show(String t, String s, int rgb) {
@@ -173,59 +179,103 @@ public final class Titles {
 
 	public static void render(GuiGraphicsExtractor g) {
 		long now = System.currentTimeMillis();
-		boolean held = HELD.visible(now), shown = SHOWN.visible(now);
-		if (!held && !shown && BESTIARY.title.isEmpty() && BESTIARY_QUEUE.isEmpty()) return;
-		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.hit("hud.Titles.render");
-		Font font = Minecraft.getInstance().font;
-		// both at once: they sit apart (the held one in the middle, the event title in the upper third); where they would share a place
-		// the held one wins - a warning or a countdown is what you have to act on now - and the event title waits behind it
-		if (shown && !(held && HELD.middle == SHOWN.middle)) draw(g, font, SHOWN, now);
-		if (held) draw(g, font, HELD, now);
-		drawBestiary(g, font, now, (held && !HELD.middle) || (shown && !SHOWN.middle));
+		boolean held = HELD.visible(now);
+		boolean shown = SHOWN.visible(now);
+		if (WORM.visible(now)) {
+			Font font = Minecraft.getInstance().font;
+			if (held && HELD.middle) {
+				draw(g, font, HELD, now);
+			}
+
+			draw(g, font, WORM, now);
+		} else if (held || shown || !BESTIARY.title.isEmpty() || !BESTIARY_QUEUE.isEmpty()) {
+			if (DebugLog.on) {
+				DebugLog.hit("hud.Titles.render");
+			}
+
+			Font font = Minecraft.getInstance().font;
+			if (shown && (!held || HELD.middle != SHOWN.middle)) {
+				draw(g, font, SHOWN, now);
+			}
+
+			if (held) {
+				draw(g, font, HELD, now);
+			}
+
+			drawBestiary(g, font, now, held && !HELD.middle || shown && !SHOWN.middle);
+		}
 	}
 
 	private static final int[][] HALO = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
 
-	private static void draw(GuiGraphicsExtractor g, Font font, Slot s, long now) {
+	private static void draw(GuiGraphicsExtractor g, Font font, Titles.Slot s, long now) {
 		long age = now - s.shownAt;
-		float in = s.instant ? 1f : Math.min(1f, age / 120f);
-		float out = s.instant ? 1f : Math.min(1f, (s.life - age) / 400f);
+		float in = s.instant ? 1.0F : Math.min(1.0F, (float)age / 120.0F);
+		float out = s.instant ? 1.0F : Math.min(1.0F, (float)(s.life - age) / 400.0F);
 		float a = Math.min(in, out);
-		float scale = s.scale + (1f - in) * s.scale * 0.3f; // a small pop when it appears
-		int cx = g.guiWidth() / 2, cy = s.middle ? g.guiHeight() / 2 : Math.round(g.guiHeight() * 0.3f);
-		// the fishing countdown and bite can be moved in the HUD editor (their own spot is the exact middle)
-		if (s.middle) dev.skyglass.hud.HudLayout.begin(g, "bite", g.guiWidth() / 2f - 55, g.guiHeight() / 2f - 20, 110, 40);
+		float scale = s.scale + (1.0F - in) * s.scale * 0.3F;
+		int cx = g.guiWidth() / 2;
+		int cy = s.middle ? g.guiHeight() / 2 : Math.round(g.guiHeight() * 0.3F);
+		if (s.middle) {
+			HudLayout.begin(g, "bite", g.guiWidth() / 2.0F - 55.0F, g.guiHeight() / 2.0F - 20.0F, 110.0F, 40.0F);
+		}
+
 		try {
 			Component bold = Component.literal(s.title).withStyle(Style.EMPTY.withBold(true));
 			int w = font.width(bold);
-			if (s == BESTIARY && w > 0) scale = Math.min(scale, Math.max(1f, (g.guiWidth() - 16f) / w));
+			if ((s == BESTIARY || s == WORM) && w > 0) {
+				scale = Math.min(scale, Math.max(1.0F, (g.guiWidth() - 16.0F) / w));
+			}
+
 			g.pose().pushMatrix();
-			g.pose().translate(g.guiWidth() / 2f - (w % 2) * scale / 2f, cy); // odd widths: half a text pixel, so it is centred exactly
+			g.pose().translate(g.guiWidth() / 2.0F - w % 2 * scale / 2.0F, cy);
 			g.pose().scale(scale, scale);
-			if (Theme.classic()) g.text(font, bold, -w / 2, -4, Glass.mulAlpha(0xFF000000 | s.color, a), true); // as Minecraft writes its titles
-			else {
-				// a shadow in the title's own colour: a soft halo around it and a darker copy below right
-				int halo = Glass.mulAlpha(0x38000000 | s.color, a);
-				for (int[] o : HALO) g.text(font, bold, -w / 2 + o[0], -4 + o[1], halo, false);
-				g.text(font, bold, -w / 2 + 1, -3, Glass.mulAlpha(0xFF000000 | Glass.lerp(s.color, 0x000000, 0.55f), a), false);
+			if (Theme.classic()) {
+				g.text(font, bold, -w / 2, -4, Glass.mulAlpha(0xFF000000 | s.color, a), true);
+			} else {
+				int halo = Glass.mulAlpha(939524096 | s.color, a);
+
+				for (int[] o : HALO) {
+					g.text(font, bold, -w / 2 + o[0], -4 + o[1], halo, false);
+				}
+
+				g.text(font, bold, -w / 2 + 1, -3, Glass.mulAlpha(0xFF000000 | Glass.lerp(s.color, 0, 0.55F), a), false);
 				g.text(font, bold, -w / 2, -4, Glass.mulAlpha(0xFF000000 | s.color, a), false);
 			}
+
 			g.pose().popMatrix();
 			if (!s.sub.isEmpty()) {
-				if (!s.boldSub) g.text(font, s.sub, cx - font.width(s.sub) / 2, cy + 22, Glass.mulAlpha(0xFF000000 | s.subColor, a), true);
-				else {
+				if (!s.boldSub) {
+					g.text(font, s.sub, cx - font.width(s.sub) / 2, cy + 22, Glass.mulAlpha(0xFF000000 | s.subColor, a), true);
+				} else {
 					Component sub = Component.literal(s.sub).withStyle(Style.EMPTY.withBold(true));
 					int sw = font.width(sub);
-					float subScale = Math.min(s.subScale, (g.guiWidth() - 16f) / Math.max(1, sw));
+					float subScale = Math.min(s.subScale, (g.guiWidth() - 16.0F) / Math.max(1, sw));
 					g.pose().pushMatrix();
-					g.pose().translate(g.guiWidth() / 2f - sw * subScale / 2f, cy + 22);
+					g.pose().translate(g.guiWidth() / 2.0F - sw * subScale / 2.0F, cy + 22);
 					g.pose().scale(subScale, subScale);
 					g.text(font, sub, 0, 0, Glass.mulAlpha(0xFF000000 | s.subColor, a), true);
 					g.pose().popMatrix();
 				}
 			}
 		} finally {
-			if (s.middle) dev.skyglass.hud.HudLayout.end(g);
+			if (s.middle) {
+				HudLayout.end(g);
+			}
 		}
+	}
+
+	private static final Titles.Slot WORM = new Titles.Slot();
+
+	public static void worm(String title, String subtitle, int color) {
+		if (DebugLog.on) {
+			DebugLog.show("Titles.worm", title, subtitle, false);
+		}
+
+		WORM.set(title, subtitle, color, false, true, 3000L);
+	}
+
+	public static void clearWorm() {
+		WORM.title = "";
 	}
 }

@@ -1,4 +1,14 @@
 package dev.skyglass.data;
+import dev.skyglass.inventory.Accessories;
+import dev.skyglass.util.Rx;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.net.http.HttpClient.Redirect;
+import java.net.http.HttpResponse.BodyHandlers;
+import java.util.ArrayList;
+import java.util.Map.Entry;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.world.item.ItemStack;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
@@ -108,15 +118,16 @@ public final class Prices {
 		}
 	}
 
-	private static final java.util.List<Feed> FEEDS = java.util.List.of(
-			new Feed(6 * 3600_000L, Prices::readItems, ITEMS_URL),
-			new Feed(2 * 60_000L, Prices::readBazaar, HYSKY + "bazaar", "https://api.hypixel.net/v2/skyblock/bazaar"),
-			new Feed(3 * 60_000L, j -> bin = flat(j, bin), HYSKY + "auctions/lowestbins", "https://moulberry.codes/lowestbin.json"),
-			new Feed(30 * 60_000L, j -> avg1 = flat(j, avg1), HYSKY + "auctions/lowestbins/average?days=1"),
-			new Feed(30 * 60_000L, j -> avg3 = flat(j, avg3), HYSKY + "auctions/lowestbins/average?days=3"),
-			new Feed(6 * 3600_000L, j -> npc = merge(flat(j, Map.of()), npc), HYSKY + "npcprice"),
-			new Feed(6 * 3600_000L, j -> motes = flat(j, motes), HYSKY + "motesprice"),
-			new Feed(24 * 3600_000L, Enchants::read, Enchants.URL));
+	private static final List<Prices.Feed> FEEDS = List.of(
+		new Prices.Feed(21600000L, Prices::readItems, "https://api.hypixel.net/v2/resources/skyblock/items"),
+		new Prices.Feed(120000L, Prices::readBazaar, "https://hysky.de/api/bazaar", "https://api.hypixel.net/v2/skyblock/bazaar"),
+		new Prices.Feed(180000L, Prices::readBin, "https://hysky.de/api/auctions/lowestbins", "https://moulberry.codes/lowestbin.json"),
+		new Prices.Feed(1800000L, j -> avg1 = flat(j, avg1), "https://hysky.de/api/auctions/lowestbins/average?days=1"),
+		new Prices.Feed(1800000L, j -> avg3 = flat(j, avg3), "https://hysky.de/api/auctions/lowestbins/average?days=3"),
+		new Prices.Feed(21600000L, j -> npc = merge(flat(j, Map.of()), npc), "https://hysky.de/api/npcprice"),
+		new Prices.Feed(21600000L, j -> motes = flat(j, motes), "https://hysky.de/api/motesprice"),
+		new Prices.Feed(86400000L, Enchants::read, "https://raw.githubusercontent.com/hannibal002/SkyHanni-REPO/main/constants/Enchants.json")
+	);
 
 	private static long lastSave;
 	private static final AtomicBoolean BUSY = new AtomicBoolean();
@@ -381,5 +392,23 @@ public final class Prices {
 		String s = String.format(Locale.ROOT, v >= 100 ? "%.0f" : v >= 10 ? "%.1f" : "%.2f", v);
 		if (s.contains(".")) s = s.replaceAll("0+$", "").replaceAll("\\.$", "");
 		return s;
+	}
+
+	private static volatile long binUpdatedAt;
+
+	public static Double freshBin(String id) {
+		return freshBinAt(binUpdatedAt, System.currentTimeMillis()) ? bin(id) : null;
+	}
+
+	static boolean freshBinAt(long updated, long now) {
+		return updated > 0L && now >= updated && now - updated <= 360000L;
+	}
+
+	private static void readBin(JsonElement payload) {
+		Map<String, Double> snapshot = flat(payload, Map.of());
+		if (!snapshot.isEmpty()) {
+			bin = snapshot;
+			binUpdatedAt = System.currentTimeMillis();
+		}
 	}
 }

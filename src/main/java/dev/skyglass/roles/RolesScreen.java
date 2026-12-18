@@ -300,8 +300,7 @@ public final class RolesScreen extends Screen {
 			if (ry < listTop - 2 || ry + row > bottom + 2) continue;
 			boolean hov = menuFor == null && inside(mx, my, x, ry, w, row - 2);
 			Glass.round(g, x, ry, w, row - 2, Ui.R_HOVER, hov ? Ui.HOVER : Ui.GROUP);
-			rich(Badges.diamond(u.role(), now), x + 8, ry + 6, 1f);
-			texts.add(u.name(), x + 22, ry + 6, Ui.LABEL);
+			texts.add(u.name(), x + 8, ry + 6, Ui.LABEL);
 			texts.add(u.role().title + (u.given().isEmpty() ? "" : " (given)"), x + 130, ry + 6, 0xFF000000 | u.role().colorAt(0.5f, now));
 			String info = String.format(Locale.ROOT, "%.1f h", u.play() / 3_600_000.0) + "  ·  " + (now - u.first()) / 86_400_000L + " d  ·  seen " + ago(now - u.seen()) + "  ·  " + u.mod();
 			texts.add(info, x + w - 10 - font.width(info), ry + 6, Ui.SECONDARY);

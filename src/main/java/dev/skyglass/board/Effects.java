@@ -1,4 +1,10 @@
 package dev.skyglass.board;
+import dev.skyglass.config.GlassConfig;
+import dev.skyglass.gui.LuckShow;
+import dev.skyglass.util.Rx;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.EndTick;
+import net.minecraft.client.Minecraft;
 
 import java.util.Locale;
 import java.util.regex.Matcher;
@@ -40,23 +46,31 @@ public final class Effects {
 	}
 
 	/** "11h 32m 5s" or "11:32:05" in seconds. */
-	private static long seconds(String s) {
-		long total = 0;
-		if (s.contains(":")) {
-			for (String p : s.trim().split(":")) total = total * 60 + Long.parseLong(p.trim());
+	static long seconds(String s) {
+		long total = 0L;
+		if (!s.contains(":")) {
+			Matcher m = PART.matcher(s);
+
+			while (m.find()) {
+				long v = Long.parseLong(m.group(1));
+				String var10 = m.group(2);
+
+				total += switch (var10) {
+					case "d" -> v * 86400L;
+					case "h" -> v * 3600L;
+					case "m" -> v * 60L;
+					default -> v;
+				};
+			}
+
+			return total;
+		} else {
+			for (String p : s.trim().split(":")) {
+				total = total * 60L + Long.parseLong(p.trim());
+			}
+
 			return total;
 		}
-		Matcher m = PART.matcher(s);
-		while (m.find()) {
-			long v = Long.parseLong(m.group(1));
-			total += switch (m.group(2)) {
-				case "d" -> v * 86400;
-				case "h" -> v * 3600;
-				case "m" -> v * 60;
-				default -> v;
-			};
-		}
-		return total;
 	}
 
 	private static boolean warned;

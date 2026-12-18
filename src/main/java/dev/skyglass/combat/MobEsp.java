@@ -1,4 +1,12 @@
 package dev.skyglass.combat;
+import dev.skyglass.gui.LuckShow;
+import dev.skyglass.world.EspLive;
+import dev.skyglass.world.NameCache;
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
+import java.util.HashMap;
+import java.util.Map;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.entity.EntityType;
 
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.debug.DebugLog;
@@ -71,73 +79,161 @@ public final class MobEsp {
 	}
 
 	private static void tick(Minecraft mc) {
-		if (mc.player == null || mc.level == null || ++ticks % 10 != 0) return;
-		List<Entry> list = new ArrayList<>();
-		for (Entry e : entries()) if (e.on() && !e.name().isBlank()) list.add(e);
-		Int2IntOpenHashMap next = new Int2IntOpenHashMap();
-		// the debug recording, once a second: the list, what was looked at, every match and the body under its tag - or why nothing glows
-		StringBuilder dbg = DebugLog.on && DebugLog.due("mobesp") ? new StringBuilder() : null;
-		int dbgSeen = 0, dbgTags = 0, dbgLiving = 0, dbgMatches = 0, dbgNoBody = 0;
-		if (DebugLog.on) DebugLog.hit("combat.MobEsp.scan");
-		if (!list.isEmpty()) {
-			for (Entity e : mc.level.entitiesForRendering()) {
-				if (e == mc.player || e.distanceToSqr(mc.player) > 96 * 96) continue;
-				dbgSeen++;
-				if (e instanceof ArmorStand && e.hasCustomName()) {
-					dbgTags++;
-					String tag = dev.skyglass.world.NameCache.plain(e).toLowerCase(Locale.ROOT);
-					for (Entry en : list) {
-						if (!tag.contains(en.name().toLowerCase(Locale.ROOT))) continue;
-						Entity body = under(mc, e);
-						if (DebugLog.on) DebugLog.hit("combat.MobEsp.match");
-						if (dbg != null && dbgMatches++ < 12) dbg.append(String.format(Locale.ROOT, "%n  tag \"%s\" #%d %.1fm matches \"%s\" -> body %s", tag, e.getId(), Math.sqrt(e.distanceToSqr(mc.player)), en.name(),
-								body == null ? "NONE (no living entity within 1.5 blocks sideways / 4 up and down of the tag): nothing glows"
-										: net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(body.getType()).getPath() + " #" + body.getId() + debugGlow(mc, body)));
-						if (body == null) dbgNoBody++;
-						if (body != null) {
-							next.put(body.getId(), en.color());
-							spotted(en, body);
-						}
-						break;
-					}
-				} else if (e instanceof LivingEntity && !next.containsKey(e.getId())) {
-					if (e instanceof Player pl && mc.getConnection() != null && mc.getConnection().getPlayerInfo(pl.getUUID()) != null && pl.getUUID().version() == 4) continue;
-					dbgLiving++;
-					String kind = KIND.computeIfAbsent(e.getType(), t -> t.getDescription().getString().toLowerCase(Locale.ROOT));
-					String own = e.hasCustomName() ? dev.skyglass.world.NameCache.plain(e).toLowerCase(Locale.ROOT) : "";
-					for (Entry en : list) {
-						String n = en.name().toLowerCase(Locale.ROOT);
-						if (kind.equals(n) || !own.isEmpty() && own.contains(n)) { // its kind, or its own name (a mob named directly)
-							if (DebugLog.on) DebugLog.hit("combat.MobEsp.match");
-							if (dbg != null && dbgMatches++ < 12) dbg.append(String.format(Locale.ROOT, "%n  mob %s \"%s\" #%d %.1fm matches \"%s\" by its %s%s", kind, own, e.getId(), Math.sqrt(e.distanceToSqr(mc.player)),
-									en.name(), kind.equals(n) ? "kind" : "own name", debugGlow(mc, e)));
-							next.put(e.getId(), en.color());
-							spotted(en, e);
-							break;
+		if (mc.player != null && mc.level != null && ++ticks % 10 == 0) {
+			List<MobEsp.Entry> list = new ArrayList<>();
+
+			for (MobEsp.Entry e : entries()) {
+				if (e.on() && !e.name().isBlank()) {
+					list.add(e);
+				}
+			}
+
+			if (GlassConfig.get().jerryGlow) {
+				list.addAll(JERRYS);
+			}
+
+			if (GlassConfig.get().areaBossGlow) {
+				list.addAll(AREA_BOSSES);
+			}
+
+			Int2IntOpenHashMap next = new Int2IntOpenHashMap();
+			StringBuilder dbg = DebugLog.on && DebugLog.due("mobesp") ? new StringBuilder() : null;
+			int dbgSeen = 0;
+			int dbgTags = 0;
+			int dbgLiving = 0;
+			int dbgMatches = 0;
+			int dbgNoBody = 0;
+			if (DebugLog.on) {
+				DebugLog.hit("combat.MobEsp.scan");
+			}
+
+			if (!list.isEmpty()) {
+				for (Entity ex : mc.level.entitiesForRendering()) {
+					if (ex != mc.player && !(ex.distanceToSqr(mc.player) > 9216.0)) {
+						dbgSeen++;
+						if (ex instanceof ArmorStand && ex.hasCustomName()) {
+							dbgTags++;
+							String tag = NameCache.plain(ex).toLowerCase(Locale.ROOT);
+
+							for (MobEsp.Entry en : list) {
+								if (tag.contains(en.name().toLowerCase(Locale.ROOT))) {
+									Entity body = under(mc, ex);
+									if (DebugLog.on) {
+										DebugLog.hit("combat.MobEsp.match");
+									}
+
+									if (dbg != null && dbgMatches++ < 12) {
+										dbg.append(
+											String.format(
+												Locale.ROOT,
+												"%n  tag \"%s\" #%d %.1fm matches \"%s\" -> body %s",
+												tag,
+												ex.getId(),
+												Math.sqrt(ex.distanceToSqr(mc.player)),
+												en.name(),
+												body == null
+													? "NONE (no living entity within 1.5 blocks sideways / 4 up and down of the tag): nothing glows"
+													: BuiltInRegistries.ENTITY_TYPE.getKey(body.getType()).getPath() + " #" + body.getId() + debugGlow(mc, body)
+											)
+										);
+									}
+
+									if (body == null) {
+										dbgNoBody++;
+									}
+
+									if (body != null) {
+										next.put(body.getId(), en.color());
+										spotted(en, body);
+									}
+									break;
+								}
+							}
+						} else if (ex instanceof LivingEntity
+							&& !next.containsKey(ex.getId())
+							&& !(ex instanceof Player pl && mc.getConnection() != null && mc.getConnection().getPlayerInfo(pl.getUUID()) != null && pl.getUUID().version() == 4)) {
+							dbgLiving++;
+							String kind = KIND.computeIfAbsent(ex.getType(), t -> t.getDescription().getString().toLowerCase(Locale.ROOT));
+							String own = ex.hasCustomName() ? NameCache.plain(ex).toLowerCase(Locale.ROOT) : "";
+
+							for (MobEsp.Entry enx : list) {
+								String n = enx.name().toLowerCase(Locale.ROOT);
+								if (kind.equals(n) || !own.isEmpty() && own.contains(n)) {
+									if (DebugLog.on) {
+										DebugLog.hit("combat.MobEsp.match");
+									}
+
+									if (dbg != null && dbgMatches++ < 12) {
+										dbg.append(
+											String.format(
+												Locale.ROOT,
+												"%n  mob %s \"%s\" #%d %.1fm matches \"%s\" by its %s%s",
+												kind,
+												own,
+												ex.getId(),
+												Math.sqrt(ex.distanceToSqr(mc.player)),
+												enx.name(),
+												kind.equals(n) ? "kind" : "own name",
+												debugGlow(mc, ex)
+											)
+										);
+									}
+
+									next.put(ex.getId(), enx.color());
+									spotted(enx, ex);
+									break;
+								}
+							}
 						}
 					}
 				}
 			}
-		}
-		glow = next;
-		if (dbg != null) {
-			StringBuilder head = new StringBuilder("list=" + GlassConfig.get().mobEsp + " active=" + list.size() + " espRange=" + GlassConfig.get().espRange + " (scan reaches 96, an outline shows only within espRange)"
-					+ " looked at: entities=" + dbgSeen + " nameTags=" + dbgTags + " otherLiving=" + dbgLiving + " matches=" + dbgMatches + " tagsWithoutBody=" + dbgNoBody + " glowing=" + next.size());
-			if (list.isEmpty()) head.append("  NOTHING TO DO: no entry is switched on");
-			else if (dbgMatches == 0 && dbgTags > 0 && dbgRound++ % 10 == 0) { // nothing matched: a few of the tags that were there, to compare with the list
-				int n = 0;
-				for (Entity e : mc.level.entitiesForRendering()) {
-					if (!(e instanceof ArmorStand) || !e.hasCustomName() || e.distanceToSqr(mc.player) > 40 * 40) continue;
-					if (n++ >= 10) break;
-					head.append(String.format(Locale.ROOT, "%n  no match: tag \"%s\" %.1fm", dev.skyglass.world.NameCache.plain(e), Math.sqrt(e.distanceToSqr(mc.player))));
+
+			glow = next;
+			if (dbg != null) {
+				StringBuilder head = new StringBuilder(
+					"list="
+						+ GlassConfig.get().mobEsp
+						+ " active="
+						+ list.size()
+						+ " espRange="
+						+ GlassConfig.get().espRange
+						+ " (scan reaches 96, an outline shows only within espRange) looked at: entities="
+						+ dbgSeen
+						+ " nameTags="
+						+ dbgTags
+						+ " otherLiving="
+						+ dbgLiving
+						+ " matches="
+						+ dbgMatches
+						+ " tagsWithoutBody="
+						+ dbgNoBody
+						+ " glowing="
+						+ next.size()
+				);
+				if (list.isEmpty()) {
+					head.append("  NOTHING TO DO: no entry is switched on");
+				} else if (dbgMatches == 0 && dbgTags > 0 && dbgRound++ % 10 == 0) {
+					int n = 0;
+
+					for (Entity exx : mc.level.entitiesForRendering()) {
+						if (exx instanceof ArmorStand && exx.hasCustomName() && !(exx.distanceToSqr(mc.player) > 1600.0)) {
+							if (n++ >= 10) {
+								break;
+							}
+
+							head.append(String.format(Locale.ROOT, "%n  no match: tag \"%s\" %.1fm", NameCache.plain(exx), Math.sqrt(exx.distanceToSqr(mc.player))));
+						}
+					}
 				}
-			}
-			String text = head.append(dbg).toString();
-			long now = System.currentTimeMillis();
-			if (!text.equals(dbgLast) || now - dbgLastAt > 10_000) { // the same picture again: only every ten seconds
-				dbgLast = text;
-				dbgLastAt = now;
-				DebugLog.log("mesp", text);
+
+				String text = head.append((CharSequence)dbg).toString();
+				long now = System.currentTimeMillis();
+				if (!text.equals(dbgLast) || now - dbgLastAt > 10000L) {
+					dbgLast = text;
+					dbgLastAt = now;
+					DebugLog.log("mesp", text);
+				}
 			}
 		}
 	}
@@ -175,4 +271,19 @@ public final class MobEsp {
 		}
 		return best;
 	}
+
+	private static final List<MobEsp.Entry> JERRYS = List.of(
+		new MobEsp.Entry("Green Jerry", 5635925, true),
+		new MobEsp.Entry("Blue Jerry", 6065407, true),
+		new MobEsp.Entry("Purple Jerry", 12868863, true),
+		new MobEsp.Entry("Golden Jerry", 16755200, true)
+	);
+
+	private static final List<MobEsp.Entry> AREA_BOSSES = List.of(
+		new MobEsp.Entry("Golden Ghoul", 16770140, true),
+		new MobEsp.Entry("Old Wolf", 16755200, true),
+		new MobEsp.Entry("Soul of the Alpha", 16755200, true),
+		new MobEsp.Entry("Voidling Extremist", 16744416, true),
+		new MobEsp.Entry("Millennia-Aged Blaze", 16734798, true)
+	);
 }

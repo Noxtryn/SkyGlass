@@ -1,4 +1,5 @@
 package dev.skyglass.config;
+import java.util.Map.Entry;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -44,12 +45,48 @@ public final class Profiles {
 	}
 
 	/** The player's own data: never part of a profile, the same whichever is active. */
-	static final Set<String> DATA = Set.of("accessoryBag", "accessoryPages", "backpackTitle", "enderChestTitle", "equipmentSetsTitle",
-			"equipmentSlots", "equipmentTitle", "fairySoulTextures", "friends", "hinted", "honeyhives", "learntContacts", "learntWarps",
-			"loadoutArmorLine", "loadoutEquipmentLine", "loadoutExtraLines", "loadoutTitle", "petItems", "searchHistory", "slayerBest",
-			"slayerGoals", "slayerLevels", "softCheats", "storageTitle", "wardrobeTitle", "favoriteSets", "rev",
-			// 4.10: these belong to the player too - a "Minimal" profile or a reset emptied them
-			"favoritePages", "reforgeTargets", "aiPetName", "rolesNoticed");
+	static final Set<String> DATA = Set.of(
+		"accessoryBag",
+		"accessoryPages",
+		"backpackTitle",
+		"enderChestTitle",
+		"equipmentSetsTitle",
+		"equipmentSlots",
+		"equipmentTitle",
+		"fairySoulTextures",
+		"friends",
+		"hinted",
+		"honeyhives",
+		"learntContacts",
+		"learntWarps",
+		"cakeYears",
+		"readyAgain",
+		"markedPlayers",
+		"cakeClaimed",
+		"stonksBid",
+		"stonksBidAt",
+		"stonksWarnedRound",
+		"effectSeconds",
+		"carnivalDay",
+		"loadoutArmorLine",
+		"loadoutEquipmentLine",
+		"loadoutExtraLines",
+		"loadoutTitle",
+		"petItems",
+		"searchHistory",
+		"slayerBest",
+		"slayerGoals",
+		"slayerLevels",
+		"softCheats",
+		"storageTitle",
+		"wardrobeTitle",
+		"favoriteSets",
+		"rev",
+		"favoritePages",
+		"reforgeTargets",
+		"aiPetName",
+		"rolesNoticed"
+	);
 
 	/** The colours a profile can have (a new one gets the next in turn). */
 	public static final int[] COLORS = {0x0A84FF, 0x30D158, 0xFF9F0A, 0xBF5AF2, 0xFF375F, 0x64D2FF, 0xFFD60A, 0x8E8E93};

@@ -1,4 +1,28 @@
 package dev.skyglass.events;
+import com.google.gson.JsonObject;
+import dev.skyglass.board.ModApi;
+import dev.skyglass.gui.Fx;
+import dev.skyglass.gui.Glass;
+import dev.skyglass.gui.LuckShow;
+import dev.skyglass.hud.CrownAvariceHud;
+import dev.skyglass.hud.PetHud;
+import dev.skyglass.mmm.MoneySession;
+import dev.skyglass.planner.ForgeData;
+import dev.skyglass.roles.Achievements;
+import dev.skyglass.track.Tracker;
+import dev.skyglass.util.Mc;
+import dev.skyglass.util.Num;
+import java.nio.file.StandardCopyOption;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.util.ArrayDeque;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.Map.Entry;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 
 import static dev.skyglass.events.DianaSolver.*;
 import static dev.skyglass.events.DianaCard.*;
@@ -945,29 +969,36 @@ public final class Diana {
 	 */
 	static void way(Minecraft mc, Vec3 to, boolean arc, int rgb) {
 		Vec3 cam = mc.gameRenderer.mainCamera().position();
-		Vec3 look = mc.player.getViewVector(1f);
+		Vec3 look = mc.player.getViewVector(1.0F);
 		double flat = Math.sqrt(look.x * look.x + look.z * look.z);
-		// asked for: always on your screen - it starts a little ahead of the camera, just under the crosshair, wherever you look
-		// (from the feet it was out of sight as soon as you looked up or away)
 		Vec3 from = new Vec3(cam.x + look.x * 1.6, cam.y + look.y * 1.6 - 0.45, cam.z + look.z * 1.6);
 		if (!arc) {
-			Gizmos.line(from, to, 0xE8000000 | rgb, 8f).setAlwaysOnTop();
-			return;
-		}
-		double dist = from.distanceTo(to);
-		// the arc: its highest point above the middle, higher the farther the target (a few blocks at most), a little to your right
-		double lift = Math.min(9, 1.2 + dist * 0.12), side = Math.min(4, dist * 0.06);
-		Vec3 mid = new Vec3((from.x + to.x) / 2 - (flat > 1e-3 ? look.z / flat * side : 0), (from.y + to.y) / 2 + lift * 2, (from.z + to.z) / 2 + (flat > 1e-3 ? look.x / flat * side : 0));
-		boolean fx = !dev.skyglass.gui.Fx.none();
-		float run = fx ? (System.currentTimeMillis() % 1800L) / 1800f : 0f;
-		Vec3 prev = from;
-		for (int i = 1; i <= WAY_PIECES; i++) {
-			double t = i / (double) WAY_PIECES, u = 1 - t;
-			Vec3 p = new Vec3(u * u * from.x + 2 * u * t * mid.x + t * t * to.x, u * u * from.y + 2 * u * t * mid.y + t * t * to.y, u * u * from.z + 2 * u * t * mid.z + t * t * to.z);
-			// the light: brightest where it is right now, running from you to the burrow
-			float wave = fx ? Math.max(0f, 1f - Math.abs((float) t - run) * 5f) : 0f;
-			Gizmos.line(prev, p, 0xF0000000 | (dev.skyglass.gui.Glass.lighten(rgb, wave * 0.55f) & 0xFFFFFF), 8f).setAlwaysOnTop(); // as thick as the commission path
-			prev = p;
+			Gizmos.line(from, to, -402653184 | rgb, 8.0F).setAlwaysOnTop();
+		} else {
+			double scale = DianaLines.arcScale(cam.distanceToSqr(to));
+			double lift = 9.0 * scale;
+			double side = 4.0 * scale;
+			Vec3 mid = new Vec3(
+				(from.x + to.x) / 2.0 - (flat > 0.001 ? look.z / flat * side : 0.0),
+				(from.y + to.y) / 2.0 + lift * 2.0,
+				(from.z + to.z) / 2.0 + (flat > 0.001 ? look.x / flat * side : 0.0)
+			);
+			boolean fx = !Fx.none();
+			float run = fx ? (float)(System.currentTimeMillis() % 1800L) / 1800.0F : 0.0F;
+			Vec3 prev = from;
+
+			for (int i = 1; i <= 28; i++) {
+				double t = i / 28.0;
+				double u = 1.0 - t;
+				Vec3 p = new Vec3(
+					u * u * from.x + 2.0 * u * t * mid.x + t * t * to.x,
+					u * u * from.y + 2.0 * u * t * mid.y + t * t * to.y,
+					u * u * from.z + 2.0 * u * t * mid.z + t * t * to.z
+				);
+				float wave = fx ? Math.max(0.0F, 1.0F - Math.abs((float)t - run) * 5.0F) : 0.0F;
+				Gizmos.line(prev, p, -268435456 | Glass.lighten(rgb, wave * 0.55F) & 16777215, 8.0F).setAlwaysOnTop();
+				prev = p;
+			}
 		}
 	}
 }

@@ -1,4 +1,12 @@
 package dev.skyglass.overlay;
+import dev.skyglass.DemoScreens;
+import dev.skyglass.data.ItemUtil;
+import dev.skyglass.data.Rarity;
+import dev.skyglass.finder.ItemFinder;
+import dev.skyglass.gui.Fx;
+import dev.skyglass.gui.Theme;
+import dev.skyglass.util.Mc;
+import net.minecraft.world.inventory.Slot;
 
 import dev.skyglass.SkyGlass;
 import dev.skyglass.config.GlassConfig;
@@ -357,6 +365,8 @@ public abstract class Overlay {
 	public boolean keyPressed(KeyEvent e) {
 		Hit h = hitAt(mouseX, mouseY);
 		if (h != null && h.slot >= 0 && h.action == null) {
+			Slot hovered = h.slot < menu.slots.size() ? menu.getSlot(h.slot) : null;
+			if (BazaarOrders.copy(screen, hovered, e)) return true;
 			int digit = dev.skyglass.util.Mc.digit(e);
 			if (digit >= 1 && digit <= 9) {
 				sendClick(h.slot, digit - 1, ContainerInput.SWAP);
@@ -388,13 +398,19 @@ public abstract class Overlay {
 	}
 
 	protected void sendClick(int slot, int button, ContainerInput type) {
-		if (mc.gameMode == null || mc.player == null) return;
-		if (slot < 0 || slot >= menu.slots.size()) return;
-		if (dev.skyglass.DemoScreens.isDemo(menu)) {
-			dev.skyglass.DemoScreens.onClick(menu, slot, button, screen.getTitle().getString());
-			return;
+		if (this.mc.gameMode != null && this.mc.player != null) {
+			if (slot >= 0 && slot < this.menu.slots.size()) {
+				if (button == 0 && type == ContainerInput.PICKUP) {
+					BazaarOrders.quantityClick(this.screen, this.menu.getSlot(slot));
+				}
+
+				if (DemoScreens.isDemo(this.menu)) {
+					DemoScreens.onClick(this.menu, slot, button, this.screen.getTitle().getString());
+				} else {
+					this.mc.gameMode.handleContainerInput(this.menu.containerId, slot, button, type, this.mc.player);
+				}
+			}
 		}
-		mc.gameMode.handleContainerInput(menu.containerId, slot, button, type, mc.player);
 	}
 
 	/** Sends a chat command a player could type (without the slash), throttled by the configured cooldown. */

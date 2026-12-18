@@ -1,4 +1,32 @@
 package dev.skyglass.debug;
+import com.google.gson.GsonBuilder;
+import com.mojang.blaze3d.platform.Window;
+import dev.skyglass.combat.Alerts;
+import dev.skyglass.combat.MobEsp;
+import dev.skyglass.data.RarityGlow;
+import dev.skyglass.desert.PeltGuide;
+import dev.skyglass.dungeon.DungeonEsp;
+import dev.skyglass.events.RiftFinds;
+import dev.skyglass.foraging.Foraging;
+import dev.skyglass.foraging.HuntingEsp;
+import dev.skyglass.mining.BlockGlow;
+import dev.skyglass.mining.CommissionMobs;
+import dev.skyglass.mining.MineshaftEsp;
+import dev.skyglass.mining.MiningFx;
+import dev.skyglass.nav.GardenPests;
+import dev.skyglass.social.People;
+import dev.skyglass.util.Rx;
+import dev.skyglass.world.EspLive;
+import dev.skyglass.world.NameCache;
+import java.time.LocalDateTime;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.IdentityHashMap;
+import java.util.Map.Entry;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.Game;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AfterInit;
+import net.minecraft.world.entity.Display.TextDisplay;
+import net.minecraft.world.phys.Vec3;
 
 import dev.skyglass.SkyGlass;
 import dev.skyglass.board.BoardReader;
@@ -346,18 +374,21 @@ public final class DebugProbe {
 	}
 
 	/** The glow providers, as mixin/EntityMixin asks them (the first that answers gives the colour). */
-	private static final Prov[] GLOW = {
-			new Prov("RarityGlow", dev.skyglass.data.RarityGlow::colorOf),
-			new Prov("MobEsp", dev.skyglass.combat.MobEsp::glowColor),
-			new Prov("MineshaftEsp", dev.skyglass.mining.MineshaftEsp::glowColor),
-			new Prov("Alerts", dev.skyglass.combat.Alerts::glowColor),
-			new Prov("DungeonEsp", dev.skyglass.dungeon.DungeonEsp::glowColor),
-			new Prov("Foraging", dev.skyglass.foraging.Foraging::glowColor),
-			new Prov("HuntingEsp", dev.skyglass.foraging.HuntingEsp::glowColor),
-			new Prov("GardenPests", dev.skyglass.nav.GardenPests::glowColor),
-			new Prov("MiningFx", dev.skyglass.mining.MiningFx::glowColor),
-			new Prov("CommissionMobs", dev.skyglass.mining.CommissionMobs::glowColor),
-			new Prov("PeltGuide", dev.skyglass.desert.PeltGuide::glowColor)};
+	private static final DebugProbe.Prov[] GLOW = new DebugProbe.Prov[]{
+		new DebugProbe.Prov("RarityGlow", RarityGlow::colorOf),
+		new DebugProbe.Prov("MobEsp", MobEsp::glowColor),
+		new DebugProbe.Prov("MineshaftEsp", MineshaftEsp::glowColor),
+		new DebugProbe.Prov("Alerts", Alerts::glowColor),
+		new DebugProbe.Prov("DungeonEsp", DungeonEsp::glowColor),
+		new DebugProbe.Prov("Foraging", Foraging::glowColor),
+		new DebugProbe.Prov("HuntingEsp", HuntingEsp::glowColor),
+		new DebugProbe.Prov("GardenPests", GardenPests::glowColor),
+		new DebugProbe.Prov("MiningFx", MiningFx::glowColor),
+		new DebugProbe.Prov("CommissionMobs", CommissionMobs::glowColor),
+		new DebugProbe.Prov("PeltGuide", PeltGuide::glowColor),
+		new DebugProbe.Prov("People", People::glowColor),
+		new DebugProbe.Prov("RiftFinds", RiftFinds::glowColor)
+	};
 
 	/** Which ESP claims this entity and with what colour ("MobEsp#FF5555 Alerts#55FF55"), "" for none. */
 	static String claims(Entity e) {

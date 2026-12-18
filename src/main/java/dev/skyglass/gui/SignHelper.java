@@ -1,4 +1,13 @@
 package dev.skyglass.gui;
+import dev.skyglass.board.BoardReader;
+import dev.skyglass.inventory.Accessories;
+import dev.skyglass.overlay.BazaarOrders;
+import dev.skyglass.overlay.MarketHelpers;
+import dev.skyglass.util.Mc;
+import dev.skyglass.util.Typing;
+import java.util.Map.Entry;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.skyglass.config.GlassConfig;
@@ -78,77 +87,108 @@ public final class SignHelper {
 	private static final int ROW = 26;
 
 	public static void init() {
-		dev.skyglass.util.Typing.field(SignHelper::replacesSign); // the sign's own lines are hidden then: a click beside them must not end the typing
-		ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
-			if (screen instanceof AbstractContainerScreen<?>) {
-				lastMenu = screen.getTitle().getString().toLowerCase(Locale.ROOT);
-				return;
-			}
-			if (!(screen instanceof AbstractSignEditScreen)) return;
-			Access access = (Access) screen;
-			String lines = access.skyglass$lines().toLowerCase(Locale.ROOT);
-			String market = MarketOverlay.pendingMarket();
-			boolean marketEnabled = GlassConfig.get().marketOverlay && dev.skyglass.board.BoardReader.onHypixel();
-			Mode m = detect(lines, market);
-			boolean marketSearch = (m == Mode.AH || m == Mode.BZ)
-					&& marketEnabled && (market != null || lines.contains("enter query")
-					|| lastMenu.contains("auction") || lastMenu.contains("bazaar"));
-			boolean marketNumber = m == Mode.NUMBER && marketEnabled && market != null;
-			if (m == null || (!marketSearch && !marketNumber && !GlassConfig.get().signHelper)) return;
-			// 4.11: a resize sets the same screen up again and drops its handlers - they go back on, what was typed stays
-			if (activeSearch != screen) {
-				mode = m;
-				accessoriesOnly = m == Mode.AH && (MarketOverlay.pendingAccessorySearch()
-						|| lastMenu.contains("auction") && lastMenu.contains("accessories"));
-				returnMarket = marketSearch ? m.title : marketNumber ? market : null;
-				activeSearch = m != Mode.NUMBER || marketNumber ? screen : null;
-				numberTitle = numberTitle(lines);
-				query = marketNumber ? access.skyglass$first() : "";
-				kept = false;
-				if (m != Mode.NUMBER && GlassConfig.get().searchKeep && !history(m).isEmpty()) {
-					query = history(m).get(0);
-					kept = true;
+		Typing.field(SignHelper::replacesSign);
+		ScreenEvents.AFTER_INIT
+			.register(
+				(mc, screen, w, h) -> {
+					if (screen instanceof AbstractContainerScreen) {
+						lastMenu = screen.getTitle().getString().toLowerCase(Locale.ROOT);
+					} else if (screen instanceof AbstractSignEditScreen) {
+						SignHelper.Access access = (SignHelper.Access)screen;
+						String lines = access.skyglass$lines().toLowerCase(Locale.ROOT);
+						String market = MarketOverlay.pendingMarket();
+						boolean marketEnabled = GlassConfig.get().marketOverlay && BoardReader.onHypixel();
+						SignHelper.Mode m = detect(lines, market);
+						boolean marketSearch = (m == SignHelper.Mode.AH || m == SignHelper.Mode.BZ)
+							&& marketEnabled
+							&& (market != null || lines.contains("enter query") || lastMenu.contains("auction") || lastMenu.contains("bazaar"));
+						boolean buyQuantity = m == SignHelper.Mode.NUMBER
+							&& numberTitle(lines).equals("Quantity")
+							&& lastMenu.equals("how many do you want?")
+							&& MarketHelpers.on()
+							&& BoardReader.onHypixel();
+						boolean marketNumber = m == SignHelper.Mode.NUMBER && (marketEnabled && market != null || buyQuantity);
+						if (m != null && (marketSearch || marketNumber || GlassConfig.get().signHelper)) {
+							if (activeSearch != screen) {
+								mode = m;
+								accessoriesOnly = m == SignHelper.Mode.AH
+									&& (MarketOverlay.pendingAccessorySearch() || lastMenu.contains("auction") && lastMenu.contains("accessories"));
+								returnMarket = marketSearch ? m.title : (marketNumber ? market : null);
+								activeSearch = m == SignHelper.Mode.NUMBER && !marketNumber ? null : screen;
+								numberTitle = numberTitle(lines);
+								bazaarQuantity = buyQuantity;
+								quantityLimit = buyQuantity ? BazaarOrders.consumeMaximum() : 0L;
+								query = marketNumber ? access.skyglass$first() : "";
+								kept = false;
+								if (m != SignHelper.Mode.NUMBER && GlassConfig.get().searchKeep && !history(m).isEmpty()) {
+									query = history(m).get(0);
+									kept = true;
+								}
+
+								selected = 0;
+								scroll = 0;
+							}
+
+							hitsFor = null;
+							int mine = ++setUp;
+							ScreenKeyboardEvents.allowKeyPress(screen).register((s, e) -> mine != setUp || !key(s, e));
+							ScreenKeyboardEvents.allowCharType(screen).register((s, e) -> mine != setUp || !chr(e));
+							ScreenMouseEvents.allowMouseClick(screen).register((s, e) -> mine != setUp || !click(s, e.x(), e.y(), Mc.button(e)));
+							ScreenMouseEvents.allowMouseScroll(screen).register((s, mx, my, sx, sy) -> mine != setUp || !scrolled(sy));
+							ScreenEvents.afterExtract(screen).register((s, g, mx, my, pt) -> {
+								if (mine == setUp) {
+									int was = Letters.begin();
+
+									try {
+										render(s, g, mx, my);
+									} finally {
+										Letters.end(was);
+									}
+								}
+							});
+							ScreenEvents.remove(screen).register(s -> {
+								if (mine == setUp) {
+									if (activeSearch == s) {
+										activeSearch = null;
+									}
+
+									mode = null;
+								}
+							});
+						}
+					}
 				}
-				selected = 0;
-				scroll = 0;
-			}
-			hitsFor = null;
-			// only the handlers of the latest set-up act: if a resize kept the old ones too, a key would otherwise count twice
-			int mine = ++setUp;
-			ScreenKeyboardEvents.allowKeyPress(screen).register((s, e) -> mine != setUp || !key(s, e));
-			ScreenKeyboardEvents.allowCharType(screen).register((s, e) -> mine != setUp || !chr(e));
-			ScreenMouseEvents.allowMouseClick(screen).register((s, e) -> mine != setUp || !click(s, e.x(), e.y(), dev.skyglass.util.Mc.button(e)));
-			ScreenMouseEvents.allowMouseScroll(screen).register((s, mx, my, sx, sy) -> mine != setUp || !scrolled(sy));
-			ScreenEvents.afterExtract(screen).register((s, g, mx, my, pt) -> {
-				if (mine != setUp) return;
-				int was = Letters.begin();
-				try {
-					render(s, g, mx, my);
-				} finally {
-					Letters.end(was);
-				}
-			});
-			ScreenEvents.remove(screen).register(s -> {
-				if (mine != setUp) return;
-				if (activeSearch == s) activeSearch = null;
-				mode = null;
-			});
-		});
+			);
 	}
 
 	private static int setUp;
 
-	private static Mode detect(String lines, String market) {
+	private static SignHelper.Mode detect(String lines, String market) {
 		boolean marker = lines.contains("^^^");
-		boolean numeric = lines.contains("amount") || lines.contains("price") || lines.contains("bid")
-				|| lines.contains("coins") || lines.contains("quantity") || lines.contains("how many")
-				|| lines.contains("duration") || lines.contains("hours");
-		if ((marker && numeric) || ("Bazaar".equals(market) && (lines.contains("to order") || lines.contains("^^flipping^^")))) return Mode.NUMBER;
-		if (lines.contains("enter query") || lines.contains("search") || (marker && !numeric && (market != null || lastMenu.contains("auction") || lastMenu.contains("bazaar") || lastMenu.contains("museum")))) {
-			if (market == null && lastMenu.contains("museum")) return Mode.MUSEUM;
-			return ("Bazaar".equals(market) || market == null && lastMenu.contains("bazaar")) ? Mode.BZ : Mode.AH;
+		boolean numeric = lines.contains("amount")
+			|| lines.contains("price")
+			|| lines.contains("bid")
+			|| lines.contains("coins")
+			|| lines.contains("quantity")
+			|| lines.contains("how many")
+			|| lines.contains("duration")
+			|| lines.contains("hours");
+		if ((!marker || !numeric)
+			&& (!"Bazaar".equals(market) && !lastMenu.equals("how many do you want?") || !lines.contains("to order") && !lines.contains("^^flipping^^"))) {
+			if (lines.contains("enter query")
+				|| lines.contains("search")
+				|| marker && !numeric && (market != null || lastMenu.contains("auction") || lastMenu.contains("bazaar") || lastMenu.contains("museum"))) {
+				if (market == null && lastMenu.contains("museum")) {
+					return SignHelper.Mode.MUSEUM;
+				} else {
+					return !"Bazaar".equals(market) && (market != null || !lastMenu.contains("bazaar")) ? SignHelper.Mode.AH : SignHelper.Mode.BZ;
+				}
+			} else {
+				return null;
+			}
+		} else {
+			return SignHelper.Mode.NUMBER;
 		}
-		return null;
 	}
 
 	private static String numberTitle(String lines) {
@@ -260,51 +300,82 @@ public final class SignHelper {
 
 	// ----------------------------------------------------------------------------------------------- input ---
 
-	private static boolean key(Screen s, net.minecraft.client.input.KeyEvent e) {
-		Access a = (Access) s;
-		if (mode == Mode.NUMBER) {
+	private static boolean key(Screen s, KeyEvent e) {
+		SignHelper.Access a = (SignHelper.Access)s;
+		if (mode == SignHelper.Mode.NUMBER) {
 			if (replacesSign(s)) {
-				if (e.isEscape()) return false;
-				if (e.isConfirmation()) confirmNumber(a);
-				else if (e.key() == InputConstants.KEY_BACKSPACE && !query.isEmpty()) {
-					query = e.hasControlDown() ? "" : query.substring(0, query.length() - 1);
-				} else if (e.isPaste()) {
-					String paste = Minecraft.getInstance().keyboardHandler.getClipboard();
-					if (paste != null) query = boundedNumberInput(query + paste);
-				}
-				return true;
-			}
-			if (e.isConfirmation() && a.skyglass$line() == 0) {
-				Double v = Calc.eval(a.skyglass$first());
-				if (v != null && Calc.hasMaths(a.skyglass$first())) {
-					a.skyglass$setFirst(Calc.plain(v));
-					a.skyglass$done();
+				if (e.isEscape()) {
+					return false;
+				} else {
+					if (e.isConfirmation()) {
+						confirmNumber(a);
+					} else if (e.key() == 259 && !query.isEmpty()) {
+						query = e.hasControlDown() ? "" : query.substring(0, query.length() - 1);
+					} else if (e.isPaste()) {
+						String paste = Minecraft.getInstance().keyboardHandler.getClipboard();
+						if (paste != null) {
+							query = numberInput(query + paste);
+						}
+					}
+
 					return true;
 				}
+			} else {
+				if (e.isConfirmation() && a.skyglass$line() == 0) {
+					Double v = SignHelper.Calc.eval(a.skyglass$first());
+					if (v != null && SignHelper.Calc.hasMaths(a.skyglass$first())) {
+						a.skyglass$setFirst(SignHelper.Calc.plain(v));
+						a.skyglass$done();
+						return true;
+					}
+				}
+
+				return false;
 			}
+		} else if (!searching()) {
 			return false;
+		} else {
+			List<SignHelper.Hit> l = hits();
+			int n = l.size();
+			int k = e.key();
+			if (k == 264 && n > 0) {
+				select((selected + 1) % n);
+			} else if (k == 265 && n > 0) {
+				select(selected <= 0 ? n - 1 : selected - 1);
+			} else if (k == 267 && n > 0) {
+				select(Math.min(n - 1, selected + 5));
+			} else if (k == 266 && n > 0) {
+				select(Math.max(0, selected - 5));
+			} else if (k == 261 && query.isBlank() && selected < n) {
+				forget(l.get(selected).name());
+			} else if (k == 259) {
+				if (e.hasControlDown() || kept) {
+					query = "";
+				}
+
+				kept = false;
+				if (query.isEmpty()) {
+					return true;
+				}
+
+				if (e.hasControlDown()) {
+					query = "";
+				} else if (!query.isEmpty()) {
+					query = query.substring(0, query.length() - 1);
+				}
+			} else if (e.isPaste()) {
+				String clip = Minecraft.getInstance().keyboardHandler.getClipboard();
+				if (clip != null) {
+					query = query + clip.replace('\n', ' ').replace('\r', ' ');
+				}
+			} else if (e.isEscape()) {
+				submit(s, "");
+			} else if (e.isConfirmation()) {
+				submit(s, query);
+			}
+
+			return true;
 		}
-		if (!searching()) return false;
-		List<Hit> l = hits();
-		int n = l.size();
-		int k = e.key();
-		if (k == InputConstants.KEY_DOWN && n > 0) select((selected + 1) % n);
-		else if (k == InputConstants.KEY_UP && n > 0) select(selected <= 0 ? n - 1 : selected - 1);
-		else if (k == InputConstants.KEY_PAGEDOWN && n > 0) select(Math.min(n - 1, selected + VISIBLE));
-		else if (k == InputConstants.KEY_PAGEUP && n > 0) select(Math.max(0, selected - VISIBLE));
-		else if (k == InputConstants.KEY_DELETE && query.isBlank() && selected < n) forget(l.get(selected).name());
-		else if (k == InputConstants.KEY_BACKSPACE) {
-			if (e.hasControlDown() || kept) query = "";
-			kept = false;
-			if (query.isEmpty()) return true;
-			if (e.hasControlDown()) query = "";
-			else if (!query.isEmpty()) query = query.substring(0, query.length() - 1);
-		} else if (e.isPaste()) {
-			String clip = Minecraft.getInstance().keyboardHandler.getClipboard();
-			if (clip != null) query += clip.replace('\n', ' ').replace('\r', ' ');
-		} else if (e.isEscape()) submit(s, "");
-		else if (e.isConfirmation()) submit(s, query);
-		return true; // the sign itself gets no keys while the overlay is open
 	}
 
 	private static void select(int i) {
@@ -313,20 +384,26 @@ public final class SignHelper {
 		if (selected >= scroll + VISIBLE) scroll = selected - VISIBLE + 1;
 	}
 
-	private static boolean chr(net.minecraft.client.input.CharacterEvent e) {
-		if (mode == Mode.NUMBER && activeSearch != null) {
-			query = boundedNumberInput(query + e.codepointAsString());
+	private static boolean chr(CharacterEvent e) {
+		if (mode == SignHelper.Mode.NUMBER && activeSearch != null) {
+			query = numberInput(query + e.codepointAsString());
+			return true;
+		} else if (!searching()) {
+			return false;
+		} else {
+			if (e.isAllowedChatCharacter() && query.length() < 40) {
+				if (kept) {
+					query = "";
+				}
+
+				kept = false;
+				query = query + e.codepointAsString();
+				selected = 0;
+				scroll = 0;
+			}
+
 			return true;
 		}
-		if (!searching()) return false;
-		if (e.isAllowedChatCharacter() && query.length() < 40) {
-			if (kept) query = ""; // typing over the search of last time
-			kept = false;
-			query += e.codepointAsString();
-			selected = 0;
-			scroll = 0;
-		}
-		return true;
 	}
 
 	private static boolean scrolled(double dy) {
@@ -364,27 +441,52 @@ public final class SignHelper {
 	}
 
 	private static boolean click(Screen s, double mx, double my, int button) {
-		if (mode == Mode.NUMBER && replacesSign(s)) {
+		if (mode == SignHelper.Mode.NUMBER && replacesSign(s)) {
 			int[] box = numberPanel(s);
-			if (Glass.inside((int) mx, (int) my, box[0] + box[2] - 78, box[1] + 74, 66, 20)) {
-				confirmNumber((Access) s);
-			}
-			return true;
-		}
-		if (!searching()) return false;
-		int[] p = panel(s);
-		List<Hit> l = hits();
-		int top = p[1] + 54;
-		int row = rowHeight(s);
-		for (int i = 0; i < VISIBLE && scroll + i < l.size(); i++) {
-			int ry = top + i * row;
-			if (mx >= p[0] + 8 && mx < p[0] + p[2] - 8 && my >= ry && my < ry + row - 2) {
-				if (button == 1 && query.isBlank()) forget(l.get(scroll + i).name()); // a recent search: gone with a right click
-				else if (button == 0) submit(s, l.get(scroll + i).name());
+			if (bazaarQuantity && Glass.inside((int)mx, (int)my, box[0] + 12, box[1] + 74, box[2] - 24, 20)) {
+				long[] options = quantityOptions();
+				int index = ((int)mx - box[0] - 12) / Math.max(1, (box[2] - 24) / options.length);
+				if (button == 0 && index < options.length) {
+					query = Long.toString(options[index]);
+				}
+
+				if (button == 1 && index < 3) {
+					saveQuantity(index);
+				}
+
+				return true;
+			} else if (button != 0) {
+				return true;
+			} else {
+				if (Glass.inside((int)mx, (int)my, box[0] + box[2] - 78, box[1] + numberButtonY(), 66, 20)) {
+					confirmNumber((SignHelper.Access)s);
+				}
+
 				return true;
 			}
+		} else if (!searching()) {
+			return false;
+		} else {
+			int[] p = panel(s);
+			List<SignHelper.Hit> l = hits();
+			int top = p[1] + 54;
+			int row = rowHeight(s);
+
+			for (int i = 0; i < 5 && scroll + i < l.size(); i++) {
+				int ry = top + i * row;
+				if (mx >= p[0] + 8 && mx < p[0] + p[2] - 8 && my >= ry && my < ry + row - 2) {
+					if (button == 1 && query.isBlank()) {
+						forget(l.get(scroll + i).name());
+					} else if (button == 0) {
+						submit(s, l.get(scroll + i).name());
+					}
+
+					return true;
+				}
+			}
+
+			return true;
 		}
-		return true;
 	}
 
 	// ----------------------------------------------------------------------------------------------- draw ---
@@ -467,37 +569,60 @@ public final class SignHelper {
 	}
 
 	private static String boundedNumberInput(String input) {
-		String cleaned = input.replaceAll("[^0-9., +*/xX()kKmMbB-]", "");
+		String cleaned = input.replaceAll("[^0-9., +*/a-zA-Z()×÷%^_-]", "");
 		return cleaned.substring(0, Math.min(40, cleaned.length()));
 	}
 
-	private static void confirmNumber(Access sign) {
-		Double value = Calc.eval(query);
-		if (value == null || value <= 0 || value >= Long.MAX_VALUE) return;
-		sign.skyglass$setFirst(Calc.hasMaths(query) || query.contains(",") ? Calc.plain(value) : query.strip());
-		MarketOverlay.expectFollowUp(returnMarket);
-		sign.skyglass$done();
+	private static void confirmNumber(SignHelper.Access sign) {
+		Double value = bazaarQuantity ? quantity(query, quantityLimit) : SignHelper.Calc.eval(query);
+		if (value != null && !(value <= 0.0) && !(value >= 9.223372E18F)) {
+			sign.skyglass$setFirst(!bazaarQuantity && !SignHelper.Calc.hasMaths(query) && !query.contains(",") ? query.strip() : SignHelper.Calc.plain(value));
+			MarketOverlay.expectFollowUp(returnMarket);
+			sign.skyglass$done();
+		}
 	}
 
 	private static int[] numberPanel(Screen screen) {
 		int width = Math.min(320, screen.width - 20);
-		return new int[] {(screen.width - width) / 2, (screen.height - 106) / 2, width};
+		return new int[]{(screen.width - width) / 2, (screen.height - numberButtonY() - 32) / 2, width};
 	}
 
 	private static void renderNumber(Screen screen, GuiGraphicsExtractor g, Font font, int mx, int my) {
 		int[] box = numberPanel(screen);
-		int x = box[0], y = box[1], w = box[2];
-		GlassKit.pane(g, x, y, w, 106, GlassConfig.get().cornerRadius);
-		Glass.text(g, font, numberTitle, x + 12, y + 11, 0xFFFFFFFF);
-		Glass.pill(g, x + 12, y + 28, w - 24, 22, true, 0);
+		int x = box[0];
+		int y = box[1];
+		int w = box[2];
+		GlassKit.pane(g, x, y, w, numberButtonY() + 32, GlassConfig.get().cornerRadius);
+		Glass.text(g, font, numberTitle, x + 12, y + 11, -1);
+		Glass.pill(g, x + 12, y + 28, w - 24, 22, true, 0.0F);
 		String input = query.isEmpty() ? "Enter a value" : font.plainSubstrByWidth(query, w - 40, true);
-		Glass.text(g, font, input, x + 20, y + 35, query.isEmpty() ? 0xFF9AA5B7 : 0xFFFFFFFF);
-		Double result = Calc.eval(query);
-		String hint = query.isEmpty() ? "Examples  64  ·  1.5m  ·  64*32"
-				: result == null || result <= 0 || result >= Long.MAX_VALUE ? "Enter a positive number" : "= " + Calc.pretty(result);
-		Glass.text(g, font, Glass.ellipsize(font, hint, w - 24), x + 12, y + 57, 0xFFB7C7DA);
-		Glass.button(g, font, x + w - 78, y + 74, 66, 20, "Continue", true,
-				Glass.inside(mx, my, x + w - 78, y + 74, 66, 20) ? 1f : 0f);
+		Glass.text(g, font, input, x + 20, y + 35, query.isEmpty() ? -6642249 : -1);
+		Double result = bazaarQuantity ? quantity(query, quantityLimit) : SignHelper.Calc.eval(query);
+		String hint = query.isEmpty()
+			? (bazaarQuantity && quantityLimit > 0L ? "Maximum " + SignHelper.Calc.pretty(quantityLimit) : "Examples  3st  ·  2inv  ·  1.5m*5%")
+			: (result != null && !(result <= 0.0) && !(result >= 9.223372E18F) ? "= " + SignHelper.Calc.pretty(result) : "Enter a positive number");
+		if (bazaarQuantity && !query.isEmpty() && result == null) {
+			hint = quantityLimit > 0L ? "Whole number up to " + SignHelper.Calc.pretty(quantityLimit) : "Enter a positive whole number";
+		}
+
+		Glass.text(g, font, Glass.ellipsize(font, hint, w - 24), x + 12, y + 57, -4732966);
+		if (bazaarQuantity) {
+			long[] values = quantityOptions();
+			int cell = (w - 24) / values.length;
+
+			for (int i = 0; i < values.length; i++) {
+				int px = x + 12 + cell * i;
+				String label = i == 3 ? "Max" : SignHelper.Calc.pretty(values[i]);
+				Glass.button(g, font, px, y + 74, cell - 3, 20, label, false, Glass.inside(mx, my, px, y + 74, cell - 3, 20) ? 1.0F : 0.0F);
+			}
+		}
+
+		int btn = y + numberButtonY();
+		if (bazaarQuantity) {
+			Glass.text(g, font, Glass.ellipsize(font, "Right-click a preset to save", w - 91), x + 12, btn + 6, -4732966);
+		}
+
+		Glass.button(g, font, x + w - 78, btn, 66, 20, "Continue", true, Glass.inside(mx, my, x + w - 78, btn, 66, 20) ? 1.0F : 0.0F);
 	}
 
 	private static ItemStack lForIcon() {
@@ -535,76 +660,204 @@ public final class SignHelper {
 		}
 
 		static boolean hasMaths(String q) {
-			return q.matches(".*[0-9].*") && q.matches(".*([+*/x()-]|[0-9.]\\s*[kmbKMB]).*");
+			return q.matches(".*[0-9].*") && q.matches(".*([+*/x()×÷%^a-zA-Z-]|[0-9.]\\s*[kmbKMB]).*");
 		}
 
 		static Double eval(String q) {
-			if (q == null || q.isBlank()) return null;
-			try {
-				Calc c = new Calc(q.replace(",", "").replace(" ", "").toLowerCase(Locale.ROOT));
-				double v = c.sum();
-				return c.i == c.s.length() && Double.isFinite(v) ? v : null;
-			} catch (RuntimeException e) {
+			if (q != null && !q.isBlank() && q.length() <= 256) {
+				try {
+					SignHelper.Calc c = new SignHelper.Calc(q.replace('×', '*').replace('÷', '/').replace(",", "").replace(" ", "").toLowerCase(Locale.ROOT));
+					double v = c.sum();
+					return c.i == c.s.length() && Math.abs(v) < 9.223372E18F ? v : null;
+				} catch (RuntimeException var4) {
+					return null;
+				}
+			} else {
 				return null;
 			}
 		}
 
 		private double sum() {
-			double v = product();
-			while (i < s.length() && (s.charAt(i) == '+' || s.charAt(i) == '-')) {
-				char op = s.charAt(i++);
-				double r = product();
+			double v = this.product();
+
+			while (this.i < this.s.length() && (this.s.charAt(this.i) == '+' || this.s.charAt(this.i) == '-')) {
+				char op = this.s.charAt(this.i++);
+				double r = this.product();
 				v = op == '+' ? v + r : v - r;
 			}
+
 			return v;
 		}
 
 		private double product() {
-			double v = unit();
-			while (i < s.length() && (s.charAt(i) == '*' || s.charAt(i) == 'x' || s.charAt(i) == '/')) {
-				char op = s.charAt(i++);
-				double r = unit();
+			double v = this.unit();
+
+			while (this.i < this.s.length() && (this.s.charAt(this.i) == '*' || this.s.charAt(this.i) == 'x' || this.s.charAt(this.i) == '/')) {
+				char op = this.s.charAt(this.i++);
+				double r = this.unit();
 				v = op == '/' ? v / r : v * r;
 			}
+
 			return v;
 		}
 
 		private double unit() {
-			if (i < s.length() && s.charAt(i) == '-') {
-				i++;
-				return -unit();
-			}
-			double v;
-			if (i < s.length() && s.charAt(i) == '(') {
-				i++;
-				v = sum();
-				if (i >= s.length() || s.charAt(i) != ')') throw new IllegalArgumentException();
-				i++;
+			if (this.i < this.s.length() && this.s.charAt(this.i) == '-') {
+				this.i++;
+				return -this.unit();
 			} else {
-				int start = i;
-				while (i < s.length() && (Character.isDigit(s.charAt(i)) || s.charAt(i) == '.')) i++;
-				if (start == i) throw new IllegalArgumentException();
-				v = Double.parseDouble(s.substring(start, i));
-			}
-			if (i < s.length()) {
-				switch (s.charAt(i)) {
-					case 'k' -> { v *= 1e3; i++; }
-					case 'm' -> { v *= 1e6; i++; }
-					case 'b' -> { v *= 1e9; i++; }
-					default -> { }
+				int functionStart = this.i;
+
+				while (this.i < this.s.length() && Character.isLetter(this.s.charAt(this.i))) {
+					this.i++;
+				}
+
+				String function = this.s.substring(functionStart, this.i);
+				double v;
+				if (this.i < this.s.length() && this.s.charAt(this.i) == '(') {
+					this.i++;
+					double argument = this.sum();
+					if (!Double.isFinite(argument)) {
+						throw new IllegalArgumentException();
+					}
+					v = switch (function) {
+						case "" -> argument;
+						case "ceil" -> Math.ceil(argument);
+						case "floor" -> Math.floor(argument);
+						case "round" -> Math.copySign(Math.floor(Math.abs(argument) + 0.5), argument);
+						case "abs" -> Math.abs(argument);
+						default -> throw new IllegalArgumentException();
+					};
+					if (this.i >= this.s.length() || this.s.charAt(this.i) != ')') {
+						throw new IllegalArgumentException();
+					}
+
+					this.i++;
+				} else {
+					if (!function.isEmpty()) {
+						throw new IllegalArgumentException();
+					}
+
+					int start = this.i;
+
+					while (this.i < this.s.length() && (Character.isDigit(this.s.charAt(this.i)) || this.s.charAt(this.i) == '.')) {
+						this.i++;
+					}
+
+					if (start == this.i) {
+						throw new IllegalArgumentException();
+					}
+
+					v = Double.parseDouble(this.s.substring(start, this.i));
+				}
+
+				if (this.i < this.s.length()) {
+					switch (this.s.charAt(this.i)) {
+						case '%':
+							v /= 100.0;
+							this.i++;
+							break;
+						case 'b':
+							v *= 1.0E9;
+							this.i++;
+							break;
+						case 'i':
+							if (!this.s.startsWith("inv", this.i)) {
+								throw new IllegalArgumentException();
+							}
+
+							v *= 2304.0;
+							this.i += 3;
+							break;
+						case 'k':
+							v *= 1000.0;
+							this.i++;
+							break;
+						case 'm':
+							v *= 1000000.0;
+							this.i++;
+							break;
+						case 's':
+							if (!this.s.startsWith("st", this.i)) {
+								throw new IllegalArgumentException();
+							}
+
+							v *= 64.0;
+							this.i += 2;
+							break;
+						case 't':
+							v *= 1.0E12;
+							this.i++;
+					}
+				}
+
+				if (this.i < this.s.length() && this.s.charAt(this.i) == '^') {
+					this.i++;
+					v = Math.pow(v, this.unit());
+				}
+
+				if (!Double.isFinite(v)) {
+					throw new IllegalArgumentException();
+				} else {
+					return v;
 				}
 			}
-			return v;
 		}
 
 		static String plain(double v) {
-			if (Math.abs(v - Math.rint(v)) < 1e-6) return String.valueOf((long) Math.rint(v));
-			return String.format(Locale.ROOT, "%.2f", v).replaceAll("0+$", "").replaceAll("\\.$", "");
+			return Math.abs(v - Math.rint(v)) < 1.0E-6
+				? String.valueOf((long)Math.rint(v))
+				: String.format(Locale.ROOT, "%.2f", v).replaceAll("0+$", "").replaceAll("\\.$", "");
 		}
 
 		static String pretty(double v) {
-			if (Math.abs(v - Math.rint(v)) < 1e-6) return String.format(Locale.ROOT, "%,d", (long) Math.rint(v));
-			return String.format(Locale.ROOT, "%,.2f", v);
+			return Math.abs(v - Math.rint(v)) < 1.0E-6 ? String.format(Locale.ROOT, "%,d", (long)Math.rint(v)) : String.format(Locale.ROOT, "%,.2f", v);
 		}
+	}
+
+	private static boolean bazaarQuantity;
+
+	private static long quantityLimit;
+
+	private static String numberInput(String input) {
+		String word = input.strip().toLowerCase(Locale.ROOT);
+		return bazaarQuantity && quantityLimit > 0L && !word.isEmpty() && "max".startsWith(word) ? word : boundedNumberInput(input);
+	}
+
+	public static Double quantity(String input, long limit) {
+		Double value = input.strip().equalsIgnoreCase("max") && limit > 0L ? (double)limit : SignHelper.Calc.eval(input);
+		return value == null || !(value > 0.0) || !(value <= 2.147483647E9) || value != Math.rint(value) || limit > 0L && !(value <= limit) ? null : value;
+	}
+
+	private static long[] quantityOptions() {
+		GlassConfig c = GlassConfig.get();
+		long bound = quantityLimit > 0L ? quantityLimit : 2147483647L;
+		long first = Math.clamp((long)c.bazaarQuantity1, 1L, bound);
+		long second = Math.clamp((long)c.bazaarQuantity2, 1L, bound);
+		long third = Math.clamp((long)c.bazaarQuantity3, 1L, bound);
+		return quantityLimit > 0L ? new long[]{first, second, third, quantityLimit} : new long[]{first, second, third};
+	}
+
+	private static void saveQuantity(int index) {
+		Double amount = quantity(query, quantityLimit);
+		if (amount != null && !(amount > 100000.0)) {
+			GlassConfig cfg = GlassConfig.get();
+			switch (index) {
+				case 0:
+					cfg.bazaarQuantity1 = amount.intValue();
+					break;
+				case 1:
+					cfg.bazaarQuantity2 = amount.intValue();
+					break;
+				case 2:
+					cfg.bazaarQuantity3 = amount.intValue();
+			}
+
+			GlassConfig.save();
+		}
+	}
+
+	private static int numberButtonY() {
+		return bazaarQuantity ? 102 : 74;
 	}
 }

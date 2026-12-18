@@ -76,6 +76,8 @@ public abstract class LevelRendererMixin {
 			if (rec) dev.skyglass.debug.DebugLog.scope("esp.mining.HollowsSolvers");
 			dev.skyglass.mining.HollowsSolvers.emit();
 			dev.skyglass.garden.Greenhouse.emit();
+			dev.skyglass.mining.PrecisionSpot.emit();
+			dev.skyglass.fishing.ThunderSparks.emit();
 			if (rec) dev.skyglass.debug.DebugLog.scope("esp.nav.GardenPests");
 			dev.skyglass.nav.GardenPests.plots(); // the plots' borders
 			if (rec) dev.skyglass.debug.DebugLog.scope("esp.fishing.SeaCreatures");
@@ -92,6 +94,7 @@ public abstract class LevelRendererMixin {
 					MineshaftEsp.emit();
 					if (rec) dev.skyglass.debug.DebugLog.scope("esp.events.FrozenTreasure");
 					dev.skyglass.events.FrozenTreasure.emit();
+					dev.skyglass.events.RiftFinds.emit();
 					if (rec) dev.skyglass.debug.DebugLog.scope("esp.mining.OreEsp");
 					dev.skyglass.mining.OreEsp.emit();
 					if (rec) dev.skyglass.debug.DebugLog.scope("esp.mining.PowderChests");

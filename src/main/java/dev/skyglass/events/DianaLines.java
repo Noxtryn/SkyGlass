@@ -17,4 +17,10 @@ final class DianaLines {
 	static boolean path(boolean mobOpened, boolean pending) {
 		return !mobOpened && !pending;
 	}
+
+	private static final double ARC_DISTANCE = 40.0;
+
+	static double arcScale(double distanceSquared) {
+		return -Math.expm1(-distanceSquared / 1600.0);
+	}
 }

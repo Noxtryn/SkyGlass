@@ -134,6 +134,7 @@ public final class ChatPipeline {
 			String raw = c.getString();
 			// Hypixel often writes colours as old § codes inside the text itself: they are no part of what a line says
 			String plain = dev.skyglass.util.Rx.noCodes(c.getString()).strip();
+			dev.skyglass.mining.WormTracker.spawnLine(plain);
 			// a tree gift (one message of many lines) as one line; hovering it shows the whole message. The foraging card and the moments
 			// still read every line of it
 			if (!splitting && cfg.compactGift && plain.contains("TREE GIFT") && plain.contains("You helped cut")) {
@@ -305,6 +306,11 @@ public final class ChatPipeline {
 				tidied = true;
 			}
 			// 5.2: long coin numbers short ("1,234,567 coins" - "1.23M coins"), colours and clicks kept
+			Component marked = dev.skyglass.social.People.chat(plain, c);
+			if (marked != null) {
+				c = marked;
+				tidied = true;
+			}
 			if (cfg.chatShortCoins) {
 				Component sc = ShortCoins.shorten(c);
 				if (sc != null) {

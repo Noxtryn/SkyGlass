@@ -20,7 +20,11 @@ public final class GardenMenus {
 	private static final Pattern MONTH = Pattern.compile("^((?:early |late )?(?:spring|summer|autumn|winter)), year (\\d{1,5})$");
 
 	public static boolean wanted(String title) {
-		return title.equals("crop milestones") || title.equals("jacob's farming contests") || LOADOUTS.matcher(title).matches() || MONTH.matcher(title).matches();
+		return CONTEST_HISTORY.matcher(title).matches()
+			|| title.equals("crop milestones")
+			|| title.equals("jacob's farming contests")
+			|| LOADOUTS.matcher(title).matches()
+			|| MONTH.matcher(title).matches();
 	}
 
 	/** {@code names} and {@code lore} by slot, null for an empty one. */
@@ -28,15 +32,26 @@ public final class GardenMenus {
 		Matcher m = LOADOUTS.matcher(title);
 		if (m.matches()) {
 			Loadouts.onMenu(m.group(1) == null ? 1 : Integer.parseInt(m.group(1)), names, lore);
-			return;
-		}
-		Matcher month = MONTH.matcher(title);
-		boolean calendar = month.matches();
-		for (int i = 0; i < names.length; i++) {
-			if (names[i] == null || lore.get(i) == null) continue;
-			if (calendar) Contests.onCalendar(month.group(1), Integer.parseInt(month.group(2)), names[i], lore.get(i));
-			else if (title.equals("crop milestones")) CropCounts.onMenu(names[i], lore.get(i));
-			else Contests.onMenu(names[i], lore.get(i));
+		} else {
+			Matcher month = MONTH.matcher(title);
+			boolean calendar = month.matches();
+			boolean history = CONTEST_HISTORY.matcher(title).matches();
+
+			for (int i = 0; i < names.length; i++) {
+				if (names[i] != null && lore.get(i) != null) {
+					if (history) {
+						MedalDistance.remember(names[i], lore.get(i));
+					} else if (calendar) {
+						Contests.onCalendar(month.group(1), Integer.parseInt(month.group(2)), names[i], lore.get(i));
+					} else if (title.equals("crop milestones")) {
+						CropCounts.onMenu(names[i], lore.get(i));
+					} else {
+						Contests.onMenu(names[i], lore.get(i));
+					}
+				}
+			}
 		}
 	}
+
+	private static final Pattern CONTEST_HISTORY = Pattern.compile("^(?:\\(\\d+/\\d+\\) )?your contests$");
 }

@@ -31,7 +31,7 @@ class SettingsOrderTest {
 	@Test void sectionsInOrder() {
 		assertEquals(List.of("SkyGlass", "Items & Money", "Islands & Skills", "Tools", "AI", "You", "More"),
 				Catalog.home().stream().map(App.Section::title).toList());
-		assertEquals(List.of("General", "Appearance", "HUD", "Notifications", "Chat", "Profiles"),
+		assertEquals(List.of("General", "Appearance", "HUD", "GIF HUD", "Notifications", "Chat", "Profiles"),
 				Catalog.home().getFirst().apps().stream().map(a -> a.title).toList());
 	}
 

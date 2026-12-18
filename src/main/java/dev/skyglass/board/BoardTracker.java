@@ -1,4 +1,9 @@
 package dev.skyglass.board;
+import dev.skyglass.combat.Ghosts;
+import dev.skyglass.garden.GardenState;
+import dev.skyglass.garden.PestProfit;
+import dev.skyglass.nav.HubRaces;
+import java.util.Map.Entry;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -397,42 +402,67 @@ public final class BoardTracker {
 	public static void update(BoardState st, TabInfo tab) {
 		if (tab != null) {
 			String p = profileKey(tab.get("profile"));
-			if (!p.equals(profile) && !p.equals("default")) useProfile(p);
-			if (CrimsonReputation.observe(crimsonReputation(), tab)) crimsonChanged();
+			if (!p.equals(profile) && !p.equals("default")) {
+				useProfile(p);
+			}
+
+			if (CrimsonReputation.observe(crimsonReputation(), tab)) {
+				crimsonChanged();
+			}
 		}
+
 		if (st != null) {
-			Bits.onBoard(st, profile); // 6.12.2026: each gain of bits is farmed from what is available
-			// the board's "HOTF: 28k" on Galatea (1.59.36): it grows with the HotF EXP you gain
+			Bits.onBoard(st, profile);
 			BoardState.Entry hf = st.stats.get(BoardState.Stat.HOTF);
 			double hv = hf == null ? Double.NaN : BoardParser.number(hf.value());
-			if (!Double.isNaN(hv)) hotfBoardNow = hv;
-			for (Map.Entry<BoardState.Stat, BoardState.Entry> e : st.stats.entrySet()) {
-				double v = BoardParser.number(e.getValue().value());
-				if (!Double.isNaN(v)) series("stat:" + e.getKey().name()).observe(v);
+			if (!Double.isNaN(hv)) {
+				hotfBoardNow = hv;
 			}
-			for (Map.Entry<String, BoardState.Entry> e : st.essence.entrySet()) {
+
+			for (Entry<BoardState.Stat, BoardState.Entry> e : st.stats.entrySet()) {
 				double v = BoardParser.number(e.getValue().value());
-				if (!Double.isNaN(v)) series("ess:" + e.getKey()).observe(v);
+				if (!Double.isNaN(v)) {
+					series(currencySeriesKey(e.getKey())).observe(v);
+				}
+			}
+
+			for (Entry<String, BoardState.Entry> ex : st.essence.entrySet()) {
+				double v = BoardParser.number(ex.getValue().value());
+				if (!Double.isNaN(v)) {
+					series("ess:" + ex.getKey()).observe(v);
+				}
 			}
 		}
+
 		if (tab != null) {
 			Map<String, String> pw = tab.pairs("powders");
-			for (BoardState.Stat s : new BoardState.Stat[] {BoardState.Stat.MITHRIL, BoardState.Stat.GEMSTONE, BoardState.Stat.GLACITE}) {
-				if (st != null && st.stats.containsKey(s)) continue; // the sidebar already feeds it
-				String v = pw.get(s.shown);
-				double n = BoardParser.number(v);
-				if (!Double.isNaN(n)) series("stat:" + s.name()).observe(n);
+
+			for (BoardState.Stat s : new BoardState.Stat[]{BoardState.Stat.MITHRIL, BoardState.Stat.GEMSTONE, BoardState.Stat.GLACITE}) {
+				if (st == null || !st.stats.containsKey(s)) {
+					String v = pw.get(s.shown);
+					double n = BoardParser.number(v);
+					if (!Double.isNaN(n)) {
+						series("stat:" + s.name()).observe(n);
+					}
+				}
 			}
+
 			Map<String, String> ess = tab.pairs("essence");
-			for (Map.Entry<String, String> e : ess.entrySet()) {
-				double n = BoardParser.number(e.getValue());
-				String name = e.getKey().toLowerCase(Locale.ROOT).contains("essence") ? e.getKey() : e.getKey() + " Essence";
-				if (!Double.isNaN(n) && (st == null || !st.essence.containsKey(name))) series("ess:" + name).observe(n);
+
+			for (Entry<String, String> exx : ess.entrySet()) {
+				double n = BoardParser.number(exx.getValue());
+				String name = exx.getKey().toLowerCase(Locale.ROOT).contains("essence") ? exx.getKey() : exx.getKey() + " Essence";
+				if (!Double.isNaN(n) && (st == null || !st.essence.containsKey(name))) {
+					series("ess:" + name).observe(n);
+				}
 			}
-			// the mineshaft pity as it grows (1.57.1): its rate says when the pity is full - a drop (a mineshaft came) is no gain
-			double[] p = pity(tab, false);
-			if (p != null) series("pity").observe(p[0]);
+
+			double[] px = pity(tab, false);
+			if (px != null) {
+				series("pity").observe(px[0]);
+			}
 		}
+
 		slayer.update(st);
 		flush();
 	}
@@ -640,5 +670,10 @@ public final class BoardTracker {
 		double total = HotmCalc.parseLore(lore);
 		if (Double.isNaN(total)) return;
 		setHotm(total, "menu"); // what the menu says is the truth, also over a number typed in earlier
+	}
+
+	static String currencySeriesKey(BoardState.Stat stat) {
+		String key = "stat:" + stat.name();
+		return stat == BoardState.Stat.SOWDUST ? key + ":" + profile : key;
 	}
 }

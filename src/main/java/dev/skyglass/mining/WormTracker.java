@@ -1,4 +1,17 @@
 package dev.skyglass.mining;
+import dev.skyglass.SkyGlass;
+import dev.skyglass.gui.Titles;
+import dev.skyglass.util.Rx;
+import dev.skyglass.world.NameCache;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.AllowGame;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.Game;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.Display.TextDisplay;
 
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.Island;
@@ -50,75 +63,57 @@ public final class WormTracker {
 
 	public static void init() {
 		ClientTickEvents.END_CLIENT_TICK.register(WormTracker::tick);
-		ClientReceiveMessageEvents.GAME.register((msg, overlay) -> {
-			if (overlay) return;
-			if (BoardReader.island() != Island.HOLLOWS) {
-				// the debug recording: a spawn line that is thrown away because the island is not known as the Crystal Hollows
-				if (DebugLog.on && msg.getString().contains("something approaching")) DebugLog.log("worm", "chat: the spawn line came, but island=" + BoardReader.island() + " -> ignored");
-				return;
-			}
-			String t = dev.skyglass.util.Rx.noCodes(msg.getString()).strip();
-			if (DebugLog.on && !t.equals(SPAWN) && t.toLowerCase(java.util.Locale.ROOT).contains("something approaching")) DebugLog.log("worm", "chat: looks like the spawn line but is not equal to it: \"" + t + "\"");
-			if (t.equals(SPAWN)) {
-				if (DebugLog.on) DebugLog.hit("chat.WormTracker.spawn");
-				long now = System.currentTimeMillis();
-				if (sessionStart == 0) sessionStart = now;
-				lastSpawn = now;
-				pendingSince = now;
-				BEFORE.clear();
-				Minecraft mc = Minecraft.getInstance();
-				if (mc.player != null && mc.level != null)
-					for (Entity e : mc.level.getEntities(mc.player, mc.player.getBoundingBox().inflate(32), x -> x instanceof ArmorStand && x.hasCustomName())) {
-						String n = dev.skyglass.world.NameCache.plain(e);
-						if (n.contains("Scatha") || n.toLowerCase(java.util.Locale.ROOT).contains("worm")) BEFORE.add(e.getId());
+		ClientReceiveMessageEvents.ALLOW_GAME.register((AllowGame)(msg, overlay) -> {
+			spawnLine(Rx.noCodes(msg.getString()).strip());
+			return true;
+		});
+		ClientReceiveMessageEvents.GAME.register((Game)(msg, overlay) -> {
+			if (!overlay && BoardReader.island() == Island.HOLLOWS) {
+				String t = Rx.noCodes(msg.getString()).strip();
+				if (SCATHA_PET.matcher(t).find()) {
+					pets++;
+					if (DebugLog.on) {
+						DebugLog.hit("chat.WormTracker.pet");
 					}
-				if (DebugLog.on) DebugLog.log("worm", "chat: spawn heard, " + BEFORE.size() + " worm tags were there before; looking for the new one for 4s within 16 blocks");
-			} else if (SCATHA_PET.matcher(t).find()) {
-				pets++;
-				if (DebugLog.on) DebugLog.hit("chat.WormTracker.pet");
-				if (GlassConfig.get().wormTracker) LuckShow.big("SCATHA PET", t.replaceFirst("^PET DROP! ", ""), PINK, null, 0, false);
+
+					if (GlassConfig.get().wormTracker) {
+						LuckShow.big("SCATHA PET", t.replaceFirst("^PET DROP! ", ""), 16739288, null, 0.0, false);
+					}
+				}
 			}
 		});
 	}
 
 	private static void tick(Minecraft mc) {
-		if (DebugLog.on && mc.player != null) DebugLog.state("mining.WormTracker.active", BoardReader.island() == Island.HOLLOWS, "island " + BoardReader.island());
-		if (mc.player == null || mc.level == null || BoardReader.island() != Island.HOLLOWS) return;
-		GlassConfig cfg = GlassConfig.get();
-		long now = System.currentTimeMillis();
-		ticks++;
-		if (DebugLog.on) {
-			DebugLog.hit("mining.WormTracker.tick");
-			if (DebugLog.due("worm")) debug(mc, cfg, now);
+		if (DebugLog.on && mc.player != null) {
+			DebugLog.state("mining.WormTracker.active", BoardReader.island() == Island.HOLLOWS, "island " + BoardReader.island());
 		}
-		if (pendingSince > 0 && now - pendingSince < 4000 && ticks % 2 == 0) { // which one came: the name above the new mob
-			for (Entity e : mc.level.getEntities(mc.player, mc.player.getBoundingBox().inflate(16), x -> x instanceof ArmorStand && x.hasCustomName())) {
-				if (BEFORE.contains(e.getId())) continue; // was there before the sound: an older one
-				String n = dev.skyglass.world.NameCache.plain(e);
-				// the Worm is called Stoneworm since August 2026; the fishing worms are not these
-				boolean scatha = n.contains("Scatha"), worm = !scatha && n.toLowerCase(java.util.Locale.ROOT).contains("worm") && !n.contains("Flaming") && !n.contains("Water");
-				if (!scatha && !worm) continue;
-				if (DebugLog.on) {
-					DebugLog.hit("mining.WormTracker.detect");
-					DebugLog.log("worm", "detected " + (scatha ? "SCATHA" : "worm") + " from tag \"" + n + "\" #" + e.getId() + " " + (now - pendingSince) + "ms after the sound; title shown=" + cfg.wormTracker);
+
+		if (pendingWorld != null && pendingWorld != mc.level) {
+			pendingSince = 0L;
+			pendingWorld = null;
+			Titles.clearWorm();
+		}
+
+		if (mc.player != null && mc.level != null && (pendingSince != 0L || BoardReader.island() == Island.HOLLOWS)) {
+			GlassConfig cfg = GlassConfig.get();
+			long now = System.currentTimeMillis();
+			ticks++;
+			if (DebugLog.on) {
+				DebugLog.hit("mining.WormTracker.tick");
+				if (DebugLog.due("worm")) {
+					debug(mc, cfg, now);
 				}
-				pendingSince = 0;
-				if (scatha) {
-					scathas++;
-					lastScatha = now;
-					if (cfg.wormTracker) LuckShow.alert("SCATHA!", "kill it - pet chance", PINK);
-				} else {
-					worms++;
-					if (cfg.wormTracker) LuckShow.say("Stoneworm", WORM);
-				}
-				break;
 			}
-		} else if (pendingSince > 0 && now - pendingSince >= 4000) { // heard but not seen: still a spawn
-			if (DebugLog.on) DebugLog.log("worm", "heard but NOT SEEN: no new tag with Scatha / worm within 16 blocks in 4s -> counted as a worm, no title");
-			pendingSince = 0;
-			worms++;
+
+			if (ticks % (pendingSince > 0L ? 2 : 10) == 0) {
+				look(mc, cfg, now);
+			}
+
+			if (ticks % 10 == 0 && BoardReader.island() == Island.HOLLOWS) {
+				fishing(mc, cfg);
+			}
 		}
-		if (ticks % 10 == 0) fishing(mc, cfg);
 	}
 
 	/**
@@ -247,5 +242,151 @@ public final class WormTracker {
 	private static String ago(long ms) {
 		long s = ms / 1000;
 		return s >= 60 ? (s / 60) + "m " + (s % 60) + "s" : s + "s";
+	}
+
+	private static Object pendingWorld;
+
+	private static final Map<Integer, long[]> SEEN = new HashMap<>();
+
+	private static Object seenIn;
+
+	static final long EARLY_MS = 1500L;
+
+	static final long WAIT_MS = 8000L;
+
+	static boolean spawnMessage(String line) {
+		return "You hear the sound of something approaching...".equals(line) || line.equals("You hear the sound of something approaching…");
+	}
+
+	static boolean duplicate(long last, long now) {
+		return last > 0L && now >= last && now - last < 5000L;
+	}
+
+	public static void spawnLine(String line) {
+		if (spawnMessage(line) && (BoardReader.onHypixel() || BoardReader.island() == Island.HOLLOWS)) {
+			Minecraft mc = Minecraft.getInstance();
+			if (mc.level != null && mc.player != null) {
+				long now = System.currentTimeMillis();
+				if (!duplicate(lastSpawn, now)) {
+					if (DebugLog.on) {
+						DebugLog.hit("chat.WormTracker.spawn");
+					}
+
+					if (sessionStart == 0L) {
+						sessionStart = now;
+					}
+
+					pendingSince = now;
+					lastSpawn = now;
+					pendingWorld = mc.level;
+					if (GlassConfig.get().wormTracker) {
+						alarm("WORM COMING", "Watch for the burrow", 13206090, 1.0F);
+					}
+				}
+			}
+		}
+	}
+
+	static int kind(String name) {
+		String n = name.toLowerCase(Locale.ROOT);
+		if (!n.contains("[lvl") && !n.contains("'s ") && !n.contains("shard") && !n.contains("flaming") && !n.contains("water")) {
+			return n.contains("scatha") ? 2 : (n.contains("worm") ? 1 : 0);
+		} else {
+			return 0;
+		}
+	}
+
+	static boolean fresh(long first, long heard) {
+		return first >= heard - 1500L;
+	}
+
+	private static String name(Entity e) {
+		if (e instanceof ArmorStand) {
+			return NameCache.plain(e);
+		} else {
+			return e instanceof TextDisplay td && td.textRenderState() != null ? Rx.noCodes(td.textRenderState().text().getString()).strip() : "";
+		}
+	}
+
+	private static void look(Minecraft mc, GlassConfig cfg, long now) {
+		if (seenIn != mc.level) {
+			seenIn = mc.level;
+			SEEN.clear();
+		}
+
+		Entity best = null;
+		int kind = 0;
+
+		for (Entity e : mc.level
+			.getEntities(mc.player, mc.player.getBoundingBox().inflate(40.0), x -> x instanceof ArmorStand && x.hasCustomName() || x instanceof TextDisplay)) {
+			int k = kind(name(e));
+			if (k != 0) {
+				long[] t = SEEN.computeIfAbsent(e.getId(), i -> new long[]{now, now});
+				t[1] = now;
+				if (pendingSince != 0L
+					&& fresh(t[0], pendingSince)
+					&& !(e.distanceToSqr(mc.player) > 400.0)
+					&& (best == null || e.distanceToSqr(mc.player) < best.distanceToSqr(mc.player))) {
+					best = e;
+					kind = k;
+				}
+			}
+		}
+
+		SEEN.values().removeIf(tx -> now - tx[1] > 30000L);
+		if (pendingSince != 0L) {
+			if (best != null) {
+				if (DebugLog.on) {
+					DebugLog.hit("mining.WormTracker.detect");
+					DebugLog.log(
+						"worm",
+						"detected "
+							+ (kind == 2 ? "SCATHA" : "worm")
+							+ " from tag \""
+							+ name(best)
+							+ "\" #"
+							+ best.getId()
+							+ " "
+							+ (now - pendingSince)
+							+ "ms after the sound; title shown="
+							+ cfg.wormTracker
+					);
+				}
+
+				pendingSince = 0L;
+				if (kind == 2) {
+					scathas++;
+					lastScatha = now;
+					if (cfg.wormTracker) {
+						alarm("SCATHA!", "kill it - pet chance", 16739288, 2.0F);
+					}
+				} else {
+					worms++;
+					if (cfg.wormTracker) {
+						Titles.worm("STONEWORM", "no Scatha this time", 13206090);
+					}
+				}
+			} else if (now - pendingSince >= 8000L) {
+				pendingSince = 0L;
+				worms++;
+				StringBuilder b = new StringBuilder();
+
+				for (Entity ex : mc.level.getEntities(mc.player, mc.player.getBoundingBox().inflate(20.0), x -> name(x).startsWith("[Lv") && !name(x).startsWith("[Lvl"))) {
+					if (b.length() < 300) {
+						b.append(" \"").append(name(ex)).append('"');
+					}
+				}
+
+				SkyGlass.LOGGER.info("A worm was heard, but no name of one came. Mobs around:{}", b.length() == 0 ? " none" : b);
+			}
+		}
+	}
+
+	private static void alarm(String title, String sub, int color, float pitch) {
+		Titles.worm(title, sub, color);
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player != null) {
+			mc.player.playSound((SoundEvent)SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, pitch);
+		}
 	}
 }

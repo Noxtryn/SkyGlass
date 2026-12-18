@@ -1,4 +1,12 @@
 package dev.skyglass.nav;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import dev.skyglass.mining.Colors;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.util.Map.Entry;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.Game;
+import net.minecraft.util.Mth;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
@@ -61,19 +69,22 @@ public final class FairySouls {
 		});
 	}
 
-	static String texture(ItemStack head) {
-		ResolvableProfile p = head.get(DataComponents.PROFILE);
-		if (p == null) return "";
-		for (Property prop : p.partialProfile().properties().get("textures")) {
-			try {
-				JsonObject o = JsonParser.parseString(new String(Base64.getDecoder().decode(prop.value()))).getAsJsonObject();
-				String url = o.getAsJsonObject("textures").getAsJsonObject("SKIN").get("url").getAsString();
-				return url.substring(url.lastIndexOf('/') + 1);
-			} catch (RuntimeException ignored) {
-				// not a skin texture
+	public static String texture(ItemStack head) {
+		ResolvableProfile p = (ResolvableProfile)head.get(DataComponents.PROFILE);
+		if (p == null) {
+			return "";
+		} else {
+			for (Property prop : p.partialProfile().properties().get("textures")) {
+				try {
+					JsonObject o = JsonParser.parseString(new String(Base64.getDecoder().decode(prop.value()))).getAsJsonObject();
+					String url = o.getAsJsonObject("textures").getAsJsonObject("SKIN").get("url").getAsString();
+					return url.substring(url.lastIndexOf(47) + 1);
+				} catch (RuntimeException var6) {
+				}
 			}
+
+			return "";
 		}
-		return "";
 	}
 
 	private static Set<Long> foundHere() {

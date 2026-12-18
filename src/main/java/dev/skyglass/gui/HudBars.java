@@ -1,4 +1,23 @@
 package dev.skyglass.gui;
+import dev.skyglass.board.ModApi;
+import dev.skyglass.data.ItemUtil;
+import dev.skyglass.data.Rarity;
+import dev.skyglass.data.Sacks;
+import dev.skyglass.debug.DebugLog;
+import dev.skyglass.hud.HudLayout;
+import dev.skyglass.util.Rx;
+import java.lang.ref.WeakReference;
+import java.util.Map;
+import java.util.WeakHashMap;
+import net.minecraft.client.AttackIndicatorStatus;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.FishingRodItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.BoardState;
@@ -116,26 +135,35 @@ public final class HudBars {
 			message.visit((style, text) -> {
 				int base = style.getColor() == null ? -1 : style.getColor().getValue();
 				int rgb = base;
-				for (int k = 0; k < text.length(); k++) {
-					char ch = text.charAt(k);
-					if (ch == '\u00A7' && k + 1 < text.length()) { // a legacy colour code inside the text: it sets the colour and is never part of a number
-						char code = Character.toLowerCase(text.charAt(++k));
+
+				for (int kx = 0; kx < text.length(); kx++) {
+					char ch = text.charAt(kx);
+					if (ch == 167 && kx + 1 < text.length()) {
+						char code = Character.toLowerCase(text.charAt(++kx));
 						int lc = legacyColor(code);
-						if (lc >= 0) rgb = lc;
-						else if (code == 'r') rgb = base;
-						continue;
+						if (lc >= 0) {
+							rgb = lc;
+						} else if (code == 'r') {
+							rgb = base;
+						}
+					} else {
+						sb.append(ch);
+						cols.add(rgb);
 					}
-					sb.append(ch);
-					cols.add(rgb);
 				}
+
 				return Optional.empty();
 			}, Style.EMPTY);
 			int[] c = new int[cols.size()];
-			for (int k = 0; k < c.length; k++) c[k] = cols.get(k);
+
+			for (int k = 0; k < c.length; k++) {
+				c[k] = cols.get(k);
+			}
+
+			checkLevel(Minecraft.getInstance().level);
 			parse(sb.toString(), c);
-		} catch (RuntimeException dbgEx) {
-			dev.skyglass.debug.DebugLog.error("gui.HudBars:133", dbgEx);
-			// a strange line must never break the HUD
+		} catch (RuntimeException var5) {
+			DebugLog.error("gui.HudBars:133", var5);
 		}
 	}
 
@@ -370,10 +398,14 @@ public final class HudBars {
 	/** Whether the glass bars replace vanilla's: on, and (by default) only while on a SkyBlock board. */
 	public static boolean active() {
 		GlassConfig cfg = GlassConfig.get();
-		if (!cfg.hudBars) return false;
-		if (!cfg.hudBarsOnlySkyblock) return true;
-		BoardState st = BoardReader.state();
-		return st != null && (st.skyblock || BoardReader.isDemo());
+		if (!cfg.hudBars) {
+			return false;
+		} else if (!cfg.hudBarsOnlySkyblock) {
+			return true;
+		} else {
+			BoardState st = BoardReader.state();
+			return skyVisible(ModApi.skyblock() || BoardReader.isDemo() || st != null && st.skyblock, System.currentTimeMillis(), skySeenAt);
+		}
 	}
 
 	/** Height of the inventory panel and the clear gap between it and what is below it. */
@@ -393,24 +425,36 @@ public final class HudBars {
 	private static void all(GuiGraphicsExtractor g) {
 		Minecraft mc = Minecraft.getInstance();
 		LocalPlayer p = mc.player;
-		if (p == null || mc.gameMode == null || p.isSpectator()) return;
-		GlassConfig cfg = GlassConfig.get();
-		int top = g.guiHeight() - 22;
-		boolean on = active();
-		if (on) {
-			boolean xp = mc.gameMode.hasExperience();
-			int barsTop = (xp ? g.guiHeight() - 22 - 3 - 8 - 6 : g.guiHeight() - 22 - 3) - 10 - 6;
-			dev.skyglass.hud.HudLayout.begin(g, "bars", g.guiWidth() / 2f - 91, barsTop, 182, g.guiHeight() - 25 - barsTop);
-			try {
-				top = Math.min(top, bars(g, mc, p));
-			} finally {
-				dev.skyglass.hud.HudLayout.end(g);
+		if (p != null && mc.gameMode != null && !p.isSpectator()) {
+			GlassConfig cfg = GlassConfig.get();
+			int top = g.guiHeight() - 22;
+			checkLevel(mc.level);
+			boolean on = active();
+			if (cfg.hudBars) {
+				boolean xp = on && mc.gameMode.hasExperience();
+				int barsTop = !on ? g.guiHeight() - 69 : (xp ? g.guiHeight() - 22 - 3 - 8 - 6 : g.guiHeight() - 22 - 3) - 10 - 6;
+				HudLayout.begin(g, "bars", g.guiWidth() / 2.0F - 91.0F, barsTop, 182.0F, g.guiHeight() - 25 - barsTop);
+
+				try {
+					top = Math.min(top, bars(g, mc, p, on));
+				} finally {
+					HudLayout.end(g);
+				}
+			}
+
+			if (on && cfg.hudSideBars) {
+				sideBars(g, mc, p);
+			}
+
+			boolean skill = on && cfg.hudSkillBar && skillBar(g, mc, top);
+			if (on && hidesActionBar()) {
+				rest(g, mc, top, skill);
+			}
+
+			if (inventoryShown()) {
+				inventory(g, mc, p, top - 30 - 62);
 			}
 		}
-		if (on && cfg.hudSideBars) sideBars(g, mc, p);
-		boolean skill = on && cfg.hudSkillBar && skillBar(g, mc, top);
-		if (on && hidesActionBar()) rest(g, mc, top, skill);
-		if (inventoryShown()) inventory(g, mc, p, top - INV_GAP - INV_H);
 	}
 
 	/** The inventory panel belongs to SkyBlock, like the other cards. */
@@ -475,98 +519,115 @@ public final class HudBars {
 	}
 
 	/** Draws the bars; returns the y of the top edge of the topmost one. */
-	private static int bars(GuiGraphicsExtractor g, Minecraft mc, LocalPlayer p) {
+	private static int bars(GuiGraphicsExtractor g, Minecraft mc, LocalPlayer p, boolean full) {
 		int topEdge = g.guiHeight() - 22;
-		boolean hurt = mc.gameMode.canHurtPlayer();
-		boolean xp = mc.gameMode.hasExperience();
-		if (!hurt && !xp) return topEdge;
+		boolean xp = full && mc.gameMode.hasExperience();
 		GlassConfig cfg = GlassConfig.get();
 		Font font = mc.font;
 		long now = System.currentTimeMillis();
-
-		final int w = 182;
-		final int gap = 3;
-		final int xpH = 8;
-		final int barH = 10;
+		int w = 182;
+		int gap = 3;
+		int xpH = 8;
+		int barH = 10;
 		int x0 = g.guiWidth() / 2 - 91;
-		int xpY = g.guiHeight() - 22 - gap - xpH;
-		// the numbers sit on the top edge of their bar (half above it), so the row above the XP bar gets a little more room
-		int barsY = (xp ? xpY - 6 : g.guiHeight() - 22 - gap) - barH;
+		int xpY = g.guiHeight() - 22 - 3 - 8;
+		int barsY = !full ? g.guiHeight() - 63 : (xp ? xpY - 6 : g.guiHeight() - 22 - 3) - 10;
 		topEdge = xp ? xpY : topEdge;
 		boolean text = cfg.hudBarText;
-
-		float xs = 0f;
+		float xs = 0.0F;
 		String xpText = null;
 		if (xp) {
-			xs = GLIDE[2].to(Math.max(0f, Math.min(1f, p.experienceProgress)), 9f);
+			xs = GLIDE[2].to(Math.max(0.0F, Math.min(1.0F, p.experienceProgress)), 9.0F);
 			xpText = XP_TEXT.of(p.experienceLevel, false);
 		}
+
 		String hpText = null;
 		String manaText = null;
-		float hs = 0f;
-		float ms = 0f;
-		int half = 4; // the middle margin
-		int hw = w;
-		if (hurt) {
-			topEdge = barsY;
-			// health: from the action bar while it is fresh, else vanilla's own numbers
-			float hpFrac;
-			boolean demo = BoardReader.isDemo();
-			if (hp >= 0 && hpMax > 0 && now - hpAt < 20_000) {
-				hpFrac = hp / (float) hpMax;
-				hpText = HP_TEXT.of(hp, true);
-			} else if (demo) {
-				hpFrac = 0.62f + 0.38f * (float) Math.sin(now / 2600.0);
-				hpText = HP_TEXT.of(Math.round(hpFrac * 1500), true);
-			} else {
-				float max = Math.max(1f, p.getMaxHealth());
-				hpFrac = p.getHealth() / max;
-				// no fresh line from SkyBlock: Minecraft's own health is only a share of the real one (20-40 points), so it is shown on
-				// the scale SkyBlock last told - never as "42" (1.57.13)
-				if (hpMax > 0 && onSkyblock()) hpText = HP_TEXT.of(Math.round(Math.min(1f, hpFrac) * hpMax), true);
-				else hpText = HP_TEXT.of(Math.round(p.getHealth()), false);
-			}
-			float manaFrac = 0f;
-			if (mana >= 0 && manaMax > 0 && now - manaAt < 20_000) {
-				manaFrac = mana / (float) manaMax;
-				manaText = MANA_TEXT.of(mana, true);
-			} else if (demo) {
-				manaFrac = 0.55f + 0.45f * (float) Math.sin(now / 1900.0 + 1.0);
-				manaText = MANA_TEXT.of(Math.round(manaFrac * 500), true);
-			}
-			hw = manaText == null ? w : (w - half) / 2;
-			hs = GLIDE[0].to(Math.max(0f, Math.min(1f, hpFrac)), 9f);
-			if (manaText != null) ms = GLIDE[1].to(Math.max(0f, Math.min(1f, manaFrac)), 9f);
+		float hs = 0.0F;
+		float ms = 0.0F;
+		int half = 4;
+		int hw = 182;
+		boolean demo = BoardReader.isDemo();
+		boolean detected = demo || onSkyblock() || ModApi.skyblock();
+		if (detected) {
+			skySeenAt = now;
 		}
-		int mw = w - hw - half;
-		int mx = x0 + hw + half;
 
-		// the bars and the glass under their numbers as one element (1.56.29), the numbers after it
+		boolean sky = skyVisible(detected, now, skySeenAt);
+		float hpFrac;
+		if (sky && hp >= 0L && hpMax > 0L && now - hpAt < 1500L) {
+			hpFrac = (float)hp / (float)hpMax;
+			hpText = HP_TEXT.of(hp, true);
+		} else if (demo) {
+			hpFrac = 0.62F + 0.38F * (float)Math.sin(now / 2600.0);
+			hpText = HP_TEXT.of(Math.round(hpFrac * 1500.0F), true);
+		} else {
+			float max = Math.max(1.0F, p.getMaxHealth());
+			hpFrac = p.getHealth() / max;
+			if (hpMax > 0L && sky) {
+				hpText = HP_TEXT.of(Math.round(Math.min(1.0F, hpFrac) * (float)hpMax), true);
+			} else {
+				hpText = HP_TEXT.of(Math.round(p.getHealth()), false);
+			}
+		}
+
+		float manaFrac = 0.0F;
+		if (sky && !demo) {
+			if (mana >= 0L && manaMax > 0L) {
+				manaFrac = (float)mana / (float)manaMax;
+			}
+
+			manaText = manaLabel(mana, now - manaAt);
+		} else if (demo) {
+			manaFrac = 0.55F + 0.45F * (float)Math.sin(now / 1900.0 + 1.0);
+			manaText = MANA_TEXT.of(Math.round(manaFrac * 500.0F), true);
+		}
+
+		hw = manaText == null ? 182 : (182 - half) / 2;
+		hs = GLIDE[0].to(Math.max(0.0F, Math.min(1.0F, hpFrac)), 24.0F);
+		if (manaText != null) {
+			ms = GLIDE[1].to(Math.max(0.0F, Math.min(1.0F, manaFrac)), 9.0F);
+		}
+
+		int mw = 182 - hw - half;
+		int manaX = x0 + hw + half;
 		Glass.begin();
+
 		try {
 			if (xp) {
-				GlassKit.bar(g, x0, xpY, w, xpH, xs, 0x7CE08A);
-				if (text) numberGlass(g, font, xpText, x0 + w / 2, xpY, 0x7CE08A);
+				GlassKit.bar(g, x0, xpY, 182, 8, xs, 8183946);
+				if (text) {
+					numberGlass(g, font, xpText, x0 + 91, xpY, 8183946);
+				}
 			}
-			if (hurt) {
-				GlassKit.bar(g, x0, barsY, hw, barH, hs, 0xFF6B6B);
-				if (text) numberGlass(g, font, hpText, x0 + hw / 2, barsY, 0xFF6B6B);
-				if (manaText != null) {
-					GlassKit.bar(g, mx, barsY, mw, barH, ms, 0x6BC8FF);
-					if (text) numberGlass(g, font, manaText, mx + mw / 2, barsY, 0x6BC8FF);
+
+			GlassKit.bar(g, x0, barsY, hw, 10, hs, 16739179);
+			if (text) {
+				numberGlass(g, font, hpText, x0 + hw / 2, barsY, 16739179);
+			}
+
+			if (manaText != null) {
+				GlassKit.bar(g, manaX, barsY, mw, 10, ms, 7063807);
+				if (text) {
+					numberGlass(g, font, manaText, manaX + mw / 2, barsY, 7063807);
 				}
 			}
 		} finally {
 			Glass.end(g);
 		}
+
 		if (text) {
-			if (xp) numberText(g, font, xpText, x0 + w / 2, xpY, 0x7CE08A);
-			if (hurt) {
-				numberText(g, font, hpText, x0 + hw / 2, barsY, 0xFF6B6B);
-				if (manaText != null) numberText(g, font, manaText, mx + mw / 2, barsY, 0x6BC8FF);
+			if (xp) {
+				numberText(g, font, xpText, x0 + 91, xpY, 8183946);
+			}
+
+			numberText(g, font, hpText, x0 + hw / 2, barsY, 16739179);
+			if (manaText != null) {
+				numberText(g, font, manaText, manaX + mw / 2, barsY, 7063807);
 			}
 		}
-		return topEdge;
+
+		return barsY;
 	}
 
 	private static final int VIT_RGB = 0xE0455F, CHARGE_RGB = 0x6BE68A, FUEL_RGB = 0x6BE68A, USED_RGB = 0x8E8E93;
@@ -1033,5 +1094,35 @@ public final class HudBars {
 		int x = cx - w / 2;
 		int y = cy - NUM_H / 2;
 		Glass.textScaled(g, font, s, x + (w - font.width(s) * NUM_SC) / 2f, y + (NUM_H - 9 * NUM_SC) / 2f + 0.3f, NUM_SC, 0xFFDDE2EA);
+	}
+
+	private static long skySeenAt = -1L;
+
+	private static WeakReference<Object> manaLevel = new WeakReference<>(null);
+
+	private static void checkLevel(Object level) {
+		if (manaLevel.get() != level) {
+			manaLevel = new WeakReference<>(level);
+			skySeenAt = -1L;
+			manaMax = -1L;
+			mana = -1L;
+			hpAt = 0L;
+			manaAt = 0L;
+			hpMax = -1L;
+			GLIDE[1].reset();
+		}
+	}
+
+	static boolean skyVisible(boolean detected, long now, long lastSeen) {
+		return detected || lastSeen >= 0L && now - lastSeen <= 10000L;
+	}
+
+	static String manaLabel(long current, long age) {
+		if (current < 0L) {
+			return "–";
+		} else {
+			String value = MANA_TEXT.of(current, true);
+			return age > 20000L ? "~" + value : value;
+		}
 	}
 }

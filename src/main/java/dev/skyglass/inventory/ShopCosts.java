@@ -1,4 +1,5 @@
 package dev.skyglass.inventory;
+import java.util.HashMap;
 
 import dev.skyglass.board.BoardParser;
 import dev.skyglass.board.BoardReader;
@@ -75,7 +76,7 @@ public final class ShopCosts {
 
 	private static boolean isHead(String line) {
 		String l = Rx.noCodes(line).strip();
-		return l.equals("Cost") || l.equals("Costs");
+		return l.equals("Cost") || l.equals("Costs") || l.equals("Cost:") || l.equals("Costs:");
 	}
 
 	private static long num(String s) {

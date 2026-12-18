@@ -1,4 +1,14 @@
 package dev.skyglass.mixin;
+import dev.skyglass.combat.Cooldowns;
+import dev.skyglass.debug.DebugLog;
+import dev.skyglass.debug.DebugProbe;
+import dev.skyglass.garden.FarmIcons;
+import dev.skyglass.gui.Glass;
+import dev.skyglass.gui.Theme;
+import dev.skyglass.hud.GifHud;
+import dev.skyglass.hud.HudCards;
+import dev.skyglass.inventory.SlotMarks;
+import dev.skyglass.mining.MetalDetector;
 
 import dev.skyglass.board.BoardOverlay;
 import dev.skyglass.board.BoardReader;
@@ -143,9 +153,19 @@ public abstract class HudMixin {
 		if (!HudBars.active()) original.call(g, p, a, b, c, d);
 	}
 
-	@WrapOperation(method = "extractPlayerHealth", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Hud;extractHearts(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/world/entity/player/Player;IIIIFIIIZ)V"))
-	private void skyglass$noHearts(Hud self, GuiGraphicsExtractor g, Player p, int a, int b, int c, int d, float e, int f, int h, int i, boolean j, Operation<Void> original) {
-		if (!HudBars.active()) original.call(self, g, p, a, b, c, d, e, f, h, i, j);
+	@WrapOperation(
+		method = "extractPlayerHealth",
+		at = @At(
+			value = "INVOKE",
+			target = "Lnet/minecraft/client/gui/Hud;extractHearts(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/world/entity/player/Player;IIIIFIIIZ)V"
+		)
+	)
+	private void skyglass$noHearts(
+		Hud self, GuiGraphicsExtractor g, Player p, int a, int b, int c, int d, float e, int f, int h, int i, boolean j, Operation<Void> original
+	) {
+		if (!GlassConfig.get().hudBars) {
+			original.call(new Object[]{self, g, p, a, b, c, d, e, f, h, i, j});
+		}
 	}
 
 	@WrapOperation(method = "extractPlayerHealth", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Hud;extractFood(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/world/entity/player/Player;II)V"))
@@ -201,5 +221,12 @@ public abstract class HudMixin {
 	@Inject(method = "extractEffects", at = @At("HEAD"), cancellable = true)
 	private void skyglass$noEffects(net.minecraft.client.gui.GuiGraphicsExtractor graphics, net.minecraft.client.DeltaTracker delta, CallbackInfo ci) {
 		if (dev.skyglass.config.GlassConfig.get().hideEffects) ci.cancel();
+	}
+
+	@Inject(method = "extractRenderState", at = @At("TAIL"), order = 1500)
+	private void skyglass$gifOverlay(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+		if (!((Hud)(Object)this).isHidden()) {
+			GifHud.render(graphics);
+		}
 	}
 }

@@ -8,7 +8,6 @@ import dev.skyglass.config.GlassConfig;
 import dev.skyglass.nav.Areas;
 import dev.skyglass.nav.Navigator;
 import dev.skyglass.nav.Sight;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -163,7 +162,7 @@ public final class CommissionGuide {
 	}
 
 	static boolean tungsten(BlockState s) {
-		return s.is(Blocks.COBBLESTONE) || s.is(Blocks.COBBLESTONE_SLAB) || s.is(Blocks.COBBLESTONE_STAIRS) || s.is(Blocks.CLAY);
+		return s.is(Blocks.INFESTED_COBBLESTONE) || s.is(Blocks.COBBLESTONE) || s.is(Blocks.COBBLESTONE_SLAB) || s.is(Blocks.COBBLESTONE_STAIRS) || s.is(Blocks.CLAY);
 	}
 
 	/** Titanium is polished diorite (as the ore ESP knows it). */
@@ -355,23 +354,9 @@ public final class CommissionGuide {
 		if (start == null && lineTo != null && want.test(level.getBlockState(lineTo))) start = lineTo; // 2.1: the vein the line leads to
 		if (start == null) start = SCAN.nearest(mc.player.position(), level);
 		if (start == null) return List.of();
-		List<BlockPos> out = new ArrayList<>();
-		Set<BlockPos> seen = new HashSet<>();
-		ArrayDeque<BlockPos> open = new ArrayDeque<>();
-		open.add(start);
-		seen.add(start);
-		while (!open.isEmpty() && out.size() < 96) { // the vein's outline: enough to see it, not hundreds of glowing blocks
-			BlockPos p = open.poll();
-			out.add(p);
-			for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) {
-				if (dx == 0 && dy == 0 && dz == 0) continue;
-				BlockPos n = p.offset(dx, dy, dz);
-				if (Math.abs(n.getX() - start.getX()) > 14 || Math.abs(n.getY() - start.getY()) > 14 || Math.abs(n.getZ() - start.getZ()) > 14) continue;
-				if (seen.add(n) && mineable(n) && want.test(level.getBlockState(n))) open.add(n);
-			}
-		}
-		return out;
+		return CommissionVein.connectedVein(start, task.what().equals("Tungsten"), n -> mineable(n) && want.test(level.getBlockState(n)));
 	}
+
 
 	/** The commissions may have changed (claimed, new ones): choose again right away instead of waiting. */
 	public static void refresh() {
@@ -514,7 +499,8 @@ public final class CommissionGuide {
 		Island is = BoardReader.island();
 		Set<Place> out = java.util.EnumSet.noneOf(Place.class);
 		Minecraft mc = Minecraft.getInstance();
-		if (is == Island.DWARVEN) out.add(inTunnels(location()) || mc.player != null && mc.player.getZ() >= TUNNELS_MIN_Z ? Place.TUNNELS : Place.DWARVEN);
+		if (is == Island.MINESHAFT) out.add(Place.TUNNELS);
+		else if (is == Island.DWARVEN) out.add(inTunnels(location()) || mc.player != null && mc.player.getZ() >= TUNNELS_MIN_Z ? Place.TUNNELS : Place.DWARVEN);
 		else if (is == Island.HOLLOWS) out.add(Place.HOLLOWS);
 		return out;
 	}

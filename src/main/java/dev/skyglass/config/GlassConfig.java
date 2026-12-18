@@ -1,4 +1,29 @@
 package dev.skyglass.config;
+import com.google.gson.InstanceCreator;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
+import dev.skyglass.Addons;
+import dev.skyglass.Edition;
+import dev.skyglass.roles.NameStyle;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.FileAlreadyExistsException;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -1597,6 +1622,18 @@ public final class GlassConfig {
 		if (slayerLevels == null) slayerLevels = new java.util.HashMap<>();
 		if (keybinds == null) keybinds = new java.util.HashMap<>();
 		if (petItems == null) petItems = new java.util.HashMap<>();
+		if (readyAgain == null) readyAgain = new HashMap<>();
+		readyAgain.values().removeIf(java.util.Objects::isNull);
+		if (cakeYears == null) cakeYears = new HashMap<>();
+		cakeYears.values().removeIf(java.util.Objects::isNull);
+		if (cakeClaimed == null) cakeClaimed = new HashMap<>();
+		cakeClaimed.values().removeIf(java.util.Objects::isNull);
+		if (effectSeconds == null) effectSeconds = new HashMap<>();
+		effectSeconds.values().removeIf(java.util.Objects::isNull);
+		if (carnivalDay == null) carnivalDay = new HashMap<>();
+		carnivalDay.values().removeIf(java.util.Objects::isNull);
+		if (markedPlayers == null) markedPlayers = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+		markedPlayers.removeIf(java.util.Objects::isNull);
 		hudPos.values().removeIf(java.util.Objects::isNull);
 		for (HudPos p : hudPos.values()) {
 			p.fx = Float.isFinite(p.fx) ? Math.max(0f, Math.min(1f, p.fx)) : 0f;
@@ -1671,4 +1708,116 @@ public final class GlassConfig {
 		save();
 		return true;
 	}
+
+	public boolean boardSowdustSession = true;
+
+	public boolean progressDetails = true;
+
+	public boolean stockDetails = true;
+
+	public boolean marketDetails = true;
+
+	public boolean menuProgress = true;
+
+	public int bazaarQuantity1 = 64;
+
+	public int bazaarQuantity2 = 160;
+
+	public int bazaarQuantity3 = 640;
+
+	public boolean guardMenuFillers = true;
+
+	public boolean flowstateBoard = true;
+
+	public boolean precisionSpot = true;
+
+	public boolean thunderSparks = true;
+
+	public boolean jacobMedalTarget = true;
+
+	public boolean anitaHelper = true;
+
+	public boolean noSuffocate = true;
+
+	public boolean contestMarks = true;
+
+	public boolean hubPlayers = true;
+
+	public boolean harpKeys = true;
+
+	public boolean essenceLevels = true;
+
+	public boolean rngMeterMarks = true;
+
+	public boolean powerStoneMarks = true;
+
+	public boolean chosenMarks = true;
+
+	public boolean guardianHint = true;
+
+	public boolean cakeHelper = true;
+
+	public boolean clockReady = true;
+
+	public boolean ubikReady = true;
+
+	public Map<String, Long> readyAgain = new HashMap<>();
+
+	public Map<String, Set<Integer>> cakeYears = new HashMap<>();
+
+	public boolean partyGlow = false;
+
+	public boolean markedGlow = true;
+
+	public boolean markedChat = true;
+
+	public Set<String> markedPlayers = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+
+	public boolean cakeReminder = true;
+
+	public boolean stonksReminder = true;
+
+	public boolean darkAuctionRow = true;
+
+	public boolean starCultRow = true;
+
+	public Map<String, Integer> cakeClaimed = new HashMap<>();
+
+	public long stonksBid = 0L;
+
+	public long stonksBidAt = 0L;
+
+	public boolean otherEffectAlert = true;
+
+	public boolean gummyAlert = true;
+
+	public long stonksWarnedRound;
+
+	public Map<String, Integer> effectSeconds = new HashMap<>();
+
+	public boolean riftAnimals = true;
+
+	public boolean riftVermin = true;
+
+	public boolean riftEffigies = true;
+
+	public boolean riftBerberis = true;
+
+	public boolean riftOrbs = true;
+
+	public boolean jerryGlow = true;
+
+	public boolean areaBossGlow = true;
+
+	public boolean crimsonRespawn = true;
+
+	public boolean carnivalTickets = true;
+
+	public boolean hungryHiker = true;
+
+	public Map<String, Long> carnivalDay = new HashMap<>();
+
+	public boolean gifHud = true;
+
+	public boolean autoGetFromSack;
 }

@@ -96,14 +96,14 @@ class FarmingTest {
 	@Test
 	void theToolsLevel() {
 		ToolLevel melon = ToolLevel.of(List.of("Delicate V", "", "Level 45 -> 46   (2.8M/3.5M)", "                           80.53%", "", "Bountiful Bonus"));
-		assertEquals(new ToolLevel(45, false, 80.53, false), melon);
+		assertEquals(new ToolLevel(45, false, 80.53, false, 700000), melon);
 		assertEquals("45 · 81%", melon.label());
 		ToolLevel max = ToolLevel.of(List.of("Level 50 (MAX!)   (39.4k/200k)", "                           19.7%", "", "This item can be reforged!"));
-		assertEquals(new ToolLevel(50, true, 19.7, false), max);
+		assertEquals(new ToolLevel(50, true, 19.7, false, 160600), max);
 		assertEquals("50 · 20%", max.label());
 		ToolLevel full = ToolLevel.of(List.of("Level 43 -> 44   (2.5M/2.5M)", "                           100%", "OVERCLOCK REQUIRED!"));
-		assertEquals(new ToolLevel(43, false, 100, true), full);
-		assertEquals("Overclock", full.label());
+		assertEquals(new ToolLevel(43, false, 100, true, 0), full);
+		assertEquals("Overclock for 44", full.label());
 		assertNull(ToolLevel.of(List.of("Farming Fortune: +10", "UNCOMMON FARMING TOOL")));
 	}
 

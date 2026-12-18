@@ -67,36 +67,54 @@ public final class App {
 
 	/** The app's symbol alone, in one colour, {@code size} GUI pixels square. */
 	public static void glyph(GuiGraphicsExtractor g, int icon, float x, float y, float size, int argb) {
-		int cell = icon == NOTIFICATIONS ? NOTIFICATIONS_CELL : icon >= BESTIARY && icon <= CRIMSON ? icon + 1 : icon; // the sheet's order: after its 26 the six with a texture of their own
+		int cell = icon == 30 ? 25 : (icon >= 25 && icon <= 29 ? icon + 1 : icon);
 		g.pose().pushMatrix();
 		g.pose().translate(x, y);
-		g.pose().scale(size / 48f, size / 48f);
-		g.blit(RenderPipelines.GUI_TEXTURED, LINES, 0, 0, (cell % COLS) * 48, (cell / COLS) * 48, 48, 48, 48, 48, 384, 192, argb);
+		g.pose().scale(size / 48.0F, size / 48.0F);
+		if (icon == 32) {
+			g.blit(RenderPipelines.GUI_TEXTURED, GIF_LINE, 0, 0, 0.0F, 0.0F, 48, 48, 48, 48, 48, 48, argb);
+		} else {
+			g.blit(RenderPipelines.GUI_TEXTURED, LINES, 0, 0, cell % 8 * 48, cell / 8 * 48, 48, 48, 48, 48, 384, 192, argb);
+		}
+
 		g.pose().popMatrix();
 	}
 
 	/** Draws the icon, {@code size} GUI pixels square. */
 	public static void draw(GuiGraphicsExtractor g, int icon, float x, float y, float size, int argb) {
-		int cell = icon == NOTIFICATIONS ? NOTIFICATIONS_CELL : icon;
-		int u = (cell % COLS) * CELL, v = (cell / COLS) * CELL;
+		int cell = icon == 30 ? 25 : icon;
+		int u = cell % 8 * 192;
+		int v = cell / 8 * 192;
 		g.pose().pushMatrix();
 		g.pose().translate(x, y);
-		g.pose().scale(size / 64f, size / 64f);
+		g.pose().scale(size / 64.0F, size / 64.0F);
+
 		Identifier custom = switch (icon) {
-			case BESTIARY -> BESTIARY_ICON;
-			case WAYPOINTS -> WAYPOINT_ICON;
-			case ROUTE -> ROUTE_ICON;
-			case VISUALS -> VISUALS_ICON;
-			case CRIMSON -> CRIMSON_ICON;
-			case SPIDER -> SPIDER_ICON;
+			case 25 -> BESTIARY_ICON;
+			case 26 -> WAYPOINT_ICON;
+			case 27 -> ROUTE_ICON;
+			case 28 -> VISUALS_ICON;
+			case 29 -> CRIMSON_ICON;
 			default -> null;
+			case 31 -> SPIDER_ICON;
+			case 32 -> GIF_ICON;
 		};
-		if (custom != null) g.blit(RenderPipelines.GUI_TEXTURED, custom, 0, 0, 0, 0, 64, 64, 1024, 1024, 1024, 1024, argb);
-		else g.blit(RenderPipelines.GUI_TEXTURED, SHEET, 0, 0, u, v, 64, 64, CELL, CELL, SHEET_W, SHEET_H, argb);
+		if (custom != null) {
+			g.blit(RenderPipelines.GUI_TEXTURED, custom, 0, 0, 0.0F, 0.0F, 64, 64, 1024, 1024, 1024, 1024, argb);
+		} else {
+			g.blit(RenderPipelines.GUI_TEXTURED, SHEET, 0, 0, u, v, 64, 64, 192, 192, 1536, 768, argb);
+		}
+
 		g.pose().popMatrix();
 	}
 
 	/** A section of the home screen: a small heading over a row of apps. */
 	public record Section(String title, List<App> apps) {
 	}
+
+	static final int GIF_HUD = 32;
+
+	private static final Identifier GIF_ICON = Identifier.fromNamespaceAndPath("skyglass", "textures/gui/gif-hud.png");
+
+	private static final Identifier GIF_LINE = Identifier.fromNamespaceAndPath("skyglass", "textures/gui/gif-line.png");
 }

@@ -1,4 +1,11 @@
 package dev.skyglass.mining;
+import dev.skyglass.gui.Titles;
+import dev.skyglass.util.Pk;
+import dev.skyglass.util.Rx;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.EndTick;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.Game;
 
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.Island;
@@ -40,15 +47,43 @@ public final class HollowsSolvers {
 	private static Object level;
 
 	public static void init() {
-		UseItemCallback.EVENT.register((player, lvl, hand) -> {
-			Minecraft mc = Minecraft.getInstance();
-			if (lvl.isClientSide() && player == mc.player && GlassConfig.get().wishingCompass && SbKey.idOf(player.getItemInHand(hand)).equals("WISHING_COMPASS")) {
-				newLevel(mc);
-				finishTrail();
-				compassUsedAt = System.currentTimeMillis();
+		UseItemCallback.EVENT
+			.register(
+				(UseItemCallback)(player, lvl, hand) -> {
+					Minecraft mc = Minecraft.getInstance();
+					if (lvl.isClientSide()
+						&& player == mc.player
+						&& GlassConfig.get().wishingCompass
+						&& inHollows()
+						&& SbKey.idOf(player.getItemInHand(hand)).equals("WISHING_COMPASS")) {
+						newLevel(mc);
+						finishTrail();
+						compassUsedAt = System.currentTimeMillis();
+						compassOrigin = player.getEyePosition();
+						TRAIL.clear();
+					}
+
+					return InteractionResult.PASS;
+				}
+			);
+		ClientReceiveMessageEvents.GAME.register((Game)(message, overlay) -> {
+			if (!overlay && compassUsedAt != 0L && Rx.noCodes(message.getString()).strip().equals("The Wishing Compass can't seem to locate anything!")) {
+				compassUsedAt = 0L;
+				compassOrigin = null;
 				TRAIL.clear();
 			}
-			return InteractionResult.PASS;
+		});
+		ClientTickEvents.END_CLIENT_TICK.register((EndTick)mc -> {
+			newLevel(mc);
+			if (!GlassConfig.get().wishingCompass) {
+				if (compassNav != null && Navigator.target() == compassNav) {
+					Navigator.stop();
+				}
+
+				clear();
+			} else if (compassUsedAt != 0L && System.currentTimeMillis() - compassUsedAt > 4000L) {
+				finishTrail();
+			}
 		});
 	}
 
@@ -58,73 +93,127 @@ public final class HollowsSolvers {
 
 	/** A new lobby (another level): its compass lines and target are not this one's. */
 	private static void newLevel(Minecraft mc) {
-		if (mc.level == level) return;
-		level = mc.level;
-		TRAIL.clear();
-		LINES.clear();
-		compassTarget = null;
-		compassNav = null;
-		compassUsedAt = 0;
+		if (mc.level != level) {
+			level = mc.level;
+			clear();
+		}
 	}
 
 	public static void onParticle(ClientboundLevelParticlesPacket packet) {
-		if (compassUsedAt == 0 || dev.skyglass.util.Pk.particle(packet).getType() != ParticleTypes.HAPPY_VILLAGER) return;
-		if (System.currentTimeMillis() - compassUsedAt > TRAIL_MS) return;
-		Minecraft mc = Minecraft.getInstance();
-		if (mc.player == null) return;
-		Vec3 p = new Vec3(dev.skyglass.util.Pk.x(packet), dev.skyglass.util.Pk.y(packet), dev.skyglass.util.Pk.z(packet));
-		// the trail starts at you and runs on in small steps: a particle far from its last point is someone else's
-		Vec3 from = TRAIL.isEmpty() ? mc.player.getEyePosition() : TRAIL.get(TRAIL.size() - 1);
-		if (p.distanceTo(from) > (TRAIL.isEmpty() ? 4 : 2.5)) return;
-		TRAIL.add(p);
+		if (compassUsedAt != 0L && Pk.particle(packet).getType() == ParticleTypes.HAPPY_VILLAGER) {
+			if (System.currentTimeMillis() - compassUsedAt <= 4000L) {
+				Minecraft mc = Minecraft.getInstance();
+				if (mc.player != null && mc.level == level && compassOrigin != null) {
+					Vec3 p = new Vec3(Pk.x(packet), Pk.y(packet), Pk.z(packet));
+					Vec3 from = TRAIL.isEmpty() ? compassOrigin : TRAIL.get(TRAIL.size() - 1);
+					if (!(p.distanceTo(from) > (TRAIL.isEmpty() ? 4.0 : 2.5))) {
+						TRAIL.add(p);
+					}
+				}
+			}
+		}
 	}
 
 	/** The trail of the last use becomes a line; two lines give the target. */
 	private static void finishTrail() {
+		compassUsedAt = 0L;
+		compassOrigin = null;
 		if (TRAIL.size() < 6) {
 			TRAIL.clear();
-			return;
+		} else {
+			Vec3 from = TRAIL.get(0);
+			Vec3 to = TRAIL.get(TRAIL.size() - 1);
+			TRAIL.clear();
+			if (!(from.distanceTo(to) < 3.0)) {
+				Vec3 dir = to.subtract(from).normalize();
+
+				for (Vec3[] l : LINES) {
+					if (!(l[0].distanceTo(from) >= 8.0)) {
+						Titles.show("COMPASS 1/2", "use a second one 8+ blocks away", 6023786);
+						return;
+					}
+				}
+
+				LINES.add(new Vec3[]{from, dir});
+				if (LINES.size() > 2) {
+					LINES.remove(0);
+				}
+
+				if (LINES.size() < 2) {
+					Titles.show("COMPASS 1/2", "use a second one 8+ blocks away", 6023786);
+				} else {
+					Vec3[] first = LINES.get(0);
+					Vec3[] second = LINES.get(1);
+					Vec3 solution = intersection(first[0], first[1], second[0], second[1]);
+					LINES.clear();
+					if (solution == null) {
+						LINES.add(second);
+						Titles.show("COMPASS 1/2", "take another reading towards the same structure", 6023786);
+					} else {
+						compassTarget = solution;
+						compassNav = new Navigator.Target("Compass target", compassTarget, 6023786, 6.0, false);
+						Navigator.go(compassNav);
+						Titles.show(
+							"COMPASS", Math.round(compassTarget.x) + " " + Math.round(compassTarget.y) + " " + Math.round(compassTarget.z) + " - the path leads there", 6023786
+						);
+					}
+				}
+			}
 		}
-		Vec3 from = TRAIL.get(0), to = TRAIL.get(TRAIL.size() - 1);
-		TRAIL.clear();
-		if (from.distanceTo(to) < 3) return;
-		Vec3 dir = to.subtract(from).normalize();
-		for (Vec3[] l : LINES) if (l[0].distanceTo(from) < 8) return; // too close to an earlier use to tell anything new
-		LINES.add(new Vec3[] {from, dir});
-		if (LINES.size() > 2) LINES.remove(0);
-		if (LINES.size() < 2) {
-			dev.skyglass.gui.Titles.show("COMPASS 1/2", "use a second one 8+ blocks away", GREEN);
-			return;
-		}
-		Vec3 p1 = LINES.get(0)[0], d1 = LINES.get(0)[1], p2 = LINES.get(1)[0], d2 = LINES.get(1)[1];
-		Vec3 w = p1.subtract(p2);
-		double b = d1.dot(d2), d = d1.dot(w), e = d2.dot(w), den = 1 - b * b;
-		if (den < 1e-4) return; // parallel
-		double t1 = (b * e - d) / den, t2 = (e - b * d) / den;
-		if (t1 < 0 || t2 < 0) return; // they meet behind you: not the same target
-		Vec3 a = p1.add(d1.scale(t1)), c = p2.add(d2.scale(t2));
-		compassTarget = a.add(c).scale(0.5);
-		LINES.clear();
-		compassNav = new Navigator.Target("Compass target", compassTarget, GREEN, 6, false);
-		Navigator.go(compassNav);
-		dev.skyglass.gui.Titles.show("COMPASS", Math.round(compassTarget.x) + " " + Math.round(compassTarget.y) + " " + Math.round(compassTarget.z) + " - the path leads there", GREEN);
 	}
 
 	// ------------------------------------------------------------------------------------------------ world --
 
 	public static void emit() {
-		Minecraft mc = Minecraft.getInstance();
-		newLevel(mc);
-		if (compassUsedAt != 0 && System.currentTimeMillis() - compassUsedAt > TRAIL_MS && !TRAIL.isEmpty()) finishTrail();
-		if (!inHollows()) return;
-		for (Vec3[] l : LINES) Gizmos.line(l[0], l[0].add(l[1].scale(120)), 0xC0000000 | GREEN, 2.5f).setAlwaysOnTop();
-		if (compassTarget == null) return;
-		if (Navigator.target() != compassNav) { // reached, stopped or replaced: the mark goes with the path
-			compassTarget = null;
-			compassNav = null;
-			return;
+		if (GlassConfig.get().wishingCompass && inHollows()) {
+			for (Vec3[] l : LINES) {
+				Gizmos.line(l[0], l[0].add(l[1].scale(120.0)), -1067718038, 2.5F).setAlwaysOnTop();
+			}
+
+			if (compassTarget != null) {
+				if (Navigator.target() != compassNav) {
+					compassTarget = null;
+					compassNav = null;
+				} else {
+					Gizmos.cuboid(
+							new AABB(compassTarget.x - 1.0, compassTarget.y - 1.0, compassTarget.z - 1.0, compassTarget.x + 1.0, compassTarget.y + 1.0, compassTarget.z + 1.0),
+							GizmoStyle.strokeAndFill(-262411670, 3.0F, 1079765610)
+						)
+						.setAlwaysOnTop();
+				}
+			}
 		}
-		Gizmos.cuboid(new AABB(compassTarget.x - 1, compassTarget.y - 1, compassTarget.z - 1, compassTarget.x + 1, compassTarget.y + 1, compassTarget.z + 1),
-				GizmoStyle.strokeAndFill(0xF0000000 | GREEN, 3.0f, 0x40000000 | GREEN)).setAlwaysOnTop();
+	}
+
+	private static Vec3 compassOrigin;
+
+	private static void clear() {
+		TRAIL.clear();
+		LINES.clear();
+		compassTarget = null;
+		compassNav = null;
+		compassUsedAt = 0L;
+		compassOrigin = null;
+	}
+
+	static Vec3 intersection(Vec3 p1, Vec3 d1, Vec3 p2, Vec3 d2) {
+		Vec3 w = p1.subtract(p2);
+		double b = d1.dot(d2);
+		double d = d1.dot(w);
+		double e = d2.dot(w);
+		double den = 1.0 - b * b;
+		if (den < 1.0E-4) {
+			return null;
+		} else {
+			double t1 = (b * e - d) / den;
+			double t2 = (e - b * d) / den;
+			if (!(t1 < 0.0) && !(t2 < 0.0)) {
+				Vec3 a = p1.add(d1.scale(t1));
+				Vec3 c = p2.add(d2.scale(t2));
+				return a.distanceToSqr(c) <= 36.0 ? a.add(c).scale(0.5) : null;
+			} else {
+				return null;
+			}
+		}
 	}
 }

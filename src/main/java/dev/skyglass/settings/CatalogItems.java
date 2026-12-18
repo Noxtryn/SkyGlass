@@ -70,6 +70,9 @@ final class CatalogItems {
 								.note("And about how long until it evolves, where the item says it").keywords("moby duck held evolve time grow"),
 						sw("Trophy fish: Magmafish from its fillet", c -> c.itemFillet, (c, v) -> c.itemFillet = v).keywords("trophy fish fillet magmafish odger"),
 						sw("Stacking enchant progress", c -> c.itemStacking, (c, v) -> c.itemStacking = v),
+						sw("Menu progress and remaining amounts", c -> c.progressDetails, (c, v) -> c.progressDetails = v),
+						sw("Left Alt: recorded stock and stack space", c -> c.stockDetails, (c, v) -> c.stockDetails = v),
+						sw("Left Alt: stack prices and market comparisons", c -> c.marketDetails, (c, v) -> c.marketDetails = v),
 						sw("SkyBlock item ID", c -> c.priceShowId, (c, v) -> c.priceShowId = v))
 				.group("Enchantments", "",
 						sw("Colour by level", c -> c.enchantColors, (c, v) -> c.enchantColors = v),
@@ -82,6 +85,9 @@ final class CatalogItems {
 						feature("Item tooltips in the theme", c -> c.glassTooltips, (c, v) -> c.glassTooltips = v).essential().note("Off: Minecraft's own"),
 						feature("Level numbers on items", c -> c.slotText, (c, v) -> c.slotText = v).essential()
 								.note("Pets, books, minions, potions, cakes, perks, Bestiary tiers …").keywords("slot number level potion cake year bestiary tier tuning points skyblock leveling"),
+						feature("Essence balances and Community Shop upgrades", c -> c.menuProgress, (c, v) -> c.menuProgress = v)
+								.note("Shows what you own, what is upgrading and what you can claim")
+								.keywords("essence community shop upgrades balance guide level icons"),
 						sw("Stars as a number on items", c -> c.slotStars, (c, v) -> c.slotStars = v).when(c -> c.slotText).keywords("stars number dungeon master crimson"),
 						sw("Books: short name in the corner", c -> c.bookShort, (c, v) -> c.bookShort = v).when(c -> c.slotText)
 								.note("Sha for Sharpness; ultimate enchantments pink with a star").keywords("enchanted book abbreviation ultimate name"),
@@ -94,6 +100,9 @@ final class CatalogItems {
 						feature("Shops: what you can pay for", c -> c.shopCosts, (c, v) -> c.shopCosts = v).essential()
 								.note("A green frame on an offer you can pay for now, and what you have of each cost in its tooltip")
 								.keywords("shop npc cost afford ironman essence bits coins coupon have copper skymart garden"),
+						feature("Ignore clicks on blank menu panes", c -> c.guardMenuFillers, (c, v) -> c.guardMenuFillers = v)
+								.recommended()
+								.note("Ctrl + click bypasses the guard"),
 						feature("Guards against the wrong click", c -> c.clickGuards, (c, v) -> c.clickGuards = v).essential()
 								.note("Items that do not belong in a menu are dimmed; a guard only ever holds a click back")
 								.keywords("protect guard wrong click dim grey not clickable sell npc soulbound accessory bag"),
@@ -153,6 +162,42 @@ final class CatalogItems {
 						feature("Trading helpers", c -> c.tradingHelpers, (c, v) -> c.tradingHelpers = v).essential()
 								.note("Lowest BIN - 1 copied in Create BIN Auction, Bazaar: what your purse buys and an order or offer instead, trade values. Off on Ironman")
 								.keywords("trading helpers lowest bin underbid clipboard bazaar purse buy order sell offer trade value"),
+						stepper("Bazaar quantity 1", 1.0, 100000.0, 1.0, c -> c.bazaarQuantity1, (c, v) -> c.bazaarQuantity1 = (int)v, NUM)
+								.when(c -> c.tradingHelpers),
+						stepper("Bazaar quantity 2", 1.0, 100000.0, 1.0, c -> c.bazaarQuantity2, (c, v) -> c.bazaarQuantity2 = (int)v, NUM)
+								.when(c -> c.tradingHelpers),
+						stepper("Bazaar quantity 3", 1.0, 100000.0, 1.0, c -> c.bazaarQuantity3, (c, v) -> c.bazaarQuantity3 = (int)v, NUM)
+								.when(c -> c.tradingHelpers),
+						feature("Hub Selector: players on each hub", c -> c.hubPlayers, (c, v) -> c.hubPlayers = v)
+								.essential()
+								.note("Green: room. Red: nearly full")
+								.keywords("hub selector lobby players full busy"),
+						feature("Essence Shops: your levels", c -> c.essenceLevels, (c, v) -> c.essenceLevels = v)
+								.essential()
+								.note("Green: the last level is yours")
+								.keywords("essence shop upgrade perk level wither undead dragon"),
+						feature("RNG Meter: your chosen drop framed", c -> c.rngMeterMarks, (c, v) -> c.rngMeterMarks = v)
+								.essential()
+								.note("Red: a meter without a chosen drop")
+								.keywords("rng meter selected drop slayer highlight"),
+						feature("Power Stones Guide: learned or not", c -> c.powerStoneMarks, (c, v) -> c.powerStoneMarks = v)
+								.essential()
+								.keywords("power stone guide learned missing accessory maxwell"),
+						feature("Chosen power and template, rewards to claim", c -> c.chosenMarks, (c, v) -> c.chosenMarks = v)
+								.essential()
+								.note("Green: in use. Gold: a farming contest's reward waits")
+								.keywords("power thaumaturgy tuning template selected contest claim reward frame"),
+						feature("New Year Cakes: the years you miss", c -> c.cakeHelper, (c, v) -> c.cakeHelper = v)
+								.essential()
+								.note("In the cake bag's tooltip; gold frame in the Auction House. Open the bag once")
+								.keywords("new year cake bag missing years auction"),
+						feature("Melody's Harp: keys 1 to 7", c -> c.harpKeys, (c, v) -> c.harpKeys = v)
+								.essential()
+								.note("One press, one click. No tooltips while you play")
+								.keywords("melody harp song keys number notes"),
+						feature("Experiments: a hint without the Guardian pet", c -> c.guardianHint, (c, v) -> c.guardianHint = v)
+								.essential()
+								.keywords("experimentation table guardian pet xp enchanting wrong pet"),
 						feature("Museum: missing items", c -> c.museumHelper, (c, v) -> c.museumHelper = v).essential(),
 						feature("Experimentation Table solver", c -> c.experimentSolver, (c, v) -> c.experimentSolver = v),
 						sw("The wrong click is not sent", c -> c.experimentGuard, (c, v) -> c.experimentGuard = v).when(c -> c.experimentSolver)

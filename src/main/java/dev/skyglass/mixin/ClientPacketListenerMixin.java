@@ -1,4 +1,25 @@
 package dev.skyglass.mixin;
+import dev.skyglass.Addons;
+import dev.skyglass.combat.WhipBeam;
+import dev.skyglass.debug.DebugLog;
+import dev.skyglass.desert.GlowingMushrooms;
+import dev.skyglass.events.DianaScan;
+import dev.skyglass.events.DianaSolver;
+import dev.skyglass.events.RiftFinds;
+import dev.skyglass.fishing.Geysers;
+import dev.skyglass.mining.EnderNodes;
+import dev.skyglass.mining.HollowsSolvers;
+import dev.skyglass.mining.PowderChests;
+import dev.skyglass.mining.PrecisionSpot;
+import dev.skyglass.teleport.SmoothTeleport;
+import dev.skyglass.util.Pk;
+import net.minecraft.network.protocol.game.ClientboundBlockDestructionPacket;
+import net.minecraft.network.protocol.game.ClientboundDebugSamplePacket;
+import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.network.protocol.ping.ClientboundPongResponsePacket;
+import net.minecraft.util.debugchart.RemoteDebugSampleType;
 
 import dev.skyglass.gui.StatsHud;
 import net.minecraft.client.Minecraft;
@@ -32,14 +53,19 @@ public abstract class ClientPacketListenerMixin {
 	}
 
 	@Inject(method = "handleParticleEvent", at = @At("TAIL"))
-	private void skyglass$particle(net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket packet, CallbackInfo ci) {
-		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.particle(dev.skyglass.util.Pk.particle(packet), dev.skyglass.util.Pk.count(packet));
-		dev.skyglass.mining.PowderChests.onParticle(packet);
-		dev.skyglass.events.DianaSolver.onParticle(packet); // 3.2: the spade's trail
-		dev.skyglass.events.DianaScan.onParticle(packet); // 3.2: the burrows around you, and the recorder
-		dev.skyglass.mining.HollowsSolvers.onParticle(packet);
-		dev.skyglass.mining.EnderNodes.onParticle(packet); // 15.12.2026: End Stone or Obsidian with purple particles is an Endermite nest
-		dev.skyglass.desert.GlowingMushrooms.onParticle(packet); // 1.59.39: a mushroom with particles is a glowing one
+	private void skyglass$particle(ClientboundLevelParticlesPacket packet, CallbackInfo ci) {
+		if (DebugLog.on) {
+			DebugLog.particle(Pk.particle(packet), Pk.count(packet));
+		}
+
+		PowderChests.onParticle(packet);
+		DianaSolver.onParticle(packet);
+		DianaScan.onParticle(packet);
+		HollowsSolvers.onParticle(packet);
+		PrecisionSpot.onParticle(packet);
+		EnderNodes.onParticle(packet);
+		RiftFinds.onParticle(packet);
+		GlowingMushrooms.onParticle(packet);
 	}
 
 	/** 3.2: sounds as the server sends them - for Diana's recorder (the spade's tone tells how far the burrow is). */

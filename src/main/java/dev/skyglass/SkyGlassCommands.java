@@ -15,6 +15,11 @@ public final class SkyGlassCommands {
 	private SkyGlassCommands() {
 	}
 
+	private static int report(net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource source, List<String> lines) {
+		for (String line : lines) source.sendFeedback(Component.literal(line));
+		return 1;
+	}
+
 	public static void init() {
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, ctx) -> {
 			var root = dispatcher.register(
@@ -24,6 +29,25 @@ public final class SkyGlassCommands {
 							mc.execute(() -> mc.gui.setScreen(new SettingsScreen(null)));
 							return 1;
 						})
+						.then(ClientCommands.literal("gif").executes(c -> {
+							Minecraft mc = c.getSource().getClient();
+							mc.execute(() -> mc.gui.setScreen(new dev.skyglass.hud.GifEditor(null)));
+							return 1;
+						}))
+						.then(ClientCommands.literal("sacks")
+								.executes(c -> report(c.getSource(), dev.skyglass.data.StockReport.sacks("")))
+								.then(ClientCommands.argument("query", StringArgumentType.greedyString())
+										.executes(c -> report(c.getSource(), dev.skyglass.data.StockReport.sacks(StringArgumentType.getString(c, "query"))))))
+						.then(ClientCommands.literal("quote")
+								.executes(c -> report(c.getSource(), List.of("/sg quote [quantity] <name or ID>")))
+								.then(ClientCommands.argument("query", StringArgumentType.greedyString())
+										.executes(c -> report(c.getSource(), dev.skyglass.data.PriceReport.quote(StringArgumentType.getString(c, "query"))))))
+						.then(ClientCommands.literal("mark")
+								.executes(c -> report(c.getSource(), List.of(dev.skyglass.social.People.marks())))
+								.then(ClientCommands.argument("player", StringArgumentType.word())
+										.suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(c.getSource().getOnlinePlayerNames(), b))
+										.executes(c -> report(c.getSource(), List.of(dev.skyglass.social.People.mark(StringArgumentType.getString(c, "player")))))))
+						.then(ClientCommands.literal("partyback").executes(c -> report(c.getSource(), List.of(dev.skyglass.social.People.giveBack()))))
 						.then(ClientCommands.literal("demo")
 								.then(ClientCommands.argument("kind", StringArgumentType.word())
 										.suggests((c, b) -> {

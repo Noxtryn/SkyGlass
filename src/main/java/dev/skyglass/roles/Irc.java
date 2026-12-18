@@ -10,7 +10,7 @@ import net.minecraft.network.chat.MutableComponent;
 
 /**
  * The chat between SkyGlass users (3.8, asked for: "ein IRC Chat ... und eine Meldung, wenn jemand online kommt, mit Rolle"): what
- * someone writes with {@code /sgc <text>} reaches everyone who uses SkyGlass, on any server, with the diamond of their role and their
+ * someone writes with {@code /sgc <text>} reaches everyone who uses SkyGlass, on any server, with their
  * name in its look; and a line tells when a SkyGlass user comes online.
  * <p>
  * It goes through the SkyGlass service: the mod asks every four seconds for what is new (only while you are signed in - Settings >
@@ -70,20 +70,20 @@ public final class Irc {
 		return Component.literal("SG ").withStyle(ChatFormatting.DARK_GRAY);
 	}
 
-	/** "SG ◆ Name: text" - the diamond and the name as everywhere, the words plain. */
+	/** "SG Name: text" - the styled name, the words plain. */
 	static Component said(RolesCloud.Entry who, String text) {
 		return head().append(Badges.styled(who, who.name(), System.currentTimeMillis())).append(Component.literal(": ").withStyle(ChatFormatting.GRAY))
 				.append(Component.literal(text).withStyle(ChatFormatting.WHITE));
 	}
 
-	/** "SG ◆ Name is online · Elite". */
+	/** "SG Name is online · Elite". */
 	static Component online(RolesCloud.Entry who) {
 		return head().append(Badges.styled(who, who.name(), System.currentTimeMillis())).append(Component.literal(" is online").withStyle(ChatFormatting.GRAY))
 				.append(Component.literal("  ·  " + who.role().title).withStyle(s -> s.withColor(who.role().colorAt(0.5f, 0))));
 	}
 
 	private static void show(Minecraft mc, Component line) {
-		Badges.own = true; // it has its diamond: the chat's own badge step leaves it alone
+		Badges.own = true; // already styled: the chat's own badge step leaves it alone
 		try {
 			mc.gui.hud.getChat().addClientSystemMessage(line);
 		} finally {

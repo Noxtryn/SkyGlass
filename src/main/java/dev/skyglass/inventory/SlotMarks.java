@@ -1,4 +1,15 @@
 package dev.skyglass.inventory;
+import dev.skyglass.data.Icons;
+import dev.skyglass.data.PetXp;
+import dev.skyglass.debug.DebugLog;
+import dev.skyglass.foraging.HuntrapGuard;
+import dev.skyglass.garden.FarmIcons;
+import dev.skyglass.garden.Visitors;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.ChestMenu;
 
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.data.ItemUtil;
@@ -44,20 +55,23 @@ public final class SlotMarks {
 	/** Over a menu slot: the menu search, the anvil frame, the fuel bar. */
 	public static void paint(GuiGraphicsExtractor g, Screen s, Slot slot) {
 		MenuSearch.dim(g, s, slot);
-		if (!slot.hasItem()) return;
-		anvil(g, s, slot);
-		commissionDone(g, s, slot);
-		sackFull(g, s, slot);
-		dev.skyglass.foraging.HuntrapGuard.paint(g, s, slot); // an empty Huntrap in the Hunting Toolkit: a red frame
-		dev.skyglass.garden.Visitors.paint(g, s, slot); // a visitor's offer with a rare reward: gold frame, Refuse red
-		openTask(g, slot);
-		plotPests(g, s, slot);
-		attributeMarks(g, s, slot);
-		WidgetMenu.paint(g, s, slot);
-		activePet(g, s, slot);
-		fuel(g, slot.getItem(), slot.x, slot.y);
-		charges(g, slot.getItem(), slot.x, slot.y);
-		dev.skyglass.garden.FarmIcons.onTool(g, slot.getItem(), slot.x, slot.y); // 6.12.2026: a farming tool's crop, small in the corner
+		if (slot.hasItem()) {
+			anvil(g, s, slot);
+			commissionDone(g, s, slot);
+			sackFull(g, s, slot);
+			HuntrapGuard.paint(g, s, slot);
+			Visitors.paint(g, s, slot);
+			openTask(g, slot);
+			plotPests(g, s, slot);
+			attributeMarks(g, s, slot);
+			WidgetMenu.paint(g, s, slot);
+			activePet(g, s, slot);
+			SmartMenus.paint(g, s, slot);
+			NewYearCakes.paint(g, s, slot);
+			fuel(g, slot.getItem(), slot.x, slot.y);
+			charges(g, slot.getItem(), slot.x, slot.y);
+			FarmIcons.onTool(g, slot.getItem(), slot.x, slot.y);
+		}
 	}
 
 	// ------------------------------------------------------------------------------------------------ commissions

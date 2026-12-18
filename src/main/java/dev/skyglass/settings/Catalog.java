@@ -583,6 +583,11 @@ public final class Catalog {
 		Page notifications = generalPages.notifications();
 		CatalogScreen.Pages screenPages = CatalogScreen.build();
 		Page hud = screenPages.hud();
+		Page gifs = page("GIF HUD", "Animated images on your screen.", Symbols.GRID, 0x40C8E0)
+				.group("", "Drop a GIF into the editor or paste a direct link. Files are saved locally.",
+						sw("Show GIFs in game", c -> c.gifHud, (c, v) -> c.gifHud = v).essential(),
+						screen("GIF editor", dev.skyglass.hud.GifEditor::new, () -> "Open")
+								.note("Drag to move, scroll to resize. Press H to hide the toolbar."));
 		Page board = screenPages.board();
 		Page tab = screenPages.tab();
 		Page chat = screenPages.chat();
@@ -680,6 +685,7 @@ public final class Catalog {
 				new App("General", App.GENERAL, Ui.GRAY, List.of(general, keys)),
 				new App("Appearance", App.LOOK, Ui.INDIGO, List.of(appearance, visuals, performance)),
 				new App("HUD", App.SCREEN, Ui.PURPLE, List.of(hud, board, tab)),
+				new App("GIF HUD", App.GIF_HUD, 0x40C8E0, List.of(gifs)),
 				new App("Notifications", App.NOTIFICATIONS, Ui.RED, List.of(notifications)),
 				new App("Chat", App.CHAT, Ui.GREEN, List.of(chat)),
 				new App("Profiles", App.PROFILES, Ui.INDIGO, List.of()));

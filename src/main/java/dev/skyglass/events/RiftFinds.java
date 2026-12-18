@@ -1,0 +1,273 @@
+package dev.skyglass.events;
+
+import dev.skyglass.board.BoardReader;
+import dev.skyglass.board.Island;
+import dev.skyglass.config.GlassConfig;
+import dev.skyglass.data.SbKey;
+import dev.skyglass.util.Pk;
+import dev.skyglass.world.EspLive;
+import dev.skyglass.world.NameCache;
+import dev.skyglass.world.Soft;
+import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Map.Entry;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Vec3i;
+import net.minecraft.core.particles.ParticleType;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.gizmos.GizmoStyle;
+import net.minecraft.gizmos.Gizmos;
+import net.minecraft.gizmos.TextGizmo.Style;
+import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.monster.Silverfish;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+public final class RiftFinds {
+	private static final int ANIMAL = 8191851;
+	private static final int VERMIN = 16747084;
+	private static final int READY = 16734830;
+	private static final int WAITING = 10134453;
+	private static final int BUSH = 13667583;
+	private static final int ORB = 16744416;
+	private static final Pattern RESPAWN = Pattern.compile("^Respawn (?:(\\d+)m)?(?:(\\d+)s)? \\(or click!\\)$");
+	private static final long BUSH_MS = 1200L;
+	private static final long ORB_MS = 400L;
+	private static boolean here;
+	private static String tool = "";
+	private static ClientLevel level;
+	private static int ticks;
+	private static Int2IntOpenHashMap glow = new Int2IntOpenHashMap();
+	private static final Map<Integer, Vec3> FIRST = new HashMap<>();
+	private static final Map<BlockPos, Long> EFFIGIES = new HashMap<>();
+	private static final List<RiftFinds.Cloud> CLOUDS = new ArrayList<>();
+	private static BlockPos bush;
+	private static long bushAt;
+
+	private RiftFinds() {
+	}
+
+	static int effigy(String tag) {
+		String t = tag.strip();
+		if (t.equals("Break it!")) {
+			return 0;
+		} else {
+			Matcher m = RESPAWN.matcher(t);
+			return m.matches() && (m.group(1) != null || m.group(2) != null)
+				? (m.group(1) == null ? 0 : Integer.parseInt(m.group(1)) * 60) + (m.group(2) == null ? 0 : Integer.parseInt(m.group(2)))
+				: -1;
+		}
+	}
+
+	static boolean orbLike(int particles, long ageMs) {
+		if (ageMs < 500L) {
+			return false;
+		} else {
+			double perSecond = particles * 1000.0 / ageMs;
+			return perSecond >= 50.0 && perSecond <= 100.0;
+		}
+	}
+
+	public static void init() {
+		ClientTickEvents.END_CLIENT_TICK.register(RiftFinds::tick);
+	}
+
+	private static void reset() {
+		glow.clear();
+		FIRST.clear();
+		EFFIGIES.clear();
+		CLOUDS.clear();
+		bush = null;
+		tool = "";
+	}
+
+	private static void tick(Minecraft mc) {
+		if (++ticks % 5 == 0) {
+			if (mc.level != level) {
+				level = mc.level;
+				reset();
+			}
+
+			boolean now = mc.player != null && mc.level != null && Soft.on() && BoardReader.island() == Island.RIFT && !BoardReader.isDemo();
+			if (here && !now) {
+				reset();
+			}
+
+			here = now;
+			if (here) {
+				GlassConfig c = GlassConfig.get();
+				String id = SbKey.idOf(mc.player.getMainHandItem());
+				tool = id == null ? "" : id;
+				boolean hook = tool.equals("LARVA_HOOK") || tool.equals("EMPTY_ODONATA_BOTTLE");
+				boolean vacuum = tool.equals("TURBOMAX_VACUUM");
+				boolean animals = hook && c.riftAnimals || vacuum && c.riftVermin;
+				Int2IntOpenHashMap next = new Int2IntOpenHashMap();
+				if (!animals) {
+					FIRST.clear();
+				}
+
+				if (animals || c.riftEffigies) {
+					long ms = System.currentTimeMillis();
+					double range = Math.max(8, c.espRange);
+
+					for (Entity e : mc.level.entitiesForRendering()) {
+						if (!(e.distanceToSqr(mc.player) > range * range)) {
+							if (e instanceof ArmorStand a) {
+								if (a.hasCustomName()) {
+									int s = c.riftEffigies ? effigy(NameCache.plain(a)) : -1;
+									if (s >= 0) {
+										EFFIGIES.put(a.blockPosition(), ms + s * 1000L);
+									}
+								} else if (animals && (head(a, EquipmentSlot.HEAD) || head(a, EquipmentSlot.MAINHAND)) && moved(a)) {
+									next.put(a.getId(), vacuum ? 16747084 : 8191851);
+								}
+							} else if (vacuum && animals && e instanceof Silverfish) {
+								next.put(e.getId(), 16747084);
+							}
+						}
+					}
+
+					if (FIRST.size() > 2000) {
+						FIRST.clear();
+					}
+				}
+
+				glow = next;
+			}
+		}
+	}
+
+	private static boolean head(ArmorStand a, EquipmentSlot slot) {
+		return a.getItemBySlot(slot).is(Items.PLAYER_HEAD);
+	}
+
+	private static boolean moved(ArmorStand a) {
+		Vec3 first = FIRST.putIfAbsent(a.getId(), a.position());
+		return first != null && first.distanceToSqr(a.position()) > 0.04;
+	}
+
+	public static int glowColor(Entity e) {
+		return !glow.isEmpty() && !EspLive.gone(e) ? glow.getOrDefault(e.getId(), -1) : -1;
+	}
+
+	public static void onParticle(ClientboundLevelParticlesPacket p) {
+		if (here) {
+			GlassConfig c = GlassConfig.get();
+			ParticleType<?> type = Pk.particle(p).getType();
+			long now = System.currentTimeMillis();
+			if (type == ParticleTypes.FIREWORK && c.riftBerberis && tool.equals("FARMING_WAND")) {
+				BlockPos at = BlockPos.containing(Pk.x(p), Pk.y(p), Pk.z(p));
+				Minecraft mc = Minecraft.getInstance();
+				if (mc.level == null || mc.player == null || mc.player.distanceToSqr(Vec3.atCenterOf(at)) > 400.0) {
+					return;
+				}
+
+				if (!mc.level.getBlockState(at.below()).is(Blocks.FARMLAND)) {
+					return;
+				}
+
+				bush = at;
+				bushAt = now;
+			} else if (type == ParticleTypes.ENTITY_EFFECT && c.riftOrbs) {
+				Vec3 atx = new Vec3(Pk.x(p), Pk.y(p), Pk.z(p));
+				CLOUDS.removeIf(ox -> now - ox.last > 400L);
+				RiftFinds.Cloud near = null;
+
+				for (RiftFinds.Cloud o : CLOUDS) {
+					if (o.at.distanceToSqr(atx) < 4.0) {
+						near = o;
+					}
+				}
+
+				if (near == null) {
+					if (CLOUDS.size() > 100) {
+						return;
+					}
+
+					near = new RiftFinds.Cloud(atx, now);
+					CLOUDS.add(near);
+				}
+
+				near.last = now;
+				near.count++;
+			}
+		}
+	}
+
+	public static void onChat(String plain) {
+		if (here && plain.startsWith("ORB! Picked up ")) {
+			Minecraft mc = Minecraft.getInstance();
+			if (mc.player != null) {
+				CLOUDS.removeIf(o -> o.at.distanceToSqr(mc.player.position()) < 25.0);
+			}
+		}
+	}
+
+	public static void changed(BlockPos pos) {
+		if (bush != null && pos.equals(bush)) {
+			bush = null;
+		}
+	}
+
+	public static void emit() {
+		if (here) {
+			long now = System.currentTimeMillis();
+			GlassConfig c = GlassConfig.get();
+			if (c.riftBerberis && bush != null && now - bushAt < 1200L) {
+				box(new AABB(bush), 13667583);
+			}
+
+			if (c.riftOrbs) {
+				for (RiftFinds.Cloud o : CLOUDS) {
+					if (now - o.last <= 400L && orbLike(o.count, o.last - o.since)) {
+						box(new AABB(o.at.x - 0.4, o.at.y - 0.4, o.at.z - 0.4, o.at.x + 0.4, o.at.y + 0.4, o.at.z + 0.4), 16744416);
+					}
+				}
+			}
+
+			if (c.riftEffigies) {
+				for (Entry<BlockPos, Long> e : EFFIGIES.entrySet()) {
+					long left = (e.getValue() - now) / 1000L;
+					boolean ready = left <= 0L;
+					int rgb = ready ? 16734830 : 10134453;
+					Vec3 at = Vec3.atCenterOf((Vec3i)e.getKey());
+					if (ready) {
+						box(new AABB(e.getKey()), rgb);
+					}
+
+					String text = ready ? "Effigy" : left / 60L + ":" + (left % 60L < 10L ? "0" : "") + left % 60L;
+					Gizmos.billboardText(text, at.add(0.0, 1.2, 0.0), Style.forColorAndCentered(0xFF000000 | rgb).withScale(0.6F)).setAlwaysOnTop();
+				}
+			}
+		}
+	}
+
+	private static void box(AABB b, int rgb) {
+		Gizmos.cuboid(b, GizmoStyle.strokeAndFill(-234881024 | rgb, 2.4F, 805306368 | rgb)).setAlwaysOnTop();
+	}
+
+	private static final class Cloud {
+		final Vec3 at;
+		final long since;
+		long last;
+		int count;
+
+		Cloud(Vec3 at, long now) {
+			this.at = at;
+			this.since = this.last = now;
+		}
+	}
+}

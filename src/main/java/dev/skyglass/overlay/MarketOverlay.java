@@ -1,4 +1,10 @@
 package dev.skyglass.overlay;
+import dev.skyglass.data.ItemValue;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Map.Entry;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientPacketListener;
 
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.data.ItemUtil;
@@ -488,5 +494,10 @@ public final class MarketOverlay extends Overlay {
 		}
 		drawDetail(graphics, x, y, width);
 		endFrame(graphics, mx, my);
+	}
+
+	public static boolean namedMarket(String title) {
+		String name = title.strip().toLowerCase(Locale.ROOT);
+		return AH.matcher(name).matches() || BAZAAR.matcher(name).matches();
 	}
 }

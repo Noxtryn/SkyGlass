@@ -17,4 +17,11 @@ public abstract class ScreenEffectRendererMixin {
 	private static void skyglass$noFire(PoseStack pose, SubmitNodeCollector collector, TextureAtlasSprite sprite, CallbackInfo ci) {
 		if (GlassConfig.get().hideFire) ci.cancel();
 	}
+
+	@Inject(method = "submitBlockSprite", at = @At("HEAD"), cancellable = true)
+	private static void skyglass$noSuffocate(TextureAtlasSprite sprite, PoseStack pose, SubmitNodeCollector collector, int color, CallbackInfo ci) {
+		if (GlassConfig.get().noSuffocate) {
+			ci.cancel();
+		}
+	}
 }
