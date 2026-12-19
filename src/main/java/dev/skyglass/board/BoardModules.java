@@ -938,6 +938,18 @@ final class BoardModules {
 				rows.add(BoardLayout.text("r:crux", RiftRun.progress(), 0x6CE1FF));
 			if (cfg.riftDance && !RiftRun.cue().isEmpty())
 				rows.add(BoardLayout.kv("r:dance", "Dance", RiftRun.cue(), 0xFFCC6C, RiftRun.nextMove()));
+			if (cfg.riftPuff && !RiftRun.puff().isEmpty())
+				rows.add(BoardLayout.kv("r:puff", "Mountain", RiftRun.puff(), 0x93E5FF, ""));
+			if (cfg.riftBactePhase && !RiftRun.bacte().isEmpty())
+				rows.add(BoardLayout.kv("r:bacte", "Bacte", RiftRun.bacte(), 0x72EDB3, ""));
+			if (!dev.skyglass.rift.RiftQuests.race().isEmpty())
+				rows.add(BoardLayout.kv("r:race", "Race", dev.skyglass.rift.RiftQuests.race(), 0xFFD45C, ""));
+			if (!dev.skyglass.rift.RiftQuests.buttons().isEmpty())
+				rows.add(BoardLayout.kv("r:buttons", "Buttons", dev.skyglass.rift.RiftQuests.buttons(), 0xFFC45C, ""));
+			if (!dev.skyglass.rift.RiftQuests.punchcard().isEmpty())
+				rows.add(BoardLayout.kv("r:punch", "Punchcard", dev.skyglass.rift.RiftQuests.punchcard(), 0xFF8FD8, ""));
+			if (!dev.skyglass.rift.RiftQuests.ubik().isEmpty())
+				rows.add(BoardLayout.kv("r:ubik", "Ubik's Cube", dev.skyglass.rift.RiftQuests.ubik(), 0x7CEBCD, ""));
 			if (cfg.riftFightClock && !RiftRun.phase().isEmpty())
 				rows.add(BoardLayout.kv("r:phase", "Bloodfiend", RiftRun.phase(), 0xFF809F, ""));
 			var alarm = RiftRun.warning();

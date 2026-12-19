@@ -52,6 +52,7 @@ public final class StorageOverlay extends Overlay {
 
 	private final PageStore store = PageStore.get();
 	private final String liveKey;
+	private final String namespace;
 	private final boolean overview;
 	private int rowsContent;
 	/** Menu rows at the top / bottom of a page that only hold the menu's own buttons (back, close, page icons). */
@@ -72,7 +73,8 @@ public final class StorageOverlay extends Overlay {
 	public StorageOverlay(ContainerScreen screen, ScreenKind.Match match) {
 		super(screen, match);
 		this.overview = match.kind() == ScreenKind.STORAGE_OVERVIEW;
-		this.liveKey = switch (match.kind()) {
+		this.namespace = dev.skyglass.rift.RiftRun.here() ? "rift:" : "";
+		this.liveKey = namespace + switch (match.kind()) {
 			case ENDER_CHEST -> "ec:" + match.page();
 			case BACKPACK -> "bp:" + match.page();
 			default -> "overview";
@@ -105,6 +107,7 @@ public final class StorageOverlay extends Overlay {
 
 	/** Copies the live menu into the page cache (ignored while the server has not filled the menu yet). */
 	private void snapshot() {
+		if (!namespace.isEmpty() && !GlassConfig.get().riftStorage) return;
 		int rows = menu.getRowCount();
 		ItemStack[] fresh = new ItemStack[rows * 9];
 		boolean any = false;
@@ -123,20 +126,20 @@ public final class StorageOverlay extends Overlay {
 		if (UI.tab != 2) {
 			for (int n = 1; n <= 9; n++) {
 				if (isLockedEnder(n)) continue;
-				out.add(new Ref("ec:" + n, "Ender Chest " + n, true, n));
+				out.add(new Ref(namespace + "ec:" + n, "Ender Chest " + n, true, n));
 			}
 		}
 		if (UI.tab != 1) {
 			List<Integer> nums = new ArrayList<>();
 			for (String k : store.all().keySet()) {
-				if (k.startsWith("bp:")) {
+				if (k.startsWith(namespace + "bp:")) {
 					try {
-						nums.add(Integer.parseInt(k.substring(3)));
+						nums.add(Integer.parseInt(k.substring(namespace.length() + 3)));
 					} catch (NumberFormatException ignored) {
 					}
 				}
 			}
-			PageData ov = store.page("overview");
+			PageData ov = store.page(namespace + "overview");
 			if (ov != null) {
 				for (int slot = 27; slot <= 44 && slot < ov.stacks.length; slot++) {
 					ItemStack s = ov.stacks[slot];
@@ -147,7 +150,7 @@ public final class StorageOverlay extends Overlay {
 				}
 			}
 			nums.sort(Comparator.naturalOrder());
-			for (int n : nums) out.add(new Ref("bp:" + n, "Backpack " + n, false, n));
+			for (int n : nums) out.add(new Ref(namespace + "bp:" + n, "Backpack " + n, false, n));
 		}
 		GlassConfig c = GlassConfig.get();
 		out.sort(Comparator.comparing((Ref r) -> c.isFavoritePage(r.key()) ? 0 : 1));
@@ -155,7 +158,7 @@ public final class StorageOverlay extends Overlay {
 	}
 
 	private boolean isLockedEnder(int n) {
-		PageData ov = store.page("overview");
+		PageData ov = store.page(namespace + "overview");
 		if (ov == null) return false;
 		int slot = 9 + n - 1;
 		if (slot >= ov.stacks.length) return false;

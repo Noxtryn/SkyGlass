@@ -18,6 +18,15 @@ public final class RiftRun {
 	private static final int[] caught = new int[3];
 	private static final Set<String> terminals = new HashSet<>();
 	private static final List<String> crux = new ArrayList<>();
+	private static RiftSignals signals = new RiftSignals();
+	private static boolean mountain;
+	public static String bacte() { return signals.stage(System.currentTimeMillis()); }
+	public static String puff() { return mountain ? signals.mountain(System.currentTimeMillis()) : ""; }
+	private static void changedPhase(int n, long now) {
+		if (GlassConfig.get().riftBactePhase && signals.phase(n,now))
+			Titles.showInstant("BACTE  " + n + "/5", n == 5 ? "Watch the slime floor" : "Find the tentacles", 0x7CFFC1);
+	}
+
 	private static final RiftFight fight = new RiftFight();
 	public static String phase() { return fight.phase(System.currentTimeMillis()); }
 	private static boolean danceRoom;
@@ -32,6 +41,8 @@ public final class RiftRun {
 	public static long worth() { return worth; }
 	public static String nextMove() { return danceRoom ? RiftLogic.dance(step + 1) : ""; }
 	public static void sound(String path, net.minecraft.client.resources.sounds.SoundInstance sound) {
+		if (mountain && path.equals("entity.chicken.egg") && GlassConfig.get().riftPuff && here()
+				&& signals.puff(System.currentTimeMillis())) Titles.showInstant("PUFF", "Attack now", 0x8DE4FF);
 		if (!danceRoom || !GlassConfig.get().riftDance) return;
 		int beat = RiftLogic.beat(path, sound.getPitch(), sound.getVolume());
 		long now = System.currentTimeMillis();
@@ -52,7 +63,9 @@ public final class RiftRun {
 		if (!here()) return List.of("Enter the Rift for a visit report. Settings → Events → Rift Helper.");
 		var v = dev.skyglass.events.RiftTime.visit();
 		List<String> rows = new ArrayList<>();
-		rows.add("Rift · current visit");
+		if (!puff().isEmpty()) rows.add("Mountain · " + puff());
+		if (!bacte().isEmpty()) rows.add("Bacte · " + bacte());
+		rows.addFirst("Rift · current visit");
 		String gallery = RiftGallery.summary();
 		if (!gallery.isEmpty()) rows.add("Timecharms · " + gallery);
 		if (v.left >= 0) rows.add("Time left " + RiftLogic.clock(v.left) + " · observed peak " + RiftLogic.clock(v.peak));
@@ -72,6 +85,8 @@ public final class RiftRun {
 		Arrays.fill(caught, 0);
 		terminals.clear();
 		crux.clear();
+		signals = new RiftSignals();
+		mountain = false;
 		fight.reset();
 		active = null;
 		step = 0;
@@ -80,11 +95,14 @@ public final class RiftRun {
 		nextCheck = cueUntil = lastAlarm = 0;
 		suit = soul = cue = "";
 		RiftMarks.clear();
+		RiftQuests.reset();
 	}
 
 	public static void chat(String text) {
 		if (!here()) return;
 		String line = Rx.noCodes(text).strip();
+		if (line.equals("BUFF! A vending machine splashed you with Gravity I!")) signals.gravity(System.currentTimeMillis());
+		changedPhase(RiftSignals.growth(line),System.currentTimeMillis());
 		int k = RiftLogic.vermin(line);
 		if (k >= 0) caught[k]++;
 		String color = RiftLogic.terminal(line);
@@ -103,6 +121,9 @@ public final class RiftRun {
 
 	public static void tick(Minecraft mc, BoardState st, long now) {
 		var cfg = GlassConfig.get();
+		mountain = st.location.toLowerCase(Locale.ROOT).contains("mountaintop");
+		RiftStorage.capture(mc);
+		RiftQuests.tick(mc, now);
 		var pos = mc.player.position();
 		danceRoom = cfg.riftDance && pos.x >= -267 && pos.x <= -260 && pos.y >= 32 && pos.y <= 40 && pos.z >= -110 && pos.z <= -102;
 		if (!danceRoom) { step = 0; beatAt = 0; }
@@ -144,9 +165,13 @@ public final class RiftRun {
 		boolean clock = cfg.riftFightClock && slayer;
 		boolean boss = false, mania = false;
 		RiftLogic.Warning best = null;
-		if (vampire || clock || cfg.riftShy) {
+		boolean arena = cfg.riftBactePhase && st.location.toLowerCase(Locale.ROOT).contains("colosseum");
+		if (vampire || clock || cfg.riftShy || arena) {
 			for (Entity e : mc.level.entitiesForRendering()) {
-				if (!e.hasCustomName() || !e.isAlive() || e.distanceToSqr(mc.player) > 18 * 18) continue;
+				if (!e.hasCustomName() || !e.isAlive()) continue;
+				double distance = e.distanceToSqr(mc.player);
+				if (arena && distance < 96 * 96) changedPhase(RiftSignals.boss(NameCache.plain(e)), now);
+				if (distance > 18 * 18) continue;
 				String tag = NameCache.plain(e).strip();
 				if (clock) {
 					boss |= tag.contains("Bloodfiend");

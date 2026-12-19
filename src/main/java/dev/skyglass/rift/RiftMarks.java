@@ -84,6 +84,7 @@ public final class RiftMarks {
 				blocks.put(mushroom, s.is(Blocks.RED_MUSHROOM) ? 0xFF765F : 0x6CE1FF);
 		}
 		for (Vec3 b : targets.getOrDefault("berberis", List.of())) blocks.put(BlockPos.containing(b), 0xD083FF);
+		RiftQuests.update(mc, tool, targets, blocks, now);
 		if (blocks.isEmpty()) BlockGlow.clear("rift");
 		else BlockGlow.show("rift", blocks);
 		RiftPath.update();
@@ -167,6 +168,9 @@ public final class RiftMarks {
 		if (mc.player == null || mc.level == null) return;
 		long now = System.currentTimeMillis();
 		if (step != null && GlassConfig.get().riftRoutes) drawRoute(step);
+		if (GlassConfig.get().riftPuffGlow) highlightNearest("puff", "Puff", 0x79E6FF, mc.player.position());
+		if (GlassConfig.get().riftBacte) highlightNearest("blob", "Blobbercyst", 0x75FFAF, mc.player.position());
+		RiftQuests.emit(mc, now);
 		if (terminal != null) {
 			Vec3 pos = terminal.pos();
 			int distance = (int)Math.round(mc.player.position().distanceTo(pos));
@@ -184,6 +188,14 @@ public final class RiftMarks {
 			else if (b.is(Blocks.BROWN_MUSHROOM)) show(mushroom, (now - since) / 100 / 10.0 + "s", 0x6CE1FF);
 		}
 
+	}
+
+	private static void highlightNearest(String key, String name, int color, Vec3 player) {
+		Vec3 goal = destination(key);
+		if (goal == null || goal.distanceToSqr(player) > 48 * 48) return;
+		boolean active = RiftPath.active(key);
+		RiftLight.halo(goal.add(0, .1, 0), active ? .62 : .42, color, true);
+		if (!active) label(goal.add(0, .85, 0), name + " · " + Math.round(goal.distanceTo(player)) + "m", color);
 	}
 
 	private static void drawRoute(MirrorRoute.Step current) {
@@ -205,7 +217,7 @@ public final class RiftMarks {
 			RiftLight.halo(Vec3.atCenterOf(p), .34, color, false);
 		if (!text.isEmpty()) label(Vec3.atCenterOf(p).add(0, .8, 0), text, color);
 	}
-	private static void label(Vec3 pos, String text, int color) {
+	static void label(Vec3 pos, String text, int color) {
 		Gizmos.billboardText(text, pos, TextGizmo.Style.forColorAndCentered(0xFF000000 | color).withScale(.58f)).setAlwaysOnTop();
 	}
 	// #end

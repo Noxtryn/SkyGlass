@@ -113,12 +113,15 @@ public final class RiftFinds {
 				tool = id == null ? "" : id;
 				boss = ichor = null;
 				Vec3 me = mc.player.position();
+				Map<String, List<Vec3>> goals = new HashMap<>();
+				var board = BoardReader.state();
+				boolean puff = c.riftPuffGlow && board != null && board.location.toLowerCase(java.util.Locale.ROOT).contains("mountaintop");
 				boolean hook = tool.equals("LARVA_HOOK") || tool.equals("EMPTY_ODONATA_BOTTLE");
 				boolean vacuum = tool.equals("TURBOMAX_VACUUM");
 				boolean animals = hook && c.riftAnimals || vacuum && c.riftVermin;
 				Int2IntOpenHashMap next = new Int2IntOpenHashMap();
 
-				if (animals || c.riftEffigies || c.riftBacte || c.riftTargets || c.riftBlood || c.riftVolt || c.riftIchorLine) {
+				if (animals || puff || c.riftEffigies || c.riftBacte || c.riftTargets || c.riftBlood || c.riftVolt || c.riftIchorLine || c.riftPunchcard) {
 					long ms = System.currentTimeMillis();
 					double range = Math.max(8, c.espRange);
 
@@ -137,12 +140,20 @@ public final class RiftFinds {
 										boss = a.position();
 									if (c.riftIchorLine && tag.contains("Blood Ichor") && ichor == null) ichor = a.position();
 									int rgb = dev.skyglass.rift.RiftLogic.target(tag, c.riftBacte, c.riftTargets, c.riftBlood);
+									if (puff && dev.skyglass.rift.RiftSignals.isPuff(tag)) {
+										rgb = 0x79E6FF;
+										goals.computeIfAbsent("puff", k -> new ArrayList<>()).add(a.position());
+									}
+									if (c.riftBacte && tag.contains("Blobbercyst"))
+										goals.computeIfAbsent("blob", k -> new ArrayList<>()).add(a.position());
 									if (tint < 0 && rgb >= 0) next.put(a.getId(), rgb);
 									int s = c.riftEffigies ? effigy(tag) : -1;
 									if (s >= 0) {
 										EFFIGIES.put(a.blockPosition(), ms + s * 1000L);
 									}
 								}
+							} else if (e instanceof net.minecraft.world.entity.player.Player p && dev.skyglass.rift.RiftQuests.unpunched(p)) {
+								next.put(e.getId(), 0xFF8FD8);
 							} else if (vacuum && animals && e instanceof Silverfish) {
 								next.put(e.getId(), 16747084);
 							}
@@ -154,7 +165,6 @@ public final class RiftFinds {
 				glow = next;
 				// #full
 				long now = System.currentTimeMillis();
-				Map<String, List<Vec3>> goals = new HashMap<>();
 				if (c.riftBerberis && bush != null && now - bushAt < 1200)
 					goals.put("berberis", List.of(Vec3.atCenterOf(bush)));
 				if (c.riftEffigies) goals.put("effigy", EFFIGIES.entrySet().stream()

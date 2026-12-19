@@ -787,6 +787,9 @@ public final class GlassConfig {
 	public boolean riftCaps = true;
 	public boolean riftDance = true;
 	public Map<String, Integer> localTimecharms = new HashMap<>();
+	public boolean riftInventoryFirst = true;
+	public boolean riftRace = true, riftButtons = true, riftKillZone = true, riftHorsezooka = true, riftPunchcard = true;
+	public boolean riftStorage = true, riftGrid = true, riftPuff = true, riftPuffGlow = true, riftBactePhase = true;
 	public boolean riftFightClock = true;
 	public boolean riftMotion = true, riftParticles = true, riftIchorLine = true;
 	public int riftPreview = 5;

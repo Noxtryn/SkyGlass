@@ -342,9 +342,24 @@ public final class SkyGlassCommands {
 										})
 										.then(ClientCommands.argument("target", StringArgumentType.word())
 												.suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
-														List.of("terminal", "effigy", "metal", "berberis", "orb", "stop"), b))
+														List.of("terminal", "effigy", "metal", "berberis", "orb", "puff", "blob", "buttons", "race", "stop"), b))
 												.executes(c -> report(c.getSource(), List.of(dev.skyglass.rift.RiftPath.start(
 														StringArgumentType.getString(c, "target")))))))
+								.then(ClientCommands.literal("storage").executes(c -> {
+									Minecraft mc = c.getSource().getClient();
+									mc.execute(() -> mc.gui.setScreen(new dev.skyglass.rift.RiftLibrary(null, 2)));
+									return 1;
+								}))
+								.then(ClientCommands.literal("inventory").executes(c -> {
+									Minecraft mc = c.getSource().getClient();
+									mc.execute(() -> mc.gui.setScreen(new dev.skyglass.rift.RiftLibrary(null, 1)));
+									return 1;
+								}))
+								.then(ClientCommands.literal("weight").executes(c -> {
+									Minecraft mc = c.getSource().getClient();
+									mc.execute(() -> mc.gui.setScreen(new dev.skyglass.rift.RiftLibrary(null, 3)));
+									return 1;
+								}))
 								.then(ClientCommands.literal("gallery").executes(c -> {
 									Minecraft mc = c.getSource().getClient();
 									mc.execute(() -> mc.gui.setScreen(new dev.skyglass.rift.GalleryScreen(null)));

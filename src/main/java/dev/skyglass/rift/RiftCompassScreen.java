@@ -18,6 +18,10 @@ public final class RiftCompassScreen extends Screen {
 		new Goal("effigy", "Blood Effigy", "Wait for a ready effigy", 0xFF718F),
 		new Goal("metal", "Living Metal", "Near ore in Living Cave", 0x78ABFF),
 		new Goal("berberis", "Wilted Berberis", "Hold the Farming Wand", 0xC393FF),
+		new Goal("puff", "Puff", "Mountaintop", 0x79E6FF),
+		new Goal("blob", "Blobbercyst", "Bacte fight", 0x75FFAF),
+		new Goal("buttons", "Wooden buttons", "Dreadfarm", 0xFFC45C),
+		new Goal("race", "Race checkpoint", "After Gunther's start", 0xFFD45C),
 		new Goal("orb", "Motes orb", "Find an orb nearby", 0xFFB36C)
 	};
 	private final Screen parent;
@@ -30,7 +34,7 @@ public final class RiftCompassScreen extends Screen {
 		this.parent = parent;
 	}
 	private int span() { return Math.min(380, width - 18); }
-	private int stride() { return Math.clamp((height - 82) / rows.length, 16, 28); }
+	private int stride() { return Math.clamp((height - 82) / rows.length, 13, 28); }
 	private int top() { return (height - 68 - rows.length * stride()) / 2; }
 	private boolean ready() { return Soft.on() && !Soft.sightOnly() && RiftRun.here(); }
 
@@ -83,7 +87,7 @@ public final class RiftCompassScreen extends Screen {
 			}
 		} finally { Glass.end(g); }
 		g.text(font, "Rift routes", x + 14, y + 12, Ui.LABEL, false);
-		g.text(font, total + "/5 ready", x + 90, y + 12, 0xFF75EACD, false);
+		g.text(font, total + "/" + GOALS.length + " ready", x + 90, y + 12, 0xFF75EACD, false);
 		g.text(font, "Done", close.getX() + 10, close.getY() + 4, Ui.LABEL, false);
 		g.text(font, "Stop", stop.getX() + 10, stop.getY() + 4, stop.active ? 0xFFFF9DA9 : Ui.SECONDARY, false);
 		for (int i = 0; i < rows.length; i++) {

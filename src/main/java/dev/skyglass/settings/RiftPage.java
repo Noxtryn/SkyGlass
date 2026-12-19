@@ -8,6 +8,31 @@ final class RiftPage {
 	private RiftPage() {}
 	static Page build() {
 		return page("Rift Helper", "Per-visit helpers. Board rows use the Rift section of the scoreboard.", Symbols.STAR, Ui.PURPLE)
+				.group("Rift library", "Local snapshots per profile. Open each chest page once to include it.",
+						screen("Inventory and storage", p -> new dev.skyglass.rift.RiftLibrary(p, 0), () -> "Search").keywords("rift bag inventory storage chest backpack"),
+						button("Copy Rift library layout", () -> dev.skyglass.rift.RiftStorage.layout(true)),
+						button("Paste Rift library layout", () -> dev.skyglass.rift.RiftStorage.layout(false)),
+						feature("Record Rift inventory", c -> c.riftStorage, (c,v) -> c.riftStorage = v),
+						screen("Rift Weight", p -> new dev.skyglass.rift.RiftLibrary(p, 3), () -> "Ranks")
+								.note("Fetch requests a public list from SkyBlock Collections. Import reads a local JSON file."))
+				.group("Mountaintop and Colosseum", "Warnings use observed game signals.",
+						feature("Puff and Gravity reminders", c -> c.riftPuff, (c,v) -> c.riftPuff = v),
+						feature("Puff glow and path", c -> c.riftPuffGlow, (c,v) -> c.riftPuffGlow = v).soft(),
+						feature("Bacte phase and elapsed time", c -> c.riftBactePhase, (c,v) -> c.riftBactePhase = v))
+				.group("Side quests", "Server messages drive every helper. Nothing is clicked for you.",
+						feature("Gunther's race route", c -> c.riftRace, (c, v) -> c.riftRace = v).soft()
+								.note("Gold landings, moving arcs and a race clock after the start message")
+								.keywords("rift race gunther west village parkour path"),
+						feature("Wooden buttons for the Buttons Enigma Soul", c -> c.riftButtons, (c, v) -> c.riftButtons = v).soft()
+								.note("Glows unhit buttons in Dreadfarm and guides to the soul after 56/56")
+								.keywords("rift buttons enigma dreadfarm blowgun glow"),
+						feature("Punchcard: glow players you have not punched", c -> c.riftPunchcard, (c, v) -> c.riftPunchcard = v).soft()
+								.note("Starts after your first Punchcard message this visit")
+								.keywords("rift punchcard artifact players glow"),
+						feature("Bacte kill-zone countdown", c -> c.riftKillZone, (c, v) -> c.riftKillZone = v)
+								.keywords("rift bacte colosseum arena kill zone warning"),
+						feature("Hide horses while holding the Horsezooka", c -> c.riftHorsezooka, (c, v) -> c.riftHorsezooka = v)
+								.keywords("rift horsezooka horse hide"))
 				.group("Trail and glow", "Mint marks the next landing. Violet shows the remaining jumps.",
 						feature("Moving light on routes", c -> c.riftMotion, (c, v) -> c.riftMotion = v),
 						feature("Particle trail", c -> c.riftParticles, (c, v) -> c.riftParticles = v).soft()

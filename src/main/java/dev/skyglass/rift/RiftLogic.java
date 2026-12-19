@@ -9,7 +9,7 @@ import java.util.regex.Pattern;
 public final class RiftLogic {
 	private RiftLogic() {}
 	private static final Pattern TIME = Pattern.compile("(?i)^(?:Rift Time|Time Left) *:? *([0-9]+)(?::([0-5][0-9])|m(?: *([0-9]+)s)?|s)(?:\\s.*)?$");
-	private static final Pattern CRUX = Pattern.compile("(?i).*?\\b(Shy|Shadow|Volt|Scribe|Frozille|Splatter) *: *(MAXED|[0-9,]+/[0-9,]+).*");
+	private static final Pattern CRUX = Pattern.compile("(?i).*?\\b(Shy|Shadow|Volt|Scribe|Frozille|Splatter|Puff) *: *(MAXED|[0-9,]+/[0-9,]+).*");
 	private static final Pattern CATCH = Pattern.compile("(?i)^You vacuumed (?:a |an )?(Silverfish|Spider|Fly)!$");
 	private static final Pattern TERMINAL = Pattern.compile("^You've set the color of this terminal to ([A-Z]+)!$");
 	private static final Pattern FRACTION = Pattern.compile("(?i).*?(?:progress|completed|objectives|quests)[^0-9]*([0-9]{1,4})/([0-9]{1,4}).*");

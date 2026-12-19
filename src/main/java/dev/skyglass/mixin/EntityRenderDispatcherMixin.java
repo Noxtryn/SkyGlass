@@ -21,7 +21,7 @@ public abstract class EntityRenderDispatcherMixin {
 	private <E extends Entity> void skyglass$hideHooks(E entity, Frustum frustum, double x, double y, double z, CallbackInfoReturnable<Boolean> cir) { // #mc26.2
 	//#mc26.3 private <E extends Entity> void skyglass$hideHooks(E entity, Frustum frustum, double x, double y, double z, float partial, CallbackInfoReturnable<Boolean> cir) {
 		// the cleaner screen: far entities, armor stands that show nothing, pet name tags, lightning (each off unless chosen)
-		if (dev.skyglass.world.Clean.hides(entity)) {
+		if (dev.skyglass.world.Clean.hides(entity) || dev.skyglass.rift.RiftQuests.hides(entity)) {
 			cir.setReturnValue(false);
 			return;
 		}

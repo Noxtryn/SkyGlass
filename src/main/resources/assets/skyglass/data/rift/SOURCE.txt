@@ -1,0 +1,5 @@
+Block positions adapted from SkyHanni-REPO, MIT (LICENSE.txt). Coordinates only.
+RiftRace.txt: Gunther's Rift Race in the West Village, in race order.
+RiftWoodenButtons.txt: house|standing spot|buttons reachable from that spot, for the Buttons Enigma Soul (56 buttons).
+https://github.com/SkyHanniStudios/SkyHanni-REPO/blob/f2e6699bae180488fa4aaa47a28310bf1ef502ca/constants/rift/RiftRace.json
+https://github.com/SkyHanniStudios/SkyHanni-REPO/blob/f2e6699bae180488fa4aaa47a28310bf1ef502ca/constants/rift/RiftWoodenButtons.json
