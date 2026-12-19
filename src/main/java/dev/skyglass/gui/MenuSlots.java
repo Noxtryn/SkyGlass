@@ -178,7 +178,7 @@ public final class MenuSlots {
 		ChocolateFactory.paint(g, s, slot);
 		TreePipes.paint(g, s, slot);
 		ProgressPipes.paint(g, s, slot);
-		if (!MenuProgress.draw(s, g, slot)) {
+		if (!dev.skyglass.rift.RiftMenus.draw(s, g, slot) && !MenuProgress.draw(s, g, slot)) {
 			SlotText.draw(g, slot.getItem(), s, slot.x - 1, slot.y - 1);
 		}
 	}

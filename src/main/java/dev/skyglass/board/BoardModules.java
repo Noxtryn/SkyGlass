@@ -5,6 +5,8 @@ import dev.skyglass.debug.DebugLog;
 import dev.skyglass.desert.PeltGuide;
 import dev.skyglass.events.CrimsonAlerts;
 import dev.skyglass.events.RiftTime;
+import dev.skyglass.rift.RiftRun;
+import dev.skyglass.rift.RiftLogic;
 import dev.skyglass.events.SbEvents;
 import dev.skyglass.fishing.SeaCreatures;
 import dev.skyglass.garden.CropMilestones;
@@ -900,6 +902,33 @@ final class BoardModules {
 	static void rift(List<Row> rows, Set<String> used, BoardState st, TabInfo tab, Island isl, GlassConfig cfg) {
 		if (!cfg.boardRift || isl != Island.RIFT) return;
 		rows.add(BoardLayout.sep("Rift"));
+		if (!BoardReader.isDemo()) {
+			var v = RiftTime.visit();
+			if (cfg.riftVisit && v.peak > 0) {
+				String changes = v.bonus == 0 && v.lost == 0 ? "" : "+" + v.bonus + "s / -" + v.lost + "s";
+				rows.add(BoardLayout.bar("r:clock", "Time left", RiftLogic.clock(v.left) + " / " + RiftLogic.clock(v.peak),
+						(float)v.left / v.peak, v.left <= 60 ? 0xFF657D : 0xB99AFF));
+				if (!changes.isEmpty()) rows.add(BoardLayout.kv("r:changes", "Time shifts", changes, 0xFFBF79, ""));
+			}
+			if (cfg.riftSuit && !RiftRun.suit().isEmpty())
+				rows.add(BoardLayout.kv("r:suit", "Living Metal", RiftRun.suit(), 0x64E5CB, ""));
+			if (cfg.riftWorth && RiftRun.worth() > 0)
+				rows.add(BoardLayout.kv("r:worth", "Inventory", "~" + Rates.compact(RiftRun.worth()) + " motes", 0xEE98F7, ""));
+			if (cfg.riftBalance && v.earned + v.spent > 0)
+				rows.add(BoardLayout.kv("r:balance", "Net motes", Rates.compact(v.earned - v.spent), 0xFF94D8, "-" + Rates.compact(v.spent) + " spent"));
+			if (cfg.riftCatches && RiftRun.captures() > 0)
+				rows.add(BoardLayout.kv("r:vermin", "Vermin", String.valueOf(RiftRun.captures()), 0x7CE3B0, RiftRun.vermin()));
+			if (cfg.riftHack && RiftRun.hacks() > 0)
+				rows.add(BoardLayout.kv("r:hacks", "Terminals", RiftRun.hacks() + "/8", 0x70D7FF, ""));
+			if (cfg.riftSoulProgress && !RiftRun.soul().isEmpty())
+				rows.add(BoardLayout.text("r:souls", "Enigma " + RiftRun.soul(), 0xCEA3FF));
+			if (cfg.riftCrux && !RiftRun.progress().isEmpty())
+				rows.add(BoardLayout.text("r:crux", RiftRun.progress(), 0x6CE1FF));
+			if (cfg.riftDance && !RiftRun.cue().isEmpty())
+				rows.add(BoardLayout.kv("r:dance", "Dance", RiftRun.cue(), 0xFFCC6C, RiftRun.nextMove()));
+			var alarm = RiftRun.warning();
+			if (alarm != null) rows.add(BoardLayout.kv("r:danger", alarm.title, alarm.hint, alarm.color, ""));
+		}
 		if (tab != null) {
 			int n = 0;
 			for (String l : tab.lines("good to know")) {

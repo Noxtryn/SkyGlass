@@ -301,7 +301,8 @@ final class BoardEvents {
 			for (String l : r) {
 				if (l.startsWith("Time Left")) {
 					Matcher m = PAIR.matcher(l);
-					if (m.matches()) out.add(BoardLayout.kv("ev:rift:time", "Rift time", m.group(2), GOOD, ""));
+					if (m.matches() && !(cfg.boardRift && cfg.riftVisit && !BoardReader.isDemo() && dev.skyglass.events.RiftTime.visit().peak > 0))
+						out.add(BoardLayout.kv("ev:rift:time", "Rift time", m.group(2), GOOD, ""));
 				} else put(out, l, l.startsWith("TIME") || l.startsWith("Effigies") ? BAD : TEXT);
 			}
 			consume(used, r);

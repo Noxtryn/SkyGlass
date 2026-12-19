@@ -15,6 +15,7 @@ public abstract class SoundEngineMixin {
 	private void skyglass$mute(SoundInstance sound, CallbackInfoReturnable<SoundEngine.PlayResult> cir) {
 		if (sound == null) return;
 		String path = sound.getIdentifier().getPath();
+		dev.skyglass.rift.RiftRun.sound(path, sound);
 		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.sound(path);
 		if (GlassConfig.get().muteEndermanDeath && path.equals("entity.enderman.death")) cir.setReturnValue(SoundEngine.PlayResult.NOT_STARTED);
 		// 5.2: the noise of your slayer boss fight, when chosen

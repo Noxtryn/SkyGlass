@@ -71,6 +71,9 @@ public abstract class ClientLevelMixin {
 			PowderChests.changed(pos, state);
 			EnderNodes.changed(pos, state);
 			RiftFinds.changed(pos);
+			// #full
+			if (dev.skyglass.world.Soft.on()) dev.skyglass.rift.RiftMarks.changed(pos, state);
+			// #end
 			GlowingMushrooms.changed(pos, state);
 		} catch (RuntimeException var3) {
 			DebugLog.error("mixin.ClientLevelMixin:54", var3);

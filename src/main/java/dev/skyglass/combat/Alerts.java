@@ -264,6 +264,7 @@ public final class Alerts {
 		dev.skyglass.board.DailyBuff.onChat(t);
 		dev.skyglass.social.People.onChat(t);
 		dev.skyglass.events.RiftFinds.onChat(t);
+		dev.skyglass.rift.RiftRun.chat(t);
 		dev.skyglass.events.EventNotes.onChat(t);
 		dev.skyglass.board.OtherEffects.onChat(t);
 		dev.skyglass.events.ReadyAgain.onChat(t);

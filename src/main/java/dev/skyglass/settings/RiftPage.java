@@ -1,0 +1,70 @@
+package dev.skyglass.settings;
+
+import dev.skyglass.ui.Symbols;
+import dev.skyglass.ui.Ui;
+import static dev.skyglass.settings.Catalog.*;
+
+final class RiftPage {
+	private RiftPage() {}
+	static Page build() {
+		return page("Rift Helper", "Per-visit helpers. Board rows use the Rift section of the scoreboard.", Symbols.STAR, Ui.PURPLE)
+				.group("Visit", "The clock compares time left with the highest value observed this visit.",
+						feature("Visit clock and time changes", c -> c.riftVisit, (c, v) -> c.riftVisit = v).keywords("rift visit"),
+						feature("Low time warnings", c -> c.riftTimeWarnings, (c, v) -> c.riftTimeWarnings = v).keywords("rift visit"),
+						feature("Inventory value in Motes", c -> c.riftWorth, (c, v) -> c.riftWorth = v)
+								.note("Stacks with known base prices only, before bonuses"),
+						feature("Motes spent and net balance", c -> c.riftBalance, (c, v) -> c.riftBalance = v).keywords("rift visit"),
+						button("Reset this visit", () -> dev.skyglass.events.RiftTime.reset()))
+				.group("Rift Guide", "Gold shows unfinished objectives. Green marks rewards and completed counts.",
+						feature("Guide progress and claim markers", c -> c.riftGuide, (c, v) -> c.riftGuide = v).keywords("rift guide"),
+						feature("Frame Rift-transferable items", c -> c.riftTransfer, (c, v) -> c.riftTransfer = v).keywords("rift guide"),
+						feature("Enigma Souls and nearest missing soul", c -> c.riftSoulProgress, (c, v) -> c.riftSoulProgress = v).keywords("rift guide"),
+						button("Enigma route on / off", () -> dev.skyglass.gui.LuckShow.say(dev.skyglass.nav.EnigmaSouls.toggle(), Ui.PURPLE)))
+				.group("West Village", "The terminal counters and catches reset on world change.",
+						feature("Kloon matching buttons and terminal count", c -> c.riftHack, (c, v) -> c.riftHack = v).keywords("rift west village"),
+						feature("Nearest unrecorded Kloon terminal", c -> c.riftTerminals, (c, v) -> c.riftTerminals = v).soft().keywords("rift west village"),
+						feature("Vermin catches by species", c -> c.riftCatches, (c, v) -> c.riftCatches = v).keywords("rift west village"))
+				.group("Crux and Dreadfarm", "Read kill progress from a Crux item in your inventory.",
+						feature("Volt status glow", c -> c.riftVolt, (c, v) -> c.riftVolt = v).soft()
+								.note("Green friendly, red hostile, blue lightning"),
+						feature("Crux kill progress", c -> c.riftCrux, (c, v) -> c.riftCrux = v).keywords("rift crux and dreadfarm"),
+						feature("Shy look-away warning", c -> c.riftShy, (c, v) -> c.riftShy = v).keywords("rift crux and dreadfarm"),
+						feature("Crux and Living Cave nameplates", c -> c.riftTargets, (c, v) -> c.riftTargets = v).soft().keywords("rift crux and dreadfarm"),
+						feature("Agaricus timer after targeting a brown mushroom", c -> c.riftCaps, (c, v) -> c.riftCaps = v).soft().keywords("rift crux and dreadfarm"))
+				.group("Mirrorverse", "No automatic input. Barrier highlights use nearby blocks with headroom.",
+						feature("Dance room step and next move", c -> c.riftDance, (c, v) -> c.riftDance = v).keywords("rift mirrorverse"),
+						feature("Visible landing surfaces of invisible blocks", c -> c.riftMirror, (c, v) -> c.riftMirror = v).soft().keywords("rift mirrorverse"))
+				.group("Living Cave and Mountaintop", "Timite respawns are estimates after a targeted pane disappears.",
+						feature("Living Metal suit progress", c -> c.riftSuit, (c, v) -> c.riftSuit = v)
+								.note("Average of worn pieces that report progress"),
+						feature("Living Metal ore and next nearby spawn", c -> c.riftMetal, (c, v) -> c.riftMetal = v).soft().keywords("rift living cave and mountaintop"),
+						feature("Timite respawn estimates with Time Gun", c -> c.riftTimite, (c, v) -> c.riftTimite = v).soft().keywords("rift living cave and mountaintop"))
+				.group("Colosseum and Stillgore", "Warnings use nearby nameplates during Vampire Slayer.",
+						feature("Blobbercyst and Bacte tentacle nameplates", c -> c.riftBacte, (c, v) -> c.riftBacte = v).soft().keywords("rift colosseum and stillgore"),
+						feature("Healing Melon reminder at 40% health", c -> c.riftHeal, (c, v) -> c.riftHeal = v),
+						feature("Twinclaws, Mania, Stake, Spring and Ichor warnings", c -> c.riftVampire, (c, v) -> c.riftVampire = v).keywords("rift colosseum and stillgore"),
+						feature("Killer Spring and Blood Ichor nameplates", c -> c.riftBlood, (c, v) -> c.riftBlood = v).soft().keywords("rift colosseum and stillgore"))
+				.group("Rift ESP", "Only active in the Rift.",
+						feature("Larvae and odonatas glow (ESP)", c -> c.riftAnimals, (c, v) -> c.riftAnimals = v)
+								.soft()
+								.recommended()
+								.note("With the Larva Hook or the empty bottle in your hand")
+								.keywords("rift larva odonata glow esp hook bottle wyldwoods"),
+						feature("Vermin glow (ESP)", c -> c.riftVermin, (c, v) -> c.riftVermin = v)
+								.soft()
+								.recommended()
+								.note("With the Turbomax Vacuum in your hand")
+								.keywords("rift vermin silverfish spider fly vacuum west village esp"),
+						feature("Blood Effigies: place and time (ESP)", c -> c.riftEffigies, (c, v) -> c.riftEffigies = v)
+								.soft()
+								.recommended()
+								.note("Each one you have seen, until you leave the Rift")
+								.keywords("rift blood effigy effigies stillgore respawn timer esp"),
+						feature("Wilted Berberis (ESP)", c -> c.riftBerberis, (c, v) -> c.riftBerberis = v)
+								.soft()
+								.recommended()
+								.note("With the Farming Wand in your hand")
+								.keywords("rift berberis wilted dreadfarm farming wand esp"),
+						feature("Motes orbs (ESP)", c -> c.riftOrbs, (c, v) -> c.riftOrbs = v).soft().recommended().keywords("rift motes orb esp highlight"));
+	}
+}

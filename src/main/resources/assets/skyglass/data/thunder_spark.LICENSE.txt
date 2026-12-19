@@ -1,4 +1,4 @@
-Thunder Spark skull texture identifier from SkyHanni-REPO constants/Skulls.json
+Thunder Spark and Rift skull texture identifiers from SkyHanni-REPO constants/Skulls.json
 https://github.com/SkyHanniStudios/SkyHanni-REPO/blob/main/constants/Skulls.json
 
 MIT License

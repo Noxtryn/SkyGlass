@@ -95,6 +95,7 @@ public abstract class LevelRendererMixin {
 					if (rec) dev.skyglass.debug.DebugLog.scope("esp.events.FrozenTreasure");
 					dev.skyglass.events.FrozenTreasure.emit();
 					dev.skyglass.events.RiftFinds.emit();
+					dev.skyglass.rift.RiftMarks.emit();
 					if (rec) dev.skyglass.debug.DebugLog.scope("esp.mining.OreEsp");
 					dev.skyglass.mining.OreEsp.emit();
 					if (rec) dev.skyglass.debug.DebugLog.scope("esp.mining.PowderChests");

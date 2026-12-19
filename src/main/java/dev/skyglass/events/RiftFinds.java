@@ -7,6 +7,7 @@ import dev.skyglass.data.SbKey;
 import dev.skyglass.util.Pk;
 import dev.skyglass.world.EspLive;
 import dev.skyglass.world.NameCache;
+import dev.skyglass.rift.RiftHeads;
 import dev.skyglass.world.Soft;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import java.util.ArrayList;
@@ -31,7 +32,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Silverfish;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -51,7 +51,6 @@ public final class RiftFinds {
 	private static ClientLevel level;
 	private static int ticks;
 	private static Int2IntOpenHashMap glow = new Int2IntOpenHashMap();
-	private static final Map<Integer, Vec3> FIRST = new HashMap<>();
 	private static final Map<BlockPos, Long> EFFIGIES = new HashMap<>();
 	private static final List<RiftFinds.Cloud> CLOUDS = new ArrayList<>();
 	private static BlockPos bush;
@@ -87,8 +86,8 @@ public final class RiftFinds {
 
 	private static void reset() {
 		glow.clear();
-		FIRST.clear();
 		EFFIGIES.clear();
+		dev.skyglass.rift.RiftMarks.clear();
 		CLOUDS.clear();
 		bush = null;
 		tool = "";
@@ -111,28 +110,33 @@ public final class RiftFinds {
 				GlassConfig c = GlassConfig.get();
 				String id = SbKey.idOf(mc.player.getMainHandItem());
 				tool = id == null ? "" : id;
+				// #full
+				dev.skyglass.rift.RiftMarks.tick(mc, tool);
+				// #end
 				boolean hook = tool.equals("LARVA_HOOK") || tool.equals("EMPTY_ODONATA_BOTTLE");
 				boolean vacuum = tool.equals("TURBOMAX_VACUUM");
 				boolean animals = hook && c.riftAnimals || vacuum && c.riftVermin;
 				Int2IntOpenHashMap next = new Int2IntOpenHashMap();
-				if (!animals) {
-					FIRST.clear();
-				}
 
-				if (animals || c.riftEffigies) {
+				if (animals || c.riftEffigies || c.riftBacte || c.riftTargets || c.riftBlood || c.riftVolt) {
 					long ms = System.currentTimeMillis();
 					double range = Math.max(8, c.espRange);
 
 					for (Entity e : mc.level.entitiesForRendering()) {
 						if (!(e.distanceToSqr(mc.player) > range * range)) {
 							if (e instanceof ArmorStand a) {
+								RiftHeads kind = RiftHeads.identify(a.getItemBySlot(EquipmentSlot.HEAD));
+								if (kind == RiftHeads.OTHER) kind = RiftHeads.identify(a.getItemBySlot(EquipmentSlot.MAINHAND));
+								int tint = kind.color(hook && c.riftAnimals, vacuum && c.riftVermin, c.riftBlood, c.riftVolt);
+								if (tint >= 0) next.put(a.getId(), tint);
 								if (a.hasCustomName()) {
-									int s = c.riftEffigies ? effigy(NameCache.plain(a)) : -1;
+									String tag = NameCache.plain(a).strip();
+									int rgb = dev.skyglass.rift.RiftLogic.target(tag, c.riftBacte, c.riftTargets, c.riftBlood);
+									if (tint < 0 && rgb >= 0) next.put(a.getId(), rgb);
+									int s = c.riftEffigies ? effigy(tag) : -1;
 									if (s >= 0) {
 										EFFIGIES.put(a.blockPosition(), ms + s * 1000L);
 									}
-								} else if (animals && (head(a, EquipmentSlot.HEAD) || head(a, EquipmentSlot.MAINHAND)) && moved(a)) {
-									next.put(a.getId(), vacuum ? 16747084 : 8191851);
 								}
 							} else if (vacuum && animals && e instanceof Silverfish) {
 								next.put(e.getId(), 16747084);
@@ -140,23 +144,11 @@ public final class RiftFinds {
 						}
 					}
 
-					if (FIRST.size() > 2000) {
-						FIRST.clear();
-					}
 				}
 
 				glow = next;
 			}
 		}
-	}
-
-	private static boolean head(ArmorStand a, EquipmentSlot slot) {
-		return a.getItemBySlot(slot).is(Items.PLAYER_HEAD);
-	}
-
-	private static boolean moved(ArmorStand a) {
-		Vec3 first = FIRST.putIfAbsent(a.getId(), a.position());
-		return first != null && first.distanceToSqr(a.position()) > 0.04;
 	}
 
 	public static int glowColor(Entity e) {

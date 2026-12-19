@@ -209,11 +209,13 @@ public abstract class HudMixin {
 	/** The debug recording: the titles and subtitles the server sends. */
 	@Inject(method = "setTitle", at = @At("HEAD"))
 	private void skyglass$debugTitle(Component title, CallbackInfo ci) {
+		dev.skyglass.rift.RiftRun.title(title);
 		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugProbe.title("title", title);
 	}
 
 	@Inject(method = "setSubtitle", at = @At("HEAD"))
 	private void skyglass$debugSubtitle(Component subtitle, CallbackInfo ci) {
+		dev.skyglass.rift.RiftRun.title(subtitle);
 		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugProbe.title("sub", subtitle);
 	}
 

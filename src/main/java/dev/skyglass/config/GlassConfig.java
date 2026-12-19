@@ -771,6 +771,27 @@ public final class GlassConfig {
 	public boolean chocolateStray = true;
 	/** 15.12.2026: the Chocolate Factory in the SkyBlock menu above Storage; titles for the Time Tower and the next upgrade; 1 to 7 click the employees. */
 	public boolean factoryButton = true, chocolateTower = true, chocolateUpgradeTitle = false, chocolateKeys = false;
+	public boolean riftHeal = true, riftWorth = false;
+	public boolean riftVolt = true, riftSuit = true;
+	public boolean riftVisit = true;
+	public boolean riftBalance = true;
+	public boolean riftGuide = true;
+	public boolean riftTransfer = true;
+	public boolean riftSoulProgress = true;
+	public boolean riftHack = true;
+	public boolean riftTerminals = true;
+	public boolean riftCatches = true;
+	public boolean riftCrux = true;
+	public boolean riftShy = true;
+	public boolean riftTargets = true;
+	public boolean riftCaps = true;
+	public boolean riftDance = true;
+	public boolean riftMirror = true;
+	public boolean riftMetal = true;
+	public boolean riftTimite = true;
+	public boolean riftBacte = true;
+	public boolean riftVampire = true;
+	public boolean riftBlood = true;
 	public boolean riftTimeWarnings = true;
 	/** Mobs and blocks glow (outline ESP) up to this many blocks away; farther ones are left out (the outline pass costs per glowing model). */
 	public int espRange = 16;

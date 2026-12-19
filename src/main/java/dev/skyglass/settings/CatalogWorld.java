@@ -196,28 +196,9 @@ final class CatalogWorld {
 								.keywords("chocolate factory upgrade available warning"),
 						feature("Keys 1 to 7 click the employees", c -> c.chocolateKeys, (c, v) -> c.chocolateKeys = v)
 								.note("Only in the factory: one press, one click. Holding the key does nothing more").keywords("chocolate factory keybind hotkey employee number key"))
-				.group("Rift", "",
-						feature("Larvae and odonatas glow (ESP)", c -> c.riftAnimals, (c, v) -> c.riftAnimals = v)
-								.soft()
-								.recommended()
-								.note("With the Larva Hook or the empty bottle in your hand")
-								.keywords("rift larva odonata glow esp hook bottle wyldwoods"),
-						feature("Vermin glow (ESP)", c -> c.riftVermin, (c, v) -> c.riftVermin = v)
-								.soft()
-								.recommended()
-								.note("With the Turbomax Vacuum in your hand")
-								.keywords("rift vermin silverfish spider fly vacuum west village esp"),
-						feature("Blood Effigies: place and time (ESP)", c -> c.riftEffigies, (c, v) -> c.riftEffigies = v)
-								.soft()
-								.recommended()
-								.note("Each one you have seen, until you leave the Rift")
-								.keywords("rift blood effigy effigies stillgore respawn timer esp"),
-						feature("Wilted Berberis (ESP)", c -> c.riftBerberis, (c, v) -> c.riftBerberis = v)
-								.soft()
-								.recommended()
-								.note("With the Farming Wand in your hand")
-								.keywords("rift berberis wilted dreadfarm farming wand esp"),
-						feature("Motes orbs (ESP)", c -> c.riftOrbs, (c, v) -> c.riftOrbs = v).soft().recommended().keywords("rift motes orb esp highlight"),
+				.group("Rift", "Visit tracking, puzzles and combat",
+						link("Rift Helper", RiftPage.build()).note("Time, Motes, Enigma, Kloon, Mirrorverse, Bacte and Vampire Slayer").keywords("rift esp helper"))
+				.group("Carnival and Jerry", "",
 						feature("Carnival Tickets of the day", c -> c.carnivalTickets, (c, v) -> c.carnivalTickets = v)
 								.recommended()
 								.note("In the Hub while the Carnival is there, until you have them")
@@ -225,8 +206,7 @@ final class CatalogWorld {
 						feature("Hidden Jerrys glow (ESP)", c -> c.jerryGlow, (c, v) -> c.jerryGlow = v)
 								.soft()
 								.recommended()
-								.keywords("jerry jerrypocalypse green blue purple golden glow esp"),
-						feature("Title when the Rift time runs low", c -> c.riftTimeWarnings, (c, v) -> c.riftTimeWarnings = v).recommended())
+								.keywords("jerry jerrypocalypse green blue purple golden glow esp"))
 				.group("Jerry's Workshop", "",
 						feature("Frozen treasures in the Glacial Cave (ESP)", c -> c.frozenTreasureEsp, (c, v) -> c.frozenTreasureEsp = v).soft().recommended()
 								.note("Through the ice, with their name - gold for the rare ones (Red Gift, Talisman, Frozen Bait)")

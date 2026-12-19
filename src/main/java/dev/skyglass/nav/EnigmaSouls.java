@@ -48,6 +48,36 @@ public final class EnigmaSouls {
 	private static Set<Long> found = new HashSet<>();
 	private static Path file;
 	private static boolean guiding;
+	private static Soul selected;
+
+	public static List<String> byArea() {
+		java.util.Map<String, int[]> areas = new java.util.LinkedHashMap<>();
+		for (Soul s : souls()) {
+			int[] totals = areas.computeIfAbsent(s.area(), key -> new int[2]);
+			totals[1]++;
+			if (isFound(s)) totals[0]++;
+		}
+		List<String> lines = new ArrayList<>();
+		lines.add("Enigma Souls · locally recorded");
+		areas.forEach((area, n) -> lines.add(area + " · " + n[0] + "/" + n[1]));
+		lines.add("/sg enigma find <name> · /sg enigma to stop");
+		return lines;
+	}
+
+	public static String find(String query) {
+		if (!inRift()) return "Enter the Rift to start an Enigma route.";
+		String q = query.strip().toLowerCase(java.util.Locale.ROOT);
+		if (q.isEmpty()) return "Use /sg enigma find <name>.";
+		List<Soul> hits = souls().stream().filter(s -> s.name().toLowerCase(java.util.Locale.ROOT).contains(q)).toList();
+		if (hits.isEmpty()) return "No matching Enigma Soul.";
+		var exact = hits.stream().filter(s -> s.name().equalsIgnoreCase(q)).toList();
+		if (exact.size() == 1) hits = exact;
+		if (hits.size() > 1) return "Be more specific: " + String.join(", ", hits.stream().limit(5).map(Soul::name).toList());
+		selected = hits.getFirst();
+		guiding = true;
+		ticks = 0;
+		return selected.name() + " · " + selected.area() + (isFound(selected) ? " (already recorded)" : "");
+	}
 	private static int ticks;
 
 	public static void init() {
@@ -97,6 +127,13 @@ public final class EnigmaSouls {
 		return found.contains(BlockPos.containing(s.pos()).asLong());
 	}
 
+	public static String summary(Vec3 me) {
+		if (souls().isEmpty()) return "";
+		long count = souls().stream().filter(EnigmaSouls::isFound).count();
+		Soul next = selected != null ? selected : nearestUnfound(me);
+		return count + "/" + souls().size() + (next == null ? "" : " · " + next.name() + " " + Math.round(next.pos().distanceTo(me)) + "m");
+	}
+
 	private static Soul nearestUnfound(Vec3 me) {
 		Soul best = null;
 		double bd = Double.MAX_VALUE;
@@ -119,7 +156,7 @@ public final class EnigmaSouls {
 			if (mine) Navigator.stop();
 			return;
 		}
-		Soul next = nearestUnfound(mc.player.position());
+		Soul next = selected != null ? selected : nearestUnfound(mc.player.position());
 		if (next == null) {
 			if (mine) Navigator.stop();
 		} else if (!mine || t.pos().distanceTo(next.pos()) > 0.5) {
@@ -141,12 +178,14 @@ public final class EnigmaSouls {
 				best = s;
 			}
 		}
+		if (best != null && best.equals(selected)) selected = null;
 		if (best != null && found.add(BlockPos.containing(best.pos()).asLong())) save();
 	}
 
 	/** /skyglass enigma: show the souls and guide to the nearest unfound one - or, the second time, hide both again. */
 	public static String toggle() {
 		if (!guiding && !inRift()) return "Enigma souls are in the Rift - use this there.";
+		selected = null;
 		guiding = !guiding;
 		if (!guiding) {
 			Navigator.Target t = Navigator.target();

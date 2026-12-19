@@ -332,7 +332,16 @@ public final class SkyGlassCommands {
 							c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.nav.FairySouls.toggle()));
 							return 1;
 						}))
-						.then(ClientCommands.literal("enigma") // 3.2: the Rift's Enigma Souls - show and guide, like /sg souls
+						.then(ClientCommands.literal("rift")
+								.executes(c -> report(c.getSource(), dev.skyglass.rift.RiftRun.report()))
+								.then(ClientCommands.literal("reset").executes(c -> {
+									dev.skyglass.events.RiftTime.reset();
+									return report(c.getSource(), List.of("Rift visit reset. Enigma Soul history kept."));
+								})))
+						.then(ClientCommands.literal("enigma")
+								.then(ClientCommands.literal("areas").executes(c -> report(c.getSource(), dev.skyglass.nav.EnigmaSouls.byArea())))
+								.then(ClientCommands.literal("find").then(ClientCommands.argument("name", StringArgumentType.greedyString())
+										.executes(c -> report(c.getSource(), List.of(dev.skyglass.nav.EnigmaSouls.find(StringArgumentType.getString(c, "name"))))))) // 3.2: the Rift's Enigma Souls - show and guide, like /sg souls
 								.executes(c -> {
 									c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.nav.EnigmaSouls.toggle()));
 									return 1;
