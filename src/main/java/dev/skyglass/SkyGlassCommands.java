@@ -334,6 +334,17 @@ public final class SkyGlassCommands {
 						}))
 						.then(ClientCommands.literal("rift")
 								.executes(c -> report(c.getSource(), dev.skyglass.rift.RiftRun.report()))
+								.then(ClientCommands.literal("path")
+										.executes(c -> {
+											Minecraft mc = c.getSource().getClient();
+											mc.execute(() -> mc.gui.setScreen(new dev.skyglass.rift.RiftCompassScreen(null)));
+											return 1;
+										})
+										.then(ClientCommands.argument("target", StringArgumentType.word())
+												.suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
+														List.of("terminal", "effigy", "metal", "berberis", "orb", "stop"), b))
+												.executes(c -> report(c.getSource(), List.of(dev.skyglass.rift.RiftPath.start(
+														StringArgumentType.getString(c, "target")))))))
 								.then(ClientCommands.literal("gallery").executes(c -> {
 									Minecraft mc = c.getSource().getClient();
 									mc.execute(() -> mc.gui.setScreen(new dev.skyglass.rift.GalleryScreen(null)));

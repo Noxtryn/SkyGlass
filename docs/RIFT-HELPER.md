@@ -42,3 +42,15 @@ Die lokale Suche nach Dateinamen und Rift-Begriffen in Klassen und Ressourcen er
 - Referenzen für [Terminalpositionen](https://github.com/SkyHanniStudios/SkyHanni/blob/beta/src/main/java/at/hannibal2/skyhanni/features/rift/area/westvillage/kloon/KloonTerminal.kt), [Tanzschritte](https://github.com/SkyHanniStudios/SkyHanni-REPO/blob/main/constants/DanceRoomInstructions.json) und [Texturkennungen](https://github.com/SkyHanniStudios/SkyHanni-REPO/blob/main/constants/Skulls.json). Lizenzhinweis in den Ressourcen.
 
 Für spätere Ergänzungen fehlen unter anderem eine eigene Schnellreisekarte und ein kompletter Quest-Solver. Eine Live-Prüfung führen ausschließlich die Entwickler durch.
+
+## Leuchteffekte und Navigation
+
+Mit `/sg rift path` oder **Events → Rift Helper → Rift routes** öffnest du die Zielliste. Aktive Ziele zeigen ihre Entfernung. Für eine direkte Auswahl nutze `/sg rift path terminal`, `effigy`, `metal`, `orb` oder `berberis` als letztes Wort. Die Routen folgen dem vorhandenen Navigator. Es gibt keine automatische Bewegung. Eine andere laufende Führung hat Vorrang. Mit `/sg rift path stop` stoppst du nur die eigene Rift-Route. Die Auswahl erfordert aktiviertes ESP und bleibt im Streamer-Modus gesperrt.
+
+- Block-Glow umrandet erkannte Blöcke wie Living Metal, Berberis, Pilze und Barrieren. Lichtkreise kennzeichnen Punkte ohne feste Blockform.
+- Mint zeigt die nächste Landung. Violette Markierungen geben die Richtung an. Unter **Trail and glow** wählst du zwei bis acht Punkte und schaltest Bewegung und Staub getrennt. Im Streamer-Modus entfallen Staubspuren.
+- Die Ichor-Linie setzt nahe, erkannte Boss- und Ichor-Positionen voraus. Bei mehreren Spielern können fremde Bosse zu einer ungenauen Zuordnung führen. Der Phasentimer läuft ab Erkennung und zählt beobachtete Mania-Phasen.
+
+### Modrinth-Abgleich am 19. Dezember 2026
+
+Die Suche nach SkyBlock ergab 372 Mod-Projekte, davon 121 mit gelisteter Version 26.3. Durch die weiteren Suchen nach Hypixel und Sky Block mit Versionsfilter kamen 49 Projekte hinzu. Die 421 Projekttexte wurden nach Rift-Begriffen durchsucht. Treffer können auch andere Spielmodi betreffen. Die Suche erfasst keine ausschließlich in externen Wikis oder im Code dokumentierten Funktionen. Beispiele für die Funktionsauswahl waren [Adrift](https://modrinth.com/mod/adrift-sb), [NoFrills](https://modrinth.com/mod/nofrills) und [Skyblocker](https://modrinth.com/mod/skyblocker-liap).

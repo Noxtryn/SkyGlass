@@ -909,6 +909,8 @@ final class BoardModules {
 				if (!gallery.isEmpty()) rows.add(BoardLayout.kv("r:gallery", "Timecharms", gallery, 0xDFA2FF, ""));
 			}
 			// #full
+			String routeStatus = dev.skyglass.rift.RiftPath.status();
+			if (!routeStatus.isEmpty()) rows.add(BoardLayout.kv("r:path", "Path", routeStatus, 0x65F4D5, ""));
 			if (cfg.riftRoutes && dev.skyglass.world.Soft.on()) {
 				var step = dev.skyglass.rift.RiftMarks.route();
 				if (step != null) rows.add(BoardLayout.text("r:route", step.label(), 0x6BFFD3));
@@ -936,6 +938,8 @@ final class BoardModules {
 				rows.add(BoardLayout.text("r:crux", RiftRun.progress(), 0x6CE1FF));
 			if (cfg.riftDance && !RiftRun.cue().isEmpty())
 				rows.add(BoardLayout.kv("r:dance", "Dance", RiftRun.cue(), 0xFFCC6C, RiftRun.nextMove()));
+			if (cfg.riftFightClock && !RiftRun.phase().isEmpty())
+				rows.add(BoardLayout.kv("r:phase", "Bloodfiend", RiftRun.phase(), 0xFF809F, ""));
 			var alarm = RiftRun.warning();
 			if (alarm != null) rows.add(BoardLayout.kv("r:danger", alarm.title, alarm.hint, alarm.color, ""));
 		}

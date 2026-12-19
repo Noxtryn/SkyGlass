@@ -6,12 +6,12 @@ import dev.skyglass.world.Soft;
 import java.util.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gizmos.GizmoStyle;
+import dev.skyglass.mining.BlockGlow;
 import net.minecraft.gizmos.Gizmos;
 import net.minecraft.gizmos.TextGizmo;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.AABB;
+
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -26,7 +26,8 @@ public final class RiftMarks {
 			new Terminal("YELLOW",-39,71,-95,0xFFE551), new Terminal("GREEN",-62,71,-83,0x60F997),
 			new Terminal("AQUA",-33,70,-134.5,0x53F5F5), new Terminal("BLUE",-66.5,72,-119,0x669AFF),
 			new Terminal("PURPLE",-89,73,-115,0xB084FF), new Terminal("PINK",-110,73,-107,0xFF86CF));
-	private record Mark(BlockPos pos, String label, int rgb) {}
+	private record Mark(BlockPos pos, int rgb) {}
+	private static final Map<String, List<Vec3>> targets = new HashMap<>();
 	private static final List<Mark> nearby = new ArrayList<>();
 	private static final Map<BlockPos, Long> timite = new HashMap<>();
 	private static Terminal terminal;
@@ -36,7 +37,20 @@ public final class RiftMarks {
 	private static long oreUntil, since, nextScan;
 	private static boolean mining, metal;
 	public static boolean validColor(String s) { return TERMINALS.stream().anyMatch(t -> t.color.equals(s)); }
+	public static Vec3 destination(String key) {
+		var player = Minecraft.getInstance().player;
+		if (player == null) return null;
+		return targets.getOrDefault(key, List.of()).stream()
+				.min(Comparator.comparingDouble(p -> p.distanceToSqr(player.position()))).orElse(null);
+	}
+	static boolean available(String key, Vec3 point) {
+		return targets.getOrDefault(key, List.of()).stream().anyMatch(p -> p.distanceToSqr(point) < 1);
+	}
+
 	public static void clear() {
+		targets.clear();
+		RiftPath.stop();
+		BlockGlow.clear("rift");
 		nearby.clear();
 		timite.clear();
 		step = null;
@@ -47,7 +61,40 @@ public final class RiftMarks {
 	}
 
 	// #full
-	public static void tick(Minecraft mc, String tool) {
+	public static void tick(Minecraft mc, String tool, Map<String, List<Vec3>> observed) {
+		scan(mc, tool);
+		targets.clear();
+		targets.putAll(observed);
+		if (terminal != null) targets.put("terminal", List.of(terminal.pos()));
+		Map<BlockPos, Integer> blocks = new HashMap<>();
+		var c = GlassConfig.get();
+		for (Mark m : nearby) {
+			var state = mc.level.getBlockState(m.pos);
+			if (metal && state.is(Blocks.LAPIS_ORE)) {
+				blocks.put(m.pos, m.rgb);
+				targets.computeIfAbsent("metal", k -> new ArrayList<>()).add(Vec3.atCenterOf(m.pos));
+			} else if (c.riftMirror && state.is(Blocks.BARRIER)) blocks.put(m.pos, m.rgb);
+		}
+		long now = System.currentTimeMillis();
+		if (metal && movedOre != null && now < oreUntil && mc.level.getBlockState(movedOre).is(Blocks.LAPIS_ORE))
+			blocks.put(movedOre, 0x73FFCA);
+		if (mushroom != null) {
+			var s = mc.level.getBlockState(mushroom);
+			if (s.is(Blocks.RED_MUSHROOM) || s.is(Blocks.BROWN_MUSHROOM))
+				blocks.put(mushroom, s.is(Blocks.RED_MUSHROOM) ? 0xFF765F : 0x6CE1FF);
+		}
+		for (Vec3 b : targets.getOrDefault("berberis", List.of())) blocks.put(BlockPos.containing(b), 0xD083FF);
+		if (blocks.isEmpty()) BlockGlow.clear("rift");
+		else BlockGlow.show("rift", blocks);
+		RiftPath.update();
+		if (step != null) {
+			var points = step.route().points();
+			int i = step.next();
+			if (i + 1 < points.size()) RiftLight.trail(points.get(i), points.get(i + 1), 0x72FFE1, !step.route().name().equals("Lava maze"), now);
+		}
+	}
+
+	private static void scan(Minecraft mc, String tool) {
 		var c = GlassConfig.get();
 		var st = BoardReader.state();
 		String area = st == null ? "" : st.location.toLowerCase(Locale.ROOT);
@@ -89,8 +136,8 @@ public final class RiftMarks {
 			BlockPos p = feet.offset(dx, dy, dz);
 			BlockState b = mc.level.getBlockState(p);
 			if (mirror && b.is(Blocks.BARRIER) && mc.level.getBlockState(p.above()).isAir()
-					&& mc.level.getBlockState(p.above(2)).isAir()) nearby.add(new Mark(p, "", 0x70D8FF));
-			else if (metal && b.is(Blocks.LAPIS_ORE)) nearby.add(new Mark(p, "", 0x6594FF));
+					&& mc.level.getBlockState(p.above(2)).isAir()) nearby.add(new Mark(p, 0x70D8FF));
+			else if (metal && b.is(Blocks.LAPIS_ORE)) nearby.add(new Mark(p, 0x6594FF));
 		}
 		nearby.sort(Comparator.comparingDouble(m -> m.pos.distToCenterSqr(me)));
 		if (nearby.size() > 24) nearby.subList(24, nearby.size()).clear();
@@ -136,25 +183,26 @@ public final class RiftMarks {
 			if (b.is(Blocks.RED_MUSHROOM)) show(mushroom, "Click!", 0xFF765F);
 			else if (b.is(Blocks.BROWN_MUSHROOM)) show(mushroom, (now - since) / 100 / 10.0 + "s", 0x6CE1FF);
 		}
-		for (Mark m : nearby) show(m.pos, m.label, m.rgb);
+
 	}
 
 	private static void drawRoute(MirrorRoute.Step current) {
 		var points = current.route().points();
 		int first = current.next();
-		double half = current.route().size() * .47;
-		for (int i = first; i < Math.min(points.size(), first + 5); i++) {
+		int limit = Math.clamp(GlassConfig.get().riftPreview, 2, 8);
+		boolean jump = !current.route().name().equals("Lava maze");
+		for (int i = first; i < Math.min(points.size(), first + limit); i++) {
 			Vec3 at = points.get(i);
-			int rgb = i == first ? 0x58FFD1 : 0x9C95FF;
-			if (i > first) Gizmos.line(points.get(i - 1), at, 0xDB000000 | rgb, 2f).setAlwaysOnTop();
-			var box = new AABB(at.x - half, at.y - .06, at.z - half, at.x + half, at.y, at.z + half);
-			Gizmos.cuboid(box, GizmoStyle.strokeAndFill(0xE0000000 | rgb, 2f, (i == first ? 0x64000000 : 0x28000000) | rgb)).setAlwaysOnTop();
-			if (i == first) label(at.add(0, .45, 0), current.label(), rgb);
+			int rgb = i == first ? 0x58FFD1 : 0xAC9AFF;
+			if (i > first) RiftLight.ribbon(points.get(i - 1), at, i == first + 1 ? 0x64EAD9 : rgb, jump);
+			RiftLight.halo(at, current.route().size() * .42, rgb, i == first);
+			if (i == first) label(at.add(0, .45, 0), current.label() + " · " + Math.round(current.distance()) + "m", rgb);
 		}
 	}
 
 	private static void show(BlockPos p, String text, int color) {
-		Gizmos.cuboid(new AABB(p), GizmoStyle.strokeAndFill(0xE0000000 | color, 1.8f, 0x32000000 | color)).setAlwaysOnTop();
+		if (Minecraft.getInstance().level.getBlockState(p).isAir())
+			RiftLight.halo(Vec3.atCenterOf(p), .34, color, false);
 		if (!text.isEmpty()) label(Vec3.atCenterOf(p).add(0, .8, 0), text, color);
 	}
 	private static void label(Vec3 pos, String text, int color) {

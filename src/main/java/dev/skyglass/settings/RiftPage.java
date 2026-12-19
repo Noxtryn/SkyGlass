@@ -8,6 +8,14 @@ final class RiftPage {
 	private RiftPage() {}
 	static Page build() {
 		return page("Rift Helper", "Per-visit helpers. Board rows use the Rift section of the scoreboard.", Symbols.STAR, Ui.PURPLE)
+				.group("Trail and glow", "Mint marks the next landing. Violet shows the remaining jumps.",
+						feature("Moving light on routes", c -> c.riftMotion, (c, v) -> c.riftMotion = v),
+						feature("Particle trail", c -> c.riftParticles, (c, v) -> c.riftParticles = v).soft()
+								.note("Local dust along the next jump. Hidden in streamer mode."),
+						stepper("Landings ahead", 2, 8, 1, c -> c.riftPreview, (c, v) -> c.riftPreview = (int)v, unit(" steps")).soft(),
+						feature("Bloodfiend to Ichor line", c -> c.riftIchorLine, (c, v) -> c.riftIchorLine = v).soft())
+				.group("Walking routes", "Start one route at a time. Active guides keep priority.",
+						screen("Rift routes", dev.skyglass.rift.RiftCompassScreen::new, dev.skyglass.rift.RiftPath::status).soft().keywords("terminal effigy metal berberis orb path"))
 				.group("Visit", "The clock compares time left with the highest value observed this visit.",
 						feature("Visit clock and time changes", c -> c.riftVisit, (c, v) -> c.riftVisit = v).keywords("rift visit"),
 						feature("Low time warnings", c -> c.riftTimeWarnings, (c, v) -> c.riftTimeWarnings = v).keywords("rift visit"),
@@ -46,6 +54,8 @@ final class RiftPage {
 						feature("Timite respawn estimates with Time Gun", c -> c.riftTimite, (c, v) -> c.riftTimite = v).soft().keywords("rift living cave and mountaintop"))
 				.group("Colosseum and Stillgore", "Warnings use nearby nameplates during Vampire Slayer.",
 						feature("Blobbercyst and Bacte tentacle nameplates", c -> c.riftBacte, (c, v) -> c.riftBacte = v).soft().keywords("rift colosseum and stillgore"),
+						feature("Bloodfiend fight and Mania timer", c -> c.riftFightClock, (c, v) -> c.riftFightClock = v)
+								.note("Elapsed time since the detected phase began"),
 						feature("Healing Melon reminder at 40% health", c -> c.riftHeal, (c, v) -> c.riftHeal = v),
 						feature("Twinclaws, Mania, Stake, Spring and Ichor warnings", c -> c.riftVampire, (c, v) -> c.riftVampire = v).keywords("rift colosseum and stillgore"),
 						feature("Killer Spring and Blood Ichor nameplates", c -> c.riftBlood, (c, v) -> c.riftBlood = v).soft().keywords("rift colosseum and stillgore"))

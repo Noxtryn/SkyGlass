@@ -18,6 +18,8 @@ public final class RiftRun {
 	private static final int[] caught = new int[3];
 	private static final Set<String> terminals = new HashSet<>();
 	private static final List<String> crux = new ArrayList<>();
+	private static final RiftFight fight = new RiftFight();
+	public static String phase() { return fight.phase(System.currentTimeMillis()); }
 	private static boolean danceRoom;
 	private static int step;
 	private static long beatAt, worth;
@@ -70,6 +72,7 @@ public final class RiftRun {
 		Arrays.fill(caught, 0);
 		terminals.clear();
 		crux.clear();
+		fight.reset();
 		active = null;
 		step = 0;
 		danceRoom = false;
@@ -136,15 +139,24 @@ public final class RiftRun {
 				}
 			}
 		}
-		boolean vampire = cfg.riftVampire && (st.slayerBoss.contains("Vampire") || st.slayerBoss.contains("Bloodfiend"));
+		boolean slayer = st.slayerBoss.contains("Vampire") || st.slayerBoss.contains("Bloodfiend");
+		boolean vampire = cfg.riftVampire && slayer;
+		boolean clock = cfg.riftFightClock && slayer;
+		boolean boss = false, mania = false;
 		RiftLogic.Warning best = null;
-		if (vampire || cfg.riftShy) {
+		if (vampire || clock || cfg.riftShy) {
 			for (Entity e : mc.level.entitiesForRendering()) {
 				if (!e.hasCustomName() || !e.isAlive() || e.distanceToSqr(mc.player) > 18 * 18) continue;
-				var w = RiftLogic.warning(NameCache.plain(e).strip(), vampire, cfg.riftShy && e.distanceToSqr(mc.player) < 64);
+				String tag = NameCache.plain(e).strip();
+				if (clock) {
+					boss |= tag.contains("Bloodfiend");
+					mania |= tag.contains("MANIA");
+				}
+				var w = RiftLogic.warning(tag, vampire, cfg.riftShy && e.distanceToSqr(mc.player) < 64);
 				if (w != null && (best == null || w.ordinal() < best.ordinal())) best = w;
 			}
 		}
+		fight.sample(boss || mania, mania, now);
 		if (best == null && cfg.riftHeal && (vampire || st.location.contains("Stillgore"))
 				&& mc.player.isAlive() && mc.player.getHealth() <= mc.player.getMaxHealth() * .4f) best = RiftLogic.Warning.HEAL;
 		if (best != null && best != active && (now - lastAlarm >= 800 || best == RiftLogic.Warning.STAKE || best == RiftLogic.Warning.CLAWS)) {

@@ -22,15 +22,13 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.gizmos.Gizmos;
 import net.minecraft.gizmos.TextGizmo;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
  * The Rift's Enigma Souls (3.2, phase A of docs/PHASES-3X.md): all 52 with their names, from the SkyHanni-REPO's list (MIT,
- * data/enigma_souls.json). {@code /skyglass enigma} in the Rift shows the ones you have not found - a purple box with its name - and
+ * data/enigma_souls.json). {@code /skyglass enigma} in the Rift shows the ones you have not found - a violet ring with its name - and
  * guides you to the nearest; found ones are dim. A soul counts as found when Hypixel says you unlocked one or that you already found
  * it while you stand at it; kept in config/skyglass/enigmasouls.json. Like the fairy souls: off until asked for, nothing drawn outside
  * the Rift.
@@ -160,7 +158,9 @@ public final class EnigmaSouls {
 		if (next == null) {
 			if (mine) Navigator.stop();
 		} else if (!mine || t.pos().distanceTo(next.pos()) > 0.5) {
-			Navigator.go(new Navigator.Target(TARGET + ": " + next.name(), next.pos(), PURPLE, 2.0, true));
+			var destination = new Navigator.Target(TARGET + ": " + next.name(), next.pos(), PURPLE, 2.0, true);
+			Navigator.go(destination);
+			Navigator.plain(destination);
 		}
 	}
 
@@ -217,9 +217,13 @@ public final class EnigmaSouls {
 			boolean f = isFound(s);
 			if (f && d > 32 * 32) continue;
 			int c = f ? 0x8A94A6 : PURPLE;
-			Gizmos.cuboid(new AABB(p.x - 0.35, p.y - 0.35, p.z - 0.35, p.x + 0.35, p.y + 0.35, p.z + 0.35),
-					GizmoStyle.strokeAndFill((f ? 0x90000000 : 0xF0000000) | c, 2.4f, (f ? 0x20000000 : 0x50000000) | c)).setAlwaysOnTop();
-			if (!f && d < 48 * 48) Gizmos.billboardText(s.name(), p.add(0, 0.9, 0), TextGizmo.Style.forColorAndCentered(0xFF000000 | c).withScale(0.5f)).setAlwaysOnTop();
+			var goal = Navigator.target();
+			boolean focus = goal != null && goal.name().startsWith(TARGET) && goal.pos().distanceToSqr(p) < .25;
+			dev.skyglass.rift.RiftLight.halo(p, focus ? .52 : .29, focus ? 0x69F9D0 : c, focus);
+			if (!f && d < 48 * 48) {
+				var text = Gizmos.billboardText(s.name(), p.add(0, 0.9, 0), TextGizmo.Style.forColorAndCentered(0xFF000000 | c).withScale(0.5f));
+				if (dev.skyglass.world.Soft.on() && !dev.skyglass.world.Soft.sightOnly()) text.setAlwaysOnTop();
+			}
 		}
 	}
 

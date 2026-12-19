@@ -147,6 +147,22 @@ public final class Navigator {
 		elsewhere = 0;
 	}
 
+	/** A point along the currently calculated path. Avoid drawing a shortcut through a wall. */
+	public static Vec3 preview(Target owner, Vec3 me, double blocks) {
+		if (owner == null || owner != target || path.size() < 2) return null;
+		int start = nearest(me);
+		Vec3 a = path.get(start);
+		if (me.distanceToSqr(a) > 16) return null;
+		for (int i = start + 1; i < path.size(); i++) {
+			Vec3 b = path.get(i);
+			double length = a.distanceTo(b);
+			if (length > 0 && blocks <= length) return a.lerp(b, blocks / length);
+			blocks -= length;
+			a = b;
+		}
+		return a;
+	}
+
 	public static void stop() {
 		target = null;
 		search = null;

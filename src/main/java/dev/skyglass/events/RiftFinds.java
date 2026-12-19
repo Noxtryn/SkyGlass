@@ -24,7 +24,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.gizmos.GizmoStyle;
+import dev.skyglass.rift.RiftLight;
 import net.minecraft.gizmos.Gizmos;
 import net.minecraft.gizmos.TextGizmo.Style;
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
@@ -33,7 +33,6 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Silverfish;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 public final class RiftFinds {
@@ -53,6 +52,7 @@ public final class RiftFinds {
 	private static Int2IntOpenHashMap glow = new Int2IntOpenHashMap();
 	private static final Map<BlockPos, Long> EFFIGIES = new HashMap<>();
 	private static final List<RiftFinds.Cloud> CLOUDS = new ArrayList<>();
+	private static Vec3 boss, ichor;
 	private static BlockPos bush;
 	private static long bushAt;
 
@@ -86,6 +86,7 @@ public final class RiftFinds {
 
 	private static void reset() {
 		glow.clear();
+		boss = ichor = null;
 		EFFIGIES.clear();
 		dev.skyglass.rift.RiftMarks.clear();
 		CLOUDS.clear();
@@ -100,25 +101,24 @@ public final class RiftFinds {
 				reset();
 			}
 
-			boolean now = mc.player != null && mc.level != null && Soft.on() && BoardReader.island() == Island.RIFT && !BoardReader.isDemo();
-			if (here && !now) {
+			boolean active = mc.player != null && mc.level != null && Soft.on() && BoardReader.island() == Island.RIFT && !BoardReader.isDemo();
+			if (here && !active) {
 				reset();
 			}
 
-			here = now;
+			here = active;
 			if (here) {
 				GlassConfig c = GlassConfig.get();
 				String id = SbKey.idOf(mc.player.getMainHandItem());
 				tool = id == null ? "" : id;
-				// #full
-				dev.skyglass.rift.RiftMarks.tick(mc, tool);
-				// #end
+				boss = ichor = null;
+				Vec3 me = mc.player.position();
 				boolean hook = tool.equals("LARVA_HOOK") || tool.equals("EMPTY_ODONATA_BOTTLE");
 				boolean vacuum = tool.equals("TURBOMAX_VACUUM");
 				boolean animals = hook && c.riftAnimals || vacuum && c.riftVermin;
 				Int2IntOpenHashMap next = new Int2IntOpenHashMap();
 
-				if (animals || c.riftEffigies || c.riftBacte || c.riftTargets || c.riftBlood || c.riftVolt) {
+				if (animals || c.riftEffigies || c.riftBacte || c.riftTargets || c.riftBlood || c.riftVolt || c.riftIchorLine) {
 					long ms = System.currentTimeMillis();
 					double range = Math.max(8, c.espRange);
 
@@ -128,9 +128,14 @@ public final class RiftFinds {
 								RiftHeads kind = RiftHeads.identify(a.getItemBySlot(EquipmentSlot.HEAD));
 								if (kind == RiftHeads.OTHER) kind = RiftHeads.identify(a.getItemBySlot(EquipmentSlot.MAINHAND));
 								int tint = kind.color(hook && c.riftAnimals, vacuum && c.riftVermin, c.riftBlood, c.riftVolt);
+								if (c.riftIchorLine && kind == RiftHeads.BLOOD_ICHOR && (ichor == null || ichor.distanceToSqr(me) > a.distanceToSqr(mc.player)))
+									ichor = a.position().add(0, 1, 0);
 								if (tint >= 0) next.put(a.getId(), tint);
 								if (a.hasCustomName()) {
 									String tag = NameCache.plain(a).strip();
+									if (c.riftIchorLine && tag.contains("Bloodfiend") && (boss == null || boss.distanceToSqr(me) > a.distanceToSqr(mc.player)))
+										boss = a.position();
+									if (c.riftIchorLine && tag.contains("Blood Ichor") && ichor == null) ichor = a.position();
 									int rgb = dev.skyglass.rift.RiftLogic.target(tag, c.riftBacte, c.riftTargets, c.riftBlood);
 									if (tint < 0 && rgb >= 0) next.put(a.getId(), rgb);
 									int s = c.riftEffigies ? effigy(tag) : -1;
@@ -147,6 +152,17 @@ public final class RiftFinds {
 				}
 
 				glow = next;
+				// #full
+				long now = System.currentTimeMillis();
+				Map<String, List<Vec3>> goals = new HashMap<>();
+				if (c.riftBerberis && bush != null && now - bushAt < 1200)
+					goals.put("berberis", List.of(Vec3.atCenterOf(bush)));
+				if (c.riftEffigies) goals.put("effigy", EFFIGIES.entrySet().stream()
+						.filter(e -> e.getValue() <= now).map(e -> Vec3.atCenterOf(e.getKey())).toList());
+				if (c.riftOrbs) goals.put("orb", CLOUDS.stream().filter(o -> now - o.last <= 400 && orbLike(o.count, o.last - o.since))
+						.map(o -> o.at).toList());
+				dev.skyglass.rift.RiftMarks.tick(mc, tool, goals);
+				// #end
 			}
 		}
 	}
@@ -219,13 +235,17 @@ public final class RiftFinds {
 			long now = System.currentTimeMillis();
 			GlassConfig c = GlassConfig.get();
 			if (c.riftBerberis && bush != null && now - bushAt < 1200L) {
-				box(new AABB(bush), 13667583);
+				RiftLight.halo(Vec3.atCenterOf(bush), .44, BUSH, true);
 			}
 
+			if (c.riftIchorLine && boss != null && ichor != null && boss.distanceToSqr(ichor) <= 32 * 32) {
+				RiftLight.ribbon(boss, ichor, 0xFF688F, false);
+				RiftLight.halo(ichor, .48, 0xFF688F, true);
+			}
 			if (c.riftOrbs) {
 				for (RiftFinds.Cloud o : CLOUDS) {
 					if (now - o.last <= 400L && orbLike(o.count, o.last - o.since)) {
-						box(new AABB(o.at.x - 0.4, o.at.y - 0.4, o.at.z - 0.4, o.at.x + 0.4, o.at.y + 0.4, o.at.z + 0.4), 16744416);
+						RiftLight.halo(o.at, .35, ORB, true);
 					}
 				}
 			}
@@ -237,7 +257,7 @@ public final class RiftFinds {
 					int rgb = ready ? 16734830 : 10134453;
 					Vec3 at = Vec3.atCenterOf((Vec3i)e.getKey());
 					if (ready) {
-						box(new AABB(e.getKey()), rgb);
+						RiftLight.halo(at, .56, rgb, true);
 					}
 
 					String text = ready ? "Effigy" : left / 60L + ":" + (left % 60L < 10L ? "0" : "") + left % 60L;
@@ -245,10 +265,6 @@ public final class RiftFinds {
 				}
 			}
 		}
-	}
-
-	private static void box(AABB b, int rgb) {
-		Gizmos.cuboid(b, GizmoStyle.strokeAndFill(-234881024 | rgb, 2.4F, 805306368 | rgb)).setAlwaysOnTop();
 	}
 
 	private static final class Cloud {
