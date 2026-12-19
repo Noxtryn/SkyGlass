@@ -28,7 +28,9 @@ public final class EnchantColors {
 	private EnchantColors() {
 	}
 
-	private static final Pattern TOKEN = Pattern.compile("^(.+?) ([IVXLCDM]{1,6}|\\d{1,2})$");
+	// The server appends counts such as "254,130" or "1.4M" to stacking enchantments.
+	private static final Pattern SEPARATOR = Pattern.compile(",(?![0-9])");
+	private static final Pattern TOKEN = Pattern.compile("^(.+?) +([IVXLCDM]{1,6}|\\d{1,2})(?: +((?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d+)?[kKmMbB]?))?$");
 	static final int BLUE = 0x5555FF;
 	static final int PINK = 0xFF55FF;
 	static final int GOLD = 0xFFAA00;
@@ -138,7 +140,7 @@ public final class EnchantColors {
 		return !s.matches("^(?:a )?(?:VERY SPECIAL|UNCOMMON|COMMON|RARE|EPIC|LEGENDARY|MYTHIC|DIVINE|SPECIAL|ULTIMATE|ADMIN)\\b.*");
 	}
 
-	private record Tok(String text, Enchants.Ench ench, int level) {
+	private record Tok(String text, Enchants.Ench ench, int level, String counter) {
 	}
 
 	/** A line of enchantments: coloured, and how many enchantments are on it. */
@@ -185,28 +187,35 @@ public final class EnchantColors {
 		boolean comma = body.endsWith(",");
 		if (comma) body = body.substring(0, body.length() - 1);
 		List<Tok> toks = new ArrayList<>();
-		int from = 0;
-		for (String part : body.split(",")) {
+		for (String part : SEPARATOR.split(body, -1)) {
 			String name = part.strip();
 			Matcher m = TOKEN.matcher(name);
 			if (!m.matches()) return null;
 			Enchants.Ench e = Enchants.byName(m.group(1));
 			int lvl = level(m.group(2));
 			if (e == null || lvl <= 0) return null;
-			// 1.56.13: the level as a number where asked for ("Sharpness 7" instead of "Sharpness VII")
-			toks.add(new Tok(numbers ? m.group(1) + " " + lvl : name, e, lvl));
+			String counter = m.group(3);
+			if (counter != null && e.kind() != Enchants.Kind.STACKING) return null;
+			String text = (e.kind() == Enchants.Kind.STACKING ? e.name() : m.group(1)) + " " + (numbers ? Integer.toString(lvl) : m.group(2));
+			toks.add(new Tok(text, e, lvl, counter));
 		}
 		if (toks.isEmpty()) return null;
 		MutableComponent out = Component.literal(lead);
 		int at = 0;
 		for (int k = 0; k < toks.size(); k++) {
 			Tok t = toks.get(k);
-			String text = t.text() + (k < toks.size() - 1 || comma ? "," : "");
+			String punctuation = k < toks.size() - 1 || comma ? "," : "";
+			String text = t.text() + (t.counter() == null ? punctuation : "");
 			int tier = tier(t.ench(), t.level());
 			if (axe && t.level() >= 5 && "efficiency".equalsIgnoreCase(t.ench().name())) tier = 3; // on an axe V is the highest there is
 			if (t.ench().kind() == Enchants.Kind.ULTIMATE) out.append(Component.literal(text).withStyle(Style.EMPTY.withColor(PINK).withBold(true).withItalic(false)));
 			else if (tier == 3 && chroma) out.append(rainbow(text, at));
 			else out.append(Component.literal(text).withStyle(Style.EMPTY.withColor(color(tier)).withItalic(false)));
+			if (t.counter() != null) {
+				String progress = " · " + t.counter() + punctuation;
+				out.append(Component.literal(progress).withStyle(Style.EMPTY.withColor(0x929BAD).withBold(false).withItalic(false)));
+				at += progress.length();
+			}
 			if (k < toks.size() - 1) out.append(Component.literal(" "));
 			at += text.length() + 1;
 		}

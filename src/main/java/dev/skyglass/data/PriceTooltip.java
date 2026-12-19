@@ -472,12 +472,15 @@ public final class PriceTooltip {
 			long count = data.getLongOr(e.counter(), 0L);
 			int lvl = ench.getIntOr(nbt, 0);
 			String unit = unit(e.counter());
-			MutableComponent l = label(e.name() + " " + EnchantColors.roman(lvl) + ": ");
+			GlassConfig cfg = GlassConfig.get();
+			boolean numbers = cfg.enchantColors && cfg.enchantNumbers;
+			String level = numbers ? Integer.toString(lvl) : EnchantColors.roman(lvl);
+			MutableComponent l = label(e.name() + " " + level + ": ");
 			if (lvl < e.max() && lvl < e.steps().length) {
 				long next = e.steps()[lvl];
 				l.append(Component.literal(String.format(Locale.ROOT, "%,d", count)).withStyle(ChatFormatting.YELLOW))
 						.append(dim(" / ")).append(Component.literal(String.format(Locale.ROOT, "%,d", next)).withStyle(ChatFormatting.GOLD))
-						.append(dim(" " + unit + " to " + EnchantColors.roman(lvl + 1)));
+						.append(dim(" " + unit + " to " + (numbers ? Integer.toString(lvl + 1) : EnchantColors.roman(lvl + 1))));
 			} else {
 				l.append(Component.literal(String.format(Locale.ROOT, "%,d", count)).withStyle(ChatFormatting.YELLOW)).append(dim(" " + unit + " (max)"));
 			}

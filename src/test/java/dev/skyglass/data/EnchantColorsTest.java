@@ -89,4 +89,39 @@ class EnchantColorsTest {
 		assertEquals(EnchantColors.GOLD, EnchantColors.color(EnchantColors.tier(Enchants.byName("Sharpness"), 6)));
 		assertEquals(EnchantColors.GOLD, EnchantColors.color(EnchantColors.tier(Enchants.byName("Sharpness"), 1)));
 	}
+
+	@Test void compactUsesNormalTierAndKeepsItsCounter() {
+		Component original = Component.empty().append(piece("Compact VIII ", BLUE)).append(piece("254,130", 0x555555));
+		var line = EnchantColors.parse(original, false, true, true);
+		assertNotNull(line);
+		assertEquals(1, line.count());
+		assertEquals("Compact 8 · 254,130", line.line().getString());
+		assertEquals(EnchantColors.GOLD, EnchantColors.firstColor(line.line()));
+		assertEquals("Compact VIII 254,130", original.getString());
+	}
+
+	@Test void everyStackingEnchantAcceptsAbbreviatedProgress() {
+		for (String name : List.of("Compact", "Cultivating", "Expertise", "Champion", "Hecatomb", "Toxophilite", "Absorb")) {
+			var line = EnchantColors.parse(piece(name + " VI 1.4M", BLUE), false, false, false);
+			assertNotNull(line, name);
+			assertEquals(name + " VI · 1.4M", line.line().getString());
+		}
+	}
+
+	@Test void mixedListAndMaxChromaKeepNeutralProgress() {
+		var line = EnchantColors.parse(piece("Compact X 1,000,000, Efficiency X, Fortune III", BLUE), false, true, true);
+		assertNotNull(line);
+		assertEquals(3, line.count());
+		assertEquals("Compact 10 · 1,000,000, Efficiency 10, Fortune 3", line.line().getString());
+		int[] rgb = EnchantColors.colours(line.line(), line.line().getString().length());
+		assertTrue(rgb[0] != rgb[1]);
+		assertEquals(0x929BAD, rgb[13]);
+		assertEquals(EnchantColors.GOLD, rgb[rgb.length - 1]);
+	}
+
+	@Test void countersAreNotGeneralEnchantDescriptions() {
+		assertNull(EnchantColors.parse(piece("Efficiency V 100", BLUE), false, true, false));
+		assertNull(EnchantColors.parse(piece("Compact VII 14,72", BLUE), false, true, false));
+		assertNull(EnchantColors.parse(piece("Compact VII 100 blocks", GRAY), false, true, false));
+	}
 }
