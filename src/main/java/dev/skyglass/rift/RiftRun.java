@@ -51,6 +51,8 @@ public final class RiftRun {
 		var v = dev.skyglass.events.RiftTime.visit();
 		List<String> rows = new ArrayList<>();
 		rows.add("Rift · current visit");
+		String gallery = RiftGallery.summary();
+		if (!gallery.isEmpty()) rows.add("Timecharms · " + gallery);
 		if (v.left >= 0) rows.add("Time left " + RiftLogic.clock(v.left) + " · observed peak " + RiftLogic.clock(v.peak));
 		rows.add("Motes +" + v.earned + " / -" + v.spent + " · net " + (v.earned - v.spent));
 		rows.add("Kloon " + terminals.size() + "/8 · " + String.join(", ", new TreeSet<>(terminals)));

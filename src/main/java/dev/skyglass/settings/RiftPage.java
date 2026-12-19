@@ -16,6 +16,9 @@ final class RiftPage {
 						feature("Motes spent and net balance", c -> c.riftBalance, (c, v) -> c.riftBalance = v).keywords("rift visit"),
 						button("Reset this visit", () -> dev.skyglass.events.RiftTime.reset()))
 				.group("Rift Guide", "Gold shows unfinished objectives. Green marks rewards and completed counts.",
+						feature("Timecharms secured", c -> c.riftGallery, (c, v) -> c.riftGallery = v)
+								.note("Uses your existing Hypixel profile data. /sg rift gallery for details."),
+						screen("Timecharm Gallery", dev.skyglass.rift.GalleryScreen::new, dev.skyglass.rift.RiftGallery::summary),
 						feature("Guide progress and claim markers", c -> c.riftGuide, (c, v) -> c.riftGuide = v).keywords("rift guide"),
 						feature("Frame Rift-transferable items", c -> c.riftTransfer, (c, v) -> c.riftTransfer = v).keywords("rift guide"),
 						feature("Enigma Souls and nearest missing soul", c -> c.riftSoulProgress, (c, v) -> c.riftSoulProgress = v).keywords("rift guide"),
@@ -33,6 +36,8 @@ final class RiftPage {
 						feature("Agaricus timer after targeting a brown mushroom", c -> c.riftCaps, (c, v) -> c.riftCaps = v).soft().keywords("rift crux and dreadfarm"))
 				.group("Mirrorverse", "No automatic input. Barrier highlights use nearby blocks with headroom.",
 						feature("Dance room step and next move", c -> c.riftDance, (c, v) -> c.riftDance = v).keywords("rift mirrorverse"),
+						feature("Mirrorverse routes", c -> c.riftRoutes, (c, v) -> c.riftRoutes = v).soft()
+								.note("Lava maze, Upside Down and Tubulator. Follow the mint landing."),
 						feature("Visible landing surfaces of invisible blocks", c -> c.riftMirror, (c, v) -> c.riftMirror = v).soft().keywords("rift mirrorverse"))
 				.group("Living Cave and Mountaintop", "Timite respawns are estimates after a targeted pane disappears.",
 						feature("Living Metal suit progress", c -> c.riftSuit, (c, v) -> c.riftSuit = v)

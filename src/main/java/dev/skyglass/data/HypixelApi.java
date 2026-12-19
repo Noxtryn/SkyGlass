@@ -82,6 +82,7 @@ public final class HypixelApi {
 			if (k.isEmpty()) {
 				Files.deleteIfExists(file());
 				key = null;
+				dev.skyglass.rift.RiftGallery.clear();
 				state = "no key";
 				say.accept("API key removed.");
 				return;
@@ -165,6 +166,7 @@ public final class HypixelApi {
 		JsonObject me = members == null ? null : members.getAsJsonObject(uuid);
 		if (me == null) return fail("You are not a member of that profile.", 10 * 60_000);
 		profileRead = pick.has("cute_name") ? pick.get("cute_name").getAsString() : "?";
+		dev.skyglass.rift.RiftGallery.read(uuid, pick, me);
 		sacks(me);
 		hotm(me);
 		fetchedAt = System.currentTimeMillis();

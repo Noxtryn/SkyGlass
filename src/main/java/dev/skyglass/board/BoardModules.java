@@ -904,6 +904,16 @@ final class BoardModules {
 		rows.add(BoardLayout.sep("Rift"));
 		if (!BoardReader.isDemo()) {
 			var v = RiftTime.visit();
+			if (cfg.riftGallery) {
+				String gallery = dev.skyglass.rift.RiftGallery.summary();
+				if (!gallery.isEmpty()) rows.add(BoardLayout.kv("r:gallery", "Timecharms", gallery, 0xDFA2FF, ""));
+			}
+			// #full
+			if (cfg.riftRoutes && dev.skyglass.world.Soft.on()) {
+				var step = dev.skyglass.rift.RiftMarks.route();
+				if (step != null) rows.add(BoardLayout.text("r:route", step.label(), 0x6BFFD3));
+			}
+			// #end
 			if (cfg.riftVisit && v.peak > 0) {
 				String changes = v.bonus == 0 && v.lost == 0 ? "" : "+" + v.bonus + "s / -" + v.lost + "s";
 				rows.add(BoardLayout.bar("r:clock", "Time left", RiftLogic.clock(v.left) + " / " + RiftLogic.clock(v.peak),

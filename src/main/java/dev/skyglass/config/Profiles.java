@@ -60,6 +60,7 @@ public final class Profiles {
 		"learntContacts",
 		"learntWarps",
 		"cakeYears",
+		"localTimecharms",
 		"readyAgain",
 		"markedPlayers",
 		"cakeClaimed",

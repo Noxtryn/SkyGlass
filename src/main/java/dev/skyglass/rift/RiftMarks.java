@@ -30,6 +30,8 @@ public final class RiftMarks {
 	private static final List<Mark> nearby = new ArrayList<>();
 	private static final Map<BlockPos, Long> timite = new HashMap<>();
 	private static Terminal terminal;
+	private static MirrorRoute.Step step;
+	public static MirrorRoute.Step route() { return step; }
 	private static BlockPos lastOre, movedOre, pane, mushroom;
 	private static long oreUntil, since, nextScan;
 	private static boolean mining, metal;
@@ -37,6 +39,7 @@ public final class RiftMarks {
 	public static void clear() {
 		nearby.clear();
 		timite.clear();
+		step = null;
 		terminal = null;
 		lastOre = movedOre = pane = mushroom = null;
 		oreUntil = since = nextScan = 0;
@@ -49,6 +52,8 @@ public final class RiftMarks {
 		var st = BoardReader.state();
 		String area = st == null ? "" : st.location.toLowerCase(Locale.ROOT);
 		Vec3 me = mc.player.position();
+		step = c.riftRoutes && me.x < -72 && me.x > -320 && me.z > -140 && me.z < -75
+				? MirrorRoute.locate(me, step) : null;
 		long now = System.currentTimeMillis();
 		terminal = null;
 		if (c.riftTerminals && area.contains("west village")) {
@@ -114,6 +119,7 @@ public final class RiftMarks {
 		var mc = Minecraft.getInstance();
 		if (mc.player == null || mc.level == null) return;
 		long now = System.currentTimeMillis();
+		if (step != null && GlassConfig.get().riftRoutes) drawRoute(step);
 		if (terminal != null) {
 			Vec3 pos = terminal.pos();
 			int distance = (int)Math.round(mc.player.position().distanceTo(pos));
@@ -131,6 +137,20 @@ public final class RiftMarks {
 			else if (b.is(Blocks.BROWN_MUSHROOM)) show(mushroom, (now - since) / 100 / 10.0 + "s", 0x6CE1FF);
 		}
 		for (Mark m : nearby) show(m.pos, m.label, m.rgb);
+	}
+
+	private static void drawRoute(MirrorRoute.Step current) {
+		var points = current.route().points();
+		int first = current.next();
+		double half = current.route().size() * .47;
+		for (int i = first; i < Math.min(points.size(), first + 5); i++) {
+			Vec3 at = points.get(i);
+			int rgb = i == first ? 0x58FFD1 : 0x9C95FF;
+			if (i > first) Gizmos.line(points.get(i - 1), at, 0xDB000000 | rgb, 2f).setAlwaysOnTop();
+			var box = new AABB(at.x - half, at.y - .06, at.z - half, at.x + half, at.y, at.z + half);
+			Gizmos.cuboid(box, GizmoStyle.strokeAndFill(0xE0000000 | rgb, 2f, (i == first ? 0x64000000 : 0x28000000) | rgb)).setAlwaysOnTop();
+			if (i == first) label(at.add(0, .45, 0), current.label(), rgb);
+		}
 	}
 
 	private static void show(BlockPos p, String text, int color) {

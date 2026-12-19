@@ -334,6 +334,11 @@ public final class SkyGlassCommands {
 						}))
 						.then(ClientCommands.literal("rift")
 								.executes(c -> report(c.getSource(), dev.skyglass.rift.RiftRun.report()))
+								.then(ClientCommands.literal("gallery").executes(c -> {
+									Minecraft mc = c.getSource().getClient();
+									mc.execute(() -> mc.gui.setScreen(new dev.skyglass.rift.GalleryScreen(null)));
+									return 1;
+								}))
 								.then(ClientCommands.literal("reset").executes(c -> {
 									dev.skyglass.events.RiftTime.reset();
 									return report(c.getSource(), List.of("Rift visit reset. Enigma Soul history kept."));

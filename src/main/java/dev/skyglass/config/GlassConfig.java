@@ -786,6 +786,8 @@ public final class GlassConfig {
 	public boolean riftTargets = true;
 	public boolean riftCaps = true;
 	public boolean riftDance = true;
+	public Map<String, Integer> localTimecharms = new HashMap<>();
+	public boolean riftRoutes = true, riftGallery = true;
 	public boolean riftMirror = true;
 	public boolean riftMetal = true;
 	public boolean riftTimite = true;
@@ -1645,6 +1647,8 @@ public final class GlassConfig {
 		if (petItems == null) petItems = new java.util.HashMap<>();
 		if (readyAgain == null) readyAgain = new HashMap<>();
 		readyAgain.values().removeIf(java.util.Objects::isNull);
+		if (localTimecharms == null) localTimecharms = new HashMap<>();
+		localTimecharms.values().removeIf(java.util.Objects::isNull);
 		if (cakeYears == null) cakeYears = new HashMap<>();
 		cakeYears.values().removeIf(java.util.Objects::isNull);
 		if (cakeClaimed == null) cakeClaimed = new HashMap<>();
