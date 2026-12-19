@@ -270,6 +270,7 @@ public final class RiftQuests {
 	}
 
 	/** Every frame, from {@link RiftMarks#emit}. */
+	// #full
 	static void emit(Minecraft mc, long now) {
 		var cfg = GlassConfig.get();
 		Vec3 me = mc.player.position();
@@ -297,6 +298,7 @@ public final class RiftQuests {
 		}
 	}
 
+	// #end
 	// ---------------------------------------------------------------- glow and hiding
 
 	/** Players you have not punched yet, once a Punchcard message showed that the artifact is active this visit. */
