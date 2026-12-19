@@ -127,7 +127,7 @@ public final class Badges {
 	}
 
 	/** A stretch of the line as it was: runs of the same style as one literal each. */
-	private static void run(MutableComponent out, StringBuilder raw, List<Style> styles, int from, int to) {
+	static void run(MutableComponent out, StringBuilder raw, List<Style> styles, int from, int to) {
 		int start = from;
 		for (int i = from + 1; i <= to; i++) {
 			if (i < to && styles.get(i).equals(styles.get(start))) continue;

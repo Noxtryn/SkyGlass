@@ -153,6 +153,7 @@ public final class RolesCloud {
 
 	/** Once a tick (the client thread): counts the time played and starts what is due. */
 	public static void tick(Minecraft mc) {
+		DisplayName.update(mc);
 		long now = System.currentTimeMillis();
 		if (mc.player != null && tickAt > 0) played += Math.min(2000, now - tickAt);
 		tickAt = mc.player != null ? now : 0;
