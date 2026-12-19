@@ -59,6 +59,8 @@ public final class GlassChat {
 	/** Left / right edge of the open chat panel in screen coordinates (0 until it has been drawn once). */
 	private static int panelL;
 	private static int panelR;
+	/** Where the chat's glass ends at the foot and the input bar begins, on the screen (for the suggestion list, 19.12.2026). */
+	private static int panelB = -1, barTop = -1;
 	private static float pillX = -1f;
 	/** The scroll position of the last frame of the open chat (-1: closed), for the gliding scroll. */
 	private static int lastScroll = -1;
@@ -114,6 +116,7 @@ public final class GlassChat {
 		openAt = System.currentTimeMillis();
 		pillX = -1f;
 		tabsValid = false;
+		barTop = -1;
 		sync();
 	}
 
@@ -315,6 +318,8 @@ public final class GlassChat {
 			pose.transformPosition(x0 + pw, 0f, v2);
 			panelL = Math.round(v.x);
 			panelR = Math.round(v2.x);
+			pose.transformPosition(x0, top + Math.max(0, ph), v);
+			panelB = ph > 0 ? Math.round(v.y) : -1;
 		}
 		if (ph > 0) {
 			if (dev.skyglass.gui.Theme.classic()) Glass.rect(g, x0, top, x0 + pw, top + ph, Glass.mulAlpha(0x66000000, open)); // as Minecraft's own chat
@@ -413,6 +418,16 @@ public final class GlassChat {
 	 * The glass bar behind the vanilla input box (called instead of the vanilla dark rectangle). It is exactly as wide as the chat
 	 * panel, so it follows the chat width from the Minecraft settings. Returns {left, right, width reserved for the channel label}.
 	 */
+	/**
+	 * Where a panel above the input bar goes so that it keeps the chat's own margins: its left edge where the chat's glass starts, its foot
+	 * as far above the bar as the chat's glass is. {left, foot}; null while the chat has not been drawn on this screen.
+	 */
+	public static int[] aboveBar() {
+		if (!tabsValid || panelR <= panelL || barTop < 0) return null;
+		int gap = panelB > 0 && panelB < barTop ? barTop - panelB : 4;
+		return new int[] {panelL, barTop - gap};
+	}
+
 	public static int[] drawInputBar(GuiGraphicsExtractor g, Font font, int x0, int y0, int x1, int y1) {
 		GlassConfig cfg = GlassConfig.get();
 		if (panelR > panelL) { // the chat has been drawn: match it
@@ -422,6 +437,7 @@ public final class GlassChat {
 		float open = Anim.easeOut((System.currentTimeMillis() - openAt) / 220f);
 		int w = x1 - x0;
 		int h = y1 - y0;
+		barTop = y0;
 		boolean routed = cfg.chatSwitchChannel && active.command != null;
 		// 2.3: the website's glass, its edge in the accent colour (or the channel's) while you type
 		int edge = routed ? Glass.argb(0xB4, tabColor(active)) : Glass.argb(0x90, cfg.accent);

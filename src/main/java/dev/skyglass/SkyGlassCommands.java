@@ -694,18 +694,21 @@ public final class SkyGlassCommands {
 			// 5.2 (phase 11): the party in short - /pt transfer, /pw warp, /pk kick, /pp promote
 			for (String[] p : new String[][] {{"pt", "p transfer "}, {"pk", "p kick "}, {"pp", "p promote "}}) {
 				dispatcher.register(ClientCommands.literal(p[0]).then(ClientCommands.argument("player", StringArgumentType.word())
-						.suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(c.getSource().getOnlinePlayerNames(), b))
+						.suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(partyFirst(c.getSource().getOnlinePlayerNames()), b))
 						.executes(c -> {
 							Minecraft mc = c.getSource().getClient();
 							if (mc.player != null) mc.player.connection.sendCommand(p[1] + StringArgumentType.getString(c, "player"));
 							return 1;
 						})));
 			}
-			dispatcher.register(ClientCommands.literal("pw").executes(c -> {
-				Minecraft mc = c.getSource().getClient();
-				if (mc.player != null) mc.player.connection.sendCommand("p warp");
-				return 1;
-			}));
+			// 19.12.2026: /pw warp, /pko kick the offline members, /pd disband (as SkyHanni's short party commands)
+			for (String[] p : new String[][] {{"pw", "p warp"}, {"pko", "p kickoffline"}, {"pd", "p disband"}}) {
+				dispatcher.register(ClientCommands.literal(p[0]).executes(c -> {
+					Minecraft mc = c.getSource().getClient();
+					if (mc.player != null) mc.player.connection.sendCommand(p[1]);
+					return 1;
+				}));
+			}
 			dispatcher.register(ClientCommands.literal("sgc").then(ClientCommands.argument("text", com.mojang.brigadier.arguments.StringArgumentType.greedyString()).executes(c -> {
 				String answer = dev.skyglass.roles.Irc.send(com.mojang.brigadier.arguments.StringArgumentType.getString(c, "text"));
 				if (!answer.isEmpty()) c.getSource().sendFeedback(Component.literal("[SkyGlass] " + answer));
@@ -717,6 +720,16 @@ public final class SkyGlassCommands {
 				return 1;
 			}).redirect(root));
 		});
+	}
+
+	/** The party you are in first (learnt from the chat, without you), then the rest of the lobby: what /pk, /pt and /pp take. */
+	static java.util.List<String> partyFirst(java.util.Collection<String> online) {
+		Minecraft mc = Minecraft.getInstance();
+		String me = mc.player == null ? "" : mc.player.getGameProfile().name();
+		java.util.LinkedHashSet<String> out = new java.util.LinkedHashSet<>(new java.util.TreeSet<>(dev.skyglass.social.People.party()));
+		out.addAll(online);
+		out.remove(me);
+		return new java.util.ArrayList<>(out);
 	}
 
 	/** {@code /sg goto}: to a point ("12 70 -30", the [Go] button in the chat), to an ore or gemstone of the Glacite Tunnels ("jade"), or stop. */

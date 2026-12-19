@@ -158,9 +158,22 @@ public final class MineshaftEsp {
 						continue;
 					}
 				}
-				if (cfg.mineEspEntrance && a.hasCustomName() && dev.skyglass.world.NameCache.plain(a).toLowerCase(Locale.ROOT).contains("entrance")) ENTRANCES.add(new Target(a, ENTRANCE));
+				if (cfg.mineEspEntrance && a.hasCustomName() && exitRank(dev.skyglass.world.NameCache.plain(a)) > 0) ENTRANCES.add(new Target(a, ENTRANCE));
 			}
 		}
+		// one hologram, two lines: "Click to exit!" only counts when its title line is not right above it
+		ENTRANCES.removeIf(t -> exitRank(dev.skyglass.world.NameCache.plain(t.entity())) == 1
+				&& ENTRANCES.stream().anyMatch(o -> o != t && exitRank(dev.skyglass.world.NameCache.plain(o.entity())) == 2 && o.entity().distanceToSqr(t.entity()) < 9));
+	}
+
+	/**
+	 * How surely a hologram's name is the way out of the mineshaft (19.12.2026: the hologram there says "Exit the Glacite Mineshaft" over
+	 * "Click to exit!" - the old match for "Entrance" never found it): 2 the title line (or an "Entrance"), 1 the "Click to exit!" line, 0 none.
+	 */
+	static int exitRank(String name) {
+		String n = name == null ? "" : name.strip().toLowerCase(Locale.ROOT);
+		if (n.contains("exit the glacite mineshaft") || n.contains("entrance")) return 2;
+		return n.startsWith("click to exit") ? 1 : 0;
 	}
 
 	/**
@@ -289,11 +302,11 @@ public final class MineshaftEsp {
 			float pt = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
 			Vec3 cam = mc.player.getEyePosition(pt);
 			// mobs and corpses: only the glow outline around the model (see glowColor), no boxes.
-			// The entrance is a name without a body, so nothing could glow: a slim green beam marks it instead.
+			// The entrance is a name without a body, so nothing could glow: its hologram is highlighted instead (19.12.2026) - a green plate
+			// behind its two lines that turns to face you, "EXIT" with the distance over it, and a slim beam through it, all through walls.
 			for (Target t : ENTRANCES) {
 				if (!t.entity().isAlive() || far(t.entity(), cam)) continue;
-				Vec3 p = t.entity().getPosition(pt);
-				Gizmos.line(p.add(0, -1, 0), p.add(0, 5, 0), Colors.argb(STROKE_ALPHA, t.rgb()), 3.2f).setAlwaysOnTop();
+				exitHologram(mc, t, pt, cam);
 			}
 			if (cfg.mineEspFossils) BlockEsp.emit(cam, Colors.argb(0x26, BlockEsp.FILL), Colors.argb(STROKE_ALPHA, Colors.border(BlockEsp.FILL)), 3.2f);
 			if (cfg.corpseKeys) corpseLabels(cam, pt);
@@ -301,6 +314,30 @@ public final class MineshaftEsp {
 			dev.skyglass.debug.DebugLog.error("mining.MineshaftEsp:270", dbgEx);
 			// a strange entity must never break the frame
 		}
+	}
+
+	/** The highlight of the exit hologram: plate, label and beam. */
+	private static void exitHologram(Minecraft mc, Target t, float pt, Vec3 cam) {
+		Entity e = t.entity();
+		Vec3 p = e.getPosition(pt);
+		Vec3 name = p.add(0, e.getBbHeight() + 0.5, 0); // where Minecraft draws a name over an entity
+		String title = dev.skyglass.world.NameCache.plain(e).strip();
+		// the plate: as wide as the longer line, as high as both, thin, across the axis you look along
+		double w = Math.max(mc.font.width(title), mc.font.width("Exit the Glacite Mineshaft")) * 0.025 / 2 + 0.25;
+		double top = name.y + 0.35, bottom = name.y - 0.5;
+		boolean alongX = Math.abs(cam.x - name.x) > Math.abs(cam.z - name.z);
+		net.minecraft.world.phys.AABB plate = alongX
+				? new net.minecraft.world.phys.AABB(name.x - 0.03, bottom, name.z - w, name.x + 0.03, top, name.z + w)
+				: new net.minecraft.world.phys.AABB(name.x - w, bottom, name.z - 0.03, name.x + w, top, name.z + 0.03);
+		float pulse = 0.5f + 0.5f * (float) Math.sin(System.currentTimeMillis() / 320.0);
+		int fill = Colors.argb(0x22 + (int) (0x1C * pulse), t.rgb());
+		Gizmos.cuboid(plate, net.minecraft.gizmos.GizmoStyle.strokeAndFill(Colors.argb(STROKE_ALPHA, t.rgb()), 2.4f, fill)).setAlwaysOnTop();
+		// the beam, from the floor through the plate
+		Gizmos.line(new Vec3(p.x, bottom - 2.5, p.z), new Vec3(p.x, bottom, p.z), Colors.argb(STROKE_ALPHA, t.rgb()), 3.2f).setAlwaysOnTop();
+		Gizmos.line(new Vec3(p.x, top, p.z), new Vec3(p.x, top + 3, p.z), Colors.argb(0x90, t.rgb()), 2.2f).setAlwaysOnTop();
+		int dist = (int) Math.round(Math.sqrt(name.distanceToSqr(cam)));
+		Gizmos.billboardText("\u25BC EXIT \u00B7 " + dist + "m", new Vec3(name.x, top + 0.45, name.z),
+				net.minecraft.gizmos.TextGizmo.Style.forColorAndCentered(0xFF000000 | t.rgb()).withScale(0.6f)).setAlwaysOnTop();
 	}
 
 	private static boolean far(Entity e, Vec3 cam) {

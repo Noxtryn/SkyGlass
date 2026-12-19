@@ -41,20 +41,38 @@ public final class ChatSuggest {
 	private static final List<String> WARPS = List.of("hub", "home", "island", "garden", "barn", "desert", "trapper", "park", "howl", "jungle", "spider", "top", "arachne",
 			"nest", "gold", "deep", "mines", "forge", "base", "camp", "tunnels", "crystals", "ch", "nucleus", "end", "drag", "void", "sepulture", "crimson", "nether", "isle",
 			"dragontail", "scarleton", "smold", "tomb", "dungeon_hub", "dungeons", "dhub", "castle", "crypt", "da", "museum", "wizard", "village", "elizabeth",
-			"taylor", "stonks", "carnival", "jerry", "winter", "workshop", "rift", "backwater", "bayou", "galatea", "murkwater", "moonglade", "dojo", "lotus", "atoll");
-	private static final List<String> ISLANDS = List.of("portalhub");
+			"taylor", "stonks", "carnival", "jerry", "winter", "workshop", "rift", "backwater", "bayou", "galatea", "murkwater", "moonglade", "dojo", "lotus", "atoll",
+			// 19.12.2026: the rest of the warp names SkyHanni knows (SkyHanni-REPO constants/Warps.json, warpCommands)
+			"basecamp", "canyon", "ci", "cn", "crypts", "deeper", "dh", "dmines", "dragon", "dragons", "dwarves", "farming", "foraging", "glacite", "glowing", "golem",
+			"golemforge", "gt", "hollows", "howling_cave", "kuudra", "loch", "moby", "mound", "murk", "nuc", "safari", "skull", "smoldering", "smoldering_tomb", "spiders",
+			"spring", "springs", "the_rift", "torrhus", "torrhus_canyon", "tower", "trap", "trees", "tunnel", "wiz", "wizard_tower");
+	/** Public islands to visit: the portal hubs SkyHanni calls "VIP visits" (SkyHanni-REPO constants/VipVisits.json). */
+	private static final List<String> ISLANDS = List.of("portalhub", "prtlhub", "cake_hub", "Hubportal", "MelonKingDe", "Minikloon");
 	private static final List<String> CONTACTS = List.of("slayer", "trevor", "mismyla", "kat", "elizabeth", "sirih");
 	private static final List<String> INSTANCES = List.of("catacombs_entrance", "catacombs_floor_one", "catacombs_floor_two", "catacombs_floor_three", "catacombs_floor_four",
 			"catacombs_floor_five", "catacombs_floor_six", "catacombs_floor_seven", "master_catacombs_floor_one", "master_catacombs_floor_two", "master_catacombs_floor_three",
 			"master_catacombs_floor_four", "master_catacombs_floor_five", "master_catacombs_floor_six", "master_catacombs_floor_seven"); // no Kuudra (1.57.0)
-	private static final List<String> PARTY = List.of("invite", "accept", "leave", "list", "kick", "promote", "transfer", "warp", "disband", "finder", "chat", "mute", "settings", "poll");
-	private static final List<String> FRIEND = List.of("add", "remove", "list", "accept", "deny", "requests", "best", "toggle", "removeall", "notifications");
+	private static final List<String> PARTY = List.of("invite", "accept", "leave", "list", "kick", "kickoffline", "promote", "demote", "transfer", "warp", "disband", "finder",
+			"chat", "mute", "private", "settings", "poll");
+	private static final List<String> FRIEND = List.of("add", "remove", "list", "accept", "deny", "requests", "best", "nickname", "toggle", "removeall", "notifications", "help");
+	private static final List<String> GUILD = List.of("accept", "chat", "create", "demote", "disband", "discord", "help", "history", "info", "invite", "kick", "leave", "log",
+			"member", "members", "menu", "motd", "mute", "mypermissions", "notifications", "officerchat", "online", "onlinemode", "party", "permissions", "promote", "quest",
+			"rename", "setrank", "settings", "slow", "tag", "tagcolor", "toggle", "top", "transfer", "unmute");
+	/** What /show (/showitem, /showoff) can show in the chat. */
+	private static final List<String> SHOW = List.of("item", "helmet", "chestplate", "leggings", "boots", "necklace", "cloak", "belt", "bracelet", "gloves", "pet");
 
 	private static final Pattern FRIEND_JOIN = Pattern.compile("^Friend > (\\w{3,16}) (?:joined|left)\\.$");
 	private static final Pattern FRIEND_NOW = Pattern.compile("^You are now friends with (?:\\[[^\\]]+] )?(\\w{3,16})");
 	private static final Pattern FRIEND_LIST = Pattern.compile("^(?:\\[[^\\]]+] )?(\\w{3,16}) (?:is in|is currently|is online|is idle|is offline)");
 	private static final Pattern FRIEND_GONE = Pattern.compile("^You removed (?:\\[[^\\]]+] )?(\\w{3,16}) from your friends list!");
 	private static final Pattern NAME = Pattern.compile("^[A-Za-z0-9_]{3,16}$");
+	private static final Pattern GUILD_NAME = Pattern.compile("^Guild Name: ");
+	private static final Pattern GUILD_END = Pattern.compile("^(?:Offline Members: |Total Members: |Online Members: |-{10,})");
+	private static final Pattern GUILD_JOIN = Pattern.compile("^(?:\\[[^\\]]+] )?(\\w{3,16}) joined the guild!$");
+	private static final Pattern GUILD_GONE = Pattern.compile("^(?:\\[[^\\]]+] )?(\\w{3,16}) (?:left the guild!|was kicked from the guild by .*)$");
+	private static final Pattern GUILD_OVER = Pattern.compile("^(?:You left the guild|You were kicked from the guild by .*|The guild has been disbanded.*)");
+	/** Inside the member list of /g list or /g online. */
+	private static boolean guildList;
 
 	/** The names Tab offers first right now (friends): the suggestion list is sorted so that these come before the rest. */
 	public static final Set<String> FIRST = new java.util.HashSet<>();
@@ -62,27 +80,49 @@ public final class ChatSuggest {
 	public static void init() {
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, ctx) -> {
 			add(dispatcher, "warp", w -> words(w, 0) ? merge(GlassConfig.get().learntWarps, WARPS) : List.of());
-			add(dispatcher, "visit", w -> words(w, 0) ? merge(ISLANDS, past("visit"), friends(), lobby()) : List.of());
+			add(dispatcher, "visit", w -> words(w, 0) ? merge(ISLANDS, past("visit"), friends(), lobby(), party(), guild()) : List.of());
 			add(dispatcher, "call", w -> words(w, 0) ? merge(GlassConfig.get().learntContacts, CONTACTS, contacts()) : List.of());
 			Function<String[], List<String>> friendCmd = w -> {
 				if (w.length == 0) return merge(FRIEND, friends());
 				String sub = w[0].toLowerCase(Locale.ROOT);
-				if (w.length == 1 && sub.equals("add")) return notFriends(lobby());
-				if (w.length == 1 && (sub.equals("remove") || sub.equals("best"))) return friends();
-				if (w.length == 1 && (sub.equals("accept") || sub.equals("deny"))) return lobby();
+				if (w.length == 1 && sub.equals("add")) return notFriends(merge(lobby(), party(), guild()));
+				if (w.length == 1 && (sub.equals("remove") || sub.equals("best") || sub.equals("nickname"))) return friends();
+				if (w.length == 1 && (sub.equals("accept") || sub.equals("deny"))) return notFriends(merge(lobby(), party(), guild()));
+				if (w.length == 1 && sub.equals("list")) return List.of("best");
 				return List.of();
 			};
 			add(dispatcher, "f", friendCmd);
 			add(dispatcher, "friend", friendCmd);
 			Function<String[], List<String>> partyCmd = w -> {
-				if (w.length == 0) return merge(friendsFirst(), PARTY);
+				if (w.length == 0) return merge(PARTY, notIn(friendsFirst(), party()));
 				String sub = w[0].toLowerCase(Locale.ROOT);
-				if (w.length == 1 && (sub.equals("invite") || sub.equals("kick") || sub.equals("promote") || sub.equals("transfer") || sub.equals("accept"))) return friendsFirst();
+				if (w.length != 1) return List.of();
+				if (sub.equals("invite") || sub.equals("accept")) return notIn(merge(friendsFirst(), guild()), party());
+				// kick, promote, demote, transfer: the party you are in (learnt from the chat), else friends and the lobby
+				if (sub.equals("kick") || sub.equals("promote") || sub.equals("demote") || sub.equals("transfer")) return party().isEmpty() ? friendsFirst() : party();
 				return List.of();
 			};
 			add(dispatcher, "p", partyCmd);
 			add(dispatcher, "party", partyCmd);
-			for (String c : new String[] {"msg", "w", "tell", "trade", "ah", "pv", "boop", "invite", "coopadd"}) add(dispatcher, c, w -> words(w, 0) ? friendsFirst() : List.of());
+			for (String c : new String[] {"msg", "w", "tell", "message", "ah", "boop", "boo", "invite", "coopadd"})
+				add(dispatcher, c, w -> words(w, 0) ? merge(friendsFirst(), party(), guild()) : List.of());
+			// /pv: you, too (SkyHanni); /trade: only who is on this island right now
+			add(dispatcher, "pv", w -> words(w, 0) ? merge(friendsFirst(), party(), guild(), self()) : List.of());
+			add(dispatcher, "trade", w -> words(w, 0) ? nearby() : List.of());
+			Function<String[], List<String>> guildCmd = w -> {
+				if (w.length == 0) return GUILD;
+				String sub = w[0].toLowerCase(Locale.ROOT);
+				if (w.length != 1) return List.of();
+				if (sub.equals("invite")) return notIn(merge(friendsFirst(), lobby(), party()), guild());
+				if (sub.equals("kick") || sub.equals("transfer") || sub.equals("setrank") || sub.equals("promote") || sub.equals("demote") || sub.equals("member")) return guild();
+				if (sub.equals("mute") || sub.equals("unmute")) return merge(List.of("everyone"), guild());
+				return List.of();
+			};
+			add(dispatcher, "g", guildCmd);
+			add(dispatcher, "guild", guildCmd);
+			for (String c : new String[] {"show", "showitem", "showoff"}) add(dispatcher, c, w -> words(w, 0) ? SHOW : List.of());
+			// /viewrecipe <item id>: every SkyBlock item id SkyGlass knows prices for, by the whole id typed
+			addIds(dispatcher, "viewrecipe");
 			add(dispatcher, "joininstance", w -> words(w, 0) ? INSTANCES : List.of());
 			add(dispatcher, "joindungeon", w -> words(w, 0) ? List.of("catacombs", "master_catacombs") : List.of());
 			add(dispatcher, "viewstash", w -> words(w, 0) ? List.of("material", "item") : List.of());
@@ -92,7 +132,9 @@ public final class ChatSuggest {
 					"runecrafting", "social", "hunting") : List.of());
 			// 5.2 (phase 11): every item the Bazaar sells after /bz, every one the Auction House has after /ahs - by the whole text typed
 			addItems(dispatcher, "bz", true);
+			addItems(dispatcher, "bazaar", true);
 			addItems(dispatcher, "ahs", false);
+			addItems(dispatcher, "ahsearch", false);
 			// /gfs <item> <amount>: the items your sacks hold (as SkyGlass saw them), the most first; then the usual amounts (1.56.4)
 			Function<String[], List<String>> gfs = w -> {
 				if (w.length == 0) return sackItems();
@@ -108,6 +150,7 @@ public final class ChatSuggest {
 			for (String line : dev.skyglass.util.Rx.noCodes(message.getString()).split("\n")) {
 				String t = line.strip();
 				Matcher m;
+				if (guildLine(t)) continue;
 				if ((m = FRIEND_JOIN.matcher(t)).matches() || (m = FRIEND_NOW.matcher(t)).find() || (m = FRIEND_LIST.matcher(t)).find()) learnFriend(m.group(1));
 				else if ((m = FRIEND_GONE.matcher(t)).find()) {
 					GlassConfig.get().friends.remove(m.group(1));
@@ -149,6 +192,93 @@ public final class ChatSuggest {
 				if (changed) GlassConfig.save();
 			});
 		});
+	}
+
+	/**
+	 * The guild from the chat: the member list of /g list and /g online ("[MVP+] Name ●  Name ●" after "Guild Name: ..."), members joining,
+	 * leaving and kicked. True when the line was one of these.
+	 */
+	static boolean guildLine(String t) {
+		GlassConfig cfg = GlassConfig.get();
+		Matcher m;
+		if (GUILD_NAME.matcher(t).find()) {
+			guildList = true;
+			return true;
+		}
+		if (guildList) {
+			if (GUILD_END.matcher(t).find()) {
+				guildList = false;
+				GlassConfig.save();
+				return true;
+			}
+			if (t.contains("\u25CF")) {
+				cfg.guildMembers.addAll(notIn(guildNames(t), self()));
+				return true;
+			}
+			return false;
+		}
+		if ((m = GUILD_JOIN.matcher(t)).matches()) {
+			if (cfg.guildMembers.add(m.group(1))) GlassConfig.save();
+			return true;
+		}
+		if ((m = GUILD_GONE.matcher(t)).matches()) {
+			if (cfg.guildMembers.remove(m.group(1))) GlassConfig.save();
+			return true;
+		}
+		if (GUILD_OVER.matcher(t).find()) {
+			cfg.guildMembers.clear();
+			GlassConfig.save();
+			return true;
+		}
+		return false;
+	}
+
+	/** The names in one line of the guild's member list: "[MVP+] Name ●  [VIP] Other ●" -> Name, Other. */
+	static List<String> guildNames(String line) {
+		List<String> out = new ArrayList<>();
+		for (String part : line.split("\u25CF")) {
+			String n = part.replaceAll("\\[[^\\]]+]", "").strip();
+			if (NAME.matcher(n).matches()) out.add(n);
+		}
+		return out;
+	}
+
+	private static List<String> guild() {
+		return new ArrayList<>(GlassConfig.get().guildMembers);
+	}
+
+	/** The party you are in (from the chat), without you. */
+	private static List<String> party() {
+		List<String> out = new ArrayList<>(dev.skyglass.social.People.party());
+		out.removeAll(self());
+		out.sort(String.CASE_INSENSITIVE_ORDER);
+		return out;
+	}
+
+	private static List<String> self() {
+		Minecraft mc = Minecraft.getInstance();
+		return mc == null || mc.player == null ? List.of() : List.of(mc.player.getGameProfile().name());
+	}
+
+	/** Real players whose figures are loaded around you on this island (what /trade can reach), nearest first. */
+	private static List<String> nearby() {
+		Minecraft mc = Minecraft.getInstance();
+		List<String> out = new ArrayList<>();
+		if (mc.level == null || mc.player == null) return out;
+		List<net.minecraft.world.entity.player.Player> ps = new ArrayList<>(mc.level.players());
+		ps.sort(java.util.Comparator.comparingDouble(p -> p.distanceToSqr(mc.player)));
+		for (net.minecraft.world.entity.player.Player p : ps) {
+			String n = p.getGameProfile().name();
+			if (p == mc.player || n == null || !NAME.matcher(n).matches() || p.getUUID().version() != 4 || out.contains(n)) continue;
+			out.add(n);
+		}
+		return out;
+	}
+
+	private static List<String> notIn(List<String> names, List<String> without) {
+		List<String> out = new ArrayList<>(names);
+		out.removeIf(n -> without.stream().anyMatch(n::equalsIgnoreCase));
+		return out;
 	}
 
 	private static void learnFriend(String name) {
@@ -259,6 +389,26 @@ public final class ChatSuggest {
 			return builder.buildFuture();
 		};
 		// no action on purpose: the command itself stays the server's
+		dispatcher.register(ClientCommands.literal(command).then(ClientCommands.argument("item", StringArgumentType.greedyString()).suggests(provider)));
+	}
+
+	/** An item id (/viewrecipe): the ids that start with what was typed first, then those that contain it; at most 40. */
+	private static void addIds(com.mojang.brigadier.CommandDispatcher<FabricClientCommandSource> dispatcher, String command) {
+		SuggestionProvider<FabricClientCommandSource> provider = (context, builder) -> {
+			if (!GlassConfig.get().chatSuggest) return builder.buildFuture();
+			String typed = builder.getRemaining().toUpperCase(Locale.ROOT).strip().replace(' ', '_');
+			List<String> first = new ArrayList<>(), later = new ArrayList<>();
+			for (String id : dev.skyglass.data.Prices.names().keySet()) {
+				if (id.isEmpty() || id.contains(";") && !id.startsWith(typed)) continue;
+				if (id.startsWith(typed)) first.add(id);
+				else if (!typed.isEmpty() && id.contains(typed) && later.size() < 40) later.add(id);
+			}
+			first.sort(null);
+			int n = 0;
+			for (String s : first) if (n++ < 40) builder.suggest(s);
+			for (String s : later) if (n++ < 40) builder.suggest(s);
+			return builder.buildFuture();
+		};
 		dispatcher.register(ClientCommands.literal(command).then(ClientCommands.argument("item", StringArgumentType.greedyString()).suggests(provider)));
 	}
 

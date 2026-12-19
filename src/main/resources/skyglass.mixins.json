@@ -40,6 +40,7 @@
 		"EntityRenderDispatcherMixin",
 		"EntityRendererMixin",
 		"CommandSuggestionsMixin",
+		"CommandSuggestionsListMixin",
 		"ScreenEffectRendererMixin",
 		"LightmapRenderStateExtractorMixin",
 		"ClientDebugSubscriberMixin",

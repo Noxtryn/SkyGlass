@@ -87,7 +87,8 @@ final class CatalogMining {
 								.note("The shortest round; without its key a corpse is passed over").keywords("corpse path way guide route mineshaft"),
 						sw("Then to the entrance", c -> c.shaftExit, (c, v) -> c.shaftExit = v).soft().when(c -> c.mineEspCorpses && c.corpsePath)
 								.note("Not while you carry an Ascension Rope").keywords("exit leave entrance path mineshaft"),
-						feature("Entrance (green)", c -> c.mineEspEntrance, (c, v) -> c.mineEspEntrance = v).soft().recommended(),
+						feature("Exit hologram (green)", c -> c.mineEspEntrance, (c, v) -> c.mineEspEntrance = v).soft().recommended()
+								.note("A green plate behind \"Exit the Glacite Mineshaft\", EXIT and the distance over it, through walls").keywords("entrance exit hologram mineshaft esp leave"),
 						feature("Corpse profit", c -> c.corpseProfit, (c, v) -> c.corpseProfit = v).note("Loot minus the key"));
 
 		// ---------------------------------------------------------------- Money Making Methods (MMM, 1.56.14)

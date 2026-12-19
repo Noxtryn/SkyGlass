@@ -815,6 +815,8 @@ public final class GlassConfig {
 	public boolean damageNumbers = true;
 	/** Learnt for the Tab suggestions: your friends, the warps of the Fast Travel menu, the Abiphone contacts. */
 	public java.util.Set<String> friends = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+	/** Learnt for the Tab suggestions (19.12.2026): your guild, from /g list, /g online and the join and leave lines. */
+	public java.util.Set<String> guildMembers = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
 	public java.util.List<String> learntWarps = new java.util.ArrayList<>();
 	public java.util.List<String> learntContacts = new java.util.ArrayList<>();
 	public boolean damageShort = true;
