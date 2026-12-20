@@ -205,7 +205,18 @@ final class CatalogMining {
 								.note("With a soft chime: time to open them all").keywords("powder chest alert title sound despawn"),
 						feature("Powder card: powder per hour and chest drops", c -> c.powderCard, (c, v) -> c.powderCard = v).recommended()
 								.note("Only what the chests gave, most valuable first").keywords("powder card tracker gemstone powder per hour drops chest profit"),
-						feature("Metal detector solver", c -> c.metalDetector, (c, v) -> c.metalDetector = v).recommended(),
+						feature("Metal detector: treasure chest ESP", c -> c.metalDetector, (c, v) -> c.metalDetector = v).soft().recommended()
+								.note("Mines of Divan: the chest as a box with a beam, from one reading standing still").keywords("metal detector treasure chest divan solver esp waypoint scavenged"),
+						sw("Spots still possible (gold)", c -> c.metalDetectorPossible, (c, v) -> c.metalDetectorPossible = v).soft().when(c -> c.metalDetector)
+								.keywords("metal detector possible spots candidates"),
+						sw("Way to the chest", c -> c.metalDetectorPath, (c, v) -> c.metalDetectorPath = v).soft().when(c -> c.metalDetector)
+								.keywords("metal detector path way route chest"),
+						sw("Titles: found, spots left", c -> c.metalDetectorTitles, (c, v) -> c.metalDetectorTitles = v).when(c -> c.metalDetector)
+								.keywords("metal detector title found spots left"),
+						sw("Title: ALL TOOLS", c -> c.metalDetectorAllTools, (c, v) -> c.metalDetectorAllTools = v).when(c -> c.metalDetector)
+								.note("Once you carry the Lapis Sword, both Hammers and the Diamond Axe").keywords("metal detector all tools divan scavenged hammer axe sword"),
+						sw("Mute the detector's beeping", c -> c.metalDetectorMute, (c, v) -> c.metalDetectorMute = v).when(c -> c.metalDetector)
+								.keywords("metal detector mute sound beep harp"),
 						feature("Wishing compass solver", c -> c.wishingCompass, (c, v) -> c.wishingCompass = v).recommended(),
 						feature("Area border walls", c -> c.hollowsWalls, (c, v) -> c.hollowsWalls = v))
 				.group("Crystal Hollows: Nucleus and worms", "The cards start off: labels, alerts and /sg nucleus work without them.",

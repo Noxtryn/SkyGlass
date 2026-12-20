@@ -213,6 +213,7 @@ public class SkyGlass implements ClientModInitializer {
 		dev.skyglass.debug.DebugLog.init(); // /sg debug start | stop | mark: the session recorder
 		dev.skyglass.board.BoardHooks.init();
 		dev.skyglass.mining.MineshaftEsp.init();
+		dev.skyglass.mining.MetalDetector.init();
 		dev.skyglass.mining.ShaftType.init();
 		dev.skyglass.mining.ShaftRun.init();
 		dev.skyglass.events.FrozenTreasure.init(); // 1.59.34: frozen treasures in the Glacial Cave

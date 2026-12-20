@@ -8,7 +8,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /**
  * The Tab suggestion list and the command usage lines of the chat, drawn like the glass chat itself (19.12.2026, asked for: "pass die
- * command suggestion an unseren chat stil an"), without a background of its own: the selected row as an accent pill with a
+ * command suggestion an unseren chat stil an"): a dark glass panel with the accent edge, the selected row as an accent pill with a
  * small bar in front, the part you typed lit in the accent colour, and a slim scroll bar instead of Minecraft's dotted lines. Only on the
  * chat screen and only while the glass chat is on; everywhere else (command blocks, classic chat) Minecraft draws its own.
  */
@@ -57,7 +57,11 @@ public final class SuggestStyle {
 		typed = typedNow == null ? "" : typedNow.toLowerCase(Locale.ROOT);
 		float open = fade();
 		int accent = GlassConfig.get().accent;
-		// 19.12.2026: no panel behind the list (asked for: "ohne background") - only the pill of the selected row and the scroll bar
+		// the panel is back (19.12.2026: without it the chat behind shone through the rows): a dark ground first, so that the rows read over
+		// the chat's text, then the glass with the accent edge
+		int pw = w + PAD * 2 + (total > visible ? 4 : 0), ph = h + PAD * 2;
+		Glass.round(g, x - PAD, y - PAD, pw, ph, 5, Glass.mulAlpha(0xD0101419, open));
+		Glass.surface(g, x - PAD, y - PAD, pw, ph, 5, open, Glass.argb(0x90, accent));
 		int row = current - offset;
 		if (row >= 0 && row < visible) {
 			float target = y + row * ROW;
@@ -97,7 +101,8 @@ public final class SuggestStyle {
 
 	/** The usage lines ("/warp <destination>") as one glass panel; Minecraft's line fills are dropped. */
 	public static void usage(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1) {
-		// no panel either (19.12.2026, "ohne background"): the lines stand on their own, Minecraft's fills are still dropped
+		Glass.round(g, x0 - 2, y0 - 1, x1 - x0 + 4, y1 - y0 + 2, 5, 0xD0101419);
+		Glass.surface(g, x0 - 2, y0 - 1, x1 - x0 + 4, y1 - y0 + 2, 5, 1f, Glass.argb(0x70, GlassConfig.get().accent));
 	}
 
 	private static float fade() {

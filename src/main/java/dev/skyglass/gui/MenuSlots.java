@@ -145,6 +145,7 @@ public final class MenuSlots {
 
 	/** Before the item of a slot: the tile in the colour of its rarity. */
 	public static void under(GuiGraphicsExtractor g, Slot slot) {
+		dev.skyglass.inventory.CraftGrid.under(g, slot); // 20.12.2026: the crafting grid of Craft Item stands out again
 		if (CommissionHud.doneInMenu(slot.getItem())) {
 			CommissionHud.paintDone(g, slot.x - 1, slot.y - 1, 18, 18); // a finished commission: green
 			return;

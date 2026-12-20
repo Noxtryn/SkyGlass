@@ -121,9 +121,37 @@ public final class IslandGraph {
 	}
 
 	/** The graph of where you are (in the Glacite Tunnels theirs, not the Dwarven Mines'), or null. */
-	private static Graph here(Minecraft mc) {
+	static Graph here(Minecraft mc) {
 		Island is = BoardReader.island();
 		return is == Island.DWARVEN && mc.player != null && inTunnels(mc.player.position()) ? tunnels() : graph(is);
+	}
+
+	/**
+	 * (20.12.2026) How far it is along the graph's paths from node {@code src} to every node (Dijkstra; {@link Double#MAX_VALUE} without a
+	 * way) - the fairy soul route weighs its souls by it, as SkyHanni does.
+	 */
+	static double[] walk(Graph g, int src) {
+		int n = g.nodes().length;
+		double[] dist = new double[n];
+		java.util.Arrays.fill(dist, Double.MAX_VALUE);
+		java.util.PriorityQueue<double[]> q = new java.util.PriorityQueue<>((a, b) -> Double.compare(a[0], b[0]));
+		dist[src] = 0;
+		q.add(new double[] {0, src});
+		while (!q.isEmpty()) {
+			double[] top = q.poll();
+			int u = (int) top[1];
+			if (top[0] > dist[u]) continue;
+			int[] a = g.nodes()[u];
+			for (int v : g.edges()[u]) {
+				int[] b = g.nodes()[v];
+				double dx = a[0] - b[0], dy = a[1] - b[1], dz = a[2] - b[2], d = dist[u] + Math.sqrt(dx * dx + dy * dy + dz * dz);
+				if (d < dist[v]) {
+					dist[v] = d;
+					q.add(new double[] {d, v});
+				}
+			}
+		}
+		return dist;
 	}
 
 	/** (6.12.2026) The points of a kind on this island ("relic" in the Spider's Den), {x, y, z} each; empty without them. */
@@ -244,7 +272,7 @@ public final class IslandGraph {
 		return out;
 	}
 
-	private static int nearest(Graph g, Vec3 p) {
+	static int nearest(Graph g, Vec3 p) {
 		int best = -1;
 		double bd = Double.MAX_VALUE;
 		for (int i = 0; i < g.nodes().length; i++) {

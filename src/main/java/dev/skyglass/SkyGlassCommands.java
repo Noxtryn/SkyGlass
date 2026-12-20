@@ -331,7 +331,13 @@ public final class SkyGlassCommands {
 						.then(ClientCommands.literal("souls").executes(c -> {
 							c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.nav.FairySouls.toggle()));
 							return 1;
-						}))
+						}).then(ClientCommands.literal("reset").executes(c -> { // 20.12.2026: as SkyHanni's /shsoulsreset and /shsoulsfoundall
+							c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.nav.FairySouls.reset()));
+							return 1;
+						})).then(ClientCommands.literal("foundall").executes(c -> {
+							c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.nav.FairySouls.foundAll()));
+							return 1;
+						})))
 						.then(ClientCommands.literal("rift")
 								.executes(c -> report(c.getSource(), dev.skyglass.rift.RiftRun.report()))
 								.then(ClientCommands.literal("path")

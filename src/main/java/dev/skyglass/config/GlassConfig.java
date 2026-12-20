@@ -323,6 +323,10 @@ public final class GlassConfig {
 	public boolean chestValue = true;
 	/** Metal detector (Mines of Divan): works out where the treasure is from the distances it shows. */
 	public boolean metalDetector = true;
+	/** 20.12.2026: the nine slots of Craft Item on a framed plate, the result in the accent colour. */
+	public boolean craftGrid = true;
+	/** 20.12.2026: around the metal detector - the way to the chest, the titles, the spots still possible, "ALL TOOLS", its beeping muted. */
+	public boolean metalDetectorPath = true, metalDetectorTitles = true, metalDetectorPossible = true, metalDetectorAllTools = true, metalDetectorMute = false;
 	/** Wishing compass: two uses from different spots give the place it points to. */
 	public boolean wishingCompass = true;
 	/** What just went into / out of your inventory, for a few seconds. */

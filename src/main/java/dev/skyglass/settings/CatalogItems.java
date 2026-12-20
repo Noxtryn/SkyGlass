@@ -124,6 +124,8 @@ final class CatalogItems {
 								.keywords("skyblock guide xp tasks level up progress percent open missing skyblockxp"),
 						feature("Tab widgets: on green, off red", c -> c.widgetMenu, (c, v) -> c.widgetMenu = v).essential()
 								.note("In /widget - a dot on the widgets SkyGlass reads").keywords("widget tab list tablist enable disable /widget"),
+						feature("Crafting grid framed in Craft Item", c -> c.craftGrid, (c, v) -> c.craftGrid = v).recommended()
+								.note("The nine slots on a plate of their own, the result in the accent colour").keywords("craft item crafting table grid 3x3 slots result"),
 						feature("Empty panes do nothing when clicked", c -> c.fillerNoClick, (c, v) -> c.fillerNoClick = v).essential()
 								.note("The click is not sent").keywords("filler glass pane click empty menu"),
 						feature("Mouse wheel turns the pages", c -> c.pageFlip, (c, v) -> c.pageFlip = v).essential().note("Presses Next Page / Previous Page"),
