@@ -193,8 +193,6 @@
       "hollowsMap": {"skyblocker": "mining.crystalsHud.enabled=on"}}},
     {"group": "Mining", "what": "Borders in the Crystal Hollows", "ours": {
       "hollowsWalls": {"skyhanni": "mining.crystalHollowsAreaWalls.enabled", "skyocean": "mining.chAreaWalls"}}},
-    {"group": "Mining", "what": "Metal detector", "ours": {
-      "metalDetector": {"skyhanni": "mining.metalDetector.metalDetectorSolver=on", "skyblocker": "mining.crystalHollows.metalDetectorHelper", "skyocean": "mining.metalDetectorSolver"}}},
     {"group": "Mining", "what": "Wishing compass", "ours": {
       "wishingCompass": {"skyblocker": "mining.crystalsWaypoints.wishingCompassSolver=on"}}},
     {"group": "Mining", "what": "Crystal Nucleus", "ours": {

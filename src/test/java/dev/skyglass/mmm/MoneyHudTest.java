@@ -32,6 +32,27 @@ class MoneyHudTest {
 		assertNull(MoneyHud.pick(List.of(), 10_000));
 	}
 
+	private static Method dominant(String key, boolean active, long at) {
+		return new Method() {
+			@Override public String key() { return key; }
+			@Override public boolean active(long now) { return active; }
+			@Override public boolean dominant(long now) { return active; }
+			@Override public long activityAt() { return at; }
+			@Override public Widget card(long now, Font font) { return null; }
+			@Override public int[] spot(GuiGraphicsExtractor g) { return new int[] {0, 0}; }
+		};
+	}
+
+	/** 21.12.2026: at the ritual with its tools only the Diana card - a mythological mob's combat XP does not swap it, nor does a pause. */
+	@Test void theRitualWinsWhileItsToolsAreCarried() {
+		var diana = dominant("diana", true, 1_000);
+		var combat = method("hub combat", true, 9_000);
+		assertSame(diana, MoneyHud.pick(List.of(combat, diana), 10_000));
+		assertSame(diana, MoneyHud.pick(List.of(diana, combat), 10_000));
+		var away = dominant("diana", false, 1_000);
+		assertSame(combat, MoneyHud.pick(List.of(away, combat), 10_000), "off (not in the Hub, switch off): as before");
+	}
+
 	/** 7.12.2026: the same card in the inventory, and never another one of the same thing. */
 	@Test void whatShowsInTheInventory() {
 		var running = method("mining", true, 5_000);

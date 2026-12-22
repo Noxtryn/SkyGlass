@@ -161,7 +161,7 @@ public final class CommissionGuide {
 				|| s.is(Blocks.SMOOTH_RED_SANDSTONE);
 	}
 
-	static boolean tungsten(BlockState s) {
+	public static boolean tungsten(BlockState s) {
 		return s.is(Blocks.INFESTED_COBBLESTONE) || s.is(Blocks.COBBLESTONE) || s.is(Blocks.COBBLESTONE_SLAB) || s.is(Blocks.COBBLESTONE_STAIRS) || s.is(Blocks.CLAY);
 	}
 

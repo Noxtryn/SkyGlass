@@ -566,6 +566,12 @@ public final class HudBars {
 			hpFrac = p.getHealth() / max;
 			if (hpMax > 0L && sky) {
 				hpText = HP_TEXT.of(Math.round(Math.min(1.0F, hpFrac) * (float)hpMax), true);
+			} else if (sky && hp >= 0L) {
+				// 20.12.2026: the health came without its max ("2,345❤"): that number, the fill from vanilla's share
+				hpText = HP_TEXT.of(hp, true);
+			} else if (sky) {
+				// 20.12.2026: on SkyBlock never vanilla's hearts as a number ("29" for thousands of health) - a dash until the action bar says it
+				hpText = "\u2013";
 			} else {
 				hpText = HP_TEXT.of(Math.round(p.getHealth()), false);
 			}
@@ -1108,7 +1114,7 @@ public final class HudBars {
 			mana = -1L;
 			hpAt = 0L;
 			manaAt = 0L;
-			hpMax = -1L;
+			// 20.12.2026: the health's max stays over a change of server (it is the same player); the next action bar corrects it
 			GLIDE[1].reset();
 		}
 	}

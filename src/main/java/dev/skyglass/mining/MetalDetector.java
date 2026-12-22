@@ -42,7 +42,7 @@ import net.minecraft.world.phys.Vec3;
  * Keepers, as before.
  *
  * <p>What it shows (soft cheats: through walls; nothing while they are locked): the chest as a box with a beam and "TREASURE · 23m",
- * the spots still possible in gold, a title when it is found or more readings are needed, the way there, a title once you carry all four
+ * the best of the spots still possible in gold (only that one), a title when it is found or more readings are needed, the way there, a title once you carry all four
  * Divan tools, how long the treasure took, and - when chosen - the detector's beeping muted. A real chest at a spot is taken at once.
  * Fixed 20.12.2026: the offsets were added instead of taken away and the distance was measured to the chest's corner, so a spot fitted
  * only by chance.
@@ -75,6 +75,10 @@ public final class MetalDetector {
 	private static Navigator.Target way;
 	/** Readings already used: the same place and number again tells nothing new. */
 	private static final Set<String> USED = new HashSet<>();
+	/** The readings of the treasure looked for now (feet x, y, z, distance): they rank the spots left (fix 20.12.2026). */
+	private static final List<double[]> READINGS = new ArrayList<>();
+	/** The one spot shown while more than one is left: the one that fits every reading best. */
+	private static BlockPos best;
 
 	static {
 		try (InputStream in = MetalDetector.class.getResourceAsStream("/assets/skyglass/data/metal_detector.json")) {
@@ -116,8 +120,10 @@ public final class MetalDetector {
 	private static void clearSpots() {
 		chests = new HashSet<>();
 		found = null;
+		best = null;
 		lastCount = -1;
 		USED.clear();
+		READINGS.clear();
 		endWay();
 	}
 
@@ -150,6 +156,40 @@ public final class MetalDetector {
 		Set<BlockPos> both = new HashSet<>(before);
 		both.retainAll(now);
 		return both.isEmpty() ? now : both;
+	}
+
+	/** How badly a chest fits the readings: the squares of how far each reading is off. */
+	static double misfit(BlockPos chest, List<double[]> readings) {
+		double sum = 0;
+		for (double[] r : readings) {
+			double e = reading(chest, new Vec3(r[0], r[1], r[2])) - r[3];
+			sum += e * e;
+		}
+		return sum;
+	}
+
+	/**
+	 * The one spot to show among those left: the one that fits the readings best. Fix 20.12.2026: all spots left were drawn at once (two to
+	 * five gold boxes when two readings were taken close together or one was off by the server's lag). On a tie the spot shown before stays,
+	 * so the box does not jump about; then the one nearest to you.
+	 */
+	static BlockPos best(Collection<BlockPos> left, List<double[]> readings, BlockPos before, Vec3 me) {
+		BlockPos out = null;
+		double score = Double.MAX_VALUE;
+		for (BlockPos c : left) {
+			double m = misfit(c, readings);
+			if (out == null || m < score - 1e-6 || m <= score + 1e-6 && prefer(c, out, before, me)) {
+				out = c;
+				score = Math.min(score, m);
+			}
+		}
+		return out;
+	}
+
+	private static boolean prefer(BlockPos c, BlockPos than, BlockPos before, Vec3 me) {
+		if (c.equals(before)) return true;
+		if (than.equals(before)) return false;
+		return me != null && Vec3.atCenterOf(c).distanceToSqr(me) < Vec3.atCenterOf(than).distanceToSqr(me);
 	}
 
 	// --------------------------------------------------------------------------------------------- readings ---
@@ -205,7 +245,10 @@ public final class MetalDetector {
 			if (!keep.isEmpty()) bases = keep;
 		}
 		if (now.isEmpty()) return; // a stray number (a step on the server): wait for the next
-		chests = narrow(chests, now);
+		Set<BlockPos> left = narrow(chests, now);
+		if (!chests.isEmpty() && left == now) READINGS.clear(); // nothing before fits any more: the treasure moved, the old readings go
+		READINGS.add(new double[] {pos.x, pos.y, pos.z, dist});
+		chests = left;
 		settle(mc);
 	}
 
@@ -213,12 +256,13 @@ public final class MetalDetector {
 	private static void settle(Minecraft mc) {
 		GlassConfig cfg = GlassConfig.get();
 		int n = chests.size();
+		best = n == 1 ? chests.iterator().next() : best(chests, READINGS, best, mc.player.position());
 		if (n == 1 && found == null) {
 			found = chests.iterator().next();
 			if (cfg.metalDetectorTitles) Titles.show("TREASURE", "found it - " + Math.round(reading(found, mc.player.position())) + "m", CYAN);
 			mc.player.playSound(net.minecraft.sounds.SoundEvents.EXPERIENCE_ORB_PICKUP, 0.8f, 1.2f);
 		} else if (n > 1 && n != lastCount && cfg.metalDetectorTitles) {
-			Titles.show(n + " SPOTS LEFT", "move a few blocks, stand still and read again", GOLD);
+			Titles.show("BEST GUESS", "move a few blocks, stand still and read again to be sure", GOLD);
 		}
 		lastCount = n;
 	}
@@ -371,8 +415,9 @@ public final class MetalDetector {
 			draw(found, me, CYAN, true);
 			return;
 		}
-		if (!GlassConfig.get().metalDetectorPossible || chests.size() > 12) return;
-		for (BlockPos c : chests) draw(c, me, GOLD, false);
+		// only the best spot, never all that are left (fix 20.12.2026); with too many left it is a guess not worth a box
+		if (!GlassConfig.get().metalDetectorPossible || chests.size() > 12 || best == null || !chests.contains(best)) return;
+		draw(best, me, GOLD, false);
 	}
 
 	private static void draw(BlockPos c, Vec3 me, int rgb, boolean sure) {

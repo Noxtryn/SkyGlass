@@ -89,7 +89,9 @@ final class CatalogMining {
 								.note("Not while you carry an Ascension Rope").keywords("exit leave entrance path mineshaft"),
 						feature("Exit hologram (green)", c -> c.mineEspEntrance, (c, v) -> c.mineEspEntrance = v).soft().recommended()
 								.note("A green plate behind \"Exit the Glacite Mineshaft\", EXIT and the distance over it, through walls").keywords("entrance exit hologram mineshaft esp leave"),
-						feature("Corpse profit", c -> c.corpseProfit, (c, v) -> c.corpseProfit = v).note("Loot minus the key"));
+						feature("Corpse profit", c -> c.corpseProfit, (c, v) -> c.corpseProfit = v).note("Loot minus the key"),
+						sw("Mute the corpse ping", c -> c.muteCorpsePing, (c, v) -> c.muteCorpsePing = v)
+								.note("The harp note of the Organ Donor accessory").keywords("corpse sound ping harp organ donor mute quiet"));
 
 		// ---------------------------------------------------------------- Money Making Methods (MMM, 1.56.14)
 		// Every method is one row that opens: its settings stay out of the way until you want them.
@@ -207,11 +209,11 @@ final class CatalogMining {
 								.note("Only what the chests gave, most valuable first").keywords("powder card tracker gemstone powder per hour drops chest profit"),
 						feature("Metal detector: treasure chest ESP", c -> c.metalDetector, (c, v) -> c.metalDetector = v).soft().recommended()
 								.note("Mines of Divan: the chest as a box with a beam, from one reading standing still").keywords("metal detector treasure chest divan solver esp waypoint scavenged"),
-						sw("Spots still possible (gold)", c -> c.metalDetectorPossible, (c, v) -> c.metalDetectorPossible = v).soft().when(c -> c.metalDetector)
+						sw("Best guess while not certain (gold)", c -> c.metalDetectorPossible, (c, v) -> c.metalDetectorPossible = v).soft().when(c -> c.metalDetector)
 								.keywords("metal detector possible spots candidates"),
 						sw("Way to the chest", c -> c.metalDetectorPath, (c, v) -> c.metalDetectorPath = v).soft().when(c -> c.metalDetector)
 								.keywords("metal detector path way route chest"),
-						sw("Titles: found, spots left", c -> c.metalDetectorTitles, (c, v) -> c.metalDetectorTitles = v).when(c -> c.metalDetector)
+						sw("Titles: found, best guess", c -> c.metalDetectorTitles, (c, v) -> c.metalDetectorTitles = v).when(c -> c.metalDetector)
 								.keywords("metal detector title found spots left"),
 						sw("Title: ALL TOOLS", c -> c.metalDetectorAllTools, (c, v) -> c.metalDetectorAllTools = v).when(c -> c.metalDetector)
 								.note("Once you carry the Lapis Sword, both Hammers and the Diamond Axe").keywords("metal detector all tools divan scavenged hammer axe sword"),

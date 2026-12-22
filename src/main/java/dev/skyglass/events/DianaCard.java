@@ -67,6 +67,34 @@ public final class DianaCard {
 		if (dirty && now - savedAt > 30_000) save();
 	}
 
+	/** The spades of the ritual and the Daedalus weapons (21.12.2026). */
+	static final java.util.Set<String> SPADES = java.util.Set.of("ANCESTRAL_SPADE", "ARCHAIC_SPADE", "DEIFIC_SPADE");
+	static final java.util.Set<String> BLADES = java.util.Set.of("DAEDALUS_BLADE", "DAEDALUS_AXE", "STARRED_DAEDALUS_AXE");
+	private static boolean kit;
+	private static long kitAt;
+
+	/** Whether these SkyBlock ids hold a spade of the ritual and a Daedalus weapon. */
+	static boolean ritualKit(java.util.Collection<String> ids) {
+		boolean spade = false, blade = false;
+		for (String id : ids) {
+			if (SPADES.contains(id)) spade = true;
+			if (BLADES.contains(id)) blade = true;
+		}
+		return spade && blade;
+	}
+
+	/** Whether the player carries both right now (the inventory read at most twice a second). */
+	static boolean ritualKit(long now) {
+		if (now - kitAt < 500 && now >= kitAt) return kit;
+		kitAt = now;
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player == null) return kit = false;
+		java.util.List<String> ids = new java.util.ArrayList<>();
+		var inv = mc.player.getInventory();
+		for (int i = 0; i < inv.getContainerSize(); i++) ids.add(dev.skyglass.data.SbKey.idOf(inv.getItem(i)));
+		return kit = ritualKit(ids);
+	}
+
 	/** The ritual as a money making method: its card stands in {@link dev.skyglass.mmm.MoneyHud} (4.16). */
 	public static final dev.skyglass.mmm.Method METHOD = new dev.skyglass.mmm.Method() {
 		@Override public String key() {
@@ -74,8 +102,13 @@ public final class DianaCard {
 		}
 
 		@Override public boolean active(long now) {
-			// in the Hub, within ten minutes of the last thing the ritual did
-			return GlassConfig.get().diana && lastAt != 0 && now - lastAt <= 600_000 && inHub();
+			// in the Hub, within ten minutes of the last thing the ritual did - or for as long as its tools are carried (21.12.2026: a pause)
+			return GlassConfig.get().diana && lastAt != 0 && inHub() && (now - lastAt <= 600_000 || ritualKit(now));
+		}
+
+		@Override public boolean dominant(long now) {
+			// 21.12.2026 (asked for): with a spade and a Daedalus weapon in the inventory only the Diana card, never the combat one
+			return active(now) && ritualKit(now);
 		}
 
 		@Override public long activityAt() {

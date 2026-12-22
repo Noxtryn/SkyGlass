@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "skyglass_skyfix",
+  "version": "1.0.1",
+  "name": "SkyGlass Sky Fix",
+  "description": "Prevents the Skyboxify crash (NullPointerException in renderSkyboxes) in the first frame after a world or server change.",
+  "environment": "client",
+  "mixins": [
+    "skyglass_skyfix.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.16",
+    "minecraft": ">=26.2"
+  },
+  "icon": "assets/skyglass_skyfix/icon.png"
+}

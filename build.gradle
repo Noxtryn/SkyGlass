@@ -147,9 +147,11 @@ if (store || mc != "26.2") {
 	if (mc != "26.2") sourceSets.test.java.setSrcDirs([edition("editionTests", "edition/test", file("src/test/java"), [])])
 	// the updater is not in the store edition, so neither is its test
 	if (store) sourceSets.test.java.exclude("dev/skyglass/data/UpdateRetryTest.java")
+	// 22.12.2026: the mineshaft ESP is a soft cheat, empty in the store edition, so neither is its test
+	if (store) sourceSets.test.java.exclude("dev/skyglass/mining/ShaftExitTest.java")
 	// 6.12.2026: the pictures of the themes (look/Easel) - since 10.12.2026 painted with every version's own drawing classes
 	// ... and a class of it left over from an earlier build of the full edition is not run either
-	if (store) tasks.withType(Test).configureEach { exclude "**/UpdateRetryTest*" }
+	if (store) tasks.withType(Test).configureEach { exclude "**/UpdateRetryTest*", "**/ShaftExitTest*" }
 }
 // whole resource files of another Minecraft version take the place of those of the same name
 def ownResources = mcSteps.reverse().collect { file("src/mc${it}/resources") }.findAll { it.isDirectory() }

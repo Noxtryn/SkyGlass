@@ -996,6 +996,8 @@ public final class GlassConfig {
 	public boolean corpsePath = true, shaftExit = true;
 	/** 15.12.2026: a title once every corpse is looted; a scoreboard row with the Glacite Powder for leaving right now. */
 	public boolean corpsesDone = true, shaftBonus = true;
+	/** 20.12.2026: the corpse ping in a Glacite Mineshaft (the Organ Donor accessory's harp note) is left out. */
+	public boolean muteCorpsePing = true;
 	/** 15.12.2026: under the mineshaft pity what the block in front of you adds, and how many are left. */
 	public boolean pityBlock = true;
 	public boolean hideShaftPityHud = false;

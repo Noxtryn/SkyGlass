@@ -21,6 +21,14 @@ public interface Method {
 		return activityAt() > 0;
 	}
 
+	/**
+	 * (21.12.2026) Whether it wins over every other active method, however recent their activity: the Diana card while a spade and a
+	 * Daedalus weapon are carried, so the ritual's mob kills (combat XP) never swap it for the combat card.
+	 */
+	default boolean dominant(long now) {
+		return false;
+	}
+
 	/** When it last had something to count (ms; 0 never): of two that are active the later one is the one you are doing. */
 	long activityAt();
 

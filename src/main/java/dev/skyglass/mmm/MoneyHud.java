@@ -29,6 +29,10 @@ public final class MoneyHud {
 	/** Of the methods that are active the one with the latest activity, or null. */
 	static Method pick(List<Method> methods, long now) {
 		Method best = null;
+		for (Method m : methods) { // 21.12.2026: a dominant one first (the ritual while its tools are carried)
+			if (m.active(now) && m.dominant(now) && (best == null || m.activityAt() > best.activityAt())) best = m;
+		}
+		if (best != null) return best;
 		for (Method m : methods) {
 			if (m.active(now) && (best == null || m.activityAt() > best.activityAt())) best = m;
 		}

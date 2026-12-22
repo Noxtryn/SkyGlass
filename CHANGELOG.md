@@ -3,6 +3,21 @@
 What changed in each version of SkyGlass, newest first. The section of a version is also its release note on GitHub.
 **Next** collects what the coming version brings - it is not released yet (there is none while everything is in a version).
 
+## 5.8.1 - The Rift and fixes
+
+- **The Rift:** visit tracking, a guide with Enigma Soul search, puzzle helpers, highlights and combat alerts. Rift side quests, a Rift library, Puff and Bacte signals, glow, landing arcs, particle paths, a walking guide and a Bloodfiend phase clock. Three Mirrorverse routes and your own Timecharm gallery.
+- **Glass Tab:** suggestions now include SkyHanni and Skyblocker command completions.
+- **Mineshafts:** the exit is marked through walls.
+- **Fairy souls:** a route in the style of SkyHanni.
+- **Craft Item:** the crafting grid has a frame.
+- **Enchantments:** stacking enchantments are styled like the normal tiers, with separate progress counters. Chroma names apply when shown and wrapped.
+- **Health bar:** the red bar shows your SkyBlock health from the action bar again, not the vanilla hearts. Your maximum health is no longer reset when your level changes.
+- **Frozen corpses:** the harp ping of the Organ Donor accessory is muted in the Glacite Mineshaft. `Mining > Mute the corpse ping` (on by default).
+- **Diana:** while a spade and a Daedalus Blade or Axe are in your inventory in the Hub, only the Diana profit tracker shows, also during a pause. Combat no longer takes over the card.
+- **Inventory preview:** your own name tag and health no longer sit on top of your player model in the inventory.
+- **Metal detector:** a rewritten solver that also shows a best guess (gold) while the chest is not yet certain.
+- The metal detector is no longer listed among the settings shared with other mods, as it is a soft cheat.
+
 ## 5.8 - Scoreboard and HUD refresh
 
 - Full, Balanced and Compact now use aligned values, coloured headings and thin rules in Glassy and Classic. Long notes move below their values.
