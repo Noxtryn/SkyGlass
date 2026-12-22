@@ -113,25 +113,32 @@ nothing shows on an island it does not belong to. Everything that changed, versi
 
 1. **Minecraft 26.2, 26.3 or 26.4** with **Fabric Loader 0.20.1** or newer and **Java 25**.
 2. Put **Fabric API** and the SkyGlass jar for your version from [Releases](https://github.com/Noxtryn/SkyGlass/releases/latest)
-   into your `mods` folder: `skyglass-<version>.jar` is for 26.2, the ones with `+mc26.3` or `+mc26.4` in their name for those
-   versions. SkyAttribute and SkyForge are inside - if you still have their own jars there, you can remove them.
-3. In the game, type `/sg`. The settings open, and from here on SkyGlass updates itself.
+   into your `mods` folder: `+mc26.2`, `+mc26.3` or `+mc26.4` in its name is your Minecraft version, `-legit` or `-cheat` the
+   edition (below). Never both at once. SkyAttribute and SkyForge are inside - if you still have their own jars there, you can remove them.
+3. In the game, type `/sg`. The settings open, and from here on the cheat edition updates itself.
 
-**Two editions.** The jar on GitHub is the full edition. On CurseForge there is a store edition from the same code: no ESP, no
-updater (your launcher updates it), and its online features ask on the first start.
+**Two editions.**
+
+| | `-legit` | `-cheat` |
+|---|---|---|
+| Where | GitHub, Modrinth, CurseForge (there without the word in its name) | GitHub only |
+| ESP, outlines through walls | no | yes |
+| Things that act by themselves (hold attack, refill from sacks, automatic party lines, repeated warps) | no | yes |
+| AutoTools | no | only for 26.2 |
+| Updates | your launcher, or by hand | by itself |
 
 > [!WARNING]
-> The full edition contains **ESP**: mobs, blocks and secrets highlighted through walls. Since 2.0 it is locked and hidden until you
-> unlock it yourself in the settings ([how](CHANGELOG.md#20---soft-cheats-locked-streamer-mode-mod-menu-aetherion)). Hypixel
-> does not allow it, and using it can get your account banned. Use at your own risk; each of these features has its own switch.
+> The cheat edition does what Hypixel does not allow: it shows mobs, blocks and secrets **through walls**, and for 26.2 it has
+> **AutoTools** that play for you. Using it can get your account banned. Hypixel approves no mod - the legit edition is used at your
+> own risk, too.
 
 ## Good to know
 
 <details>
 <summary><b>Is it allowed on Hypixel?</b></summary>
 
-Hypixel approves no mod; every mod is used at your own risk. SkyGlass changes what your screen shows and never plays for you: no
-macros, no automation. It also contains ESP features, which Hypixel does not allow. They are locked until you unlock them yourself.
+Hypixel approves no mod; every mod is used at your own risk. The legit edition changes what your screen shows and never plays for you:
+no ESP, no macros, nothing that acts by itself. The cheat edition has ESP and automation, which Hypixel does not allow.
 </details>
 
 <details>

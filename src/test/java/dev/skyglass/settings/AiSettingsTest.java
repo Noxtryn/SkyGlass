@@ -72,7 +72,7 @@ class AiSettingsTest {
 		assertEquals(List.of(), wrong);
 		for (String[] never : new String[][]{{"SkyGlass AI", "Questions may go out"}, {"SkyGlass AI", "Send what SkyGlass knows"}, {"SkyGlass AI", "SkyGlass AI may work the mod"},
 				{"General", "Streamer mode"}, {"About", "Update by itself"}, {"Roles", "Show me to other SkyGlass users"}}) {
-			if (never[0].equals("About") && dev.skyglass.Edition.NAME.equals("Store")) continue; // the store edition has no updater
+			if (never[0].equals("About") && dev.skyglass.Edition.NAME.equals("Legit")) continue; // the legit edition has no updater
 			String id = id(never[0], never[1]);
 			AiSettings.Done done = set(id, "off");
 			assertNull(done.undo(), id);

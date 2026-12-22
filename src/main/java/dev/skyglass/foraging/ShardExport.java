@@ -82,7 +82,7 @@ public final class ShardExport {
 
 	/** /sg shards export. Only in the owner's own build. */
 	public static String start() {
-		if (!dev.skyglass.Addons.any()) return "The shard export is only in your own build.";
+		if (!dev.skyglass.Addons.owner()) return "The shard export is only for SkyGlass's owner.";
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player == null) return "Join SkyBlock first.";
 		running = true;

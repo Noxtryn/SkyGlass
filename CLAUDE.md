@@ -48,20 +48,15 @@ in einem Mod, in einem eigenen, einheitlichen Stil:
 - **Neben anderen Mods (seit 8.12.2026, sein Ja zu dieser einen Startfrage):** Wer SkyHanni, Skyblocker … installiert hat, wird **einmal** gefragt, wer das
   Doppelte zeigt (`settings/OtherMods`). Eine neue Funktion, die eine dieser Mods auch hat, bekommt eine Zeile in `assets/skyglass/data/other_mods.json` –
   die Stellen nur aus ihren Einstellungsdateien und Feature-Listen, nie aus ihrem Code.
-- **ESP ist gewollt und bleibt drin** – auch in der veröffentlichten Version (Soft-Cheat, offen gekennzeichnet): Mob-/Block-
-  Umrisse, Boxen durch Wände usw. Reichweite begrenzt (`espRange`), jede ESP einzeln schaltbar. Nie: Makros, Automatisierung,
-  Paket-Manipulation, Kampf-Cheats.
-  **Seit 2.0 gesperrt (sein Wunsch, 29.11.2026):** Soft-Cheats sind aus und ihre Einstellungen versteckt, bis man in den
-  Einstellungen 15-mal in 2 Sekunden auf „SkyGlass“ unten in der Seitenleiste klickt (seit 2.4.1) (dasselbe sperrt wieder). Dazu der **Streamer-Modus**: ESP nur
-  in Sicht, nie durch Wände. Eine Stelle: `world/Soft`; neue ESP-Einstellungen im Katalog mit `.soft()` markieren, neue Welt-
-  Zeichnungen in `mixin/LevelRendererMixin` in den ESP-Block, Leuchten über `world/Glows`.
-- **Store-Ausgabe (seit 4.27):** `gradlew build -Pstore` baut aus demselben Code die Fassung für Modrinth/CurseForge
-  (`docs/STORE.md`). Neue ESP-Funktionen: eigene Klasse mit leerem Gegenstück in `src/store`, oder die Stelle zwischen
-  `// #full` und `// #end`; die Jar-Prüfung im Build muss durchlaufen.
-- **Veröffentlichung (geändert am 4.12.2026, sein Wunsch):** GitHub (volle Ausgabe, Repo `Noxtryn/skyglass`) **und** Modrinth und
-  CurseForge (Store-Ausgabe ohne ESP, Jar `skyglass-soft-…`; Felder: `docs/STORE-LISTING.md`). Für **Minecraft 26.2, 26.3 und 26.4**
-  (26.4 seit 8.12.2026, noch nie gestartet; Regeln und Stand in `docs/WORKFLOW.md`, „Mehrere Minecraft-Versionen“). **Bei jedem Build alle Ausgaben bauen:** `node tools/build/all.mjs --cloud …`
-  → `dist/<version>/{private,github,modrinth,curseforge}`; in seine Instanzen kommt nur `private`. Kein Backport. Name bleibt SkyGlass.
+- **Zwei Ausgaben, sonst nichts (seit 6.0, 22.12.2026, Wunsch des Besitzers):** `cheat` und `legit`, je Minecraft-Version eine Jar:
+  `skyglass-<v>+mc<Version>-cheat.jar` / `-legit.jar`. AutoTools nur in 26.2-cheat, ESP und Automatik nur in cheat, ohne Freischaltung (die 15 Klicks
+  sind weg). Auf GitHub beide zur Auswahl, auf Modrinth und CurseForge nur legit und **ohne** das Wort im Namen. Keine `.sha256`-Dateien.
+  Alles dazu: `docs/EDITIONS.md`. Bauen: `tools/build_all.sh`. In seine Instanzen kommt cheat.
+- **ESP** einzeln schaltbar, Reichweite begrenzt (`espRange`), **Streamer-Modus** (nur in Sicht). Blöcke leuchten als Kontur (`mining/BlockGlow`, Auswahl
+  `mining/BlockOutline`), nie als Kasten. Neue ESP-Einstellungen mit `.soft()` markieren, Welt-Zeichnungen in `mixin/LevelRendererMixin` in den ESP-Block,
+  Leuchten über `world/Glows`; in legit eigene Klasse mit leerem Gegenstück in `src/legit`, oder die Stelle zwischen `// #full` und `// #end`.
+- **Automatik** (handelt, klickt oder schreibt von selbst) gehört nie in legit; neue Fälle in `verifyStore` und `Edition.WITHOUT` eintragen.
+  Nie, auch nicht in cheat: Paket-Manipulation, Umgehen von Anti-Cheat.
 - **Webseite (seit 29.11.2026):** `site/` (reines HTML/CSS/JS, kein Build) geht über `.github/workflows/pages.yml` auf GitHub Pages:
   https://noxtryn.github.io/SkyGlass/ (Groß-/Kleinschreibung zählt). Eine Änderung nur an `site/` ist kein Release der Mod (kein Tag,
   Version bleibt). Seit 4.12.2026 für 5.0 neu gebaut (lokal; geht erst mit dem Release online). Bilder des Besitzers liegen in

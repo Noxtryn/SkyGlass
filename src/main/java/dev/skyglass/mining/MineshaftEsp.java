@@ -308,7 +308,6 @@ public final class MineshaftEsp {
 				if (!t.entity().isAlive() || far(t.entity(), cam)) continue;
 				exitHologram(mc, t, pt, cam);
 			}
-			if (cfg.mineEspFossils) BlockEsp.emit(cam, Colors.argb(0x26, BlockEsp.FILL), Colors.argb(STROKE_ALPHA, Colors.border(BlockEsp.FILL)), 3.2f);
 			if (cfg.corpseKeys) corpseLabels(cam, pt);
 		} catch (RuntimeException dbgEx) {
 			dev.skyglass.debug.DebugLog.error("mining.MineshaftEsp:270", dbgEx);

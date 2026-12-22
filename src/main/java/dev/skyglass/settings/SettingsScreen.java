@@ -41,8 +41,7 @@ import net.minecraft.sounds.SoundEvents;
  * <p>
  * Keys: a click on the search field (or Ctrl+F) puts you in it; only then typing searches, Ctrl+V pastes, Enter leaves the field, Esc
  * leaves it and clears the search. Outside it: Esc closes a menu, then clears the search, then goes back from a sub page, then closes;
- * up / down change the category; left / right move the slider, stepper or segments under the mouse. Fifteen clicks on SkyGlass at the
- * foot of the sidebar within two seconds lock or unlock the soft cheats (2.0).
+ * up / down change the category; left / right move the slider, stepper or segments under the mouse.
  */
 public final class SettingsScreen extends Screen {
 	private static final int H_CLEAR = 3, H_DONE = 4, H_BACK = 5, H_SEARCH = 6, H_ROW = 10, H_SEGMENT = 11, H_MENU = 12, H_SLIDER = 13, H_STEP = 14,
@@ -316,7 +315,7 @@ public final class SettingsScreen extends Screen {
 		texts.flush(g, font);
 		g.disableScissor();
 
-		// the foot: SkyGlass and its version (fifteen quick clicks lock or unlock the soft cheats)
+		// the foot: SkyGlass and its version
 		int fy = y + h - footH - 2;
 		Glass.begin();
 		try {
@@ -1150,7 +1149,6 @@ public final class SettingsScreen extends Screen {
 			case H_BACK -> back();
 			case H_LOGO -> {
 				open(appNamed("About"), null);
-				tap();
 			}
 			case H_PROFILES -> {
 				query = "";
@@ -1498,35 +1496,6 @@ public final class SettingsScreen extends Screen {
 
 	private static boolean inside(int mx, int my, int x, int y, int w, int h) {
 		return mx >= x && my >= y && mx < x + w && my < y + h;
-	}
-
-	/** The clicks on the SkyGlass logo, for the soft cheats' lock: when each of the last fifteen came. */
-	private final long[] taps = new long[15];
-	private int tapCount;
-
-	/**
-	 * A click on the SkyGlass logo (2.0, since 2.4 on the home screen's header): fifteen within two seconds unlock the soft cheats - their
-	 * settings appear and they work as set - and fifteen more lock them again (world/Soft). A rising tone says unlocked, a falling one locked.
-	 */
-	private void tap() {
-		// #full
-		long now = System.currentTimeMillis();
-		taps[tapCount % taps.length] = now;
-		tapCount++;
-		if (tapCount < taps.length || now - taps[tapCount % taps.length] > 2000) return; // the oldest of the last fifteen is too long ago
-		tapCount = 0;
-		boolean on = dev.skyglass.world.Soft.toggle();
-		resultsFor = null; // what the search may find has changed
-		laidPage = null;
-		menuOpt = null;
-		listening = null;
-		if (minecraft != null && minecraft.player != null) {
-			minecraft.player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.5f, on ? 1.4f : 0.7f);
-		}
-		App general = appNamed("General");
-		if (general != null) open(general, null); // where the soft cheats' own group is (and is gone again when locked)
-		page = general == null ? page : general.pages.get(0);
-		// #end
 	}
 
 	private void click(float pitch) {

@@ -3,6 +3,19 @@
 What changed in each version of SkyGlass, newest first. The section of a version is also its release note on GitHub.
 **Next** collects what the coming version brings - it is not released yet (there is none while everything is in a version).
 
+## 6.0 - Two editions: cheat and legit
+
+- **Two editions, and the file name says which:** `skyglass-6.0+mc26.2-cheat.jar` or `skyglass-6.0+mc26.2-legit.jar`, the same for 26.3 and 26.4. On
+  Modrinth and CurseForge there is only the legit one.
+- **Legit** draws nothing through walls and does nothing by itself. New in 6.0: it no longer has hold attack, refilling from the sacks, automatic party
+  lines and answers (Diana, rare catches) and the second try of a warp on cooldown. Warps, party lines and refills you ask for yourself stay.
+- **Cheat** has its ESP at once - the fifteen clicks on SkyGlass are gone. Every feature has its own switch, and streamer mode still keeps them in sight
+  only. For 26.2 it also has AutoTools; 26.3 and 26.4 do not. Hypixel does not allow any of this.
+- **Block ESP glows:** ores, gemstones, fossils, dungeon chests, levers and skulls, hives, bells and the metal detector's chest are outlined like the commission guide's
+  blocks - one glowing contour per vein in its own colour instead of boxes. At most the 400 nearest ore blocks at a time.
+- **Updating from 5.8 or older: by hand, once.** The files have new names and the release has no `.sha256` files any more, so an older SkyGlass does not
+  find this version by itself. From 6.0 on the cheat edition updates itself again, checked against the SHA-256 GitHub names for each file.
+
 ## 5.8.2 - Co-op chat, sign-in and lighter glass
 
 - **Co-op chat:** the glass chat has a Co-op tab; what you type there goes out with `/cc`. When a co-op member writes, a small light blue "New Coop Message" appears above the middle and a chime of its own plays. `Chat > Co-op message: title / sound` (both on by default).

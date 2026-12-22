@@ -6,7 +6,6 @@ import dev.skyglass.config.GlassConfig;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
-import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
@@ -20,16 +19,14 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
-import net.minecraft.world.phys.Vec3;
 
 /**
- * Ore and gemstone ESP (1.56.0): the blocks you pick, through walls, each kind in its own colour - one shape per vein with a soft fill and
- * a border only where the vein turns a corner (the fossil ESP's look). Gemstones of the Crystal Hollows and the Glacite Tunnels, Mithril and
+ * Ore and gemstone ESP (1.56.0): the blocks you pick, through walls, each kind in its own colour. Since 6.0 (asked for) a vein
+ * glows with one contour like the commission guide's blocks ({@link BlockGlow}) - no boxes. Gemstones of the Crystal Hollows and the Glacite Tunnels, Mithril and
  * Titanium, Umber and Tungsten, the ores of the Deep Caverns; each only on its island. A gemstone of two islands is two kinds, with a
- * switch each. A mined block leaves the shape at once (the client sees the change), a new one joins within a second or two.
+ * switch each. A mined block loses its outline at once (the client sees the change), a new one joins within a second or two.
  * <p>
- * The chunks around you are read a few columns per tick (a section only when its palette has one of the blocks), and the shapes are
- * worked out on a background thread - nothing of it waits in a frame.
+ * The chunks around you are read a few columns per tick (a section only when its palette has one of the blocks).
  */
 public final class OreEsp {
 	private OreEsp() {
@@ -82,6 +79,8 @@ public final class OreEsp {
 	}
 
 	private static final int COLUMNS_PER_TICK = 24, MAX_CELLS = 3000;
+	/** The most blocks outlined at a time (each is an entity to draw), and how often the nearest are chosen again while you walk (ticks). */
+	private static final int MAX = 400, EVERY = 10;
 	/** Chunk column -> the blocks found in it, by kind (null: none of that kind). */
 	private static final Long2ObjectOpenHashMap<long[][]> COLUMNS = new Long2ObjectOpenHashMap<>();
 	private static final Long2IntOpenHashMap NEXT = new Long2IntOpenHashMap();
@@ -89,9 +88,8 @@ public final class OreEsp {
 	private static String activeKey = "";
 	private static int tickNo, cursor, nextSweep;
 	private static boolean dirty;
-	private static volatile boolean building;
 	private static long lastBuild;
-	private static volatile BlockEsp.Shape[] shapes = new BlockEsp.Shape[0];
+	private static boolean showing;
 
 	public static void init() {
 		ClientTickEvents.END_CLIENT_TICK.register(OreEsp::tick);
@@ -122,11 +120,10 @@ public final class OreEsp {
 	}
 
 	private static void tick(Minecraft mc) {
-		if (mined != 0) rebuildMined();
 		ClientLevel level = mc.level;
 		GlassConfig cfg = GlassConfig.get();
 		if (level == null || mc.player == null || !cfg.oreEspOn || !dev.skyglass.world.Soft.on()) { // 2.0: locked soft cheats scan nothing
-			if (!COLUMNS.isEmpty() || shapes.length > 0) clear();
+			if (!COLUMNS.isEmpty() || showing) clear();
 			return;
 		}
 		Island is = BoardReader.island();
@@ -168,7 +165,7 @@ public final class OreEsp {
 			NEXT.keySet().removeIf(c -> Math.abs((int) (c >> 32) - pcx) > r + 1 || Math.abs((int) (long) c - pcz) > r + 1);
 		}
 		long t = System.currentTimeMillis();
-		if (dirty && !building && t - lastBuild > 250) build();
+		if (dirty && t - lastBuild > 250 || tickNo % EVERY == 0) outline(mc);
 	}
 
 	private static long colKey(int cx, int cz) {
@@ -230,48 +227,14 @@ public final class OreEsp {
 		}
 	}
 
-	/** Counts the mined blocks: a shape worked out before one of them is not taken any more. */
-	private static volatile int edits;
-	/** The kinds a block went from since the last tick (a bit each). In a busy mine many go in one tick: one new shape for all of them. */
-	private static long mined;
-
-	private static void rebuildMined() {
-		long which = mined;
-		mined = 0;
-		for (int i = 0; which != 0; i++, which >>>= 1) if ((which & 1) != 0) rebuild(i);
-	}
-
-	private static void rebuild(int kind) {
-		BlockEsp.Shape[] now = shapes;
-		if (kind >= now.length) return;
-		LongOpenHashSet cells = new LongOpenHashSet();
-		Minecraft mc = Minecraft.getInstance();
-		int pcx = mc.player == null ? 0 : mc.player.getBlockX() >> 4, pcz = mc.player == null ? 0 : mc.player.getBlockZ() >> 4;
-		for (int ring = 0; ring <= 12 && cells.size() < MAX_CELLS; ring++) { // the near columns first, as build() does
-			for (var en : COLUMNS.long2ObjectEntrySet()) {
-				int d = Math.max(Math.abs((int) (en.getLongKey() >> 32) - pcx), Math.abs((int) en.getLongKey() - pcz));
-				if (ring < 12 ? d != ring : d < 12) continue;
-				long[][] col = en.getValue();
-				if (kind < col.length && col[kind] != null) for (long l : col[kind]) cells.add(l);
-				if (cells.size() >= MAX_CELLS) break;
-			}
-		}
-		BlockEsp.Shape[] next = now.clone();
-		next[kind] = cells.isEmpty() ? BlockEsp.Shape.EMPTY : BlockEsp.shapeOf(cells);
-		shapes = next;
-	}
-
-	/** The shapes again, on a background thread (the cells are copied here; the shape is worked out there). */
-	private static void build() {
+	/** The nearest blocks of every chosen kind get their contour. */
+	private static void outline(Minecraft mc) {
 		dirty = false;
-		building = true;
 		lastBuild = System.currentTimeMillis();
-		int before = edits;
-		int n = active.length;
-		LongOpenHashSet[] cells = new LongOpenHashSet[n];
+		Long2IntOpenHashMap cells = new Long2IntOpenHashMap();
+		int[] count = new int[active.length];
 		// the columns nearest to you first: when a kind is everywhere (Mithril), the cap leaves out the far ones, not random ones
-		Minecraft mc = Minecraft.getInstance();
-		int pcx = mc.player == null ? 0 : mc.player.getBlockX() >> 4, pcz = mc.player == null ? 0 : mc.player.getBlockZ() >> 4;
+		int pcx = mc.player.getBlockX() >> 4, pcz = mc.player.getBlockZ() >> 4;
 		List<it.unimi.dsi.fastutil.longs.Long2ObjectMap.Entry<long[][]>> cols = new ArrayList<>(COLUMNS.long2ObjectEntrySet());
 		cols.sort(java.util.Comparator.comparingInt(en -> {
 			int dx = (int) (en.getLongKey() >> 32) - pcx, dz = (int) en.getLongKey() - pcz;
@@ -279,34 +242,27 @@ public final class OreEsp {
 		}));
 		for (var en : cols) {
 			long[][] col = en.getValue();
-			for (int i = 0; i < n && i < col.length; i++) {
-				if (col[i] == null) continue;
-				if (cells[i] == null) cells[i] = new LongOpenHashSet();
-				if (cells[i].size() >= MAX_CELLS) continue; // a huge field (Mithril everywhere): enough to see where it is
-				for (long l : col[i]) cells[i].add(l);
+			for (int i = 0; i < count.length && i < col.length; i++) {
+				if (col[i] == null || count[i] >= MAX_CELLS) continue;
+				count[i] += col[i].length;
+				for (long l : col[i]) cells.put(l, KINDS.get(i).color());
 			}
 		}
-		net.minecraft.util.Util.backgroundExecutor().execute(() -> {
-			try {
-				BlockEsp.Shape[] out = new BlockEsp.Shape[n];
-				for (int i = 0; i < n; i++) out[i] = cells[i] == null ? BlockEsp.Shape.EMPTY : BlockEsp.shapeOf(cells[i]);
-				if (before == edits) shapes = out;
-				else dirty = true; // a block went meanwhile: worked out again
-			} finally {
-				building = false;
-			}
-		});
+		showing = !cells.isEmpty();
+		if (showing) BlockGlow.show("ores", BlockOutline.pick(cells, mc.player.getX(), mc.player.getEyeY(), mc.player.getZ(), GlassConfig.get().oreEspRange + 8, MAX));
+		else BlockGlow.clear("ores");
 	}
 
 	private static void clear() {
 		COLUMNS.clear();
 		NEXT.clear();
-		shapes = new BlockEsp.Shape[0];
+		if (showing) BlockGlow.clear("ores");
+		showing = false;
 		dirty = false;
 		activeKey = "";
 	}
 
-	/** A block changed on the client: one of the shown blocks that is gone leaves its shape at once (rule: gone with the block). */
+	/** A block changed on the client: one of the shown blocks that is gone is not looked for any more (its outline goes this frame). */
 	public static void changed(BlockPos pos, BlockState now) {
 		titanium(pos, now);
 		if (COLUMNS.isEmpty()) return;
@@ -330,8 +286,6 @@ public final class OreEsp {
 			System.arraycopy(a, at + 1, less, at, a.length - at - 1);
 			col[i] = less.length == 0 ? null : less;
 			dirty = true;
-			edits++;
-			mined |= 1L << i; // at the end of this tick: the shape of this kind without the block
 		}
 	}
 
@@ -348,20 +302,5 @@ public final class OreEsp {
 		if (t - titaniumAt < 1500) return;
 		titaniumAt = t;
 		dev.skyglass.gui.LuckShow.alert("TITANIUM", "right next to you", 0xE8ECF0);
-	}
-
-	/** Every frame: the shapes through walls, each kind in its colour. */
-	public static void emit() {
-		BlockEsp.Shape[] s = shapes;
-		if (s.length == 0) return;
-		Minecraft mc = Minecraft.getInstance();
-		if (mc.player == null) return;
-		GlassConfig cfg = GlassConfig.get();
-		Vec3 cam = mc.player.getEyePosition(mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));
-		for (int i = 0; i < s.length && i < KINDS.size(); i++) {
-			if (s[i] == null || s[i] == BlockEsp.Shape.EMPTY) continue;
-			int c = KINDS.get(i).color();
-			BlockEsp.emit(s[i], cam, Colors.argb(0x2C, c), Colors.argb(0xE6, Colors.border(c)), 3.0f, cfg.oreEspRange + 8);
-		}
 	}
 }

@@ -1,13 +1,13 @@
 # Store-Seiten: jedes Feld mit seinem Wert
 
-Für die Store-Ausgabe (ohne ESP) auf **Modrinth** und **CurseForge**, Version 5.0. Regeln und Technik: `docs/STORE.md`. Die Jars
-kommen aus `node tools/build/all.mjs` und liegen in `dist/5.0/modrinth/` und `dist/5.0/curseforge/`.
+Für die Store-Ausgabe (ohne ESP) auf **Modrinth** und **CurseForge**, Version 5.0. Regeln und Technik: `docs/EDITIONS.md`. Die Jars
+kommen aus `tools/build_all.sh` und liegen in `dist/<Version>/modrinth-curseforge/`.
 
 Was mit **(er)** markiert ist, kann nur der Besitzer: Konto, Anmelden, Bedingungen annehmen, auf „Submit“ drücken.
 
 ## Entschieden (4.12.2026, Besitzer)
 
-- Seitenname **SkyGlass**, Adresse `skyglass` (die Jar heißt trotzdem `skyglass-soft-…`). **Auf CurseForge seit 7.12.2026 „SkyGlass for Hypixel
+- Seitenname **SkyGlass**, Adresse `skyglass` (die Jar heißt `skyglass-<Version>+mc<Minecraft>.jar`). **Auf CurseForge seit 7.12.2026 „SkyGlass for Hypixel
   SkyBlock“** (Adresse unverändert): die Suche dort geht nach dem Titel, „hypixel skyblock“ kam von Platz 32 auf 4. Auf Modrinth bleibt „SkyGlass“, dort
   darf im Titel nur der Name stehen (Content Rules).
 - Ghost-Texturen sind **selbst gemacht** → das Ghost-Paket bleibt in den Store-Jars.
@@ -37,7 +37,7 @@ wählen), die Jar zieht der Besitzer hinein.
 `5.0+mc26.3` angelegt (Release, Game version 26.3, dieselben fünf Abhängigkeiten); das Projekt war da noch "Under review".
 
 **26.4 (seit 8.12.2026 gebaut, noch nirgends hochgeladen):** eine eigene Datei wie 26.3 – "SkyGlass <Version> (Fabric 26.4)", Game version 26.4, Jar
-`skyglass-soft-<Version>+mc26.4-curseforge.jar`; auf Modrinth Version number `<Version>+mc26.4`. **Erst, wenn der Besitzer sie einmal gespielt hat**, und auf sein Wort. Am
+`skyglass-<Version>+mc26.4.jar`; auf Modrinth Version number `<Version>+mc26.4`. **Erst, wenn der Besitzer sie einmal gespielt hat**, und auf sein Wort. Am
 8.12. fand die Suche "skyblock" auf CurseForge für 26.4 noch keine einzige Mod: wer dort zuerst steht, wird gesehen. Dann auch unten bei den Anforderungen die Versionen nennen,
 die es wirklich gibt.
 
@@ -88,7 +88,7 @@ SkyGlass Icons · SkyGlass AI · Diana. Eins als „Featured“.
 ### 8. Version (Versions → Create a version)
 | Feld | Wert |
 |---|---|
-| Datei | `dist/5.0/modrinth/skyglass-soft-5.0-modrinth.jar` |
+| Datei | `dist/<Version>/modrinth-curseforge/skyglass-<Version>+mc26.2.jar` |
 | Version number | `5.0` |
 | Version title | `SkyGlass 5.0` |
 | Release channel | Release |
@@ -129,7 +129,7 @@ Unter *Moderation* die Liste abhaken und **Submit for review (er)**. Hinweis an 
 ### 2. Datei (Files → Upload file)
 | Feld | Wert |
 |---|---|
-| Datei | `dist/5.0/curseforge/skyglass-soft-5.0-curseforge.jar` |
+| Datei | `dist/<Version>/modrinth-curseforge/skyglass-<Version>+mc26.2.jar` |
 | Display name | `SkyGlass 5.0 (Fabric 26.2)` |
 | Release type | Release |
 | Changelog | wie bei Modrinth (Typ: Markdown) |

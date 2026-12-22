@@ -78,7 +78,6 @@ public final class Profiles {
 		"slayerBest",
 		"slayerGoals",
 		"slayerLevels",
-		"softCheats",
 		"storageTitle",
 		"wardrobeTitle",
 		"favoriteSets",

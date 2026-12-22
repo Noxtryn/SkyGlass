@@ -1,8 +1,8 @@
 """Compares what every mixin of SkyGlass hooks into between two Minecraft versions, without starting the game.
 
-    python -I tools/dev/mixin_audit.py <minecraft-26.2.jar> <minecraft-26.3.jar> [--store] [--dir <another mod's mixin folder>]
+    python -I tools/dev/mixin_audit.py <minecraft-26.2.jar> <minecraft-26.3.jar> [--legit] [--dir <another mod's mixin folder>]
 
-For each mixin (src/main/java/dev/skyglass/mixin, with src/store's own in place of the same-named ones when --store):
+For each mixin (src/main/java/dev/skyglass/mixin, with src/legit's own in place of the same-named ones when --legit):
   - the target class must exist in the new jar,
   - every method named in method = "..." must be there with the same descriptor,
   - every @Shadow / @Accessor / @Invoker member must be there with the same descriptor,
@@ -17,7 +17,7 @@ import os, re, subprocess, sys
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 old_jar, new_jar = sys.argv[1], sys.argv[2]
-store = '--store' in sys.argv
+store = '--legit' in sys.argv
 cache = {}
 
 
@@ -90,7 +90,7 @@ def binary(fqn):
 dirs = [sys.argv[sys.argv.index('--dir') + 1] if '--dir' in sys.argv else os.path.join(ROOT, 'src/main/java/dev/skyglass/mixin')]
 files = {f: os.path.join(dirs[0], f) for f in sorted(os.listdir(dirs[0])) if f.endswith('.java')}
 if store:
-    sd = os.path.join(ROOT, 'src/store/java/dev/skyglass/mixin')
+    sd = os.path.join(ROOT, 'src/legit/java/dev/skyglass/mixin')
     if os.path.isdir(sd):
         for f in os.listdir(sd):
             files[f] = os.path.join(sd, f)

@@ -112,10 +112,12 @@ final class CatalogSkills {
 								.keywords("jawbus thunder mythic rare catch animation cinematic entrance title"),
 						feature("Catches as moments", c -> c.fishingMoments, (c, v) -> c.fishingMoments = v).recommended().when(c -> c.moments),
 						feature("Good / great / outstanding catches", c -> c.fishingTreasureTitles, (c, v) -> c.fishingTreasureTitles = v),
+						// #full
 						feature("Rare catch: tell your party where", c -> c.partyCatchShare, (c, v) -> c.partyCatchShare = v).recommended()
 								.note("One short party line with your coordinates - Feesh and SkyHanni understand it. A Yeti adds \"Lootshare!\"")
 								.when(c -> c.fishingAlerts)
 								.keywords("party share chat coordinates waypoint yeti jerry reindrake jawbus rare catch feesh").playersOwn(),
+						// #end
 						feature("Party's rare catches: title and way", c -> c.partyCatchShow, (c, v) -> c.partyCatchShow = v).recommended()
 								.note("Their title with their name, and the path to them when nothing else is shown")
 								.keywords("party rare catch title waypoint path coordinates feesh skyhanni"),

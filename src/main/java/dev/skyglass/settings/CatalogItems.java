@@ -156,7 +156,7 @@ final class CatalogItems {
 								.note("Both markets as glass - every click is still the real slot's click").keywords("ah bz auction house bazaar market menu glass"),
 						sw("Markets: prices on the offers", c -> c.marketPrices, (c, v) -> c.marketPrices = v).when(c -> c.marketOverlay)
 								.note("The listed price under each offer, and a card that compares the one under your mouse").keywords("ah bz market price lowest bin compare deal"),
-						sw("Keep copies of market and Crimson menus", c -> c.menuSamples, (c, v) -> c.menuSamples = v).when(c -> dev.skyglass.Addons.any())
+						sw("Keep copies of market and Crimson menus", c -> c.menuSamples, (c, v) -> c.menuSamples = v).when(c -> dev.skyglass.Addons.owner())
 								.note("Text files in config/skyglass/menus, only on this computer - for fixing what SkyGlass reads there")
 								.keywords("menu dump sample record debug auction bazaar town board"),
 						sw("Markets: your inventory below", c -> c.marketInventory, (c, v) -> c.marketInventory = v).when(c -> c.marketOverlay)

@@ -1,6 +1,5 @@
 package dev.skyglass.mixin;
 
-import dev.skyglass.mining.HoldAttack;
 import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.injection.Slice;
 import net.minecraft.world.entity.Entity;
@@ -27,9 +26,10 @@ public abstract class MinecraftMixin {
 		if (o != null && o.pauseOnLostFocus) o.pauseOnLostFocus = false;
 	}
 
+	// #full
 	@Inject(method = "tick", at = @At("HEAD"))
 	private void skyglass$pollHoldAttack(CallbackInfo ci) {
-		HoldAttack.tick((Minecraft) (Object) this);
+		dev.skyglass.mining.HoldAttack.tick((Minecraft) (Object) this);
 	}
 
 	// Only the final isDown check for continueAttack. Leave consumeClick and vanilla's other gates intact.
@@ -38,8 +38,9 @@ public abstract class MinecraftMixin {
 					target = "Lnet/minecraft/client/Options;keyAttack:Lnet/minecraft/client/KeyMapping;")),
 			at = @At(value = "INVOKE", target = "Lnet/minecraft/client/KeyMapping;isDown()Z"), require = 1, allow = 1)
 	private boolean skyglass$holdAttack(boolean pressed) {
-		return pressed || HoldAttack.active();
+		return pressed || dev.skyglass.mining.HoldAttack.active();
 	}
+	// #end
 
 	/** Release automated attack input after hotbar handling and before the game reads the attack key. */
 	@Inject(method = "handleKeybinds", at = @At(value = "FIELD",

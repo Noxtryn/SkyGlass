@@ -250,11 +250,13 @@ public final class DianaParty {
 		if (own == w) { own = null; waiting = ""; Diana.sharedMobDied(w.mob); }
 		Death d = new Death(w.who, w.anchor, w.server, now);
 		rememberDeath(d);
+		// #full
 		if (!GlassConfig.get().dianaSharedDeath || noParty) return;
 		if (DEATHS.stream().noneMatch(o -> o.owner().equalsIgnoreCase(d.owner()) && sameAnchor(o.anchor(), d.anchor()))) {
 			DEATHS.addLast(d);
 			if (DEATHS.size() > 16) DEATHS.removeFirst();
 		}
+		// #end
 	}
 
 	static boolean watching(long now) {
@@ -391,10 +393,12 @@ public final class DianaParty {
 		String cmd = command(l.text());
 		if (cmd != null) {
 			// 4.14: answered only in the Hub while you dig, and each player at most every ten seconds - nobody can make you spam
+			// #full
 			if (cfg.dianaPartyCommands && mayAnswer(l.who(), Diana.inHub(), Diana.recent(), now)) {
 				String reply = Diana.partyReply(cmd);
 				if (reply != null) say(mc, reply, now);
 			}
+			// #end
 			return null;
 		}
 		Share s = share(l.text());
@@ -442,11 +446,15 @@ public final class DianaParty {
 	static boolean dug(String mob, Vec3 pos, long now) {
 		GlassConfig cfg = GlassConfig.get();
 		Minecraft mc = Minecraft.getInstance();
+		// #full
 		if (!cfg.dianaAutoShare || noParty || mc.player == null || pos == null || !chosen(mob)) return false;
-		if (!say(mc, coords(at(mob, pos)) + " | " + mob + serverSuffix(ModApi.server()), now)) return false;
-		ownShare(mob, pos, now);
-		autoAt = now;
-		return true;
+		if (say(mc, coords(at(mob, pos)) + " | " + mob + serverSuffix(ModApi.server()), now)) {
+			ownShare(mob, pos, now);
+			autoAt = now;
+			return true;
+		}
+		// #end
+		return false;
 	}
 
 	/** A line that could not go out yet (one a second): it goes with the next look ({@link #flush}). */
@@ -456,6 +464,7 @@ public final class DianaParty {
 	/** Your rare mob's health to the party by itself (events/DianaMobs, at half, a quarter and a tenth - and when it is down). */
 	static void autoHealth(String line, long now) {
 		Minecraft mc = Minecraft.getInstance();
+		// #full
 		if (!GlassConfig.get().dianaAutoHealth || noParty || mc.player == null) return;
 		if (say(mc, line, now)) {
 			autoAt = now;
@@ -464,6 +473,7 @@ public final class DianaParty {
 			waiting = line; // the newest counts: "down" replaces a health line that did not get out
 			waitingSince = now;
 		}
+		// #end
 	}
 
 	/** Sends queued party messages, prioritizing death reports (called each client tick). */
@@ -471,6 +481,7 @@ public final class DianaParty {
 		Minecraft mc = Minecraft.getInstance();
 		if (!GlassConfig.get().diana || !GlassConfig.get().dianaSharedDeath || mc.player == null || noParty) DEATHS.clear();
 
+		// #full
 		while (!DEATHS.isEmpty() && now - DEATHS.peekFirst().at() > 10_000) DEATHS.removeFirst();
 		if (!DEATHS.isEmpty()) {
 			if (say(mc, DEATHS.peekFirst().line(), now)) {
@@ -485,6 +496,7 @@ public final class DianaParty {
 			autoAt = now;
 			waiting = "";
 		}
+		// #end
 	}
 
 	/** Hypixel's "You are not in a party" as the answer to a line SkyGlass sent by itself: not shown (events/DianaChat). */

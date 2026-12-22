@@ -118,6 +118,7 @@ public final class MetalDetector {
 
 	/** The treasure moved (found, or nothing fits any more): the spots go, the base stays. */
 	private static void clearSpots() {
+		BlockGlow.clear("detector");
 		chests = new HashSet<>();
 		found = null;
 		best = null;
@@ -345,10 +346,16 @@ public final class MetalDetector {
 	// -------------------------------------------------------------------------------------------- each tick ---
 
 	private static void tick(Minecraft mc) {
-		if (mc.player == null || mc.level == null || !GlassConfig.get().metalDetector) return;
+		if (mc.player == null || mc.level == null || !on()) {
+			BlockGlow.clear("detector");
+			return;
+		}
 		if (mc.level != level) reset(mc.level);
 		if (ticks++ % 10 != 0 || !here()) {
-			if (!here()) endWay();
+			if (!here()) {
+				endWay();
+				BlockGlow.clear("detector");
+			}
 			return;
 		}
 		GlassConfig cfg = GlassConfig.get();
@@ -370,6 +377,9 @@ public final class MetalDetector {
 			if (all && !allTools && holding) Titles.show("ALL TOOLS", "you carry all four Divan tools", 0x55FF55);
 			allTools = all;
 		}
+		BlockPos mark = found != null ? found : shownGuess();
+		if (mark == null) BlockGlow.clear("detector");
+		else BlockGlow.show("detector", java.util.Map.of(mark, found != null ? CYAN : GOLD)); // 6.0: a glowing contour, no box
 		way(mc, cfg);
 	}
 
@@ -416,15 +426,20 @@ public final class MetalDetector {
 			return;
 		}
 		// only the best spot, never all that are left (fix 20.12.2026); with too many left it is a guess not worth a box
-		if (!GlassConfig.get().metalDetectorPossible || chests.size() > 12 || best == null || !chests.contains(best)) return;
-		draw(best, me, GOLD, false);
+		if (shownGuess() != null) draw(best, me, GOLD, false);
+	}
+
+	private static BlockPos shownGuess() {
+		return !GlassConfig.get().metalDetectorPossible || chests.size() > 12 || best == null || !chests.contains(best) ? null : best;
 	}
 
 	private static void draw(BlockPos c, Vec3 me, int rgb, boolean sure) {
 		float pulse = 0.5f + 0.5f * (float) Math.sin(System.currentTimeMillis() / 300.0);
 		AABB box = new AABB(c).inflate(0.02);
 		int fill = ((sure ? 0x30 + (int) (0x28 * pulse) : 0x30) << 24) | rgb;
-		Gizmos.cuboid(box, GizmoStyle.strokeAndFill(0xF0000000 | rgb, sure ? 3.2f : 2.2f, fill)).setAlwaysOnTop();
+		// a chest that is there glows by itself (BlockGlow); only a spot without a block still needs a box
+		var level = Minecraft.getInstance().level;
+		if (level != null && level.getBlockState(c).isAir()) Gizmos.cuboid(box, GizmoStyle.strokeAndFill(0xF0000000 | rgb, sure ? 3.2f : 2.2f, fill)).setAlwaysOnTop();
 		Vec3 top = new Vec3(c.getX() + 0.5, c.getY() + 1, c.getZ() + 0.5);
 		Gizmos.line(top, top.add(0, sure ? 60 : 25, 0), (sure ? 0xF0000000 : 0x90000000) | rgb, sure ? 4f : 2f).setAlwaysOnTop();
 		int d = (int) Math.round(Math.sqrt(top.distanceToSqr(me)));

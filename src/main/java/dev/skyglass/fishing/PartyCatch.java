@@ -58,6 +58,7 @@ public final class PartyCatch {
 	public static void own(String creature, boolean doubleHook) {
 		GlassConfig cfg = GlassConfig.get();
 		Minecraft mc = Minecraft.getInstance();
+		// #full
 		if (!cfg.partyCatchShare || mc.player == null || mc.getConnection() == null || Boolean.FALSE.equals(inParty)) return;
 		long now = System.currentTimeMillis();
 		if (now - sentAt < 1500) return; // one line per catch, also when two lines come for it
@@ -69,16 +70,19 @@ public final class PartyCatch {
 		sentAt = now;
 		mc.getConnection().sendCommand("pc " + line);
 		if (LOOTSHARE.contains(creature)) lootshareAt = now + 1500;
+		// #end
 	}
 
 	/** Every tick: the "Lootshare!" that waits for its moment. */
 	public static void tick() {
+		// #full
 		if (lootshareAt == 0 || System.currentTimeMillis() < lootshareAt) return;
 		lootshareAt = 0;
 		Minecraft mc = Minecraft.getInstance();
 		if (!GlassConfig.get().partyCatchShare || mc.player == null || mc.getConnection() == null || Boolean.FALSE.equals(inParty)) return;
 		sentAt = System.currentTimeMillis();
 		mc.getConnection().sendCommand("pc " + LOOTSHARE_LINE);
+		// #end
 	}
 
 	/** Every chat line (plain): what it says about the party, and a party member's rare catch. */

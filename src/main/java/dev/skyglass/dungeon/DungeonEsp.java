@@ -64,20 +64,29 @@ public final class DungeonEsp {
 		return BoardReader.island() == Island.CATACOMBS && dev.skyglass.world.Soft.on(); // locked: nothing is looked for
 	}
 
+	/** 6.0: chests, levers and skulls glow with their own contour (mining/BlockGlow), no boxes. */
+	private static void show(List<Mark> next) {
+		if (next.isEmpty() && marks.isEmpty()) return;
+		marks = next;
+		java.util.Map<BlockPos, Integer> want = new java.util.HashMap<>();
+		for (Mark m : next) want.put(m.pos, m.color);
+		dev.skyglass.mining.BlockGlow.show("dungeon", want);
+	}
+
 	private static void tick(Minecraft mc) {
 		if (mc.level != level) {
 			level = mc.level;
 			DONE.clear();
-			marks = List.of();
+			show(List.of());
 		}
 		if (mc.player == null || mc.level == null || !active()) {
-			marks = List.of();
+			show(List.of());
 			keys = List.of();
 			starred = new it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap();
 			return;
 		}
 		if (!GlassConfig.get().dungeonSecretEsp) {
-			marks = List.of();
+			show(List.of());
 			if (++ticks % 5 == 0) mobs(mc);
 			return;
 		}
@@ -111,7 +120,7 @@ public final class DungeonEsp {
 		} else {
 			for (Mark m : marks) if (m.color == 0xFFF25C && mc.level.getBlockState(m.pos).is(Blocks.LEVER) && !DONE.contains(m.pos)) next.add(m);
 		}
-		marks = next;
+		show(next);
 	}
 
 	/** Starred mobs ("✯" in their tag) glow orange, minibosses purple; keys on the floor ("Wither Key", "Blood Key") get a box and a beam. */
@@ -146,16 +155,11 @@ public final class DungeonEsp {
 	/** The boxes of this frame (through walls). */
 	public static void emit() {
 		float pulse = dev.skyglass.gui.Fx.full() ? 0.6f + 0.4f * (float) Math.sin(System.currentTimeMillis() / 250.0) : 0.85f;
-		net.minecraft.client.multiplayer.ClientLevel level = Minecraft.getInstance().level;
 		for (Mark k : keys) {
 			if (k.src != null && dev.skyglass.world.EspLive.gone(k.src)) continue; // picked up: gone this frame
 			Gizmos.cuboid(k.box, GizmoStyle.strokeAndFill(0xFF000000 | k.color, 3f, 0x50000000 | k.color)).setAlwaysOnTop();
 			net.minecraft.world.phys.Vec3 c = k.box.getCenter();
 			Gizmos.line(c, c.add(0, 40, 0), ((int) (0xD0 * pulse) << 24) | k.color, 4f).setAlwaysOnTop();
-		}
-		for (Mark m : marks) {
-			if (level != null && level.getBlockState(m.pos).isAir()) continue; // taken (an essence or key skull): gone this frame
-			Gizmos.cuboid(m.box, GizmoStyle.strokeAndFill(0xFF000000 | m.color, 2.5f, 0x38000000 | m.color)).setAlwaysOnTop();
 		}
 	}
 

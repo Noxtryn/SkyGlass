@@ -101,6 +101,7 @@ public final class OtherMods {
 			JsonObject t = e.getAsJsonObject();
 			List<Part> parts = new ArrayList<>();
 			for (var p : t.getAsJsonObject("ours").entrySet()) {
+				if (Edition.WITHOUT.contains(p.getKey())) continue; // not in this edition: the other mod keeps it
 				Map<String, List<String>> theirs = new LinkedHashMap<>();
 				String needs = "";
 				for (var m : p.getValue().getAsJsonObject().entrySet()) {
@@ -113,7 +114,7 @@ public final class OtherMods {
 				}
 				parts.add(new Part(p.getKey(), needs, theirs));
 			}
-			topics.add(new Topic(t.get("group").getAsString(), t.get("what").getAsString(), List.copyOf(parts)));
+			if (!parts.isEmpty()) topics.add(new Topic(t.get("group").getAsString(), t.get("what").getAsString(), List.copyOf(parts)));
 		}
 		return new Table(List.copyOf(mods), List.copyOf(topics));
 	}
@@ -338,7 +339,7 @@ public final class OtherMods {
 		ClientTickEvents.END_CLIENT_TICK.register(OtherMods::tick);
 	}
 
-	/** Once per start, as soon as the title screen (or a world) is there - after the store edition's question about the online features. */
+	/** Once per start, as soon as the title screen (or a world) is there - after the legit edition's question about the online features. */
 	private static void tick(Minecraft mc) {
 		if (looked || !Edition.online()) return;
 		Screen s = mc.gui.screen();

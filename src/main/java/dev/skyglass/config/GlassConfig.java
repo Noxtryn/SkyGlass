@@ -473,12 +473,7 @@ public final class GlassConfig {
 	public boolean quiverWarn = true, abilitySwing = true, fillerNoClick = true, lastPageCommand = true, boardClock = false;
 	/** 5.2: the backpack and Ender Chest page you had open last (for "/bp -" and "/ec -"). */
 	public int lastBackpack = 0, lastEnderPage = 0;
-	/**
-	 * 2.0 (asked for): the soft cheats - ESP, everything that shows through walls - are locked until you unlock them (15 clicks within two
-	 * seconds on the SkyGlass card of the settings; world/Soft). Locked: none of them works, none of their settings shows.
-	 */
-	public boolean softCheats = false;
-	/** 2.0: streamer mode - what is unlocked shows only in sight: a glow needs a free line of sight, boxes and texts are hidden by walls. */
+	/** 2.0: streamer mode - the ESPs show only in sight: a glow needs a free line of sight, boxes and texts are hidden by walls. */
 	public boolean streamerMode = false;
 	/** 1.54.5: the trees being cut around you show their progress through walls (fresh ones green). */
 	public boolean foragingTrees = true;
@@ -742,7 +737,7 @@ public final class GlassConfig {
 	public boolean aiActions = true;
 	/** 4.26: a chime (and the pet's hop) when an answer arrives while the AI window is not showing it. */
 	public boolean aiReady = true;
-	/** 4.27: the store edition has asked about the online features. */
+	/** 4.27: the legit edition has asked about the online features. */
 	public boolean storeAsked = false;
 	/** 8.12.2026 (asked for): the other SkyBlock mods the player was asked about (settings/OtherMods), by id. */
 	public java.util.Set<String> otherModsAsked = new java.util.LinkedHashSet<>();
@@ -1428,8 +1423,6 @@ public final class GlassConfig {
 			Gson onto = new GsonBuilder().registerTypeAdapter(GlassConfig.class, (com.google.gson.InstanceCreator<GlassConfig>) t -> base).create();
 			GlassConfig start = onto.fromJson(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8), GlassConfig.class);
 			if (start == null) return base;
-			// 2.0: whatever the start settings say - nobody starts with the soft cheats unlocked
-			start.softCheats = false;
 			start.streamerMode = false;
 			dev.skyglass.Edition.start(start);
 			return start;

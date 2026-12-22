@@ -1,9 +1,9 @@
 package dev.skyglass.data;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import dev.skyglass.Addons;
 import dev.skyglass.SkyGlass;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.gui.Titles;
@@ -40,8 +40,8 @@ import net.minecraft.client.Minecraft;
  * <li><b>Asking:</b> once a minute (the first time a few seconds after the start) GitHub is asked for the newest release:
  * {@code github.com/Noxtryn/skyglass/releases/latest} answers with a redirect to its tag. That is not the API, so there is no hourly
  * limit, and nothing about you is sent. Pre-releases are never "latest". While the repository is private the answer is "not found".</li>
- * <li><b>Downloading:</b> a newer one is downloaded at once, in the background, into {@code config/skyglass/update}, with its SHA-256 that
- * the release workflow publishes beside it. Only a jar that matches it, and whose fabric.mod.json says "skyglass" and that version, is
+ * <li><b>Downloading:</b> a newer one is downloaded at once, in the background, into {@code config/skyglass/update}. Its SHA-256 is
+ * the one GitHub itself names for the file (6.0; before, the release had a .sha256 beside every jar). Only a jar that matches it, and whose fabric.mod.json says "skyglass" and that version, is
  * kept.</li>
  * <li><b>Telling:</b> then a title right away - "PLEASE RESTART" / "New update: SkyGlass 1.60.0" - and again every 30 minutes until you
  * restart (in a world only: on the title screen it would not be seen; no chat line).</li>
@@ -49,8 +49,7 @@ import net.minecraft.client.Minecraft;
  * gone, moves the old jar out of mods (into the update folder's "old") and puts the new one in - never two SkyGlass jars. The next
  * start is the new version, without a download from GitHub by hand.</li>
  * </ul>
- * A build of its own (with extra parts, see {@link Addons}) and the dev client are never replaced: there it only says that a newer one
- * is out. Off with its switch under About.
+ * The dev client is never replaced: there it only says that a newer one is out. Off with its switch under About.
  */
 public final class UpdateCheck {
 	private UpdateCheck() {
@@ -58,6 +57,7 @@ public final class UpdateCheck {
 
 	public static final String PAGE = "https://github.com/Noxtryn/skyglass/releases/latest";
 	private static final String REPO = "https://github.com/Noxtryn/skyglass";
+	private static final String API = "https://api.github.com/repos/Noxtryn/SkyGlass/releases/tags/v";
 	private static final Pattern TAG = Pattern.compile("/releases/tag/v?([0-9][0-9A-Za-z.+-]{0,23})$");
 	private static final Pattern NUMBER = Pattern.compile("\\d+");
 	private static final Pattern HEX = Pattern.compile("^[0-9a-f]{64}$");
@@ -192,30 +192,40 @@ public final class UpdateCheck {
 		}
 	}
 
-	/**
-	 * 5.0: a release holds one jar per Minecraft version; this build takes its own (kept under the plain name in the update folder). The one for 26.2 has no version
-	 * in its name. (8.12.2026: from the version built for - before, every version after 26.2 would have asked for the one of 26.3.)
-	 */
-	static String remote(String v, String minecraft) {
-		return "skyglass-" + v + (minecraft.equals("26.2") ? "" : "%2Bmc" + minecraft) + ".jar";
+	/** 6.0: a release holds two jars per Minecraft version, cheat and legit; this build takes the cheat one of its own version. */
+	static String jarName(String v, String minecraft) {
+		return "skyglass-" + v + "+mc" + minecraft + "-cheat.jar";
+	}
+
+	/** The SHA-256 GitHub names for a file of a release (the answer of its API), or "" when it names none. */
+	static String digest(String release, String file) {
+		JsonArray assets = JsonParser.parseString(release).getAsJsonObject().getAsJsonArray("assets");
+		if (assets == null) return "";
+		for (JsonElement e : assets) {
+			JsonObject a = e.getAsJsonObject();
+			if (!file.equals(a.get("name").getAsString())) continue;
+			JsonElement d = a.get("digest");
+			String s = d == null || d.isJsonNull() ? "" : d.getAsString().toLowerCase(Locale.ROOT);
+			return s.startsWith("sha256:") && HEX.matcher(s.substring(7)).matches() ? s.substring(7) : "";
+		}
+		return "";
 	}
 
 	/** True when the new jar is there and checked; false when it was not kept ({@link #state} says why). */
 	private static boolean download(String v) throws Exception {
 		state = "Downloading " + v + " …";
 		Path dir = dir();
-		String name = "skyglass-" + v + ".jar";
 		if (MINECRAFT.isEmpty()) return false; // without knowing which of the jars is ours, none is taken
-		String remote = remote(v, MINECRAFT);
+		String name = jarName(v, MINECRAFT);
 		String base = REPO + "/releases/download/v" + v + "/";
-		HttpResponse<String> sum = client(true).send(request(base + remote + ".sha256").GET().build(), HttpResponse.BodyHandlers.ofString());
-		String want = sum.statusCode() == 200 ? sum.body().strip().split("\\s+")[0].toLowerCase(Locale.ROOT) : "";
-		if (!HEX.matcher(want).matches()) {
+		HttpResponse<String> sum = client(true).send(request(API + v).header("Accept", "application/vnd.github+json").GET().build(), HttpResponse.BodyHandlers.ofString());
+		String want = sum.statusCode() == 200 ? digest(sum.body(), name) : "";
+		if (want.isEmpty()) {
 			state = v + " is out - it has no checksum, so it is not installed";
 			return false;
 		}
 		Path part = dir.resolve(name + ".part");
-		HttpResponse<Path> res = client(true).send(request(base + remote).GET().build(), HttpResponse.BodyHandlers.ofFile(part));
+		HttpResponse<Path> res = client(true).send(request(base + name.replace("+", "%2B")).GET().build(), HttpResponse.BodyHandlers.ofFile(part));
 		long size = res.statusCode() == 200 && Files.exists(part) ? Files.size(part) : -1;
 		if (size <= 0 || size > MAX_JAR || !want.equals(sha256(part)) || !isSkyGlass(part, v)) {
 			Files.deleteIfExists(part);
@@ -253,14 +263,14 @@ public final class UpdateCheck {
 			String best = null;
 			try (Stream<Path> s = Files.list(dir)) {
 				for (Path p : (Iterable<Path>) s::iterator) {
-					Matcher m = Pattern.compile("^skyglass-(.+)\\.jar$").matcher(p.getFileName().toString());
+					Matcher m = Pattern.compile("^skyglass-(.+)\\+mc" + Pattern.quote(MINECRAFT) + "-cheat\\.jar$").matcher(p.getFileName().toString());
 					if (!m.matches()) continue;
 					String v = m.group(1);
 					if (compare(v, SkyGlass.version()) > 0 && isSkyGlass(p, v) && (best == null || compare(v, best) > 0)) best = v;
 				}
 			}
 			if (best != null) {
-				clean(dir, dir.resolve("skyglass-" + best + ".jar"));
+				clean(dir, dir.resolve(jarName(best, MINECRAFT)));
 				ready = best;
 				nextTitle = 0;
 			} else clean(dir, null); // already installed: the old downloads go
@@ -321,10 +331,10 @@ public final class UpdateCheck {
 
 	private static volatile Boolean replaceable;
 
-	/** Whether this SkyGlass may be replaced: the public jar only - not a build of its own, not the dev client (worked out once). */
+	/** Whether this SkyGlass may be replaced: a jar only, not the dev client (worked out once). */
 	private static boolean replaceable() {
 		Boolean r = replaceable;
-		if (r == null) replaceable = r = !Addons.any() && !FabricLoader.getInstance().isDevelopmentEnvironment() && runningJar() != null;
+		if (r == null) replaceable = r = !FabricLoader.getInstance().isDevelopmentEnvironment() && runningJar() != null;
 		return r;
 	}
 
@@ -334,7 +344,7 @@ public final class UpdateCheck {
 		installStarted = true;
 		try {
 			Path dir = dir();
-			Path jar = dir.resolve("skyglass-" + ready + ".jar");
+			Path jar = dir.resolve(jarName(ready, MINECRAFT));
 			Path old = runningJar();
 			String java = ProcessHandle.current().info().command().orElse(null);
 			if (!Files.isRegularFile(jar) || old == null || java == null) return;

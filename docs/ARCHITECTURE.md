@@ -11,11 +11,11 @@ Einstieg: `SkyGlass.java` (`onInitializeClient` ruft die `init()` der Module). B
 | Baum | Was |
 |---|---|
 | `src/main` | die ganze Mod |
-| `src/store` | Gegenstücke für die Store-Ausgabe: gleichnamige Dateien ersetzen die aus `main` (leere ESP-Klassen, `Edition`, `StoreWelcome`) |
+| `src/legit` | Gegenstücke für die Store-Ausgabe: gleichnamige Dateien ersetzen die aus `main` (leere ESP-Klassen, `Edition`, `StoreWelcome`) |
 | `src/private` | nur beim Besitzer, nie im Repo, nie anfassen; `-PnoPrivate` baut ohne |
 
-`gradlew build -PnoPrivate` = GitHub-Ausgabe, `-Pstore` = Store-Ausgabe (zusätzlich fällt alles zwischen `// #full` und `// #end`
-weg; `verifyStore` prüft die Jar). `Edition` sagt zur Laufzeit, welche Ausgabe läuft. Details: `docs/STORE.md`.
+`gradlew build` = cheat, `-Pedition=legit` = legit (dort fällt alles zwischen `// #full` und `// #end`
+weg; `verifyStore` prüft die Jar). `Edition` sagt zur Laufzeit, welche Ausgabe läuft. Details: `docs/EDITIONS.md`.
 
 ## Pakete
 
@@ -66,7 +66,7 @@ Schlüssel (Claude, Azure, Hypixel) sind nur Worker-Secrets. Wichtige Teile: `sr
 - **Karte/Knopf neben einem Menü:** `gui/UnderTooltip.register(screen, …)`; Menüinhalt nur neu lesen, wenn `menu.getStateId()` sich ändert.
 - **Menü-Ersatz:** `Overlay` ableiten, Look aus `OverlayStyle`.
 - **Welt-Zeichnung:** in `LevelRendererMixin` in den ESP-Block; ESP-Einstellung im Katalog `.soft()`; über `Soft` fragen; in der
-  Store-Ausgabe leeres Gegenstück in `src/store` oder `// #full … // #end`.
+  Store-Ausgabe leeres Gegenstück in `src/legit` oder `// #full … // #end`.
 - **Einstellung:** Feld in `GlassConfig`, **eine** Zeile im passenden `Catalog*` (`feature` + `.essential()`/`.recommended()`, `sw`,
   `seg`, `menu`, `slider`, `stepper`, `key`, `button`, `link`); `.when(…)` für abhängige Zeilen; `.playersOwn()` für alles, was an
   andere Spieler schreibt (die KI ändert es nie); Start-Wert des Besitzers in `default-config.json`.

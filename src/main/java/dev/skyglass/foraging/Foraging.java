@@ -415,6 +415,7 @@ public final class Foraging {
 		}
 		if (ticks % 20 == 0) {
 			if (!cfg.foragingHighlight || !dev.skyglass.world.Soft.on()) {
+				if (!marks.isEmpty()) dev.skyglass.mining.BlockGlow.clear("foraging");
 				marks = List.of();
 				return;
 			}
@@ -426,6 +427,9 @@ public final class Foraging {
 						if (c >= 0) next.add(new Mark(pos, c));
 					}, 400);
 			marks = next;
+			java.util.Map<net.minecraft.core.BlockPos, Integer> want = new java.util.HashMap<>();
+			for (Mark m : next) want.put(m.pos, m.color);
+			dev.skyglass.mining.BlockGlow.show("foraging", want); // 6.0: a glowing contour, no boxes
 		}
 	}
 
@@ -493,11 +497,6 @@ public final class Foraging {
 		Minecraft mc = Minecraft.getInstance();
 		net.minecraft.client.multiplayer.ClientLevel level = mc.level;
 		if (level == null || mc.player == null) return;
-		float w = Math.max(1, Math.min(12, GlassConfig.get().espLineWidth));
-		for (Mark m : marks) {
-			if (markColor(level.getBlockState(m.pos)) != m.color) continue; // picked or harvested: gone this frame
-			Gizmos.cuboid(new AABB(m.pos).deflate(0.05), GizmoStyle.strokeAndFill(0xFF000000 | m.color, w, 0x30000000 | m.color)).setAlwaysOnTop();
-		}
 		// the trees being cut, through walls: fresh ones green (a big share of the tree gift is still there), nearly felled ones orange
 		for (int id : treeTags) {
 			Entity e = level.getEntity(id);

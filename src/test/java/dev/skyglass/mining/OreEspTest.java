@@ -20,7 +20,7 @@ class OreEspTest {
 	static void minecraft() {
 		net.minecraft.SharedConstants.tryDetectVersion();
 		net.minecraft.server.Bootstrap.bootStrap();
-		assumeFalse(OreEsp.KINDS.isEmpty(), "the store edition has no ore ESP");
+		assumeFalse(OreEsp.KINDS.isEmpty(), "the legit edition has no ore ESP");
 	}
 
 	private static List<OreEsp.Kind> of(String name) {
@@ -34,7 +34,6 @@ class OreEspTest {
 			assertTrue(keys.add(k.key()), k.key());
 			assertTrue(rows.add(k.area() + " " + k.name()), k.name() + " twice in a group");
 		}
-		assertTrue(OreEsp.KINDS.size() <= 64, "a mined block marks its kind with a bit of a long");
 	}
 
 	/** Six gemstones grow in the Crystal Hollows and in the Glacite Tunnels: chosen for each place on its own. */

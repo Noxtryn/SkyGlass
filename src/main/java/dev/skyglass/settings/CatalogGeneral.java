@@ -41,7 +41,7 @@ final class CatalogGeneral {
 				.group("Other SkyBlock mods", "What they show and SkyGlass can show, too: who does it. SkyGlass only reads their settings. When such a mod is gone, SkyGlass shows its part again.",
 						screen("Shown by two mods", OtherMods::open, OtherMods::hereNames).when(c -> OtherMods.any())
 								.keywords("other mods skyhanni skyblocker skyocean feesh sbo skysoft custom scoreboard twice double duplicate missing"))
-				.group("Soft cheats", "ESP: mobs, blocks and drops shown through walls. Hypixel does not allow it - use it at your own risk. Click the SkyGlass card 15 times within two seconds to lock and hide all of it again.",
+				.group("Soft cheats", "ESP: mobs, blocks and drops shown through walls. Hypixel does not allow it - use it at your own risk, every one of them has its own switch.",
 						sw("Streamer mode", c -> c.streamerMode, (c, v) -> c.streamerMode = v).soft().note("Only what is in sight - nothing shows through walls")
 								.keywords("streamer stream mode esp walls sight highlight record video"))
 				.group("Through walls", "How far outlines through walls reach. A shorter range costs less.",

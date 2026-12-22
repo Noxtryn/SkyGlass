@@ -9,11 +9,12 @@ repositories {
 // 1.59.38: parts that are not in the public SkyGlass live in src/private (not in the repository, see .gitignore). Where that folder
 // is there - the owner's own builds - they are built in; GitHub has no such folder, so its jar and every release are without them.
 // 4.10: -PnoPrivate builds without them, exactly as GitHub does - run it before a tag, so a release never depends on a private part.
-// 4.27: -Pstore builds the store edition (Modrinth, CurseForge): never with private parts, see below.
-def store = project.hasProperty("store")
-// 5.0: which store (the jar's name and a line in assets/skyglass/edition.properties): -Pstore=modrinth | curseforge. Same code.
-def storeName = store ? ((project.property("store") ?: "").toString().trim() ?: "store") : ""
-if (store && !(storeName in ["store", "modrinth", "curseforge"])) throw new GradleException("-Pstore=${storeName}: modrinth or curseforge")
+// 6.0: two editions (docs/EDITIONS.md): -Pedition=cheat (default) with the soft cheats - and, for 26.2, the AutoTools of src/private - or
+// -Pedition=legit without them and without anything that acts by itself. Every jar says which: skyglass-6.0+mc26.3-legit.jar.
+def editionName = (project.findProperty("edition") ?: "cheat").toString().trim()
+if (!(editionName in ["cheat", "legit"])) throw new GradleException("-Pedition=${editionName}: cheat or legit")
+if (project.hasProperty("store")) throw new GradleException("-Pstore is gone since 6.0: -Pedition=legit (docs/EDITIONS.md)")
+def legit = editionName == "legit"
 // 5.0: the Minecraft version this jar is for: -Pmc=26.3 (default 26.2). What differs per version is in the sources themselves
 // (docs/WORKFLOW.md, "Mehrere Minecraft-Versionen"). 26.2 is what the sources are; #mc26.2 means only there, #mc26.3 from 26.3 on (8.12.2026:
 // so 26.4 has it, too), #mc26.3= only in 26.3, #mc<26.4 in everything older than 26.4:
@@ -33,26 +34,26 @@ def mcTarget = targets[mc]
 def mcOrder = targets.keySet() as List
 // the versions whose own files count for this one, the oldest first: for 26.4 those of 26.3 and 26.4
 def mcSteps = mcOrder.subList(1, mcOrder.indexOf(mc) + 1)
-def mcTag = mc == "26.2" ? "" : "+mc${mc}"
-def withPrivate = file("src/private").isDirectory() && !project.hasProperty("noPrivate") && !store
+def mcTag = "+mc${mc}"
+def withPrivate = file("src/private").isDirectory() && !project.hasProperty("noPrivate") && !legit && mc == "26.2" // 6.0: AutoTools only for 26.2
 if (withPrivate) {
 	sourceSets {
 		main {
-			java { srcDir "src/private/java" }
-			resources { srcDir "src/private/resources" }
+			java { srcDirs "src/private/java", "src/private/mc${mc}/java" }
+			resources { srcDirs "src/private/resources", "src/private/mc${mc}/resources" }
 		}
 	}
 }
 
-// 4.27: the store edition (docs/STORE.md). Its sources are made from the same code: what stands between "// #full" and "// #end"
-// is left out, and every file of src/store takes the place of the one of the same name (empty classes instead of the soft cheats and
+// 4.27: the legit edition (docs/STORE.md). Its sources are made from the same code: what stands between "// #full" and "// #end"
+// is left out, and every file of src/legit takes the place of the one of the same name (empty classes instead of the soft cheats and
 // the updater, a mixin that never lets anything be drawn through walls). The GitHub edition is built from src/main as it is.
-if (store || mc != "26.2") {
+if (legit || mc != "26.2") {
 	// the task that makes this edition's sources out of a folder; a file of the further folders takes the place of the one of the same name
 	def edition = { String name, String outDir, File common, List<File> overlays ->
 		tasks.register(name) {
 			def out = layout.buildDirectory.dir(outDir)
-			def isStore = store
+			def isLegit = legit
 			def version = mc
 			def order = mcOrder
 			// "26.2" and "26.3=": only there; "26.3": from there on; "<26.4": until before it
@@ -68,7 +69,7 @@ if (store || mc != "26.2") {
 			ruleFiles.each { inputs.file(it) }
 			inputs.dir(common)
 			overlays.each { inputs.dir(it) }
-			inputs.property "store", isStore
+			inputs.property "legit", isLegit
 			inputs.property "mc", version
 			outputs.dir(out)
 			doLast {
@@ -95,7 +96,7 @@ if (store || mc != "26.2") {
 						def open = (t =~ /^\/\* #mc([0-9.]+=?)$/)
 						def one = (line =~ /^(\s*)\/\/#mc([0-9.]+=?) (.*)$/)
 						def tail = (line =~ /^(.*?)\s*\/\/ #mc(<?[0-9.]+=?)$/)
-						if (t == "// #full") stack << !isStore
+						if (t == "// #full") stack << !isLegit
 						else if (block.matches()) stack << holds(block.group(1))
 						else if (t == "// #end") {
 							if (stack.isEmpty()) throw new GradleException("${f}: // #end without a start")
@@ -137,21 +138,21 @@ if (store || mc != "26.2") {
 		}
 	}
 	def layers = []
-	if (store) layers << file("src/store/java")
+	if (legit) layers << file("src/legit/java")
 	mcSteps.each { layers << file("src/mc${it}/java") }
-	if (store) mcSteps.each { layers << file("src/store-mc${it}/java") }
+	if (legit) mcSteps.each { layers << file("src/legit-mc${it}/java") }
 	def dirs = [edition("editionSources", "edition/java", file("src/main/java"), layers.findAll { it.isDirectory() })]
-	if (withPrivate) dirs << "src/private/java"
+	if (withPrivate) dirs.addAll(["src/private/java", "src/private/mc${mc}/java"])
 	sourceSets.main.java.setSrcDirs(dirs)
 	// 8.12.2026: the tests go the same way, so they say things as their version does
 	if (mc != "26.2") sourceSets.test.java.setSrcDirs([edition("editionTests", "edition/test", file("src/test/java"), [])])
-	// the updater is not in the store edition, so neither is its test
-	if (store) sourceSets.test.java.exclude("dev/skyglass/data/UpdateRetryTest.java")
-	// 22.12.2026: the mineshaft ESP is a soft cheat, empty in the store edition, so neither is its test
-	if (store) sourceSets.test.java.exclude("dev/skyglass/mining/ShaftExitTest.java")
+	// the updater is not in the legit edition, so neither is its test
+	if (legit) sourceSets.test.java.exclude("dev/skyglass/data/UpdateRetryTest.java")
+	// 22.12.2026: the mineshaft ESP is a soft cheat, empty in the legit edition, so neither is its test
+	if (legit) sourceSets.test.java.exclude("dev/skyglass/mining/ShaftExitTest.java", "dev/skyglass/mining/HoldAttackTest.java", "dev/skyglass/chat/WarpRetryTest.java", "dev/skyglass/mining/BlockOutlineTest.java")
 	// 6.12.2026: the pictures of the themes (look/Easel) - since 10.12.2026 painted with every version's own drawing classes
 	// ... and a class of it left over from an earlier build of the full edition is not run either
-	if (store) tasks.withType(Test).configureEach { exclude "**/UpdateRetryTest*", "**/ShaftExitTest*" }
+	if (legit) tasks.withType(Test).configureEach { exclude "**/UpdateRetryTest*", "**/ShaftExitTest*", "**/HoldAttackTest*", "**/WarpRetryTest*", "**/BlockOutlineTest*" }
 }
 // whole resource files of another Minecraft version take the place of those of the same name
 def ownResources = mcSteps.reverse().collect { file("src/mc${it}/resources") }.findAll { it.isDirectory() }
@@ -236,17 +237,17 @@ def generateCloudConfig = tasks.register("generateCloudConfig") {
 	def out = layout.buildDirectory.dir("generated/cloud")
 	def value = cloudUrl
 	def forMc = mc
-	def forStore = storeName
+	def forEdition = editionName
 	inputs.property "cloudUrl", value
 	inputs.property "mc", forMc
-	inputs.property "store", forStore
+	inputs.property "edition", forEdition
 	outputs.dir out
 	doLast {
 		def f = out.get().file("assets/skyglass/cloud.properties").asFile
 		f.parentFile.mkdirs()
 		f.text = "# set at build time: gradlew build -PcloudUrl=https://...  (empty = no online service)\nurl=" + value + "\n"
 		def e = out.get().file("assets/skyglass/edition.properties").asFile
-		e.text = "# set at build time\nminecraft=" + forMc + "\nstore=" + forStore + "\n"
+		e.text = "# set at build time\nminecraft=" + forMc + "\nedition=" + forEdition + "\n"
 	}
 }
 sourceSets.main.resources.srcDir(generateCloudConfig)
@@ -258,8 +259,8 @@ processResources {
 	inputs.property "version", version
 	inputs.property "jars", jars
 	inputs.property "range", range
-	// the store edition describes itself without what it does not have
-	def describe = store ? "All-in-one Hypixel SkyBlock mod in one calm glass design: HUD widgets, scoreboard, tab list, chat, menus, item prices, trackers, planners, helpers for every island and an optional AI assistant." : null
+	// the legit edition describes itself without what it does not have
+	def describe = legit ? "All-in-one Hypixel SkyBlock mod in one calm glass design: HUD widgets, scoreboard, tab list, chat, menus, item prices, trackers, planners, helpers for every island and an optional AI assistant." : null
 	inputs.property "describe", describe ?: ""
 	// the mixin list of another Minecraft version: src/mc<version>/mixins.txt takes names out (-Name) and puts its own in (+Name), one version after the other
 	def mixinLines = mcSteps.collect { file("src/mc${it}/mixins.txt") }.findAll { it.isFile() }.collectMany { f -> f.readLines("UTF-8").collect { it.trim() }.findAll { it && !it.startsWith("#") } }
@@ -287,11 +288,8 @@ processResources {
 	}
 }
 
-if (store) {
-	// 5.0: the store jars are called skyglass-soft-<version>[+mc26.3]-<store>.jar
-	tasks.named("jar") { archiveBaseName = "skyglass-soft"; archiveClassifier = storeName }
-	tasks.matching { it.name == "sourcesJar" }.configureEach { archiveBaseName = "skyglass-soft"; archiveClassifier = storeName + "-sources" }
-	// the store jar is looked through after every build: nothing of the soft cheats, the updater or a private part may be in it
+if (legit) {
+	// the legit jar is looked through after every build: nothing of the soft cheats, the updater or a private part may be in it
 	def verifyStore = tasks.register("verifyStore") {
 		def jarFile = tasks.named("jar").flatMap { it.archiveFile }
 		inputs.file(jarFile)
@@ -306,21 +304,29 @@ if (store) {
 					if (e == null) { problems << "missing: ${name}"; return "" }
 					return new String(zip.getInputStream(e).bytes, "ISO-8859-1")
 				}
-				def own = file("src/store/java/dev/skyglass")
+				def own = file("src/legit/java/dev/skyglass")
 				own.eachFileRecurse(groovy.io.FileType.FILES) { f ->
 					def name = own.toPath().relativize(f.toPath()).toString().replace("\\", "/").replace(".java", "")
-					if (name != "StoreWelcome" && !text(name).contains("skyglass-store-stub")) problems << "not the store's own class: ${name}"
+					if (name != "StoreWelcome" && !text(name).contains("skyglass-store-stub")) problems << "not the legit edition's own class: ${name}"
 				}
 				def about = zip.getEntry("fabric.mod.json")
 				def description = about == null ? "" : new String(zip.getInputStream(about).bytes, "UTF-8")
 				if (description.contains("ESP")) problems << "fabric.mod.json still speaks of ESP"
-				["mixin/LevelRendererMixin": "dev/skyglass/mining/MineshaftEsp", "mixin/MinecraftMixin": "shouldEntityAppearGlowing",
-						"mixin/EntityMixin": "getTeamColor", "data/UpdateCheck": "java/net/http"].each { name, forbidden ->
+				["mixin/LevelRendererMixin": "dev/skyglass/mining/MineshaftEsp", 						"mixin/EntityMixin": "getTeamColor", "data/UpdateCheck": "java/net/http",
+						// 6.0: nothing that acts or writes to others by itself
+						"mixin/MinecraftMixin": "holdAttack", "mining/MiningRefill": "sendCommand", "chat/WarpRetry": "sendCommand",
+						"fishing/PartyCatch": "sendCommand"].each { name, forbidden ->
 					if (text(name).contains(forbidden)) problems << "${name} still holds ${forbidden}"
 				}
+				if (text("mixin/MinecraftMixin").contains("shouldEntityAppearGlowing")) problems << "mixin/MinecraftMixin still makes things glow"
+				["Tell the party when I dig", "Answer party commands", "Hold attack", "Auto get from sack", "Rare catch: tell your party", "A warp on cooldown is sent"].each { row ->
+					["CatalogMining", "CatalogWorld", "CatalogSkills", "CatalogScreen", "MiningSupplies"].each { c ->
+						if (text("settings/${c}").contains(row)) problems << "settings/${c} still offers: ${row}"
+					}
+				}
 			}
-			if (!problems.isEmpty()) throw new GradleException("The store jar is not clean:\n  " + problems.join("\n  "))
-			println "Store jar checked: ${jarFile.get().asFile.name}"
+			if (!problems.isEmpty()) throw new GradleException("The legit jar is not clean:\n  " + problems.join("\n  "))
+			println "Legit jar checked: ${jarFile.get().asFile.name}"
 		}
 	}
 	tasks.named("jar") { finalizedBy(verifyStore) }
@@ -343,8 +349,10 @@ java {
 	targetCompatibility = JavaVersion.VERSION_25
 }
 
-// 5.0: a jar for another Minecraft than 26.2 says so in its name (skyglass-5.0+mc26.3.jar); the version inside stays plain
+// 6.0: every jar says its Minecraft version and its edition (skyglass-6.0+mc26.3-cheat.jar); the version inside stays plain
 tasks.withType(Jar).configureEach { archiveVersion = project.version + mcTag }
+tasks.named("jar") { archiveClassifier = editionName }
+tasks.named("sourcesJar") { archiveClassifier = editionName + "-sources" }
 
 jar {
 	def projectName = project.name

@@ -130,7 +130,7 @@ public final class EliteRanks {
 
 	/** Whether this build may ask Elite at all. */
 	public static boolean available() {
-		return PERMITTED || dev.skyglass.Addons.any();
+		return PERMITTED || dev.skyglass.Addons.owner();
 	}
 
 	/** Whether the card is on (and may be). */

@@ -1,5 +1,5 @@
 # Builds every push. A pushed tag vX.Y (matching version= in gradle.properties; v2.0, v2.1 ...) also publishes a GitHub release:
-# notes = the section "## X.Y ..." of CHANGELOG.md with the ESP warning in front, the jar attached. Tags with "-" are pre-releases.
+# notes = the section "## X.Y ..." of CHANGELOG.md with a warning in front, a cheat and a legit jar per Minecraft version attached. Tags with "-" are pre-releases.
 name: Build
 
 on:
@@ -82,78 +82,60 @@ jobs:
             done
           done
 
-      - name: Build
+      # 6.0: two editions per Minecraft version, cheat and legit (docs/EDITIONS.md). The build looks through every legit jar itself
+      # (verifyStore) and fails when soft cheats, the updater or anything automatic is in it.
+      - name: Build both editions for every Minecraft version
         env:
           CLOUD_URL: ${{ secrets.CLOUD_URL }}
         run: |
           chmod +x gradlew
-          ./gradlew build --no-daemon -PcloudUrl="$CLOUD_URL"
-
-      - name: Check the jar
-        run: |
           VERSION=$(grep '^version=' gradle.properties | cut -d= -f2 | tr -d '\r ')
-          JAR="build/libs/skyglass-$VERSION.jar"
-          test -f "$JAR" || { echo "::error::$JAR is missing"; exit 1; }
-          if unzip -l "$JAR" | grep -q DevHarness; then
-            echo "::error::DevHarness is inside the jar"
-            exit 1
-          fi
-          for id in skyattribute skyforge; do
-            unzip -l "$JAR" | grep -q "META-INF/jars/$id.jar" || { echo "::error::$id is not inside the jar"; exit 1; }
-          done
-          if unzip -l "$JAR" | grep -qE 'dev/skyglass/tools/|META-INF/services/dev\.skyglass\.Addons'; then
-            echo "::error::A private part is inside the jar"
-            exit 1
-          fi
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
-          echo "JAR=$JAR" >> "$GITHUB_ENV"
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: skyglass-${{ env.VERSION }}
-          path: ${{ env.JAR }}
-
-      # 5.0: the same for the other Minecraft versions (skyglass-<version>+mc26.3.jar ...; docs/WORKFLOW.md "Mehrere Minecraft-Versionen").
-      # The updater of each downloads exactly its file from a release, so all are attached there with their own checksums.
-      - name: Build for the other Minecraft versions
-        env:
-          CLOUD_URL: ${{ secrets.CLOUD_URL }}
-        run: |
-          OTHER=""
-          for mc in 26.3 26.4; do
-            ./gradlew build --no-daemon -Pmc=$mc -PcloudUrl="$CLOUD_URL"
-            OWN="build/libs/skyglass-$VERSION+mc$mc.jar"
-            test -f "$OWN" || { echo "::error::$OWN is missing"; exit 1; }
-            unzip -p "$OWN" fabric.mod.json | grep -q "~$mc" || { echo "::error::$OWN does not ask for Minecraft $mc"; exit 1; }
-            if unzip -l "$OWN" | grep -qE 'DevHarness|dev/skyglass/tools/|META-INF/services/dev\.skyglass\.Addons'; then
-              echo "::error::The dev harness or a private part is inside $OWN"
-              exit 1
-            fi
-            OTHER="$OTHER $OWN"
-          done
-          echo "OTHER=$OTHER" >> "$GITHUB_ENV"
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: skyglass-${{ env.VERSION }}-other-minecraft
-          path: build/libs/skyglass-${{ env.VERSION }}+mc*.jar
-
-      # 4.27: the store edition (Modrinth, CurseForge; docs/STORE.md) from the same code. The build itself looks through its jar and
-      # fails when anything of the soft cheats or the updater is in it. It is kept with the run - never attached to the release (the
-      # GitHub edition's updater must only ever find the full jar there).
-      - name: Build the store edition
-        env:
-          CLOUD_URL: ${{ secrets.CLOUD_URL }}
-        run: |
+          mkdir -p out/github out/modrinth-curseforge out/check
           for mc in 26.2 26.3 26.4; do
-            ./gradlew build --no-daemon -Pmc=$mc -Pstore=modrinth -PcloudUrl="$CLOUD_URL"
-            ./gradlew build --no-daemon -Pmc=$mc -Pstore=curseforge -x test -PcloudUrl="$CLOUD_URL"
+            for edition in cheat legit; do
+              ./gradlew build --no-daemon -Pmc=$mc -Pedition=$edition -PcloudUrl="$CLOUD_URL"
+              JAR="build/libs/skyglass-$VERSION+mc$mc-$edition.jar"
+              test -f "$JAR" || { echo "::error::$JAR is missing"; exit 1; }
+              unzip -p "$JAR" fabric.mod.json | grep -q "~$mc" || { echo "::error::$JAR does not ask for Minecraft $mc"; exit 1; }
+              if unzip -l "$JAR" | grep -qE 'DevHarness|dev/skyglass/tools/|META-INF/services/dev\.skyglass\.Addons'; then
+                echo "::error::The dev harness or a private part is inside $JAR"; exit 1
+              fi
+              if [ "$mc" = 26.2 ]; then
+                for id in skyattribute skyforge; do
+                  unzip -l "$JAR" | grep -q "META-INF/jars/$id.jar" || { echo "::error::$id is not inside $JAR"; exit 1; }
+                done
+              fi
+              cp "$JAR" out/check/
+            done
+            cp "build/libs/skyglass-$VERSION+mc$mc-legit.jar" out/github/
+            cp "build/libs/skyglass-$VERSION+mc$mc-legit.jar" "out/modrinth-curseforge/skyglass-$VERSION+mc$mc.jar"
+            # the cheat jar for 26.2 has AutoTools, which are not in this repository: the release takes the prebuilt one (below)
+            if [ "$mc" != 26.2 ]; then cp "build/libs/skyglass-$VERSION+mc$mc-cheat.jar" out/github/; fi
           done
 
       - uses: actions/upload-artifact@v4
         with:
-          name: skyglass-${{ env.VERSION }}-store
-          path: build/libs/skyglass-soft-${{ env.VERSION }}*.jar
+          name: skyglass-${{ env.VERSION }}-github
+          path: out/github/*.jar
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skyglass-${{ env.VERSION }}-modrinth-curseforge
+          path: out/modrinth-curseforge/*.jar
+
+      # 6.0: skyglass-<version>+mc26.2-cheat.jar is built by the owner and lies on the branch prebuilt-v<version>. Only the file whose
+      # SHA-256 stands in release/prebuilt.sha256 of the tagged commit is taken.
+      - name: The prebuilt cheat jar for 26.2
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          NAME="skyglass-$VERSION+mc26.2-cheat.jar"
+          git fetch --depth 1 origin "prebuilt-v$VERSION"
+          git show "FETCH_HEAD:$NAME" > "out/github/$NAME"
+          grep -F "  $NAME" release/prebuilt.sha256 > want.sha256 || { echo "::error::release/prebuilt.sha256 does not name $NAME"; exit 1; }
+          (cd out/github && sha256sum -c ../../want.sha256)
+          unzip -p "out/github/$NAME" fabric.mod.json | grep -q "\"version\": *\"$VERSION\"" || { echo "::error::$NAME is not version $VERSION"; exit 1; }
+          if unzip -l "out/github/$NAME" | grep -q DevHarness; then echo "::error::DevHarness is inside $NAME"; exit 1; fi
 
       - name: Release
         if: startsWith(github.ref, 'refs/tags/v')
@@ -176,25 +158,28 @@ jobs:
             echo "::warning::CHANGELOG.md has no section '## $VERSION' (is it still called Next?) - the release has no notes"
           fi
           {
-            echo "For **Minecraft 26.2** (\`skyglass-$VERSION.jar\`), **26.3** (\`skyglass-$VERSION+mc26.3.jar\`) and **26.4** (\`skyglass-$VERSION+mc26.4.jar\`) with Fabric Loader 0.20.1+, Fabric API and Java 25."
+            echo "| | Legit | Cheat |"
+            echo "|---|---|---|"
+            for mc in 26.2 26.3 26.4; do
+              echo "| **Minecraft $mc** | \`skyglass-$VERSION+mc$mc-legit.jar\` | \`skyglass-$VERSION+mc$mc-cheat.jar\` |"
+            done
+            echo
+            echo "Needs Fabric Loader 0.20.1+, Fabric API and Java 25. Put only one of them into your \`mods\` folder."
             echo
             echo "> [!WARNING]"
-            echo "> SkyGlass contains ESP (mobs, blocks and secrets highlighted through walls). It is locked until you unlock it in"
-            echo "> the settings. Hypixel does not allow it; using it can get your account banned. Use at your own risk."
+            echo "> The **cheat** edition shows mobs, blocks and secrets through walls and automates things; the one for 26.2 also has AutoTools,"
+            echo "> which play for you. Hypixel does not allow this, on any server of theirs - using it can get your account banned. The **legit**"
+            echo "> edition has none of it. Hypixel approves no mod, so that one is used at your own risk, too."
             echo
             cat section.md
           } > notes.md
           PRE=""
           case "$TAG" in *-*) PRE="--prerelease" ;; esac
-          # each jar's SHA-256 beside it: SkyGlass's updater (1.59.38) installs a download only when it matches
-          FILES=""
-          for j in "$JAR" $OTHER; do
-            sha256sum "$j" | cut -d' ' -f1 > "$j.sha256"
-            FILES="$FILES $j $j.sha256"
-          done
+          # six jars, nothing else: the updater takes the SHA-256 GitHub itself names for each file
+          test "$(ls out/github/*.jar | wc -l)" = 6 || { echo "::error::Not six jars"; ls out/github; exit 1; }
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" $FILES --clobber
+            gh release upload "$TAG" out/github/*.jar --clobber
             gh release edit "$TAG" --title "SkyGlass $VERSION" --notes-file notes.md
           else
-            gh release create "$TAG" $FILES --title "SkyGlass $VERSION" --notes-file notes.md $PRE
+            gh release create "$TAG" out/github/*.jar --title "SkyGlass $VERSION" --notes-file notes.md $PRE
           fi

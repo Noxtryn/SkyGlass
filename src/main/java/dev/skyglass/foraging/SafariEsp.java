@@ -94,7 +94,16 @@ public final class SafariEsp {
 
 	private static void used(net.minecraft.world.entity.player.Player player, Level level, BlockPos pos) {
 		if (!on || !level.isClientSide() || player != Minecraft.getInstance().player) return;
-		if (hive(level.getBlockState(pos))) USED.add(pos.immutable());
+		if (hive(level.getBlockState(pos)) && USED.add(pos.immutable())) glow();
+	}
+
+	/** 6.0: hives, bells and campfires glow with their own contour (mining/BlockGlow), no boxes. */
+	private static void glow() {
+		java.util.Map<BlockPos, Integer> want = new java.util.HashMap<>();
+		if (!wild && GlassConfig.get().safariMarkers && dev.skyglass.world.Soft.on()) {
+			for (Mark m : marks) if ((m.kind() != FIRE || cold) && !USED.contains(m.pos())) want.put(m.pos(), COLOR[m.kind()]);
+		}
+		dev.skyglass.mining.BlockGlow.show("safari", want);
 	}
 
 	private static boolean hive(BlockState s) {
@@ -175,12 +184,14 @@ public final class SafariEsp {
 			}, 1200);
 		}
 		marks = next;
+		glow();
 		List<Drop> d = new ArrayList<>(blockDrops(strings, heads, wild));
 		d.addAll(entityDrops(mc));
 		drops = d;
 	}
 
 	private static void off() {
+		if (on) dev.skyglass.mining.BlockGlow.clear("safari");
 		on = false;
 		marks = List.of();
 		drops = List.of();
@@ -316,7 +327,6 @@ public final class SafariEsp {
 			if (m.kind() == HIVE ? !fullHive(s) || USED.contains(m.pos()) : m.kind() == BELL ? !s.is(Blocks.BELL) : !(s.is(Blocks.CAMPFIRE) || s.is(Blocks.SOUL_CAMPFIRE)))
 				continue; // emptied, punched, broken: gone this frame
 			int c = COLOR[m.kind()];
-			Gizmos.cuboid(new AABB(m.pos()).deflate(0.02), GizmoStyle.strokeAndFill(0xFF000000 | c, w, 0x40000000 | c)).setAlwaysOnTop();
 			label(LABEL[m.kind()], Vec3.atCenterOf(m.pos()).add(0, 0.95, 0), c, me);
 		}
 		for (Drop d : drops) {

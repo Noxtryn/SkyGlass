@@ -1,27 +1,19 @@
 # Arbeitsablauf
 
 ## Bauen
-- JDK 25, dann `gradlew.bat build` (Windows) bzw. `./gradlew build`. Ergebnis: `build/libs/skyglass-<version>.jar`.
+- JDK 25, dann `gradlew.bat build` (Windows) bzw. `./gradlew build`. Ergebnis: `build/libs/skyglass-<version>+mc26.2-cheat.jar`.
 - Mod-Abhängigkeiten: Fabric Loader 0.20.1, Loom **1.19.7, fest** (`gradle.properties`; seit 4.12.2026 kein SNAPSHOT mehr - derselbe Bau morgen wie heute); Fabric API je Minecraft-Version
   (`targets` in `build.gradle`: 26.2 → 0.161.0+26.2, 26.3 → 0.168.0+26.3, 26.4 → 0.169.2+26.4).
 
-## Alle Ausgaben auf einmal (seit 5.0, Wunsch des Besitzers: bei jedem Build)
+## Alle Ausgaben auf einmal (seit 6.0: cheat und legit)
 
 ```
-node tools/build/all.mjs --cloud <Adresse des Dienstes> [--mc 26.2,26.3,26.4] [--only github,modrinth] [--online]
+SKYGLASS_CLOUD=<Adresse des Dienstes> tools/build_all.sh [26.2 26.3 26.4]
 ```
 
-Baut nacheinander und legt nach `dist/<version>/`:
-
-| Ordner | Was | Datei |
-|---|---|---|
-| `private/` | Build des Besitzers (mit `src/private`) – **nur der kommt in seine Instanzen** | `skyglass-<v>.jar` |
-| `github/` | volle Ausgabe für GitHub, mit `.sha256` | `skyglass-<v>.jar` |
-| `modrinth/` | Store-Ausgabe (kein ESP, kein Updater) | `skyglass-soft-<v>-modrinth.jar` |
-| `curseforge/` | Store-Ausgabe, derselbe Code | `skyglass-soft-<v>-curseforge.jar` |
-
-Eine Jar für eine andere Minecraft-Version als 26.2 trägt sie im Namen (`…-<v>+mc26.3…`). Die Adresse des Dienstes steht in keiner
-Datei (`--cloud` oder Umgebungsvariable `SKYGLASS_CLOUD`). Einzeln: `gradlew build -Pmc=26.3 -PnoPrivate -Pstore=modrinth …`.
+Baut und testet je Version `cheat` und `legit` und legt sie nach `dist/<version>/github/` (mit `-cheat`/`-legit` im Namen) und
+`dist/<version>/modrinth-curseforge/` (die legit-Jars ohne das Wort). Was worin steckt: `docs/EDITIONS.md`. In die Instanzen des Besitzers
+kommt `cheat`. Die Adresse des Dienstes steht in keiner Datei.
 
 ## Mehrere Minecraft-Versionen (26.2, 26.3, 26.4)
 
@@ -35,7 +27,7 @@ eigene Quellen (`build/edition/java`, dieselbe Technik wie die Store-Ausgabe; se
 | `//#mc26.3= <code>` | nur in 26.3 |
 | Zeile endet mit `// #mc<26.4`; Block `// #mc<26.4` … `// #end` | alles, was älter ist als 26.4 |
 | `//#mc26.4 <code>`; Block `/* #mc26.4` … `#end */` | ab 26.4 (in so einem Block nur `//`-Kommentare) |
-| `src/mc26.3/java`, `src/mc26.3/resources`, `src/mc26.4/…` | ganze Dateien anstelle der gleichnamigen, die neueste gewinnt (`src/store-mc26.3/java` für die Store-Ausgabe) |
+| `src/mc26.3/java`, `src/mc26.3/resources`, `src/mc26.4/…` | ganze Dateien anstelle der gleichnamigen, die neueste gewinnt (`src/legit-mc26.3/java` für die Store-Ausgabe) |
 | `src/mc26.4/rules.txt` | was ab dieser Version **überall** anders heißt: regulärer Ausdruck über die ganze Datei, ` => `, neuer Text |
 | `src/mc26.3/mixins.txt`, `src/mc26.4/mixins.txt` | die Mixin-Liste als Änderung der vorigen (`-Name` raus, `+Name` rein) |
 
@@ -60,7 +52,7 @@ Lieber eine Stelle als viele: was sich zwischen den Versionen unterscheidet, geh
 
 **Die nächste Version anschließen** (so ging 26.4):
 
-1. `targets` in `build.gradle`, ebenso in SkyAttribute und SkyForge; die Liste in `tools/build/all.mjs` und die Schleifen in `build.yml`.
+1. `targets` in `build.gradle`, ebenso in SkyAttribute und SkyForge; die Liste in `tools/build_all.sh` und die Schleifen in `build.yml`.
 2. Einmal online: `gradlew gameClassPath -q -PnoPrivate -Pmc=<Version>`.
 3. Übersetzen, bis nichts mehr klemmt: gleiche Änderung überall → `rules.txt`, einzelne Stelle → Marker, zu viel anders → eigene Datei.
 4. `python -I tools/dev/mixin_check.py --strict <Fabric API> <Version> <Jar>` bis „0 FAILED“. Mit `--export=<Ordner>` liegen die geänderten Klassen des Spiels da: mit `javap` nachsehen,
@@ -99,11 +91,11 @@ Lieber eine Stelle als viele: was sich zwischen den Versionen unterscheidet, geh
 - **SkyAttribute und SkyForge sind seit 4.12. portiert**: in ihren Ordnern `gradlew build -Pmc=26.3`, die Jars nach
   `libs/nested/mc26.3/skyattribute.jar` und `skyforge.jar` (dort uncommittet, nie gestartet). Ohne diese Dateien baut SkyGlass 26.3
   ohne die beiden - mit den 26.2-Jars drin würde Fabric auf 26.3 nicht starten.
-- **Der Updater** der 26.3-Jar lädt `skyglass-<v>+mc26.3.jar` (+ `.sha256`) aus dem Release; fehlt die Datei, lädt er nichts.
-  `build.yml` baut alle Versionen und hängt jede Jar mit Prüfsumme ans Release (26.2 und 26.3 seit v5.0, 26.4 seit 8.12.2026 eingetragen, noch nie gelaufen). SkyAttribute und SkyForge baut
+- **Der Updater** lädt `skyglass-<v>+mc<Version>-cheat.jar` aus dem Release und prüft sie gegen die Prüfsumme, die GitHub nennt; fehlt die Datei, lädt er nichts.
+  `build.yml` baut alle Versionen und hängt jede Jar ans Release (26.2 und 26.3 seit v5.0, 26.4 seit 8.12.2026 eingetragen, noch nie gelaufen). SkyAttribute und SkyForge baut
   es nur für die Versionen, die ihr fest eingetragener Commit kennt. **Vor dem nächsten Release:** die 26.4-Änderungen in beiden Repos committen und pushen und hier die `ref:`-Zeilen
   nachziehen; sonst geht SkyGlass für 26.4 dort ohne die beiden hinaus.
-- **`src/private` wird nie gelesen, also nicht angepasst:** sie baut derzeit auch für 26.3 (nie gespielt); täte sie es nicht, ließe `tools/build/all.mjs` diese eine Jar aus.
+- **`src/private` wird nie gelesen, also nicht angepasst:** seit 6.0 nur noch in 26.2-cheat.
 - **Ungeprüft, weil nur im Spiel sichtbar:** ob alle Mixins wirklich greifen, ob Tasten und Maus stimmen, ob Hypixel über 26.3
   dieselben Partikel-Werte schickt (Diana-Löser, Geysire, Powder-Truhen), alles Gezeichnete.
 
@@ -185,7 +177,7 @@ SkyGlass-Jar (Fabric jar-in-jar, `META-INF/jars/`). Der Dienst dahinter: `Noxtry
 6. Git: Commit (Nachricht = Version + Kurzfassung), dann `git tag -a vX.Y.Z -m "SkyGlass X.Y.Z"` (annotiert – ein einfacher Tag
    geht mit `--follow-tags` nicht mit) und `git push --follow-tags`. GitHub Actions baut,
    prüft (kein Harness in `src` oder im Jar, Tag = `version=`) und legt das Release an: Notes = Abschnitt der Version aus `CHANGELOG.md`
-   mit ESP-Warnung davor, Jar angehängt. Tags mit `-` (z. B. `v2.0.0-rc.1`) werden Pre-Releases.
+   mit Warnung davor, sechs Jars (cheat und legit) angehängt. **Vorher** die 26.2-cheat-Jar auf `prebuilt-v<version>` legen (`docs/EDITIONS.md`). Tags mit `-` (z. B. `v2.0.0-rc.1`) werden Pre-Releases.
 
 ## README und ihre Bilder
 Die `README.md` ist die Startseite auf GitHub (seit 11.12.2026 neu gegliedert): Banner, vier Knöpfe, die Hero-Animation, „Tour“ mit

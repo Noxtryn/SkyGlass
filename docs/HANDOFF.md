@@ -106,9 +106,9 @@ Markt (`gui/SignHelper`), der Fix am Accessory-Panel („Left-click to remove!�
 
 ```
 gradlew build --offline -PnoPrivate -PcloudUrl=<Adresse>            GitHub-Ausgabe, alle Tests
-gradlew build --offline -PnoPrivate -Pstore -PcloudUrl=<Adresse>    Store-Ausgabe, "Store jar checked"
+gradlew build --offline -Pedition=legit -PcloudUrl=<Adresse>         legit, "Legit jar checked"
 gradlew build --offline -PcloudUrl=<Adresse>                        Build des Besitzers (mit src/private)
-node tools/build/all.mjs --cloud <Adresse>                          alle vier Ausgaben nach dist/<version>/ (so wird ab 5.0 gebaut)
+SKYGLASS_CLOUD=<Adresse> tools/build_all.sh                         cheat und legit für jede Version nach dist/<version>/ (seit 6.0)
 npm test                                                            im Ordner des Dienstes
 ```
 

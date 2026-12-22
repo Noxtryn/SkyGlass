@@ -26,8 +26,8 @@
 		.then(rel => {
 			if (!rel || !/^v\d/.test(rel.tag_name || '')) return;
 			const version = rel.tag_name.slice(1);
-			const jar = (rel.assets || []).find(a => /^skyglass-[\d.]+\.jar$/.test(a.name));
-			$$('[data-download]').forEach(a => { if (jar) a.href = jar.browser_download_url; });
+			// 6.0: a release has a legit and a cheat jar per Minecraft version - the button leads to them, the visitor picks
+			$$('[data-download]').forEach(a => { if (rel.html_url) a.href = rel.html_url; });
 			$$('[data-download-label]').forEach(el => { el.textContent = `Download SkyGlass ${version}`; });
 			$$('[data-version]').forEach(el => { el.textContent = `Version ${version}`; });
 			const meta = document.querySelector('[data-release-meta]');

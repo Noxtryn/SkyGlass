@@ -38,7 +38,7 @@ public final class MenuSamples {
 
 	/** Whether menus are kept at all in this build. */
 	public static boolean on() {
-		return GlassConfig.get().menuSamples && Addons.any();
+		return GlassConfig.get().menuSamples && Addons.owner();
 	}
 
 	static boolean wanted(String title) {

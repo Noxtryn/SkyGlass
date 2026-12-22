@@ -139,8 +139,10 @@ final class CatalogMining {
 								.when(c -> ghosts()).keywords("low health hp warning ghost"));
 
 		Page mining = area(MiningSupplies.add(page("Mining", "Commissions, the mines, the Crystal Hollows and the Glacite Tunnels.", Symbols.PICKAXE, Ui.MINT))
+				// #full
 				.group("Controls", "Press once to hold attack, again to release. Opening a menu or leaving the window releases it.",
 						key("Hold attack", dev.skyglass.mining.HoldAttack.KEY).keywords("toggle break mine left click"))
+				// #end
 				.group("Mining feedback", "",
 						feature("Flowstate on the scoreboard", c -> c.flowstateBoard, (c, v) -> c.flowstateBoard = v),
 						feature("Precision Mining target", c -> c.precisionSpot, (c, v) -> c.precisionSpot = v))

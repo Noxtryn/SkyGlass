@@ -24,13 +24,12 @@ class ConfigSafetyTest {
 	@Test
 	void resetKeepsWhatBelongsToThePlayer() {
 		JsonObject start = JsonParser.parseString("{\"rev\":12,\"effects\":1,\"slayerBest\":{},\"favoritePages\":[]}").getAsJsonObject();
-		JsonObject now = JsonParser.parseString("{\"rev\":17,\"effects\":2,\"slayerBest\":{\"zombie\":41},\"favoritePages\":[\"Mining\"],\"softCheats\":true}")
+		JsonObject now = JsonParser.parseString("{\"rev\":17,\"effects\":2,\"slayerBest\":{\"zombie\":41},\"favoritePages\":[\"Mining\"]}")
 				.getAsJsonObject();
 		JsonObject out = GlassConfig.resetJson(start, now, Profiles.DATA);
 		assertEquals(1, out.get("effects").getAsInt(), "a setting goes back to its start value");
 		assertEquals(41, out.getAsJsonObject("slayerBest").get("zombie").getAsInt(), "the player's bests stay");
 		assertEquals("Mining", out.getAsJsonArray("favoritePages").get(0).getAsString());
-		assertTrue(out.get("softCheats").getAsBoolean(), "what was unlocked stays unlocked");
 		assertEquals(12, out.get("rev").getAsInt(), "the start settings keep their own rev, so they are brought up to date");
 	}
 

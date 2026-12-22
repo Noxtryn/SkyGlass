@@ -10,40 +10,27 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The soft cheats - ESP: what shows mobs, blocks and drops through walls - behind one lock (2.0, asked for).
- * <ul>
- * <li><b>Locked</b> (the start): none of them works and none of their settings shows. Nothing glows, no ESP box, line or text is
- * drawn; what is not ESP (the navigator's way, waypoints, solvers, timers) goes on as always.</li>
- * <li><b>Unlocked</b> (15 clicks within two seconds on the SkyGlass card of the settings; the same again locks): everything is there
- * and on or off exactly as set.</li>
- * <li><b>Streamer mode</b> (while unlocked): the ESPs become plain highlights - only what you could see anyway. A glow needs a free
- * line of sight, and boxes, lines and texts are no longer drawn over walls.</li>
- * </ul>
+ * The soft cheats - ESP: what shows mobs, blocks and drops through walls. The cheat edition has them (since 6.0 without unlocking them
+ * first); the legit edition replaces this class with one that always says no (src/legit, docs/EDITIONS.md).
+ * <p>
+ * <b>Streamer mode:</b> the ESPs become plain highlights - only what you could see anyway. A glow needs a free line of sight, and
+ * boxes, lines and texts are no longer drawn over walls.
+ * <p>
  * Two places enforce it for every feature at once: the glow (mixin/MinecraftMixin, mixin/EntityMixin) and the per-frame boxes
- * (mixin/LevelRendererMixin with mixin/GizmoInstanceMixin). The settings hide what is marked {@code soft()} in settings/Catalog.
+ * (mixin/LevelRendererMixin with mixin/GizmoInstanceMixin). The settings hide what is marked {@code soft()} in the legit edition.
  */
 public final class Soft {
 	private Soft() {
 	}
 
-	/** Whether the soft cheats are unlocked: shown in the settings and working as set. */
+	/** Whether this edition has the soft cheats: shown in the settings and working as set. */
 	public static boolean on() {
-		return GlassConfig.get().softCheats;
+		return true;
 	}
 
-	/** Streamer mode: what is unlocked shows only in sight, never through walls. */
+	/** Streamer mode: they show only in sight, never through walls. */
 	public static boolean sightOnly() {
-		GlassConfig c = GlassConfig.get();
-		return c.softCheats && c.streamerMode;
-	}
-
-	/** Locks or unlocks (the settings' hidden gesture); returns the new state. */
-	public static boolean toggle() {
-		GlassConfig c = GlassConfig.get();
-		c.softCheats = !c.softCheats;
-		GlassConfig.save();
-		SEEN.clear();
-		return c.softCheats;
+		return GlassConfig.get().streamerMode;
 	}
 
 	/**

@@ -380,7 +380,7 @@ public class SkyGlass implements ClientModInitializer {
 		dev.skyglass.gui.TipScroll.init();
 		dev.skyglass.inventory.CursorKeep.init();
 		dev.skyglass.data.UpdateCheck.init();
-		Edition.init(); // 4.27: the store edition asks about the online features first
+		Edition.init(); // 4.27: the legit edition asks about the online features first
 		dev.skyglass.settings.OtherMods.init(); // 8.12.2026, asked for: SkyHanni, Skyblocker ... are there, too - who shows what
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> dev.skyglass.chat.ChatPipeline.tick());
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(dev.skyglass.roles.RolesCloud::tick); // 3.4: roles

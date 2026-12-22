@@ -97,9 +97,14 @@ public final class Addons {
 		for (Addon a : all) run(a::beforeConfig);
 	}
 
-	/** Whether this build has such parts (a build of its own, not the public one). */
+	/** Whether this build has such parts (6.0: the cheat edition for 26.2). */
 	public static boolean any() {
 		return !all.isEmpty();
+	}
+
+	/** What only the owner's own account gets (6.0: the published cheat jar for 26.2 has extra parts, too, so {@link #any} says nothing about it any more). */
+	public static boolean owner() {
+		return any() && dev.skyglass.roles.RolesCloud.myRole() == dev.skyglass.roles.Role.OWNER;
 	}
 
 	public static void init() {

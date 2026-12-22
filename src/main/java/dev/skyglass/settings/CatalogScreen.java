@@ -211,8 +211,10 @@ final class CatalogScreen {
 						screen("Your chat rules", p -> new dev.skyglass.chat.RulesScreen(p), () -> dev.skyglass.chat.ChatRules.rules().size() + " rules")
 								.note("Hide, gray, title, action bar, sound or replace - also /sg rule").keywords("chat rule rules regex filter hide replace gray action bar own custom"),
 						sw("Long coin numbers short (1.23M)", c -> c.chatShortCoins, (c, v) -> c.chatShortCoins = v).keywords("coins short number million compact chat"),
+						// #full
 						feature("A warp on cooldown is sent again", c -> c.warpRetry, (c, v) -> c.warpRetry = v).essential()
 								.note("Your own /warp, /is, /hub, /visit - once the wait is over").keywords("warp cooldown again retry command"),
+						// #end
 						link("Hidden Messages", hidden).keywords("hide filter"))
 				.group("Advanced", "",
 						stepper("Chat lift", -120, 120, 2, c -> c.chatLift, (c, v) -> c.chatLift = (int) v, NUM));

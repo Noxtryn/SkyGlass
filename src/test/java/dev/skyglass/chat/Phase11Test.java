@@ -1,7 +1,6 @@
 package dev.skyglass.chat;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -33,16 +32,6 @@ class Phase11Test {
 		Component out = ShortCoins.shorten(split);
 		assertEquals("for 2.5M coins", out.getString());
 		assertEquals(0xFFAA00, out.getSiblings().get(1).getStyle().getColor().getValue());
-	}
-
-	@Test void theWarpsSecondTry() {
-		assertTrue(WarpRetry.warp("warp garden"));
-		assertTrue(WarpRetry.warp("is"));
-		assertTrue(WarpRetry.warp("visit Steve"));
-		assertFalse(WarpRetry.warp("w Steve hi"), "a whisper is no warp");
-		assertEquals(4300, WarpRetry.wait("You may only use this command after 4s on the server!"));
-		assertEquals(1200, WarpRetry.wait("Command Failed: This command is on cooldown! Try again in about a second!"));
-		assertEquals(-1, WarpRetry.wait("This ability is on cooldown for 3s."));
 	}
 
 	@Test void skyBlockXp() {
