@@ -181,6 +181,7 @@ public final class ChatPipeline {
 			}
 			// 3.2: the player's own rules first - hide the line, replace a text in it, or let it through with a title or a sound
 			ChatRules.Hit rule = ChatRules.isEmpty() ? null : ChatRules.match(plain, dev.skyglass.board.BoardReader.island() == null ? null : dev.skyglass.board.BoardReader.island().name());
+			if (rule == null || rule.rule().action() != ChatRules.Action.HIDE) CoopChat.onLine(plain); // 5.8.2: a co-op member wrote
 			if (rule != null) {
 				switch (rule.rule().action()) {
 					case HIDE -> {

@@ -3,6 +3,10 @@ package dev.skyglass.gui;
 import dev.skyglass.config.GlassConfig;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
+import java.util.ArrayDeque;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import net.minecraft.network.chat.Component;
 import org.joml.Matrix3x2fStack;
 
@@ -81,6 +85,11 @@ public final class Glass {
 	public static void grad(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, int top, int bottom) {
 		if (depth > 0) BATCH.add(x0, y0, x1, y1, top, bottom);
 		else g.fillGradient(x0, y0, x1, y1, top, bottom);
+	}
+
+	/** Whether a GUI-space rectangle can reach the screen after the current pose and clip. */
+	public static boolean visible(GuiGraphicsExtractor g, int x, int y, int w, int h) {
+		return QuadBatch.visible(g, new ScreenRectangle(x, y, w, h).transformMaxBounds(g.pose()));
 	}
 
 	/** Solid anti-aliased rounded rectangle. */
@@ -176,7 +185,7 @@ public final class Glass {
 		return s <= 0 ? 1f : (float) (1.0 / s);
 	}
 
-	private static final float[][] COS = new float[33][], SIN = new float[33][];
+	private static final float[][] COS = new float[33][], SIN = new float[33][], DIRECTIONS = new float[33][];
 
 	/** Points per corner for a radius: enough that the arc is round on the screen, few for small ones. */
 	private static int segs(float r, float hp) {
@@ -198,47 +207,82 @@ public final class Glass {
 		return COS[n];
 	}
 
-	/**
-	 * The outline of a rounded rectangle grown by {@code o} (negative: shrunk), clockwise on the screen from the left end of the top-left
-	 * corner: x, y and the outward direction (nx, ny) per point; {@code n + 1} points per corner.
-	 */
-	private static int ring(float x, float y, float w, float h, float r, float o, int n, float[] out) {
-		float[] c = cos(n), s = SIN[n];
-		float rr = Math.max(0f, r + o);
-		float[] cx = {x + r, x + w - r, x + w - r, x + r}, cy = {y + r, y + r, y + h - r, y + h - r};
-		int k = 0;
-		for (int q = 0; q < 4; q++) {
-			for (int i = 0; i <= n; i++) {
-				// TL: left -> up, TR: up -> right, BR: right -> down, BL: down -> left
-				float nx, ny;
-				switch (q) {
-					case 0 -> { nx = -c[i]; ny = -s[i]; }
-					case 1 -> { nx = s[i]; ny = -c[i]; }
-					case 2 -> { nx = c[i]; ny = s[i]; }
-					default -> { nx = -s[i]; ny = c[i]; }
+	/** Precomputed outward directions, in the same corner and vertex order as the rounded outline. */
+	private static float[] directions(int n) {
+		if (DIRECTIONS[n] == null) {
+			float[] c = cos(n), sin = SIN[n];
+			float[] points = new float[8 * (n + 1)];
+			int k = 0;
+			for (int q = 0; q < 4; q++) {
+				for (int i = 0; i <= n; i++) {
+					switch (q) {
+						case 0 -> { points[k++] = -c[i]; points[k++] = -sin[i]; }
+						case 1 -> { points[k++] = sin[i]; points[k++] = -c[i]; }
+						case 2 -> { points[k++] = c[i]; points[k++] = sin[i]; }
+						default -> { points[k++] = -sin[i]; points[k++] = c[i]; }
+					}
 				}
-				// a square corner (r 0) still grows round outward: the outward direction is the corner's own
-				out[k++] = cx[q] + nx * rr;
-				out[k++] = cy[q] + ny * rr;
-				out[k++] = nx;
-				out[k++] = ny;
 			}
+			DIRECTIONS[n] = points;
 		}
-		return k / 4;
+		return DIRECTIONS[n];
 	}
 
-	private static float[] RA = new float[4 * 4 * 34], RB = new float[4 * 4 * 34];
+	/** The outline grown by o, clockwise from the left end of the top-left corner. */
+	private static int ring(float x, float y, float w, float h, float r, float o, int n, float[] out) {
+		float[] unit = directions(n);
+		float rr = Math.max(0f, r + o);
+		int k = 0;
+		for (int q = 0; q < 4; q++) {
+			float cx = q == 0 || q == 3 ? x + r : x + w - r;
+			float cy = q < 2 ? y + r : y + h - r;
+			for (int i = 0; i <= n; i++) {
+				out[k] = cx + unit[k] * rr;
+				k++;
+				out[k] = cy + unit[k] * rr;
+				k++;
+			}
+		}
+		return k / 2;
+	}
 
-	/** A band between the outline grown by {@code oa} (colour alpha {@code fa}) and by {@code ob} (alpha {@code fb}). */
+	/** Borrowed only for a synchronous geometry calculation; nested paint callbacks get their own arrays. */
+	private static final class Scratch {
+		float[] xs = new float[72], ts = new float[72];
+		final float[] ra = new float[8 * 33], rb = new float[8 * 33];
+		void slices(int size) {
+			if (size > xs.length) {
+				xs = new float[size];
+				ts = new float[size];
+			}
+		}
+	}
+
+	private static final ArrayDeque<Scratch> SCRATCH = new ArrayDeque<>();
+	private static Scratch scratch() {
+		Scratch s = SCRATCH.pollLast();
+		return s == null ? new Scratch() : s;
+	}
+	private static void release(Scratch s) {
+		if (s.xs.length <= 512 && SCRATCH.size() < 4) SCRATCH.addLast(s);
+	}
+
+	/** A band between the outline grown by oa (colour alpha fa) and by ob (alpha fb). */
 	private static void band(float x, float y, float w, float h, float r, int n, float oa, float fa, float ob, float fb, Paint p) {
-		int m = ring(x, y, w, h, r, oa, n, RA);
-		ring(x, y, w, h, r, ob, n, RB);
-		for (int k = 0; k < m; k++) {
-			int j = (k + 1) % m;
-			float ax = RA[k * 4], ay = RA[k * 4 + 1], bx = RA[j * 4], by = RA[j * 4 + 1];
-			float cx = RB[j * 4], cy = RB[j * 4 + 1], dx = RB[k * 4], dy = RB[k * 4 + 1];
-			if (ax == bx && ay == by && cx == dx && cy == dy) continue;
-			BATCH.quad(ax, ay, mulAlpha(p.at(ax, ay), fa), bx, by, mulAlpha(p.at(bx, by), fa), cx, cy, mulAlpha(p.at(cx, cy), fb), dx, dy, mulAlpha(p.at(dx, dy), fb));
+		Scratch work = scratch();
+		try {
+			float[] ra = work.ra, rb = work.rb;
+			int m = ring(x, y, w, h, r, oa, n, ra);
+			ring(x, y, w, h, r, ob, n, rb);
+			for (int k = 0; k < m; k++) {
+				int j = (k + 1) % m;
+				float ax = ra[k * 2], ay = ra[k * 2 + 1], bx = ra[j * 2], by = ra[j * 2 + 1];
+				float cx = rb[j * 2], cy = rb[j * 2 + 1], dx = rb[k * 2], dy = rb[k * 2 + 1];
+				if (ax == bx && ay == by && cx == dx && cy == dy) continue;
+				BATCH.quad(ax, ay, mulAlpha(p.at(ax, ay), fa), bx, by, mulAlpha(p.at(bx, by), fa), cx, cy, mulAlpha(p.at(cx, cy), fb), dx, dy, mulAlpha(p.at(dx, dy), fb));
+			}
+		} finally {
+			release(work);
 		}
 	}
 
@@ -264,29 +308,35 @@ public final class Glass {
 			int n = segs(r, hp);
 			float[] c = cos(n), s = SIN[n];
 			// the slices: the top-left corner's points, the stops in between, the top-right corner's points
-			float[] xs = new float[2 * (n + 1) + stops.length], ts = new float[xs.length];
-			int m = 0;
-			for (int i = 0; i <= n; i++) { // left end of the corner first
-				xs[m] = ix + ir - c[i] * ir;
-				ts[m++] = iy + ir - s[i] * ir;
-			}
-			for (float sx : stops) {
-				if (sx > ix + ir && sx < ix + iw - ir) {
-					xs[m] = sx;
-					ts[m++] = iy;
+			Scratch work = scratch();
+			try {
+				work.slices(2 * (n + 1) + stops.length);
+				float[] xs = work.xs, ts = work.ts;
+				int m = 0;
+				for (int i = 0; i <= n; i++) { // left end of the corner first
+					xs[m] = ix + ir - c[i] * ir;
+					ts[m++] = iy + ir - s[i] * ir;
 				}
-			}
-			for (int i = 0; i <= n; i++) {
-				xs[m] = ix + iw - ir + s[i] * ir;
-				ts[m++] = iy + ir - c[i] * ir;
-			}
-			if (stops.length > 1) sortSlices(xs, ts, m);
-			float bottom = iy + ih + iy; // the bottom of a slice mirrors its top
-			for (int k = 0; k + 1 < m; k++) {
-				float x0 = xs[k], x1 = xs[k + 1];
-				if (x1 - x0 < 1e-4f) continue;
-				float t0 = ts[k], t1 = ts[k + 1], b0 = bottom - t0, b1 = bottom - t1;
-				BATCH.quad(x0, t0, p.at(x0, t0), x0, b0, p.at(x0, b0), x1, b1, p.at(x1, b1), x1, t1, p.at(x1, t1));
+				for (float sx : stops) {
+					if (sx > ix + ir && sx < ix + iw - ir) {
+						xs[m] = sx;
+						ts[m++] = iy;
+					}
+				}
+				for (int i = 0; i <= n; i++) {
+					xs[m] = ix + iw - ir + s[i] * ir;
+					ts[m++] = iy + ir - c[i] * ir;
+				}
+				if (stops.length > 1) sortSlices(xs, ts, m);
+				float bottom = iy + ih + iy; // the bottom of a slice mirrors its top
+				for (int k = 0; k + 1 < m; k++) {
+					float x0 = xs[k], x1 = xs[k + 1];
+					if (x1 - x0 < 1e-4f) continue;
+					float t0 = ts[k], t1 = ts[k + 1], b0 = bottom - t0, b1 = bottom - t1;
+					BATCH.quad(x0, t0, p.at(x0, t0), x0, b0, p.at(x0, b0), x1, b1, p.at(x1, b1), x1, t1, p.at(x1, t1));
+				}
+			} finally {
+				release(work);
 			}
 			band(ix, iy, iw, ih, ir, n, 0f, 1f, hp, 0f, p); // the soft rim
 		} finally {
@@ -298,15 +348,30 @@ public final class Glass {
 	 * (2.4) A ring around (cx, cy) from {@code rIn} to {@code rOut}, soft on its outer edge - around a square picture it covers the
 	 * corners, so a player's face looks round (the profile circle of the settings).
 	 */
+	private static final float[][] CIRCLE = new float[129][];
+
+	private static float[] circle(int n) {
+		if (CIRCLE[n] == null) {
+			float[] points = new float[2 * (n + 1)];
+			for (int i = 0; i <= n; i++) {
+				double a = Math.PI * 2 * i / n;
+				points[2 * i] = (float) Math.cos(a);
+				points[2 * i + 1] = (float) Math.sin(a);
+			}
+			CIRCLE[n] = points;
+		}
+		return CIRCLE[n];
+	}
+
 	public static void ring(GuiGraphicsExtractor g, float cx, float cy, float rIn, float rOut, int color) {
 		begin();
 		try {
 			float hp = hp();
 			int n = Math.max(32, Math.min(128, (int) (rOut / hp)));
 			int clear = color & 0xFFFFFF;
+			float[] points = circle(n);
 			for (int i = 0; i < n; i++) {
-				double a0 = Math.PI * 2 * i / n, a1 = Math.PI * 2 * (i + 1) / n;
-				float c0 = (float) Math.cos(a0), s0 = (float) Math.sin(a0), c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
+				float c0 = points[2 * i], s0 = points[2 * i + 1], c1 = points[2 * i + 2], s1 = points[2 * i + 3];
 				BATCH.quad(cx + c0 * rIn, cy + s0 * rIn, color, cx + c1 * rIn, cy + s1 * rIn, color, cx + c1 * rOut, cy + s1 * rOut, color, cx + c0 * rOut, cy + s0 * rOut, color);
 				float ro = rOut + hp;
 				BATCH.quad(cx + c0 * rOut, cy + s0 * rOut, color, cx + c1 * rOut, cy + s1 * rOut, color, cx + c1 * ro, cy + s1 * ro, clear, cx + c0 * ro, cy + s0 * ro, clear);
@@ -532,12 +597,33 @@ public final class Glass {
 		}
 	}
 
+	private record SurfaceKey(int x, int y, int w, int h, int r, int rim, float density, int top, int bottom,
+	                          float pixel, boolean classic, boolean plain) {}
+	private static final Map<SurfaceKey, QuadBatch.Mesh> SURFACES = new LinkedHashMap<>(64, 0.75f, true) {
+		@Override protected boolean removeEldestEntry(Map.Entry<SurfaceKey, QuadBatch.Mesh> eldest) {
+			return size() > 64;
+		}
+	};
+
 	/** The glass itself (Glassy), between two colours of one's own and as dense as asked: the light, the edges and the shadows of every surface. */
 	public static void glass(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, float fade, int rim, float density, int top, int bottom) {
 		int a = Math.round(255 * density * fade), rr = Math.max(0, Math.min(r, Math.min(w, h) / 2));
+		float hp = hp();
+		// The outer shadow grows less than 20 GUI pixels; include the soft edges and round outwards.
+		if (w > 0 && h > 0) {
+			int pad = (int) Math.ceil(24 + hp * 2);
+			if (!visible(g, x - pad, y - pad, w + pad * 2, h + pad * 2)) return;
+		}
+		SurfaceKey key = fade == 1f && w > 0 && h > 0
+				? new SurfaceKey(x, y, w, h, rr, rim, density, top, bottom, hp, Theme.classic(), Theme.plain()) : null;
 		begin();
 		try {
-			float hp = hp();
+			int from = BATCH.count();
+			QuadBatch.Mesh cached = key == null ? null : SURFACES.get(key);
+			if (cached != null) {
+				BATCH.append(cached);
+				return;
+			}
 			shadow(g, x, y + 4, w, h, rr, 9, Math.round(66 * fade));
 			shadow(g, x, y, w, h, rr, 2, Math.round(60 * fade));
 			round(g, x, y, w, h, rr, argb(a, top), argb(a, bottom));
@@ -550,6 +636,7 @@ public final class Glass {
 			stroke(g, x - hp, y - hp, w + 2 * hp, h + 2 * hp, rr + hp, 1f, (px, py) -> dark);
 			stroke(g, x, y, w, h, rr, 1f, (px, py) -> rim != 0 ? mulAlpha(rim, fade) : argb(Math.round((0x58 - 0x40 * (py - y) / h) * fade), 0xFFFFFF));
 			sheenLine(g, x, y, w, rr, argb(Math.round(0x30 * fade), 0xFFFFFF));
+			if (key != null && BATCH.count() - from <= 4096) SURFACES.put(key, BATCH.snapshot(from));
 		} finally {
 			end(g);
 		}

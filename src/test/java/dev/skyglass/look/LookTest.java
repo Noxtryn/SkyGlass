@@ -199,6 +199,27 @@ class LookTest {
 		assertEquals(0, early.differs(late));
 	}
 
+	/** 5.8.2: the co-op title stands above the place of the other titles, and both can be read at once. */
+	@Test
+	void theCoopTitleStandsAboveTheOthers() throws Exception {
+		cfg.theme = "glassy";
+		Easel one = Easel.of(W, H), both = Easel.of(W, H);
+		one.world();
+		both.world();
+		dev.skyglass.gui.Titles.coop("New Coop Message", dev.skyglass.chat.CoopChat.COLOR);
+		Thread.sleep(200);
+		dev.skyglass.gui.Titles.render(one);
+		dev.skyglass.gui.Titles.show("DONE", "Mithril Miner", 0xFF7AD9);
+		Thread.sleep(200);
+		dev.skyglass.gui.Titles.render(both);
+		one.save("coop-title");
+		both.save("coop-title-and-done");
+		Easel empty = Easel.of(W, H);
+		empty.world();
+		assertTrue(empty.differs(one) > 200);
+		assertTrue(one.differs(both) > 200);
+	}
+
 	/** Any window of SkyGlass, painted until its opening movement is over. */
 	private static Easel window(String id, String name, java.util.function.Supplier<net.minecraft.client.gui.screens.Screen> make) throws Exception {
 		cfg.theme = id;

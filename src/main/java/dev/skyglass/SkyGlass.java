@@ -369,6 +369,7 @@ public class SkyGlass implements ClientModInitializer {
 		dev.skyglass.inventory.ShopValue.init();
 		dev.skyglass.chat.Aliases.init();
 		dev.skyglass.ai.AgentPet.init(); // AI 7: "hey <name> …" in the chat
+		dev.skyglass.chat.CoopChat.init(); // 5.8.2: after AgentPet, so a question to the pet never goes to the co-op
 		dev.skyglass.ai.PetVoice.init(); // AI 10.1: push to talk
 		dev.skyglass.ai.PetSpeech.init(); // AI 10.2: reads answers aloud
 		dev.skyglass.ai.AiNotify.init(); // 4.26: the answer arrives with every window closed, and says so

@@ -21,6 +21,7 @@ public final class ChatClassifier {
 					+ "^Party (?:Members|Leader|Moderators)\\b|\\bpromoted .{1,40} to Party\\b|\\btransferred the party\\b|"
 					+ "^You (?:are not|aren't) in a party\\b|^You have 60 seconds to accept\\b|\\bClick here to join\\b|\\bthe party leader\\b");
 	private static final Pattern GUILD_LINE = Pattern.compile("^(?:Guild|Officer)\\s*>");
+	private static final Pattern COOP_LINE = Pattern.compile("^Co-?op\\s*>");
 	private static final Pattern CHANNEL_SWITCH = Pattern.compile("^You are now in the (ALL|PARTY|GUILD|OFFICER) channel");
 
 	/** "[301] [MVP+] Name: msg", the SkyBlock level in front is always there in SkyBlock public chat. */
@@ -41,6 +42,7 @@ public final class ChatClassifier {
 	public static ChatChannel classify(String text, IntSupplier firstColor) {
 		if (text == null || text.isEmpty()) return null;
 		if (GUILD_LINE.matcher(text).find()) return ChatChannel.GUILD;
+		if (COOP_LINE.matcher(text).find()) return ChatChannel.COOP;
 		var sw = CHANNEL_SWITCH.matcher(text);
 		if (sw.find()) {
 			return switch (sw.group(1)) {

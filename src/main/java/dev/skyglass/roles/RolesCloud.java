@@ -171,11 +171,14 @@ public final class RolesCloud {
 			return;
 		}
 		wasOn = true;
-		if (mc.player == null || busy) return;
+		if (busy) return;
 		if (token == null) {
+			// 5.8.1: the sign-in of the last game comes back first; else signed in already in the title screen (it needs the account only)
+			if (Saved.restore()) return;
 			if (now - loginAt > retryMs) login(mc, now);
 			return;
 		}
+		if (mc.player == null) return;
 		if (now - beatAt > BEAT_MS) beat(mc, now);
 		else if (now - rosterAt > ROSTER_MS) roster(now);
 	}
@@ -271,6 +274,7 @@ public final class RolesCloud {
 		if (user == null || user.getProfileId() == null) return;
 		loginAt = now;
 		busy = true;
+		problem = "";
 		String name = user.getName(), uuid = user.getProfileId().toString().replace("-", "");
 		mc.getProfileKeyPairManager().prepareKeyPair().whenCompleteAsync((pair, err) -> {
 			try {
@@ -302,12 +306,13 @@ public final class RolesCloud {
 				token = o.get("token").getAsString();
 				problem = "";
 				me(o, user.getProfileId(), null);
+				Saved.save(user.getProfileId(), token);
 				retryMs = 30_000;
 				beatAt = System.currentTimeMillis() - BEAT_MS + 5000; // the first beat soon: your look and numbers
 				rosterAt = 0;
 			} catch (Exception e) {
 				if (problem.isEmpty()) problem = "The SkyGlass service could not be reached.";
-				retryMs = Math.min(30 * 60_000, retryMs * 2); // later, and rarely
+				retryMs = Math.min(5 * 60_000, retryMs * 2); // later, but within minutes (5.8.1: was half an hour)
 				SkyGlass.LOGGER.info("SkyGlass roles: sign-in failed ({}): {}", e.getMessage(), problem);
 			} finally {
 				busy = false;
@@ -403,7 +408,7 @@ public final class RolesCloud {
 		HTTP.sendAsync(post("/v1/users/beat", body), HttpResponse.BodyHandlers.ofString()).handle((r, e) -> {
 			try {
 				if (e != null || r == null) Minecraft.getInstance().execute(() -> played += add); // it did not arrive: counted again next time
-				else if (r.statusCode() == 401) token = null; // the week is over: sign in again
+				else if (r.statusCode() == 401) signedOut(); // the week is over: sign in again
 				else if (r.statusCode() == 200) me(JsonParser.parseString(r.body()).getAsJsonObject(), id, sentStyle);
 			} catch (Exception ignored) {
 				// an answer that cannot be read changes nothing
@@ -481,9 +486,98 @@ public final class RolesCloud {
 		}
 	}
 
+	/** The service no longer knows the sign-in: forget it and sign in again soon. */
+	private static void signedOut() {
+		token = null;
+		Saved.forget();
+		loginAt = 0;
+		retryMs = 30_000;
+	}
+
+	/**
+	 * 5.8.1 (the owner: "always signed in"): the sign-in of the last game, kept in config/skyglass/roles-signin.json for the account and
+	 * the service it is for. The token stands for the account for a week only and opens nothing but the SkyGlass service (no Minecraft
+	 * session, no key). Not older than six days; a service that no longer knows it answers 401 and SkyGlass signs in anew.
+	 */
+	private static final class Saved {
+		private static final long MAX_AGE_MS = 6L * 24 * 60 * 60_000;
+		private static boolean tried;
+
+		private static java.nio.file.Path file() {
+			return GlassConfig.dir().resolve("roles-signin.json");
+		}
+
+		/** Once a game: takes the saved sign-in back when it is this account's and this service's. true: signed in again. */
+		static boolean restore() {
+			if (tried) return false;
+			tried = true;
+			UUID id = account();
+			if (id == null) {
+				tried = false; // the account is not there yet: next time
+				return false;
+			}
+			try {
+				java.nio.file.Path f = file();
+				if (!java.nio.file.Files.isRegularFile(f)) return false;
+				JsonObject o = JsonParser.parseString(java.nio.file.Files.readString(f)).getAsJsonObject();
+				String t = o.has("token") ? o.get("token").getAsString() : "";
+				long at = o.has("at") ? o.get("at").getAsLong() : 0;
+				if (t.isEmpty() || !id.toString().equals(o.get("account").getAsString()) || !AiCloud.url().equals(o.get("url").getAsString())
+						|| System.currentTimeMillis() - at > MAX_AGE_MS || System.currentTimeMillis() < at) {
+					forget();
+					return false;
+				}
+				Role r = o.has("role") ? Role.of(o.get("role").getAsString()) : null;
+				if (r != null) myRole = r;
+				token = t;
+				problem = "";
+				beatAt = System.currentTimeMillis() - BEAT_MS + 5000; // the first beat soon: it also proves the sign-in still holds
+				rosterAt = 0;
+				self();
+				version++;
+				return true;
+			} catch (Exception e) {
+				SkyGlass.LOGGER.info("SkyGlass roles: saved sign-in unreadable ({})", e.toString());
+				forget();
+				return false;
+			}
+		}
+
+		static void save(UUID id, String t) {
+			if (id == null || t == null) return;
+			JsonObject o = new JsonObject();
+			o.addProperty("account", id.toString());
+			o.addProperty("url", AiCloud.url());
+			o.addProperty("token", t);
+			o.addProperty("at", System.currentTimeMillis());
+			o.addProperty("role", myRole.name());
+			try {
+				java.nio.file.Path f = file(), tmp = f.resolveSibling("roles-signin.json.tmp");
+				java.nio.file.Files.writeString(tmp, GSON.toJson(o));
+				try {
+					java.nio.file.Files.setPosixFilePermissions(tmp, java.nio.file.attribute.PosixFilePermissions.fromString("rw-------"));
+				} catch (UnsupportedOperationException | java.io.IOException ignored) {
+					// Windows: the user's own folder
+				}
+				java.nio.file.Files.move(tmp, f, java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+			} catch (Exception e) {
+				SkyGlass.LOGGER.info("SkyGlass roles: sign-in not saved ({})", e.toString());
+			}
+		}
+
+		static void forget() {
+			try {
+				java.nio.file.Files.deleteIfExists(file());
+			} catch (Exception ignored) {
+				// gone or locked: the next sign-in writes it anew
+			}
+		}
+	}
+
 	private static void leave() {
 		String t = token;
 		token = null;
+		Saved.forget();
 		owner = false;
 		JsonObject body = new JsonObject();
 		body.addProperty("v", 1);
@@ -505,7 +599,7 @@ public final class RolesCloud {
 			try {
 				if (r.statusCode() == 200) return new Answer(JsonParser.parseString(r.body()).getAsJsonObject(), null);
 				if (r.statusCode() == 401) {
-					token = null;
+					signedOut();
 					return new Answer(null, "Signed out - try again in a moment.");
 				}
 				return new Answer(null, r.statusCode() == 404 ? "Not found." : "The service answered " + r.statusCode() + ".");

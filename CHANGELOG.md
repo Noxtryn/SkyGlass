@@ -3,6 +3,13 @@
 What changed in each version of SkyGlass, newest first. The section of a version is also its release note on GitHub.
 **Next** collects what the coming version brings - it is not released yet (there is none while everything is in a version).
 
+## 5.8.2 - Co-op chat, sign-in and lighter glass
+
+- **Co-op chat:** the glass chat has a Co-op tab; what you type there goes out with `/cc`. When a co-op member writes, a small light blue "New Coop Message" appears above the middle and a chime of its own plays. `Chat > Co-op message: title / sound` (both on by default).
+- **Roles sign-in:** you stay signed in. The sign-in is kept for the week it is valid and comes back at the next start, already in the title screen; a failed try is repeated within minutes. Building with a service address that is not one now stops the build.
+- **Inventory preview:** your figure has its true size again when a mod shrinks your player (ScaleMe); it no longer sits too low or loses its feet.
+- **Less work per frame:** unchanged glass cards are drawn from a small cache, buffers are reused, and what lies outside the screen is skipped. The look is the same.
+
 ## 5.8.1 - The Rift and fixes
 
 - **The Rift:** visit tracking, a guide with Enigma Soul search, puzzle helpers, highlights and combat alerts. Rift side quests, a Rift library, Puff and Bacte signals, glow, landing arcs, particle paths, a walking guide and a Bloodfiend phase clock. Three Mirrorverse routes and your own Timecharm gallery.

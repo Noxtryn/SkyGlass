@@ -192,6 +192,10 @@ final class CatalogScreen {
 						sw("Message animations", c -> c.chatAnimations, (c, v) -> c.chatAnimations = v),
 						feature("Tab suggestions (/warp, /joininstance …)", c -> c.chatSuggest, (c, v) -> c.chatSuggest = v).essential(),
 						sw("Tabs switch channel", c -> c.chatSwitchChannel, (c, v) -> c.chatSwitchChannel = v),
+						feature("Co-op message: title", c -> c.coopTitle, (c, v) -> c.coopTitle = v).essential()
+								.note("\"New Coop Message\" when a co-op member writes").keywords("coop co-op cc chat message title notification alert"),
+						sw("Co-op message: sound", c -> c.coopSound, (c, v) -> c.coopSound = v)
+								.note("A chime of its own, only for this").keywords("coop co-op cc chat message sound ping notification alert"),
 						feature("Ctrl+click a line: copy it", c -> c.chatCopy, (c, v) -> c.chatCopy = v).essential().when(c -> c.chatOverlay)
 								.note("The whole message, without colours").keywords("copy chat line clipboard ctrl click"),
 						feature("Players' lines without brackets and rank", c -> c.chatCleanNames, (c, v) -> c.chatCleanNames = v)

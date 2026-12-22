@@ -301,6 +301,8 @@
   "protectedTrees": true,
   "composterCard": true,
   "chatCopy": true,
+  "coopTitle": true,
+  "coopSound": true,
   "itemGemSlots": false,
   "fossilSolver": true,
   "oreEspOn": true,

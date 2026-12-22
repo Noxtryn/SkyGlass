@@ -15,6 +15,7 @@
 		"InventoryScreenMixin",
 		"PlayerHudStateInvoker",
 		"GuiGraphicsExtractorMixin",
+		"GuiRenderStateMixin",
 		"TooltipRenderUtilMixin",
 		"MinecraftMixin",
 		"MiningUseMixin",

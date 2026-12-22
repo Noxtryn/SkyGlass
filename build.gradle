@@ -227,6 +227,11 @@ if (!project.hasProperty("cloudUrl") && withPrivate) {
 		}
 	}
 }
+// 5.8.2: a local 5.8.1 was built with the placeholder of the comment below as address - nobody could sign in there. An address that is not one stops the build; empty stays allowed (no online service).
+if (!cloudUrl.isEmpty() && !(cloudUrl ==~ /https:\/\/[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+(:\d+)?(\/\S*)?/)) {
+	throw new GradleException("-PcloudUrl is no https address: '" + cloudUrl + "' (give the service's address, or leave it empty)")
+}
+if (cloudUrl.isEmpty() && withPrivate) logger.warn("SkyGlass: no cloudUrl - this private build has no online service (no sign-in, no AI)")
 def generateCloudConfig = tasks.register("generateCloudConfig") {
 	def out = layout.buildDirectory.dir("generated/cloud")
 	def value = cloudUrl

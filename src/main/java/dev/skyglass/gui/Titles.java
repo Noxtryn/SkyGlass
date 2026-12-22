@@ -40,6 +40,7 @@ public final class Titles {
 		boolean boldSub;
 		long shownAt, life;
 		boolean middle, instant;
+		float height = 0.3f; // where it sits when it is not in the middle, of the screen's height
 
 		void set(String t, String s, int rgb, boolean mid, boolean inst, long lifeMs) {
 			title = t;
@@ -181,6 +182,7 @@ public final class Titles {
 		long now = System.currentTimeMillis();
 		boolean held = HELD.visible(now);
 		boolean shown = SHOWN.visible(now);
+		if (COOP.visible(now)) draw(g, Minecraft.getInstance().font, COOP, now);
 		if (WORM.visible(now)) {
 			Font font = Minecraft.getInstance().font;
 			if (held && HELD.middle) {
@@ -215,7 +217,7 @@ public final class Titles {
 		float a = Math.min(in, out);
 		float scale = s.scale + (1.0F - in) * s.scale * 0.3F;
 		int cx = g.guiWidth() / 2;
-		int cy = s.middle ? g.guiHeight() / 2 : Math.round(g.guiHeight() * 0.3F);
+		int cy = s.middle ? g.guiHeight() / 2 : Math.round(g.guiHeight() * s.height);
 		if (s.middle) {
 			HudLayout.begin(g, "bite", g.guiWidth() / 2.0F - 55.0F, g.guiHeight() / 2.0F - 20.0F, 110.0F, 40.0F);
 		}
@@ -273,6 +275,16 @@ public final class Titles {
 		}
 
 		WORM.set(title, subtitle, color, false, true, 3000L);
+	}
+
+	/** 5.8.2: a small title above the others' place, so both can stand at once. */
+	private static final Titles.Slot COOP = new Titles.Slot();
+
+	public static void coop(String title, int color) {
+		if (DebugLog.on) DebugLog.show("Titles.coop", title, "", false);
+		COOP.set(title, "", color, false, false, 2800L);
+		COOP.scale = 2f;
+		COOP.height = 0.16f;
 	}
 
 	public static void clearWorm() {

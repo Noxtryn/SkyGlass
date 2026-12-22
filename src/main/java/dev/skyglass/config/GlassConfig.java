@@ -61,6 +61,8 @@ public final class GlassConfig {
 	public boolean chatAnimations = true;
 	/** Chat: clicking a tab also runs /chat party, /chat guild or /chat all (on Hypixel only). */
 	public boolean chatSwitchChannel = true;
+	/** 5.8.2: a co-op member writes: the small title "New Coop Message" / a sound of its own (chat/CoopChat). */
+	public boolean coopTitle = true, coopSound = true;
 	/** The glass panel and the tabs also show while the chat is closed (and the chosen channel filter stays on). */
 	public boolean chatHudOverlay = true;
 	/** Chat: how far (screen units) the chat sits above its vanilla spot; negative moves it down, e.g. when another mod already lifts it. */

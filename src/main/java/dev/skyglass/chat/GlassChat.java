@@ -142,19 +142,27 @@ public final class GlassChat {
 
 	/** On Hypixel the tab also moves what you type into that channel, exactly like typing /chat party yourself. */
 	private static void sendChannelCommand(ChatChannel ch) {
-		if (ch.command == null) return;
+		if (ch.command == null || ch == ChatChannel.COOP) return; // co-op: every message goes out with /cc instead
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player == null) return;
 		long now = System.currentTimeMillis();
 		if (now - lastCommand < 350) return;
 		lastCommand = now;
-		ServerData sd = mc.getCurrentServer();
-		boolean hypixel = sd != null && sd.ip != null && sd.ip.toLowerCase(Locale.ROOT).contains("hypixel");
-		if (!hypixel) {
+		if (!onHypixel(mc)) {
 			SkyGlass.LOGGER.info("[chat] would send /{} (not connected to Hypixel)", ch.command);
 			return;
 		}
 		mc.player.connection.sendCommand(ch.command);
+	}
+
+	private static boolean onHypixel(Minecraft mc) {
+		ServerData sd = mc.getCurrentServer();
+		return sd != null && sd.ip != null && sd.ip.toLowerCase(Locale.ROOT).contains("hypixel");
+	}
+
+	/** The Co-op tab is chosen and tabs decide where you write: a typed message goes to the co-op (chat/CoopChat). */
+	static boolean writesToCoop() {
+		return enabled() && active == ChatChannel.COOP && GlassConfig.get().chatSwitchChannel && onHypixel(Minecraft.getInstance());
 	}
 
 	/** The chat line under the mouse in the last frame of the open chat, or null (Ctrl+click copies its message). */
@@ -394,7 +402,7 @@ public final class GlassChat {
 			tip.add(Component.literal(hoveredTab.label + " chat").withStyle(net.minecraft.ChatFormatting.WHITE));
 			tip.add(Component.literal(hoveredTab.description).withStyle(net.minecraft.ChatFormatting.GRAY));
 			if (hoveredTab.command != null && cfg.chatSwitchChannel) {
-				tip.add(Component.literal("Click: /" + hoveredTab.command).withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+				tip.add(Component.literal((hoveredTab == ChatChannel.COOP ? "You write with /" : "Click: /") + hoveredTab.command).withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
 			}
 			g.setComponentTooltipForNextFrame(font, tip, c.mouseX(), c.mouseY());
 		}

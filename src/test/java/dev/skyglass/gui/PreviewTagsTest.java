@@ -25,4 +25,15 @@ class PreviewTagsTest {
 	@Test void noStateIsNoProblem() {
 		assertDoesNotThrow(() -> PreviewTags.strip(null));
 	}
+
+	/** 22.12.2026: ScaleMe set your render scale to 0.44, so the inventory's player came out too big and cut off at the feet. */
+	@Test void theFigureGetsItsOwnScaleBack() {
+		net.minecraft.client.renderer.entity.state.LivingEntityRenderState s = new net.minecraft.client.renderer.entity.state.LivingEntityRenderState();
+		s.scale = 0.44f;
+		assertSame(s, PreviewTags.trueScale(s, 1f));
+		assertEquals(1f, s.scale);
+		PreviewTags.trueScale(s, Float.NaN);
+		assertEquals(1f, s.scale, "no nonsense scale");
+		assertDoesNotThrow(() -> PreviewTags.trueScale(null, 1f));
+	}
 }

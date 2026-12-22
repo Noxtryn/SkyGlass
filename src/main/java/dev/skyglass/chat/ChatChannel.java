@@ -5,7 +5,9 @@ public enum ChatChannel {
 	ALL("All", null, 0xB8C4D6, "Every message"),
 	PUBLIC("Public", "chat all", 0xE8EEF8, "Messages from other players"),
 	PARTY("Party", "chat party", 0x6FA8FF, "Party messages and notices"),
-	GUILD("Guild", "chat guild", 0x5BE58A, "Guild and officer messages");
+	GUILD("Guild", "chat guild", 0x5BE58A, "Guild and officer messages"),
+	/** 5.8.2: no channel switch at Hypixel - what you type in this tab goes out with /cc (chat/CoopChat). */
+	COOP("Co-op", "cc", CoopChat.COLOR, "Messages of your SkyBlock co-op");
 
 	public final String label;
 	public final String command;

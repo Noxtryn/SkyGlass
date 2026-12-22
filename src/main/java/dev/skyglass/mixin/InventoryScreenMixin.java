@@ -26,6 +26,9 @@ public abstract class InventoryScreenMixin {
 			at = @At("RETURN"))
 	private static void skyglass$noTag(LivingEntity entity, org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<net.minecraft.client.renderer.entity.state.EntityRenderState> cir) {
 		dev.skyglass.gui.PreviewTags.strip(cir.getReturnValue());
+		// 22.12.2026: a mod that shrinks only the render scale (ScaleMe) made the figure too big and cut it off at the feet
+		if (cir.getReturnValue() instanceof net.minecraft.client.renderer.entity.state.LivingEntityRenderState living)
+			dev.skyglass.gui.PreviewTags.trueScale(living, entity.getScale());
 	}
 	// #end
 	/* #mc26.4

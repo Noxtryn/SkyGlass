@@ -64,13 +64,25 @@ public final class AiCloud {
 					Properties p = new Properties();
 					p.load(in);
 					String u = p.getProperty("url", "").strip();
-					if (u.startsWith("https://")) url = u.replaceAll("/+$", "");
+					if (valid(u)) url = u.replaceAll("/+$", "");
+					else if (!u.isEmpty()) SkyGlass.LOGGER.warn("SkyGlass AI: cloud.properties holds no address ({}) - no online service in this build", u);
 				}
 			} catch (Exception e) {
 				SkyGlass.LOGGER.warn("SkyGlass AI: cloud.properties unreadable", e);
 			}
 		}
 		return url;
+	}
+
+	/** 5.8.1: an https address with a host - the placeholder of the build's comment ("https://...  (empty = …)") is none. */
+	static boolean valid(String u) {
+		if (u == null || !u.startsWith("https://") || u.chars().anyMatch(Character::isWhitespace)) return false;
+		try {
+			String host = URI.create(u).getHost();
+			return host != null && host.contains(".") && !host.startsWith(".") && !host.endsWith(".");
+		} catch (IllegalArgumentException e) {
+			return false;
+		}
 	}
 
 	public static boolean available() {

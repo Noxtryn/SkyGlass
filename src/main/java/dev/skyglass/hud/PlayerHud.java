@@ -22,7 +22,9 @@ public final class PlayerHud {
         HudLayout.begin(g, "live-player", x, y, w, h);
         try {
             if (GlassConfig.get().livePlayerHudBackground) GlassKit.pane(g, x, y, w, h, GlassConfig.get().cornerRadius);
+            if (!dev.skyglass.gui.Glass.visible(g, x + 3, y + 3, w - 6, h - 6)) return;
             var state = PlayerHudStateInvoker.skyglass$extract(mc.player);
+            state.lightCoords = net.minecraft.util.LightCoordsUtil.FULL_BRIGHT; // #mc26.2
             if (state instanceof net.minecraft.client.renderer.entity.state.ArmedEntityRenderState armed) {
                 refreshVacuumHand(mc, armed.rightHandItemState, armed.rightHandItemStack,
                         net.minecraft.world.item.ItemDisplayContext.THIRD_PERSON_RIGHT_HAND);
