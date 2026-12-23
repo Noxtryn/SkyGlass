@@ -437,6 +437,6 @@ public final class Symbols {
 	public static void tile(GuiGraphicsExtractor g, Glyph s, int x, int y, int size, int rgb, float alpha) {
 		int a = Math.round(255 * Ui.clamp01(alpha));
 		Glass.round(g, x, y, size, size, Math.max(3, size / 4), Ui.argb(a, Glass.lighten(rgb, 0.12f)), Ui.argb(a, rgb));
-		draw(g, s, x + (size - s.w) / 2, y + (size - s.h) / 2, Ui.argb(a, 0xFFFFFF));
+		draw(g, s, x + (size - s.w) / 2, y + (size - s.h) / 2, Ui.argb(a, dev.skyglass.gui.Tone.WHITE));
 	}
 }

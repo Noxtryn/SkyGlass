@@ -123,7 +123,10 @@ public final class GlassUi {
 			g.fill(x, y, x + w, y + h, mul(0x94000000, a));
 			return;
 		}
-		GlassConfig cfg = GlassConfig.get();
+		if (Tone.light()) { // ink is read on it: hardly anything of the world or the picture may come through
+			g.fillGradient(x, y, x + w, y + h, mul(0xDC10131A, a), mul(0xEA181C24, a));
+			return;
+		}
 		float o = dev.skyglass.gui.Theme.opacity();
 		int top = Glass.argb(Math.round(255 * (0.26f + 0.34f * o) * strength * a), Glass.lighten(dev.skyglass.gui.Theme.tint(), 0.07f));
 		int bot = Glass.argb(Math.round(255 * (0.40f + 0.40f * o) * strength * a), dev.skyglass.gui.Theme.tint());
@@ -210,7 +213,7 @@ public final class GlassUi {
 		int r = Math.max(2, Math.min(5, Math.min(w, h) / 3));
 		if (Theme.classic()) {
 			Glass.flat(g, x, y, w, h, r, checked ? Glass.argb(0xFF, c.accent) : Theme.F_FIELD, checked ? 0 : Glass.lerp(Theme.F_LINE, 0xFF5A616D, hv), alpha);
-			if (checked) tick(g, x, y, w, h, mul(Theme.ink(c.accent & 0xFFFFFF), alpha));
+			if (checked) tick(g, x, y, w, h, mul(Tone.on(c.accent & 0xFFFFFF, Theme.ink(c.accent & 0xFFFFFF)), alpha));
 			return;
 		}
 		if (checked) {

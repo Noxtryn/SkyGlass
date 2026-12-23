@@ -9,6 +9,11 @@ import com.terraformersmc.modmenu.api.ModMenuApi;
  * the class is never loaded.
  */
 public final class ModMenuEntry implements ModMenuApi {
+	/** Mod Menu's list, for the button in the pause menu; only call it when Mod Menu is installed. */
+	public static net.minecraft.client.gui.screens.Screen list(net.minecraft.client.gui.screens.Screen back) {
+		return ModMenuApi.createModsScreen(back);
+	}
+
 	@Override
 	public ConfigScreenFactory<?> getModConfigScreenFactory() {
 		return dev.skyglass.settings.SettingsScreen::new;

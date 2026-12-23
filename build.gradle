@@ -45,6 +45,9 @@ if (withPrivate) {
 	}
 }
 
+// 22.12.2026: what only the cheat edition has and nothing of the legit one speaks to: these files are not even compiled there
+def cheatOnly = ["net/Socks5Handler", "net/ProxyEntry", "client/ProxyScreen", "mixin/ProxyConnectMixin", "mixin/ProxyPingMixin", "mixin/ServerNameResolverMixin"].collect { "dev/skyglass/${it}.java".toString() }
+
 // 4.27: the legit edition (docs/STORE.md). Its sources are made from the same code: what stands between "// #full" and "// #end"
 // is left out, and every file of src/legit takes the place of the one of the same name (empty classes instead of the soft cheats and
 // the updater, a mixin that never lets anything be drawn through walls). The GitHub edition is built from src/main as it is.
@@ -123,6 +126,7 @@ if (legit || mc != "26.2") {
 					to.setText(text, "UTF-8")
 				}
 				common.eachFileRecurse(groovy.io.FileType.FILES) { f ->
+					if (isLegit && cheatOnly.contains(common.toPath().relativize(f.toPath()).toString().replace("\\", "/"))) return
 					def to = new File(target, common.toPath().relativize(f.toPath()).toString())
 					to.parentFile.mkdirs()
 					convert(f, to)
@@ -149,10 +153,10 @@ if (legit || mc != "26.2") {
 	// the updater is not in the legit edition, so neither is its test
 	if (legit) sourceSets.test.java.exclude("dev/skyglass/data/UpdateRetryTest.java")
 	// 22.12.2026: the mineshaft ESP is a soft cheat, empty in the legit edition, so neither is its test
-	if (legit) sourceSets.test.java.exclude("dev/skyglass/mining/ShaftExitTest.java", "dev/skyglass/mining/HoldAttackTest.java", "dev/skyglass/chat/WarpRetryTest.java", "dev/skyglass/mining/BlockOutlineTest.java")
+	if (legit) sourceSets.test.java.exclude("dev/skyglass/mining/ShaftExitTest.java", "dev/skyglass/mining/HoldAttackTest.java", "dev/skyglass/chat/WarpRetryTest.java", "dev/skyglass/mining/BlockOutlineTest.java", "dev/skyglass/net/ProxyTest.java", "dev/skyglass/net/ProxyShow.java", "dev/skyglass/client/ProxyStage.java")
 	// 6.12.2026: the pictures of the themes (look/Easel) - since 10.12.2026 painted with every version's own drawing classes
 	// ... and a class of it left over from an earlier build of the full edition is not run either
-	if (legit) tasks.withType(Test).configureEach { exclude "**/UpdateRetryTest*", "**/ShaftExitTest*", "**/HoldAttackTest*", "**/WarpRetryTest*", "**/BlockOutlineTest*" }
+	if (legit) tasks.withType(Test).configureEach { exclude "**/UpdateRetryTest*", "**/ShaftExitTest*", "**/HoldAttackTest*", "**/WarpRetryTest*", "**/BlockOutlineTest*", "**/ProxyTest*" }
 }
 // whole resource files of another Minecraft version take the place of those of the same name
 def ownResources = mcSteps.reverse().collect { file("src/mc${it}/resources") }.findAll { it.isDirectory() }
@@ -282,6 +286,11 @@ processResources {
 			}
 		}
 	}
+	if (legit) {
+		def left = cheatOnly.collect { it.replaceAll(/.*\/|\.java$/, "") }
+		inputs.property "cheatOnly", left.join(",")
+		filesMatching("skyglass.mixins.json") { filter { String line -> left.contains(line.trim().replace('"', "").replace(",", "")) ? null : line } }
+	}
 	filesMatching("fabric.mod.json") {
 		expand "version": version, "jars": jars, "minecraft": range
 		if (describe != null) filter { String line -> line.trim().startsWith("\"description\":") ? "\t\"description\": \"" + describe + "\"," : line }
@@ -297,7 +306,7 @@ if (legit) {
 			def problems = []
 			new java.util.zip.ZipFile(jarFile.get().asFile).withCloseable { zip ->
 				zip.entries().each { e ->
-					if (e.name.startsWith("dev/skyglass/tools/") || e.name == "META-INF/services/dev.skyglass.Addons\$Addon") problems << "a private part: ${e.name}"
+					if (e.name.startsWith("dev/skyglass/tools/") || cheatOnly.contains(e.name.replaceAll(/(\$.*)?\.class$/, ".java")) || e.name == "META-INF/services/dev.skyglass.Addons\$Addon") problems << "a private part: ${e.name}"
 				}
 				def text = { String name ->
 					def e = zip.getEntry("dev/skyglass/${name}.class")
@@ -360,5 +369,6 @@ jar {
 	from("LICENSE") {
 		rename { "${it}_$projectName" }
 	}
+	from("THIRD-PARTY-NOTICES.md")
 	nested.each { n -> from(file("${nestedDir}/${n}.jar")) { into "META-INF/jars" } }
 }

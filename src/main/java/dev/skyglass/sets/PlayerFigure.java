@@ -72,10 +72,21 @@ public final class PlayerFigure {
 	#end */
 
 	/**
-	 * Draws the figure into the box and turns it towards (lookX, lookY) - pass the box centre for a straight look.
+	 * The size of a figure that stays inside its tile (22.12.2026: it filled the whole card, its arms over the frame and over the rarity bars).
+	 * One unit is one pixel per block; dressed, a player is about 0.9 blocks wide and {@link #TALL} high.
+	 */
+	public static int scale(int tileW, int tileH) {
+		return Math.max(8, Math.min(Math.round(tileW / 0.98f), Math.round(tileH * 0.88f / TALL)));
+	}
+
+	/** How high a dressed player is, in blocks. */
+	public static final float TALL = 1.88f;
+
+	/**
+	 * Draws the figure into the middle of the box, "scale" pixels per block, and turns it towards (lookX, lookY) - pass the box centre for a straight look.
 	 * Returns false when nothing was drawn.
 	 */
-	public static boolean draw(GuiGraphicsExtractor g, List<ItemStack> pieces, int x1, int y1, int x2, int y2, float lookX, float lookY) {
+	public static boolean draw(GuiGraphicsExtractor g, List<ItemStack> pieces, int x1, int y1, int x2, int y2, int scale, float lookX, float lookY) {
 		if (!available()) return false;
 		try {
 			Minecraft mc = Minecraft.getInstance();
@@ -83,9 +94,6 @@ public final class PlayerFigure {
 			for (int i = 0; i < SLOTS.length; i++) {
 				p.setItemSlot(SLOTS[i], i < pieces.size() ? COPIES.computeIfAbsent(pieces.get(i), ItemStack::copy) : ItemStack.EMPTY);
 			}
-			int w = x2 - x1, h = y2 - y1;
-			// a player is about 0.9 blocks wide and 1.8 tall; one scale unit is one pixel per block
-			int scale = Math.max(8, Math.min(Math.round(w / 0.95f), Math.round(h / 1.95f)));
 			InventoryScreen.extractEntityInInventoryFollowsMouse(g, x1, y1, x2, y2, scale, 0.0625f, lookX, lookY, p); // #mc<26.4
 			//#mc26.4 figure(g, x1, y1, x2, y2, scale, 0.0625f, lookX, lookY, p);
 			return true;

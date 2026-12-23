@@ -1,123 +1,187 @@
 <p align="center">
-  <a href="https://noxtryn.github.io/SkyGlass/"><img src="docs/readme/banner.webp" width="100%" alt="SkyGlass - SkyBlock, refined. One mod for all of Hypixel SkyBlock, for Minecraft 26.2, 26.3 and 26.4."></a>
+  <a href="https://noxtryn.github.io/SkyGlass/"><img src="docs/readme/banner.webp" width="100%" alt="SkyGlass. SkyBlock, refined. For Minecraft 26.2 to 26.4 with Fabric, free and open source."></a>
 </p>
 
 <p align="center">
-  <a href="https://noxtryn.github.io/SkyGlass/"><img src="docs/readme/btn-website.svg" height="44" alt="Website"></a>&nbsp;
-  <a href="https://github.com/Noxtryn/SkyGlass/releases/latest"><img src="docs/readme/btn-download.svg" height="44" alt="Download"></a>&nbsp;
-  <a href="#install"><img src="docs/readme/btn-minecraft.svg" height="44" alt="Minecraft 26.2, 26.3 and 26.4 with Fabric"></a>&nbsp;
-  <a href="#more-by-freelocs"><img src="docs/readme/btn-more.svg" height="44" alt="More by Freelocs"></a>
+  <a href="https://github.com/Noxtryn/SkyGlass/releases/latest"><img src="docs/readme/btn/download.webp" height="48" alt="Download"></a>&nbsp;
+  <a href="https://noxtryn.github.io/SkyGlass/assets/media/film.mp4"><img src="docs/readme/btn/video.webp" height="48" alt="Watch the film"></a>&nbsp;
+  <a href="https://noxtryn.github.io/SkyGlass/"><img src="docs/readme/btn/website.webp" height="48" alt="Website"></a>&nbsp;
+  <a href="CHANGELOG.md"><img src="docs/readme/btn/changes.webp" height="48" alt="What is new"></a>&nbsp;
+</p>
+
+<h3 align="center">One mod. All of SkyBlock.</h3>
+
+<p align="center">
+  A HUD that knows your island, menus made of glass, helpers for every skill and an AI that knows your profile.<br>
+  Made by an Ironman player for Hypixel SkyBlock. <b>SkyAttribute</b> and <b>SkyForge</b> are inside.
 </p>
 
 <p align="center">
-  <b>SkyGlass</b> is a free client mod for <b>Hypixel SkyBlock</b> - one mod for the whole game.<br>
-  HUD and scoreboard, menus and storage, helpers for every island and an AI that knows your profile, in one calm look.<br>
-  <b>SkyAttribute</b> and <b>SkyForge</b> come inside: one jar, three tools.
+  <a href="https://noxtryn.github.io/SkyGlass/assets/media/film.mp4"><img src="docs/readme/film.webp" width="100%" alt="The film: SkyGlass in the game"></a>
+  <br><sub>87 seconds, with sound: click the picture. The film contains fast cuts and flashing light.</sub>
 </p>
 
-<p align="center">
-  <img src="docs/readme/scenes/hero.webp" width="100%" alt="SkyGlass's HUD cards coming in over a SkyBlock island">
-</p>
+## The HUD, card by card
 
-## Tour
-
-Every moving picture here is SkyGlass itself: its own cards and windows, drawn by the mod's code, over the islands they belong to.
-
-### Cards that know where you are
-
-Each island brings its own cards, and they leave with you. In the mines: commissions with a guide, powder, the forge and the Crystal
-Hollows map. In the Garden: crops per hour, pests, visitors, contests and the composter. On the water and in the woods: bites, rare
-sea creatures, trophy fish, trees, shards and the hunt.
-
-<img src="docs/readme/scenes/islands.webp" width="100%" alt="Mining, Garden, fishing and foraging cards over their islands">
-
-### Everything you own, in one window
-
-Every backpack and Ender Chest page side by side, with a search that finds an item wherever it is - and every item in the game in a
-list of its own, with prices, recipes and uses. Nothing assumes you buy from the Bazaar: SkyGlass is made on Ironman.
-
-<img src="docs/readme/scenes/storage.webp" width="100%" alt="The storage window and the item list">
-
-### One app for every setting
-
-Type `/sg`. Every switch stands once, sorted by island and skill, and a search finds it in a word. Profiles switch your whole setup
-with a click. If you keep another SkyBlock mod, SkyGlass asks once who shows what, so nothing is there twice.
-
-<img src="docs/readme/scenes/settings.webp" width="100%" alt="The settings app: a skill page, the search and the look">
-
-### Two looks, both finished
-
-**Glassy** is smoked glass like a gauge, with its own type. **Classic** is the game's own font with a shadow - the way SkyBlock mods
-have always looked. One switch changes every card and window.
-
-<img src="docs/readme/scenes/themes.webp" width="100%" alt="The same HUD in the Glassy look and in the Classic look">
-
-### An assistant that knows your game
-
-Ask SkyGlass AI in your own words, in German or English. It reads your SkyBlock profile, looks things up in the wiki, prices and the
-web, shows every step while it works, and changes settings or HUD cards on your word - each with Undo. Type `/sg ai`.
-
-<img src="docs/readme/scenes/ai.webp" width="100%" alt="SkyGlass AI's window">
-
-## Features
+Each island brings its own cards, and they leave with you. Every one can be moved, resized or switched off.
 
 <table>
   <tr>
-    <td width="50%" valign="top">
-      <h3>On your screen</h3>
-      <ul>
-        <li>A scoreboard and tab list rebuilt from the game's own lines, sorted by what you do</li>
-        <li>Health and mana bars, health bars over mobs with Hypixel's numbers</li>
-        <li>A chat with tabs for public, party and guild, and the noise filtered out</li>
-        <li>Money making: one card for what you grind right now, with coins per hour and your goal</li>
-      </ul>
+    <td width="33%" valign="top">
+      <img src="docs/readme/hud/profit.webp" width="100%" alt="Money card in the game"><br>
+      <b>Money</b><br><sub>Coins, items and goal of what you grind right now</sub>
     </td>
-    <td width="50%" valign="top">
-      <h3>On the islands</h3>
-      <ul>
-        <li><b>Mining:</b> commissions with the way, powder, forge, cold, Nucleus crystals, metal detector</li>
-        <li><b>Farming:</b> crop milestones, pests, visitors, contests, composter, farming weight</li>
-        <li><b>Fishing:</b> bite countdown, sea creatures with health, trophy fish, bait counted with your sack</li>
-        <li><b>Foraging and hunting:</b> trees, whispers, shards, Critter Safari, Trevor</li>
-        <li><b>Diana:</b> the next burrow without the spade again, Mob and Treasure apart, several chains, party waypoints</li>
-        <li><b>Combat:</b> slayer bosses and minibosses, the Crimson Isle's reputation and quests</li>
-      </ul>
+    <td width="33%" valign="top">
+      <img src="docs/readme/hud/nucleus.webp" width="100%" alt="Crystal Nucleus card in the game"><br>
+      <b>Crystal Nucleus</b><br><sub>Every crystal, and where the next one waits</sub>
+    </td>
+    <td width="33%" valign="top">
+      <img src="docs/readme/hud/scatha.webp" width="100%" alt="Scatha card in the game"><br>
+      <b>Scatha</b><br><sub>Worms, the cooldown and your pets</sub>
     </td>
   </tr>
   <tr>
-    <td width="50%" valign="top">
-      <h3>Items and menus</h3>
-      <ul>
-        <li>Storage, wardrobe and equipment as large windows, every item with its worth (NPC value on Ironman)</li>
-        <li>The Auction House and Bazaar with the price under every offer and a search that remembers</li>
-        <li>SkyGlass Icons: 120+ menu icons in two styles - coloured tiles or modern symbols - as their own resource pack</li>
-        <li>Press O: one list of everything you own, and it takes you there</li>
-      </ul>
+    <td width="33%" valign="top">
+      <img src="docs/readme/hud/fishing.webp" width="100%" alt="Fishing card in the game"><br>
+      <b>Fishing</b><br><sub>Every sea creature, the rare ones and your totem</sub>
     </td>
-    <td width="50%" valign="top">
-      <h3>AI and tools</h3>
-      <ul>
-        <li><b>SkyGlass AI</b> with sources under every answer; plans become todos</li>
-        <li><a href="https://github.com/Noxtryn/SkyAttribute">SkyAttribute</a> (shards, attributes, fusions) and <a href="https://github.com/Noxtryn/SkyForge">SkyForge</a> (forge planner) inside</li>
-        <li><b>Glassy</b>, a little glass pet: write <code>hey Glassy …</code> and it opens a page, a menu or a warp</li>
-        <li>Roles, Chroma names and the SkyGlass chat</li>
-      </ul>
+    <td width="33%" valign="top">
+      <img src="docs/readme/hud/fossil.webp" width="100%" alt="Fossil solver card in the game"><br>
+      <b>Fossil solver</b><br><sub>The best tile, live while you dig</sub>
+    </td>
+    <td width="33%" valign="top">
+      <img src="docs/readme/hud/foraging.webp" width="100%" alt="Foraging card in the game"><br>
+      <b>Foraging</b><br><sub>Trees, gifts, Sweep and whispers per hour</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top">
+      <img src="docs/readme/hud/farming.webp" width="100%" alt="Farming card in the game"><br>
+      <b>Farming</b><br><sub>Crops and coins per hour, yaw and pitch</sub>
+    </td>
+    <td width="33%" valign="top">
+      <img src="docs/readme/hud/contest.webp" width="100%" alt="Jacob’s contest card in the game"><br>
+      <b>Jacob’s contest</b><br><sub>Time left, your medal, the crops</sub>
+    </td>
+    <td width="33%" valign="top">
+      <img src="docs/readme/hud/shards.webp" width="100%" alt="Shards card in the game"><br>
+      <b>Shards</b><br><sub>What you caught and what it is worth</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top">
+      <img src="docs/readme/hud/slayer.webp" width="100%" alt="Slayer card in the game"><br>
+      <b>Slayer</b><br><sub>The boss, your goal and the way there</sub>
+    </td>
+    <td width="33%" valign="top">
+      <img src="docs/readme/hud/voidgloom.webp" width="100%" alt="Slayer progress card in the game"><br>
+      <b>Slayer progress</b><br><sub>Kills left, next level, RNG meter</sub>
+    </td>
+    <td width="33%" valign="top">
+      <img src="docs/readme/hud/zealots.webp" width="100%" alt="The End card in the game"><br>
+      <b>The End</b><br><sub>Zealots, special ones and Final Destination</sub>
     </td>
   </tr>
 </table>
 
-Your keys and short commands, an Ironman planner, a self-updating jar, and frames first: every card is drawn as one piece, and
-nothing shows on an island it does not belong to. Everything that changed, version by version: [CHANGELOG.md](CHANGELOG.md).
+## Made for every way you play
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/readme/icon/mining.webp" width="72" align="left" alt="">
+      <h3>Mining</h3>
+      <p>Commissions with the way there, powder, forge, cold, Nucleus crystals, metal detector and the Glacite Tunnels.</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/readme/icon/farming.webp" width="72" align="left" alt="">
+      <h3>Farming</h3>
+      <p>Crop milestones, pests, visitors, contests, the composter and your farming weight.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/readme/icon/fishing.webp" width="72" align="left" alt="">
+      <h3>Fishing</h3>
+      <p>Bite countdown, sea creatures with their health, trophy fish, and your bait counted with the sack.</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/readme/icon/combat.webp" width="72" align="left" alt="">
+      <h3>Combat and Diana</h3>
+      <p>Slayer bosses and minibosses, the Crimson Isle, and the next burrow with your party’s waypoints.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/readme/icon/foraging.webp" width="72" align="left" alt="">
+      <h3>Foraging and hunting</h3>
+      <p>Trees, whispers, shards, the Critter Safari and Trevor.</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/readme/icon/menus.webp" width="72" align="left" alt="">
+      <h3>Items and menus</h3>
+      <p>Storage, wardrobe and equipment as large windows, prices under every offer, one search for everything you own.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/readme/icon/ai.webp" width="72" align="left" alt="">
+      <h3>SkyGlass AI</h3>
+      <p>Ask in German or English. It reads your profile, names its sources and changes settings on your word, each with Undo. <code>/sg ai</code></p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/readme/icon/look.webp" width="72" align="left" alt="">
+      <h3>Your look</h3>
+      <p>Glassy or Classic, dark or light, every card where you want it. 120+ menu icons in two styles.</p>
+    </td>
+  </tr>
+</table>
+
+## A client of its own
+
+A title and a pause menu of glass, dark or light, with cut diamonds turning in the background. The buttons of your other mods
+stay in it.
+
+<img src="docs/readme/view/modes.webp" width="100%" alt="The title menu, dark on the left and light on the right">
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/readme/view/storage.webp" width="100%" alt="The storage window"><br>
+      <b>Everything you own</b><br><sub>Every backpack and Ender Chest page side by side, with one search</sub>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/readme/view/settings.webp" width="100%" alt="The settings"><br>
+      <b>Every setting, once</b><br><sub>Type <code>/sg</code>: sorted by island and skill, with a search and profiles</sub>
+    </td>
+  </tr>
+</table>
+
+### Two looks, both finished
+
+**Glassy** is smoked glass with its own type. **Classic** is the game's own font, the way SkyBlock mods have always looked.
+
+<img src="docs/readme/view/looks.webp" width="100%" alt="The same HUD: Glassy on the left, Classic on the right">
 
 ## Install
 
-1. **Minecraft 26.2, 26.3 or 26.4** with **Fabric Loader 0.20.1** or newer and **Java 25**.
-2. Put **Fabric API** and the SkyGlass jar for your version from [Releases](https://github.com/Noxtryn/SkyGlass/releases/latest)
-   into your `mods` folder: `+mc26.2`, `+mc26.3` or `+mc26.4` in its name is your Minecraft version, `-legit` or `-cheat` the
-   edition (below). Never both at once. SkyAttribute and SkyForge are inside - if you still have their own jars there, you can remove them.
-3. In the game, type `/sg`. The settings open, and from here on the cheat edition updates itself.
+<p align="center">
+  <a href="https://fabricmc.net/use/installer/"><img src="docs/readme/mod/fabric.webp" width="32%" alt="Fabric Loader 0.20.1 or newer - needed"></a>
+  <a href="https://modrinth.com/mod/fabric-api"><img src="docs/readme/mod/fabric-api.webp" width="32%" alt="Fabric API - needed"></a>
+  <a href="https://adoptium.net/temurin/releases/?version=25"><img src="docs/readme/mod/java.webp" width="32%" alt="Java 25 - needed"></a>
+  <a href="https://modrinth.com/mod/modmenu"><img src="docs/readme/mod/modmenu.webp" width="32%" alt="Mod Menu - optional"></a>
+  <a href="https://modrinth.com/mod/catharsis"><img src="docs/readme/mod/catharsis.webp" width="32%" alt="Catharsis - optional, for SkyBlock texture packs"></a>
+  <a href="https://modrinth.com/mod/quick-pack"><img src="docs/readme/mod/quick-pack.webp" width="32%" alt="quick-pack - optional, loads large packs faster"></a>
+</p>
 
-**Two editions.**
+1. Install **Fabric Loader** for Minecraft **26.2, 26.3 or 26.4**. Click a tile above to get to each download.
+2. Put **Fabric API** and the SkyGlass jar for your version from [Releases](https://github.com/Noxtryn/SkyGlass/releases/latest) into your `mods` folder: `+mc26.2`, `+mc26.3`
+   or `+mc26.4` in its name is your Minecraft version, `-legit` or `-cheat` the edition. Never both at once.
+3. Start the game and type `/sg`.
+
+SkyAttribute and SkyForge are inside: if you still have their own jars in the folder, you can remove them.
+
+### Two editions
 
 | | `-legit` | `-cheat` |
 |---|---|---|
@@ -126,6 +190,7 @@ nothing shows on an island it does not belong to. Everything that changed, versi
 | Things that act by themselves (hold attack, refill from sacks, automatic party lines, repeated warps) | no | yes |
 | AutoTools | no | only for 26.2 |
 | Updates | your launcher, or by hand | by itself |
+| SOCKS5 proxy | no | yes |
 
 > [!WARNING]
 > The cheat edition does what Hypixel does not allow: it shows mobs, blocks and secrets **through walls**, and for 26.2 it has
@@ -190,21 +255,14 @@ Minecraft 26.2, 26.3 and 26.4 with Fabric, each with a jar of its own.
 <table>
   <tr>
     <td width="50%" valign="top">
-      <a href="https://github.com/Noxtryn/SkyAttribute"><img src="docs/readme/project-skyattribute.webp" alt="SkyAttribute"></a>
+      <a href="https://github.com/Noxtryn/SkyAttribute"><img src="docs/readme/project-skyattribute.webp" width="100%" alt="SkyAttribute"></a>
       <h3><a href="https://github.com/Noxtryn/SkyAttribute">SkyAttribute</a> <sub>inside SkyGlass</sub></h3>
-      <p>Shards, attributes and fusions for Hypixel SkyBlock: a lexicon, a fusion calculator, a planner and an assistant.</p>
+      <p>Shards, attributes and fusions: a lexicon, a fusion calculator, a planner and an assistant.</p>
     </td>
     <td width="50%" valign="top">
-      <a href="https://github.com/Noxtryn/SkyForge"><img src="docs/readme/project-skyforge.webp" alt="SkyForge"></a>
+      <a href="https://github.com/Noxtryn/SkyForge"><img src="docs/readme/project-skyforge.webp" width="100%" alt="SkyForge"></a>
       <h3><a href="https://github.com/Noxtryn/SkyForge">SkyForge</a> <sub>inside SkyGlass</sub></h3>
-      <p>The forge planner: every forge and crafting recipe, a goal planner without the Bazaar, your forge slots and timers, and an assistant.</p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <a href="https://github.com/Noxtryn/SkyGlass/releases/tag/aetherion-0.3.1"><img src="docs/readme/project-aetherion.webp" alt="Aetherion"></a>
-      <h3><a href="https://github.com/Noxtryn/SkyGlass/releases/tag/aetherion-0.3.1">Aetherion</a></h3>
-      <p>The SkyBlock texture pack: items, mining and foraging blocks, cursors and skies in one look. It needs the mods Catharsis and Entity Texture Features.</p>
+      <p>The forge planner: every recipe, a goal planner without the Bazaar, your forge slots and timers.</p>
     </td>
   </tr>
 </table>
@@ -217,16 +275,17 @@ Minecraft 26.2, 26.3 and 26.4 with Fabric, each with a jar of its own.
 - **Read first:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the code is built, [docs/WORKFLOW.md](docs/WORKFLOW.md) for
   building, testing and releasing, [docs/GUIDE.md](docs/GUIDE.md) for the older feature guide.
 - **Website:** the page at [noxtryn.github.io/SkyGlass](https://noxtryn.github.io/SkyGlass/) lives in [`site/`](site); its moving
-  scenes and this README's are made by [`tools/media`](tools/media/media.mjs) from the offline painter's pictures.
+  scenes come from [`tools/media`](tools/media/media.mjs). This README's pictures and the film come from [`tools/art`](tools/art).
 
-## Licence
+## Licence and credits
 
-MIT - SkyGlass, SkyAttribute and SkyForge alike. Item, chat and game data come from the NotEnoughUpdates-REPO, the SkyHanni-REPO
-and SkyblockRepo (MIT), farming weight from Elite's farming-weight (MIT). Three things are not MIT: the list of rare catches is data from
-Feesh (Apache-2.0), how Diana's spade trail and burrows behave was measured with the help of SBO's source (Apache-2.0; facts only, no
-code), and the letters of the Glassy theme are Russo One by Jovanny Lemonad (SIL Open Font License 1.1). Every licence text and
-notice is in `src/main/resources/assets/skyglass/data` and `.../font`. All code is original. The AI is
-Claude by Anthropic, reached through the SkyGlass service. SkyGlass is not affiliated with Hypixel Inc., Mojang, Microsoft or
-Anthropic.
+SkyGlass, SkyAttribute and SkyForge are **MIT** (the film is not, see below). The code is original; data and other people's work inside the jar are listed with
+their authors and licences in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Thank you to NotEnoughUpdates, SkyHanni, SkyblockRepo,
+Elite, Feesh and SBO. The AI is Claude by Anthropic, reached through the SkyGlass service.
 
-<p align="center"><sub>The cards and windows are drawn by SkyGlass's own code outside the game; the islands behind them are illustrations.</sub></p>
+<p align="center"><sub>
+  NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.<br>
+  SkyGlass is not affiliated with or endorsed by Hypixel Inc. or Anthropic. Minecraft is a trademark of Microsoft.<br>
+  Pictures: SkyGlass running in Minecraft 26.2, in a local test world. The cards show sample values.<br>
+  Film: CC BY-NC-SA 3.0, music "Mozart - Lacrimosa (Hardstyle Remix)" by <a href="https://soundcloud.com/raveandgains/mozart-lacrimosa-hardstyle-remix">Rave &amp; Gains</a>, places from the <a href="https://hypixelskyblock.minecraft.wiki">Hypixel SkyBlock Wiki</a>, <a href="THIRD-PARTY-NOTICES.md">authors here</a>.
+</sub></p>

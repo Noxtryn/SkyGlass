@@ -45,6 +45,9 @@ nein, der Zeichen-Block fehlt, nichts kann glühen oder durch Wände erscheinen)
 - `verifyStore` prüft die legit-Jar und bricht ab, wenn private Teile, der Updater, Glow-Mixins, Automatik oder eine nicht ersetzte Klasse darin sind.
 - **26.2-cheat im Release:** die AutoTools liegen nicht im Repo, GitHub kann diese Jar nicht bauen. Sie wird hier gebaut, auf den Zweig
   `prebuilt-v<version>` gelegt, und `release/prebuilt.sha256` im getaggten Stand nennt ihre Prüfsumme. Der Release-Lauf nimmt nur genau diese Datei.
+- `tools/build_all.sh` bricht ab, wenn SkyAttribute oder SkyForge in `libs/nested` (andere Versionen: `libs/nested/mc<version>`) oder für 26.2
+  `src/private` fehlen, und prüft danach jede Jar: SkyAttribute und SkyForge in jeder, in 26.2-cheat die AutoTools (jede dort angemeldete Klasse
+  muss in der Jar sein).
 
 ## Regeln der Plattformen (gelesen 4.12.2026)
 
@@ -89,3 +92,8 @@ risk.
 **License:** MIT. **Source:** https://github.com/Noxtryn/SkyGlass
 
 **Disclosure:** Contains AI-generated content - large parts of the code were written with AI assistance.
+
+## Proxy (22.12.2026)
+
+Den SOCKS5-Proxy (Knopf im Titelmenü) gibt es nur in cheat, für alle drei Minecraft-Versionen. In legit fehlen Klassen, Mixins und Knopf (`cheatOnly` in
+`build.gradle`, geprüft in `verifyStore`). Aufbau: `docs/CLIENT-PLAN.md`.

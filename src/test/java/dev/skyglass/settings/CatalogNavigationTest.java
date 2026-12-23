@@ -20,7 +20,7 @@ class CatalogNavigationTest {
 		assertEquals(List.of("Roles"), apps("You"));
 		assertEquals(List.of("Navigation", "Bestiary"), apps("Tools"));
 		assertEquals("SkyGlass", Catalog.sectionOf(Catalog.page("Visuals")));
-		assertEquals("More", Catalog.sectionOf(Catalog.page("Aetherion")));
+		assertEquals("More", Catalog.sectionOf(Catalog.page("SkyGlass Pack")));
 		assertEquals("Islands & Skills", Catalog.sectionOf(Catalog.page("Events")));
 		assertEquals("Items & Money", Catalog.sectionOf(Catalog.page("Trackers & Planner")));
 		assertEquals("Items & Money", Catalog.sectionOf(Catalog.page("Money Making Methods")));

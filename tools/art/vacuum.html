@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><script type="module">
+// The vacuum that the Gemstone Gauntlet becomes in the Mist (assets/skyglass/textures/item/gemstone_gauntlet.png): drawn here, no product's shape or name.
+import { post, C, canvas, save, grad, rr } from './kit.js';
+try { const [c, g] = canvas(1024, 1024); g.translate(566, 548); g.rotate(-.52); g.scale(1.04, 1.04);
+	const p = (s, f, l, w = 6) => { const q = new Path2D(s); g.fillStyle = f; g.fill(q); if (l) { g.lineWidth = w; g.lineJoin = 'round'; g.strokeStyle = l; g.stroke(q); } return q; };
+	const steel = grad(g, -110, 0, 110, 0, '#cfd9ee', '#8d9bbb', '#4a5470'), dark = grad(g, -90, 0, 90, 0, '#39415a', '#1b2032');
+	p('M-62 170C-70 250-62 360-40 420Q0 458 40 420C62 360 70 250 62 170Z', dark, '#0d101b'); // the grip
+	p('M-20 230Q0 214 20 230L16 372Q0 388-16 372Z', '#0b0e18', C.cyan, 5);
+	p('M-112-40C-118 60-100 150-66 190H66C100 150 118 60 112-40Z', steel, '#1a2033'); // the motor
+	for (let i = 0; i < 4; i++) { g.fillStyle = 'rgba(20,26,44,.75)'; rr(g, -52, 40 + i * 28, 104, 12, 6); g.fill(); }
+	p('M-104-44C-112-190-84-290-52-352H52C84-290 112-190 104-44Z', grad(g, -100, -340, 100, -40, 'rgba(150,232,255,.88)', 'rgba(74,120,220,.80)', 'rgba(96,70,190,.86)'), '#18203a'); // the glass tank
+	for (const [x, y, s, a, b] of [[-34, -118, 46, '#ff9be0', '#c2389b'], [34, -104, 40, '#ffd98a', '#d98a1f'], [2, -184, 40, '#9bf5c4', '#1f9f68']]) { g.save(); g.translate(x, y); g.fillStyle = b; const q = new Path2D(`M0 ${-s}L${s * .8} ${-s * .2}L0 ${s}L${-s * .8} ${-s * .2}Z`); g.fill(q); g.fillStyle = a; g.fill(new Path2D(`M0 ${-s}L${s * .3} ${-s * .2}L0 ${s}L${-s * .8} ${-s * .2}Z`)); g.lineWidth = 4; g.strokeStyle = 'rgba(12,16,32,.8)'; g.stroke(q); g.restore(); }
+	g.fillStyle = 'rgba(255,255,255,.55)'; g.fill(new Path2D('M-84-70C-90-180-68-270-42-326L-22-326C-48-262-66-170-62-70Z'));
+	p('M-70-352H70L58-392H-58Z', dark, '#0d101b'); p('M-56-392H56L92-472Q0-500-92-472Z', steel, '#1a2033'); p('M-80-470Q0-494 80-470L74-456Q0-478-74-456Z', C.cyan);
+	p('M-116-52H116V-24H-116Z', dark, '#0d101b', 4); g.fillStyle = C.pink; g.beginPath(); g.arc(0, 8, 13, 0, 7); g.fill();
+	await save(c, 'gemstone_gauntlet.png'); } catch (e) { await post('/log', String(e.stack || e)); } await post('/done', '');
+</script>

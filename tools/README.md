@@ -26,9 +26,7 @@
   `island_graphs.LICENSE.txt` daneben). Quelle wie oben, `constants/island_graphs/<NAME>.json`, lokal als `island_graphs_<NAME>.json`.
 - `neu_hotm.py` – rechnet die HotM-/HotF-Kostenformeln des NEU-REPO (MIT) in Tabellen um (`hotm_costs.json`).
   `python -I tools/neu_hotm.py <master.zip> src/main/resources/assets/skyglass/data` (Lizenz als `hotm_costs.LICENSE.txt` daneben).
-- `aetherion_pack.py` – baut aus dem Aetherion-Paket des Besitzers den öffentlichen Download (`Aetherion-<version>.zip` + `.sha256`),
-  den SkyGlass bei „Use Aetherion“ lädt, und druckt die Zeilen für `packs/Aetherion.java`.
-  `python -I tools/aetherion_pack.py <AETHERION.zip> <ausgabe-ordner>`; hochladen wie in `docs/WORKFLOW.md` beschrieben.
+- `art/` – Bilder, README-Grafik und Film (`docs/WORKFLOW.md`); `ghost_pack.py` – die Blockbilder des Ghost-Pakets, selbst gerechnet.
 - `data/forge_recipes.json` – Ergebnis (203 Items). Format in `docs/FORGE-PLANNER-SPEC.md`. Lizenz: `data/neu.LICENSE.txt`.
 - `icons/signs.html` – die kleinen Symbole des Scoreboards und der HUD-Karten (weiß, 32 px, 8 Spalten; Reihenfolge = `ui/Signs`). Bogen neu malen:
   `node tools/site/render.mjs tools/icons/signs.html src/main/resources/assets/skyglass/textures/gui/signs.png 256 256 --scale 1 --clear --wait 300`.

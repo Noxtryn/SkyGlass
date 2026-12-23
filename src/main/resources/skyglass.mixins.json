@@ -56,7 +56,12 @@
 		"DefaultTooltipPositionerMixin",
 		"MouseHandlerAccessor",
 		"KeyMappingMixin",
-		"FontMixin"
+		"FontMixin",
+		"GuiMixin",
+		"GuiTextRenderStateMixin",
+		"ProxyConnectMixin",
+		"ProxyPingMixin",
+		"ServerNameResolverMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

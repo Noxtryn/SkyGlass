@@ -183,33 +183,31 @@ SkyGlass-Jar (Fabric jar-in-jar, `META-INF/jars/`). Der Dienst dahinter: `Noxtry
 Die `README.md` ist die Startseite auf GitHub (seit 11.12.2026 neu gegliedert): Banner, vier Knöpfe, die Hero-Animation, „Tour“ mit
 fünf bewegten Szenen (1920×1080, animiertes WebP), Features als kurze Listen, Install, Fragen, „More by Freelocs“. Versionsabschnitte
 stehen in `CHANGELOG.md`, die alte Anleitung in `docs/GUIDE.md`.
-- **Bewegte Szenen** (README `docs/readme/scenes/*.webp`, Webseite live über `site/scenes.js`): echte SkyGlass-Fenster aus dem
+- **Bewegte Szenen** (bis 6.0 auch in der README, Webseite live über `site/scenes.js`): echte SkyGlass-Fenster aus dem
   Offline-Maler, über die Insel-Bilder aus `site/assets/media/`. Kein Spiel, kein Videoprogramm – nur Chrome und Node:
   1. Maler zweimal laufen lassen, über Schwarz und über Weiß (`--rerun`, sonst überspringt Gradle die zweite Runde):
      `LOOK_BACKDROP=black LOOK_OUT=<dir>/black gradlew test --tests "dev.skyglass.look.LookTest" --rerun`, dasselbe mit `white`.
   2. `node tools/media/media.mjs cut <dir> hud-glassy storage-glassy …` → `site/assets/scenes/` (Teile + `looks.js`).
-  3. `node tools/media/media.mjs record <szene> docs/readme/scenes/<szene>.webp --fps 15`; ein Einzelbild zum Ansehen:
+  3. `node tools/media/media.mjs record <szene> <ordner>/<szene>.webp --fps 15`; ein Einzelbild zum Ansehen:
      `… still <szene> <sekunden> <out.png>`. Welche Szene welche Bilder zeigt, steht oben in `site/scenes.js` (`SCENES`).
-- Bilder liegen in `docs/readme/` und kommen aus **einer** Vorlage: `tools/readme/art.html?a=<name>` (Banner, `card-*`, `project-*`).
-  Eine Karte = ein Bild aus `site/assets/media/` + eine große Glas-Karte mit echten Zeilen. Rendern:
-  `node tools/site/render.mjs "tools/readme/art.html?a=mining" docs/readme/card-mining.webp 1200 750 --clear --calm`
-  (Banner: `?a=banner` … `banner.webp 1600 640`, Projekte: `?a=skyattribute` … `1200 520`). `render.mjs` braucht nur Node 22+ und
-  Chrome; es schreibt WebP, PNG oder JPEG und taugt auch zum Umwandeln eines Bildes.
-- Die Knöpfe sind SVG (`docs/readme/btn-*.svg`), von Hand geschrieben: dunkle Pille, ein Symbol, Text mit fester Breite.
+- Bilder liegen in `docs/readme/` (`hud/`, `view/`, `icon/`, `btn/`, `mod/`) und kommen alle aus `tools/art/readme.html` (siehe „Bilder, README und Film“).
 - Prompts für neue Hintergründe (ChatGPT): `docs/brand/README-PROMPTS.md`.
 - Vorschau wie auf GitHub: `gh api -X POST markdown -F text=@README.md -f mode=markdown` gibt das HTML.
 
-## Aetherion-Paket (neue Version hochladen)
-Das Texturpaket liegt nicht in der Jar: SkyGlass lädt es von einem eigenen GitHub-Release (`packs/Aetherion`).
-1. `python -I tools/aetherion_pack.py <AETHERION.zip> <ausgabe-ordner>` – baut `Aetherion-<version>.zip` + `.sha256` (Version aus
-   der `pack.mcmeta` des Pakets). Was es weglässt, listet es; bei privat aussehendem Text bricht es ab.
-2. Im Ausgabe-Ordner: `gh release create aetherion-<version> "Aetherion-<version>.zip" "Aetherion-<version>.zip.sha256" --repo
-   Noxtryn/SkyGlass --latest=false --target main --title "Aetherion <version>" --notes-file <notes.md>`. **Immer `--latest=false`:**
-   der Updater und die Webseite lesen `releases/latest`. Danach prüfen: `gh api repos/Noxtryn/SkyGlass/releases/latest --jq .tag_name`
-   zeigt weiter die Mod-Version.
-3. Die drei Zeilen, die das Tool druckt (`VERSION`, `SIZE`, `SHA256`), in `packs/Aetherion.java` einsetzen. Mit dem nächsten
-   Mod-Release bekommen alle den Knopf „Update Aetherion“.
-Nur hochladen, wenn der Besitzer es sagt.
+## SkyGlass Pack
+Das Paket liegt nur beim Besitzer in `resourcepacks` und wird nie hochgeladen (`THIRD-PARTY-NOTICES.md`). Bis 6.0 lud SkyGlass „Aetherion“ von einem
+GitHub-Release; das ist weg. Icon des Pakets (sein Wunsch, 22.12.2026): das Logo `docs/brand/logo/skyglass-logo-4k.png`, auf 1024 px verkleinert als `pack.png`.
+
+## Bilder, README und Film (`tools/art`, seit 22.12.2026)
+Braucht nur Python, Firefox und ffmpeg. `ART_FILES=<Ordner mit sg-*.png>` sind Screenshots aus der Testwelt (mit dem Harness aus `tools/dev`).
+- `render.py readme.html <Ordner>` zeichnet Banner, HUD-Bilder, Ansichten, Icons, Knöpfe und Mod-Kacheln (`?only=banner,hud`); danach als WebP nach `docs/readme/`.
+- Film (seit 23.12.2026, 87 s, sein Wunsch: echte SkyBlock-Orte statt Testwelt): `ART_FILES=<Ordner mit sb/ und cut/> render.py "film.html?from=0&to=5202" <Ordner>`, dann
+  `TRACK=<Track.mp3> film.sh <Ordner> <film.mp4>`. `sb/` = Bilder aus dem Hypixel SkyBlock Wiki (Liste und Urheber in `THIRD-PARTY-NOTICES.md`; **CC BY-NC-SA 3.0**: nennen, nicht verkaufen,
+  der Film steht unter derselben Lizenz), `cut/` = Karten mit echter Durchsichtigkeit (`cut.py`: jede Karte einmal auf Schwarz, einmal auf Weiß aufgenommen). Probebilder:
+  `film.html?list=1000,2000&sub=2`. Musik: sein Wunsch ist ein fertiger Remix aus dem Netz, nichts Selbstgemachtes. „Mozart - Lacrimosa (Hardstyle Remix)“ von
+  Rave & Gains (SoundCloud, CC BY-NC-SA 3.0, liegt nicht im Repo), geschnitten von `music.py`, 155 BPM. Die Schnitte liegen auf den Takten (240/155 s).
+  Der Film liegt in `site/assets/media/film.mp4`, die Vorschau in `docs/readme/film.webp`. Der Link in der README geht erst, wenn die Webseite veröffentlicht ist.
+- `render.py vacuum.html <Ordner>` und `python3 tools/ghost_pack.py`: die Bilder des Ghost-Pakets.
 
 ## Item-Daten neu erzeugen
 - `items.json.gz` (alle Items + Rezepte für den Planer): NEU-REPO als Zip laden

@@ -208,6 +208,13 @@ public final class QuadBatch implements GuiElementRenderState {
 		/** Hands what was collected to the game as one element (with the pose and clipping of this moment), and starts empty again. */
 		void submit(GuiGraphicsExtractor g) {
 			if (count == 0) return;
+			if (Tone.light()) { // the light mode: the colours are translated here, once for everything
+				int was = 0, to = 0;
+				for (int i = 0; i < count * 4; i++) {
+					if (col[i] != was) to = Tone.shape(was = col[i]);
+					col[i] = to;
+				}
+			}
 			Matrix3x2f pose = new Matrix3x2f(g.pose());
 			ScreenRectangle scissor = g.scissorStack.peek();
 			int bx = (int) Math.floor(minX), by = (int) Math.floor(minY);

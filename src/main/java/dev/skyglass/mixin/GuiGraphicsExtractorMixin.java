@@ -24,6 +24,28 @@ public abstract class GuiGraphicsExtractorMixin {
 		return shadow || dev.skyglass.gui.Theme.hud && dev.skyglass.gui.Theme.classic();
 	}
 
+	/** The light mode: plain rectangles and gradients, whoever draws them (gui/Tone). */
+	@org.spongepowered.asm.mixin.injection.ModifyVariable(method = "innerFill", at = @At("HEAD"), argsOnly = true, ordinal = 4)
+	private int skyglass$tone(int argb) {
+		return dev.skyglass.gui.Tone.light() ? dev.skyglass.gui.Tone.shape(argb) : argb;
+	}
+
+	@org.spongepowered.asm.mixin.injection.ModifyVariable(method = "innerFill", at = @At("HEAD"), argsOnly = true)
+	private Integer skyglass$toneBelow(Integer argb) {
+		return argb != null && dev.skyglass.gui.Tone.light() ? Integer.valueOf(dev.skyglass.gui.Tone.shape(argb)) : argb;
+	}
+
+	/** An item's count is written over the item: white in both modes. */
+	@Inject(method = "itemDecorations(Lnet/minecraft/client/gui/Font;Lnet/minecraft/world/item/ItemStack;IILjava/lang/String;)V", at = @At("HEAD"))
+	private void skyglass$itemsKeep(CallbackInfo ci) {
+		dev.skyglass.gui.Tone.pause();
+	}
+
+	@Inject(method = "itemDecorations(Lnet/minecraft/client/gui/Font;Lnet/minecraft/world/item/ItemStack;IILjava/lang/String;)V", at = @At("RETURN"))
+	private void skyglass$itemsKept(CallbackInfo ci) {
+		dev.skyglass.gui.Tone.resume();
+	}
+
 	/** Minecraft's widgets (buttons, sliders, tabs, ...) are sprites: each is answered with its glass counterpart. */
 	@Inject(method = "blitSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIIII)V", at = @At("HEAD"), cancellable = true) // #mc26.2
 	//#mc26.3 @Inject(method = "blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIIII)V", at = @At("HEAD"), cancellable = true)

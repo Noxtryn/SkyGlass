@@ -3,6 +3,33 @@
 What changed in each version of SkyGlass, newest first. The section of a version is also its release note on GitHub.
 **Next** collects what the coming version brings - it is not released yet (there is none while everything is in a version).
 
+## 6.1 - A client of its own: title screen, light mode, SkyGlass Pack
+
+*On GitHub this version comes right after 5.8.2. What 6.0 brought, the two editions legit and cheat, is in its section in
+[CHANGELOG.md](https://github.com/Noxtryn/SkyGlass/blob/main/CHANGELOG.md). Coming from 5.8.2? Take the `-legit` or the `-cheat` jar for your
+Minecraft version and remove the old one.*
+
+**New film and website:** [noxtryn.github.io/SkyGlass](https://noxtryn.github.io/SkyGlass/)
+
+- **A title and a pause menu of SkyGlass's own:** one pane of glass with Play Hypixel, your worlds, the servers, SkyGlass and the options; your name, and
+  dark or light at the top. The buttons of other mods stay in it. Off: `Appearance > Menus`.
+- **New picture behind the menus:** cut diamonds that turn slowly before a night sky, drawn sharp for every screen instead of a picture file. Your own
+  picture (`config/skyglass/background.png`, `.jpg` or `.gif`) is one click away: `Appearance > Menus > Picture`.
+- **Light mode:** `Appearance > Theme > Mode`, or the sun at the top of the menus. SkyGlass's windows and the menus become milk glass, in Glassy and in
+  Classic. The HUD, chests, the chat and tooltips stay dark.
+- **SOCKS5 proxy (cheat edition only):** the Proxy button at the top of the title screen opens a window for your proxies: IP:port, name and password, a
+  switch and a test. Joining a server and the server list go through it; sign-in and skins do not. When the proxy fails the connection fails - it never
+  goes around it. The password is kept unencrypted in a file of its own. A proxy does not protect from bans.
+- **The menus' diamonds are alive:** each turns, sways and catches the light at its own pace, and they follow the mouse a little. With effects off they rest.
+- **Pause menu:** Resource Packs and Mods stand where Advancements and Statistics were. Without Mod Menu, Statistics stays.
+- **SkyGlass Pack instead of Aetherion:** `More > SkyGlass Pack` switches the pack in your resourcepacks folder on and off, uses its modern menu icons when it has
+  them, and tells you when Catharsis is missing. SkyGlass no longer downloads a pack.
+- **Wardrobe:** the figures fit into their cards again; the arms no longer cover the frame and the rarity bars.
+- **Pictures of our own:** the Ghost area's blocks and the vacuum in your hand are newly drawn. Everything in the jar that comes from others is listed in
+  `THIRD-PARTY-NOTICES.md`.
+- **No more "Invalid path" in the log:** the licence of the Russo One font is now `russo_one_license.txt`. Minecraft allows no capital letters in
+  resource paths and named the old file as an error at every resource reload. The font itself is unchanged.
+
 ## 6.0 - Two editions: cheat and legit
 
 - **Two editions, and the file name says which:** `skyglass-6.0+mc26.2-cheat.jar` or `skyglass-6.0+mc26.2-legit.jar`, the same for 26.3 and 26.4. On

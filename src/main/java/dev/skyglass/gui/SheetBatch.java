@@ -115,7 +115,7 @@ public final class SheetBatch implements GuiElementRenderState {
 			at[p + 5] = v0;
 			at[p + 6] = u1;
 			at[p + 7] = v1;
-			colors[count++] = argb;
+			colors[count++] = Tone.light() ? Tone.words(argb) : argb;
 			minX = Math.min(minX, x);
 			minY = Math.min(minY, y);
 			maxX = Math.max(maxX, x + w);

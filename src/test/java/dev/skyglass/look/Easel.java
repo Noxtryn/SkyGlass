@@ -45,7 +45,7 @@ import sun.misc.Unsafe;
  * <p>
  * Neither this nor the game's classes it stands in for are made with a constructor: they would want a window and a graphics card.
  */
-final class Easel extends GuiGraphicsExtractor {
+public final class Easel extends GuiGraphicsExtractor {
 	static final int SCALE = 2;
 	private static final Unsafe U = unsafe();
 
@@ -95,7 +95,7 @@ final class Easel extends GuiGraphicsExtractor {
 	}
 
 	/** An empty picture of so many GUI pixels, and a game around it that knows its window and its font. */
-	static Easel of(int gw, int gh) {
+	public static Easel of(int gw, int gh) {
 		Easel e = bare(Easel.class);
 		e.gw = gw;
 		e.gh = gh;
@@ -121,6 +121,10 @@ final class Easel extends GuiGraphicsExtractor {
 		set(net.minecraft.server.packs.repository.PackRepository.class, packs, "available", Map.of());
 		set(net.minecraft.server.packs.repository.PackRepository.class, packs, "selected", java.util.List.of());
 		set(Minecraft.class, mc, "resourcePackRepository", packs);
+		var renderer = bare(net.minecraft.client.renderer.GameRenderer.class); // the title screen asks for its panorama
+		set(net.minecraft.client.renderer.GameRenderer.class, renderer, "panorama", bare(net.minecraft.client.renderer.Panorama.class));
+		set(Minecraft.class, mc, "gameRenderer", renderer);
+		set(Minecraft.class, mc, "lastInputType", net.minecraft.client.InputType.MOUSE);
 		set(GuiGraphicsExtractor.class, e, "minecraft", mc);
 		set(Minecraft.class, null, "instance", mc);
 		return e;
@@ -147,7 +151,7 @@ final class Easel extends GuiGraphicsExtractor {
 		}
 	}
 
-	void save(String name) throws java.io.IOException {
+	public void save(String name) throws java.io.IOException {
 		String dir = System.getenv("LOOK_OUT"); // the media tool paints the same pictures over black and over white, into its own folder
 		File f = new File((dir == null || dir.isBlank() ? "build/look" : dir) + "/" + name + ".png");
 		f.getParentFile().mkdirs();
@@ -191,7 +195,7 @@ final class Easel extends GuiGraphicsExtractor {
 		@Override
 		public void addGuiElement(GuiElementRenderState e) {
 			if (e instanceof dev.skyglass.gui.SheetBatch b) b.each(Easel.this::picture);
-			else e.buildVertices(new Corners(e.scissorArea()));
+			else e.buildVertices(new Corners(e.scissorArea(), !(e instanceof dev.skyglass.gui.QuadBatch) && dev.skyglass.gui.Tone.light()));
 		}
 
 		@Override
@@ -209,7 +213,10 @@ final class Easel extends GuiGraphicsExtractor {
 		private final ScreenRectangle clip;
 		private int n;
 
-		Corners(ScreenRectangle clip) {
+		private final boolean tone; // what mixin/GuiGraphicsExtractorMixin does in the game
+
+		Corners(ScreenRectangle clip, boolean tone) {
+			this.tone = tone;
 			this.clip = clip;
 		}
 
@@ -222,7 +229,7 @@ final class Easel extends GuiGraphicsExtractor {
 
 		@Override
 		public VertexConsumer setColor(int argb) {
-			c[n++] = argb;
+			c[n++] = tone ? dev.skyglass.gui.Tone.shape(argb) : argb;
 			if (n == 4) {
 				n = 0;
 				if (blind) return this;
@@ -355,6 +362,11 @@ final class Easel extends GuiGraphicsExtractor {
 	@Override
 	public void text(Font f, FormattedCharSequence s, int x, int y, int argb, boolean shadow) {
 		if (blind || argb >>> 24 == 0) return;
+		if (dev.skyglass.gui.Tone.light()) { // what mixin/GuiTextRenderStateMixin does
+			s = dev.skyglass.gui.Tone.words(s);
+			argb = dev.skyglass.gui.Tone.words(argb);
+			shadow = false;
+		}
 		boolean dark = shadow || Theme.hud && Theme.classic(); // what mixin/GuiGraphicsExtractorMixin does in the game
 		Graphics2D g = brush();
 		try {

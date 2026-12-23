@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><canvas id="c"></canvas><script type="module">
+// the icon of the SkyGlass Pack (1024 px) and the gem alone, see-through
+import { gem } from './gem.js';
+const post = (u, b) => fetch(u, { method: 'POST', body: b });
+try {
+	const c = document.getElementById('c'); c.width = c.height = 1024; const draw = gem(c);
+	const save = async n => post('/save/' + n, await new Promise(r => c.toBlob(r, 'image/png')));
+	draw({ T: 1.2, turn: .30, tilt: .30, zoom: .72, calm: 1, pane: .99, glow: .55, at: [0, .13], AA: 6 }); await save('pack.png');
+	draw({ T: 1.2, turn: .22, tilt: .30, zoom: .92, back: 0, glow: 0, at: [0, .10], AA: 6 }); await save('gem.png');
+} catch (e) { await post('/log', String(e)); }
+await post('/done', '');
+</script>

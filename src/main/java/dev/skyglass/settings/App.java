@@ -24,7 +24,7 @@ public final class App {
 
 	// the cells of the sheet, in the order of tools/icons/apps.html
 	static final int GENERAL = 0, LOOK = 1, SCREEN = 2, CHAT = 3, ITEMS = 4, TRAVEL = 5, MONEY = 6, PROFILES = 7, MINING = 8, COMBAT = 9,
-			FISHING = 10, FARMING = 11, FORAGING = 12, DESERT = 13, END = 14, DUNGEONS = 15, EVENTS = 16, AETHERION = 17, ABOUT = 18, EXTRA = 19,
+			FISHING = 10, FARMING = 11, FORAGING = 12, DESERT = 13, END = 14, DUNGEONS = 15, EVENTS = 16, PACK = 17, ABOUT = 18, EXTRA = 19,
 			AI = 20, SKYATTRIBUTE = 21, SKYFORGE = 22, ROLES = 23, CHROMA = 24, BESTIARY = 25;
 	public static final int WAYPOINTS = 26, ROUTE = 27;
 	static final int VISUALS = 28, CRIMSON = 29;

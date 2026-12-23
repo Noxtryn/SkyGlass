@@ -62,9 +62,13 @@ in einem Mod, in einem eigenen, einheitlichen Stil:
   Version bleibt). Seit 4.12.2026 für 5.0 neu gebaut (lokal; geht erst mit dem Release online). Bilder des Besitzers liegen in
   `site/assets/media/`; Prompts und Stand in `docs/brand/WEBSITE-PROMPTS.md`, Eingang `brand-incoming/`. Auf seinem PC sind die
   Windows-Animationen aus: Browser zeigen dort zuerst die ruhige Fassung (Knopf „Play motion“), Details in `docs/HANDOFF.md`.
-- **Aetherion** (Texturpaket des Besitzers, braucht Catharsis und ETF): nicht in der Jar. SkyGlass lädt es bei „Use Aetherion“ von
-  einem eigenen GitHub-Release (`aetherion-<version>`, **nie als „latest“** – Updater und Webseite lesen `releases/latest`).
-  Eine Stelle: `packs/Aetherion`; neue Paket-Version: `docs/WORKFLOW.md` („Aetherion-Paket“).
+- **SkyGlass Pack** (seit 22.12.2026 statt Aetherion, sein Wunsch): SkyGlass schaltet nur ein Paket um, das schon in `resourcepacks` liegt (`packs/SkyGlassPack`,
+  Name „SkyGlass Pack…“, Paket-ID `skyglass`, braucht Catharsis), und nimmt seine modernen Icons, wenn sie darin sind. **Kein Download, kein Upload:** für keine
+  der Quellen (Hypixel+, Toy Car, Skizzex …) ist eine Erlaubnis zum Weitergeben bekannt.
+- **Fremdes nur mit Lizenz (22.12.2026, sein Wunsch):** alles Fremde steht in `THIRD-PARTY-NOTICES.md` (liegt auch in der Jar). Keine Bilder aus Minecraft, aus
+  anderen Packs oder aus dem Netz in die Jar; eigene zeichnen `tools/art` und `tools/ghost_pack.py`.
+- **Client (seit 22.12.2026, sein Wunsch):** eigenes Titel- und Pausenmenü, Dark/Light, SOCKS5-Proxy (nur cheat, nur als Knopf oben mit eigenem Fenster).
+  Neue Oberflächen in Dark-Farben schreiben, `gui/Tone` übersetzt sie; Aufbau und Regeln: `docs/CLIENT-PLAN.md`.
 - **Alles einstellbar und sortiert** in der Einstellungen-App (`/sg`): jede Einstellung steht genau einmal in
   `settings/Catalog` (Seite, Gruppe, Art des Bedienelements); `settings/SettingsScreen` zeichnet nur. Seit 2.4 sind Seiten zu
   Kategorien zusammengefasst (`settings/App`, `Catalog.home()`), mit eigenen Icons (`tools/icons/apps.html`) in der Seitenleiste;
@@ -86,7 +90,7 @@ in einem Mod, in einem eigenen, einheitlichen Stil:
   hochgezählt wird. „Hochgehen“ heißt dann: nächste Nummer **und gleich releasen** (Commit, Tag `v2.1`, Push), ohne nochmal zu fragen.
   Dazwischen sammeln sich die Änderungen in `CHANGELOG.md` unter `## Next` (beim Hochgehen wird daraus `## 2.1 - …`; aus diesem
   Abschnitt macht GitHub Actions die Release-Notes). Die `README.md` ist seit 29.11.2026 nur noch die Startseite (Banner, Knöpfe,
-  Feature-Karten aus `docs/readme/`, gebaut mit `tools/readme/art.html` + `tools/site/render.mjs`) – keine Versionsabschnitte dort.
+  Feature-Karten aus `docs/readme/`, gebaut mit `tools/art/readme.html`) – keine Versionsabschnitte dort.
 - **Nicht von selbst releasen** (seit 27.11.2026, sein Wunsch: „nicht immer releasen, nur wenn ich sage“): kein Commit, kein Tag, kein
   Push, bis er es sagt. Bis dahin nur lokal bauen und in den mods-Ordner installieren; die Änderungen sammeln sich im Arbeitsverzeichnis.
 - Er testet auf dem echten Server und meldet Fehler meist mit Screenshot.

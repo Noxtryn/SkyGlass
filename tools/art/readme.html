@@ -1,0 +1,45 @@
+<!doctype html><meta charset="utf-8"><script type="module">
+// Every picture of the README. ART_FILES = the folder with the screenshots (sg-*.png, taken in the game). docs/WORKFLOW.md, "README".
+import { post, C, fonts, shot, canvas, save, stone, rr, cover, type, fit, grad, pane, framed, icon, load } from './kit.js';
+const only = new URLSearchParams(location.search).get('only'), want = n => !only || only.split(',').includes(n);
+// the cards in the pictures sg-hud-*: x, y, width, height
+const BOX = { 'profit-0': [593, 186, 734, 704], 'farming-0': [626, 320, 668, 430], 'wild-0': [609, 110, 702, 860], 'combat-1': [610, 227, 700, 618], 'base-0': [626, 360, 668, 354] };
+const cut = async (n, h) => { const i = await shot('hud-' + n), [x, y, w, H] = BOX[n], s = h ? h / H : 1, [c, g] = canvas(Math.round(w * s), Math.round(H * s)); rr(g, 0, 0, c.width, c.height, 26 * s); g.clip(); g.drawImage(i, x, y, w, H, 0, 0, c.width, c.height); return c; };
+async function banner() {
+	const W = 2560, H = 1080, [c, g] = canvas(W, H); rr(g, 0, 0, W, H, 56); g.clip();
+	g.filter = 'blur(10px) saturate(1.15)'; cover(g, await shot('clean'), -40, -260, W + 80, H + 400); g.filter = 'none';
+	g.fillStyle = grad(g, 0, 0, W, 0, 'rgba(8,10,18,.90)', 'rgba(8,10,18,.50)', 'rgba(8,10,18,.12)'); g.fillRect(0, 0, W, H); g.fillStyle = grad(g, 0, 0, 0, H, 'rgba(8,10,18,.20)', 'rgba(8,10,18,0)', 'rgba(8,10,18,.55)'); g.fillRect(0, 0, W, H);
+	const lamp = (x, y, r, k) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, k); q.addColorStop(1, 'transparent'); g.fillStyle = q; g.fillRect(0, 0, W, H); }; lamp(430, 420, 900, 'rgba(70,130,255,.28)'); lamp(760, 900, 700, 'rgba(170,90,255,.16)');
+	const put = async (n, x, y, h, a, o = 1) => { const k = await cut(n, h); g.save(); g.globalAlpha = o; g.translate(x + k.width / 2, y + k.height / 2); g.transform(1, a, 0, 1, 0, 0); g.shadowColor = 'rgba(0,0,0,.65)'; g.shadowBlur = 70; g.shadowOffsetY = 30; g.drawImage(k, -k.width / 2, -k.height / 2); g.restore(); };
+	await put('profit-0', 1284, 250, 580, -.03); await put('wild-0', 1892, 140, 744, -.03);
+	g.drawImage(stone(500, 500, { turn: .3, tilt: .3, zoom: .9, at: [0, .1], AA: 6 }), 130, 44);
+	type(g, 'SkyGlass', 150, 720, 236, grad(g, 0, 530, 0, 740, '#ffffff', '#c9dcff'), { glow: 'rgba(90,160,255,.45)' });
+	type(g, 'SkyBlock, refined.', 160, 822, 72, C.soft);
+	let x = 160; for (const [s, k] of [['Minecraft 26.2 – 26.4', C.cyan], ['Fabric', C.blue], ['Free & open source', C.green]]) { g.font = '34px Russo'; const w = g.measureText(s).width + 84; pane(g, x, 886, w, 74, 37, { shadow: 0, fill: .6 }); g.fillStyle = k; g.beginPath(); g.arc(x + 34, 923, 8, 0, 7); g.fill(); type(g, s, x + 56, 935, 34); x += w + 20; }
+	g.lineWidth = 4; g.strokeStyle = grad(g, 0, 0, 0, H, 'rgba(200,225,255,.45)', 'rgba(140,160,220,.12)'); rr(g, 2, 2, W - 4, H - 4, 54); g.stroke(); await save(c, 'banner.png');
+}
+// one card, one place: the middle of the picture, nothing painted over it
+const HUD = { profit: 'one-profit', fishing: 'one-fishing', foraging: 'hud-wild-1', farming: 'hud-base-0', contest: 'hud-farming-0', slayer: 'one-revenant', voidgloom: 'one-voidgloom', zealots: 'one-end', nucleus: 'one-nucleus', scatha: 'one-scatha', fossil: 'one-fossil', shards: 'hud-wild-3' };
+async function hud() { for (const [n, f] of Object.entries(HUD)) { const [c] = framed(await shot(f), 1000, 900, 44, ...(n == 'zealots' ? [420, 108, 1080, 972] : [360, 0, 1200, 1080])); await save(c, `hud-${n}.png`); } }
+async function views() {
+	const full = async (n, f) => { const [c] = framed(await shot(f), 1920, 1080, 44, 0, 0, 1920, 1080); await save(c, n + '.png'); };
+	await full('view-hero', 'hero'); await full('view-settings', 'st-look'); await full('view-storage', 'w-storage'); await full('view-proxy', 'w-proxy'); await full('view-pause', 'w-pause');
+	const split = async (n, a, b, l, r) => { const [c, g] = framed(await shot(a), 1920, 1080, 44, 0, 0, 1920, 1080), i = await shot(b); g.save(); rr(g, 0, 0, 1920, 1080, 44); g.clip(); g.beginPath(); g.moveTo(1060, 0); g.lineTo(1920, 0); g.lineTo(1920, 1080); g.lineTo(860, 1080); g.closePath(); g.clip(); g.drawImage(i, 0, 0); g.restore();
+		g.save(); rr(g, 0, 0, 1920, 1080, 44); g.clip(); g.shadowColor = C.cyan; g.shadowBlur = 24; g.lineWidth = 4; g.strokeStyle = '#eaf6ff'; g.beginPath(); g.moveTo(1060, -9); g.lineTo(860, 1089); g.stroke(); g.restore();
+		for (const [s, x] of [[l, 'l'], [r, 'r']]) { g.font = '34px Russo'; const w = g.measureText(s).width + 64, X = x == 'l' ? 40 : 1880 - w; pane(g, X, 890, w, 70, 35, { shadow: 20, fill: .85 }); type(g, s, X + 32, 937, 34); } await save(c, n + '.png'); };
+	await split('view-modes', 'w-home', 'l-home', 'Dark', 'Light'); await split('view-looks', 'hero', 'classic', 'Glassy', 'Classic');
+}
+const ICON = { mining: ['pick', C.cyan], farming: ['wheat', C.gold], fishing: ['fish', '#5b9dff'], combat: ['sword', C.red], foraging: ['tree', C.green], menus: ['chest', C.pink], ai: ['spark', '#b48cff'], look: ['panes', '#8fe3ff'] };
+function tile(g, k, col, x, y, s) { pane(g, x, y, s, s, s * .26, { shadow: s * .08, fill: .96, tint: col, edge: col + 'cc', line: s / 90 }); g.save(); g.shadowColor = col; g.shadowBlur = s * .12; icon(g, k, x + s * .22, y + s * .22, s * .56, grad(g, 0, 0, 24, 24, '#ffffff', col), 1.75); g.restore(); }
+async function icons() { for (const [n, [k, col]] of Object.entries(ICON)) { const [c, g] = canvas(256, 256); tile(g, k, col, 14, 10, 228); await save(c, `icon-${n}.png`); } }
+async function buttons() {
+	for (const [n, k, s, main] of [['download', 'down', 'Download', 1], ['website', 'globe', 'Website'], ['video', 'play', 'Watch the film'], ['changes', 'list', 'What is new']]) { const [m, q] = canvas(9, 9); q.font = '40px Russo'; const w = Math.round(q.measureText(s).width + 158), [c, g] = canvas(w, 104);
+		if (main) { g.fillStyle = grad(g, 0, 0, w, 104, '#7fe0ff', '#5aa6ff'); rr(g, 2, 2, w - 4, 100, 50); g.fill(); g.lineWidth = 2; g.strokeStyle = 'rgba(255,255,255,.7)'; g.stroke(); } else pane(g, 2, 2, w - 4, 100, 50, { shadow: 0, fill: 1 });
+		const col = main ? '#071223' : C.text; icon(g, k, 40, 30, 44, main ? col : C.cyan, 2); type(g, s, 102, 66, 40, col); await save(c, `btn-${n}.png`); }
+	for (const [n, k, s, sub, need] of [['fabric', 'layers', 'Fabric Loader', '0.20.1 or newer', 1], ['fabric-api', 'cube', 'Fabric API', 'for your Minecraft version', 1], ['java', 'cup', 'Java 25', 'most launchers bring it along', 1], ['modmenu', 'list', 'Mod Menu', 'settings from the mod list', 0], ['catharsis', 'panes', 'Catharsis', 'for SkyBlock texture packs', 0], ['quick-pack', 'bolt', 'quick-pack', 'loads large packs faster', 0]]) {
+		const col = need ? C.cyan : '#8f9bff', [c, g] = canvas(840, 190); pane(g, 4, 4, 832, 182, 40, { shadow: 0, fill: 1, tint: col, edge: col + '99', line: 3 }); icon(g, k, 44, 57, 76, col, 1.7); type(g, s, 152, 90, 46); type(g, sub, 152, 136, 28, C.soft);
+		const t = need ? 'NEEDED' : 'OPTIONAL'; g.font = '22px Russo'; const w = g.measureText(t).width + 36; g.fillStyle = need ? col : 'rgba(143,155,255,.18)'; rr(g, 800 - w, 34, w, 40, 20); g.fill(); type(g, t, 818 - w, 62, 22, need ? '#071223' : col); await save(c, `mod-${n}.png`); }
+}
+try { await fonts(); for (const [n, f] of Object.entries({ banner, hud, views, icons, buttons })) if (want(n)) await f(); } catch (e) { await post('/log', String(e.stack || e)); }
+await post('/done', '');
+</script>

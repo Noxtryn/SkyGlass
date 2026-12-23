@@ -182,6 +182,10 @@ public final class GlassConfig {
 	public boolean uiGlassToasts = false;
 	/** The picture behind the menus outside a world: config/skyglass/background.png / .jpg / .gif, or the built-in night sky with glass diamonds. */
 	public boolean uiBackdrop = true;
+	/** Whether it is your own picture ({@code config/skyglass/background.*}) when there is one; off: SkyGlass's crystals (client/Scenery). */
+	public boolean ownBackdrop = false;
+	/** SkyGlass's title and pause menu in place of Minecraft's (client/Menus). */
+	public boolean ownMenus = true;
 	/** Rainbow neon lines around the screen, also over your own picture. */
 	public boolean uiBackdropFrame = false;
 	/** Corner radius of big panels (cards use a bit less). */
@@ -669,6 +673,8 @@ public final class GlassConfig {
 	public float visualVibrance = .12f, visualContrast = 1.06f, visualExposure = 0f, visualTemperature = -.08f;
 	public float visualBlurRadius = .022f, visualBlurEdge = .8f, visualSharpen = .12f, visualVignette = .10f;
 	public int visualBlurQuality = 1;
+	/** SkyGlass's windows and the menus light instead of dark (gui/Tone); what lies over the world stays dark. */
+	public boolean lightMode = false;
 	public boolean visualDarkMode = false;
 	public boolean visualDarkAnimation = true;
 	public boolean visualRenderOptimizer = false;

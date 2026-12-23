@@ -1133,11 +1133,12 @@ public final class SetsOverlay extends Overlay {
 		boolean over = inBody && hovered(gx, gy, w, h);
 		dev.skyglass.overlay.OverlayStyle.slot(g, gx, gy, w, h, over ? 0.6f : 0f);
 		boolean known = PlayerFigure.hasPieces(pieces);
-		// the box is a little wider than the tile, so the arms are not cut off
+		// the box is a little wider than the tile: a figure that turns to the mouse is never cut off
 		int bx1 = gx - 4, bx2 = gx + w + 4, by1 = gy + 1, by2 = gy + h - 1;
+		int scale = PlayerFigure.scale(w, h), tall = Math.min(h, Math.round(scale * PlayerFigure.TALL)), top = gy + (h - tall) / 2;
 		float lookX = over ? mouseX : (bx1 + bx2) / 2f;
 		float lookY = over ? mouseY : (by1 + by2) / 2f - 6f;
-		if (!PlayerFigure.draw(g, known ? pieces : List.of(), bx1, by1, bx2, by2, lookX, lookY)) return;
+		if (!PlayerFigure.draw(g, known ? pieces : List.of(), bx1, by1, bx2, by2, scale, lookX, lookY)) return;
 		if (!known) {
 			// nothing known (empty slot / page not seen yet): the bare player, greyed out
 			Glass.round(g, gx, gy, w, h, 2, 0x90080C14);
@@ -1148,14 +1149,14 @@ public final class SetsOverlay extends Overlay {
 			for (int i = 0; i < 4 && i < pieces.size(); i++) {
 				int rgb = dev.skyglass.data.Rarity.colorOf(pieces.get(i));
 				if (rgb < 0) continue;
-				int by = gy + Math.round(bar[i] * h);
-				Glass.round(g, gx + 1, by + 1, 2, Math.round(bar[i + 1] * h) - Math.round(bar[i] * h) - 2, 1, Glass.argb(0xE6, rgb));
+				int by = top + Math.round(bar[i] * tall);
+				Glass.round(g, gx + 1, by + 1, 2, Math.round(bar[i + 1] * tall) - Math.round(bar[i] * tall) - 2, 1, Glass.argb(0xE6, rgb));
 			}
 		}
-		// head, chest, legs, boots: one hover zone each
+		// head, chest, legs, boots: one hover zone each; the first and the last reach to the edge of the tile
 		float[] cut = {0f, 0.27f, 0.58f, 0.84f, 1f};
 		for (int i = 0; i < 4; i++) {
-			int zy = gy + Math.round(cut[i] * h), zh = Math.round(cut[i + 1] * h) - Math.round(cut[i] * h);
+			int zy = i == 0 ? gy : top + Math.round(cut[i] * tall), zh = (i == 3 ? gy + h : top + Math.round(cut[i + 1] * tall)) - zy;
 			ItemStack piece = i < pieces.size() ? pieces.get(i) : ItemStack.EMPTY;
 			Hit zone = visibleHit(gx, zy, w, zh).onClick(card.action);
 			if (!piece.isEmpty() && hovered(gx, zy, w, zh)) zone.tip(piece);

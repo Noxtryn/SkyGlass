@@ -669,7 +669,7 @@ public final class Catalog {
 								part(trackers), part(mmm), part(notifications), part(performance), part(general)));
 
 		CatalogMore.Pages morePages = CatalogMore.build(debug);
-		Page aetherion = morePages.aetherion();
+		Page pack = morePages.pack();
 		Page ai = morePages.ai();
 		Page skyAttribute = morePages.skyAttribute();
 		Page skyForge = morePages.skyForge();
@@ -709,7 +709,7 @@ public final class Catalog {
 				new App("Dungeons", App.DUNGEONS, 0x6E6E73, List.of(dungeons)),
 				new App("Events", App.EVENTS, Ui.ORANGE, List.of(events)));
 		List<App> more = new ArrayList<>(List.of(
-				new App("Aetherion", App.AETHERION, Ui.TEAL, List.of(aetherion)),
+				new App("SkyGlass Pack", App.PACK, Ui.TEAL, List.of(pack)),
 				new App("About", App.ABOUT, Ui.GRAY, List.of(about))));
 		for (Page p : extra) more.add(new App(p.title, App.EXTRA, p.color, List.of(p)));
 		List<App> aiTools = List.of(new App("SkyGlass AI", App.AI, Ui.PURPLE, List.of(ai)), new App("SkyAttribute", App.SKYATTRIBUTE, Ui.PURPLE, List.of(skyAttribute)),

@@ -630,12 +630,12 @@ public final class Glass {
 			float lw = Math.min(w * 0.62f, 170f), lh = Math.min(h, 48);
 			shape(g, x, y, w, lh, rr, (px, py) -> {
 				float f = Math.max(0f, 1 - (px - x) / lw) * Math.max(0f, 1 - (py - y) / lh);
-				return argb(Math.round(0x20 * f * fade), 0xFFFFFF);
+				return argb(Math.round(0x20 * f * fade), Tone.WHITE); // light: white in both modes
 			}, x + lw * 0.33f, x + lw * 0.66f, x + lw);
 			int dark = argb(Math.round(0x80 * fade), 0x000000);
 			stroke(g, x - hp, y - hp, w + 2 * hp, h + 2 * hp, rr + hp, 1f, (px, py) -> dark);
 			stroke(g, x, y, w, h, rr, 1f, (px, py) -> rim != 0 ? mulAlpha(rim, fade) : argb(Math.round((0x58 - 0x40 * (py - y) / h) * fade), 0xFFFFFF));
-			sheenLine(g, x, y, w, rr, argb(Math.round(0x30 * fade), 0xFFFFFF));
+			sheenLine(g, x, y, w, rr, argb(Math.round(0x30 * fade), Tone.WHITE));
 			if (key != null && BATCH.count() - from <= 4096) SURFACES.put(key, BATCH.snapshot(from));
 		} finally {
 			end(g);
@@ -651,11 +651,11 @@ public final class Glass {
 		float hp = hp();
 		float y0 = y + Math.max(hp * 1.5f, 0.6f), y1 = y0 + Math.max(hp, 0.34f);
 		float x0 = x + r * 0.6f, x1 = x + w - r * 0.6f, mid = (x0 + x1) / 2;
-		int clear = color & 0xFFFFFF;
+		int lit = Tone.light() ? color & 0xFF000000 | Tone.WHITE & 0xFFFFFF : color, clear = lit & 0xFFFFFF;
 		begin();
 		try {
-			BATCH.quad(x0, y0, clear, x0, y1, clear, mid, y1, color, mid, y0, color);
-			BATCH.quad(mid, y0, color, mid, y1, color, x1, y1, clear, x1, y0, clear);
+			BATCH.quad(x0, y0, clear, x0, y1, clear, mid, y1, lit, mid, y0, lit);
+			BATCH.quad(mid, y0, lit, mid, y1, lit, x1, y1, clear, x1, y0, clear);
 		} finally {
 			end(g);
 		}
@@ -728,7 +728,7 @@ public final class Glass {
 		} finally {
 			end(g); // the label after the glass, never inside the batch
 		}
-		int color = active ? Theme.classic() ? Theme.ink(GlassConfig.get().accent & 0xFFFFFF) : 0xFFFFFFFF : lerp(0xFFB8C4D6, 0xFFFFFFFF, hover);
+		int color = active ? Theme.classic() ? Tone.on(GlassConfig.get().accent & 0xFFFFFF, Theme.ink(GlassConfig.get().accent & 0xFFFFFF)) : 0xFFFFFFFF : lerp(0xFFB8C4D6, 0xFFFFFFFF, hover);
 		g.text(font, label, x + (w - font.width(label)) / 2, y + (h - font.lineHeight) / 2 + 1, color, Theme.textShadow());
 	}
 

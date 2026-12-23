@@ -10,7 +10,8 @@ Was mit **(er)** markiert ist, kann nur der Besitzer: Konto, Anmelden, Bedingung
 - Seitenname **SkyGlass**, Adresse `skyglass` (die Jar heißt `skyglass-<Version>+mc<Minecraft>.jar`). **Auf CurseForge seit 7.12.2026 „SkyGlass for Hypixel
   SkyBlock“** (Adresse unverändert): die Suche dort geht nach dem Titel, „hypixel skyblock“ kam von Platz 32 auf 4. Auf Modrinth bleibt „SkyGlass“, dort
   darf im Titel nur der Name stehen (Content Rules).
-- Ghost-Texturen sind **selbst gemacht** → das Ghost-Paket bleibt in den Store-Jars.
+- Ghost-Paket bleibt in den Store-Jars. **22.12.2026 nachgeprüft:** bis 6.0 waren einzelne Bilder darin doch nicht eigen (Granit von Mojang, Glas aus einem anderen
+  Pack, der Staubsauger ein Produktfoto). Seitdem alles selbst gezeichnet (`tools/ghost_pack.py`, `tools/art/vacuum.html`).
 - Konten gab es noch keine – er legt sie selbst an. **Erst Modrinth einreichen**, CurseForge danach.
 - Icon der Seiten: `docs/store/icon.png` (selbst gezeichnet; das ChatGPT-Logo nicht – Modrinth erlaubt keine KI-Bilder auf der Seite).
 - Galerie: nur echte Screenshots aus dem Spiel (`site/assets/media` ist KI-Kunst und darf nicht hinein).

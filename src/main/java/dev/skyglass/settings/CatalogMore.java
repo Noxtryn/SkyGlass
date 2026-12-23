@@ -20,32 +20,30 @@ import net.minecraft.client.gui.screens.Screen;
 
 import static dev.skyglass.settings.Catalog.*;
 
-/** The settings pages of Aetherion, the AI tools, roles, About, bestiary and waypoints (4.28: the catalog split by area; {@link Catalog} puts them together). */
+/** The settings pages of the SkyGlass Pack, the AI tools, roles, About, bestiary and waypoints (4.28: the catalog split by area; {@link Catalog} puts them together). */
 final class CatalogMore {
 	private CatalogMore() {
 	}
 
-	record Pages(Page aetherion, Page ai, Page skyAttribute, Page skyForge, Page roles, Page chroma, Page about, Page bestiary, Page waypoints) {
+	record Pages(Page pack, Page ai, Page skyAttribute, Page skyForge, Page roles, Page chroma, Page about, Page bestiary, Page waypoints) {
 	}
 
 	static Pages build(Page debug) {
-		// ---------------------------------------------------------------- Aetherion (2.0): the texture pack by Freelocs, and his other projects
-		Page aetherion = page("Aetherion", "The SkyBlock texture pack by Freelocs.", Symbols.GEM, Ui.TEAL)
-				.group("Texture pack", "Aetherion gives Hypixel SkyBlock its own look: items, mining and foraging blocks, cursors, skies. It needs two mods: Catharsis (Aetherion is a Catharsis pack) and Entity Texture Features (ETF). It is off until you turn it on; the first time, SkyGlass downloads it from GitHub.",
-						info("Catharsis", dev.skyglass.packs.Aetherion::catharsis),
-						button("Get Catharsis", () -> dev.skyglass.util.Mc.openUri(dev.skyglass.packs.Aetherion.CATHARSIS_PAGE))
-								.when(c -> !dev.skyglass.packs.Aetherion.hasCatharsis()).note("Opens its page on Modrinth").keywords("catharsis mod download modrinth aetherion"),
-						info("Entity Texture Features (ETF)", dev.skyglass.packs.Aetherion::etf),
-						button("Get Entity Texture Features", () -> dev.skyglass.util.Mc.openUri(dev.skyglass.packs.Aetherion.ETF_PAGE))
-								.when(c -> !dev.skyglass.packs.Aetherion.hasEtf()).note("Opens its page on Modrinth").keywords("etf entity texture features mod download modrinth aetherion"),
-						info("Aetherion", dev.skyglass.packs.Aetherion::status),
-						sw("Use Aetherion", c -> dev.skyglass.packs.Aetherion.on() || dev.skyglass.packs.Aetherion.coming(), (c, v) -> dev.skyglass.packs.Aetherion.set(v))
-								.note("Loads the game's resources anew").keywords("aetherion texture resource pack catharsis etf entity texture features freelocs download"),
-						button("Update Aetherion", dev.skyglass.packs.Aetherion::update).when(c -> dev.skyglass.packs.Aetherion.outdated())
-								.keywords("aetherion texture resource pack update new version download"),
-						button("Open the resource pack folder", dev.skyglass.packs.Aetherion::openFolder).keywords("aetherion texture resource pack folder install"))
+		// ---------------------------------------------------------------- SkyGlass Pack (22.12.2026, in place of Aetherion), and Freelocs's other projects
+		Page pack = page("SkyGlass Pack", "The SkyBlock texture pack that goes with the mod.", Symbols.GEM, Ui.TEAL)
+				.group("Texture pack", "Items, tools, armour icons, blocks and the modern menu icons in one look. It needs Catharsis. Put SkyGlass Pack.zip into the resource pack folder, then switch it on here. Its own options are in Catharsis's settings.",
+						info("SkyGlass Pack", dev.skyglass.packs.SkyGlassPack::status),
+						sw("Use the SkyGlass Pack", c -> dev.skyglass.packs.SkyGlassPack.on(), (c, v) -> dev.skyglass.packs.SkyGlassPack.set(v))
+								.note("Loads the game's resources anew").keywords("skyglass texture resource pack catharsis items blocks look"),
+						button("Open the resource pack folder", dev.skyglass.packs.SkyGlassPack::openFolder).keywords("texture resource pack folder install"),
+						info("Catharsis (needed)", dev.skyglass.packs.SkyGlassPack::catharsis),
+						button("Get Catharsis", () -> dev.skyglass.util.Mc.openUri(dev.skyglass.packs.SkyGlassPack.CATHARSIS_PAGE))
+								.when(c -> !dev.skyglass.packs.SkyGlassPack.hasCatharsis()).note("Opens its page on Modrinth").keywords("catharsis mod download modrinth"),
+						info("quick-pack (reads large packs faster)", dev.skyglass.packs.SkyGlassPack::quickPack),
+						button("Get quick-pack", () -> dev.skyglass.util.Mc.openUri(dev.skyglass.packs.SkyGlassPack.QUICK_PACK_PAGE))
+								.when(c -> !dev.skyglass.packs.SkyGlassPack.hasQuickPack()).note("Opens its page on Modrinth").keywords("quick pack loading time reload modrinth"))
 				.group("More by Freelocs", "SkyAttribute: shards, attributes and fusions for Hypixel SkyBlock - a lexicon, a fusion calculator, a planner and an assistant. github.com/Noxtryn/SkyAttribute",
-						button("SkyAttribute on GitHub", () -> dev.skyglass.util.Mc.openUri(dev.skyglass.packs.Aetherion.SKYATTRIBUTE))
+						button("SkyAttribute on GitHub", () -> dev.skyglass.util.Mc.openUri(dev.skyglass.packs.SkyGlassPack.SKYATTRIBUTE))
 								.keywords("skyattribute other projects freelocs github shards attributes fusion"));
 
 		// ---------------------------------------------------------------- AI Tools (30.11.2026): SkyGlass AI, SkyAttribute, SkyForge
@@ -123,9 +121,9 @@ final class CatalogMore {
 						button("Turn everything off", Catalog::allOff).keywords("disable all features esp off"),
 						link("Debug", debug).keywords("debug test bug report parts categories"))
 				.group("More by Freelocs", "Other projects by the maker of SkyGlass.",
-						button("SkyAttribute on GitHub", () -> dev.skyglass.util.Mc.openUri(dev.skyglass.packs.Aetherion.SKYATTRIBUTE))
+						button("SkyAttribute on GitHub", () -> dev.skyglass.util.Mc.openUri(dev.skyglass.packs.SkyGlassPack.SKYATTRIBUTE))
 								.note("Shards, attributes and fusions for Hypixel SkyBlock").keywords("skyattribute other projects freelocs github shards attributes fusion"),
-						info("Aetherion texture pack", () -> "See the page Aetherion"))
+						info("SkyGlass Pack", () -> "See the page SkyGlass Pack"))
 				// #full
 				.group("Updates", "SkyGlass updates itself: a new version on GitHub is downloaded in the background and goes in when you close Minecraft. Until then a title asks you to restart, every 30 minutes.",
 						sw("Update by itself", c -> c.updateCheck, (c, v) -> {
@@ -155,6 +153,6 @@ final class CatalogMore {
 						sw("Show the real way: walk, warp or wall", c -> c.routePath, (c, v) -> c.routePath = v),
 						sw("Moving banners on route cards", c -> c.routeBanners, (c, v) -> c.routeBanners = v),
 						sw("While recording a route: every warp adds a waypoint", c -> c.routeRecordWarps, (c, v) -> c.routeRecordWarps = v));
-		return new Pages(aetherion, ai, skyAttribute, skyForge, roles, chroma, about, bestiary, waypoints);
+		return new Pages(pack, ai, skyAttribute, skyForge, roles, chroma, about, bestiary, waypoints);
 	}
 }

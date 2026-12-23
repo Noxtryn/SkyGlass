@@ -237,6 +237,7 @@ class LookTest {
 		for (int i = 0; i < FRAMES; i++) {
 			e.blind = i < FRAMES - 1;
 			if (!e.blind) e.world();
+			dev.skyglass.gui.Tone.begin(s);
 			s.extractBackground(e, Easel.MOUSE_X, Easel.MOUSE_Y, 0); // #mc<26.4
 			//#mc26.4 s.extractBackground(e);
 			int was = dev.skyglass.gui.Letters.begin(); // in the game the window's own hooks do it
@@ -245,8 +246,55 @@ class LookTest {
 				//#mc26.4 s.extractRenderState(e);
 			} finally {
 				dev.skyglass.gui.Letters.end(was);
+				dev.skyglass.gui.Tone.end();
 			}
 			Thread.sleep(12);
+		}
+	}
+
+	/** 22.12.2026: the windows in the light mode, in both themes. */
+	@Test
+	void theWindowsInTheLightMode() throws Exception {
+		int was = cfg.accent, tint = cfg.tint;
+		cfg.lightMode = true;
+		cfg.accent = 0x62C4FF; // the one SkyGlass starts with
+		cfg.tint = 0x120C1C;
+		try {
+			for (String t : new String[] {"glassy", "classic"}) {
+				window(t, "light-settings", () -> new SettingsScreen(null));
+				window(t, "light-ranks", () -> new dev.skyglass.garden.RanksScreen(null));
+				window(t, "light-dashboard", () -> new dev.skyglass.planner.DashboardScreen(null));
+				window(t, "light-routes", () -> new dev.skyglass.nav.RouteScreen(null));
+				window(t, "light-items", () -> new dev.skyglass.inventory.ItemBrowserScreen(null, "drill"));
+				window(t, "light-ai", () -> new dev.skyglass.ai.AiScreen(null));
+			}
+		} finally {
+			cfg.lightMode = false;
+			cfg.accent = was;
+			cfg.tint = tint;
+		}
+	}
+
+
+	/** 22.12.2026: the title and the pause menu and the proxies' window, dark and light, large and small. */
+	@Test
+	void theMenus() throws Exception {
+		int was = cfg.accent, tint = cfg.tint;
+		cfg.accent = 0x62C4FF;
+		cfg.tint = 0x120C1C;
+		cfg.theme = "glassy";
+		try {
+			for (int i = 0; i < 6; i++) {
+				cfg.lightMode = i % 2 == 1;
+				cfg.theme = i >= 4 ? "classic" : "glassy";
+				int w = i / 2 == 1 ? 427 : 960, h = i / 2 == 1 ? 240 : 540;
+				String as = new String[] {"dark", "light", "small-dark", "small-light", "classic-dark", "classic-light"}[i];
+				dev.skyglass.client.MenuStage.paint(w, h, as, LookTest::open);
+			}
+		} finally {
+			cfg.lightMode = false;
+			cfg.accent = was;
+			cfg.tint = tint;
 		}
 	}
 

@@ -9,7 +9,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
 /**
- * SkyGlass Icons (4.35, the owner: "its own texture pack, the player puts it above Aetherion"): the menu icons are an ordinary resource
+ * SkyGlass Icons (4.35, the owner: "its own texture pack, the player puts it above the texture pack"): the menu icons are an ordinary resource
  * pack that comes with the mod (resourcepacks/skyglass_icons), on from the start. It holds the pictures; which button wears which one
  * the mod decides ({@link SkinSwap}), and only while the pack is among the selected ones - so the game's own pack list switches the
  * icons on and off, and a pack above it may bring pictures of its own for them.
@@ -39,7 +39,7 @@ public final class IconPack {
 					break;
 				}
 			}
-			selected = on;
+			selected = on || SkyGlassPack.icons(); // the SkyGlass Pack can bring the modern ones itself
 		}
 		return selected;
 	}
@@ -51,7 +51,8 @@ public final class IconPack {
 	public static int theme() {
 		if (!selected()) return 0;
 		for (String id : Minecraft.getInstance().getResourcePackRepository().getSelectedIds()) if (id.equals(MODERN_ID)) return 2;
-		return 1;
+		for (String id : Minecraft.getInstance().getResourcePackRepository().getSelectedIds()) if (matches(id)) return 1;
+		return 2; // from the SkyGlass Pack
 	}
 
 	/** Switches to a theme: the other pack goes out, the chosen one goes on top. */

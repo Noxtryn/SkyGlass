@@ -2,6 +2,7 @@ package dev.skyglass.ui;
 
 import dev.skyglass.gui.Glass;
 import dev.skyglass.gui.Theme;
+import dev.skyglass.gui.Tone;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
@@ -39,7 +40,7 @@ public final class Controls {
 		try {
 			if (Theme.classic()) { // a round track, a round knob
 				float th = SWITCH_H - 1f, d = th - 4f;
-				int track = Glass.lerp(Ui.fade(Theme.F_CTRL_HOT, alpha), Ui.argb(Math.round(255 * alpha), Ui.accent()), on), knob = Ui.fade(Glass.lerp(0xFFB3BAC6, 0xFFFFFFFF, on), alpha);
+				int track = Glass.lerp(Ui.fade(Theme.F_CTRL_HOT, alpha), Ui.argb(Math.round(255 * alpha), Ui.accent()), on), knob = Ui.fade(Tone.light() ? Tone.WHITE : Glass.lerp(0xFFB3BAC6, 0xFFFFFFFF, on), alpha);
 				Glass.shape(g, x, y + 0.5f, SWITCH_W, th, th / 2, (px, py) -> track);
 				Glass.shape(g, x + 2 + on * (SWITCH_W - 4 - d), y + 2.5f, d, d, d / 2, (px, py) -> knob);
 				return;
@@ -50,7 +51,7 @@ public final class Controls {
 			int edge = Glass.lerp(Ui.fade(0x34FFFFFF, alpha), Ui.argb(Math.round(200 * alpha), Glass.lighten(accent, 0.45f)), on);
 			Glass.stroke(g, x, ty, SWITCH_W, th, 4.5f, 1f, (px, py) -> edge);
 			float kw = 11f, kh = th - 4f, kx = x + 2 + on * (SWITCH_W - 4 - kw), ky = ty + 2;
-			int knob = Glass.lerp(Ui.argb(Math.round(255 * alpha), 0xAEB6C4), Ui.argb(Math.round(255 * alpha), 0xFFFFFF), on), sh = Ui.fade(0x46000000, alpha);
+			int knob = Tone.light() ? Ui.fade(Tone.WHITE, alpha) : Glass.lerp(Ui.argb(Math.round(255 * alpha), 0xAEB6C4), Ui.argb(Math.round(255 * alpha), 0xFFFFFF), on), sh = Ui.fade(0x46000000, alpha);
 			Glass.shape(g, kx - 0.5f, ky + 0.8f, kw + 1, kh + 0.6f, 3.2f, (px, py) -> sh); // its shadow
 			Glass.shape(g, kx, ky, kw, kh, 3f, (px, py) -> knob);
 			int mark = Glass.lerp(Ui.fade(0x50000000, alpha), Ui.argb(Math.round(210 * alpha), accent), on); // a notch in the key
@@ -89,7 +90,7 @@ public final class Controls {
 		Glass.shape(g, x + 2 + sel * segW, y + 2, segW, h - 4, Ui.R_CONTROL - 1.5f, (px, py) -> fill); // the chosen one in the accent, gliding
 		for (int i = 0; i < n; i++) {
 			int cx = Math.round(x + 2 + i * segW + segW / 2f);
-			t.add(items[i], cx - font.width(items[i]) / 2, y + 4, Ui.fade(i == chosen ? Ui.LABEL : Ui.SECONDARY, alpha));
+			t.add(items[i], cx - font.width(items[i]) / 2, y + 4, Ui.fade(i == chosen ? Tone.on(Ui.accent(), Ui.LABEL) : Ui.SECONDARY, alpha));
 		}
 	}
 
@@ -103,7 +104,7 @@ public final class Controls {
 		try {
 			if (Theme.classic()) {
 				float at = x + frac * w, d = 9 + hover * 1.5f;
-				int back = Ui.fade(Theme.F_CTRL_HOT, alpha), lit = Ui.argb(Math.round(255 * alpha), Ui.accent()), dot = Ui.fade(0xFFFFFFFF, alpha);
+				int back = Ui.fade(Theme.F_CTRL_HOT, alpha), lit = Ui.argb(Math.round(255 * alpha), Ui.accent()), dot = Ui.fade(Tone.light() ? Tone.WHITE : 0xFFFFFFFF, alpha);
 				Glass.shape(g, x, cy - 1.5f, w, 3, 1.5f, (px, py) -> back);
 				if (frac > 0.005f) Glass.shape(g, x, cy - 1.5f, Math.max(3, at - x), 3, 1.5f, (px, py) -> lit);
 				Glass.shape(g, at - d / 2, cy - d / 2, d, d, d / 2, (px, py) -> dot);
@@ -112,7 +113,7 @@ public final class Controls {
 			float fx = x + frac * w;
 			Glass.meter(g, x, cy - 2, w, 4, frac, Ui.accent(), alpha);
 			float kw = 5 + hover, kh = 12 + hover;
-			int sh = Ui.fade(0x58000000, alpha), white = Ui.argb(Math.round(255 * alpha), 0xFFFFFF);
+			int sh = Ui.fade(0x58000000, alpha), white = Ui.fade(Tone.light() ? Tone.WHITE : 0xFFFFFFFF, alpha);
 			Glass.shape(g, fx - kw / 2 - 0.6f, cy - kh / 2 + 0.4f, kw + 1.2f, kh + 1f, 2.4f, (px, py) -> sh);
 			Glass.shape(g, fx - kw / 2, cy - kh / 2, kw, kh, 2f, (px, py) -> white);
 		} finally {
@@ -239,7 +240,7 @@ public final class Controls {
 				default -> Theme.F_CTRL;
 			};
 			int ink = switch (style) {
-				case FILLED -> Theme.ink(Ui.accent());
+				case FILLED -> Tone.on(Ui.accent(), Theme.ink(Ui.accent()));
 				case TINTED -> 0xFF000000 | Glass.lighten(Ui.accent(), 0.35f);
 				case DESTRUCTIVE -> 0xFFFF9A92;
 				default -> Ui.LABEL;
@@ -253,7 +254,7 @@ public final class Controls {
 		switch (style) {
 			case FILLED, DESTRUCTIVE -> {
 				fill = Ui.argb(Math.round((220 + 35 * hover) * alpha), Glass.lighten(accent, 0.08f * hover));
-				words = Ui.fade(Ui.LABEL, alpha);
+				words = Ui.fade(Tone.on(accent, Ui.LABEL), alpha);
 			}
 			case TINTED -> {
 				fill = Ui.argb(Math.round((0x30 + 0x18 * hover) * alpha), accent);

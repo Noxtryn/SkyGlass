@@ -18,6 +18,19 @@ public abstract class ScreenMixin {
 		if (mc.level != null && dev.skyglass.config.GlassConfig.get().noMenuBlurInGame) ci.cancel();
 	}
 
+	/** The light mode holds while a screen draws itself, not for the tooltip over it (gui/Tone). */
+	@org.spongepowered.asm.mixin.injection.Inject(method = "extractRenderStateWithTooltipAndSubtitles", at = @At("HEAD"))
+	private void skyglass$tone(org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+		dev.skyglass.gui.Tone.begin((Screen) (Object) this);
+	}
+
+	@org.spongepowered.asm.mixin.injection.Inject(method = "extractRenderStateWithTooltipAndSubtitles",
+			at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;extractDeferredElements(IIF)V")) // #mc<26.4
+			//#mc26.4 at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;extractDeferredElements()V"))
+	private void skyglass$toneOver(org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+		dev.skyglass.gui.Tone.end();
+	}
+
 	/** The quick buttons and the cards beside a menu: drawn before the tooltip's own layer, so the tooltip covers them (1.55.3). */
 	@org.spongepowered.asm.mixin.injection.Inject(method = "extractRenderStateWithTooltipAndSubtitles", require = 0,
 			at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;extractDeferredElements(IIF)V")) // #mc<26.4

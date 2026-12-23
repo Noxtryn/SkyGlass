@@ -39,7 +39,7 @@ weg; `verifyStore` prüft die Jar). `Edition` sagt zur Laufzeit, welche Ausgabe 
 | `overlay`, `storage`, `sets` | Vollbild-Ersatz für Menüs: `Overlay` + `OverlayManager` + `ScreenKind`; `OverlayStyle` (**ein** Look für Storage/Wardrobe/Equipment: Glas des Spielers, dunkler; in Classic flach wie alle Fenster); `StorageOverlay`, `SetsOverlay`, `EquipmentOverlay`; `MarketOverlay` (AH und Bazaar) |
 | `inventory` | An-Ort-und-Stelle-Daten: `Accessories`/`AccessoryPanel`, `RecipePanel`/`RecipeView`, `ItemBrowserScreen`, `MenuSearch`, `QuickNav`, `ShopValue`, `SlotMarks`, `MinionCard`, `ReforgeHelper`, `WikiLookup` |
 | `planner` | Dashboard (`/sg dashboard`): `ForgeData`, `ForgePlan` (reine Rechnung), `Stock`, `PlannerStore`, `Ironman`, `DashboardScreen` |
-| `packs` | `IconPack` (eingebautes Paket „SkyGlass Icons“), `SkinNames` (liest `data/menu_skins.tsv`), `SkinSwap` (tauscht das Modell je ItemStack, nur wenn das Paket gewählt ist), `Aetherion` (Download) |
+| `packs` | `IconPack` (eingebautes Paket „SkyGlass Icons“), `SkinNames` (liest `data/menu_skins.tsv`), `SkinSwap` (tauscht das Modell je ItemStack, nur wenn das Paket gewählt ist), `SkyGlassPack` (Paket aus dem resourcepacks-Ordner, ohne Download) |
 | `ai` | SkyGlass AI: `AiCloud` (Dienst, SSE-Stream), `AiLive` (Schritte, Denken, Antwort live), `AiChats`/`ChatStore`, `AiScreen`, `Markdown`/`MdLayout`, `ClientTools`/`AiTools`/`RouteTools`/`ModActions` (Werkzeuge, die der Dienst in der Mod aufruft – Einstellungen/HUD/Weg, jede Änderung mit Undo), `AiNotify`, `AgentPet` (+ `PetVoice`, `PetSpeech`), `AiQuota` |
 | `roles` | `RolesCloud` (Anmelden mit dem Chat-Schlüssel, Beat, Roster), `Role`, `NameStyle`/`Badges` (Chroma), `Achievements`, `Irc` (SkyGlass-Chat), `RolesScreen` |
 | `world` | `Soft` (**die** Sperre für Soft-Cheats + Streamer-Modus), `Glows`, `EspLive` (Mob/Block weg?), `NameCache`, `BlockScan`, `Clean`, `LavaTint` |
@@ -88,5 +88,5 @@ SkyblockRepo (`sbrepo_*`), SkyHanni-REPO (`enchants.json`, `sea_creatures.json`,
 
 ## Werkzeuge (`tools/`)
 
-`pack/` (Icons bauen), `site/render.mjs` (Seite → Bild mit dem installierten Chrome; `og.html`), `readme/art.html` (README-Karten),
-`icons/` (App-Icons der Einstellungen), `*.py` (Daten aus den REPOs holen), `aetherion_pack.py`.
+`pack/` (Icons bauen), `site/render.mjs` (Seite → Bild mit dem installierten Chrome; `og.html`),
+`icons/` (App-Icons der Einstellungen), `*.py` (Daten aus den REPOs holen), `art/` (README, Film, Paket-Icon), `ghost_pack.py`.

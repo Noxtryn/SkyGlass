@@ -112,7 +112,7 @@ SkyGlass runs on your computer. Almost everything it does stays there. Only thes
 ## Other online parts
 
 These download public data. Each site sees the request itself, including your address and what was requested. Price and item feeds,
-the GitHub updater and the Aetherion download use the product name `SkyGlass` as their HTTP user agent.
+the GitHub updater use the product name `SkyGlass` as their HTTP user agent.
 
 - **Prices:** hysky.de (Bazaar, lowest BINs, averages, NPC and motes prices), with Hypixel's public API and moulberry.codes as a
   fallback. Kept in `config/skyglass/prices.json`.
@@ -120,7 +120,6 @@ the GitHub updater and the Aetherion download use the product name `SkyGlass` as
 - **Enchantment data:** one file from the SkyHanni-REPO on GitHub.
 - **Player-head pictures of items:** Mojang's texture server (textures.minecraft.net), the same one the game itself uses.
 - **Updates (GitHub edition):** SkyGlass asks GitHub for the latest release and downloads it. The store edition has no updater.
-- **Aetherion:** downloaded from GitHub only when you turn on "Use Aetherion".
 
 ## The store edition (Modrinth, CurseForge)
 

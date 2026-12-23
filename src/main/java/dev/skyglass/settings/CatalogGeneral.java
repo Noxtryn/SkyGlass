@@ -87,24 +87,24 @@ final class CatalogGeneral {
 						feature("Steady hand", c -> c.steadyHand, (c, v) -> c.steadyHand = v)
 								.note("Keeps the hand steady when item data updates").keywords("hand bob swap animation item update drill reequip"));
 		Page visuals = page("Visuals", "How the world looks: textures, shader, colours, motion and your hand.", Symbols.APPEARANCE, Ui.INDIGO)
-				.group("SkyGlass Pack", "Textures that come with SkyGlass. Only pictures change - names, lore and clicks stay the server's. The icons are the resource pack \"SkyGlass Icons\": in the game's pack list, put it above Aetherion.",
+				.group("SkyGlass Icons", "The menu icons that come with SkyGlass. Only pictures change - names, lore and clicks stay the server's. When the SkyGlass Pack brings the modern ones, they are on with it.",
 						sw("SkyGlass Icons pack", c -> dev.skyglass.packs.IconPack.selected(), (c, v) -> dev.skyglass.packs.IconPack.set(v))
-								.note("The pack with every icon below. Switching loads the game's textures anew").keywords("skyglass icons resource pack texture menu aetherion above"),
+								.note("The pack with every icon below. Switching loads the game's textures anew").keywords("skyglass icons resource pack texture menu above"),
 						seg("Icon style", new String[] {"Classic", "Modern"}, c -> dev.skyglass.packs.IconPack.theme() == 2 ? 1 : 0,
 								(c, v) -> dev.skyglass.packs.IconPack.theme(v + 1)).when(c -> dev.skyglass.packs.IconPack.selected())
 								.note("Classic: coloured tiles. Modern: only the symbol, no tile").keywords("icon theme style modern classic symbol tile"),
 						feature("SkyGlass diamond for the SkyBlock menu", c -> c.skinMenuStar, (c, v) -> {
 							c.skinMenuStar = v;
 							dev.skyglass.packs.SkinSwap.changed();
-						}).recommended().note("In place of the nether star in your hotbar - over Aetherion too").keywords("texture pack nether star skyblock menu slot 9 diamond logo"),
+						}).recommended().note("In place of the nether star in your hotbar").keywords("texture pack nether star skyblock menu slot 9 diamond logo"),
 						feature("Auction House and Bazaar icons", c -> c.skinMarket, (c, v) -> {
 							c.skinMarket = v;
 							dev.skyglass.packs.SkinSwap.changed();
-						}).recommended().note("Categories, orders, bids, sorting of the market - over Aetherion too").keywords("texture pack auction house bazaar market icons category"),
+						}).recommended().note("Categories, orders, bids, sorting of the market").keywords("texture pack auction house bazaar market icons category"),
 						feature("Menu buttons in SkyGlass style", c -> c.skinMenuIcons, (c, v) -> {
 							c.skinMenuIcons = v;
 							dev.skyglass.packs.SkinSwap.changed();
-						}).recommended().note("Close, Go Back, the arrows, the SkyBlock menu's buttons and skills - over Aetherion too")
+						}).recommended().note("Close, Go Back, the arrows, the SkyBlock menu's buttons and skills")
 								.keywords("texture pack menu icons gui retexture buttons skyblock menu close back"),
 						feature("Quiet filler panes", c -> c.skinFiller, (c, v) -> {
 							c.skinFiller = v;
@@ -148,6 +148,8 @@ final class CatalogGeneral {
 				.group("Theme", "Glassy: dark glass with fine edges, made like an instrument. Classic: plain text over the world in the game's own letters, and flat, matte windows - Minecraft's hotbar, chests and tooltips stay Minecraft's.",
 						seg("Theme", new String[] {Theme.GLASSY.label, Theme.CLASSIC.label}, c -> Theme.byId(c.theme).ordinal(), (c, i) -> c.theme = Theme.values()[i].id)
 								.keywords("theme style design look glassy classic plain simple skyhanni skyblocker vanilla background"),
+						seg("Mode", new String[] {"Dark", "Light"}, c -> c.lightMode ? 1 : 0, (c, i) -> c.lightMode = i == 1).note("Windows and menus. The HUD, chests, the chat and tooltips stay dark")
+								.keywords("dark light mode bright white night day hell dunkel"),
 						sw("Dark background behind the HUD", c -> c.classicBox, (c, v) -> c.classicBox = v).when(glass.negate()).note("Off: only the text, over the world")
 								.keywords("classic background box hud text"),
 						preview)
@@ -164,9 +166,14 @@ final class CatalogGeneral {
 				.group("Animation", "Minimal keeps every animation short and cheap. Full adds glows, sparkles and rings. Off shows everything at once.",
 						seg("Effects", new String[] {"Off", "Minimal", "Full"}, c -> Math.max(0, Math.min(2, c.effects)), (c, i) -> c.effects = i).when(glass)
 								.keywords("animation particles fps"))
-				.group("Dark mode", "",
+				.group("Darker glass", "",
 						sw("Darken glass surfaces", c -> c.visualDarkMode, (c, v) -> c.visualDarkMode = v).when(glass),
-						sw("Animate dark mode", c -> c.visualDarkAnimation, (c, v) -> c.visualDarkAnimation = v).when(glass))
+						sw("Animate it", c -> c.visualDarkAnimation, (c, v) -> c.visualDarkAnimation = v).when(glass))
+				.group("Menus", "The title and the pause menu in SkyGlass's glass. Every button of Minecraft and of other mods is still there. Your own picture: config/skyglass/background.png, .jpg or .gif",
+						feature("SkyGlass's title and pause menu", c -> c.ownMenus, (c, v) -> c.ownMenus = v).essential().note("Off: Minecraft's own").keywords("main menu title pause escape client home start"),
+						feature("SkyGlass's picture behind the menus", c -> c.uiBackdrop, (c, v) -> c.uiBackdrop = v).keywords("background backdrop crystals diamonds panorama wallpaper"),
+						seg("Picture", new String[] {"Crystals", "Your own"}, c -> c.ownBackdrop ? 1 : 0, (c, i) -> c.ownBackdrop = i == 1).when(c -> c.uiBackdrop).keywords("background gif png wallpaper"),
+						sw("Rainbow neon frame around it", c -> c.uiBackdropFrame, (c, v) -> c.uiBackdropFrame = v).when(c -> c.uiBackdrop))
 				.group("Minecraft's own menus", "",
 						sw("Glass buttons, sliders, fields, tabs", c -> c.uiGlass, (c, v) -> c.uiGlass = v).when(glass),
 						sw("Glass menu background", c -> c.uiGlassBackground, (c, v) -> c.uiGlassBackground = v).when(glass),
@@ -174,8 +181,6 @@ final class CatalogGeneral {
 						sw("Glass toasts", c -> c.uiGlassToasts, (c, v) -> c.uiGlassToasts = v).when(glass),
 						sw("No blur behind menus in the game", c -> c.noMenuBlurInGame, (c, v) -> c.noMenuBlurInGame = v))
 				.group("Extras", "The lava colour needs a restart.",
-						feature("Own menu picture (stars, diamonds / background.png)", c -> c.uiBackdrop, (c, v) -> c.uiBackdrop = v),
-						sw("Rainbow neon frame around it", c -> c.uiBackdropFrame, (c, v) -> c.uiBackdropFrame = v).when(c -> c.uiBackdrop),
 						feature("Soft glow behind cards and items", c -> c.softGlow, (c, v) -> c.softGlow = v).note("With Full effects").when(glass),
 						feature("Moments in menus", c -> c.menuMoments, (c, v) -> c.menuMoments = v).note("Cards come in and lift; sparkles with Full").when(glass),
 						feature("Lava in the accent colour, with waves", c -> c.lavaAccent, (c, v) -> c.lavaAccent = v));
