@@ -87,6 +87,9 @@ public final class DianaScan {
 			s.start = k == 1 && !b.closing;
 			s.sure = true;
 			s.key = BlockPos.asLong(b.x, b.y, b.z);
+			int step = DianaSolver.stepOf(s.key);
+			s.step = step >> 8;
+			s.of = step & 255;
 			out.add(s);
 		}
 	}
@@ -302,14 +305,17 @@ public final class DianaScan {
 		if (near != null && near.closing) tone(net.minecraft.sounds.SoundEvents.CHEST_CLOSE, 1.3f);
 	}
 
-	/** Whether a burrow that is sure of its kind lies within {@code r} blocks of a place (the spade's guess found its burrow). */
-	static boolean near(Vec3 p, double r) {
+	/** No burrow: no block has this number (its height is far below the world). */
+	static final long NONE = BlockPos.asLong(0, -2048, 0);
+
+	/** The block of a burrow that is sure of its kind within {@code r} blocks of a place (the arrow's burrow is known), or {@link #NONE}. */
+	static long near(Vec3 p, double r) {
 		for (Burrow b : BURROWS.values()) {
 			if (b.kind() == 0) continue;
 			if (p.distanceToSqr(b.x + 0.5, b.y + 1, b.z + 0.5) < r * r
-					&& DianaSolver.seenBlock(new BlockPos(b.x, b.y, b.z))) return true;
+					&& DianaSolver.seenBlock(new BlockPos(b.x, b.y, b.z))) return BlockPos.asLong(b.x, b.y, b.z);
 		}
-		return false;
+		return NONE;
 	}
 
 	public static void emit() {

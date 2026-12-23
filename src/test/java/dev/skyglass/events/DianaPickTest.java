@@ -62,13 +62,14 @@ class DianaPickTest {
 		assertEquals(0, spots.size());
 	}
 
-	@Test void fourOpenChainsHideStartsAndKeepNearestContinuation() {
+	@Test void fourOpenChainsOrderStartsLastButKeepThem() {
 		var start = spot(1, 1, 70, 0, false, true);
 		var continuation = spot(2, 100, 70, 0, false, false);
 		var close = spot(3, 10, 70, 0, true, true);
 		var spots = new ArrayList<>(List.of(start, continuation, close));
 		DianaPick.select(spots, 0, 70, 0, 4, 4, 5);
-		assertEquals(List.of(close, continuation), spots);
+		// 23.12.2026: a waiting start is no longer removed, only ordered behind the chains that are going on
+		assertEquals(List.of(close, continuation, start), spots);
 	}
 
 	@Test void startReturnsWhenChainCloses() {
@@ -98,7 +99,7 @@ class DianaPickTest {
 		DianaPick.select(s2, 0, 70, 0, 7, 8, 10);
 		assertEquals(1, s2.size());
 		DianaPick.select(s2, 0, 70, 0, 8, 8, 10);
-		assertEquals(0, s2.size());
+		assertEquals(1, s2.size()); // 23.12.2026: it still shows, only quieter and last
 	}
 
 	@Test void anUnwantedKindIsLeftLyingAndAStartTakesItsPlace() {
@@ -120,9 +121,10 @@ class DianaPickTest {
 		assertEquals(2, spots.size());
 	}
 
-	@Test void noNewStartFallbackWhenFullAndNoContinuationKnown() {
+	@Test void aLoneStartStaysWhenFullSoTheScreenIsNotEmpty() {
 		var spots = new ArrayList<>(List.of(spot(1, 1, 70, 0, false, true)));
 		DianaPick.select(spots, 0, 70, 0, 4, 4, 5);
-		assertEquals(0, spots.size());
+		// 23.12.2026: with every chain's next burrow unknown, the start must stay or nothing is shown at all
+		assertEquals(1, spots.size());
 	}
 }

@@ -30,6 +30,7 @@ public final class HudLayout {
 			new Element("shaft_pity", "Mineshaft Pity", 164, 48),
 			new Element("stats", "FPS / Ping / TPS / CPS", 240, 17),
 			new Element("hollows_map", "Crystal Hollows map", 128, 128),
+			new Element("diana-map", "Diana hub map", 128, 128),
 			new Element("nav", "Navigation", 150, 20),
 			new Element("boss", "Boss bars", 182, 22),
 			new Element("bars", "Health, mana, XP", 182, 30),
@@ -209,6 +210,7 @@ public final class HudLayout {
 			case "shaft_pity" -> new Box((sw - w) / 2, 58, w, h);
 			case "stats" -> new Box(4, 4, w, h);
 			case "hollows_map" -> new Box(4, 26, w, h);
+			case "diana-map" -> new Box(4, 150, w, h);
 			case "nav" -> new Box((sw - w) / 2, 33, w, h);
 			case "boss" -> new Box((sw - w) / 2, 5, w, h);
 			case "bars" -> new Box((sw - w) / 2, sh - 25 - h, w, h);

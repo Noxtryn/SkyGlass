@@ -76,7 +76,8 @@ public final class PlayerFigure {
 	 * One unit is one pixel per block; dressed, a player is about 0.9 blocks wide and {@link #TALL} high.
 	 */
 	public static int scale(int tileW, int tileH) {
-		return Math.max(8, Math.min(Math.round(tileW / 0.98f), Math.round(tileH * 0.88f / TALL)));
+		// 6.2 (asked for): a touch smaller (was 0.88 of the tile height) so the figure sits normally, not filling the card
+		return Math.max(8, Math.min(Math.round(tileW / 1.04f), Math.round(tileH * 0.80f / TALL)));
 	}
 
 	/** How high a dressed player is, in blocks. */

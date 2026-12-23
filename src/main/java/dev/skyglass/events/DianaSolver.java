@@ -74,6 +74,9 @@ public final class DianaSolver {
 		boolean start;
 		/** An arrow pointed at it: the next burrow of an open chain. */
 		boolean arrow;
+		/** Which burrow of its chain it is ("2/4"; 0: not known), and the block of the burrow whose arrow pointed here. */
+		int step, of;
+		long from;
 
 		/** Whether one of the other blocks on the arrow's line is within {@code r} blocks of a place. */
 		boolean has(Vec3 p, double r) {
@@ -125,7 +128,29 @@ public final class DianaSolver {
 			terrainCursor = terrainColumn = 0;
 			terrainScanning = false;
 			clearGuess();
+			CHAINS.clear(); // another Hub: the burrows of the old one are gone, and so are its chains
 		}
+	}
+
+	/** Which burrow of its chain a block is, as (step << 8 | of) - and the same of the burrows you closed: their arrows lead to the next. */
+	private static final Map<Long, Integer> STEPS = new HashMap<>(), CLOSED = new HashMap<>();
+
+	static void stepOf(long block, int step, int of) {
+		if (of <= 0 || step <= 0 || step > of) return;
+		if (STEPS.size() > 64) STEPS.clear();
+		STEPS.put(block, step << 8 | of);
+	}
+
+	/** (step << 8 | of) of a block, 0 when it is not known. */
+	static int stepOf(long block) {
+		return STEPS.getOrDefault(block, 0);
+	}
+
+	/** The next burrow after the one on {@code closed}, as (step << 8 | of), or 0. */
+	private static int stepAfter(long closed, long now) {
+		Integer c = CLOSED.get(closed);
+		if (c == null && now - chainAt < 3000 && chainNow > 0) c = chainNow << 8 | chainMax; // which block you clicked was not clear
+		return c == null || c >> 8 >= (c & 255) ? 0 : c + (1 << 8);
 	}
 
 	static void clearGuess() {
@@ -136,6 +161,9 @@ public final class DianaSolver {
 		MARKS.clear();
 		ARROW.clear();
 		ARROWS.clear();
+		STEPS.clear();
+		CLOSED.clear();
+		SPARKS.clear();
 		curve = null;
 		current = null;
 		BURROW_CLICKS.clear();
@@ -186,15 +214,28 @@ public final class DianaSolver {
 		return near;
 	}
 
-	/** A burrow was dug: the guess you stand at was for it (the others stay - they are other chains). */
-	static void burrowDug() {
+	/** A burrow was dug, the {@code step}th of {@code of} (0: not said): the guess you stand at was for it (the others stay - they are other chains). */
+	static void burrowDug(int step, int of) {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player != null) {
 			syncGuessLevel(mc);
 			BlockPos click = recentClick(mc, 1);
 			DianaScan.dug(click, mc.player.position());
 			takeGuess(mc.player.position(), click);
-			if (click != null) BURROW_CLICKS.removeIf(candidate -> candidate.pos().equals(click));
+			if (click != null) {
+				BURROW_CLICKS.removeIf(candidate -> candidate.pos().equals(click));
+				SPARKS.burst(topOf(click), step > 0 && step >= of ? DianaScan.TREASURE : DianaScan.START, System.currentTimeMillis());
+				if (of > 0) {
+					long block = click.asLong();
+					STEPS.remove(block);
+					if (CLOSED.size() > 64) CLOSED.clear();
+					CLOSED.put(block, step << 8 | of);
+					if (step < of) for (Guess g : GUESSES) if (g.arrow && g.from == block) { // its arrow came before the line
+						g.step = step + 1;
+						g.of = of;
+					}
+				}
+			}
 		}
 		burrowTarget = null;
 		picked = 0;
@@ -294,9 +335,13 @@ public final class DianaSolver {
 		return world.getBlockState(pos).is(Blocks.GRASS_BLOCK) && state.getFluidState().isEmpty() && state.getCollisionShape(world, above).isEmpty();
 	}
 
+	/**
+	 * Whether a guess can stand: on the island's grass, as far as it is known. A trail that fits a block exactly needs no outline (23.12.2026):
+	 * it names the block as surely as the burrow's own particles do, also where Hypixel built something new.
+	 */
 	static boolean validGuess(Vec3 top, boolean exactTrail) {
 		BlockPos pos = blockUnder(top);
-		return diggable(pos, true) && !DianaScan.recentlyDug(pos);
+		return !DianaScan.recentlyDug(pos) && (diggable(pos, true) || exactTrail && seenBlock(pos));
 	}
 
 	static boolean visibleGuess(Guess guess) {
@@ -431,8 +476,14 @@ public final class DianaSolver {
 		Guess guess = null;
 		List<Vec3> all = new ArrayList<>(Math.min(8, on.size()));
 		for (int i = 0; i < on.size() && i < 8; i++) all.add(new Vec3(on.get(i).x() + 0.5, on.get(i).y() + 1, on.get(i).z() + 0.5));
+		long closed = BlockPos.asLong((int) Math.floor(ARROW.get(0)[0]), (int) Math.round(ARROW.get(0)[1]) - 2, (int) Math.floor(ARROW.get(0)[2]));
+		int step = stepAfter(closed, now);
 		for (Vec3 c : all) {
-			if (DianaScan.near(c, 2)) return; // the burrow itself is known: nothing to guess
+			long known = DianaScan.near(c, 2);
+			if (known != DianaScan.NONE) { // the burrow itself is known: nothing to guess
+				if (step != 0) stepOf(known, step >> 8, step & 255);
+				return;
+			}
 			for (Guess o : GUESSES) if (guess == null && o.pos.distanceToSqr(c) < 2 * 2) {
 				guess = o;
 				at = o.exact ? o.pos : c;
@@ -446,6 +497,9 @@ public final class DianaSolver {
 		boolean known = guess.exact && !guess.arrow && guess.pos == at; // the spade named the block already
 		guess.pos = at;
 		guess.arrow = true;
+		guess.from = closed;
+		guess.step = step >> 8;
+		guess.of = step & 255;
 		guess.start = false;
 		guess.at = now;
 		guess.nearSince = 0;

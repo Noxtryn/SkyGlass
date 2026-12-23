@@ -85,7 +85,12 @@ public final class RolesScreen extends Screen {
 			RolesCloud.Answer a = pending.getNow(new RolesCloud.Answer(null, "Something went wrong."));
 			pending = null;
 			if (a.error() != null) usersError = a.error();
-			else users = RolesCloud.listed(a.json());
+			else {
+				// 6.2 (asked for): active users first by default - most recently seen, then most time played, so those who started once sink down
+				users = new java.util.ArrayList<>(RolesCloud.listed(a.json()));
+				users.sort(java.util.Comparator.comparingLong(RolesCloud.Listed::seen).reversed()
+						.thenComparing(java.util.Comparator.comparingLong(RolesCloud.Listed::play).reversed()));
+			}
 		}
 		long now = System.currentTimeMillis();
 		int ww = Math.min(560, width - 24), wh = Math.min(400, height - 24), wx = (width - ww) / 2, wy = (height - wh) / 2;

@@ -91,8 +91,29 @@ public final class DianaCard {
 		if (mc.player == null) return kit = false;
 		java.util.List<String> ids = new java.util.ArrayList<>();
 		var inv = mc.player.getInventory();
-		for (int i = 0; i < inv.getContainerSize(); i++) ids.add(dev.skyglass.data.SbKey.idOf(inv.getItem(i)));
+		int max = 0;
+		for (int i = 0; i < inv.getContainerSize(); i++) {
+			var stack = inv.getItem(i);
+			String id = dev.skyglass.data.SbKey.idOf(stack);
+			ids.add(id);
+			if (SPADES.contains(id)) max = Math.max(max, chainLength(stack));
+		}
+		Diana.spadeMax = max;
 		return kit = ritualKit(ids);
+	}
+
+	private static final java.util.regex.Pattern CHAIN_LEN = java.util.regex.Pattern.compile("Maximum Burrow Chain Length:\\s*(\\d+)");
+
+	/** The spade's own longest chain, read from its lore (Erudite's +2 is already in the number Hypixel writes). */
+	private static int chainLength(net.minecraft.world.item.ItemStack stack) {
+		for (String line : dev.skyglass.data.ItemUtil.lore(stack)) {
+			var m = CHAIN_LEN.matcher(line.replaceAll("\u00a7.", ""));
+			if (m.find()) try {
+				return Integer.parseInt(m.group(1));
+			} catch (NumberFormatException ignored) {
+			}
+		}
+		return 0;
 	}
 
 	/** The ritual as a money making method: its card stands in {@link dev.skyglass.mmm.MoneyHud} (4.16). */
@@ -229,14 +250,18 @@ public final class DianaCard {
 		}
 		long flashAt = DianaRewardsFx.flashAt();
 		if (flashAt > 0 && now - flashAt < 1500) w.flash(flashAt, GOLD);
-		String chain = chainMax > 0 && now - chainAt < 600_000 ? "chain " + chainNow + "/" + chainMax : "";
+		boolean recentDig = now - chainAt < 600_000;
+		int chainRow = chainMax > 0 ? chainMax : spadeMax; // 6.2: the spade's own max chain length when the dig line hasn't given one
 		w.band(Signs.SHOVEL, "Burrows", Hues.GOOD);
 		w.row(null, "Burrows", Ui.FIELD, dev.skyglass.util.Num.grouped(total.burrows), allMs >= 60_000 ? dev.skyglass.util.Num.grouped(Math.round(total.burrows / hours)) + "/h" : "", 0xFF000000 | Hues.GOOD).sign(Signs.SHOVEL);
 		// the warp worth taking to the place the way leads to (asked for: shown, with its key)
 		if (hint != null && now - hintAt < 2000) w.row(null, "Warp " + hint.name(), 0xFF55E6FF, warpKey(), "saves " + hintSaved + "m").sign(Signs.WARP).lit(hintSince);
 		int open = openChains(now);
-		if (!chain.isEmpty()) w.bar(null, "Chain", MoneyCards.QUIET, chainNow + "/" + chainMax, open > 1 ? open + " open" : "",
-				chainNow / (float) Math.max(1, chainMax), chainNow >= chainMax ? 0xFFD25A : 0x9FE7FF).sign(Signs.CHAIN, chainNow >= chainMax ? 0xFFD25A : 0x9FE7FF);
+		if (recentDig && chainRow > 0) {
+			int left = Math.max(0, chainRow - chainNow);
+			w.bar(null, "Chain", MoneyCards.QUIET, chainNow + "/" + chainRow, left > 0 ? left + " left" : open > 1 ? open + " open" : "row done",
+					chainNow / (float) Math.max(1, chainRow), chainNow >= chainRow ? 0xFFD25A : 0x9FE7FF).sign(Signs.CHAIN, chainNow >= chainRow ? 0xFFD25A : 0x9FE7FF);
+		}
 		w.band(Signs.SKULL, "Mobs", 0xFF8A80);
 		w.row(null, "Mobs", Ui.FIELD, dev.skyglass.util.Num.grouped(total.mobs), allMs >= 60_000 ? dev.skyglass.util.Num.grouped(Math.round(total.mobs / hours)) + "/h" : "", 0xFFFF8A80).sign(Signs.SWORD);
 		for (String r : RARE) { // the four rare ones, each in its colour: how many, and how many mobs since the last

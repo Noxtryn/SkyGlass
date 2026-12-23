@@ -101,6 +101,8 @@ public final class Diana {
 		Map<String, Long> sinceDrop = new HashMap<>();
 		long bestMf;
 		String bestMfItem = "";
+		/** The best Magic Find seen for each loot id (for the SBO !mf answer). */
+		Map<String, Long> bestMfBy = new HashMap<>();
 		/** The time you spent digging (the clock stands still 15 seconds after the last burrow you clicked). */
 		long activeMs;
 
@@ -110,6 +112,7 @@ public final class Diana {
 			if (loot == null) loot = new HashMap<>();
 			if (mobKinds == null) mobKinds = new HashMap<>();
 			if (sinceDrop == null) sinceDrop = new HashMap<>();
+			if (bestMfBy == null) bestMfBy = new HashMap<>();
 			if (bestMfItem == null) bestMfItem = "";
 			Long oldChimera = loot.remove("ULTIMATE_CHIMERA;1");
 			if (oldChimera != null) loot.merge(DianaRewards.CHIMERA, oldChimera, Long::sum);
@@ -139,6 +142,8 @@ public final class Diana {
 	static boolean dirty;
 	static long lastAt, activeMs, chainAt;
 	static int chainNow, chainMax;
+	/** 6.2 (asked for): the longest chain the spade in your inventory can make (Ancestral 4, Archaic 6, Deific 8, +2 with Erudite), read from its lore. */
+	static int spadeMax;
 	/**
 	 * The play clock (asked for, 1.12.2026: "nach 15 Sekunden kein Burrow mehr anklicken ... playtime paused"): it runs from one burrow
 	 * you clicked (or one use of the spade) to the next and stands still 15 seconds after the last - so burrows per hour are per hour
@@ -151,8 +156,8 @@ public final class Diana {
 	public static boolean burrowActive(long now) {
 		return playAt > 0 && now - playAt < PAUSE_MS;
 	}
-	/** When each chain that is still open was begun ("(1/4)"); its last burrow takes the oldest out. */
-	static final java.util.ArrayDeque<Long> OPEN = new java.util.ArrayDeque<>();
+	/** The chains that are open, each with how far it is. */
+	static final DianaChains CHAINS = new DianaChains();
 
 	/** You clicked a burrow or used the spade: the clock runs on from the last time, by 15 seconds at most. */
 	static void played(long now) {
@@ -168,10 +173,9 @@ public final class Diana {
 		return playAt > 0 ? Math.max(0, Math.min(now - playAt, PAUSE_MS)) : 0;
 	}
 
-	/** How many chains are open (begun and not finished; one nobody finished in half an hour is forgotten). */
+	/** How many chains are open (begun, not finished and not left lying - see {@link DianaChains}). */
 	static int openChains(long now) {
-		while (!OPEN.isEmpty() && now - OPEN.peekFirst() > 1_800_000) OPEN.pollFirst();
-		return OPEN.size();
+		return CHAINS.open(now);
 	}
 	static final Map<String, Long> LIT = new HashMap<>();
 
@@ -268,7 +272,7 @@ public final class Diana {
 		long now = System.currentTimeMillis();
 		if (t.contains("dug out") || t.contains("Griffin") || t.contains("burrow") || t.contains("arrows") || t.startsWith("RARE DROP!") || t.contains("Sphinx")) DianaScan.recordChat(t);
 		if (t.startsWith("Poof! You have cleared your griffin burrows")) { // none is left: nothing to mark, no chain open
-			OPEN.clear();
+			CHAINS.clear();
 			clearGuess();
 			DianaScan.clear();
 			chainNow = chainMax = 0;
@@ -283,14 +287,13 @@ public final class Diana {
 				chainNow = Integer.parseInt(b.group(2));
 				chainMax = Integer.parseInt(b.group(3));
 				chainAt = now;
-				if (chainNow == 1) OPEN.addLast(now); // a start burrow: one more chain is open
-				if (chainNow >= chainMax) OPEN.pollFirst();
-				picked = 0; // a chain's last burrow: one less
+				CHAINS.dug(chainNow, chainMax, now);
+				picked = 0;
 				// asked for: more confirmation - every burrow answers with a tone that climbs with the chain, the last with a title
 				if (chainNow >= chainMax) DianaScan.tone(net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP, 1.3f); // no title (asked for)
 				else DianaScan.tone(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_CHIME.value(), 0.8f + 1.0f * chainNow / Math.max(1, chainMax));
 			} else DianaScan.tone(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_CHIME.value(), 1.2f); // a line without the chain's count is heard too
-			burrowDug();
+			burrowDug(b.group(2) == null ? 0 : chainNow, b.group(2) == null ? 0 : chainMax);
 			return false;
 		}
 		Matcher m = DianaChat.MOB.matcher(t);
@@ -334,7 +337,7 @@ public final class Diana {
 			// your party hears of it at once, when it is a mob you chose (a switch) - else the title says how to tell them
 			Minecraft mcp = Minecraft.getInstance();
 			boolean told = mcp.player != null && DianaParty.dug(mob, mcp.player.position(), now);
-			if (rare) Titles.show(mob.toUpperCase(Locale.ROOT), (after > 0 ? "after " + after + " mobs  ·  " : "") + (told ? "your party knows" : shareKey() + " tells your party"), GOLD);
+			if (rare) Titles.rareMob(mob, (after > 0 ? "after " + after + " mobs  ·  " : "") + (told ? "your party knows" : shareKey() + " tells your party"));
 			opened(true);
 			return false;
 		}
@@ -380,7 +383,7 @@ public final class Diana {
 		if (shared != null) {
 			Minecraft mc = Minecraft.getInstance();
 			DianaFacts.Warp w = mc.player != null && burrowTarget == null ? warpFor(mc.player.position(), DianaParty.latest(now)) : null;
-			Titles.show(shared[0].toUpperCase(Locale.ROOT), shared[1] + "  ·  " + shared[2] + (w != null ? "  ·  warp " + w.name() + " " + warpKey() : ""), GOLD);
+			Titles.rareMob(shared[0], shared[1] + "  ·  " + shared[2] + (w != null ? "  ·  warp " + w.name() + " " + warpKey() : ""));
 			DianaScan.tone(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_PLING.value(), 1.0f);
 		}
 		return false;
@@ -421,6 +424,7 @@ public final class Diana {
 	static void confirmLoot(DianaRewards.Item item, long now, String chat) {
 		String id = item.key();
 		for (Stats stats : new Stats[] {session, total}) {
+			if (item.magicFind() > stats.bestMfBy.getOrDefault(id, 0L)) stats.bestMfBy.put(id, item.magicFind());
 			if (item.magicFind() <= stats.bestMf) continue;
 			stats.bestMf = item.magicFind();
 			stats.bestMfItem = item.name();
@@ -468,6 +472,35 @@ public final class Diana {
 		return "Told your party this session's numbers.";
 	}
 
+	/** The all-time numbers packed the way the SBO bridge needs them (events/SboBridge). */
+	static SboBridge.Data sboData() {
+		SboBridge.Data d = new SboBridge.Data();
+		d.burrows = total.burrows;
+		d.mobs = total.mobs;
+		d.coins = Math.round(total.coins);
+		d.playtimeMs = total.activeMs;
+		d.hours = total.activeMs / 3_600_000.0;
+		double profit = total.coins;
+		for (var e : total.loot.entrySet()) profit += dev.skyglass.track.Tracker.price(e.getKey()) * e.getValue();
+		d.profit = profit;
+		d.mob.putAll(total.mobKinds);
+		d.drop.putAll(total.loot);
+		d.bestMf.putAll(total.bestMfBy);
+		d.since.put("mobsSinceInq", total.since.getOrDefault("Minos Inquisitor", 0L));
+		d.since.put("mobsSinceKing", total.since.getOrDefault("King Minos", 0L));
+		d.since.put("mobsSinceManti", total.since.getOrDefault("Manticore", 0L));
+		d.since.put("mobsSinceSphinx", total.since.getOrDefault("Sphinx", 0L));
+		d.since.put("inqsSinceChim", total.sinceDrop.getOrDefault(DianaRewards.CHIMERA, 0L));
+		d.since.put("minotaursSinceStick", total.sinceDrop.getOrDefault("DAEDALUS_STICK", 0L));
+		d.since.put("champsSinceRelic", total.sinceDrop.getOrDefault("MINOS_RELIC", 0L));
+		d.since.put("mantiSinceCore", total.sinceDrop.getOrDefault("MANTI_CORE", 0L));
+		d.since.put("mantiSinceStinger", total.sinceDrop.getOrDefault("FATEFUL_STINGER", 0L));
+		d.since.put("kingSinceWool", total.sinceDrop.getOrDefault("SHIMMERING_WOOL", 0L));
+		d.since.put("sphinxSinceFood", total.sinceDrop.getOrDefault("BRAIN_FOOD", 0L));
+		d.since.put("sphinxSinceLooting", total.sinceDrop.getOrDefault(DianaRewards.LOOTING, 0L));
+		return d;
+	}
+
 	static void touch(long now) {
 		if (eventLastAt > 0 && now - eventLastAt > EVENT_GAP_MS) { // a new event: the last one goes to the list, this one starts at zero
 			Stats ev = event();
@@ -493,10 +526,10 @@ public final class Diana {
 	static Vec3 burrowTarget;
 	static boolean burrowTargetEstimated;
 
-	/** Only suggest a warp when the closest enabled landing point saves enough distance. */
+	/** Only suggest a warp when the closest enabled landing point brings you closer (never farther) and saves at least the set blocks. */
 	static DianaFacts.Warp warpFor(Vec3 me, Vec3 to) {
 		DianaFacts.Warp warp = nearestWarp(to);
-		return warp != null && savedDistance(warp, me, to) >= GlassConfig.get().dianaWarpMin ? warp : null;
+		return warp != null && savedDistance(warp, me, to) >= Math.max(1, GlassConfig.get().dianaWarpMin) ? warp : null;
 	}
 
 	static double savedDistance(DianaFacts.Warp warp, Vec3 me, Vec3 to) {
@@ -625,7 +658,7 @@ public final class Diana {
 		Minecraft mc = Minecraft.getInstance();
 		long now = System.currentTimeMillis();
 		if (mc.player == null || rareMob.isEmpty() || rarePos == null || now - rareAt > 300_000) return no("You dug out no rare mob in the last five minutes.");
-		mc.player.connection.sendCommand("pc x: " + (int) Math.floor(rarePos.x) + ", y: " + (int) Math.floor(rarePos.y) + ", z: " + (int) Math.floor(rarePos.z) + " | " + rareMob + DianaParty.serverSuffix(dev.skyglass.board.ModApi.server()));
+		mc.player.connection.sendCommand("pc x: " + (int) Math.floor(rarePos.x) + ", y: " + (int) Math.floor(rarePos.y) + ", z: " + (int) Math.floor(rarePos.z) + " | " + rareMob);
 		DianaParty.ownShare(rareMob, rarePos, now);
 		DianaScan.tone(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_PLING.value(), 1.8f);
 		return "Told your party where the " + rareMob + " is.";
@@ -666,6 +699,7 @@ public final class Diana {
 		if (destination == null) return no("No reachable burrow or shared mob is marked.");
 		DianaFacts.Warp w = nearestWarp(destination);
 		if (w == null) return no("Enable a Diana warp in settings first.");
+		if (savedDistance(w, mc.player.position(), destination) <= 0) return no("No warp gets you closer than you are now."); // asked for: never land farther
 		mc.player.connection.sendCommand("warp " + w.command());
 		DianaScan.tone(net.minecraft.sounds.SoundEvents.ENDERMAN_TELEPORT, 1.2f);
 		String label = burrowTarget != null ? burrowTargetEstimated ? "estimated burrow" : "burrow" : targetName;
@@ -746,7 +780,7 @@ public final class Diana {
 		dev.skyglass.hud.CrownAvariceHud.reset();
 		activeMs = 0;
 		chainNow = chainMax = 0;
-		OPEN.clear();
+		CHAINS.clear();
 		LIT.clear();
 		clearGuess();
 		cardAt = 0;
@@ -790,6 +824,12 @@ public final class Diana {
 	static final class Mark {
 		AABB box;
 		Vec3 top, beamTop, labelAt;
+		/** The four corners of the block's top, in the order that shows its upper side. */
+		Vec3[] face;
+		GizmoStyle faceStyle;
+		/** Whether the burrow is surely on this block; else a ring says "about here", and {@code others} are the other places it can be. */
+		boolean sure;
+		List<AABB> others = List.of();
 		String label;
 		/** The label's width, and the label with the arrow towards an off-screen place (4.15: not measured every frame). */
 		int width = -1, edgeWidth;
@@ -820,7 +860,10 @@ public final class Diana {
 		for (int i = GUESSES.size() - 1; i >= 0; i--) {
 			Guess g = GUESSES.get(i);
 			boolean there = false; // its burrow shows itself: the burrow's own box takes the guess's place
-			for (Vec3 s : SEEN) if (DianaPick.guessed(s, g.pos, g.more)) there = true;
+			for (Vec3 s : SEEN) if (DianaPick.guessed(s, g.pos, g.more)) {
+				there = true;
+				if (g.of > 0) stepOf(blockUnder(s).asLong(), g.step, g.of); // and it keeps its place in the chain
+			}
 			if ((g != current || now - lastPointAt > POINT_GAP_MS) && spade && !there && Minecraft.getInstance().level.isLoaded(blockUnder(g.pos)) && g.pos.distanceToSqr(me) < 6 * 6) {
 				if (g.nearSince == 0) g.nearSince = now;
 			} else g.nearSince = 0;
@@ -862,6 +905,9 @@ public final class Diana {
 				// what the spade found is a start burrow when no chain was open - or when every open chain's burrow is known already
 				s.start = !g.arrow && (g.start || theirs >= open);
 				s.sure = g.exact;
+				s.step = g.step;
+				s.of = g.of;
+				if (!g.exact) s.more = g.more;
 				s.key = key;
 				// Unloaded candidates inside the measured footprint are shown with a question mark.
 				SPOTS.add(s);
@@ -888,28 +934,65 @@ public final class Diana {
 		} else if (hint != null) cardAt = 0;
 		hint = w;
 		int n = SPOTS.size();
+		boolean full = open >= DianaPick.chainLimit(cfg.dianaMaxChains);
 		MARKS.clear();
+		SOURCES.clear();
+		var world = Minecraft.getInstance().level;
 		for (int i = 0; i < n; i++) {
 			DianaPick.Spot s = SPOTS.get(i);
 			Mark m = new Mark();
-			boolean first = i == 0;
+			boolean first = i == 0, waits = full && !first && DianaPick.waits(s); // enough chains are open: marked, but quieter
 			// asked for: a mob fox red, a treasure gold, everything else (a start, a burrow whose kind is not known yet) blue
 			m.rgb = s.closing ? DianaScan.CLOSE : s.kind == 2 ? DianaScan.MOB : s.kind == 3 ? DianaScan.TREASURE : DianaScan.START;
-			m.alpha = first ? 0xF0 : s.sure ? 0xB0 : 0x80;
+			m.alpha = first ? 0xF0 : waits ? 0x70 : s.sure ? 0xB0 : 0x80;
 			m.top = new Vec3(s.x, s.y, s.z);
 			m.key = s.key;
 			m.closing = s.closing;
 			m.mobOpened = s.mobOpened;
-			m.loaded = Minecraft.getInstance().level.isLoaded(blockUnder(m.top));
-			m.box = new AABB(s.x - 0.5, s.y - 1, s.z - 0.5, s.x + 0.5, s.y, s.z + 0.5);
-			m.boxStyle = GizmoStyle.strokeAndFill(m.alpha << 24 | m.rgb, first ? 2.8f : 2f, (m.alpha / 3) << 24 | m.rgb);
+			m.loaded = world.isLoaded(blockUnder(m.top));
+			m.sure = s.sure;
+			m.box = blockBox(m.top);
+			int line = m.alpha << 24 | m.rgb;
+			if (s.sure) {
+				m.boxStyle = GizmoStyle.strokeAndFill(line, first ? 2.8f : 2f, (m.alpha / 4) << 24 | m.rgb);
+				double y = s.y + 0.01; // the side you dig: brighter than the rest of the block
+				m.face = new Vec3[] {new Vec3(s.x - 0.5, y, s.z + 0.5), new Vec3(s.x + 0.5, y, s.z + 0.5), new Vec3(s.x + 0.5, y, s.z - 0.5), new Vec3(s.x - 0.5, y, s.z - 0.5)};
+				m.faceStyle = GizmoStyle.fill((int) (m.alpha * 0.42) << 24 | dev.skyglass.gui.Glass.lighten(m.rgb, 0.25f) & 0xFFFFFF);
+			} else {
+				m.boxStyle = GizmoStyle.stroke(line, first ? 2.4f : 1.6f);
+				if (!s.more.isEmpty()) {
+					m.others = new ArrayList<>(s.more.size());
+					for (Vec3 o : s.more) if (world.isLoaded(blockUnder(o))) m.others.add(blockBox(o));
+				}
+			}
 			m.beamTop = s.closing ? null : m.top.add(0, BEAM, 0);
 			m.labelAt = new Vec3(s.x, s.y + 1.6, s.z);
-			String what = s.closing ? "Close" : s.kind == 2 ? "Mob" : s.kind == 3 ? "Treasure" : s.start ? "Start" : "Burrow";
-			m.label = (first ? "Next: " : "") + what + (s.sure && m.loaded ? "" : "?") + "  " + Math.round(s.dist) + "m"
-					+ (first && w != null ? "  ·  warp " + w.name() + " " + warpKey() : "");
+			m.label = DianaLabel.text(s, first, m.loaded, s.y - me.y, first && w != null ? "warp " + w.name() + " " + warpKey() : null);
 			MARKS.add(m);
+			if (m.loaded && !waits) SOURCES.add(new BurrowSparks.Source(s.x, s.y, s.z, m.rgb, s.closing ? BurrowSparks.CLOSE : s.kind, s.sure));
 		}
+	}
+
+	/** The block whose top's middle a place is. */
+	private static AABB blockBox(Vec3 top) {
+		return new AABB(top.x - 0.5, top.y - 1, top.z - 0.5, top.x + 0.5, top.y, top.z + 0.5);
+	}
+
+	/** The marked burrows as the particles want them, and the particles. */
+	private static final List<BurrowSparks.Source> SOURCES = new ArrayList<>();
+	static final BurrowSparks SPARKS = new BurrowSparks();
+
+	/**
+	 * The particles on the marked burrows - SkyGlass's own (23.12.2026): there whatever the game's particle setting says. Not with
+	 * "Effects: Off".
+	 */
+	private static void sparks(Minecraft mc, GlassConfig cfg, long now) {
+		if (cfg.dianaParticles <= 0 || cfg.effects <= 0) return;
+		var cam = mc.gameRenderer.mainCamera();
+		var fw = cam.forwardVector();
+		var lv = cam.leftVector();
+		Vec3 forward = new Vec3(fw.x(), fw.y(), fw.z()).normalize(), right = new Vec3(-lv.x(), -lv.y(), -lv.z()).normalize();
+		if (SPARKS.update(SOURCES, cam.position(), forward, right, now, cfg.dianaParticles)) Gizmos.addGizmo(SPARKS).setAlwaysOnTop();
 	}
 
 	/**
@@ -918,7 +1001,10 @@ public final class Diana {
 	 */
 	public static void emit() {
 		GlassConfig cfg = GlassConfig.get();
-		if (!cfg.diana || !cfg.dianaGuess && !cfg.dianaBurrows) { MARKS.clear(); return; }
+		if (!cfg.diana || !cfg.dianaGuess && !cfg.dianaBurrows) {
+			MARKS.clear();
+			return;
+		}
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player == null || mc.level == null || !inHub()) return;
 		syncGuessLevel(mc);
@@ -928,12 +1014,18 @@ public final class Diana {
 			picked = now;
 			pick(cfg, me, now);
 		}
+		sparks(mc, cfg, now); // also with nothing marked any more: the last one's sparks fly apart
 		if (MARKS.isEmpty()) return;
 		for (int i = 0; i < MARKS.size(); i++) {
 			Mark m = MARKS.get(i);
 			// Do not draw a physical block at an unverified location. The HUD still marks it.
 			if (!m.loaded) continue;
 			Gizmos.cuboid(m.box, m.boxStyle).setAlwaysOnTop();
+			if (m.face != null) Gizmos.rect(m.face[0], m.face[1], m.face[2], m.face[3], m.faceStyle).setAlwaysOnTop();
+			if (!m.sure) { // about here: a ring around it, and the other places the arrow can have meant
+				Gizmos.circle(m.top.add(0, 0.05, 0), 1.7f, GizmoStyle.stroke(m.alpha << 24 | m.rgb, 2f)).setAlwaysOnTop();
+				for (AABB o : m.others) Gizmos.cuboid(o, GizmoStyle.stroke(0x70000000 | m.rgb, 1.5f)).setAlwaysOnTop();
+			}
 			if (m.beamTop != null && DianaLines.beam(m.closing, m.mobOpened, pendingClick(m.key, now), m.top.distanceToSqr(me))) {
 				Gizmos.line(m.top, m.beamTop, m.alpha << 24 | m.rgb, i == 0 ? 6f : 4f).setAlwaysOnTop();
 			}

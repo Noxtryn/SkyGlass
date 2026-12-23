@@ -47,7 +47,7 @@ class SettingsOrderTest {
 	@Test void dianaIsAPageOfItsOwnInsideEvents() {
 		Page diana = Catalog.page("Diana");
 		assertSame(Catalog.page("Events"), diana.parent());
-		assertEquals(List.of("Burrows", "Rare mobs", "Chat and sound", "Warps", "Party"), diana.groups.stream().map(Group::header).toList());
+		assertEquals(List.of("Burrows", "Rare mobs", "Chat and sound", "Warps", "Party", "Shown when shared"), diana.groups.stream().map(Group::header).toList());
 		// its features still follow the main switch of Events
 		assertTrue(Catalog.page("Events").features().stream().anyMatch(o -> o.title.equals("Diana card and rare mob titles")));
 	}

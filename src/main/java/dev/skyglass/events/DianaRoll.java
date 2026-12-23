@@ -3,6 +3,7 @@ package dev.skyglass.events;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.data.Icons;
 import dev.skyglass.data.Rarity;
+import dev.skyglass.gui.DropFly;
 import dev.skyglass.gui.Fx;
 import dev.skyglass.gui.Glass;
 import dev.skyglass.world.NameCache;
@@ -38,6 +39,10 @@ public final class DianaRoll {
 	private static final Map<String, Long> CHAT_REVEALS = new HashMap<>();
 	private static Level level;
 	private static int lastTick = -1;
+	// 6.2 (asked for): a real Mythological Dye never rides the strip - it gets its own longer celebration instead
+	private static final long DYE_MS = 4200;
+	private static long dyeAt, dyeAmount;
+	private static String dyeName = "", dyeMob = "";
 
 	private record Seen(DianaRollLoot mob, Vec3 pos, boolean low, long at) { }
 
@@ -55,7 +60,8 @@ public final class DianaRoll {
 			this.starts = starts;
 			this.reveals = starts + mob.duration;
 			this.death = death;
-			ItemStack[] choices = mob.pool.stream().map(DianaRoll::icon).toArray(ItemStack[]::new);
+			// the dye never shows among the rolling icons (asked for) - only as its own reveal when truly won
+			ItemStack[] choices = mob.pool.stream().filter(key -> !key.equals("DYE_MYTHOLOGICAL")).map(DianaRoll::icon).toArray(ItemStack[]::new);
 			var random = ThreadLocalRandom.current();
 			for (int i = 0; i < STRIP; i++)
 				strip.add(i == LAND || random.nextInt(5) == 0 ? ItemStack.EMPTY : choices[random.nextInt(choices.length)]);
@@ -110,7 +116,16 @@ public final class DianaRoll {
 		if (roll == null) return false;
 		if (amount > 0) {
 			roll.receive(id, name, amount);
-			INVENTORY.hold(mc.player.getInventory(), id, amount, now, roll.reveals);
+			boolean dye = "DYE_MYTHOLOGICAL".equals(roll.winner);
+			if (dye) { // remember the win so the special reveal can run after the strip is gone
+				dyeAt = roll.reveals;
+				dyeAmount = roll.amount;
+				dyeName = roll.name;
+				dyeMob = roll.mob.name;
+			}
+			// the HUD only shows the drop once the reveal AND the short flight into the inventory (or the dye reveal) have finished
+			long shownAt = dye ? roll.reveals + DYE_MS : roll.reveals + flightMs(roll.winner);
+			INVENTORY.hold(mc.player.getInventory(), id, amount, now, shownAt);
 		}
 		if (chat != null) CHAT_REVEALS.put(chat, roll.reveals);
 		return true;
@@ -148,6 +163,7 @@ public final class DianaRoll {
 		LAST_DEATH.clear();
 		CHAT_REVEALS.clear();
 		INVENTORY.clear();
+		dyeAt = 0;
 		lastTick = -1;
 	}
 
@@ -181,7 +197,7 @@ public final class DianaRoll {
 		refreshLevel(mc);
 		long now = System.currentTimeMillis();
 		while (!ROLLS.isEmpty() && ROLLS.getFirst().reveals <= now) {
-			ROLLS.removeFirst();
+			revealFly(ROLLS.removeFirst()); // the winner leaves the strip and flies into the inventory (asked for)
 			lastTick = -1;
 		}
 		CHAT_REVEALS.values().removeIf(until -> until <= now);
@@ -236,9 +252,11 @@ public final class DianaRoll {
 	}
 
 	public static void render(GuiGraphicsExtractor g) {
-		Roll roll = ROLLS.peekFirst();
 		Minecraft mc = Minecraft.getInstance();
 		long now = System.currentTimeMillis();
+		if (enabled() && mc.player != null && mc.gui.screen() == null && dyeAt > 0 && now >= dyeAt && now < dyeAt + DYE_MS)
+			renderDye(g, mc, now); // the special, longer dye reveal (asked for), after the strip is gone
+		Roll roll = ROLLS.peekFirst();
 		if (!enabled() || roll == null || now < roll.starts || now >= roll.reveals || mc.player == null || mc.gui.screen() != null) return;
 		float cx = g.guiWidth() / 2f, cy = g.guiHeight() * .40f;
 		float p = Math.min(1f, (now - roll.starts) / (float) (roll.mob.duration - STAND_MS));
@@ -275,5 +293,44 @@ public final class DianaRoll {
 			String label = roll.winner == null ? "No loot confirmed" : "+" + roll.amount + " " + roll.name;
 			g.text(mc.font, label, Math.round(cx - mc.font.width(label) / 2f), my + SLOT + 8, accent, false);
 		}
+	}
+
+	private static boolean bigWinner(String id) {
+		return switch (Icons.tier(id)) {
+			case "EPIC", "LEGENDARY", "MYTHIC", "DIVINE", "SPECIAL", "VERY_SPECIAL", "ULTIMATE", "SUPREME" -> true;
+			default -> false;
+		};
+	}
+
+	private static long flightMs(String winner) {
+		return bigWinner(winner) ? 2300 : 1550; // matches DropFly.total()
+	}
+
+	/** The winning item leaves the strip and flies down into the inventory; the HUD only shows it once this lands (asked for). */
+	private static void revealFly(Roll roll) {
+		if (roll.winner == null || "DYE_MYTHOLOGICAL".equals(roll.winner)) return; // the dye has its own celebration, no flight
+		if (!GlassConfig.get().dropFly) return;
+		DropFly.show(icon(roll.winner), "+" + roll.amount + " " + roll.name, roll.mob.name,
+				Rarity.rgbOf(Icons.tier(roll.winner), 0xFFD25A), bigWinner(roll.winner));
+	}
+
+	/** The special, longer reveal for a real Mythological Dye: pink to purple, pulsing, well after the strip is gone. */
+	private static void renderDye(GuiGraphicsExtractor g, Minecraft mc, long now) {
+		float t = (now - dyeAt) / (float) DYE_MS;
+		float pop = Math.min(1f, (now - dyeAt) / 240f);
+		float fade = t > 0.86f ? Math.max(0f, 1 - (t - 0.86f) / 0.14f) : 1f;
+		int alpha = Math.round(255 * fade);
+		int rgb = Glass.lerp(0xFF4FD0, 0x9B5CFF, (float) (0.5 + 0.5 * Math.sin(now / 190.0)));
+		float cx = g.guiWidth() / 2f, cy = g.guiHeight() * 0.32f;
+		float scale = 2.6f * (0.55f + 0.45f * pop) * (1f + 0.05f * (float) Math.sin(now / 150.0));
+		g.pose().pushMatrix();
+		g.pose().translate(cx, cy);
+		g.pose().scale(scale, scale);
+		g.item(icon("DYE_MYTHOLOGICAL"), -8, -8);
+		g.pose().popMatrix();
+		String title = "MYTHOLOGICAL DYE";
+		g.text(mc.font, title, Math.round(cx - mc.font.width(title) / 2f), Math.round(cy - 8 * scale - 22), Glass.argb(alpha, rgb), false);
+		String label = "+" + dyeAmount + " " + (dyeName.isEmpty() ? "Dye" : dyeName) + (dyeMob.isEmpty() ? "" : "  \u00b7  " + dyeMob);
+		g.text(mc.font, label, Math.round(cx - mc.font.width(label) / 2f), Math.round(cy + 8 * scale + 10), Glass.argb(alpha, 0xFFFFFF), false);
 	}
 }

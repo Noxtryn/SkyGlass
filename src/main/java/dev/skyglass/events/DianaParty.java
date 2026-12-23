@@ -43,6 +43,10 @@ public final class DianaParty {
 	// Hypixel writes the channel as "Party >" or, with its short channel names, as "P >" (the owner's log, 1.12.2026: with "P >" no
 	// party line was ever read - no waypoint, no title, no answer to a command)
 	private static final Pattern PARTY = Pattern.compile("^(?:Party|P) > (?:\\[[^\\]]+] )?(\\w{2,16})[^:]{0,12}: (.*)$");
+	private static final Pattern COOP = Pattern.compile("^(?:Co-?op) > (?:\\[[^\\]]+] )?(\\w{2,16})[^:]{0,12}: (.*)$");
+	// Public chat: a plain "[rank] Name: ..." line. Only ever acted on when it carries real coordinates and names a mob you show.
+	private static final Pattern PUBLIC = Pattern.compile("^(?:\\[[^\\]]+] )?(\\w{2,16})(?: \\[[^\\]]+])?: (.*)$");
+	static final int PARTY_CH = 0, COOP_CH = 1, PUBLIC_CH = 2;
 	private static final Pattern XYZ = Pattern.compile("x: ?(-?\\d+(?:\\.\\d+)?),? y: ?(-?\\d+(?:\\.\\d+)?),? z: ?(-?\\d+(?:\\.\\d+)?)", Pattern.CASE_INSENSITIVE);
 	private static final Pattern COORDS_AT = Pattern.compile("at Coords (-?\\d+) (-?\\d+) (-?\\d+)", Pattern.CASE_INSENSITIVE);
 	private static final Pattern ASSIST = Pattern.compile("^LOOT SHARE!? You received .*? for assisting (?:\\[[^\\]]+] )?(\\w{2,16})");
@@ -109,6 +113,20 @@ public final class DianaParty {
 		return m.matches() ? new Line(m.group(1), m.group(2).strip()) : null;
 	}
 
+	/** A party, co-op or public chat line: who wrote it, the text, and which channel it came on. */
+	record Channelled(String who, String text, int channel) {
+	}
+
+	static Channelled lineOf(String chat) {
+		Matcher m = PARTY.matcher(chat);
+		if (m.matches()) return new Channelled(m.group(1), m.group(2).strip(), PARTY_CH);
+		m = COOP.matcher(chat);
+		if (m.matches()) return new Channelled(m.group(1), m.group(2).strip(), COOP_CH);
+		m = PUBLIC.matcher(chat);
+		if (m.matches()) return new Channelled(m.group(1), m.group(2).strip(), PUBLIC_CH);
+		return null;
+	}
+
 	/** The coordinates a party line carries, with the mob it names; null when it carries none. */
 	static Share share(String text) {
 		Matcher m = XYZ.matcher(text);
@@ -146,6 +164,24 @@ public final class DianaParty {
 		String c = text.substring(1).toLowerCase(Locale.ROOT);
 		for (int i = 0; i < c.length(); i++) if (c.charAt(i) < 'a' || c.charAt(i) > 'z') return null;
 		return c;
+	}
+
+	/** A party line's command and its argument ("!since chim" -> {"since","chim"}), or null. Letters and digits only in the name. */
+	record Cmd(String name, String arg) {
+	}
+
+	static Cmd parseCommand(String text) {
+		if (text == null || text.length() < 2 || text.charAt(0) != '!') return null;
+		String body = text.substring(1).strip();
+		int sp = body.indexOf(' ');
+		String name = (sp < 0 ? body : body.substring(0, sp)).toLowerCase(Locale.ROOT);
+		if (name.isEmpty() || name.length() > 18) return null;
+		for (int i = 0; i < name.length(); i++) {
+			char ch = name.charAt(i);
+			if ((ch < 'a' || ch > 'z') && (ch < '0' || ch > '9')) return null;
+		}
+		String arg = sp < 0 ? null : body.substring(sp + 1).strip();
+		return new Cmd(name, arg == null || arg.isEmpty() ? null : arg);
 	}
 
 	// ------------------------------------------------------------------------------------------------ the party, the waypoints
@@ -283,7 +319,7 @@ public final class DianaParty {
 
 	/** Bind only an unambiguous nearby name tag; follow its UUID even when the mob moves. */
 	static void observe(List<Observation> observations, long now) {
-		if (!GlassConfig.get().dianaSharedDeath || observations.isEmpty()) return;
+		if (observations.isEmpty()) return; // local removal always runs; only relaying a death to the party waits on the switch
 		String server = ModApi.server();
 		List<Shared> candidates = new ArrayList<>();
 		if (GlassConfig.get().dianaShared) candidates.addAll(SHARED);
@@ -336,6 +372,23 @@ public final class DianaParty {
 		return set != null && set.contains(mob == null ? COORDS : mob);
 	}
 
+	/** Which shared mobs you show a waypoint for (separate from the ones you tell the party about). */
+	private static boolean shows(String mob) {
+		java.util.Set<String> set = GlassConfig.get().dianaShowMobs;
+		if (set == null) set = GlassConfig.get().dianaPartyMobs; // older config: show what you tell until you choose
+		return set != null && set.contains(mob == null ? COORDS : mob);
+	}
+
+	public static boolean showing(GlassConfig c, String mob) {
+		return c.dianaShowMobs != null && c.dianaShowMobs.contains(mob);
+	}
+
+	public static void showSet(GlassConfig c, String mob, boolean on) {
+		if (c.dianaShowMobs == null) c.dianaShowMobs = new java.util.HashSet<>();
+		if (on) c.dianaShowMobs.add(mob);
+		else c.dianaShowMobs.remove(mob);
+	}
+
 	/** Whether a mob is one you chose (for the settings). */
 	public static boolean on(GlassConfig c, String mob) {
 		return c.dianaPartyMobs != null && c.dianaPartyMobs.contains(mob);
@@ -383,20 +436,22 @@ public final class DianaParty {
 			}
 			return null;
 		}
-		Line l = line(t);
+		Channelled l = lineOf(t);
 		if (l == null) return null;
-		inParty = true;
-		noParty = false;
+		if (l.channel() == PARTY_CH) {
+			inParty = true;
+			noParty = false;
+		}
 		GlassConfig cfg = GlassConfig.get();
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player == null) return null;
-		String cmd = command(l.text());
+		Cmd cmd = l.channel() != PUBLIC_CH ? parseCommand(l.text()) : null; // commands work in party and co-op chat
 		if (cmd != null) {
-			// 4.14: answered only in the Hub while you dig, and each player at most every ten seconds - nobody can make you spam
+			// answered in SBO's own words and maths, from your numbers, so a player on SBO sees the line they expect (each asker every ten seconds)
 			// #full
-			if (cfg.dianaPartyCommands && mayAnswer(l.who(), Diana.inHub(), Diana.recent(), now)) {
-				String reply = Diana.partyReply(cmd);
-				if (reply != null) say(mc, reply, now);
+			if (cfg.dianaPartyCommands) {
+				String reply = SboBridge.answer(cmd.name(), cmd.arg(), Diana.sboData());
+				if (reply != null && mayAnswer(l.who(), now)) sayTo(mc, l.channel(), "[SBO] " + reply, now);
 			}
 			// #end
 			return null;
@@ -408,7 +463,9 @@ public final class DianaParty {
 			return null;
 		}
 		if (!cfg.dianaShared || l.who().equalsIgnoreCase(mc.player.getGameProfile().name())) return null;
-		if (s == null || !chosen(s.mob()) || s.mob() == null && !recent) return null;
+		if (s == null) return null;
+		if (l.channel() == PUBLIC_CH && s.mob() == null) return null; // from public chat, only an explicitly named mob
+		if (!shows(s.mob()) || s.mob() == null && !recent) return null;
 		// A delayed HP line must not recreate a waypoint which just received a death confirmation.
 		RECENT_DEATHS.removeIf(d -> now - d.at() > 15_000);
 		if (!s.health().isEmpty() && RECENT_DEATHS.stream().anyMatch(d -> d.owner().equalsIgnoreCase(l.who())
@@ -448,7 +505,7 @@ public final class DianaParty {
 		Minecraft mc = Minecraft.getInstance();
 		// #full
 		if (!cfg.dianaAutoShare || noParty || mc.player == null || pos == null || !chosen(mob)) return false;
-		if (say(mc, coords(at(mob, pos)) + " | " + mob + serverSuffix(ModApi.server()), now)) {
+		if (say(mc, coords(at(mob, pos)) + " | " + mob, now)) {
 			ownShare(mob, pos, now);
 			autoAt = now;
 			return true;
@@ -517,19 +574,29 @@ public final class DianaParty {
 	private static final java.util.Map<String, Long> ASKED = new java.util.HashMap<>();
 	static final long ASK_EVERY_MS = 10_000;
 
-	/** Whether a party command of {@code who} gets an answer now; saying yes counts. */
-	static boolean mayAnswer(String who, boolean hub, boolean digging, long now) {
-		if (!hub || !digging) return false;
+	/** The cooldown on its own: each player gets one command answer every {@link #ASK_EVERY_MS}; saying yes counts. */
+	static boolean mayAnswer(String who, long now) {
 		ASKED.values().removeIf(at -> now - at >= ASK_EVERY_MS || now < at);
 		return ASKED.putIfAbsent(who.toLowerCase(java.util.Locale.ROOT), now) == null;
 	}
 
+	/** The older gate (kept for the tests): only in the Hub while you dig, then the cooldown. */
+	static boolean mayAnswer(String who, boolean hub, boolean digging, long now) {
+		return hub && digging && mayAnswer(who, now);
+	}
+
 	/** One line to the party - at most one a second, and never the same twice in a row within ten seconds. */
 	private static boolean say(Minecraft mc, String text, long now) {
+		return sayTo(mc, PARTY_CH, text, now);
+	}
+
+	/** One line to the party or the co-op - at most one a second, and never the same twice in a row within ten seconds. */
+	private static boolean sayTo(Minecraft mc, int channel, String text, long now) {
 		if (now - sentAt < 1000 || text.equals(lastSent) && now - sentAt < 10_000) return false;
 		sentAt = now;
 		lastSent = text;
-		mc.player.connection.sendCommand("pc " + (text.length() > 240 ? text.substring(0, 240) : text));
+		String command = channel == COOP_CH ? "cc " : "pc ";
+		mc.player.connection.sendCommand(command + (text.length() > 240 ? text.substring(0, 240) : text));
 		return true;
 	}
 

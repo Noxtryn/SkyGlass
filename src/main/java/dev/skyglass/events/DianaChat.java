@@ -25,6 +25,13 @@ public final class DianaChat {
 		if (DianaParty.swallow(plain)) return HIDE; // Hypixel's answer to a line SkyGlass sent by itself while you are in no party
 		GlassConfig cfg = GlassConfig.get();
 		if (plain == null || !cfg.diana || !cfg.dianaChat) return null;
+		// an SBO-style command answer (yours, or from a player on SBO or SkyGlass) in party or co-op chat, shown in SkyGlass's own style
+		DianaParty.Channelled sbo = DianaParty.lineOf(plain);
+		if (sbo != null && sbo.text().startsWith("[SBO] ")) {
+			String body = sbo.text().substring(6).strip();
+			if (!body.isEmpty()) return head().append(Component.literal(sbo.who() + "  ").withStyle(ChatFormatting.GRAY))
+					.append(Component.literal(body).withColor(0xCFE3FF));
+		}
 		if (plain.equals("Follow the arrows to find the treasure!")) return HIDE;
 		Matcher b = BURROW.matcher(plain);
 		if (b.find()) {

@@ -3,6 +3,45 @@
 What changed in each version of SkyGlass, newest first. The section of a version is also its release note on GitHub.
 **Next** collects what the coming version brings - it is not released yet (there is none while everything is in a version).
 
+## 6.2 - Diana: a hub map, two-way SBO, and a quieter ritual
+
+- **Diana burrows stay put now:** the markers no longer all vanish until `/sg diana reset`. SkyGlass had kept every chain you ever left lying for half an
+  hour - eight of those and it hid every start burrow, so the screen went empty. Each chain now knows how far it is: a burrow moves its own chain on, a
+  chain nobody continues is forgotten, and a start burrow is no longer hidden, only ordered behind the chains that are going on.
+- **A clearer mark on each burrow:** what it is and which burrow of its chain (`Mob 3/8`), how far in metres, how much higher or lower than you (`↑5`), and
+  when the spot is only a guess it says so (`Burrow?`) with how many places the arrow leaves open (`1 of 3 spots`).
+- **SkyGlass's own burrow particles:** runes drawn into the block, sparks in each kind's shape (blue stars for a start, red crits for a mob, turning gold
+  coins for treasure, pink to close), lights running along the block's edge, two strands winding up out of it, and a burst when you dig it out. SkyGlass
+  draws them itself, so they show whatever Minecraft's particle setting is and no other mod takes them away. `Settings > Events > Diana > Burrow
+  particles: Off / Some / Many` (Many by default); off with `Effects: Off`.
+- **A Diana hub map on the HUD:** a small top-down map of the Hub in SkyGlass's own glass style, with every detected burrow as a coloured dot (blue a
+  start, red a mob, gold treasure, pink a close; a guess is a hollow ring), you as an arrow, and a shared mob marked too. In the middle, by default,
+  SkyGlass's own mark breathes softly. You can put your own picture behind it instead - drop `config/skyglass/dianamap.png` (or `.gif` / `.jpg`), or set
+  `dianaMapImage` to a file or a web address; only the picture is fetched, nothing of yours is sent. `Settings > Events > Diana > Hub map on the HUD`.
+- **Per-mob Diana titles that come alive:** the name of a rare or chosen mob flows in its own colours - Sphinx pink to purple, blurred and bold; the
+  Inquisitor in blues; King Minos orange to gold; the Manticore grey to white to black. With `Effects: Off` they stand still, with Minimal they still
+  flow (the blur is full-effects only).
+- **Choose what you see apart from what you share:** a new `Settings > Events > Diana > Shown when shared` group picks which mobs (and coordinates) are
+  drawn when they are shared, independent of which ones you tell your party about. A shared waypoint now disappears the instant the sharer dies.
+- **Talks to SkyblockOverhaul both ways:** SkyGlass answers the SBO commands (`!profit`, `!inq`, `!chim`, `!since`, `!mf`, `!burrows` ...) in SBO's own
+  wording and maths, from your numbers, in party and co-op chat, so an SBO user sees exactly the line they expect; SkyGlass shows incoming `[SBO]`
+  answers in its own style. Your shared mob waypoints are now read as real waypoints by SBO players. (Loot-share counts, kill-time records and the
+  cryptic `!stats` line are left to a real SBO client - SkyGlass does not track them and will not make a number up.)
+- **Warp tolerance starts at 0, and never lands you farther:** a warp is only suggested when it actually brings you closer to the burrow, never when it
+  would put you farther away than you already are.
+- **The spade knows its own chain:** SkyGlass reads the longest burrow chain from the spade in your inventory (Deific 8, +2 with an Erudite soul) and
+  shows how many burrows are left in the row.
+- **Quieter Diana loot:** Griffin Feathers, Mythos Fragments and Hilts of Revelations now give the most minimal cue - just the words float up, no spinning
+  icon. The Mythological Dye no longer rides the loot strip; when you truly win one it gets its own longer pink-to-purple reveal. Every other win flies
+  from the strip down into your inventory, and the hotbar and inventory only show it once it lands.
+- **Slayer card, stricter:** it shows only while you are really on the quest now - boss up, just slain, or still getting kills - not merely holding a
+  quest open.
+- **The player figure sits smaller:** the live-player card and the wardrobe figures are a touch smaller, with room around them.
+- **Fairy souls head to the nearest:** the guide always leads to the nearest unfound soul from where you stand (with a little steadiness so it does not
+  flip-flop), along the island's walkable paths as before.
+- **Users list shows the active first:** the owner's user list is ordered by who played most recently and most, so the people who only started once sink
+  to the bottom; each row already shows the version and time played.
+
 ## 6.1 - A client of its own: title screen, light mode, SkyGlass Pack
 
 *On GitHub this version comes right after 5.8.2. What 6.0 brought, the two editions legit and cheat, is in its section in

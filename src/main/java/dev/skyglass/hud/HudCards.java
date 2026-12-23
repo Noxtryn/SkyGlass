@@ -73,6 +73,7 @@ public final class HudCards {
 				new Card("damage numbers", dev.skyglass.combat.DamageNumbers::render),
 				new Card("shards", dev.skyglass.foraging.Shards::render),
 				new Card("diana", dev.skyglass.events.DianaCard::render),
+				new Card("diana map", dev.skyglass.events.DianaMap::render),
 				new Card("money making", dev.skyglass.mmm.MoneyHud::render),
 				new Card("crown", dev.skyglass.hud.CrownAvariceHud::render),
 				new Card("now playing", dev.skyglass.hud.NowPlaying::render),

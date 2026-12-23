@@ -35,15 +35,12 @@ final class DianaRewardsFx {
 
 	static void item(String id, String name, long amount, String mob, long waited, long magicFind) {
 		// Enchanted Gold is tracked normally, without any loot animation.
-		if (id.equals("ENCHANTED_GOLD") || id.equals(DianaRewards.HILT)) return;
-		if (id.equals(DianaRewards.FEATHER) || id.equals("MYTHOS_FRAGMENT") || DianaRewards.petItem(id)) {
-			// Every Griffin pet item uses the same compact inventory-flight treatment as a feather.
-			if (Fx.light()) {
-				ItemStack icon = Icons.of(id);
-				if (icon == null || icon.isEmpty()) icon = new ItemStack(
-						id.equals("MYTHOS_FRAGMENT") ? Items.PRISMARINE_SHARD : Items.NETHER_STAR);
-				DropFly.show(icon, "+" + dev.skyglass.util.Num.grouped(amount) + " " + name, "", Rarity.rgbOf(Icons.tier(id), GOLD), false);
-			}
+		if (id.equals("ENCHANTED_GOLD")) return;
+		if (id.equals(DianaRewards.FEATHER) || id.equals("MYTHOS_FRAGMENT") || id.equals(DianaRewards.HILT) || DianaRewards.petItem(id)) {
+			// 6.2 (asked for): the frequent drops - feather, mythos fragment, hilt, every Griffin pet item - get the most
+			// minimal cue there is: just the words float up from the crosshair, no icon, no spin, no flight.
+			if (Fx.light())
+				DropFly.show(ItemStack.EMPTY, "+" + dev.skyglass.util.Num.grouped(amount) + " " + name, "", Rarity.rgbOf(Icons.tier(id), GOLD), false);
 			return;
 		}
 		if (id.equals("ANCIENT_CLAW") || id.equals("ENCHANTED_ANCIENT_CLAW")) return;

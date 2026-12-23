@@ -4,7 +4,7 @@ import java.util.Comparator;
 import java.util.List;
 import net.minecraft.world.phys.Vec3;
 
-/** Limit visible targets and prefer existing chains once the configured chain budget is reached. */
+/** Which places to dig are marked, and in what order: the nearest first - and once enough chains are open, theirs before new ones. */
 final class DianaPick {
 	private DianaPick() {}
 
@@ -13,6 +13,10 @@ final class DianaPick {
 		/** 0 unknown, 1 plain, 2 mob, 3 treasure. */
 		int kind;
 		boolean closing, mobOpened, start, sure;
+		/** Which burrow of its chain it is ("2/4": step 2 of 4); 0: not known. */
+		int step, of;
+		/** The other places an arrow's line leaves open for it. */
+		List<Vec3> more = List.of();
 		long key;
 		double dist;
 	}
@@ -54,11 +58,19 @@ final class DianaPick {
 		select(spots, mx, my, mz, open, maxChains, maxShown);
 	}
 
-	/** Keep the nearest eligible targets; never route to a new start when the budget is full. */
+	/**
+	 * The nearest first. With as many chains open as you want, the burrows of those chains come before new start burrows - which stay
+	 * marked (23.12.2026: they were taken out, and with every chain's next burrow unknown nothing at all was left on the screen).
+	 */
 	static void select(List<Spot> spots, double mx, double my, double mz, int open, int maxChains, int maxShown) {
-		if (open >= chainLimit(maxChains)) spots.removeIf(s -> s.start && !s.closing);
 		nearestFirst(spots, mx, my, mz);
+		if (open >= chainLimit(maxChains)) spots.sort(Comparator.comparing(DianaPick::waits)); // stable: each half stays nearest first
 		if (spots.size() > markerLimit(maxShown)) spots.subList(markerLimit(maxShown), spots.size()).clear();
+	}
+
+	/** A new start burrow: it waits while enough chains are open. */
+	static boolean waits(Spot s) {
+		return s.start && !s.closing;
 	}
 
 	/** Sort without dropping any targets; resolve an exact tie by block key. */

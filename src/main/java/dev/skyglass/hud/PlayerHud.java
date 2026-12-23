@@ -52,7 +52,8 @@ public final class PlayerHud {
             Vector2f topLeft = pose.transformPosition(new Vector2f(x + 3, y + 3));
             Vector2f bottomRight = pose.transformPosition(new Vector2f(x + w - 3, y + h - 3));
             float hudScale = (float) Math.hypot(pose.m00(), pose.m01());
-            g.entity(state, 47f * hudScale, new Vector3f(0, state.boundingBoxHeight / 2f + 0.0625f, 0),
+            // 6.2 (asked for): a bit smaller than before (was 47) so the figure sits normally in the card with room around it
+            g.entity(state, 40f * hudScale, new Vector3f(0, state.boundingBoxHeight / 2f + 0.0625f, 0),
                     new Quaternionf().rotateZ((float) Math.PI), new Quaternionf(), Math.round(topLeft.x), Math.round(topLeft.y),
                     Math.round(bottomRight.x), Math.round(bottomRight.y));
         } catch (RuntimeException e) {

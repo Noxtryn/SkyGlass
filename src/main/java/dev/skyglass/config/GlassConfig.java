@@ -1097,16 +1097,20 @@ public final class GlassConfig {
 	/** Diana's enabled warps and the minimum distance saved to show the warp hint. */
 	public boolean dianaWarpHub = true, dianaWarpCastle = true, dianaWarpCrypt = true, dianaWarpDa = true,
 			dianaWarpMuseum = true, dianaWarpWizard = true, dianaWarpStonks = true, dianaWarpTaylor = true;
-	public int dianaWarpMin = 40;
+	public int dianaWarpMin = 0; // 6.2 (asked for): 0 = warp whenever it brings you closer, and never land farther than you were
 	/** Multi-burrow limits: at most four open chains are recommended and at most five markers are visible. */
 	public int dianaMaxChains = 4, dianaMaxShown = 5;
 	/** (3.4) Diana: which burrows to go for - 0 all (the nearest), 1 treasure (mob burrows are left lying), 2 mobs (treasure burrows are). */
 	public int dianaPrefer = 0;
+	/** 6.2 (asked for): Diana's own particles on a marked burrow - 0 off, 1 some, 2 many. There whatever Minecraft's particle setting says; off with Effects: Off. */
+	public int dianaParticles = 2;
 	/**
 	 * (3.4) Diana in a party: the mobs a shared waypoint is made for (and that go out to the party when you dig one), "Coordinates" for a
 	 * line without a mob's name; your mob as a party line by itself; "!" commands answered with your numbers.
 	 */
 	public java.util.Set<String> dianaPartyMobs = new java.util.HashSet<>(java.util.List.of("Minos Inquisitor", "Sphinx", "King Minos", "Manticore", "Coordinates"));
+	/** 6.2 (asked for): which shared mobs show a waypoint, apart from which you tell the party about (dianaPartyMobs). */
+	public java.util.Set<String> dianaShowMobs = new java.util.HashSet<>(java.util.List.of("Minos Inquisitor", "Sphinx", "King Minos", "Manticore", "Coordinates"));
 	public boolean dianaAutoShare = true, dianaPartyCommands = true;
 	/** (3.7) Diana: your own rare mob's health goes to the party by itself at half, a quarter and a tenth. */
 	public boolean dianaAutoHealth = true;
@@ -1123,6 +1127,10 @@ public final class GlassConfig {
 	public boolean rolesNoticed = false;
 	/** (3.4) Diana: the loot of a rare mob as a three-second roll; its chat line comes when the roll has stopped. */
 	public boolean dianaRoll = true;
+	/** 6.2 (asked for): a small top-down map of the Hub on the HUD, with the burrows on it. */
+	public boolean dianaMap = true;
+	/** 6.2 (asked for): the picture behind the map - a file path or a web address; empty uses a dropped config/skyglass/dianamap.png, else SkyGlass's own mark. */
+	public String dianaMapImage = "";
 	public boolean bestiaryHud = false;
 	public boolean bestiaryLevelUpTitle = true;
 	/** 5.2: in the Bestiary menu, a family's tooltip says how many kills are left to the next tier and to the last one. */
@@ -1608,6 +1616,7 @@ public final class GlassConfig {
 			rev = 16;
 		}
 		if (dianaPartyMobs == null) dianaPartyMobs = new java.util.HashSet<>(java.util.List.of("Minos Inquisitor", "Sphinx", "King Minos", "Manticore", "Coordinates"));
+		if (dianaShowMobs == null) dianaShowMobs = new java.util.HashSet<>(java.util.List.of("Minos Inquisitor", "Sphinx", "King Minos", "Manticore", "Coordinates"));
 		if (rev < 17) { // 3.4: telling the party where your rare mob is had no key either - M, once, unless one was chosen
 			keybinds.putIfAbsent("@dianaShare", 77);
 			rev = 17;
@@ -1632,6 +1641,10 @@ public final class GlassConfig {
 		if (rev < 22) { // 15.12.2026 (asked for): Voice was on but had no key to hold
 			if (aiVoice) giveTalkKey();
 			rev = 22;
+		}
+		if (rev < 23) { // 6.2 (asked for: "Meter Toleranz fuer die warps auf 0"): a warp never lands you farther from the burrow than you were
+			dianaWarpMin = 0;
+			rev = 23;
 		}
 		if (accessoryBag == null) accessoryBag = new java.util.HashMap<>();
 		if (honeyhives == null) honeyhives = new java.util.HashMap<>();

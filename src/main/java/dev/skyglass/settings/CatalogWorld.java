@@ -92,7 +92,11 @@ final class CatalogWorld {
 						stepper("Diana: chains open at once", 1, 8, 1, c -> c.dianaMaxChains, (c, v) -> c.dianaMaxChains = (int) v, unit(" chains")).when(c -> c.diana)
 								.note("With that many open, start burrows wait until a chain is finished").keywords("diana multi burrow chain start close"),
 						stepper("Diana: burrows marked at once", 1, 10, 1, c -> c.dianaMaxShown, (c, v) -> c.dianaMaxShown = (int) v, unit(" burrows")).when(c -> c.diana)
-								.keywords("diana multi burrow shown beam maximum"))
+								.keywords("diana multi burrow shown beam maximum"),
+						menu("Burrow particles", new String[] {"Off", "Some", "Many"}, c -> c.dianaParticles, (c, i) -> c.dianaParticles = i).when(c -> c.diana && (c.dianaBurrows || c.dianaGuess))
+								.note("SkyGlass draws them itself - there whatever Minecraft's particle setting is; off with Effects: Off").keywords("diana burrow particle rune spark glow highlight minimal effects"),
+						feature("Hub map on the HUD", c -> c.dianaMap, (c, v) -> c.dianaMap = v).recommended().when(c -> c.diana)
+								.note("A small top-down map of the Hub with the burrows on it. Your own picture behind it: drop config/skyglass/dianamap.png (or .gif / .jpg), or set dianaMapImage in the config to a file path or a web address").keywords("diana map hub burrow picture image url background minimap"))
 				.group("Rare mobs", "",
 						feature("Rare mobs: health, loot share ring, titles", c -> c.dianaMobs, (c, v) -> c.dianaMobs = v).recommended().when(c -> c.diana)
 								.note("Inquisitor, Sphinx, King Minos, Manticore - green inside the 30 blocks of loot share").keywords("diana inquisitor sphinx king minos manticore lootshare ring health"),
@@ -111,9 +115,9 @@ final class CatalogWorld {
 								.when(c -> c.diana).keywords("diana sound tone chimera drop"),
 						feature("Warning when you dig without a Griffin", c -> c.dianaGriffinWarn, (c, v) -> c.dianaGriffinWarn = v).recommended().when(c -> c.diana)
 								.note("The pet from the tab list").keywords("griffin pet diana spade warning"))
-				.group("Warps", "The hint shows when a warp saves at least that many blocks.",
+				.group("Warps", "0 = show the hint whenever a warp brings you closer; a warp never lands you farther than you were.",
 						key("Diana: warp to the burrow or the shared mob", "@dianaWarp"),
-						stepper("Diana: show warp hint when it saves", 20, 150, 10, c -> c.dianaWarpMin, (c, v) -> c.dianaWarpMin = (int) v, unit(" blocks")).when(c -> c.diana),
+						stepper("Diana: show warp hint when it saves", 0, 150, 10, c -> c.dianaWarpMin, (c, v) -> c.dianaWarpMin = (int) v, unit(" blocks")).when(c -> c.diana),
 						sw("Diana warp: Hub", c -> c.dianaWarpHub, (c, v) -> c.dianaWarpHub = v).when(c -> c.diana),
 						sw("Diana warp: Castle", c -> c.dianaWarpCastle, (c, v) -> c.dianaWarpCastle = v).when(c -> c.diana),
 						sw("Diana warp: Crypt", c -> c.dianaWarpCrypt, (c, v) -> c.dianaWarpCrypt = v).when(c -> c.diana),
@@ -122,11 +126,11 @@ final class CatalogWorld {
 						sw("Diana warp: Wizard", c -> c.dianaWarpWizard, (c, v) -> c.dianaWarpWizard = v).when(c -> c.diana),
 						sw("Diana warp: Stonks", c -> c.dianaWarpStonks, (c, v) -> c.dianaWarpStonks = v).when(c -> c.diana),
 						sw("Diana warp: Taylor", c -> c.dianaWarpTaylor, (c, v) -> c.dianaWarpTaylor = v).when(c -> c.diana))
-				.group("Party", "Only the mobs switched on here are shared and told.",
+				.group("Party", "The mobs you switch on are told to your party when you dig them out; what shows when others share is in the next group.",
 						key("Diana: tell the party where my rare mob is", "@dianaShare"),
 						key("Diana: tell the party the rare mob's health", "@dianaHp"),
 						feature("Waypoints for mobs your party shares", c -> c.dianaShared, (c, v) -> c.dianaShared = v).recommended()
-								.note("With the mob's and the player's name - choose the mobs below").keywords("diana party share waypoint inquisitor lootshare friend"),
+								.note("With the mob's and the player's name - choose which under \"Shown when shared\"").keywords("diana party share waypoint inquisitor lootshare friend"),
 						// #full
 						feature("Tell the party when I dig one of them out", c -> c.dianaAutoShare, (c, v) -> c.dianaAutoShare = v).recommended().when(c -> c.diana)
 								.note("One party line with the place, by itself - only the mobs chosen below").keywords("diana party share auto announce inquisitor").playersOwn(),
@@ -144,7 +148,16 @@ final class CatalogWorld {
 						sw("Party mob: Minotaur", c -> dev.skyglass.events.DianaParty.on(c, "Minotaur"), (c, v) -> dev.skyglass.events.DianaParty.set(c, "Minotaur", v)).when(c -> c.diana).playersOwn(),
 						sw("Party mob: Minos Champion", c -> dev.skyglass.events.DianaParty.on(c, "Minos Champion"), (c, v) -> dev.skyglass.events.DianaParty.set(c, "Minos Champion", v)).when(c -> c.diana).playersOwn(),
 						sw("Party mob: Gaia Construct", c -> dev.skyglass.events.DianaParty.on(c, "Gaia Construct"), (c, v) -> dev.skyglass.events.DianaParty.set(c, "Gaia Construct", v)).when(c -> c.diana).playersOwn(),
-						sw("Party: coordinates without a mob's name", c -> dev.skyglass.events.DianaParty.on(c, "Coordinates"), (c, v) -> dev.skyglass.events.DianaParty.set(c, "Coordinates", v)).when(c -> c.diana).playersOwn());
+						sw("Party: coordinates without a mob's name", c -> dev.skyglass.events.DianaParty.on(c, "Coordinates"), (c, v) -> dev.skyglass.events.DianaParty.set(c, "Coordinates", v)).when(c -> c.diana).playersOwn())
+				.group("Shown when shared", "A waypoint shows for these when a line in party, co-op or public chat shares them - whatever its wording or coordinate form.",
+						sw("Show mob: Minos Inquisitor", c -> dev.skyglass.events.DianaParty.showing(c, "Minos Inquisitor"), (c, v) -> dev.skyglass.events.DianaParty.showSet(c, "Minos Inquisitor", v)).when(c -> c.diana && c.dianaShared).playersOwn(),
+						sw("Show mob: Sphinx", c -> dev.skyglass.events.DianaParty.showing(c, "Sphinx"), (c, v) -> dev.skyglass.events.DianaParty.showSet(c, "Sphinx", v)).when(c -> c.diana && c.dianaShared).playersOwn(),
+						sw("Show mob: King Minos", c -> dev.skyglass.events.DianaParty.showing(c, "King Minos"), (c, v) -> dev.skyglass.events.DianaParty.showSet(c, "King Minos", v)).when(c -> c.diana && c.dianaShared).playersOwn(),
+						sw("Show mob: Manticore", c -> dev.skyglass.events.DianaParty.showing(c, "Manticore"), (c, v) -> dev.skyglass.events.DianaParty.showSet(c, "Manticore", v)).when(c -> c.diana && c.dianaShared).playersOwn(),
+						sw("Show mob: Minotaur", c -> dev.skyglass.events.DianaParty.showing(c, "Minotaur"), (c, v) -> dev.skyglass.events.DianaParty.showSet(c, "Minotaur", v)).when(c -> c.diana && c.dianaShared).playersOwn(),
+						sw("Show mob: Minos Champion", c -> dev.skyglass.events.DianaParty.showing(c, "Minos Champion"), (c, v) -> dev.skyglass.events.DianaParty.showSet(c, "Minos Champion", v)).when(c -> c.diana && c.dianaShared).playersOwn(),
+						sw("Show mob: Gaia Construct", c -> dev.skyglass.events.DianaParty.showing(c, "Gaia Construct"), (c, v) -> dev.skyglass.events.DianaParty.showSet(c, "Gaia Construct", v)).when(c -> c.diana && c.dianaShared).playersOwn(),
+						sw("Show: coordinates without a mob's name", c -> dev.skyglass.events.DianaParty.showing(c, "Coordinates"), (c, v) -> dev.skyglass.events.DianaParty.showSet(c, "Coordinates", v)).when(c -> c.diana && c.dianaShared).playersOwn());
 		Opt dianaLink = link("Diana", diana).note("Burrows, rare mobs, warps and the party").keywords("diana mythological ritual burrow inquisitor griffin");
 		dianaLink.value = () -> GlassConfig.get().diana ? "On" : "Off";
 		Page events = area(page("Events", "Diana, Hoppity, the Chocolate Factory and more.", Symbols.STAR, Ui.ORANGE)

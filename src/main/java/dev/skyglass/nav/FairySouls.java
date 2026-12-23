@@ -66,6 +66,8 @@ public final class FairySouls {
 	private static Object routeLevel;
 	/** Reached (within 3 blocks) but no message yet: led back to it when you walk off more than 5 blocks. */
 	private static BlockPos pending;
+	/** 6.2 (asked for): the soul the guide is heading to right now - always the nearest unfound one, kept until clearly beaten (no flip-flop). */
+	private static BlockPos aim;
 	private static String label = "";
 
 	public static void init() {
@@ -157,6 +159,25 @@ public final class FairySouls {
 		return null;
 	}
 
+	/**
+	 * 6.2 (asked for): the nearest unfound soul to where you stand now. The one already aimed at is kept while nothing is clearly closer
+	 * (within 30% farther), so the guide does not flip-flop between two souls of almost the same distance. The path to it stays walkable
+	 * (the navigator leads along the island's graph), only the choice of which soul is "always the nearest".
+	 */
+	static BlockPos nearestLeft(List<BlockPos> left, Vec3 me) {
+		BlockPos best = null;
+		double bd = Double.MAX_VALUE;
+		for (BlockPos s : left) {
+			double d = Vec3.atCenterOf(s).distanceToSqr(me);
+			if (d < bd) {
+				bd = d;
+				best = s;
+			}
+		}
+		if (aim != null && left.contains(aim) && Vec3.atCenterOf(aim).distanceToSqr(me) <= bd * 1.3 * 1.3) return aim;
+		return aim = best;
+	}
+
 	// ------------------------------------------------------------------------------------------------ route ---
 
 	/**
@@ -215,6 +236,7 @@ public final class FairySouls {
 		routeIsland = island;
 		routeLevel = mc.level;
 		pending = null;
+		aim = null;
 		List<BlockPos> all = souls(island);
 		Set<Long> f = foundOn(island);
 		List<BlockPos> left = new ArrayList<>();
@@ -302,7 +324,7 @@ public final class FairySouls {
 			}
 		}
 		if (route.isEmpty()) return;
-		BlockPos next = route.get(0);
+		BlockPos next = nearestLeft(route, mc.player.position()); // always the nearest unfound soul (asked for), not a fixed tour order
 		BlockPos at = spot(IslandGraph.here(mc), next);
 		Vec3 soul = new Vec3(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
 		double dist = soul.distanceTo(mc.player.position());
@@ -415,6 +437,7 @@ public final class FairySouls {
 		Navigator.Target t = Navigator.target();
 		if (t != null && t.name().contains("Fairy Souls (")) Navigator.stop();
 		pending = null;
+		aim = null;
 	}
 
 	private static void say(String text) {

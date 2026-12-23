@@ -41,6 +41,9 @@ public final class Titles {
 		long shownAt, life;
 		boolean middle, instant;
 		float height = 0.3f; // where it sits when it is not in the middle, of the screen's height
+		int[] palette; // 6.2: a rare mob's colours to flow through (null: a plain colour)
+		boolean animated;
+		float blur; // 6.2: an extra soft spread (Sphinx) - full effects only
 
 		void set(String t, String s, int rgb, boolean mid, boolean inst, long lifeMs) {
 			title = t;
@@ -50,6 +53,9 @@ public final class Titles {
 			subScale = 1f;
 			subColor = 0xE4EAF4;
 			boldSub = false;
+			palette = null;
+			animated = false;
+			blur = 0f;
 			middle = mid;
 			instant = inst;
 			life = lifeMs;
@@ -149,6 +155,37 @@ public final class Titles {
 	}
 
 	/**
+	 * 6.2 (asked for): the title for a rare or chosen Diana mob - its name in a colour that flows (Sphinx pink to purple with a soft
+	 * blur, the Inquisitor blues, King Minos orange to gold, the Manticore grey to white to black). With Effects off it stands still.
+	 */
+	public static void rareMob(String mob, String sub) {
+		int[] pal = palette(mob);
+		SHOWN.set(mob == null ? "" : mob.toUpperCase(java.util.Locale.ROOT), sub, pal[0], false, false, LIFE);
+		SHOWN.palette = pal;
+		SHOWN.animated = pal.length > 1;
+		SHOWN.blur = mob != null && mob.toLowerCase(java.util.Locale.ROOT).contains("sphinx") ? 1f : 0f;
+	}
+
+	private static int[] palette(String mob) {
+		String m = mob == null ? "" : mob.toLowerCase(java.util.Locale.ROOT);
+		if (m.contains("sphinx")) return new int[] {0xFF7AD9, 0xC77DFF, 0xFF9CE6};
+		if (m.contains("inquis") || m.contains("inq")) return new int[] {0x4C86FF, 0x8FD6FF, 0x6AA8FF};
+		if (m.contains("king")) return new int[] {0xFFA02A, 0xFFD84A, 0xFFBE3A};
+		if (m.contains("manti")) return new int[] {0xC4CBD6, 0xFFFFFF, 0x7A8492, 0x3A4350};
+		return new int[] {0xFFAA00}; // any other shared mob: SkyGlass gold, steady
+	}
+
+	/** The colour at this age, gliding from one palette colour to the next (a cheap flow - allowed with Minimal). */
+	private static int cycle(int[] pal, long age) {
+		if (pal == null || pal.length == 0) return 0xFFAA00;
+		if (pal.length == 1) return pal[0];
+		float seg = 1400f;
+		float t = (age % (long) (seg * pal.length)) / seg;
+		int i = (int) t;
+		return Glass.lerp(pal[i % pal.length], pal[(i + 1) % pal.length], t - i);
+	}
+
+	/**
 	 * A chat line as it is about to be added: shows the title for the two messages above and returns the short line that replaces it, or
 	 * null for every other line.
 	 */
@@ -232,17 +269,23 @@ public final class Titles {
 			g.pose().pushMatrix();
 			g.pose().translate(g.guiWidth() / 2.0F - w % 2 * scale / 2.0F, cy);
 			g.pose().scale(scale, scale);
+			int color = s.animated && s.palette != null ? (Fx.none() ? s.palette[0] : cycle(s.palette, age)) : s.color;
 			if (Theme.classic()) {
-				g.text(font, bold, -w / 2, -4, Glass.mulAlpha(0xFF000000 | s.color, a), true);
+				g.text(font, bold, -w / 2, -4, Glass.mulAlpha(0xFF000000 | color, a), true);
 			} else {
-				int halo = Glass.mulAlpha(939524096 | s.color, a);
+				int halo = Glass.mulAlpha(939524096 | color, a);
 
 				for (int[] o : HALO) {
 					g.text(font, bold, -w / 2 + o[0], -4 + o[1], halo, false);
 				}
 
-				g.text(font, bold, -w / 2 + 1, -3, Glass.mulAlpha(0xFF000000 | Glass.lerp(s.color, 0, 0.55F), a), false);
-				g.text(font, bold, -w / 2, -4, Glass.mulAlpha(0xFF000000 | s.color, a), false);
+				if (s.blur > 0 && Fx.full()) {
+					int soft = Glass.mulAlpha(0x33000000 | color, a);
+					for (int[] o : HALO) g.text(font, bold, -w / 2 + o[0] * 2, -4 + o[1] * 2, soft, false);
+				}
+
+				g.text(font, bold, -w / 2 + 1, -3, Glass.mulAlpha(0xFF000000 | Glass.lerp(color, 0, 0.55F), a), false);
+				g.text(font, bold, -w / 2, -4, Glass.mulAlpha(0xFF000000 | color, a), false);
 			}
 
 			g.pose().popMatrix();
