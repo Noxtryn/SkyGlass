@@ -26,6 +26,10 @@ public abstract class LevelRendererMixin {
 			dev.skyglass.dungeon.Weirdos.emit();
 			if (rec) dev.skyglass.debug.DebugLog.scope("esp.teleport.TeleportPreview");
 			dev.skyglass.teleport.TeleportPreview.emit();
+			if (rec) dev.skyglass.debug.DebugLog.scope("esp.teleport.TeleportFx");
+			dev.skyglass.teleport.TeleportFx.emit();
+			if (rec) dev.skyglass.debug.DebugLog.scope("esp.events.ItemFx");
+			dev.skyglass.events.ItemFx.emit();
 			if (rec) dev.skyglass.debug.DebugLog.scope("esp.nav.Navigator");
 			dev.skyglass.nav.Navigator.emit();
 			if (rec) dev.skyglass.debug.DebugLog.scope("esp.events.HeavyPearls");

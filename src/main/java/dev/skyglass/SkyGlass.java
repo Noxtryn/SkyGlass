@@ -247,6 +247,7 @@ public class SkyGlass implements ClientModInitializer {
 		dev.skyglass.garden.Greenhouse.init();
 		dev.skyglass.board.BestiaryHud.init();
 		dev.skyglass.teleport.SmoothTeleport.init();
+		dev.skyglass.events.ItemFx.init();
 		dev.skyglass.world.LavaTint.init();
 		dev.skyglass.combat.Cooldowns.init();
 		dev.skyglass.fishing.FishingExtras.init();

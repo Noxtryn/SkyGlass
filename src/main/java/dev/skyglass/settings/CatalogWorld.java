@@ -95,6 +95,8 @@ final class CatalogWorld {
 								.keywords("diana multi burrow shown beam maximum"),
 						menu("Burrow particles", new String[] {"Off", "Some", "Many"}, c -> c.dianaParticles, (c, i) -> c.dianaParticles = i).when(c -> c.diana && (c.dianaBurrows || c.dianaGuess))
 								.note("SkyGlass draws them itself - there whatever Minecraft's particle setting is; off with Effects: Off").keywords("diana burrow particle rune spark glow highlight minimal effects"),
+						feature("Item pulses: spade, wands, blades", c -> c.itemFx, (c, v) -> c.itemFx = v)
+								.note("Spade dig, healing wands, Florid Zombie Sword, Daedalus blades - SkyGlass draws them; fewer with Effects: Minimal, none with Off").keywords("diana item pulse spade wand healing restoration mending florid zombie sword daedalus blade axe effect"),
 						feature("Hub map on the HUD", c -> c.dianaMap, (c, v) -> c.dianaMap = v).recommended().when(c -> c.diana)
 								.note("A small top-down map of the Hub with the burrows on it. Your own picture behind it: drop config/skyglass/dianamap.png (or .gif / .jpg), or set dianaMapImage in the config to a file path or a web address").keywords("diana map hub burrow picture image url background minimap"))
 				.group("Rare mobs", "",

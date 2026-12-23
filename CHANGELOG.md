@@ -3,6 +3,18 @@
 What changed in each version of SkyGlass, newest first. The section of a version is also its release note on GitHub.
 **Next** collects what the coming version brings - it is not released yet (there is none while everything is in a version).
 
+## 6.3 - Diana: teleport and item pulses, lighter on Minimal
+
+- **Burrow particles follow the effects level:** with `Effects: Minimal` only a few burrow particles show (the calm look), while the full amount from
+  `Settings > Events > Diana > Burrow particles` is kept for `Effects: Full`. Off stays off, and `Effects: Off` still hides them entirely.
+- **A pulse when you teleport:** Aspect of the End / Void and the Etherwarp now leave a short outlined pulse where you vanish and spring in where
+  you land, in the void's colour - the same clean outline as the Etherwarp preview. `Effects: Full` shows the full pulse, `Minimal` a single quiet
+  flash, `Off` nothing. Toggle: `Navigation > Teleport > Teleport pulse`.
+- **A pulse when you use Diana's items:** the spade's dig throws a warm-and-cool ring at your feet, the healing wands (Healing, Restoration,
+  Mending) a soft green one that rises, and the Florid Zombie Sword and Daedalus blades a short spark on what you hit. SkyGlass draws them itself,
+  so they are there whatever Minecraft's particle setting is; fewer with `Effects: Minimal`, none with `Off`. Toggle: `Events > Diana > Item
+  effects > Item pulses`.
+
 ## 6.2 - Diana: a hub map, two-way SBO, and a quieter ritual
 
 - **Diana burrows stay put now:** the markers no longer all vanish until `/sg diana reset`. SkyGlass had kept every chain you ever left lying for half an

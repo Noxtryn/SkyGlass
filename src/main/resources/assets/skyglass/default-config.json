@@ -628,6 +628,8 @@
   "pestPlots": true,
   "tpPreview": true,
   "tpSmooth": true,
+  "tpBurst": true,
+  "itemFx": true,
   "statsHud": true,
   "bossGlass": false,
   "tabFaces": true,

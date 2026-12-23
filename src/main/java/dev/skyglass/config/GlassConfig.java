@@ -1159,6 +1159,10 @@ public final class GlassConfig {
 	public boolean tpPreview = false;
 	/** The camera glides to where a teleport put you instead of jumping. */
 	public boolean tpSmooth = true;
+	/** A short pulse where you leave and arrive when you teleport (Aspect of the End / Void, Etherwarp). */
+	public boolean tpBurst = true;
+	/** A small pulse when you use Diana's items: the spade, the healing wands, the Florid Zombie Sword and the Daedalus blades. */
+	public boolean itemFx = true;
 	/** FPS | Ping | TPS in one glass capsule at the top left. */
 	public boolean statsHud = true;
 	/** Boss bars (SkyBlock's event and objective banners) as glass capsules with a coloured rim. */

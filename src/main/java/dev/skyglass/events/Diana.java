@@ -984,7 +984,7 @@ public final class Diana {
 
 	/**
 	 * The particles on the marked burrows - SkyGlass's own (23.12.2026): there whatever the game's particle setting says. Not with
-	 * "Effects: Off".
+	 * "Effects: Off". With "Effects: Minimal" only a few of them (amount 1); the full amount ({@code dianaParticles}) is for "Effects: Full".
 	 */
 	private static void sparks(Minecraft mc, GlassConfig cfg, long now) {
 		if (cfg.dianaParticles <= 0 || cfg.effects <= 0) return;
@@ -992,7 +992,8 @@ public final class Diana {
 		var fw = cam.forwardVector();
 		var lv = cam.leftVector();
 		Vec3 forward = new Vec3(fw.x(), fw.y(), fw.z()).normalize(), right = new Vec3(-lv.x(), -lv.y(), -lv.z()).normalize();
-		if (SPARKS.update(SOURCES, cam.position(), forward, right, now, cfg.dianaParticles)) Gizmos.addGizmo(SPARKS).setAlwaysOnTop();
+		int amount = cfg.effects >= 2 ? cfg.dianaParticles : 1; // Minimal: few; Full: the chosen amount
+		if (SPARKS.update(SOURCES, cam.position(), forward, right, now, amount)) Gizmos.addGizmo(SPARKS).setAlwaysOnTop();
 	}
 
 	/**

@@ -289,6 +289,8 @@ final class CatalogItems {
 						feature("Etherwarp: outline of the block you would land on", c -> c.tpPreview, (c, v) -> c.tpPreview = v).essential()
 								.note("Green when it works, red when there is no room").keywords("etherwarp ether transmission teleport preview block outline"),
 						feature("Smooth teleport camera", c -> c.tpSmooth, (c, v) -> c.tpSmooth = v),
+						feature("Teleport pulse", c -> c.tpBurst, (c, v) -> c.tpBurst = v)
+								.note("A short glow where you leave and arrive - fewer with Effects: Minimal, none with Off").keywords("teleport pulse burst warp etherwarp aote aotv effect flash glow"),
 						slider("Glide length", 80, 500, 20, c -> c.tpSmoothMs, (c, v) -> c.tpSmoothMs = (int) v, unit(" ms")).when(c -> c.tpSmooth));
 
 		// ---------------------------------------------------------------- Trackers & Planner

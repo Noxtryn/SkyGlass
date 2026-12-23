@@ -4,6 +4,7 @@ import dev.skyglass.config.GlassConfig;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -21,24 +22,31 @@ public final class SmoothTeleport {
 	private static long usedAt;
 	private static Vec3 before;
 	private static Vec3 offset = Vec3.ZERO;
+	/** Whether the last teleport used was an Etherwarp (for the pulse's colour). */
+	private static boolean lastEther;
 
 	public static void init() {
 		UseItemCallback.EVENT.register((player, level, hand) -> {
 			Minecraft mc = Minecraft.getInstance();
-			if (level.isClientSide() && player == mc.player && TeleportItems.teleports(player.getItemInHand(hand))) noteUse();
+			if (level.isClientSide() && player == mc.player) {
+				ItemStack held = player.getItemInHand(hand);
+				if (TeleportItems.teleports(held)) noteUse(TeleportItems.modeOf(held, player.isShiftKeyDown()).kind() == TeleportItems.Kind.ETHER);
+			}
 			return InteractionResult.PASS;
 		});
 	}
 
-	public static void noteUse() {
+	public static void noteUse(boolean ether) {
 		usedAt = System.currentTimeMillis();
+		lastEther = ether;
 	}
 
 	/** Right before the server's position packet is applied: where the camera is now. */
 	public static void beforeMove() {
 		Minecraft mc = Minecraft.getInstance();
 		before = null;
-		if (!GlassConfig.get().tpSmooth || mc.player == null || System.currentTimeMillis() - usedAt > WINDOW_MS) return;
+		GlassConfig cfg = GlassConfig.get();
+		if ((!cfg.tpSmooth && !cfg.tpBurst) || mc.player == null || System.currentTimeMillis() - usedAt > WINDOW_MS) return;
 		before = mc.gameRenderer.mainCamera().position();
 	}
 
@@ -52,6 +60,8 @@ public final class SmoothTeleport {
 		Vec3 d = b.subtract(now);
 		double len = d.length();
 		if (len < 0.05 || len > 160) return; // nothing moved; a world change is no glide
+		if (GlassConfig.get().tpBurst) TeleportFx.warp(b, now, lastEther, System.currentTimeMillis()); // the pulse, apart from the glide
+		if (!GlassConfig.get().tpSmooth) return; // only the smooth camera from here on
 		// "before" is the camera with what it was still behind by, so this carries a running glide on: its speed is kept, and a chain of
 		// teleports (fast clicking) or the server setting you back (no mana) is one motion without a start or a stop in it
 		step();
