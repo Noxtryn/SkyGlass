@@ -10,20 +10,11 @@
 - `shrepo_spots.py` – baut aus dem SkyHanni-REPO (MIT) `foraging_spots.json` (Schutzbäume, Hideonleaf/Hideonsun, Honeyhives),
   `fame_ranks.json` und `composter.json`. `python -I tools/shrepo_spots.py <GALATEA.json> <TORRHUS_CANYON.json> <FameRank.json>
   <Garden.json> src/main/resources/assets/skyglass/data` (die Lizenz als `<name>.LICENSE.txt` daneben legen).
-- `shrepo_mines.py` – baut aus den SkyHanni-REPO-Inselkarten (MIT) `mining_graphs.json.gz` (Wegnetz und benannte Orte der Deep Caverns,
-  Dwarven Mines, Crystal Hollows). `python -I tools/shrepo_mines.py <DEEP_CAVERNS.json> <DWARVEN_MINES.json> <CRYSTAL_HOLLOWS.json>
-  src/main/resources/assets/skyglass/data` (Lizenz als `mining_graphs.LICENSE.txt` daneben).
-  Die Farming Islands (Mushroom Desert, 1.59.39) sind eine eigene Datei: `python -I tools/shrepo_mines.py --farming
-  <THE_FARMING_ISLANDS.json> src/main/resources/assets/skyglass/data` → `farming_graph.json.gz` (Lizenz als
-  `farming_graph.LICENSE.txt` daneben).
-  Der Spider's Den (6.12.2026, Wegnetz und die 28 Relics, Tag `SPIDER_RELIC`): `python -I tools/shrepo_mines.py --spider
-  <SPIDER_DEN.json> src/main/resources/assets/skyglass/data` → `spider_graph.json.gz` (Lizenz als `spider_graph.LICENSE.txt` daneben).
-  Quelle: `github.com/SkyHanniStudios/SkyHanni-REPO`, `constants/island_graphs/SPIDER_DEN.json`.
-  Die Glacite Tunnels (7.12.2026, Wegnetz und die Stellen der Erze und Edelsteine, Tag `grind_ores`): `python -I tools/shrepo_mines.py --tunnels
-  <GLACITE_TUNNELS.json> src/main/resources/assets/skyglass/data` → `tunnels_graph.json.gz` (Lizenz als `tunnels_graph.LICENSE.txt` daneben).
-- `shrepo_islands.mjs` (15.12.2026) – dasselbe für Hub, Park, Galatea, Torrhus Canyon, Jerry's Workshop, Rift, Safari, The End, Crimson Isle, Gold Mine, Dungeon Hub, Bayou und Lotus Atoll (Wege und NPCs für
-  `/sg npc`): `node tools/shrepo_islands.mjs tools/data/raw/shrepo src/main/resources/assets/skyglass/data` → `island_graphs.json.gz` (Lizenz als
-  `island_graphs.LICENSE.txt` daneben). Quelle wie oben, `constants/island_graphs/<NAME>.json`, lokal als `island_graphs_<NAME>.json`.
+- `shrepo_graphs.py` (23.12.2026, statt `shrepo_mines.py` und `shrepo_islands.mjs`) – baut alle Inselwege und die Fairy Souls dazu: `python3 -I tools/shrepo_graphs.py
+  <Ordner mit constants/island_graphs/*.json aus dem SkyHanni-REPO> <constants/fairy_souls.json aus dem NEU-REPO> src/main/resources/assets/skyglass/data` →
+  `mining_graphs`, `farming_graph`, `spider_graph`, `tunnels_graph`, `island_graphs` (`.json.gz`) und `fairy_souls.json` (beides MIT, Lizenzen liegen daneben). Beide Quellen immer
+  **zusammen** neu holen: Hypixel baut Inseln um (Hub, Gold Mine, Deep Caverns im Dezember 2026), und Seelen aus einer alten Liste hängen dann in der Luft. Das Werkzeug bricht ab, wenn
+  zu einer Seele kein Weg führt. Stand: SkyHanni-REPO `cf1cf3a` (22.12.2026), NEU-REPO `aaace7f` (12.12.2026).
 - `neu_hotm.py` – rechnet die HotM-/HotF-Kostenformeln des NEU-REPO (MIT) in Tabellen um (`hotm_costs.json`).
   `python -I tools/neu_hotm.py <master.zip> src/main/resources/assets/skyglass/data` (Lizenz als `hotm_costs.LICENSE.txt` daneben).
 - `art/` – Bilder, README-Grafik und Film (`docs/WORKFLOW.md`); `ghost_pack.py` – die Blockbilder des Ghost-Pakets, selbst gerechnet.

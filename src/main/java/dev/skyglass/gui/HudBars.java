@@ -127,6 +127,21 @@ public final class HudBars {
 		return Double.parseDouble(s.replace(",", ""));
 	}
 
+	/** What was read last, for the tests: health, its maximum, mana, its maximum, defense, vitality, its maximum (-1: not yet). */
+	static long[] read() {
+		return new long[] {hp, hpMax, mana, manaMax, def, vit, vitMax};
+	}
+
+	/** Forgets it all (tests). */
+	static void forget() {
+		hp = hpMax = mana = manaMax = def = vit = vitMax = -1;
+		rest = null;
+	}
+
+	static String rest() {
+		return rest == null ? "" : rest.getString();
+	}
+
 	/** The action bar as the server sent it: the plain text plus the colour of every character, so the parts can be told apart without knowing their symbols. */
 	public static void onActionBar(Component message) {
 		try {
@@ -202,26 +217,31 @@ public final class HudBars {
 		if (around.contains("defense") || around.contains("❈")) return DEF_K;
 		if (around.contains("vitality") || around.contains("♨") || around.contains("ⓥ")) return VIT_K;
 		if (around.contains("health") || around.contains("hp") || around.contains("❤") || around.contains("♥") || around.contains("♡")) return HP_K;
+		if (word(around)) return 0; // a name of its own, "3/7 Secrets", "10m 20s": none of the four, whatever its colour
 		if (rgb < 0) return -2;
 		int r = (rgb >> 16) & 255;
 		int g = (rgb >> 8) & 255;
 		int b = rgb & 255;
 		if (g >= 0xB0 && b >= 0xB0 && r <= 0xA0) return pair ? MANA_K : 0; // the mana is always "current/max"; a lone aqua number is something else
 		if (g >= 0xB0 && r <= 0xA0 && b <= 0xA0) return pair ? 0 : DEF_K; // a green current/max (drill fuel, ...) is not the defense
-		if (r >= 0x90 && g <= 0x90 && b <= 0xA0) { // red: the health carries a heart, so a red current/max with another mark is the vitality
-			if (!pair) return 0;
-			return around.isBlank() ? -1 : VIT_K;
-		}
+		// red with a sign not known here: the health comes first, the vitality after it (23.12.2026: with Hypixel's new heart the health was
+		// taken for the vitality, and the bar had none)
+		if (r >= 0x90 && g <= 0x90 && b <= 0xA0) return pair ? -1 : 0;
 		// gold: the health while you have absorption ("2,731/3,230" in orange) - whatever heart a resource pack's font draws (1.57.3: it
 		// stayed as text above the bars and the bar fell back to vanilla's hearts)
 		if (pair && r >= 0xE0 && g >= 0x80 && g <= 0xD0 && b <= 0x60) return HP_K;
 		return 0;
 	}
 
+	private static boolean word(String around) {
+		for (int i = 0; i < around.length(); i++) if (Character.isLetter(around.charAt(i))) return true;
+		return false;
+	}
+
 	/** Reads health, mana, defense, vitality and the skill XP line out of an action bar line; whatever is not in it keeps its last value. */
-	private static void parse(String plain, int[] cols) {
+	static void parse(String plain, int[] cols) {
 		long now = System.currentTimeMillis();
-		StringBuilder work = new StringBuilder(plain);
+		StringBuilder work = new StringBuilder(dev.skyglass.util.Glyphs.old(plain));
 		List<int[]> shownParts = new ArrayList<>(); // what the bars show; everything else is the rest (keepRest)
 		Matcher sk = SKILL.matcher(plain);
 		if (sk.find()) {
@@ -281,7 +301,7 @@ public final class HudBars {
 			if (kind == -1) kind = hpTaken ? VIT_K : HP_K;
 			if (kind == -2) kind = !pair ? DEF_K : pairs == 0 ? HP_K : pairs == 1 ? MANA_K : VIT_K;
 			// the first current/max of the line is the health, whatever colour it has (absorption, a pack's font) and whatever heart follows
-			if (kind == 0 && pair && pairs == 0 && !hpTaken && !around.isBlank()) kind = HP_K;
+			if (kind == 0 && pair && pairs == 0 && !hpTaken && !around.isBlank() && !word(around)) kind = HP_K;
 			if (pair) pairs++;
 			if (kind >= HP_K && kind <= VIT_K || around.contains("overflow") || around.contains("ʬ") || around.contains("ʑ")) {
 				shownParts.add(new int[] {m.start(), m.end() + 1});
@@ -570,8 +590,8 @@ public final class HudBars {
 				// 20.12.2026: the health came without its max ("2,345❤"): that number, the fill from vanilla's share
 				hpText = HP_TEXT.of(hp, true);
 			} else if (sky) {
-				// 20.12.2026: on SkyBlock never vanilla's hearts as a number ("29" for thousands of health) - a dash until the action bar says it
-				hpText = "\u2013";
+				// on SkyBlock never vanilla's hearts as a number ("29" for thousands of health): their share, until the action bar says it
+				hpText = HP_TEXT.of(Math.round(100f * Math.min(1f, hpFrac)), false) + "%";
 			} else {
 				hpText = HP_TEXT.of(Math.round(p.getHealth()), false);
 			}

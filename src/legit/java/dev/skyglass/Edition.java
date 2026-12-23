@@ -18,7 +18,7 @@ public final class Edition {
 	static final String STUB = "skyglass-store-stub";
 
 	/** Settings (their fields) this edition does not have: what would write to others or act by itself. */
-	public static final java.util.Set<String> WITHOUT = java.util.Set.of("partyCatchShare", "dianaAutoShare", "dianaAutoHealth", "dianaSharedDeath", "dianaPartyCommands", "warpRetry", "autoGetFromSack");
+	public static final java.util.Set<String> WITHOUT = java.util.Set.of("partyCatchShare", "dianaAutoShare", "dianaAutoHealth", "dianaSharedDeath", "dianaPartyCommands", "warpRetry", "autoGetFromSack", "partyAccept");
 
 	public static void init() {
 		ClientTickEvents.END_CLIENT_TICK.register(Edition::tick);

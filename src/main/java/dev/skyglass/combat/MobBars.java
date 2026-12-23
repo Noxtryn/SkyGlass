@@ -201,7 +201,7 @@ public final class MobBars {
 
 	/** The name with the health taken out, piece by piece so every other piece keeps its colour. */
 	static Component strip(Component tag) {
-		int[] cut = rawRange(tag.getString());
+		int[] cut = rawRange(dev.skyglass.util.Glyphs.old(tag.getString()));
 		if (cut == null) return tag;
 		MutableComponent out = Component.empty();
 		int[] at = {0};

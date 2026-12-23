@@ -166,7 +166,7 @@ public final class BestiaryHud {
 		Island island = BoardReader.island();
 		if (island == Island.UNKNOWN) { card = null; return; }
 		BoardState state = BoardReader.state();
-		SlayerHelper.Kind slayer = state == null ? SlayerHelper.Kind.OTHER : SlayerHelper.kindOf(state.slayerBoss);
+		SlayerHelper.Kind slayer = state == null || !SlayerHelper.slaying() ? SlayerHelper.Kind.OTHER : SlayerHelper.kindOf(state.slayerBoss); // 6.4: an old quest left open is none
 		if (island != Island.HUB || slayer != SlayerHelper.Kind.OTHER) diana = false;
 		var tab = BoardReader.tab();
 		var widget = tab.wPrefix("bestiary");

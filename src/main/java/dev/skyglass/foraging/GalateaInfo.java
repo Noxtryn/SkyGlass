@@ -56,12 +56,8 @@ public final class GalateaInfo {
 	private static final Pattern BRACKET = Pattern.compile("^\\[NPC\\] (.+?): You reached the (\\w+) Bracket in my contest!$");
 	private static final Pattern POINTS = Pattern.compile("^\\[NPC\\] (.+?): You earned a total of ([\\d,]+) points!");
 	private static final Pattern TRAP = Pattern.compile("#(\\d)");
-	private static final Pattern LOTTERY = Pattern.compile("^Gain \\+(\\d+) (Fig Fortune|Helix Fortune|Mangrove Fortune|Sweep)\\.$");
 	private static final Pattern STACKS = Pattern.compile("(\\d+) Stacks?");
-	private static final long HIVE_MS = 60 * 60_000L, VEIL_MS = 55_000L, SKYBLOCK_DAY = 20 * 60_000L;
-	/** The Heart of the Forest's lottery buff of this SkyBlock day, and when it came. */
-	private static String lottery = "";
-	private static long lotteryAt;
+	private static final long HIVE_MS = 60 * 60_000L, VEIL_MS = 55_000L;
 	/** The beacons' stacks at the last look (tab list: "Moonglade Beacon: 2 Stacks"). */
 	private static final Map<String, Integer> BEACONS = new HashMap<>();
 	/** Hives already announced as ready (until they are looted again). */
@@ -117,11 +113,6 @@ public final class GalateaInfo {
 				cfg.honeyhives.remove(key(pendingHive));
 				GlassConfig.save();
 			}
-		}
-		Matcher lt = LOTTERY.matcher(s);
-		if (lt.matches()) { // the Heart of the Forest's lottery: one buff for this SkyBlock day
-			lottery = "+" + lt.group(1) + " " + lt.group(2);
-			lotteryAt = now;
 		}
 		if (!cfg.foragingMoments) return;
 		Matcher b = BRACKET.matcher(s);
@@ -255,9 +246,10 @@ public final class GalateaInfo {
 		}
 	}
 
-	/** The lottery buff of this SkyBlock day ("+50 Fig Fortune"), or "" when there is none (any more). */
+	/** The Heart of the Forest's lottery buff of this SkyBlock day ("+50 Fig Fortune"), or "" when there is none (any more). */
 	static String lottery() {
-		return !lottery.isEmpty() && System.currentTimeMillis() - lotteryAt < SKYBLOCK_DAY ? lottery : "";
+		String buff = dev.skyglass.board.DailyBuff.of("Lottery");
+		return buff == null ? "" : buff;
 	}
 
 	/** A looted hive that is full again: a title once (on Galatea). */

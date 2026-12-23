@@ -35,9 +35,9 @@ public final class DailyBuff {
 		return b == null || System.currentTimeMillis() - (Long) b[1] > DAY_MS ? null : (String) b[0];
 	}
 
-	/** "Gain +100 Mining Speed." -> "+100 Mining Speed". */
+	/** "Gain +100 Mining Speed." -> "+100 Mining Speed"; the stat's sign, which stands behind the number now, goes. */
 	private static String shorten(String s) {
-		String t = s.strip();
+		String t = dev.skyglass.util.Glyphs.none(s).strip();
 		if (t.endsWith(".") || t.endsWith("!")) t = t.substring(0, t.length() - 1);
 		if (t.startsWith("Gain ")) t = t.substring(5);
 		return t;

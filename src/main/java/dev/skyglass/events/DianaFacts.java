@@ -55,6 +55,26 @@ public final class DianaFacts {
 			{"CROWN_OF_GREED", "King Minos", "Crown of Greed", "2.5"}, {"MANTI_CORE", "Manticore", "Manti-core", "0.75"},
 			{"FATEFUL_STINGER", "Manticore", "Fateful Stinger", "1.5"}, {"BRAIN_FOOD", "Sphinx", "Brain Food", "1"}};
 
+	/** The drops of a mob that are counted since the last one: the big ones, and the Sphinx's Looting VII. */
+	static java.util.List<String> dropsOf(String mob) {
+		java.util.List<String> out = new java.util.ArrayList<>(2);
+		for (String[] d : BIG_DROPS) if (d[1].equals(mob)) out.add(d[0]);
+		if ("Sphinx".equals(mob)) out.add(DianaRewards.LOOTING);
+		return out;
+	}
+
+	/** The mob such a drop comes from, or null for everything else. */
+	static String mobOf(String drop) {
+		for (String[] d : BIG_DROPS) if (d[0].equals(drop)) return d[1];
+		return DianaRewards.LOOTING.equals(drop) ? "Sphinx" : null;
+	}
+
+	/** "1 Sphinx", "12 Sphinxes", "3 Kings". */
+	static String many(long n, String mob) {
+		String word = n == 1 ? mob : mob.equals("Sphinx") ? "Sphinxes" : mob.equals("King Minos") ? "Kings" : mob + "s";
+		return dev.skyglass.util.Num.grouped(n) + " " + word;
+	}
+
 	/** The rare mobs' share of all mobs you dig out, in percent, before Tracking (each point of Tracking adds a hundredth of it). */
 	public static final String[][] SPAWNS = {{"Minos Inquisitor", "1.3"}, {"Sphinx", "1.3"}, {"King Minos", "0.26"}, {"Manticore", "0.26"}};
 

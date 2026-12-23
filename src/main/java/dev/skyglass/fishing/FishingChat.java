@@ -73,7 +73,7 @@ public final class FishingChat {
 			} else line.append(Component.literal(String.format(Locale.ROOT, "  %.1f%%", 100.0 * n / total)).withStyle(ChatFormatting.DARK_GRAY));
 			return hover(line, original, extra);
 		}
-		Matcher m = TROPHY.matcher(plain);
+		Matcher m = TROPHY.matcher(dev.skyglass.util.Glyphs.none(plain)); // it begins with a sign of Hypixel's now
 		if (m.matches()) {
 			String fish = m.group(2), tier = m.group(3);
 			// FIRST only when this catch made the tier new - not when SkyGlass merely had not counted it yet (1.57.0: a tier known from

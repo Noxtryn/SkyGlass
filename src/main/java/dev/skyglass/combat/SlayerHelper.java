@@ -137,9 +137,9 @@ public final class SlayerHelper {
 		return boss != null ? kind : null;
 	}
 
-	/** 5.2: whether a slayer quest runs, or ran a minute ago (ground items, cheap drop lines). */
+	/** 6.4: whether you clearly do slayer - your boss stands, or the rule for all ({@link SlayerCalc.Tracker#doing()}); an open quest alone is not enough. */
 	public static boolean slaying() {
-		return System.currentTimeMillis() - lastSlayAt < 60_000;
+		return boss != null || BoardTracker.slayer.doing();
 	}
 
 	/** 5.2: after a boss (slain or failed), the key that calls Maddox - when one is chosen under Keys - as a short line. */
@@ -183,7 +183,7 @@ public final class SlayerHelper {
 		}
 		GlassConfig cfg = GlassConfig.get();
 		BoardState st = BoardReader.state();
-		boolean quest = st != null && st.slayerBoss != null && !st.slayerBoss.isEmpty();
+		boolean quest = st != null && st.slayerBoss != null && !st.slayerBoss.isEmpty() && slaying();
 		if (quest) {
 			lastSlayAt = System.currentTimeMillis();
 			if (cfg.slayerSoon && st.slayerNeeded > 0 && st.slayerCurrent >= 0 && !st.slayerStatus.startsWith("≈")) { // 5.2: never from an estimate // almost there: one stamp when the quest is nine tenths full
@@ -852,7 +852,7 @@ public final class SlayerHelper {
 	}
 
 	/**
-	 * The session card while slaying (and two minutes after), kept plain: the boss and your level on top, the quest as a bar with what is
+	 * The session card while slaying (and two minutes after the last kill), kept plain: the boss and your level on top, the quest as a bar with what is
 	 * left, then one fact per line - the name on the left, the value on the right - and the last good drop at the bottom.
 	 */
 	private static dev.skyglass.ui.Widget session;
@@ -869,7 +869,7 @@ public final class SlayerHelper {
 		if (failed) return;
 		SlayerCalc.Info in = BoardTracker.slayer.info();
 		if (in == null || in.type() == null || in.phase() == SlayerCalc.Phase.NONE || in.phase() == SlayerCalc.Phase.SLAIN) return;
-		if (!BoardTracker.slayer.recent(SlayerCalc.IDLE_MS)) return; // 5.2: five minutes without moving: the card goes until the next kill
+		if (!slaying()) return; // 6.4 (asked for, stricter): only while you clearly do slayer
 		if (session == null || now - sessionAt > 500) {
 			sessionAt = now;
 			session = buildSession(mc.font, cfg, in, now);

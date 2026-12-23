@@ -122,8 +122,9 @@ public final class SlayerCalc {
 					   double totalXp, int level, double xpToNext, int bossesToNext, long coinsToNext, boolean maxed) {
 	}
 
-	/** 5.2: a quest that has not moved this long is not shown (board rows, session card). */
-	public static final long IDLE_MS = 5 * 60_000L;
+	/** 6.4: how old the last kill may be, how many there have to be and within what time, how long a boss can stand and how long the way from Maddox may take. */
+	static final long LAST_MS = 2 * 60_000L, KILLS_MS = 3 * 60_000L, BOSS_MS = 6 * 60_000L, WAY_MS = 2 * 60_000L, SLAIN_MS = 60_000L;
+	static final int KILLS = 3;
 	private static final Pattern QUEST_COMPLETE = Pattern.compile("^\\s*SLAYER QUEST COMPLETE!?\\s*$");
 	private static final Pattern QUEST_STARTED = Pattern.compile("^\\s*SLAYER QUEST STARTED!?\\s*$");
 	private static final Pattern QUEST_FAILED = Pattern.compile("^\\s*SLAYER QUEST FAILED!?\\s*$");
@@ -149,8 +150,8 @@ public final class SlayerCalc {
 		private long lastKillMs = -1;
 		private long slainAt;
 		private long firstQuestAt;
-		/** 5.2: the last time the quest moved (started, a kill, the boss, slain). */
-		private long movedAt;
+		/** 6.4: when the chat said that you took a quest; 0: that quest is over. */
+		private long startedAt;
 		private final Map<Type, Double> known = new EnumMap<>(Type.class);
 		private Runnable onKnownChanged = () -> {
 		};
@@ -175,23 +176,33 @@ public final class SlayerCalc {
 		}
 
 		/**
-		 * 5.2 (the owner): whether the quest is worth showing - its boss is up, or it moved within {@code ms}. A quest left open while you
-		 * do something else leaves the board and the card after a while; the next kill brings them back.
+		 * 6.4 (the owner: only when hard signs show that you do slayer): the one answer for everything that shows itself "while slaying". A quest that is merely
+		 * open says nothing - it may be days old, and it comes back with every warp. It counts while its boss is up, a minute after that was slain, on the
+		 * way from Maddox (the chat said you took it), and once its bar moved three times in three minutes, until two minutes after the last kill.
 		 */
-		public boolean recent(long ms) {
-			if (phase == Phase.NONE) return false;
-			return phase == Phase.BOSS || movedAt > 0 && Rates.now() - movedAt < ms;
+		public boolean doing() {
+			return doing(LAST_MS);
 		}
 
-		/**
-		 * (2.6) Whether you really do the quest right now, not only have one open: its boss is up, it was slain in the last minute, or its
-		 * bar moved within {@code ms}.
-		 */
-		public boolean busy(long ms) {
+		/** The same with another age for the last kill. */
+		public boolean doing(long last) {
 			long now = Rates.now();
-			if (phase == Phase.BOSS) return true;
-			if (phase == Phase.SLAIN && slainAt > 0 && now - slainAt < 60_000) return true;
-			return phase == Phase.GRIND && !events.isEmpty() && now - (long) events.get(events.size() - 1)[0] < ms;
+			switch (phase) {
+				case NONE -> {
+					return false;
+				}
+				case BOSS -> {
+					return now - bossStart < BOSS_MS;
+				}
+				case SLAIN -> {
+					return now - slainAt < SLAIN_MS;
+				}
+				default -> {
+					if (startedAt > 0 && now - startedAt < WAY_MS) return true;
+					int n = events.size();
+					return n >= KILLS && now - events.get(n - 1)[0] < last && events.get(n - 1)[0] - events.get(n - KILLS)[0] < KILLS_MS;
+				}
+			}
 		}
 
 		/** Session numbers start over (known total XP stays). */
@@ -207,7 +218,6 @@ public final class SlayerCalc {
 
 		private void newQuest() {
 			questStart = Rates.now();
-			movedAt = questStart;
 			if (firstQuestAt == 0) firstQuestAt = questStart;
 			bossStart = 0;
 			counted = false;
@@ -238,14 +248,13 @@ public final class SlayerCalc {
 				if (cur >= 0 && st.slayerCurrent < cur - 0.5) newQuest(); // the bar restarted: a new quest
 				if (cur >= 0 && st.slayerCurrent > cur) {
 					events.add(new double[] {Rates.now(), st.slayerCurrent - cur});
-					movedAt = Rates.now();
 					if (events.size() > 16) events.remove(0);
 				}
 				cur = st.slayerCurrent;
 				max = st.slayerNeeded;
 				phase = Phase.GRIND;
 			} else if (status.contains("slay the boss")) {
-				if (phase != Phase.BOSS) bossStart = movedAt = Rates.now();
+				if (phase != Phase.BOSS) bossStart = Rates.now();
 				phase = Phase.BOSS;
 				if (max > 0) cur = max;
 			} else if (status.contains("boss slain")) {
@@ -258,8 +267,9 @@ public final class SlayerCalc {
 			if (counted) return;
 			counted = true;
 			bosses++;
+			startedAt = 0;
 			long now = Rates.now();
-			slainAt = movedAt = now;
+			slainAt = now;
 			lastKillMs = bossStart > 0 ? now - bossStart : -1;
 			if (questStart > 0) {
 				totalQuestMs += now - questStart;
@@ -283,6 +293,7 @@ public final class SlayerCalc {
 			String m = BoardParser.clean(msg);
 			if (QUEST_STARTED.matcher(m).matches()) {
 				if (phase == Phase.NONE || phase == Phase.SLAIN) newQuest();
+				startedAt = Rates.now();
 				return;
 			}
 			if (QUEST_COMPLETE.matcher(m).matches()) {
@@ -295,6 +306,7 @@ public final class SlayerCalc {
 			if (QUEST_FAILED.matcher(m).matches()) {
 				phase = Phase.NONE;
 				counted = true;
+				startedAt = 0;
 				return;
 			}
 			Matcher n = NEXT_LVL.matcher(m);

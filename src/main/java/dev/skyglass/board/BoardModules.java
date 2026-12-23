@@ -464,8 +464,7 @@ final class BoardModules {
 
 	static void slayer(List<Row> rows, BoardState st, GlassConfig cfg) {
 		if (!cfg.boardSlayer || !st.hasSlayer()) return;
-		// 6.2 (asked for, stricter): only while you are really on the quest now - boss up, just slain, or still getting kills - not merely holding one open
-		if (!BoardTracker.slayer.busy(SlayerCalc.IDLE_MS)) return;
+		if (!BoardTracker.slayer.doing()) return; // 6.4 (asked for, stricter): only while you clearly do slayer
 		rows.add(BoardLayout.sep("Slayer"));
 		SlayerCalc.Info in = cfg.boardSlayerMath ? BoardTracker.slayer.info() : null;
 		if (in == null || in.phase() == SlayerCalc.Phase.NONE) {

@@ -263,6 +263,7 @@ public final class Alerts {
 		dev.skyglass.desert.PeltGuide.onChat(t); // 1.59.39: Trevor's hunt
 		dev.skyglass.board.DailyBuff.onChat(t);
 		dev.skyglass.social.People.onChat(t);
+		dev.skyglass.party.PartyBoard.onChat(t); // 6.4: the invite of a leader you asked in SBO's party finder
 		dev.skyglass.events.RiftFinds.onChat(t);
 		dev.skyglass.rift.RiftRun.chat(t);
 		dev.skyglass.rift.RiftQuests.chat(t);
@@ -487,8 +488,8 @@ public final class Alerts {
 			Int2IntOpenHashMap next = new Int2IntOpenHashMap();
 			Map<Integer, Vec3> seen = new HashMap<>();
 			BoardState quest = BoardReader.state();
-			boolean slaying = quest != null && quest.slayerBoss != null && !quest.slayerBoss.isEmpty();
-			if (cfg.slayerGlow && slaying) { // looking through every name tag only makes sense while a slayer quest runs
+			boolean slaying = quest != null && quest.slayerBoss != null && !quest.slayerBoss.isEmpty() && SlayerHelper.slaying();
+			if (cfg.slayerGlow && slaying) { // looking through every name tag only makes sense while you do slayer
 				String mine = ("Spawned by: " + mc.player.getGameProfile().name()).toLowerCase(Locale.ROOT);
 				for (Entity e : mc.level.entitiesForRendering()) {
 					if (!(e instanceof ArmorStand) || !e.hasCustomName()) continue;

@@ -99,7 +99,7 @@ final class CatalogSkills {
 						feature("Own damage numbers", c -> c.damageNumbers, (c, v) -> c.damageNumbers = v).note("Bold, crits glow"),
 						sw("Short damage numbers (1.23M)", c -> c.damageShort, (c, v) -> c.damageShort = v),
 						feature("Hide damage numbers", c -> c.hideDamageSplash, (c, v) -> c.hideDamageSplash = v)),
-				"Slayer", "Slayer bosses and fights. The cards show while your quest runs.");
+				"Slayer", "Slayer bosses and fights. The cards show while you do slayer: a quest just taken, three kills for it, or its boss.");
 
 		// ---------------------------------------------------------------- Fishing
 		Page fishing = area(page("Fishing", "Bites, sea creatures and fishing sessions.", Symbols.FISH, Ui.TEAL)

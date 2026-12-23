@@ -33,7 +33,7 @@ final class DianaRewardsFx {
 		}
 	}
 
-	static void item(String id, String name, long amount, String mob, long waited, long magicFind) {
+	static void item(String id, String name, long amount, String mob, long waited, boolean shared, long magicFind) {
 		// Enchanted Gold is tracked normally, without any loot animation.
 		if (id.equals("ENCHANTED_GOLD")) return;
 		if (id.equals(DianaRewards.FEATHER) || id.equals("MYTHOS_FRAGMENT") || id.equals(DianaRewards.HILT) || DianaRewards.petItem(id)) {
@@ -54,8 +54,8 @@ final class DianaRewardsFx {
 		boolean big = rare;
 		int rgb = Rarity.rgbOf(tier, GOLD);
 		String label = "+" + dev.skyglass.util.Num.grouped(amount) + " " + name;
-		String sub = "";
-		if (mob != null && waited > 0) sub = "after " + dev.skyglass.util.Num.grouped(waited) + " " + mob + (waited == 1 ? "" : "s");
+		String sub = shared ? "loot share" : "";
+		if (mob != null && waited > 0) sub += (sub.isEmpty() ? "" : " · ") + "after " + DianaFacts.many(waited, mob);
 		if (magicFind >= 0) sub += (sub.isEmpty() ? "" : " · ") + "+" + dev.skyglass.util.Num.grouped(magicFind) + "% Magic Find";
 		if (cfg.dropFly && !Fx.none()) {
 			ItemStack icon = Icons.of(id);

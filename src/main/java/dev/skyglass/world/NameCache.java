@@ -1,5 +1,6 @@
 package dev.skyglass.world;
 
+import dev.skyglass.util.Glyphs;
 import dev.skyglass.util.Rx;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.network.chat.Component;
@@ -40,13 +41,13 @@ public final class NameCache {
 		}
 		if (x.ref != c) {
 			x.ref = c;
-			x.plain = Rx.noCodes(c.getString()).strip();
+			x.plain = Glyphs.old(Rx.noCodes(c.getString())).strip();
 			x.flag = 0;
 		}
 		return x;
 	}
 
-	/** The entity's name as plain text, colour codes off, trimmed ("" when it has none). */
+	/** The entity's name as plain text, colour codes off, Hypixel's signs as the old ones ({@link Glyphs}), trimmed ("" when it has none). */
 	public static String plain(Entity e) {
 		E x = entry(e);
 		return x == null ? "" : x.plain;

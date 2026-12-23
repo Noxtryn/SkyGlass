@@ -3,6 +3,46 @@
 What changed in each version of SkyGlass, newest first. The section of a version is also its release note on GitHub.
 **Next** collects what the coming version brings - it is not released yet (there is none while everything is in a version).
 
+## 6.4 - Diana together with SBO, your picture in the Hub, ways you can walk
+
+*On GitHub this version comes right after 6.1: 6.2 and 6.3 were prepared but never published there. The last point says in short what they brought.*
+
+- **Health is back, and everything that reads it:** Hypixel now writes its signs (the heart, mana, defense and many more) as letters of a font of its own.
+  SkyGlass still looked for the old ones and found no health any more - not yours in the action bar, not a mob's in its name. It reads the new signs
+  now: your bars, in dungeons too, the bars under mobs, Diana's mobs, slayer bosses, sea creatures and pests. If your number is missing anyway, the bar
+  shows the share in percent instead of a dash.
+- **SBO Party Finder, `/sg party`:** the parties that players of SkyblockOverhaul have listed - Diana, fishing, Kuudra, slayer, safari and more - in one
+  window: who leads, how many are in, what they ask for and what of it you have. "Join" asks the leader with the line their SBO understands. When they let it
+  invite by itself, it checks you and invites you; otherwise they see your request in the chat and click. You can look and join, not list a party of your own.
+  Also under `Events > Diana > Party`, and as a key under `Keys`. In the cheat edition the invite of a leader you asked is accepted for you (switch there).
+- **Shared rare mobs, reliably:** the mobs you picked show from party, co-op and public chat, however the place was written - by SkyGlass, by SBO or by hand.
+  The marker goes the moment the mob is down: its name tag says so, somebody's mod says so, or whoever dug it out has died. The marker, the title and the
+  line in the chat carry the mob's own colour, and SBO players see yours as waypoints of their own.
+- **Titles in motion for all four:** Sphinx pink to purple, Inquisitor blue, King Minos orange to gold, Manticore white to black - with a soft glow, on
+  `Effects: Minimal` as well, and one more when yours is down, with the time it took and your best.
+- **SBO's commands, all of them:** `!profit`, `!burrows`, `!mobs`, `!inq`, `!chim`, `!since`, `!mf` and the rest answer in SBO's words and with SBO's way of
+  counting. New are the loot-share ones (`!chimls`, `!lsinq` ...), `!pb` and `!stats`; loot share and kill times count from this version on. One difference:
+  what a Crown of Avarice collects is not in SkyGlass's profit.
+- **Your own picture on the map in the Hub, `/sg hubmap`:** the big map that hangs in the Hub shows a picture of your own, from a file or a link (PNG or JPG).
+  It fills the wall, fits whole or is stretched, and you can choose another wall by looking at it. Only you see it. It takes the place of the small map
+  that 6.2 put on the HUD.
+- **Fairy souls that exist, ways you can walk:** Hypixel rebuilt the Hub, the Gold Mine and the Deep Caverns; the 277 souls and the paths of all islands are new, so
+  none hangs in the air any more. The next soul is the one with the shortest walk, not the one behind the nearest wall. A way along an island's paths, also
+  that of `/sg goto`, starts at a spot you can see, tries another one when you cannot get there, and no line goes through the ground. The lift of the
+  Deep Caverns is where it stands now.
+- **Drops land where they belong:** what you win flies from the roll into the slot it really went to, and neither the inventory nor the hotbar shows it before
+  it lands - in the middle of a fight as well.
+- **Slayer only while you do slayer:** the cards show right after you took a quest, once three kills for it came in three minutes, while the boss is up and a
+  minute after it. A quest that is merely open shows nothing.
+- **Trophy fish and the lottery:** a trophy fish counts for the Crimson Isle's fishing quest again, lines of ones you already had can be hidden again, and the Heart of
+  the Forest's lottery buff stands on the foraging card.
+- **For the author: who really plays.** The list of users opens with the active ones - they came back or played for an hour, and were there in the last two weeks -,
+  with Once, Away and All beside it, numbers for today and the week, and a filter by version.
+- **From 6.2 and 6.3:** burrow markers no longer vanish until `/sg diana reset`, say how far their chain is and how sure the spot is, and have SkyGlass's own
+  particles (`Off / Some / Many`, few on `Effects: Minimal`). Choose which shared mobs you see apart from those you share. A warp is only offered when it brings
+  you closer. The chain's length is read from your spade. Feathers, fragments and hilts come with a quiet line, a Mythological Dye with a long reveal of its
+  own. Short pulses for teleports (`Navigation > Teleport`) and Diana's items (`Events > Diana > Burrows`). Smaller figures in the wardrobe and on the HUD.
+
 ## 6.3 - Diana: teleport and item pulses, lighter on Minimal
 
 - **Burrow particles follow the effects level:** with `Effects: Minimal` only a few burrow particles show (the calm look), while the full amount from
@@ -12,8 +52,8 @@ What changed in each version of SkyGlass, newest first. The section of a version
   flash, `Off` nothing. Toggle: `Navigation > Teleport > Teleport pulse`.
 - **A pulse when you use Diana's items:** the spade's dig throws a warm-and-cool ring at your feet, the healing wands (Healing, Restoration,
   Mending) a soft green one that rises, and the Florid Zombie Sword and Daedalus blades a short spark on what you hit. SkyGlass draws them itself,
-  so they are there whatever Minecraft's particle setting is; fewer with `Effects: Minimal`, none with `Off`. Toggle: `Events > Diana > Item
-  effects > Item pulses`.
+  so they are there whatever Minecraft's particle setting is; fewer with `Effects: Minimal`, none with `Off`. Toggle: `Events > Diana >
+  Burrows > Item pulses`.
 
 ## 6.2 - Diana: a hub map, two-way SBO, and a quieter ritual
 

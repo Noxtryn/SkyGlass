@@ -465,6 +465,11 @@ public final class Easel extends GuiGraphicsExtractor {
 
 	private static final Map<String, java.util.Optional<BufferedImage>> TEXTURES = new HashMap<>();
 
+	/** A picture that lies on the graphics card in the game (made or loaded there), for this path. */
+	public static void put(String path, BufferedImage img) {
+		TEXTURES.put(path, java.util.Optional.of(img));
+	}
+
 	private static BufferedImage texture(String path) {
 		return TEXTURES.computeIfAbsent(path, p -> {
 			try (InputStream in = Easel.class.getResourceAsStream(p)) {

@@ -30,7 +30,6 @@ public final class HudLayout {
 			new Element("shaft_pity", "Mineshaft Pity", 164, 48),
 			new Element("stats", "FPS / Ping / TPS / CPS", 240, 17),
 			new Element("hollows_map", "Crystal Hollows map", 128, 128),
-			new Element("diana-map", "Diana hub map", 128, 128),
 			new Element("nav", "Navigation", 150, 20),
 			new Element("boss", "Boss bars", 182, 22),
 			new Element("bars", "Health, mana, XP", 182, 30),

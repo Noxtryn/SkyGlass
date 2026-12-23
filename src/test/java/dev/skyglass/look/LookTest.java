@@ -220,6 +220,31 @@ class LookTest {
 		assertTrue(one.differs(both) > 200);
 	}
 
+	/** 6.4: each of Diana's four rare mobs has a title in its own running colours, readable on every ground, and none looks like another. */
+	@Test
+	void dianasTitlesEachInTheirOwnColours() throws Exception {
+		for (String id : new String[] {"glassy", "classic"}) {
+			cfg.theme = id;
+			Easel[] all = new Easel[dev.skyglass.events.DianaLook.RARE.length];
+			for (int i = 0; i < all.length; i++) {
+				all[i] = Easel.of(W, H);
+				all[i].world();
+				dev.skyglass.events.DianaLook.shared(dev.skyglass.events.DianaLook.RARE[i]);
+				Thread.sleep(420);
+				dev.skyglass.gui.Titles.render(all[i]);
+				all[i].save("diana-title-" + i + "-" + id);
+				for (int k = 0; k < i; k++) assertTrue(all[i].differs(all[k]) > 400);
+			}
+		}
+		cfg.theme = "glassy";
+		dev.skyglass.events.DianaLook.down("Sphinx");
+		Thread.sleep(420);
+		Easel down = Easel.of(W, H);
+		down.world();
+		dev.skyglass.gui.Titles.render(down);
+		down.save("diana-title-down");
+	}
+
 	/** Any window of SkyGlass, painted until its opening movement is over. */
 	private static Easel window(String id, String name, java.util.function.Supplier<net.minecraft.client.gui.screens.Screen> make) throws Exception {
 		cfg.theme = id;
@@ -275,6 +300,80 @@ class LookTest {
 		}
 	}
 
+
+	/** 6.4: your own picture on the Hub's map - its window with a picture and before one was chosen, dark and light. */
+	@Test
+	void theHubMapWindow() throws Exception {
+		int was = cfg.accent, tint = cfg.tint;
+		cfg.accent = 0x62C4FF;
+		cfg.tint = 0x120C1C;
+		try {
+			for (int i = 0; i < 4; i++) {
+				cfg.lightMode = i == 2;
+				cfg.theme = i == 1 ? "classic" : "glassy";
+				int w = i == 3 ? 427 : 640, h = i == 3 ? 240 : 360;
+				Easel e = Easel.of(w, h);
+				open(e, dev.skyglass.world.HubMapStage.screen(i != 3, w, h));
+				e.save("hubmap-" + new String[] {"glassy", "classic", "light", "empty"}[i]);
+			}
+		} finally {
+			cfg.lightMode = false;
+			cfg.accent = was;
+			cfg.tint = tint;
+			cfg.hubMapImage = "";
+		}
+	}
+
+	/** 6.4: SBO's party finder - all parties, with your numbers and a card open, one kind, nothing there yet. */
+	@Test
+	void thePartyFinder() throws Exception {
+		int was = cfg.accent, tint = cfg.tint;
+		cfg.accent = 0x62C4FF;
+		cfg.tint = 0x120C1C;
+		try {
+			for (int i = 0; i < 6; i++) {
+				cfg.lightMode = i == 4;
+				cfg.theme = i == 2 ? "classic" : "glassy";
+				int w = i == 5 ? 427 : 640, h = i == 5 ? 240 : 360;
+				Easel e = Easel.of(w, h);
+				open(e, dev.skyglass.party.PartyStage.screen(new int[] {0, 1, 1, 2, 1, 3}[i], w, h));
+				e.save("party-" + new String[] {"all", "mine", "classic", "fishing", "light", "empty"}[i]);
+			}
+		} finally {
+			dev.skyglass.party.PartyStage.clear();
+			cfg.lightMode = false;
+			cfg.accent = was;
+			cfg.tint = tint;
+			cfg.theme = "glassy";
+		}
+	}
+
+	/** 6.4: the owner's list of users - the active ones, a version, giving a role - and your own role with the old and the faster numbers. */
+	@Test
+	void theRoles() throws Exception {
+		int was = cfg.accent, tint = cfg.tint;
+		boolean online = cfg.rolesOnline;
+		cfg.accent = 0x62C4FF;
+		cfg.tint = 0x120C1C;
+		cfg.rolesOnline = true;
+		try {
+			for (int i = 0; i < 7; i++) {
+				cfg.lightMode = i == 5;
+				cfg.theme = i == 2 ? "classic" : "glassy";
+				int w = i == 6 ? 427 : 640, h = i == 6 ? 240 : 400;
+				Easel e = Easel.of(w, h);
+				open(e, dev.skyglass.roles.RolesStage.screen(new int[] {0, 1, 2, 3, 4, 0, 0}[i], w, h));
+				e.save("roles-" + new String[] {"active", "version", "classic-give", "mine", "mine-faster", "light", "small"}[i]);
+			}
+		} finally {
+			dev.skyglass.roles.RolesStage.clear();
+			cfg.rolesOnline = online;
+			cfg.lightMode = false;
+			cfg.accent = was;
+			cfg.tint = tint;
+			cfg.theme = "glassy";
+		}
+	}
 
 	/** 22.12.2026: the title and the pause menu and the proxies' window, dark and light, large and small. */
 	@Test

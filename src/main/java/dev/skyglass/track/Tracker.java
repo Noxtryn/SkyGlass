@@ -248,8 +248,8 @@ public final class Tracker {
 		if (is == dev.skyglass.board.Island.CATACOMBS || is == dev.skyglass.board.Island.KUUDRA) return null; // their own chests and cards
 		// 2.6 (asked for): in the Dwarven Mines (and the tunnels) fighting is for commissions - Goblin and Glacite Walker armour are no slayer loot
 		boolean mines = is == dev.skyglass.board.Island.DWARVEN;
-		// 2.6 (asked for): an open slayer quest alone says nothing - only while its bar moves (a minute), its boss is up or was just slain
-		if (!mines && BoardTracker.slayer.busy(SKILL_MS)) return ProfitRules.Activity.SLAYER;
+		// 2.6 (asked for): an open slayer quest alone says nothing - only while you clearly do slayer, with a kill in the last minute (6.4: the same rule as the cards)
+		if (!mines && BoardTracker.slayer.doing(SKILL_MS)) return ProfitRules.Activity.SLAYER;
 		if (now - fishingAt < 120_000) return ProfitRules.Activity.FISHING;
 		if (is == dev.skyglass.board.Island.GARDEN) return ProfitRules.Activity.FARMING; // crops and pests: both are farming there
 		String best = null;

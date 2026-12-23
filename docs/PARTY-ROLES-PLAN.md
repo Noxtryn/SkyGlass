@@ -19,20 +19,25 @@ Weiter verboten: Befehle, die etwas **tun** (`!warp`, `!allinv`, Auto-Invite, Re
 ## Teil B – Rollen
 
 Jeder, der SkyGlass benutzt, hat eine Rolle. Sie steigt mit der Zeit seit der ersten Anmeldung **und** der Spielzeit mit der Mod.
+
+> **Schneller aufsteigen (23.12.2026, sein Wunsch):** aktive Spieler sollen eher eine Rolle bekommen, Member schon nach einer Stunde **oder** beim dritten Mal. Die
+> neuen Zahlen stehen unten in der Spalte „neu ab“. Sie gelten, **sobald der Dienst damit ausgerollt ist** (`src/users.js` dort, vorbereitet und getestet, nicht
+> ausgerollt); bis dahin gilt „bisher ab“. Die Mod selbst muss dafür nicht neu: der Dienst nennt ihr die Stufen (`steps` in seinen Antworten, gelesen in `roles/RolesCloud`). Er
+> zählt dafür mit, wie oft jemand wiederkam (`visits`, eine Zahl; ein neuer Besuch nach 30 Minuten Pause). Eine höhere Rolle heißt auch mehr KI-Fragen am Tag.
 Vor dem Namen steht ein Diamant ◆ in der Farbe der Rolle – in Tab-Liste, Namensschild, Chat und Scoreboard, sichtbar für alle
 SkyGlass-Nutzer.
 
-| Rolle | ab | Farbe | Schrift |
-|---|---|---|---|
-| New | Anmeldung | Grau `#9AA5B1` | normal |
-| Member | 3 Tage und 5 h | Grün `#5BEA6A` | normal |
-| Regular | 14 Tage und 25 h | Blau `#4DA3FF` | normal |
-| Veteran | 30 Tage und 75 h | Violett `#B07CFF` | normal |
-| Elite | 60 Tage und 200 h | Gold `#FFC93A` | normal |
-| Legend | 120 Tage und 500 h | Verlauf Orange → Pink | Farbverlauf |
-| Mythic | 240 Tage und 1000 h | Verlauf Cyan → Violett → Pink, bewegt | Farbverlauf |
-| Friend | vom Besitzer vergeben | Verlauf Pink → Weiß | **fett** |
-| Owner | nur der Besitzer | Verlauf Rot → Gold, bewegt | **fett** |
+| Rolle | neu ab | bisher ab | Farbe | Schrift |
+|---|---|---|---|---|
+| New | Anmeldung | Anmeldung | Grau `#9AA5B1` | normal |
+| Member | 1 h oder das 3. Mal | 3 Tage und 5 h | Grün `#5BEA6A` | normal |
+| Regular | 5 Tage und 10 h | 14 Tage und 25 h | Blau `#4DA3FF` | normal |
+| Veteran | 14 Tage und 35 h | 30 Tage und 75 h | Violett `#B07CFF` | normal |
+| Elite | 30 Tage und 100 h | 60 Tage und 200 h | Gold `#FFC93A` | normal |
+| Legend | 60 Tage und 250 h | 120 Tage und 500 h | Verlauf Orange → Pink | Farbverlauf |
+| Mythic | 120 Tage und 500 h | 240 Tage und 1000 h | Verlauf Cyan → Violett → Pink, bewegt | Farbverlauf |
+| Friend | vom Besitzer vergeben | vom Besitzer vergeben | Verlauf Pink → Weiß | **fett** |
+| Owner | nur der Besitzer | nur der Besitzer | Verlauf Rot → Gold, bewegt | **fett** |
 
 | Phase | Inhalt | Braucht | Stand |
 |---|---|---|---|

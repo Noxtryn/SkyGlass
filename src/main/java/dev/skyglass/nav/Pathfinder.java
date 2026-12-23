@@ -27,6 +27,8 @@ final class Pathfinder {
 	// beyond that the goal is out of reach: the path goes as close as it gets, planned again as you walk (1.59.25: 60,000 before - the
 	// way round a wall into a cave of the Glacite Tunnels did not fit; the search runs a few milliseconds a tick, so it only takes longer)
 	private static final int MAX_NODES = 120_000;
+	/** How many spots this search looks at at most. */
+	int most = MAX_NODES;
 	private static final double WEIGHT = 1.4; // greedy: far fewer spots looked at, still close to the shortest path (pulled tight afterwards)
 
 	final ClientLevel level;
@@ -214,7 +216,7 @@ final class Pathfinder {
 		if (done) return;
 		for (int n = 0; n < budget; n++) {
 			double[] top = open.poll();
-			if (top == null || expanded > MAX_NODES) {
+			if (top == null || expanded > most) {
 				finish(false);
 				return;
 			}

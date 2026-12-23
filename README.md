@@ -108,7 +108,7 @@ Each island brings its own cards, and they leave with you. Every one can be move
     <td width="50%" valign="top">
       <img src="docs/readme/icon/combat.webp" width="72" align="left" alt="">
       <h3>Combat and Diana</h3>
-      <p>Slayer bosses and minibosses, the Crimson Isle, and the next burrow with your party’s waypoints.</p>
+      <p>Slayer bosses and minibosses, the Crimson Isle, the next burrow with your party’s waypoints, and the parties SBO players list. <code>/sg party</code></p>
     </td>
   </tr>
   <tr>
@@ -187,7 +187,7 @@ SkyAttribute and SkyForge are inside: if you still have their own jars in the fo
 |---|---|---|
 | Where | GitHub, Modrinth, CurseForge (there without the word in its name) | GitHub only |
 | ESP, outlines through walls | no | yes |
-| Things that act by themselves (hold attack, refill from sacks, automatic party lines, repeated warps) | no | yes |
+| Things that act by themselves (hold attack, refill from sacks, automatic party lines, repeated warps, an invite you asked for) | no | yes |
 | AutoTools | no | only for 26.2 |
 | Updates | your launcher, or by hand | by itself |
 | SOCKS5 proxy | no | yes |
@@ -212,7 +212,9 @@ no ESP, no macros, nothing that acts by itself. The cheat edition has ESP and au
 SkyGlass downloads public game data - item prices (hysky.de, falling back to Hypixel's API and
 moulberry.codes), Hypixel's item list and mayor election, enchantment data from the SkyHanni-REPO, head textures from
 textures.minecraft.net like the game itself - and asks GitHub for the newest version. Waypoint routes come from waypointermod.com,
-only when you open the catalog or paste a link.
+only when you open the catalog or paste a link. The party list of SkyblockOverhaul is read only while its window is open (<code>/sg party</code>);
+your Minecraft name goes there when you press "Join" or "Fits me", and "Join" writes one private message to the leader. A picture for the
+map in the Hub is loaded from the link you enter.
 
 When you ask SkyGlass AI, SkyAttribute or SkyForge something - and only after you allowed it once - the question goes to the
 SkyGlass service and to Claude by Anthropic, with the chat so far, a screenshot if you attached one, and what SkyGlass sees of your

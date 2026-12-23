@@ -4,6 +4,10 @@ import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.Island;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.gui.Titles;
+import dev.skyglass.nav.IslandGraph;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -53,18 +57,16 @@ public final class DwarvenHelpers {
 	private static final Vec3 FETCHUR_LABEL_AT = FETCHUR_AT.add(0, 2.9, 0);
 	private static Fetch today;
 	private static String todayLabel = "";
-	/** The lift's two label lines per layer (made once). */
-	private static final String[] LIFT_LINE = new String[6];
-	private static final Vec3[] LIFT_AT = new Vec3[6];
+	/** The Lift Operators of the Deep Caverns, top to bottom, with their label's two lines (made once, from the island's paths). */
+	record Lift(String layer, Vec3 at, Vec3 label, String line) {
+	}
+
+	private static List<Lift> lifts;
 
 	/** The glowstone the Puzzler stands on: the start of his arrows. */
 	private static final BlockPos PUZZLE_START = new BlockPos(181, 195, 135);
 	private static BlockPos puzzleAnswer;
 	private static long puzzleAt;
-
-	/** The Lift Operator's stop on each layer of the Deep Caverns (x 45.5, z 15.5), top to bottom. */
-	private static final String[] LAYERS = {"Gunpowder Mines", "Lapis Quarry", "Pigmen's Den", "Slimehill", "Diamond Reserve", "Obsidian Sanctuary"};
-	private static final int[] LAYER_Y = {150, 121, 101, 66, 38, 13};
 
 	public static void init() {
 		ClientReceiveMessageEvents.GAME.register((msg, overlay) -> {
@@ -122,22 +124,41 @@ public final class DwarvenHelpers {
 
 	// ------------------------------------------------------------------------------------------------ Deep Caverns
 
-	/** The layer you are on (the stop nearest to your height), or -1 outside the Deep Caverns. */
-	private static int layer(Minecraft mc) {
-		if (mc.player == null || BoardReader.island() != Island.DEEP_CAVERNS) return -1;
-		double y = mc.player.getY();
-		int best = 0;
-		for (int i = 1; i < LAYER_Y.length; i++) if (Math.abs(LAYER_Y[i] - y) < Math.abs(LAYER_Y[best] - y)) best = i;
-		return best;
+	/**
+	 * 23.12.2026: Hypixel rebuilt the Deep Caverns (four layers now, the lift somewhere else); the places come from the paths' data
+	 * ("Lift Operator (Slimehill)"), so they move with it.
+	 */
+	static List<Lift> lifts() {
+		if (lifts != null) return lifts;
+		List<String> names = new ArrayList<>(IslandGraph.names(Island.DEEP_CAVERNS).stream().filter(n -> n.startsWith(LIFT) && n.endsWith(")")).toList());
+		names.sort(Comparator.comparingDouble(n -> -IslandGraph.find(Island.DEEP_CAVERNS, n).y));
+		List<Lift> out = new ArrayList<>();
+		for (int i = 0; i < names.size(); i++) {
+			String layer = layerOf(names.get(i));
+			Vec3 at = IslandGraph.find(Island.DEEP_CAVERNS, names.get(i));
+			out.add(new Lift(layer, at, at.add(0, 2.6, 0), layer + " · " + (i + 1 < names.size() ? "next down: " + layerOf(names.get(i + 1)) : "the Dwarven Mines: Rhys' quest")));
+		}
+		return lifts = List.copyOf(out);
+	}
+
+	private static final String LIFT = "Lift Operator (";
+
+	private static String layerOf(String name) {
+		return name.substring(LIFT.length(), name.length() - 1);
+	}
+
+	/** The lift of the layer you are on (the stop nearest to your height), or null outside the Deep Caverns. */
+	private static Lift lift(Minecraft mc) {
+		if (mc.player == null || BoardReader.island() != Island.DEEP_CAVERNS) return null;
+		return lifts().stream().min(Comparator.comparingDouble(l -> Math.abs(l.at().y - mc.player.getY()))).orElse(null);
 	}
 
 	/** {@code /sg lift}: the way to this layer's Lift Operator; what to say back. */
 	public static String routeToLift() {
-		Minecraft mc = Minecraft.getInstance();
-		int l = layer(mc);
-		if (l < 0) return "Only in the Deep Caverns.";
-		dev.skyglass.nav.Navigator.go(new dev.skyglass.nav.Navigator.Target("Lift Operator (" + LAYERS[l] + ")", new Vec3(45.5, LAYER_Y[l], 15.5), 0xFFD76B, 3, false));
-		return "Showing the way to the Lift Operator of the " + LAYERS[l] + ".";
+		Lift l = lift(Minecraft.getInstance());
+		if (l == null) return "Only in the Deep Caverns.";
+		String said = IslandGraph.go(LIFT + l.layer() + ")", 0xFFD76B);
+		return said != null ? said : "There is no way to the Lift Operator of the " + l.layer() + " from here.";
 	}
 
 	// ------------------------------------------------------------------------------------------------ drawing
@@ -159,17 +180,10 @@ public final class DwarvenHelpers {
 		} else if (is == Island.HOLLOWS) {
 			NucleusHelper.emitPlaces(me); // where the found crystals go
 		} else if (is == Island.DEEP_CAVERNS && cfg.deepLift) {
-			int l = layer(mc);
-			if (l >= 0) {
-				if (LIFT_AT[l] == null) {
-					LIFT_AT[l] = new Vec3(45.5, LAYER_Y[l] + 2.6, 15.5);
-					LIFT_LINE[l] = LAYERS[l] + " · " + (l + 1 < LAYERS.length ? "next down: " + LAYERS[l + 1] : "the Dwarven Mines: Rhys' quest");
-				}
-				Vec3 at = LIFT_AT[l];
-				if (at.distanceToSqr(me) < 120 * 120) {
-					Gizmos.billboardText("Lift Operator", at, TextGizmo.Style.forColorAndCentered(0xFFFFD76B).withScale(0.55f)).setAlwaysOnTop();
-					Gizmos.billboardText(LIFT_LINE[l], at.add(0, -0.4, 0), TextGizmo.Style.forColorAndCentered(0xFFC8C8C8).withScale(0.38f)).setAlwaysOnTop();
-				}
+			Lift l = lift(mc);
+			if (l != null && l.label().distanceToSqr(me) < 120 * 120) {
+				Gizmos.billboardText("Lift Operator", l.label(), TextGizmo.Style.forColorAndCentered(0xFFFFD76B).withScale(0.55f)).setAlwaysOnTop();
+				Gizmos.billboardText(l.line(), l.label().add(0, -0.4, 0), TextGizmo.Style.forColorAndCentered(0xFFC8C8C8).withScale(0.38f)).setAlwaysOnTop();
 			}
 		}
 	}

@@ -26,14 +26,17 @@ import net.minecraft.network.chat.Component;
  * <li><b>Role</b>: your role, how far the next one is (days since you joined and hours played - both count), your achievements.</li>
  * <li><b>Name</b> (Chroma): how your name looks to you and to everyone who uses SkyGlass - colours, a gradient, motion, a sign before
  * and after it, bold, a text of your own. What is not open to your role yet says from which role it is.</li>
- * <li><b>Users</b> (the owner only): everyone who uses SkyGlass with role, play time and last visit; a click gives a role.</li>
+ * <li><b>Users</b> (the owner only): who really uses SkyGlass ({@link Crowd}: the active ones first, those who started it once and those who
+ * stayed away apart, each version on its own) with role, play time and last visit; a click gives a role.</li>
  * </ul>
  * Drawn with the settings' own parts (Glass, Controls, Texts, Hits); nothing is laid out before it is needed.
  */
 public final class RolesScreen extends Screen {
 	public static final int ROLE = 0, NAME = 1, USERS = 2;
 	private static final int H_NONE = 0, H_TAB = 1, H_DONE = 2, H_SLOT = 3, H_COLOR = 4, H_MOTION = 5, H_BOLD = 6, H_ITALIC = 7, H_SIGN = 8, H_TEXT = 9, H_SPEED = 10, H_USER = 11,
-			H_MENU_ITEM = 12, H_DISMISS = 13, H_CLEAR = 14, H_RETRY = 15;
+			H_MENU_ITEM = 12, H_DISMISS = 13, H_CLEAR = 14, H_RETRY = 15, H_PART = 16, H_VERSION = 17;
+	/** The open menu: none, a role to give, a version to look at. */
+	private static final int M_NONE = 0, M_ROLE = 1, M_VERSION = 2;
 	private static final int[] PALETTE = {0xFF3B3B, 0xFF8A3D, 0xFFC93A, 0xFFF36B, 0xB6F36B, 0x5BEA6A, 0x35E0A0, 0x35E0FF, 0x4DA3FF, 0x6B7CFF, 0xA06BFF, 0xD26BFF, 0xFF5FC8,
 			0xFF69B4, 0xFF9EC4, 0xFFFFFF, 0xC9D3E3, 0x9AA5B1, 0x5A6470, 0x8B5A2B, 0x00A86B, 0x0068FB, 0x7A1FA2, 0x101014};
 	private static final String[] SIGNS = {"", "★", "✦", "❖", "♛", "⚡", "♥", "✿", "☄", "❄", "☯", "⚔", "✪", "♪", "☀", "☾"};
@@ -52,8 +55,16 @@ public final class RolesScreen extends Screen {
 	private CompletableFuture<RolesCloud.Answer> pending;
 	private List<RolesCloud.Listed> users = List.of();
 	private String usersError = "";
+	private Crowd.Part part = Crowd.Part.ACTIVE;
+	/** The version looked at ("" - all). */
+	private String version = "";
+	private Crowd.Seen seen;
+	private int menu;
 	private RolesCloud.Listed menuFor;
 	private int menuX, menuY;
+	/** Where the list of users begins in this frame (0: it is not shown), and its columns' right edges: played, visits, since, seen, version. */
+	private int listTop;
+	private final int[] cols = new int[5];
 	/** Components are drawn after the glass and the plain words: text, x, y, scale. */
 	private final List<Object[]> rich = new ArrayList<>();
 
@@ -70,6 +81,10 @@ public final class RolesScreen extends Screen {
 		pending = RolesCloud.adminList();
 	}
 
+	private void sort() {
+		seen = Crowd.of(users, part, version, System.currentTimeMillis());
+	}
+
 	@Override
 	public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float partial) {
 		if (GlassConfig.get().blur) g.blurBeforeThisStratum();
@@ -81,15 +96,14 @@ public final class RolesScreen extends Screen {
 		motion.frame();
 		hits.clear();
 		rich.clear();
+		listTop = 0;
 		if (pending != null && pending.isDone()) {
 			RolesCloud.Answer a = pending.getNow(new RolesCloud.Answer(null, "Something went wrong."));
 			pending = null;
 			if (a.error() != null) usersError = a.error();
 			else {
-				// 6.2 (asked for): active users first by default - most recently seen, then most time played, so those who started once sink down
-				users = new java.util.ArrayList<>(RolesCloud.listed(a.json()));
-				users.sort(java.util.Comparator.comparingLong(RolesCloud.Listed::seen).reversed()
-						.thenComparing(java.util.Comparator.comparingLong(RolesCloud.Listed::play).reversed()));
+				users = RolesCloud.listed(a.json());
+				sort();
 			}
 		}
 		long now = System.currentTimeMillis();
@@ -121,8 +135,7 @@ public final class RolesScreen extends Screen {
 			}
 			else if (view == ROLE) role(g, x, top, w, bottom, now);
 			else if (view == NAME) name(g, mx, my, x, top, w, now);
-			else users(g, mx, my, x, top, w, bottom, now);
-			if (menuFor != null) menu(g, mx, my, wx, wy, ww, wh);
+			else users(g, menu == M_NONE ? mx : -1, menu == M_NONE ? my : -1, x, top, w, now);
 		} finally {
 			Glass.end(g);
 		}
@@ -135,6 +148,15 @@ public final class RolesScreen extends Screen {
 			g.text(font, (Component) r[0], 0, 0, 0xFFFFFFFF, false);
 			g.pose().popMatrix();
 		}
+		if (listTop > 0) people(g, menu == M_NONE ? mx : -1, menu == M_NONE ? my : -1, x, w, bottom, now);
+		if (menu == M_NONE) return;
+		Glass.begin(); // over the words of the list, not under them
+		try {
+			menu(g, mx, my, wx, wy, ww, wh);
+		} finally {
+			Glass.end(g);
+		}
+		texts.flush(g, font);
 	}
 
 	private void rich(Component c, int x, int y, float scale) {
@@ -155,17 +177,22 @@ public final class RolesScreen extends Screen {
 		int points = RolesCloud.achievements().size();
 		rich(Badges.styled(me(), minecraft.getUser().getName(), now), x, y + 2, 2f);
 		rich(Component.literal(r.title).withStyle(net.minecraft.network.chat.Style.EMPTY.withColor(r.colorAt(0.5f, now)).withBold(r.bold)), x, y + 26, 1f);
-		texts.add(days + " days with SkyGlass  ·  " + String.format(Locale.ROOT, "%.1f", hours) + " h played  ·  " + points + " achievements", x + font.width(r.title) + 10, y + 26, Ui.SECONDARY);
+		texts.add(days + (days == 1 ? " day" : " days") + " with SkyGlass  ·  " + String.format(Locale.ROOT, "%.1f", hours) + " h played  ·  " + points + " achievements", x + font.width(r.title) + 10, y + 26, Ui.SECONDARY);
 		int by = y + 44;
 		Controls.group(g, x, by, w, 46, 1f);
 		if (next == null) texts.add(r.earned() ? "The highest role." : "Given by the owner.", x + 12, by + 18, Ui.SECONDARY);
 		else {
-			float frac = Role.progress(r, days, hours, points);
+			Role.Needs n = next.needs();
+			int visits = RolesCloud.visits();
+			boolean either = n.visits() > 0 && visits > 0;
+			double h = Math.min(hours + points * 2, n.hours());
 			texts.add("Next: " + next.title, x + 12, by + 8, Ui.LABEL);
-			String need = Math.min(days + points, next.days) + " / " + next.days + " days  ·  " + String.format(Locale.ROOT, "%.0f", Math.min(hours + points * 2, next.hours)) + " / " + next.hours + " h";
+			String need = (n.days() > 0 ? Math.min(days + points, n.days()) + " / " + n.days() + " days  ·  " : "") + String.format(Locale.ROOT, n.hours() < 10 ? "%.1f" : "%.0f", h) + " / " + n.hours() + " h"
+					+ (either ? "  or  " + Math.min(visits, n.visits()) + " / " + n.visits() + " visits" : "");
 			texts.add(need, x + w - 12 - font.width(need), by + 8, Ui.SECONDARY);
-			GlassKit.bar(g, x + 12, by + 24, w - 24, 4, frac, next.color());
-			texts.add("Both count: days since you joined and hours played. An achievement is one more day and two more hours.", x + 12, by + 33, Ui.TERTIARY);
+			GlassKit.bar(g, x + 12, by + 24, w - 24, 4, Role.progress(r, days, hours, visits, points), next.color());
+			texts.add(Texts.fit(font, either ? "Whichever comes first. An achievement counts as two more hours."
+					: "Days since you joined and hours played both count. An achievement adds a day and two hours.", w - 24), x + 12, by + 33, Ui.TERTIARY);
 		}
 		int ay = by + 60;
 		String ai = dev.skyglass.ai.AiCloud.quota().forRole(r); // 4.21: what the role gives the AI
@@ -284,57 +311,147 @@ public final class RolesScreen extends Screen {
 
 	// ------------------------------------------------------------------------------------------------ the users (owner)
 
-	private void users(GuiGraphicsExtractor g, int mx, int my, int x, int top, int w, int bottom, long now) {
-		if (pending != null) {
-			texts.add("Loading" + ".".repeat((int) (now / 350 % 4)), x, top + 4, Ui.SECONDARY);
-			return;
-		}
+	private void users(GuiGraphicsExtractor g, int mx, int my, int x, int top, int w, long now) {
 		if (!usersError.isEmpty()) {
 			texts.add(usersError, x, top + 4, Ui.argb(0xFF, Ui.ORANGE));
 			return;
 		}
-		texts.add(users.size() + " USERS  ·  click one to give a role", x + 6, top, Ui.SECONDARY);
-		int listTop = top + 14, row = 22;
-		float max = Math.max(0, users.size() * row + 32 - (bottom - listTop));
-		scrollTarget = Math.max(0, Math.min(max, scrollTarget));
-		scroll += (scrollTarget - scroll) * (1f - (float) Math.exp(-motion.dt() * 16f));
-		int first = Math.max(0, (int) (scroll / row)), last = Math.min(users.size(), first + (bottom - listTop) / row + 1);
-		for (int i = first; i < last; i++) {
-			RolesCloud.Listed u = users.get(i);
-			int ry = listTop + i * row - Math.round(scroll);
-			if (ry < listTop - 2 || ry + row > bottom + 2) continue;
-			boolean hov = menuFor == null && inside(mx, my, x, ry, w, row - 2);
-			Glass.round(g, x, ry, w, row - 2, Ui.R_HOVER, hov ? Ui.HOVER : Ui.GROUP);
-			texts.add(u.name(), x + 8, ry + 6, Ui.LABEL);
-			texts.add(u.role().title + (u.given().isEmpty() ? "" : " (given)"), x + 130, ry + 6, 0xFF000000 | u.role().colorAt(0.5f, now));
-			String info = String.format(Locale.ROOT, "%.1f h", u.play() / 3_600_000.0) + "  ·  " + (now - u.first()) / 86_400_000L + " d  ·  seen " + ago(now - u.seen()) + "  ·  " + u.mod();
-			texts.add(info, x + w - 10 - font.width(info), ry + 6, Ui.SECONDARY);
-			hits.add(x, ry, w, row - 2, H_USER, i, u);
+		if (seen == null) {
+			texts.add("Loading" + ".".repeat((int) (now / 350 % 4)), x, top + 4, Ui.SECONDARY);
+			return;
 		}
-		// 6.12.2026: why someone is missing (the owner asked) - the list is everyone the service has ever seen, nobody is cut off
-		int under = listTop + users.size() * row - Math.round(scroll) + 6;
-		String[] why = {"Everyone who has signed in is listed. Missing: players who turned \"Show me to other SkyGlass users\" off,",
-				"answered \"Keep them off\" in the CurseForge / Modrinth edition, use a version before 3.4, or play without a Minecraft account."};
-		for (int i = 0; i < why.length; i++) if (under + i * 11 + 9 <= bottom) texts.add(why[i], x + 6, under + i * 11, Ui.TERTIARY);
+		// who: the parts with how many they have, and the versions
+		Crowd.Part[] parts = Crowd.Part.values();
+		int pw = font.width("All versions") + 26, room = w - pw - 8;
+		String[] names = new String[parts.length];
+		for (int i = 0; i < names.length; i++) names[i] = parts[i].title + "  " + seen.parts()[i];
+		int sw = Math.min(room, Controls.segmentedWidth(font, names));
+		if (sw == room) for (int i = 0; i < names.length; i++) names[i] = parts[i].title;
+		float seg = (sw - 4) / (float) parts.length;
+		Controls.segmented(g, font, texts, x, top, sw, names, motion.spring("part", part.ordinal()), part.ordinal(), -1, 1f);
+		for (int i = 0; i < parts.length; i++) hits.add(Math.round(x + 2 + i * seg), top, Math.round(seg), Controls.CONTROL_H, H_PART, i, null);
+		Controls.popup(g, font, texts, x + w - pw, top, pw, version.isEmpty() ? "All versions" : version, motion.fade("version", inside(mx, my, x + w - pw, top, pw, Controls.CONTROL_H), 12f), 1f);
+		hits.add(x + w - pw, top, pw, Controls.CONTROL_H, H_VERSION, 0, null);
+		texts.add(Texts.fit(font, part.meaning, w - 12), x + 6, top + 21, Ui.TERTIARY);
+		// how many of them were there lately
+		String[][] figures = {{"" + seen.today(), "today"}, {"" + seen.week(), "in 7 days"}, {"" + seen.fresh(), "new in 7 days"}, {hours(seen.hours()), "played, typical"}};
+		int fy = top + 34, fw = (w - 18) / 4;
+		for (int i = 0; i < 4; i++) {
+			int fx = x + i * (fw + 6);
+			Controls.group(g, fx, fy, fw, 32, 1f);
+			texts.add(figures[i][0], fx + 9, fy + 6, Ui.LABEL);
+			texts.add(Texts.fit(font, figures[i][1], fw - 14), fx + 9, fy + 18, Ui.SECONDARY);
+		}
+		// the list's columns: name, role, hours, visits, first and last sight, version (a narrow window goes without two of them)
+		int head = fy + 40;
+		String[] titles = {"PLAYED", "VISITS", "SINCE", "SEEN", "VERSION"};
+		boolean wide = w >= 440;
+		for (int i = 4, at = x + w - 10; i >= 0; i--) {
+			cols[i] = !wide && (i == 1 || i == 2) ? -1 : at;
+			if (cols[i] < 0) continue;
+			right(titles[i], at, head, Ui.TERTIARY);
+			at -= Math.max(font.width(titles[i]), i == 3 ? font.width("59 min ago") : 0) + 14;
+		}
+		texts.add("NAME", x + 8, head, Ui.TERTIARY);
+		texts.add("ROLE", x + 116, head, Ui.TERTIARY);
+		listTop = head + 12;
+	}
+
+	/** The people themselves, under the columns' titles: clipped, so that they glide out at the edges. */
+	private void people(GuiGraphicsExtractor g, int mx, int my, int x, int w, int bottom, long now) {
+		List<RolesCloud.Listed> people = seen.people();
+		int row = 22, all = Math.max(1, people.size()) * row + 40, room = bottom - listTop;
+		scrollTarget = Math.max(0, Math.min(Math.max(0, all - room), scrollTarget));
+		scroll += (scrollTarget - scroll) * (1f - (float) Math.exp(-motion.dt() * 16f));
+		if (Math.abs(scrollTarget - scroll) < 0.4f) scroll = scrollTarget;
+		g.enableScissor(x - 2, listTop, x + w + 6, bottom);
+		try {
+			Glass.begin();
+			try {
+				for (int i = Math.max(0, (int) (scroll / row)); i < people.size(); i++) {
+					int y = listTop + i * row - Math.round(scroll);
+					if (y >= bottom) break;
+					person(g, people.get(i), i, mx, my, x, y, w, row - 2, bottom, now);
+				}
+				if (all > room) Glass.round(g, x + w + 3, Math.round(listTop + scroll / all * room), 2, Math.max(8, room * room / all), 1, 0x40FFFFFF);
+			} finally {
+				Glass.end(g);
+			}
+			if (people.isEmpty()) texts.add("Nobody here.", x + 8, listTop + 6, Ui.SECONDARY);
+			// 6.12.2026: why someone is missing (the owner asked) - the list is everyone the service has ever seen, nobody is cut off
+			int under = listTop + all - 34 - Math.round(scroll);
+			if (under < bottom) {
+				if (whyFor != w) {
+					whyFor = w;
+					why = Texts.wrap(font, "Click someone to give a role. Not listed: who turned \"Show me to other SkyGlass users\" off or answered \"Keep them off\", versions before 3.4, "
+							+ "and players without a Minecraft account.", w - 12);
+				}
+				for (int i = 0; i < why.size(); i++) texts.add(why.get(i), x + 6, under + i * 11, Ui.TERTIARY);
+			}
+			texts.flush(g, font);
+		} finally {
+			g.disableScissor();
+		}
+	}
+
+	private int whyFor;
+	private List<String> why = List.of();
+
+	private void person(GuiGraphicsExtractor g, RolesCloud.Listed u, int i, int mx, int my, int x, int y, int w, int h, int bottom, long now) {
+		int top = Math.max(y, listTop), low = Math.min(y + h, bottom);
+		Glass.round(g, x, y, w, h, Ui.R_HOVER, inside(mx, my, x, top, w, low - top) ? Ui.HOVER : Ui.GROUP);
+		texts.add(Texts.fit(font, u.name(), 104), x + 8, y + 6, Ui.LABEL);
+		texts.add(Texts.fit(font, u.role().title + (u.given().isEmpty() ? "" : " (given)"), cols[0] - 48 - x - 116), x + 116, y + 6, 0xFF000000 | u.role().colorAt(0.5f, now));
+		right(hours(u.play() / (double) Crowd.HOUR), cols[0], y + 6, Ui.LABEL);
+		if (cols[1] > 0) {
+			right(u.visits() > 0 ? "" + u.visits() : "-", cols[1], y + 6, Ui.SECONDARY);
+			right((now - u.first()) / Crowd.DAY + " d", cols[2], y + 6, Ui.SECONDARY);
+		}
+		right(ago(now - u.seen()), cols[3], y + 6, Ui.SECONDARY);
+		right(Crowd.version(u), cols[4], y + 6, Ui.SECONDARY);
+		hits.add(x, top, w, low - top, H_USER, i, u);
+	}
+
+	private void right(String s, int x, int y, int argb) {
+		texts.add(s, x - font.width(s), y, argb);
+	}
+
+	private static String hours(double h) {
+		return String.format(Locale.ROOT, h < 100 ? "%.1f h" : "%.0f h", h);
 	}
 
 	private static String ago(long ms) {
-		long m = ms / 60_000;
+		long m = Math.max(0, ms) / 60_000;
 		return m < 60 ? m + " min ago" : m < 48 * 60 ? m / 60 + " h ago" : m / 1440 + " d ago";
 	}
 
 	private void menu(GuiGraphicsExtractor g, int mx, int my, int wx, int wy, int ww, int wh) {
-		int ih = 16, h = GIVE.length * ih + 8, w = 110;
-		int x = Math.min(menuX, wx + ww - w - 6), y = Math.min(menuY, wy + wh - h - 6);
+		boolean roles = menu == M_ROLE;
+		int n = roles ? GIVE.length : seen.versions().size() + 1, ih = 16, per = Math.max(1, (wh - 20) / ih);
+		int cols = (n + per - 1) / per, cw = roles ? 126 : 100, w = cols * cw + 8, h = Math.min(n, per) * ih + 8;
+		int x = Math.max(wx + 6, Math.min(menuX, wx + ww - w - 6)), y = Math.max(wy + 6, Math.min(menuY, wy + wh - h - 6));
 		hits.add(0, 0, width, height, H_DISMISS, 0, null);
 		Glass.window(g, x, y, w, h);
-		for (int i = 0; i < GIVE.length; i++) {
-			int iy = y + 4 + i * ih;
-			if (inside(mx, my, x + 4, iy, w - 8, ih)) Glass.round(g, x + 4, iy, w - 8, ih, 5, Ui.argb(0xE0, Ui.accent()));
-			if (GIVE[i].equals(menuFor.given())) Symbols.draw(g, Symbols.CHECK, x + 9, iy + 5, Ui.LABEL);
-			Role r = Role.of(GIVE[i]);
-			texts.add(r == null ? "Earned (automatic)" : r.title, x + 20, iy + 4, Ui.LABEL);
-			hits.add(x + 4, iy, w - 8, ih, H_MENU_ITEM, i, null);
+		for (int i = 0; i < n; i++) {
+			int ix = x + 4 + i / per * cw, iy = y + 4 + i % per * ih;
+			boolean hot = inside(mx, my, ix, iy, cw, ih), on;
+			String label, many = "";
+			if (roles) {
+				Role r = Role.of(GIVE[i]);
+				label = r == null ? "Earned (automatic)" : r.title;
+				on = GIVE[i].equals(menuFor.given());
+			} else {
+				Crowd.Version v = i == 0 ? null : seen.versions().get(i - 1);
+				label = v == null ? "All versions" : v.name();
+				many = v == null ? "" : "" + v.users();
+				on = version.equals(v == null ? "" : v.name());
+			}
+			if (hot) Glass.round(g, ix, iy, cw, ih, 5, Ui.argb(0xE0, Ui.accent()));
+			int ink = hot ? dev.skyglass.gui.Tone.on(Ui.accent(), Ui.LABEL) : Ui.LABEL;
+			if (on) Symbols.draw(g, Symbols.CHECK, ix + 5, iy + 5, ink);
+			texts.add(Texts.fit(font, label, cw - 20), ix + 16, iy + 4, ink);
+			if (!many.isEmpty()) right(many, ix + cw - 7, iy + 4, hot ? ink : Ui.SECONDARY);
+			hits.add(ix, iy, cw, ih, H_MENU_ITEM, i, null);
 		}
 	}
 
@@ -415,16 +532,32 @@ public final class RolesScreen extends Screen {
 				}
 				dev.skyglass.gui.Letters.end(was);
 			}
+			case H_PART -> {
+				part = Crowd.Part.values()[idx];
+				scroll = scrollTarget = 0;
+				sort();
+			}
+			case H_VERSION -> {
+				menu = M_VERSION;
+				menuX = hits.x(i);
+				menuY = hits.y(i) + Controls.CONTROL_H + 3;
+			}
 			case H_USER -> {
+				menu = M_ROLE;
 				menuFor = (RolesCloud.Listed) hits.ref(i);
 				menuX = (int) e.x();
 				menuY = (int) e.y();
 			}
 			case H_MENU_ITEM -> {
-				pending = RolesCloud.adminRole(menuFor.uuid(), GIVE[idx]);
-				menuFor = null;
+				if (menu == M_ROLE) pending = RolesCloud.adminRole(menuFor.uuid(), GIVE[idx]);
+				else {
+					version = idx == 0 ? "" : seen.versions().get(idx - 1).name();
+					scroll = scrollTarget = 0;
+					sort();
+				}
+				menu = M_NONE;
 			}
-			case H_DISMISS -> menuFor = null;
+			case H_DISMISS -> menu = M_NONE;
 			default -> typing = wasTyping && hits.kind(i) == H_NONE;
 		}
 		return true;
@@ -432,7 +565,7 @@ public final class RolesScreen extends Screen {
 
 	@Override
 	public boolean mouseScrolled(double mx, double my, double sx, double sy) {
-		if (view == USERS && menuFor == null) scrollTarget -= (float) sy * 34f;
+		if (view == USERS && menu == M_NONE) scrollTarget -= (float) sy * 34f;
 		return true;
 	}
 
@@ -494,8 +627,8 @@ public final class RolesScreen extends Screen {
 			fieldKey(e);
 			return true;
 		}
-		if (e.isEscape() && menuFor != null) {
-			menuFor = null;
+		if (e.isEscape() && menu != M_NONE) {
+			menu = M_NONE;
 			return true;
 		}
 		return super.keyPressed(e);

@@ -19,3 +19,12 @@ These are measured map facts, not a block-exact terrain snapshot. SkyGlass imple
 Rare-mob name tag observations from DianaMobDetect.kt at the same SBO commit: the Shuriken icon uses U+E01A or the legacy
 U+272F, and King Minos may display a remaining hit count during its shield phase. SkyGlass uses these game data conventions
 in its own Shuriken HUD.
+
+The words of the party chat, read on SBO's public branch "dev" in December 2026 (Apache-2.0): how a rare mob is shared, how SBO says that
+one is down, which "!" commands it answers, with which words and which sums, and that a Sphinx has no health in her name while she still
+asks her riddle. Players with SBO and players with SkyGlass sit in the same party, so both have to write and read the same lines.
+SkyGlass does it with code of its own (events/PartyTalk, events/SboBridge, events/MobWatch).
+
+SBO's party finder: which public addresses of its service answer without a key (the categories, the listed parties, a player's numbers),
+the names of the fields in them, and the whisper that a leader's SBO takes as a request to join. The window and everything behind it are
+SkyGlass's own (party/). SkyGlass lists no parties there, and signs in nowhere.

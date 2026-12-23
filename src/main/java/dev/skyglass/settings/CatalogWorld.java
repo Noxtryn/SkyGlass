@@ -96,9 +96,7 @@ final class CatalogWorld {
 						menu("Burrow particles", new String[] {"Off", "Some", "Many"}, c -> c.dianaParticles, (c, i) -> c.dianaParticles = i).when(c -> c.diana && (c.dianaBurrows || c.dianaGuess))
 								.note("SkyGlass draws them itself - there whatever Minecraft's particle setting is; off with Effects: Off").keywords("diana burrow particle rune spark glow highlight minimal effects"),
 						feature("Item pulses: spade, wands, blades", c -> c.itemFx, (c, v) -> c.itemFx = v)
-								.note("Spade dig, healing wands, Florid Zombie Sword, Daedalus blades - SkyGlass draws them; fewer with Effects: Minimal, none with Off").keywords("diana item pulse spade wand healing restoration mending florid zombie sword daedalus blade axe effect"),
-						feature("Hub map on the HUD", c -> c.dianaMap, (c, v) -> c.dianaMap = v).recommended().when(c -> c.diana)
-								.note("A small top-down map of the Hub with the burrows on it. Your own picture behind it: drop config/skyglass/dianamap.png (or .gif / .jpg), or set dianaMapImage in the config to a file path or a web address").keywords("diana map hub burrow picture image url background minimap"))
+								.note("Spade dig, healing wands, Florid Zombie Sword, Daedalus blades - SkyGlass draws them; fewer with Effects: Minimal, none with Off").keywords("diana item pulse spade wand healing restoration mending florid zombie sword daedalus blade axe effect"))
 				.group("Rare mobs", "",
 						feature("Rare mobs: health, loot share ring, titles", c -> c.dianaMobs, (c, v) -> c.dianaMobs = v).recommended().when(c -> c.diana)
 								.note("Inquisitor, Sphinx, King Minos, Manticore - green inside the 30 blocks of loot share").keywords("diana inquisitor sphinx king minos manticore lootshare ring health"),
@@ -128,20 +126,27 @@ final class CatalogWorld {
 						sw("Diana warp: Wizard", c -> c.dianaWarpWizard, (c, v) -> c.dianaWarpWizard = v).when(c -> c.diana),
 						sw("Diana warp: Stonks", c -> c.dianaWarpStonks, (c, v) -> c.dianaWarpStonks = v).when(c -> c.diana),
 						sw("Diana warp: Taylor", c -> c.dianaWarpTaylor, (c, v) -> c.dianaWarpTaylor = v).when(c -> c.diana))
-				.group("Party", "The mobs you switch on are told to your party when you dig them out; what shows when others share is in the next group.",
+				.group("Party", "Works with SBO players too: they see your mobs, you see theirs. The mobs switched on here are told to your party when you dig them out.",
+						screen("SBO Party Finder", p -> new dev.skyglass.party.PartyScreen(p), () -> "Open")
+								.note("The parties SBO players have listed - Diana, fishing, Kuudra and more. Look, see whether you fit, ask for a place; also /sg party")
+								.keywords("party finder sbo skyblockoverhaul join invite list lfg find party diana fishing kuudra mining slayer bestiary safari rift"),
+						// #full
+						feature("Join when a leader I asked invites me", c -> c.partyAccept, (c, v) -> c.partyAccept = v).essential()
+								.note("Only leaders you asked in the party finder, up to two minutes after").keywords("party finder sbo accept invite join auto"),
+						// #end
 						key("Diana: tell the party where my rare mob is", "@dianaShare"),
 						key("Diana: tell the party the rare mob's health", "@dianaHp"),
 						feature("Waypoints for mobs your party shares", c -> c.dianaShared, (c, v) -> c.dianaShared = v).recommended()
-								.note("With the mob's and the player's name - choose which under \"Shown when shared\"").keywords("diana party share waypoint inquisitor lootshare friend"),
+								.note("In the mob's own colour, from party, co-op and public chat - gone the moment it is down. Which ones: under \"Shown when shared\"").keywords("diana party share waypoint inquisitor lootshare friend sbo co-op public"),
 						// #full
 						feature("Tell the party when I dig one of them out", c -> c.dianaAutoShare, (c, v) -> c.dianaAutoShare = v).recommended().when(c -> c.diana)
 								.note("One party line with the place, by itself - only the mobs chosen below").keywords("diana party share auto announce inquisitor").playersOwn(),
 						feature("Tell the party my rare mob's health", c -> c.dianaAutoHealth, (c, v) -> c.dianaAutoHealth = v).recommended().when(c -> c.diana)
-								.note("At half, a quarter and a tenth, and when the mob goes down - one party line each").keywords("diana party health hp auto inquisitor low").playersOwn(),
+								.note("At half, a quarter and a tenth - one party line each").keywords("diana party health hp auto inquisitor low").playersOwn(),
 						feature("Sync shared mob deaths", c -> c.dianaSharedDeath, (c, v) -> c.dianaSharedDeath = v).recommended().when(c -> c.diana)
-								.note("Confirmed kills remove party waypoints even for distant players").keywords("diana shared waypoint death party sync").playersOwn(),
+								.note("You saw somebody else's mob go down and nobody said so: one party line, so its waypoint goes for everybody").keywords("diana shared waypoint death party sync").playersOwn(),
 						feature("Answer party commands (!burrows, !since ...)", c -> c.dianaPartyCommands, (c, v) -> c.dianaPartyCommands = v).recommended().when(c -> c.diana)
-								.note("!playtime !burrows !mobs !since !chim !stick !relic !feathers !profit !stats - one party line with your numbers").keywords("diana party command chat stats playtime since chim sbo").playersOwn(),
+								.note("SBO's commands, answered in SBO's words from your numbers: !profit !burrows !mobs !inq !chim !chimls !since !mf !pb !stats ...").keywords("diana party command chat stats playtime since chim sbo bridge profit pb personal best lootshare").playersOwn(),
 						// #end
 						sw("Party mob: Minos Inquisitor", c -> dev.skyglass.events.DianaParty.on(c, "Minos Inquisitor"), (c, v) -> dev.skyglass.events.DianaParty.set(c, "Minos Inquisitor", v)).when(c -> c.diana).playersOwn(),
 						sw("Party mob: Sphinx", c -> dev.skyglass.events.DianaParty.on(c, "Sphinx"), (c, v) -> dev.skyglass.events.DianaParty.set(c, "Sphinx", v)).when(c -> c.diana).playersOwn(),

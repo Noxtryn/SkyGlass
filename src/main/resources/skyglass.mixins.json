@@ -49,6 +49,9 @@
 		"CreeperRenderStateMixin",
 		"EnergySwirlLayerMixin",
 		"FishingHookMixin",
+		"ItemFrameRendererMixin",
+		"MapRendererMixin",
+		"MapRenderStateMixin",
 		"ParticleEngineMixin",
 		"ItemInHandRendererMixin",
 		"GhostVacuumItemModelMixin",
@@ -58,10 +61,10 @@
 		"KeyMappingMixin",
 		"FontMixin",
 		"GuiMixin",
-		"GuiTextRenderStateMixin",
 		"ProxyConnectMixin",
 		"ProxyPingMixin",
-		"ServerNameResolverMixin"
+		"ServerNameResolverMixin",
+		"GuiTextRenderStateMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

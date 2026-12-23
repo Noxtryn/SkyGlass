@@ -51,9 +51,23 @@ public final class Navigator {
 	private static List<Vec3> viaRest = List.of();
 	private static double viaLength;
 
+	/**
+	 * (23.12.2026) The route's own line, from where you are over the point and on: from path point to path point you can always walk. It is
+	 * shown until the search has the exact way there, and stays when the search finds none. Empty: only what the search finds.
+	 */
+	private static List<Vec3> viaOwn = List.of();
+	/** The path on screen is {@link #viaOwn}. */
+	private static boolean own;
+
 	/** Call it before the point is set as the target; {@code rest}: the points after it, the last one is the goal. */
 	public static void via(Target t, List<Vec3> rest) {
+		via(t, List.of(), rest);
+	}
+
+	/** The same with the route's own line ({@link #viaOwn}). */
+	static void via(Target t, List<Vec3> line, List<Vec3> rest) {
 		via = t;
+		viaOwn = line;
 		viaRest = rest;
 		viaLength = 0;
 		Vec3 a = t.pos();
@@ -61,6 +75,15 @@ public final class Navigator {
 			viaLength += a.distanceTo(b);
 			a = b;
 		}
+	}
+
+	/** (23.12.2026) A target whose box and label do not stand where the way ends, but beside it: a fairy soul, seen from its path point. */
+	private static Target markFor;
+	private static Vec3 markAt = Vec3.ZERO;
+
+	static void mark(Target t, Vec3 at) {
+		markFor = t;
+		markAt = at;
 	}
 
 	/**
@@ -96,12 +119,19 @@ public final class Navigator {
 		jumpFor = t;
 	}
 
-	/** The last search for this target ended without finding the way (too far, walled in, or not loaded yet). */
+	/**
+	 * The last search for this target ended without finding the way (too far, walled in, or not loaded yet). One that began in the air - you
+	 * jumped, fell or flew - says nothing: it is made again once you stand.
+	 */
 	private static Target finishedFor;
-	private static boolean finishedOk;
+	private static boolean finishedOk, inAir;
 
 	public static boolean failed(Target t) {
-		return t != null && t == finishedFor && !finishedOk;
+		return t != null && t == finishedFor && !finishedOk && !inAir;
+	}
+
+	private static boolean stands(Minecraft mc) {
+		return mc.player.onGround() || mc.player.isInWater() || mc.player.onClimbable();
 	}
 
 	private static boolean searchFly;
@@ -113,6 +143,8 @@ public final class Navigator {
 	private static double[] along = new double[0];
 	private static List<Vec3> lifted;
 	private static boolean partial;
+	/** Nothing is between the end of the path - or you, without one - and the target: only then a straight line is drawn there. */
+	private static boolean clear;
 	private static long plannedAt, doneAt;
 	private static Vec3 plannedTo, plannedFrom;
 	/** A path that does not reach: how long until it is planned again (3, 6, 12 s while it gets no closer), and how close it came. */
@@ -140,11 +172,29 @@ public final class Navigator {
 		target = t;
 		search = null;
 		setPath(List.of());
+		partial = false;
+		Minecraft mc = Minecraft.getInstance();
+		clear = !ownLine() && mc.level != null && mc.player != null && open(mc.level, mc.player.getEyePosition(), t.pos());
 		plannedTo = null;
 		backoff = 3000;
 		partialDist = Double.MAX_VALUE;
 		island = here();
 		elsewhere = 0;
+	}
+
+	/** Shows the route's own line, when the target has one; whether it does. */
+	private static boolean ownLine() {
+		own = target == via && viaOwn.size() > 1;
+		if (!own) return false;
+		List<Vec3> l = onward(List.of(viaOwn.getFirst().add(0, 0.12, 0)), viaOwn.subList(1, viaOwn.size()));
+		setPath(Curve.spline(l));
+		partial = false;
+		return true;
+	}
+
+	/** Whether nothing you would bump into is between a spot and a target (as far as the world is loaded). */
+	private static boolean open(ClientLevel level, Vec3 from, Vec3 to) {
+		return RoutePath.firstWall(Sight.of(level), from, to.add(0, 0.5, 0)) == null;
 	}
 
 	/** A point along the currently calculated path. Avoid drawing a shortcut through a wall. */
@@ -265,8 +315,10 @@ public final class Navigator {
 			return;
 		}
 		long ms = System.currentTimeMillis();
+		if (path.size() < 2 && mc.player.tickCount % 5 == 0) clear = open(level, mc.player.getEyePosition(), target.pos());
 		boolean moved = plannedTo == null || plannedTo.distanceTo(target.pos()) > 1.5;
-		boolean off = offPath(me);
+		// off a route's own line the search looks for a way every three seconds, not without a pause; one begun in the air is made again
+		boolean off = offPath(me) && (!own || ms - doneAt > 3000) || inAir && stands(mc);
 		// a path that does not reach (the target out of reach, or not loaded yet) is planned again once you walked on - ten blocks, or to its
 		// end - and else after 3, 6, 12 seconds while it gets no closer (1.56.29: a full search again as soon as the last one ended)
 		boolean stale = partial && (ms - doneAt > backoff || plannedFrom != null && (me.distanceToSqr(plannedFrom) > 100 || atEnd(me)));
@@ -278,11 +330,13 @@ public final class Navigator {
 			plannedAt = ms;
 			plannedTo = target.pos();
 			plannedFrom = me;
+			inAir = !stands(mc);
 			// through the air when teleport ways are on and you carry Aspect of the End / Void (or the target asks for it); else on foot
 			searchFly = (GlassConfig.get().navFly && travel.tools().instant() > 0 || flyFor == target) && walkFor != target;
 			searchRest = target == via ? viaRest : List.of();
 			search = new Pathfinder(level, mc.player.blockPosition(), BlockPos.containing(target.pos()), Math.max(1.2, target.reach()), searchFly,
 					sightFor == target ? sightBlock : null, jumpFor == target);
+			if (target == via && !viaOwn.isEmpty()) search.most = 20_000; // the point is close: a longer way round is no better than the route's own line
 			// the first stretch of the search right now, not a tick later
 			long t0 = System.nanoTime();
 			do search.step(400);
@@ -295,12 +349,15 @@ public final class Navigator {
 	private static void found() {
 		Pathfinder s = search;
 		search = null;
-		List<Vec3> way = searchFly ? s.pullFly(s.path) : s.pull(Pathfinder.smooth(s.path));
-		setPath(Curve.spline(s.reached ? onward(way, searchRest) : way));
-		partial = !s.reached;
 		finishedFor = target;
 		finishedOk = s.reached;
 		doneAt = System.currentTimeMillis();
+		if (!s.reached && ownLine()) return;
+		own = false;
+		List<Vec3> way = searchFly ? s.pullFly(s.path) : s.pull(Pathfinder.smooth(s.path));
+		setPath(Curve.spline(s.reached ? onward(way, searchRest) : way));
+		partial = !s.reached;
+		clear = partial && !path.isEmpty() && open(s.level, path.getLast(), target.pos());
 		if (!partial) {
 			backoff = 3000;
 			partialDist = Double.MAX_VALUE;
@@ -358,20 +415,23 @@ public final class Navigator {
 		if (mc.player == null) return;
 		GlassConfig cfg = GlassConfig.get();
 		int col = 0xFF000000 | target.color();
-		if (cfg.navPath && target != via && travel.better(mc.player, pathSeconds(mc))) { // 5.5: the warps are quicker - they are the way shown
+		boolean route = target == via && !viaRest.isEmpty(); // a point on the way of a route: the box and the label are where you are going, at its end
+		if (cfg.navPath && !route && travel.better(mc.player, pathSeconds(mc))) { // 5.5: the warps are quicker - they are the way shown
 			travel.draw(mc, target.pos());
-		} else if (cfg.navPath && cfg.navAir && path.size() < 2) { // no path yet (still searching, or not reachable): the line goes straight to it
-			float pt0 = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
-			Vec3 start = mc.player.getEyePosition(pt0).add(mc.player.getViewVector(pt0).scale(1.6)).add(0, -0.32, 0);
-			Gizmos.line(start, target.pos().add(0, 0.5, 0), (0xC8 << 24) | (col & 0xFFFFFF), 6.0f);
+		} else if (cfg.navPath && cfg.navAir && path.size() < 2) { // no path yet (still searching, or not reachable): straight to it, when nothing is in between
+			if (clear) {
+				float pt0 = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+				Vec3 start = mc.player.getEyePosition(pt0).add(mc.player.getViewVector(pt0).scale(1.6)).add(0, -0.32, 0);
+				Gizmos.line(start, target.pos().add(0, 0.5, 0), (0xC8 << 24) | (col & 0xFFFFFF), 6.0f);
+			}
 		} else if (cfg.navPath && path.size() >= 2) {
 			drawCurve(mc);
-			if (partial) Gizmos.line(path.get(path.size() - 1), target.pos(), 0x80000000 | (target.color() & 0xFFFFFF), 4f);
+			if (partial && clear) Gizmos.line(path.get(path.size() - 1), target.pos(), 0x80000000 | (target.color() & 0xFFFFFF), 4f);
 		}
-		boolean route = target == via; // a point on the way of a route: the box and the label are where you are going, at its end
-		Vec3 t = route ? viaRest.get(viaRest.size() - 1) : target.pos();
+		boolean marked = target == markFor;
+		Vec3 t = marked ? markAt : route ? viaRest.get(viaRest.size() - 1) : target.pos();
 		if (target != plain) Gizmos.cuboid(new AABB(t.x - 0.5, t.y, t.z - 0.5, t.x + 0.5, t.y + 1, t.z + 0.5), GizmoStyle.strokeAndFill(col, 3.0f, 0x40000000 | (target.color() & 0xFFFFFF))).setAlwaysOnTop();
-		double d = mc.player.position().distanceTo(target.pos()) + (route ? viaLength : 0);
+		double d = mc.player.position().distanceTo(marked && !route ? t : target.pos()) + (route ? viaLength : 0);
 		Gizmos.billboardText(target.name() + " (" + Math.round(d) + "m)", t.add(0, 1.6, 0), TextGizmo.Style.forColorAndCentered(col).withScale(0.6f)).setAlwaysOnTop();
 	}
 
@@ -428,7 +488,9 @@ public final class Navigator {
 		// a thick rainbow band that runs along the path; it is part of the world, so walls hide it (the target's own outline shows through)
 		double shift = Band.shift();
 		double walked = 0;
-		for (int k = 0; k + 1 < lead.size(); k++) {
+		// a route's own line that runs in the cave under you, or behind the wall: it is shown where it runs, without a line from you into the ground
+		boolean joined = !own || Math.abs(path.get(i).y - me.y) < 2.5 && path.get(i).distanceToSqr(me) < 36;
+		for (int k = 0; joined && k + 1 < lead.size(); k++) {
 			Vec3 a = lead.get(k), b = lead.get(k + 1);
 			band(a, b, walked, shift);
 			walked += a.distanceTo(b);

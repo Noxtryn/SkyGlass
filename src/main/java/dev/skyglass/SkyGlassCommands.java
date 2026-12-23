@@ -69,6 +69,19 @@ public final class SkyGlassCommands {
 							mc.execute(() -> mc.gui.setScreen(new dev.skyglass.ai.AiScreen(null)));
 							return 1;
 						}))
+						.then(ClientCommands.literal("party").executes(c -> { // 6.4: SBO's party finder - look, and ask for a place
+							Minecraft mc = c.getSource().getClient();
+							mc.execute(() -> mc.gui.setScreen(new dev.skyglass.party.PartyScreen(null)));
+							return 1;
+						}))
+						.then(ClientCommands.literal("hubmap").executes(c -> { // 6.4: your own picture on the map that hangs in the Hub
+							Minecraft mc = c.getSource().getClient();
+							mc.execute(() -> mc.gui.setScreen(new dev.skyglass.world.HubMapScreen(null)));
+							return 1;
+						}).then(ClientCommands.literal("here").executes(c -> { // the wall you look at
+							c.getSource().getClient().execute(() -> c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.world.HubMap.take(c.getSource().getClient()))));
+							return 1;
+						})))
 						.then(ClientCommands.literal("hives").executes(c -> { // Galatea: the way to the nearest ready honeyhive
 							c.getSource().getClient().execute(() -> c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.foraging.GalateaInfo.routeToHive())));
 							return 1;

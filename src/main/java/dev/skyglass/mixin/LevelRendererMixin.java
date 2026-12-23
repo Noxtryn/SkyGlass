@@ -39,8 +39,6 @@ public abstract class LevelRendererMixin {
 			if (rec) dev.skyglass.debug.DebugLog.scope("esp.nav.Route");
 			dev.skyglass.nav.Route.emit();
 			dev.skyglass.nav.RouteRecorder.emit(); // while a route is recorded: its waypoints so far
-			if (rec) dev.skyglass.debug.DebugLog.scope("esp.nav.FairySouls");
-			dev.skyglass.nav.FairySouls.emit();
 			if (rec) dev.skyglass.debug.DebugLog.scope("esp.nav.EnigmaSouls");
 			dev.skyglass.nav.EnigmaSouls.emit();
 			if (rec) dev.skyglass.debug.DebugLog.scope("esp.nav.HubRaces");

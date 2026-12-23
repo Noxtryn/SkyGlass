@@ -1,6 +1,7 @@
 package dev.skyglass.hud;
 
 import dev.skyglass.gui.Glass;
+import dev.skyglass.util.PickFile;
 import java.nio.file.Path;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -118,63 +119,14 @@ public final class GifEditor extends Screen {
 		}
 	}
 
-	private static volatile boolean picking;
-
 	private void pickFile() {
-		if (picking) return;
-		picking = true;
 		String clip = this.minecraft.keyboardHandler.getClipboard();
 		GifHud.status = "Choose a GIF...";
-		Thread t = new Thread(() -> {
-			String chosen = null;
-			try {
-				chosen = dialog();
-			} catch (Throwable ignored) {
-			}
-			String result = chosen;
-			this.minecraft.execute(() -> {
-				picking = false;
-				String path = result != null ? result : cleanPath(clip);
-				if (path.isEmpty()) GifHud.status = "Drop a GIF here or copy its file path";
-				else this.add(path);
-			});
-		}, "SkyGlass GIF picker");
-		t.setDaemon(true);
-		t.start();
-	}
-
-	private static String dialog() throws Exception {
-		String home = System.getProperty("user.home") + "/";
-		try {
-			Class<?> c = Class.forName("org.lwjgl.util.tinyfd.TinyFileDialogs");
-			java.lang.reflect.Method m = c.getMethod("tinyfd_openFileDialog", CharSequence.class, CharSequence.class, org.lwjgl.PointerBuffer.class, CharSequence.class, boolean.class);
-			return (String)m.invoke(null, "SkyGlass: choose a GIF", home, null, null, false);
-		} catch (ClassNotFoundException | NoSuchMethodException | NoClassDefFoundError e) {
-			for (String[] cmd : new String[][]{
-				{"zenity", "--file-selection", "--title=SkyGlass: choose a GIF", "--file-filter=GIF | *.gif *.GIF", "--filename=" + home},
-				{"kdialog", "--getopenfilename", home, "*.gif"}}) {
-				try {
-					Process p = new ProcessBuilder(cmd).redirectErrorStream(false).start();
-					String out = new String(p.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).strip();
-					if (p.waitFor() == 0 && !out.isEmpty()) return out;
-					return null;
-				} catch (java.io.IOException missing) {
-				}
-			}
-			return null;
-		}
-	}
-
-	static String cleanPath(String raw) {
-		String s = raw == null ? "" : raw.strip();
-		int nl = s.indexOf('\n');
-		if (nl >= 0) s = s.substring(0, nl).strip();
-		if (s.length() > 1 && (s.startsWith("\"") && s.endsWith("\"") || s.startsWith("'") && s.endsWith("'"))) s = s.substring(1, s.length() - 1);
-		if (s.startsWith("file://")) {
-			try { s = Path.of(java.net.URI.create(s)).toString(); } catch (Exception e) { s = java.net.URLDecoder.decode(s.substring(7), java.nio.charset.StandardCharsets.UTF_8); }
-		}
-		if (s.startsWith("~/")) s = System.getProperty("user.home") + s.substring(1);
-		return s;
+		PickFile.ask("SkyGlass: choose a GIF", "GIF", List.of("gif"), chosen -> {
+			String path = chosen != null ? chosen : PickFile.clean(clip);
+			if (path.isEmpty()) GifHud.status = "Drop a GIF here or copy its file path";
+			else this.add(path);
+		});
 	}
 
 	private void action(int i) {

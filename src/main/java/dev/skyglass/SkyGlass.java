@@ -317,6 +317,7 @@ public class SkyGlass implements ClientModInitializer {
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(dev.skyglass.nav.Route::tick);
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(dev.skyglass.nav.RouteRecorder::tick);
 		dev.skyglass.nav.FairySouls.init();
+		dev.skyglass.world.HubMap.init();
 		dev.skyglass.nav.EnigmaSouls.init();
 		dev.skyglass.nav.HubRaces.init();
 		dev.skyglass.nav.ChickenRace.init(); // 11.12.2026: the Chicken Race in Jerry's Workshop

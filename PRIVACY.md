@@ -36,14 +36,14 @@ SkyGlass runs on your computer. Almost everything it does stays there. Only thes
   with it, and the service checks both signatures. What is sent: your account id and name, the public half of that key with
   Mojang's signature, and SkyGlass's signature. Your session and the private key never leave the game; the service only learns
   that the account is yours.
-- **What the service keeps about you:** your Minecraft account id and name, when you first signed in and were last seen, the time
-  played with SkyGlass, the version of the mod, your role, your achievements, the look you gave your name (Chroma) - and, with "My
+- **What the service keeps about you:** your Minecraft account id and name, when you first signed in and were last seen, how often
+  you came back, the time played with SkyGlass, the version of the mod, your role, your achievements, the look you gave your name (Chroma) - and, with "My
   Diana numbers and what I wear on my profile" on, the numbers of your Diana card and the names of the armour you wear and the item
   you hold. No address, no chat, nothing about who is near you.
 - **Who sees it:** everyone who uses SkyGlass gets the list of users with role and name look (that is how the diamond before a name
   and its colours are drawn). Your Diana profile is shown to SkyGlass users who ask for it by your name (`/sg diana profile`); for it
   the service may read the Diana creatures of your bestiary from Hypixel's API. The author sees the whole list (name, role, play
-  time, last visit, version) and can give roles.
+  time, first and last visit, how often you came back, version) and can give roles.
 
 - **The SkyGlass chat** (`/sgc`): what you write there goes to the service and from there to everyone who uses SkyGlass, with your
   name and role; the service keeps the lines for a day. While you are signed in, the mod asks the service every few seconds for
@@ -74,9 +74,19 @@ SkyGlass runs on your computer. Almost everything it does stays there. Only thes
 
 ## Party lines (Diana, fishing)
 
-- Burrow and Inquisitor waypoints, "this mob is dead", rare catches and the answers to party commands (`!burrows`, `!since` ...) are ordinary
-  lines in Hypixel's party chat, sent by your own game: your party sees them, and so does Hypixel. Nothing of it passes the
-  SkyGlass service. Each has its own switch in the settings.
+- Burrow and rare-mob waypoints, "this mob is dead", rare catches and the answers to party commands (`!burrows`, `!since` ...) are ordinary
+  lines in Hypixel's party chat (an answer goes where it was asked: party or co-op), sent by your own game: whoever reads that chat sees them,
+  and so does Hypixel. They are written the way the SBO mod reads and writes them. Nothing of it passes the SkyGlass service. Each has its own
+  switch in the settings.
+
+## SBO Party Finder
+
+- **Only while its window is open** (`/sg party`): SkyGlass asks SkyblockOverhaul's public service (api.skyblockoverhaul.com) for the
+  parties its players have listed, every 15 seconds. That request says nothing about you; the service sees your address, like any website.
+- **When you press "Join" or "Fits me"**, your Minecraft name goes to that service, which answers with your SkyBlock numbers as it keeps
+  them (from Hypixel's public API) - the same question SBO's own mod asks. It is asked again after ten minutes at the earliest.
+- **"Join" writes one private message to the leader** in Hypixel's chat: they learn that you want to join, and their SBO mod looks up your
+  numbers. Nothing of all this passes the SkyGlass service, and SkyGlass lists no party of yours.
 
 ## Minecraft connection (26.2, 26.3 and 26.4)
 
@@ -103,6 +113,11 @@ SkyGlass runs on your computer. Almost everything it does stays there. Only thes
   it, clicking a route or installing one (yourself, or SkyGlass AI when you ask it for a route), or pasting a waypointermod.com link,
   downloads that list or route from
   waypointermod.com. The site sees the request (your address, like any website you open) - nothing about your account or your game.
+
+## Your picture on the Hub's map
+
+- With a link (`/sg hubmap`), SkyGlass downloads that picture from the address you entered; the site sees the request, nothing about your
+  account or your game. A copy stays in `config/skyglass/`. A file of yours is only read on your computer. No one else sees the picture.
 
 ## The wiki key
 

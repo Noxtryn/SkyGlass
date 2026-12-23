@@ -5,6 +5,7 @@ import dev.skyglass.hud.HudLayout;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.function.IntSupplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -28,15 +29,19 @@ public final class DropFly {
 		final int rgb;
 		final boolean big;
 		final long start;
+		/** The slot it flies into, asked for while it flies (0-8 the hotbar, 9-35 the panel), and the last answer; null and -1: into the middle. */
+		final IntSupplier into;
+		int slot = -1;
 		boolean popped, landed;
 
-		Fly(ItemStack stack, String label, String sub, int rgb, boolean big, long start) {
+		Fly(ItemStack stack, String label, String sub, int rgb, boolean big, long start, IntSupplier into) {
 			this.stack = stack;
 			this.label = label;
 			this.sub = sub;
 			this.rgb = rgb;
 			this.big = big;
 			this.start = start;
+			this.into = into;
 		}
 
 		long total() {
@@ -50,16 +55,34 @@ public final class DropFly {
 
 	/** A drop to fly in: its picture, "+1 Sorrow", a smaller line under it (may be empty), its colour; {@code big} for the rare ones. */
 	public static void show(ItemStack stack, String label, String sub, int rgb, boolean big) {
-		if (Fx.none()) return;
+		show(stack, label, sub, rgb, big, null);
+	}
+
+	/**
+	 * (23.12.2026) The same, into the very slot of your inventory that {@code into} names (-1: not known yet). Returns when it is there: the
+	 * inventory shows the item from that moment on, as the flying one fades into it. Now, when nothing flies.
+	 */
+	public static long show(ItemStack stack, String label, String sub, int rgb, boolean big, IntSupplier into) {
+		long now = System.currentTimeMillis();
+		if (Fx.none()) return now;
 		if (stack == null || stack.isEmpty()) { // no picture of it: the words alone float up from the crosshair
 			LuckShow.say(label, rgb);
-			return;
+			return now;
 		}
-		long now = System.currentTimeMillis();
 		long start = Math.max(now, nextStart); // one after the other, a moment apart
 		nextStart = start + (big ? 650 : 380);
 		if (FLIES.size() >= 8) FLIES.remove(0);
-		FLIES.add(new Fly(stack, label, sub == null ? "" : sub, rgb & 0xFFFFFF, big, start));
+		Fly fly = new Fly(stack, label, sub == null ? "" : sub, rgb & 0xFFFFFF, big, start, into);
+		FLIES.add(fly);
+		return start + fly.total() - 110;
+	}
+
+	/** The middle of a slot on the screen: of the hotbar, or of the inventory panel ({@code panel} null: not shown); null for any other. */
+	static float[] slotAt(int slot, int w, int h, HudLayout.Box panel) {
+		if (slot >= 0 && slot < 9) return new float[] {w / 2f - 80 + slot * 20, h - 11};
+		if (slot < 9 || slot > 35 || panel == null) return null;
+		float scale = panel.w() / 182f;
+		return new float[] {panel.x() + (11 + (slot - 9) % 9 * 20) * scale, panel.y() + (11 + (slot - 9) / 9 * 20) * scale};
 	}
 
 	public static void render(GuiGraphicsExtractor g) {
@@ -73,15 +96,12 @@ public final class DropFly {
 		int w = g.guiWidth(), h = g.guiHeight();
 		// where it goes: the inventory panel when it is shown, else the hotbar
 		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.hit("hud.DropFly.render");
-		float tx = w / 2f, ty = h - 20;
+		HudLayout.Box panel = null;
 		if (HudBars.inventoryShown()) {
 			if (inventory == null) for (HudLayout.Element e : HudLayout.ELEMENTS) if (e.id().equals("inventory")) inventory = e;
-			if (inventory != null && HudLayout.visible("inventory")) {
-				HudLayout.Box b = HudLayout.shown(inventory, w, h);
-				tx = b.x() + b.w() / 2f;
-				ty = b.y() + b.h() / 2f;
-			}
+			if (inventory != null && HudLayout.visible("inventory")) panel = HudLayout.shown(inventory, w, h);
 		}
+		float tx = panel == null ? w / 2f : panel.x() + panel.w() / 2f, ty = panel == null ? h - 20 : panel.y() + panel.h() / 2f;
 		Iterator<Fly> it = FLIES.iterator();
 		while (it.hasNext()) {
 			Fly f = it.next();
@@ -91,7 +111,10 @@ public final class DropFly {
 				it.remove();
 				continue;
 			}
-			draw(g, mc.font, f, t, w, h, tx, ty);
+			int slot = f.into == null ? -1 : f.into.getAsInt();
+			if (slot >= 0) f.slot = slot;
+			float[] at = slotAt(f.slot, w, h, panel);
+			draw(g, mc.font, f, t, w, h, at == null ? tx : at[0], at == null ? ty : at[1]);
 		}
 	}
 

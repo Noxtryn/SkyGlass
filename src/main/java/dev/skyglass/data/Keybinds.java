@@ -47,6 +47,7 @@ public final class Keybinds {
 		// 6.12.2026 (asked for): the item list is what you own - storage, pets, island chests, museum - and takes you there
 		if (name.equals("@items") || name.equals("@finder")) mc.gui.setScreen(new dev.skyglass.finder.ItemFinderScreen(null, ""));
 		if (name.equals("@npcs")) mc.gui.setScreen(new dev.skyglass.nav.NpcScreen(null, "")); // 15.12.2026: every NPC, and the way there
+		if (name.equals("@parties")) mc.gui.setScreen(new dev.skyglass.party.PartyScreen(null)); // 6.4: SBO's party finder
 		if (name.equals("@safariGuide")) dev.skyglass.foraging.SafariGuide.toggle();
 		// 3.2, Diana: one key, one command - the warp nearest to the burrow or the shared mob, and your rare mob's place to the party
 		if (name.equals("@dianaWarp")) dev.skyglass.gui.LuckShow.say(dev.skyglass.events.Diana.warp(), 0xFFAA00);

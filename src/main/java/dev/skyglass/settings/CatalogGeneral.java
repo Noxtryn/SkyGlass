@@ -112,6 +112,10 @@ final class CatalogGeneral {
 						}).recommended().note("The empty glass panes of a menu step back").keywords("filler pane glass empty slot menu texture"),
 						sw("Ghost overlay pack", c -> dev.skyglass.combat.GhostAreaPack.selected(), (c, v) -> dev.skyglass.combat.GhostAreaPack.set(v))
 								.note("The Mist's look as a resource pack. Switching loads the game's textures anew").keywords("ghost overlay resource pack mist texture"))
+				.group("Hub map", "The map that hangs in the Hub, with a picture of your own. Only you see it.",
+						feature("Your picture on the Hub's map", c -> c.hubMap, (c, v) -> c.hubMap = v).essential().keywords("hub map picture png image custom url link wall frames"),
+						screen("Choose the picture", p -> new dev.skyglass.world.HubMapScreen(p), dev.skyglass.world.HubMap::word)
+								.note("A file or a link; also with /sg hubmap").keywords("hub map picture png jpg gif image custom url link file wall frames"))
 				.group("World shader", "",
 						feature("SkyGlass shader", c -> c.visualShader, (c, v) -> c.visualShader = v).note("Pauses while an Iris shader pack is active"),
 						button("Aurora-inspired preset", () -> visualPreset(true)).when(c -> c.visualShader),

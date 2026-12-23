@@ -35,14 +35,12 @@ import dev.skyglass.config.GlassConfig;
 import dev.skyglass.data.Icons;
 import dev.skyglass.data.Prices;
 import dev.skyglass.data.SbKey;
-import dev.skyglass.gui.Titles;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -105,8 +103,21 @@ public final class Diana {
 		Map<String, Long> bestMfBy = new HashMap<>();
 		/** The time you spent digging (the clock stands still 15 seconds after the last burrow you clicked). */
 		long activeMs;
+		/**
+		 * 6.4, what came from helping others (the way SBO counts it): the rare mobs of theirs you got a loot share for, the big drops among
+		 * them (part of {@link #loot} too), and how many such mobs since the last of each.
+		 */
+		Map<String, Long> mobLs = new HashMap<>(), lootLs = new HashMap<>(), sinceLs = new HashMap<>();
+		/** 6.4: how long your own rare mobs took, from digging them out to their death: the best time, all of them together, how many. */
+		Map<String, Long> killBest = new HashMap<>(), killSum = new HashMap<>(), kills = new HashMap<>();
 
 		void fill() {
+			if (mobLs == null) mobLs = new HashMap<>();
+			if (lootLs == null) lootLs = new HashMap<>();
+			if (sinceLs == null) sinceLs = new HashMap<>();
+			if (killBest == null) killBest = new HashMap<>();
+			if (killSum == null) killSum = new HashMap<>();
+			if (kills == null) kills = new HashMap<>();
 			if (rare == null) rare = new HashMap<>();
 			if (since == null) since = new HashMap<>();
 			if (loot == null) loot = new HashMap<>();
@@ -304,10 +315,9 @@ public final class Diana {
 			total.mobs++;
 			for (Stats st : new Stats[] {session, total}) {
 				st.mobKinds.merge(mob, 1L, Long::sum);
-				for (String[] d : DianaFacts.BIG_DROPS) if (d[1].equals(mob)) st.sinceDrop.merge(d[0], 1L, Long::sum);
+				for (String drop : DianaFacts.dropsOf(mob)) st.sinceDrop.merge(drop, 1L, Long::sum);
 			}
-			boolean rare = false;
-			for (String r : RARE) if (mob.equals(r)) rare = true;
+			boolean rare = rare(mob);
 			long after = -1;
 			for (String r : RARE) { // every rare one counts the mobs since its last
 				if (r.equals(mob)) {
@@ -325,9 +335,6 @@ public final class Diana {
 				LIT.put(mob, now);
 				Minecraft mc = Minecraft.getInstance();
 				if (mc.player != null) {
-					rareMob = mob;
-					rareAt = now;
-					rarePos = mc.player.position();
 					// the one you must not miss: a deep bell and a rising tone, also with the burrow tones off
 					mc.player.playSound(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BELL.value(), 1f, 0.6f);
 					mc.player.playSound(net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP, 0.7f, 0.7f);
@@ -336,8 +343,9 @@ public final class Diana {
 			}
 			// your party hears of it at once, when it is a mob you chose (a switch) - else the title says how to tell them
 			Minecraft mcp = Minecraft.getInstance();
-			boolean told = mcp.player != null && DianaParty.dug(mob, mcp.player.position(), now);
-			if (rare) Titles.rareMob(mob, (after > 0 ? "after " + after + " mobs  ·  " : "") + (told ? "your party knows" : shareKey() + " tells your party"));
+			if (mcp.player != null) DianaParty.ownMob(mob, mcp.player.position(), now);
+			boolean told = DianaParty.dug(mob, now);
+			if (rare) DianaColors.title(mob, "", (after > 0 ? "after " + after + " mobs  ·  " : "") + (told ? "your party knows" : shareKey() + " tells your party"));
 			opened(true);
 			return false;
 		}
@@ -359,41 +367,92 @@ public final class Diana {
 			opened(false);
 			return true;
 		}
-		if (active(now)) {
+		String helped = PartyTalk.assisted(t);
+		if (helped != null) helped(helped, now);
+		if (trackingLoot(now)) {
 			DianaRewards.Item drop = DianaRewards.mobDrop(t);
-			if (drop != null && inHub()) {
+			if (drop != null) {
 				confirmLoot(drop, now, t);
 				return true;
 			}
-			if (now < sphinxUntil) {
-				Matcher sa = SPHINX_OPTION.matcher(t);
-				if (sa.matches() && DianaFacts.sphinxRight(sa.group(2))) {
-					dev.skyglass.gui.LuckShow.alert(sa.group(1) + ")  " + sa.group(2).strip(), "Sphinx - the right answer", GOLD);
-					return false;
-				}
-				String answer = DianaFacts.sphinxAnswer(t);
-				if (answer != null) {
-					dev.skyglass.gui.LuckShow.alert(answer, "Sphinx - the right answer", GOLD);
-					return false;
-				}
+		}
+		if (active(now) && now < sphinxUntil) {
+			Matcher sa = SPHINX_OPTION.matcher(t);
+			if (sa.matches() && DianaFacts.sphinxRight(sa.group(2))) {
+				dev.skyglass.gui.LuckShow.alert(sa.group(1) + ")  " + sa.group(2).strip(), "Sphinx - the right answer", GOLD);
+				return false;
+			}
+			String answer = DianaFacts.sphinxAnswer(t);
+			if (answer != null) {
+				dev.skyglass.gui.LuckShow.alert(answer, "Sphinx - the right answer", GOLD);
+				return false;
 			}
 		}
 		// the party (events/DianaParty): a shared mob becomes a waypoint, a "!" command is answered
-		String[] shared = DianaParty.onChat(t, now, now - lastAt < 600_000);
-		if (shared != null) {
+		DianaParty.News news = DianaParty.onChat(t, now, now - lastAt < 600_000);
+		if (news != null) {
 			Minecraft mc = Minecraft.getInstance();
-			DianaFacts.Warp w = mc.player != null && burrowTarget == null ? warpFor(mc.player.position(), DianaParty.latest(now)) : null;
-			Titles.rareMob(shared[0], shared[1] + "  ·  " + shared[2] + (w != null ? "  ·  warp " + w.name() + " " + warpKey() : ""));
+			DianaFacts.Warp w = mc.player != null && burrowTarget == null ? warpFor(mc.player.position(), news.pos()) : null;
+			DianaColors.title(news.mob(), "", news.who() + "  ·  " + news.coords() + (w != null ? "  ·  warp " + w.name() + " " + warpKey() : ""));
 			DianaScan.tone(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_PLING.value(), 1.0f);
 		}
 		return false;
+	}
+
+	/** Whether a mob is one of the four rare ones. */
+	static boolean rare(String mob) {
+		for (String r : RARE) if (r.equals(mob)) return true;
+		return false;
+	}
+
+	// ------------------------------------------------------------------------------------------------ loot shares and kill times (6.4)
+
+	/** What drops within two seconds of a loot share came from the mob you helped with, not from one of yours. */
+	private static final long SHARE_MS = 2000;
+	private static long shareAt;
+	private static String sharedBy = "";
+
+	static boolean sharing(long now) {
+		return shareAt > 0 && now - shareAt <= SHARE_MS;
+	}
+
+	/** "LOOT SHARE You received ... for assisting Steve!": Steve's rare mob is counted, and its waypoint goes. */
+	private static void helped(String who, long now) {
+		boolean again = who.equalsIgnoreCase(sharedBy) && sharing(now); // one mob can write a line for each thing it gave
+		shareAt = now;
+		sharedBy = who;
+		if (again || !inHub()) return;
+		String mob = DianaParty.assisted(who, now);
+		if (mob == null) mob = DianaMobs.fallen(now); // nobody told of it: the one around you that just went down
+		if (!rare(mob)) return;
+		for (Stats st : new Stats[] {session, total}) {
+			st.mobLs.merge(mob, 1L, Long::sum);
+			for (String drop : DianaFacts.dropsOf(mob)) if (SboBridge.sharedApart(drop)) st.sinceLs.merge(drop, 1L, Long::sum);
+		}
+		dirty = true;
+		cardAt = 0;
+	}
+
+	/** Your own rare mob is down, {@code took} milliseconds after you dug it out (-1: nobody saw it, no time is kept). */
+	static void ownMobDown(String mob, long took) {
+		if (took <= 0 || !rare(mob)) return;
+		long best = total.killBest.getOrDefault(mob, 0L);
+		for (Stats st : new Stats[] {session, total}) {
+			st.killBest.merge(mob, took, Math::min);
+			st.killSum.merge(mob, took, Long::sum);
+			st.kills.merge(mob, 1L, Long::sum);
+		}
+		dirty = true;
+		if (!GlassConfig.get().dianaMobs) return;
+		DianaColors.title(mob, "down", SboBridge.killTime(took) + (best == 0 ? "" : took < best ? "  ·  new best, was " + SboBridge.killTime(best) : "  ·  best " + SboBridge.killTime(best)));
+		DianaScan.tone(net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP, best > 0 && took < best ? 1.9f : 1.6f);
 	}
 
 	static final DianaRewards.Receipts RECEIPTS = new DianaRewards.Receipts();
 	static final Map<String, String> NAMES = new HashMap<>();
 
 	static boolean trackingLoot(long now) {
-		return GlassConfig.get().diana && active(now) && inHub();
+		return GlassConfig.get().diana && (active(now) || sharing(now)) && inHub();
 	}
 
 	/** The quantity gained in inventory or sacks can supplement the reward messages. */
@@ -439,21 +498,26 @@ public final class Diana {
 		if (delta <= 0) return;
 		session.loot.merge(id, delta, Long::sum);
 		total.loot.merge(id, delta, Long::sum);
-		String mob = null;
+		String mob = DianaFacts.mobOf(id);
+		boolean shared = sharing(now) && SboBridge.sharedApart(id);
 		long waited = 0;
-		for (String[] d : DianaFacts.BIG_DROPS) if (d[0].equals(id)) {
-			mob = d[1];
+		if (shared) { // from a mob you helped with: counted apart, and your own wait for one goes on
+			waited = total.sinceLs.getOrDefault(id, 0L);
+			for (Stats st : new Stats[] {session, total}) {
+				st.lootLs.merge(id, delta, Long::sum);
+				st.sinceLs.put(id, 0L);
+			}
+		} else if (mob != null) {
 			waited = total.sinceDrop.getOrDefault(id, 0L);
 			session.sinceDrop.put(id, 0L);
 			total.sinceDrop.put(id, 0L);
-			break;
 		}
 		NAMES.putIfAbsent(id, name);
 		MONEY.gain(id, name, delta);
 		if (!id.equals(DianaRewards.HILT)) LIT.put(id, now);
 		dirty = true;
 		cardAt = 0;
-		if (!rolling) DianaRewardsFx.item(id, name, delta, mob, waited, magicFind);
+		if (!rolling) DianaRewardsFx.item(id, name, delta, mob, waited, shared, magicFind);
 	}
 
 	static String lootName(String id, String observed) {
@@ -472,33 +536,46 @@ public final class Diana {
 		return "Told your party this session's numbers.";
 	}
 
-	/** The all-time numbers packed the way the SBO bridge needs them (events/SboBridge). */
-	static SboBridge.Data sboData() {
+	/** Your numbers the way SBO keeps them, for the answers in its words (events/SboBridge): this event, all time or this session. */
+	static SboBridge.Data sboData(SboBridge.Span span) {
+		long now = System.currentTimeMillis();
+		Stats s = span == SboBridge.Span.SESSION ? session : span == SboBridge.Span.TOTAL ? total : event();
 		SboBridge.Data d = new SboBridge.Data();
-		d.burrows = total.burrows;
-		d.mobs = total.mobs;
-		d.coins = Math.round(total.coins);
-		d.playtimeMs = total.activeMs;
-		d.hours = total.activeMs / 3_600_000.0;
-		double profit = total.coins;
-		for (var e : total.loot.entrySet()) profit += dev.skyglass.track.Tracker.price(e.getKey()) * e.getValue();
-		d.profit = profit;
-		d.mob.putAll(total.mobKinds);
-		d.drop.putAll(total.loot);
+		d.burrows = s.burrows;
+		d.mobs = s.mobs;
+		d.coins = Math.round(s.coins);
+		d.playtimeMs = (span == SboBridge.Span.SESSION ? activeMs : s.activeMs) + tail(now);
+		d.hours = d.playtimeMs / 3_600_000.0;
+		d.profit = s.coins;
+		for (Map.Entry<String, Long> e : s.loot.entrySet()) {
+			d.profit += sboPrice(e.getKey()) * e.getValue();
+			long ls = Math.min(e.getValue(), s.lootLs.getOrDefault(e.getKey(), 0L));
+			d.drop.put(e.getKey(), e.getValue() - ls);
+			if (ls > 0) d.dropLs.put(e.getKey(), ls);
+		}
+		d.mob.putAll(s.mobKinds);
+		d.mobLs.putAll(s.mobLs);
+		// what counts on from event to event: the waits, the best Magic Find, the kill times
 		d.bestMf.putAll(total.bestMfBy);
-		d.since.put("mobsSinceInq", total.since.getOrDefault("Minos Inquisitor", 0L));
-		d.since.put("mobsSinceKing", total.since.getOrDefault("King Minos", 0L));
-		d.since.put("mobsSinceManti", total.since.getOrDefault("Manticore", 0L));
-		d.since.put("mobsSinceSphinx", total.since.getOrDefault("Sphinx", 0L));
-		d.since.put("inqsSinceChim", total.sinceDrop.getOrDefault(DianaRewards.CHIMERA, 0L));
-		d.since.put("minotaursSinceStick", total.sinceDrop.getOrDefault("DAEDALUS_STICK", 0L));
-		d.since.put("champsSinceRelic", total.sinceDrop.getOrDefault("MINOS_RELIC", 0L));
-		d.since.put("mantiSinceCore", total.sinceDrop.getOrDefault("MANTI_CORE", 0L));
-		d.since.put("mantiSinceStinger", total.sinceDrop.getOrDefault("FATEFUL_STINGER", 0L));
-		d.since.put("kingSinceWool", total.sinceDrop.getOrDefault("SHIMMERING_WOOL", 0L));
-		d.since.put("sphinxSinceFood", total.sinceDrop.getOrDefault("BRAIN_FOOD", 0L));
-		d.since.put("sphinxSinceLooting", total.sinceDrop.getOrDefault(DianaRewards.LOOTING, 0L));
+		for (String r : RARE) d.since.put(r, total.since.getOrDefault(r, 0L));
+		d.sinceDrop.putAll(total.sinceDrop);
+		d.sinceLs.putAll(total.sinceLs);
+		d.killBest.putAll(total.killBest);
+		for (Map.Entry<String, Long> e : total.killSum.entrySet()) d.killAverage.put(e.getKey(), e.getValue() / Math.max(1, total.kills.getOrDefault(e.getKey(), 1L)));
 		return d;
+	}
+
+	/** What SBO counts one for: a sell offer in the bazaar or the average lowest BIN, whichever is more - or the NPC, when that one pays better. */
+	private static double sboPrice(String id) {
+		double[] bazaar = Prices.bazaar(id);
+		double price = bazaar == null ? 0 : bazaar[0];
+		if (!id.equals(DianaRewards.LOOTING)) {
+			Double auction = Prices.avg(id, 1);
+			if (auction == null) auction = Prices.bin(id);
+			if (auction != null) price = Math.max(price, auction);
+		}
+		Double npc = Prices.npc(id);
+		return npc == null ? price : Math.max(price, npc);
 	}
 
 	static void touch(long now) {
@@ -520,16 +597,16 @@ public final class Diana {
 
 	// ------------------------------------------------------------------------------------------------ rare mobs, the party, warps
 
-	static String rareMob = "";
-	static long rareAt, sphinxUntil;
-	static Vec3 rarePos;
+	static long sphinxUntil;
 	static Vec3 burrowTarget;
 	static boolean burrowTargetEstimated;
 
-	/** Only suggest a warp when the closest enabled landing point brings you closer (never farther) and saves at least the set blocks. */
+	/** Only suggest a warp when the closest enabled landing point brings you closer (never farther) and saves at least the set blocks (0: any). */
 	static DianaFacts.Warp warpFor(Vec3 me, Vec3 to) {
 		DianaFacts.Warp warp = nearestWarp(to);
-		return warp != null && savedDistance(warp, me, to) >= Math.max(1, GlassConfig.get().dianaWarpMin) ? warp : null;
+		if (warp == null) return null;
+		double saved = savedDistance(warp, me, to);
+		return saved > 0 && saved >= GlassConfig.get().dianaWarpMin ? warp : null;
 	}
 
 	static double savedDistance(DianaFacts.Warp warp, Vec3 me, Vec3 to) {
@@ -559,15 +636,6 @@ public final class Diana {
 		DianaParty.emit(mc, System.currentTimeMillis());
 	}
 
-	/** The rare mob you dug out in the last five minutes ("" - none): its health is yours to tell. */
-	static void sharedMobDied(String mob) {
-		if (mob.equals(rareMob)) { rareMob = ""; rarePos = null; rareAt = 0; }
-	}
-
-	static String myRare(long now) {
-		return now - rareAt < 300_000 ? rareMob : "";
-	}
-
 	/** The key that tells the party, as "[M]" - or the command when no key is set. */
 	static String shareKey() {
 		Integer k = GlassConfig.get().keybinds == null ? null : GlassConfig.get().keybinds.get("@dianaShare");
@@ -589,7 +657,9 @@ public final class Diana {
 		o.add("rare", GSON.toJsonTree(total.rare));
 		o.add("since", GSON.toJsonTree(total.since));
 		o.add("loot", GSON.toJsonTree(total.loot));
-		o.add("sinceDrop", GSON.toJsonTree(total.sinceDrop));
+		Map<String, Long> waits = new HashMap<>(total.sinceDrop);
+		waits.remove(DianaRewards.LOOTING); // the profile knows the eight big drops
+		o.add("sinceDrop", GSON.toJsonTree(waits));
 		o.add("mobKinds", GSON.toJsonTree(total.mobKinds));
 		return o;
 	}
@@ -602,66 +672,15 @@ public final class Diana {
 				total.loot.getOrDefault(DianaRewards.FEATHER, 0L), all, styled);
 	}
 
-	static String clock(long ms) {
-		long secs = ms / 1000;
-		return (secs >= 3600 ? secs / 3600 + "h " : "") + (secs / 60 % 60) + "m";
-	}
-
-	/**
-	 * The answer to a party command (asked for, 1.12.2026: "!playtime, burrows die Stunde, since inq, since chim ... wie SBO"): one
-	 * line from your own all-time numbers, or null for a word that is no command of ours.
-	 */
-	static String partyReply(String cmd) {
-		long now = System.currentTimeMillis();
-		long ms = total.activeMs + tail(now);
-		double hours = ms / 3_600_000.0;
-		String perHourOk = ms >= 60_000 ? "" : null;
-		long inqs = total.rare.getOrDefault("Minos Inquisitor", 0L), chims = total.loot.getOrDefault(DianaRewards.CHIMERA, 0L);
-		switch (cmd) {
-			case "playtime", "time":
-				return "Diana playtime: " + clock(ms);
-			case "burrows", "burrow":
-				return "Burrows: " + dev.skyglass.util.Num.grouped(total.burrows) + (perHourOk != null ? " (" + dev.skyglass.util.Num.grouped(Math.round(total.burrows / hours)) + "/h)" : "");
-			case "mobs", "mob":
-				return "Mobs: " + dev.skyglass.util.Num.grouped(total.mobs) + (perHourOk != null ? " (" + dev.skyglass.util.Num.grouped(Math.round(total.mobs / hours)) + "/h)" : "");
-			case "since", "inq", "inquis":
-				return "Inquisitors: " + dev.skyglass.util.Num.grouped(inqs) + " - " + dev.skyglass.util.Num.grouped(total.since.getOrDefault("Minos Inquisitor", 0L)) + " mobs since the last";
-			case "chim", "chimera":
-				return "Chimeras: " + dev.skyglass.util.Num.grouped(chims) + " from " + dev.skyglass.util.Num.grouped(inqs) + " Inquisitors - " + dev.skyglass.util.Num.grouped(total.sinceDrop.getOrDefault(DianaRewards.CHIMERA, 0L)) + " Inquisitors since the last";
-			case "sphinx", "king", "manti", "manticore": {
-				String mob = cmd.equals("sphinx") ? "Sphinx" : cmd.equals("king") ? "King Minos" : "Manticore";
-				return mob + ": " + dev.skyglass.util.Num.grouped(total.rare.getOrDefault(mob, 0L)) + " - " + dev.skyglass.util.Num.grouped(total.since.getOrDefault(mob, 0L)) + " mobs since the last";
-			}
-			case "stick", "relic", "wool", "crown", "core", "stinger", "food": {
-				String word = cmd.equals("core") ? "manti" : cmd;
-				for (String[] d : DianaFacts.BIG_DROPS) {
-					if (!d[2].toLowerCase(Locale.ROOT).contains(word)) continue;
-					return d[2] + ": " + dev.skyglass.util.Num.grouped(total.loot.getOrDefault(d[0], 0L)) + " - " + dev.skyglass.util.Num.grouped(total.sinceDrop.getOrDefault(d[0], 0L)) + " " + d[1] + "s since the last";
-				}
-				return null;
-			}
-			case "feathers", "feather":
-				return "Griffin Feathers: " + dev.skyglass.util.Num.grouped(total.loot.getOrDefault(DianaRewards.FEATHER, 0L));
-			case "profit":
-				return "Diana profit this session: " + Prices.fmt(MONEY.profit()) + (MONEY.perHour() > 0 ? " (" + Prices.fmt(MONEY.perHour()) + "/h)" : "");
-			case "stats", "diana":
-				return "Diana: " + clock(ms) + ", " + summary(total);
-			case "sg", "skyglass":
-				return "SkyGlass Diana: !playtime !burrows !mobs !since !chim !stick !relic !feathers !profit !stats";
-			default:
-				return null;
-		}
-	}
-
 	/** /skyglass diana share: one party line with where your rare mob is (the format every Diana mod reads). Only on your word. */
 	public static String share() {
 		Minecraft mc = Minecraft.getInstance();
 		long now = System.currentTimeMillis();
-		if (mc.player == null || rareMob.isEmpty() || rarePos == null || now - rareAt > 300_000) return no("You dug out no rare mob in the last five minutes.");
-		mc.player.connection.sendCommand("pc x: " + (int) Math.floor(rarePos.x) + ", y: " + (int) Math.floor(rarePos.y) + ", z: " + (int) Math.floor(rarePos.z) + " | " + rareMob);
-		DianaParty.ownShare(rareMob, rarePos, now);
+		String mob = mc.player == null ? null : DianaParty.latestOwn(now);
+		if (mob == null) return no("You dug out no rare mob in the last five minutes that is still alive.");
+		if (!DianaParty.tell(mob, now, true)) return no("That line is on its way already.");
 		DianaScan.tone(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_PLING.value(), 1.8f);
-		return "Told your party where the " + rareMob + " is.";
+		return "Told your party where the " + mob + " is.";
 	}
 
 	/** The warp worth taking to the place the way leads to (your warps, the blocks it has to save), what it saves, since when. */
@@ -714,6 +733,9 @@ public final class Diana {
 		e.burrows = total.burrows - eventBase.burrows;
 		e.mobs = total.mobs - eventBase.mobs;
 		e.coins = total.coins - eventBase.coins;
+		e.activeMs = Math.max(0, total.activeMs - eventBase.activeMs);
+		minus(total.mobLs, eventBase.mobLs, e.mobLs);
+		minus(total.lootLs, eventBase.lootLs, e.lootLs);
 		minus(total.rare, eventBase.rare, e.rare);
 		minus(total.loot, eventBase.loot, e.loot);
 		minus(total.mobKinds, eventBase.mobKinds, e.mobKinds);
@@ -758,6 +780,15 @@ public final class Diana {
 		}
 		if (!waits.isEmpty()) out.add("Waiting: " + String.join(" · ", waits));
 		if (total.bestMf > 0) out.add("Best Magic Find on a big drop: " + total.bestMf + "% (" + total.bestMfItem + ")");
+		List<String> shares = new ArrayList<>(), kills = new ArrayList<>();
+		for (String r : RARE) {
+			long n = total.mobLs.getOrDefault(r, 0L), best = total.killBest.getOrDefault(r, 0L);
+			if (n > 0) shares.add(n + " " + r);
+			if (best > 0) kills.add(r + " " + SboBridge.killTime(best) + " (avg " + SboBridge.killTime(total.killSum.getOrDefault(r, best) / Math.max(1, total.kills.getOrDefault(r, 1L))) + ")");
+		}
+		for (Map.Entry<String, Long> e : total.lootLs.entrySet()) shares.add(e.getValue() + " " + lootName(e.getKey(), NAMES.get(e.getKey())));
+		if (!shares.isEmpty()) out.add("From loot shares: " + String.join(" · ", shares));
+		if (!kills.isEmpty()) out.add("Best kill times: " + String.join(" · ", kills));
 		return out;
 	}
 

@@ -321,14 +321,17 @@ if (legit) {
 				def about = zip.getEntry("fabric.mod.json")
 				def description = about == null ? "" : new String(zip.getInputStream(about).bytes, "UTF-8")
 				if (description.contains("ESP")) problems << "fabric.mod.json still speaks of ESP"
+				// the last name in the list has to be one that both editions have, or a comma stays behind
+				def mixins = zip.getEntry("skyglass.mixins.json")
+				if (mixins == null || new String(zip.getInputStream(mixins).bytes, "UTF-8") =~ /,\s*]/) problems << "skyglass.mixins.json: a comma too many"
 				["mixin/LevelRendererMixin": "dev/skyglass/mining/MineshaftEsp", 						"mixin/EntityMixin": "getTeamColor", "data/UpdateCheck": "java/net/http",
 						// 6.0: nothing that acts or writes to others by itself
 						"mixin/MinecraftMixin": "holdAttack", "mining/MiningRefill": "sendCommand", "chat/WarpRetry": "sendCommand",
-						"fishing/PartyCatch": "sendCommand"].each { name, forbidden ->
+						"fishing/PartyCatch": "sendCommand", "party/PartyBoard": "takeByItself"].each { name, forbidden ->
 					if (text(name).contains(forbidden)) problems << "${name} still holds ${forbidden}"
 				}
 				if (text("mixin/MinecraftMixin").contains("shouldEntityAppearGlowing")) problems << "mixin/MinecraftMixin still makes things glow"
-				["Tell the party when I dig", "Answer party commands", "Hold attack", "Auto get from sack", "Rare catch: tell your party", "A warp on cooldown is sent"].each { row ->
+				["Tell the party when I dig", "Answer party commands", "Hold attack", "Auto get from sack", "Rare catch: tell your party", "A warp on cooldown is sent", "Join when a leader I asked"].each { row ->
 					["CatalogMining", "CatalogWorld", "CatalogSkills", "CatalogScreen", "MiningSupplies"].each { c ->
 						if (text("settings/${c}").contains(row)) problems << "settings/${c} still offers: ${row}"
 					}

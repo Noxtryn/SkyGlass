@@ -5,29 +5,43 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.JsonParser;
 import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 class RoleTest {
-	@Test
-	void bothDaysAndHoursAreNeeded() {
-		assertEquals(Role.NEW, Role.earned(0, 0, 0));
-		assertEquals(Role.NEW, Role.earned(100, 4, 0));
-		assertEquals(Role.NEW, Role.earned(2, 900, 0));
-		assertEquals(Role.MEMBER, Role.earned(3, 5, 0));
-		assertEquals(Role.ELITE, Role.earned(60, 200, 0));
-		assertEquals(Role.MYTHIC, Role.earned(500, 5000, 0));
-		assertEquals(Role.MEMBER, Role.earned(2, 3, 1), "an achievement point is a day and two hours");
+	@AfterEach
+	void theFirstNumbers() {
+		Role.tell(Map.of());
 	}
 
 	@Test
 	void progressIsTheSmallerShare() {
-		assertEquals(0.5f, Role.progress(Role.NEW, 3, 2.5, 0), 0.001f);
-		assertEquals(0f, Role.progress(Role.NEW, 0, 100, 0), 0.001f);
-		assertEquals(1f, Role.progress(Role.MYTHIC, 1, 1, 0), 0.001f);
-		assertEquals(1f, Role.progress(Role.FRIEND, 1, 1, 0), 0.001f);
+		assertEquals(0.5f, Role.progress(Role.NEW, 3, 2.5, 0, 0), 0.001f);
+		assertEquals(0f, Role.progress(Role.NEW, 0, 100, 9, 0), 0.001f, "visits count only where the service says so");
+		assertEquals(1f, Role.progress(Role.NEW, 2, 3, 0, 1), 0.001f, "an achievement point is a day and two hours");
+		assertEquals(1f, Role.progress(Role.MYTHIC, 1, 1, 0, 0), 0.001f);
+		assertEquals(1f, Role.progress(Role.FRIEND, 1, 1, 0, 0), 0.001f);
 		assertNull(Role.OWNER.next());
+		assertNull(Role.FRIEND.needs());
 		assertEquals(Role.MEMBER, Role.NEW.next());
+	}
+
+	/** 23.12.2026: the service says what a role takes; the mod shows that, whatever the numbers it was built with. */
+	@Test
+	void theServiceSaysWhatARoleTakes() {
+		Role.tell(RolesCloud.needs(JsonParser.parseString("""
+				[{"id":"NEW","days":0,"hours":0},{"id":"MEMBER","days":0,"hours":1,"visits":3},{"id":"REGULAR","days":5,"hours":10},
+				{"id":"OWNER","days":1,"hours":1},{"id":"SOMETHING","days":1,"hours":1},{"days":3},7]""").getAsJsonArray()));
+		assertEquals(new Role.Needs(0, 1, 3), Role.MEMBER.needs());
+		assertEquals(new Role.Needs(30, 75, 0), Role.VETERAN.needs(), "what it did not mention stays");
+		assertNull(Role.OWNER.needs(), "given, never earned");
+		assertEquals(0.5f, Role.progress(Role.NEW, 0, 0.5, 1, 0), 0.001f, "half an hour is further than one visit of three");
+		assertEquals(2 / 3f, Role.progress(Role.NEW, 0, 0.1, 2, 0), 0.001f, "and two visits further than six minutes");
+		assertEquals(1f, Role.progress(Role.NEW, 0, 0, 3, 0), 0.001f);
+		assertEquals(0.4f, Role.progress(Role.MEMBER, 2, 9, 40, 0), 0.001f, "for Regular the days are missing");
 	}
 
 	@Test

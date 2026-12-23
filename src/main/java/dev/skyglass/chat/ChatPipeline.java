@@ -237,6 +237,11 @@ public final class ChatPipeline {
 				ghostLine = ghost.group() && !all.isEmpty() ? all.get(0) : null;
 				return took("GhostChat.rewrite", plain);
 			}
+			Component asked = dev.skyglass.party.PartyBoard.rewrite(plain); // 6.4: your own whisper to a leader, without its long number
+			if (asked != null) {
+				add(access, new Pending(asked, sig, src, tag));
+				return took("PartyBoard.rewrite", plain);
+			}
 			Component dig = dev.skyglass.events.DianaChat.rewrite(plain);
 			// the loot roll is running (3.4): the line of that drop waits until the roll has stopped, then it appears as it would have
 			long hold = dev.skyglass.events.DianaRoll.holdUntil(plain);

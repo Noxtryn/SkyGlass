@@ -12,7 +12,8 @@ final class DianaRollInventory {
 	// Inventory updates can reach the client just before the drop line or the inventory tracker starts the roll.
 	private static final long RECEIPT_MS = 250;
 	private static final int SLOTS = Inventory.INVENTORY_SIZE;
-	private record Hold(int visibleBefore, int amount, long until) { }
+	/** {@code roll}: which roll it belongs to (0: none yet). */
+	private record Hold(int visibleBefore, int amount, long until, long roll) { }
 
 	private final Map<String, Integer> previous = new HashMap<>(), current = new HashMap<>(), allowance = new HashMap<>();
 	private final Map<String, java.util.List<Hold>> holds = new HashMap<>();
@@ -34,13 +35,27 @@ final class DianaRollInventory {
 		return true;
 	}
 
-	void hold(Inventory inventory, String key, long amount, long now, long revealAt) {
+	/** New units of an item stay hidden until {@code revealAt} - or until {@link #lands} says otherwise for this roll. */
+	void hold(Inventory inventory, String key, long amount, long now, long revealAt, long roll) {
 		if (owner != inventory) prepare(inventory, now, ignored -> false);
 		Hold incoming = pending.remove(key);
 		int before = incoming == null ? previous.getOrDefault(key, 0) : incoming.visibleBefore();
 		holds.computeIfAbsent(key, ignored -> new java.util.ArrayList<>())
-				.add(new Hold(before, (int) Math.min(Integer.MAX_VALUE, amount), revealAt));
+				.add(new Hold(before, (int) Math.min(Integer.MAX_VALUE, amount), revealAt, roll));
 		touched = true;
+	}
+
+	/** The loot of a roll is there at {@code at}: from then on the inventory shows it. */
+	void lands(long roll, long at) {
+		for (java.util.List<Hold> list : holds.values()) list.replaceAll(h -> h.roll() == roll ? new Hold(h.visibleBefore(), h.amount(), at, roll) : h);
+		touched = true;
+	}
+
+	/** The slot in which units of an item are hidden right now, or -1: that is where it flies to. */
+	int slot(String key) {
+		if (owner == null) return -1;
+		for (int slot = 0; slot < SLOTS; slot++) if (key.equals(slotKeys[slot]) && shownCounts[slot] < counts[slot]) return slot;
+		return -1;
 	}
 
 	void prepare(Inventory inventory, long now, java.util.function.Predicate<String> waitForReceipt) {
@@ -72,8 +87,8 @@ final class DianaRollInventory {
 			int before = previous.getOrDefault(key, 0);
 			if (total <= before) return;
 			Hold incoming = pending.get(key);
-			if (incoming == null) pending.put(key, new Hold(before, total - before, now + RECEIPT_MS));
-			else pending.put(key, new Hold(incoming.visibleBefore(), total - incoming.visibleBefore(), incoming.until()));
+			if (incoming == null) pending.put(key, new Hold(before, total - before, now + RECEIPT_MS, 0));
+			else pending.put(key, new Hold(incoming.visibleBefore(), total - incoming.visibleBefore(), incoming.until(), 0));
 		});
 		previous.clear();
 		previous.putAll(current);

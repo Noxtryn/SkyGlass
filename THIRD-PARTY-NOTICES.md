@@ -10,11 +10,11 @@ Only data (names, numbers, positions, text patterns) was taken, no code.
 | From | Licence | Copyright | Used for |
 |---|---|---|---|
 | [NotEnoughUpdates-REPO](https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO) | MIT | (c) 2020 Moulberry | items and recipes, accessories, bestiary, fairy souls, HotM costs, pet and skill levels, reforges |
-| [SkyHanni-REPO](https://github.com/hannibal002/SkyHanni-REPO) | MIT | (c) 2022 hannibal2 | island paths, garden, enchants, sea creatures, slayer, Rift and Mirrorverse positions, chat patterns, trophy fillets and more |
+| [SkyHanni-REPO](https://github.com/SkyHanniStudios/SkyHanni-REPO) | MIT | (c) 2022 hannibal2 | island paths, garden, enchants, sea creatures, slayer, Rift and Mirrorverse positions, chat patterns, the numbers of Hypixel's own signs, trophy fillets and more |
 | [SkyblockRepo](https://github.com/SkyblockRepo/Repo) | MIT | (c) 2025 SkyblockRepo | items, pets, contacts, the Kings |
 | [farming-weight](https://github.com/EliteFarmers/FarmingWeight) | MIT | (c) 2026 Elite Network Development LLC | crops per farming weight |
 | [Feesh](https://github.com/Sleepy-Panda/Feesh) | Apache-2.0 | Sleepy-Panda and contributors | which catches are rare (`rare_catches.json`, reduced to names and rarities) |
-| [SBO](https://github.com/SkyblockOverhaul/SBO) | Apache-2.0 | the makers of SkyblockOverhaul | measured facts about Diana's spade and burrows (`diana.NOTICE.txt`) |
+| [SBO](https://github.com/SkyblockOverhaul/SBO) | Apache-2.0 | the makers of SkyblockOverhaul | measured facts about Diana's spade and burrows, the words of the party chat, the party finder's public list (`diana.NOTICE.txt`) |
 
 Route suggestions are pointers to [waypointermod.com](https://waypointermod.com). A route is downloaded only when you install it, and it belongs to its author.
 

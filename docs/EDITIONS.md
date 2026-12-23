@@ -22,7 +22,7 @@ Prüfsummen-Dateien (`.sha256`) gibt es im Release nicht mehr. Der Updater nimmt
 |---|---|
 | ESP / Soft-Cheats | nicht vorhanden, Einstellungen unsichtbar. Erz-, Mineshaft-, Dungeon-, Safari-, Pilz- und Frozen-Treasure-ESP sowie alle Glows sind leere Klassen |
 | Durch Wände | nie: `src/legit/.../GizmoInstanceMixin` nimmt „immer oben“ nie an – auch für Wegpunkte, Burrow-Marken und die Mods in der Jar |
-| **Automatik (seit 6.0)** | nichts handelt von selbst: kein gehaltener Angriff (`HoldAttack`), kein Nachfüllen aus den Säcken (`MiningRefill`), kein zweiter Warp-Versuch (`WarpRetry`), keine automatischen Party-Zeilen und -Antworten (`PartyCatch`, `DianaParty`) |
+| **Automatik (seit 6.0)** | nichts handelt von selbst: kein gehaltener Angriff (`HoldAttack`), kein Nachfüllen aus den Säcken (`MiningRefill`), kein zweiter Warp-Versuch (`WarpRetry`), keine automatischen Party-Zeilen und -Antworten (`PartyCatch`, `DianaParty`), keine von selbst angenommene Einladung (`PartyBoard`) |
 | Updater | keiner; die Plattform aktualisiert, auf GitHub von Hand |
 | Online (Rollen, SkyGlass-Chat, Namens-Looks) | erst nach der Frage beim ersten Start (`StoreWelcome`); die KI fragt wie immer vor der ersten Frage |
 | Ghosts | ein neuer Spieler sieht sie wie bei Hypixel (`Edition.start`), ein Aussehen kann er wählen |

@@ -393,7 +393,7 @@ public final class CrimsonReputation {
 
 	static void observeDialogue(String raw) {
 		if (BoardReader.island() != Island.CRIMSON) return;
-		String line = dev.skyglass.util.Rx.noCodes(raw).strip(); // Hypixel writes colour codes into the text itself
+		String line = dev.skyglass.util.Glyphs.none(dev.skyglass.util.Rx.noCodes(raw)).strip(); // Hypixel writes colour codes into the text itself, and signs of its own
 		if (line.startsWith("TROPHY FISH!")) {
 			var m = CATCH.matcher(line);
 			if (m.matches() && caught(current(), m.group(1))) BoardTracker.crimsonChanged();

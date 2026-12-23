@@ -7,6 +7,9 @@ import com.google.gson.JsonParser;
 import dev.skyglass.SkyGlass;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.Island;
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
+import it.unimi.dsi.fastutil.ints.IntSet;
+import it.unimi.dsi.fastutil.ints.IntSets;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -17,6 +20,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.PriorityQueue;
+import java.util.function.ToDoubleFunction;
 import java.util.zip.GZIPInputStream;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
@@ -30,6 +34,10 @@ import net.minecraft.world.phys.Vec3;
  * draw on, so far and winding ways (the passages down through the Deep Caverns) are there at once, loaded or not. Who leaves the route by
  * more than {@link #STRAY} blocks gets a new one from where they are.
  * <p>
+ * 23.12.2026 (asked for: "always a right way", never one you would have to dig): a route begins at a path point you can see from where you
+ * stand - the nearest one can lie in the cave under your feet -, and at another one when there is no way to that one over the blocks. Its own
+ * line, from path point to path point, is shown until the search has the exact way, and stays when the search finds none.
+ * <p>
  * 1.59.39: the Farming Islands (the Barn and the Mushroom Desert) as well, from the same REPO ({@code farming_graph.json.gz}) - for the
  * way to Trevor's animals ({@link #goPoint}). 7.12.2026: the Glacite Tunnels ({@code tunnels_graph.json.gz}) with the places of their ores
  * and gemstones - for {@code /sg goto jade} (mining/TunnelOres). 15.12.2026: the Hub, The Park, Galatea, Torrhus Canyon, Jerry's Workshop,
@@ -41,14 +49,14 @@ public final class IslandGraph {
 
 	/**
 	 * Nodes {x, y, z}, each node's neighbours, the named nodes {index, name, tag, name in lower case}, and points of a kind that are no
-	 * place to name (the Spider's Den's relics).
+	 * place to name (the Spider's Den's relics, the path points beside the fairy souls).
 	 */
 	record Graph(int[][] nodes, int[][] edges, List<Object[]> named, Map<String, List<int[]>> points) {
 	}
 
 	private static Map<String, Graph> graphs;
 
-	private static Graph graph(Island is) {
+	static Graph graph(Island is) {
 		String key = is == Island.DEEP_CAVERNS ? "deep" : is == Island.DWARVEN ? "dwarven" : is == Island.HOLLOWS ? "hollows" : is == Island.FARMING ? "farming"
 				: is == Island.SPIDER ? "spider" : null;
 		if (key != null) {
@@ -67,7 +75,7 @@ public final class IslandGraph {
 
 	private static boolean islandsRead;
 
-	/** (15.12.2026) The islands of island_graphs.json.gz (tools/shrepo_islands.mjs); one that is not in the file has no graph. */
+	/** (15.12.2026) The islands of island_graphs.json.gz (tools/shrepo_graphs.py); one that is not in the file has no graph. */
 	private static String islandKey(Island is) {
 		return switch (is) {
 			case HUB -> "hub";
@@ -126,34 +134,6 @@ public final class IslandGraph {
 		return is == Island.DWARVEN && mc.player != null && inTunnels(mc.player.position()) ? tunnels() : graph(is);
 	}
 
-	/**
-	 * (20.12.2026) How far it is along the graph's paths from node {@code src} to every node (Dijkstra; {@link Double#MAX_VALUE} without a
-	 * way) - the fairy soul route weighs its souls by it, as SkyHanni does.
-	 */
-	static double[] walk(Graph g, int src) {
-		int n = g.nodes().length;
-		double[] dist = new double[n];
-		java.util.Arrays.fill(dist, Double.MAX_VALUE);
-		java.util.PriorityQueue<double[]> q = new java.util.PriorityQueue<>((a, b) -> Double.compare(a[0], b[0]));
-		dist[src] = 0;
-		q.add(new double[] {0, src});
-		while (!q.isEmpty()) {
-			double[] top = q.poll();
-			int u = (int) top[1];
-			if (top[0] > dist[u]) continue;
-			int[] a = g.nodes()[u];
-			for (int v : g.edges()[u]) {
-				int[] b = g.nodes()[v];
-				double dx = a[0] - b[0], dy = a[1] - b[1], dz = a[2] - b[2], d = dist[u] + Math.sqrt(dx * dx + dy * dy + dz * dz);
-				if (d < dist[v]) {
-					dist[v] = d;
-					q.add(new double[] {d, v});
-				}
-			}
-		}
-		return dist;
-	}
-
 	/** (6.12.2026) The points of a kind on this island ("relic" in the Spider's Den), {x, y, z} each; empty without them. */
 	public static List<int[]> points(Island is, String kind) {
 		Graph g = graph(is);
@@ -200,7 +180,7 @@ public final class IslandGraph {
 		}
 	}
 
-	private static Vec3 pos(Graph g, int i) {
+	static Vec3 pos(Graph g, int i) {
 		return new Vec3(g.nodes()[i][0] + 0.5, g.nodes()[i][1], g.nodes()[i][2] + 0.5);
 	}
 
@@ -286,43 +266,6 @@ public final class IslandGraph {
 		return best;
 	}
 
-	/** How far every node is along the graph from {@code start} (Dijkstra; {@code to} >= 0: only until that one is known), and by {@code prev} from where. */
-	private static double[] walk(Graph g, int start, int to, int[] prev) {
-		double[] dist = new double[g.nodes().length];
-		Arrays.fill(dist, Double.MAX_VALUE);
-		Arrays.fill(prev, -1);
-		dist[start] = 0;
-		PriorityQueue<double[]> open = new PriorityQueue<>((a, b) -> Double.compare(a[0], b[0]));
-		open.add(new double[] {0, start});
-		while (!open.isEmpty()) {
-			double[] top = open.poll();
-			int u = (int) top[1];
-			if (top[0] > dist[u]) continue;
-			if (u == to) break;
-			for (int v : g.edges()[u]) {
-				int[] a = g.nodes()[u], b = g.nodes()[v];
-				double w = Math.sqrt(Math.pow(a[0] - b[0], 2) + Math.pow(a[1] - b[1], 2) + Math.pow(a[2] - b[2], 2));
-				if (dist[u] + w < dist[v]) {
-					dist[v] = dist[u] + w;
-					prev[v] = u;
-					open.add(new double[] {dist[v], v});
-				}
-			}
-		}
-		return dist;
-	}
-
-	/** The shortest way along the graph from the node nearest to {@code from} to node {@code to}, or null. */
-	private static List<Vec3> path(Graph g, Vec3 from, int to) {
-		int start = nearest(g, from);
-		if (start < 0) return null;
-		int[] prev = new int[g.nodes().length];
-		if (walk(g, start, to, prev)[to] == Double.MAX_VALUE) return null;
-		List<Vec3> out = new ArrayList<>();
-		for (int v = to; v >= 0; v = prev[v]) out.add(0, pos(g, v));
-		return out;
-	}
-
 	/** A place and how many blocks it is to walk there. */
 	public record Walk(Vec3 to, double blocks) {
 	}
@@ -332,20 +275,18 @@ public final class IslandGraph {
 		Graph g = tunnels();
 		List<int[]> places = g == null ? List.of() : g.points().getOrDefault(ore, List.of());
 		if (places.isEmpty()) return List.of();
-		int start = nearest(g, from);
-		double[] dist = walk(g, start, -1, new int[g.nodes().length]);
-		double before = pos(g, start).distanceTo(from);
+		Ways ways = waysFrom(g, from);
 		List<Walk> out = new ArrayList<>();
 		for (int[] p : places) {
 			Vec3 to = new Vec3(p[0] + 0.5, p[1], p[2] + 0.5);
-			double d = dist[nearest(g, to)];
-			if (d < Double.MAX_VALUE) out.add(new Walk(to, before + d));
+			double d = ways.blocks(to);
+			if (d < Double.MAX_VALUE) out.add(new Walk(to, d));
 		}
 		out.sort(java.util.Comparator.comparingDouble(Walk::blocks));
 		return out;
 	}
 
-	// ------------------------------------------------------------------------------------------------ the tunnels' ways (15.12.2026)
+	// ------------------------------------------------------------------------------------------------ the ways from where you are (15.12.2026)
 
 	/** The places of an ore or gemstone in the Glacite Tunnels ("onyx", "umber"), {x, y, z} each; empty without any. */
 	public static List<int[]> tunnelPoints(String ore) {
@@ -353,13 +294,85 @@ public final class IslandGraph {
 		return g == null ? List.of() : g.points().getOrDefault(ore, List.of());
 	}
 
-	/** The node nearest to a block of the tunnels: the paths never change, so it is worked out once per block. */
+	/** The node nearest to a block of one island's graph: the paths never change, so it is worked out once per block. */
 	private static final it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap NODE_OF = new it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap();
+	private static Graph nodesOf;
 
 	/** Every way through the Glacite Tunnels from where you are; null without their paths. {@code cells}: the world, null: without a look at walls. */
 	public static Ways tunnelWays(Vec3 me, Sight.Cells cells) {
 		Graph g = tunnels();
-		return g == null ? null : new Ways(g, me, cells);
+		return g == null ? null : new Ways(g, me, cells, IntSets.EMPTY_SET);
+	}
+
+	/** (23.12.2026) Every way along this island's paths from where you stand; null on an island without a graph. */
+	static Ways ways(Minecraft mc) {
+		Graph g = mc.player == null ? null : here(mc);
+		return g == null ? null : ways(mc, g);
+	}
+
+	/** The ways from a spot, without a look at walls. */
+	static Ways waysFrom(Graph g, Vec3 from) {
+		return new Ways(g, from, null, IntSets.EMPTY_SET);
+	}
+
+	/** What is free to walk and look through; null without a world - then no wall is asked for (look/WalkTest walks the ways so). */
+	private static Sight.Cells cells(Minecraft mc) {
+		return mc.level == null ? null : Sight.of(mc.level);
+	}
+
+	private static Ways ways(Minecraft mc, Graph g) {
+		Vec3 me = mc.player.position();
+		if (barredFrom != null && barredFrom.distanceTo(me) > 8) { // elsewhere, other path points can be reached
+			BARRED.clear();
+			barredFrom = null;
+		}
+		Sight.Cells cells = cells(mc);
+		Ways ways = new Ways(g, me, cells, BARRED);
+		return ways.blind && !BARRED.isEmpty() ? new Ways(g, me, cells, IntSets.EMPTY_SET) : ways; // all of them tried: the first one again
+	}
+
+	/** The path point beside each soul asked for, on the graph {@link #soulsOf}. */
+	private static final Map<BlockPos, Integer> SOULS = new HashMap<>();
+	private static Graph soulsOf;
+
+	/** (23.12.2026) The path point beside a fairy soul: the REPO has one for each of them; -1 when the soul is not on this graph. */
+	static int soulNode(Graph g, BlockPos soul) {
+		if (soulsOf != g) {
+			SOULS.clear();
+			soulsOf = g;
+		}
+		return SOULS.computeIfAbsent(soul, s -> beside(g, s));
+	}
+
+	private static int beside(Graph g, BlockPos soul) {
+		int[] best = null;
+		double bd = 12 * 12;
+		for (int[] p : g.points().getOrDefault("soul", List.of())) {
+			double d = soul.distSqr(new BlockPos(p[0], p[1], p[2]));
+			if (d < bd) {
+				bd = d;
+				best = p;
+			}
+		}
+		return best == null ? -1 : nearest(g, new Vec3(best[0] + 0.5, best[1], best[2] + 0.5));
+	}
+
+	/**
+	 * (23.12.2026) The one that is the shortest walk away; null when no way leads to any. {@code now}, the one you are on the way to, stays
+	 * while no other is clearly nearer - otherwise the way would jump back and forth between two of them.
+	 */
+	static <T> T nearest(List<T> of, ToDoubleFunction<T> blocks, T now) {
+		T best = null;
+		double bd = Double.MAX_VALUE, nd = Double.MAX_VALUE;
+		for (T t : of) {
+			double d = blocks.applyAsDouble(t);
+			if (t.equals(now)) nd = d;
+			if (d < bd) {
+				bd = d;
+				best = t;
+			}
+		}
+		return nd < Double.MAX_VALUE && nd <= bd + Math.max(8, bd * 0.25) ? now : best;
 	}
 
 	/**
@@ -368,13 +381,16 @@ public final class IslandGraph {
 	 */
 	public static final class Ways {
 		private static final double SEEDS = 16, ENDS = 14;
-		private final Graph g;
+		final Graph g;
 		private final Vec3 me;
 		private final Sight.Cells cells;
 		private final double[] dist;
 		private final int[] prev;
+		/** No path point could be seen from here: the ways begin at the nearest one, wherever that is. */
+		final boolean blind;
 
-		private Ways(Graph g, Vec3 me, Sight.Cells cells) {
+		/** {@code barred}: path points no way begins at. */
+		Ways(Graph g, Vec3 me, Sight.Cells cells, IntSet barred) {
 			this.g = g;
 			this.me = me;
 			this.cells = cells;
@@ -389,12 +405,13 @@ public final class IslandGraph {
 				for (int i = 0; i < n; i++) {
 					Vec3 p = pos(g, i);
 					double d = p.distanceTo(me);
-					if (d > SEEDS || RoutePath.firstWall(cells, eye, p.add(0, 1, 0)) != null) continue;
-					dist[i] = d + 2 * Math.max(0, p.y - me.y - 1); // up there is farther than it looks
+					if (d > SEEDS || barred.contains(i) || RoutePath.firstWall(cells, eye, p.add(0, 1, 0)) != null) continue;
+					dist[i] = d + 2 * Math.max(0, p.y - me.y - 1) + 2 * Math.max(0, me.y - p.y - 4); // up there is farther than it looks, and so is down a cliff
 					queue.add(new double[] {dist[i], i});
 				}
 			}
-			if (queue.isEmpty()) {
+			blind = queue.isEmpty();
+			if (blind) {
 				int i = nearest(g, me);
 				if (i < 0) return;
 				dist[i] = pos(g, i).distanceTo(me);
@@ -421,6 +438,21 @@ public final class IslandGraph {
 		public double blocks(Vec3 p) {
 			int i = near(p);
 			return i < 0 || dist[i] == Double.MAX_VALUE ? Double.MAX_VALUE : dist[i] + pos(g, i).distanceTo(p);
+		}
+
+		/** How many blocks it is to walk to a path point; {@link Double#MAX_VALUE} without a way. */
+		double blocks(int node) {
+			return node < 0 ? Double.MAX_VALUE : dist[node];
+		}
+
+		/** The path points of the way to one of them, itself the last; empty without a way. */
+		int[] way(int node) {
+			if (node < 0 || dist[node] == Double.MAX_VALUE) return new int[0];
+			int n = 0;
+			for (int v = node; v >= 0; v = prev[v]) n++;
+			int[] out = new int[n];
+			for (int v = node; v >= 0; v = prev[v]) out[--n] = v;
+			return out;
 		}
 
 		/** The same for a block that has to be seen from the way's end; one that cannot be seen from any path point near it counts as farther. */
@@ -452,6 +484,10 @@ public final class IslandGraph {
 		}
 
 		private int near(Vec3 p) {
+			if (nodesOf != g) {
+				NODE_OF.clear();
+				nodesOf = g;
+			}
 			long k = BlockPos.containing(p).asLong();
 			int i = NODE_OF.getOrDefault(k, -1);
 			if (i >= 0) return i;
@@ -483,18 +519,33 @@ public final class IslandGraph {
 	/** So far from the stretch you should be on (walked another way, fell, teleported on): a new route from there. */
 	private static final double STRAY = 20;
 
+	/**
+	 * Where a route goes: the path point it ends at, the spot beside that to walk on to (null: none), the spot its box and label stand at
+	 * (null: its end), what it is called, its colour, how close is there, and whether it stays then (a soul you still have to click).
+	 */
+	private record Goal(Graph graph, int node, Vec3 spot, Vec3 box, String name, int color, double reach, boolean stays) {
+	}
+
+	private static Goal goal;
 	private static List<Vec3> route = List.of();
-	private static int at;
-	private static String label = "";
-	private static int color;
-	/** Where the route goes, to plan it again from elsewhere: the graph, its node there, the point beside that (null: none) and how close is there. */
-	private static Graph graph;
-	private static int goal;
-	private static Vec3 end;
-	private static double reach;
-	/** Where you were when it was planned, and when that was. */
+	/** How many of the route's points are drawn: the last stretch, off the paths, only when nothing is in between. */
+	private static int drawn;
+	/** The first point you have not passed yet, and the one the search looks for a way to: up to five farther on. */
+	private static int next, at;
+	/** There was no way over the blocks to a point farther on: it looks for the next one itself, over jumps too, until you are there. */
+	private static boolean careful;
+	/** The path point the route begins at, whether you see it from {@link #from}, where you were when it was planned, and when that was. */
+	private static int first;
+	private static boolean open;
 	private static Vec3 from = Vec3.ZERO;
 	private static long planned;
+	/** What the navigator was given last, for which point, and how. */
+	private static Navigator.Target sent;
+	private static int sentAt;
+	private static boolean sentCareful;
+	/** Path points you see from {@link #barredFrom} but cannot walk to (up on a roof, down a cliff): no route begins there while you are here. */
+	private static final IntOpenHashSet BARRED = new IntOpenHashSet();
+	private static Vec3 barredFrom;
 
 	public static void init() {
 		ClientTickEvents.END_CLIENT_TICK.register(IslandGraph::tick);
@@ -508,7 +559,7 @@ public final class IslandGraph {
 		int target = named(g, name);
 		if (target < 0) return null;
 		String full = (String) g.named().stream().filter(n -> (int) n[0] == target).findFirst().map(n -> n[1]).orElse(name);
-		double blocks = start(mc, g, target, null, full, rgb, 3);
+		double blocks = start(mc, new Goal(g, target, null, null, full, rgb, 3, false));
 		return blocks < 0 ? null : "Showing the way to " + full + " (" + Math.round(blocks) + " blocks along the paths).";
 	}
 
@@ -526,27 +577,48 @@ public final class IslandGraph {
 		Graph g = here(mc);
 		if (g == null || mc.player == null) return false;
 		int to = nearest(g, target);
-		return to >= 0 && start(mc, g, to, target, name, rgb, close) >= 0;
+		return to >= 0 && start(mc, new Goal(g, to, target, null, name, rgb, close, false)) >= 0;
 	}
 
-	/** The route from where you are to node {@code to} (and on to the point beside it); its length in blocks, -1 without a way. */
-	private static double start(Minecraft mc, Graph g, int to, Vec3 point, String name, int rgb, double close) {
+	/** (23.12.2026) A route to a path point, with its box and label at {@code box} beside it; it stays when you are there. False without a way. */
+	static boolean goNode(String name, Graph g, int node, Vec3 box, int rgb, double close) {
+		return start(Minecraft.getInstance(), new Goal(g, node, null, box, name, rgb, close, true)) >= 0;
+	}
+
+	/** The box and the label of the route {@link #goNode} started, somewhere else (the soul itself is loaded now). */
+	static void box(Vec3 at) {
+		if (route.isEmpty() || Navigator.target() != sent) return;
+		goal = new Goal(goal.graph(), goal.node(), goal.spot(), at, goal.name(), goal.color(), goal.reach(), goal.stays());
+		Navigator.mark(sent, at);
+	}
+
+	/** The route from where you are; its length in blocks, -1 without a way. */
+	private static double start(Minecraft mc, Goal to) {
+		if (mc.player == null) return -1;
 		Vec3 me = mc.player.position();
-		List<Vec3> p = path(g, me, to);
-		if (p == null || p.isEmpty()) return -1;
-		if (point != null && p.get(p.size() - 1).distanceTo(point) > 1.5) p.add(point);
-		route = p;
-		at = 0;
-		label = name;
-		color = rgb;
-		graph = g;
+		Ways ways = ways(mc, to.graph());
+		int[] nodes = ways.way(to.node());
+		if (nodes.length == 0) return -1;
+		List<Vec3> p = new ArrayList<>(nodes.length + 1);
+		for (int i : nodes) p.add(pos(to.graph(), i));
+		drawn = p.size();
+		Vec3 end = p.getLast(), spot = to.spot();
+		if (spot != null && end.distanceTo(spot) > 1.5) {
+			p.add(spot);
+			Sight.Cells cells = cells(mc);
+			if (cells == null || RoutePath.firstWall(cells, end.add(0, 1.2, 0), spot.add(0, 0.5, 0)) == null) drawn++;
+		}
 		goal = to;
-		end = point;
-		reach = close;
+		route = p;
+		first = nodes[0];
+		open = !ways.blind;
+		next = at = 0;
+		careful = false;
+		sent = null;
 		from = me;
 		planned = System.currentTimeMillis();
 		step(mc);
-		return length(p);
+		return from.distanceTo(p.getFirst()) + length(p);
 	}
 
 	private static double length(List<Vec3> p) {
@@ -562,34 +634,67 @@ public final class IslandGraph {
 		return p.distanceTo(a.add(ab.scale(t)));
 	}
 
-	/** The navigator gets the node a little ahead - the farthest of the next few that is within reach - and the rest of the route after it. */
+	/** How far you are from the stretch between the last point you passed and the one the search looks for. */
+	private static double off(Vec3 me) {
+		double d = Double.MAX_VALUE;
+		for (int i = next; i <= at; i++) d = Math.min(d, off(me, i == 0 ? from : route.get(i - 1), route.get(i)));
+		return d;
+	}
+
+	/** The first point after the ones you are at ({@code from}: the first not passed before, {@code to}: the last one looked at). */
+	static int passed(List<Vec3> route, Vec3 me, int from, int to) {
+		int next = from;
+		for (int i = from; i <= to; i++) if (route.get(i).distanceTo(me) < 5 && Math.abs(route.get(i).y - me.y) < 3.5) next = i + 1; // not the one a floor below
+		return Math.min(next, route.size() - 1);
+	}
+
+	/** The navigator gets the point a little ahead - the farthest of the next few that is within reach - and the rest of the route after it. */
 	private static void step(Minecraft mc) {
 		Vec3 me = mc.player.position();
-		while (at < route.size() - 1 && route.get(at).distanceTo(me) < 5) at++;
-		int ahead = at;
-		for (int j = at + 1; j < Math.min(route.size(), at + 6); j++) if (route.get(j).distanceTo(me) < 18) ahead = j;
-		at = ahead;
-		boolean last = at >= route.size() - 1;
-		Navigator.Target cur = Navigator.target();
-		Navigator.Target t = new Navigator.Target(label, route.get(at), color, last ? reach : 2.5, !last);
-		if (!last) Navigator.via(t, List.copyOf(route.subList(at + 1, route.size())));
-		if (cur != null && cur.name().equals(label)) Navigator.follow(t);
+		int last = route.size() - 1, before = next;
+		next = passed(route, me, next, at);
+		if (next != before) careful = false;
+		at = Math.max(at, next);
+		if (careful) at = next;
+		else for (int j = at + 1; j <= Math.min(last, next + 5); j++) if (route.get(j).distanceTo(me) < 18) at = j;
+		if (sent != null && at == sentAt && careful == sentCareful) return; // it has that one already
+		boolean end = at == last;
+		Navigator.Target t = new Navigator.Target(goal.name(), route.get(at), goal.color(), end ? goal.reach() : 2.5, !end || goal.stays());
+		List<Vec3> own = new ArrayList<>();
+		own.add(next == 0 ? from : route.get(next - 1));
+		own.addAll(route.subList(Math.min(next, drawn), drawn));
+		if (next == 0 && !open) own.removeFirst(); // not from you through the wall to its first point
+		Navigator.via(t, own, at < drawn ? List.copyOf(route.subList(at + 1, drawn)) : List.of());
+		Navigator.mark(t, goal.box() != null ? goal.box() : route.getLast());
+		if (careful) Navigator.jumps(t);
+		boolean on = sent != null && Navigator.target() == sent && !careful; // the old line stays until the new one is there
+		sent = t;
+		sentAt = at;
+		sentCareful = careful;
+		if (on) Navigator.follow(t);
 		else Navigator.go(t);
-		if (last) route = List.of();
 	}
 
 	private static int ticks;
 
 	private static void tick(Minecraft mc) {
 		if (route.isEmpty() || mc.player == null || ++ticks % 5 != 0) return;
-		Navigator.Target cur = Navigator.target();
-		if (cur == null || !cur.name().equals(label)) { // stopped, or another way was asked for
+		if (Navigator.target() != sent) { // there, stopped, or another way was asked for
 			route = List.of();
 			return;
 		}
-		if (System.currentTimeMillis() - planned > 2000 && off(mc.player.position(), at == 0 ? from : route.get(at - 1), route.get(at)) > STRAY) {
-			start(mc, graph, goal, end, label, color, reach);
+		if (System.currentTimeMillis() - planned > 2000 && off(mc.player.position()) > STRAY) {
+			start(mc, goal);
 			return;
+		}
+		if (Navigator.failed(sent)) {
+			if (!careful) careful = true;
+			else if (next == 0 && open && BARRED.size() < 8 && !BARRED.contains(first)) { // you see its beginning but cannot get there: another one
+				BARRED.add(first);
+				if (barredFrom == null) barredFrom = mc.player.position();
+				start(mc, goal);
+				return;
+			} // else its own line stays: from path point to path point you can always walk or jump
 		}
 		step(mc);
 	}

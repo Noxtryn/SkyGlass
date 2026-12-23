@@ -25,13 +25,8 @@ public final class DianaChat {
 		if (DianaParty.swallow(plain)) return HIDE; // Hypixel's answer to a line SkyGlass sent by itself while you are in no party
 		GlassConfig cfg = GlassConfig.get();
 		if (plain == null || !cfg.diana || !cfg.dianaChat) return null;
-		// an SBO-style command answer (yours, or from a player on SBO or SkyGlass) in party or co-op chat, shown in SkyGlass's own style
-		DianaParty.Channelled sbo = DianaParty.lineOf(plain);
-		if (sbo != null && sbo.text().startsWith("[SBO] ")) {
-			String body = sbo.text().substring(6).strip();
-			if (!body.isEmpty()) return head().append(Component.literal(sbo.who() + "  ").withStyle(ChatFormatting.GRAY))
-					.append(Component.literal(body).withColor(0xCFE3FF));
-		}
+		PartyTalk.Line line = PartyTalk.line(plain);
+		if (line != null) return line.channel() == PartyTalk.PUBLIC ? null : said(line);
 		if (plain.equals("Follow the arrows to find the treasure!")) return HIDE;
 		Matcher b = BURROW.matcher(plain);
 		if (b.find()) {
@@ -44,9 +39,7 @@ public final class DianaChat {
 		Matcher m = MOB.matcher(plain);
 		if (m.matches()) {
 			String mob = DianaFacts.plainMob(m.group(1).strip());
-			int rgb = MOB_RGB;
-			for (String rare : Diana.RARE) if (rare.equals(mob)) rgb = GOLD;
-			return head().append(Component.literal("Spawned ").withStyle(ChatFormatting.GRAY)).append(reward(mob, rgb));
+			return head().append(Component.literal("Spawned ").withStyle(ChatFormatting.GRAY)).append(reward(mob, Diana.rare(mob) ? DianaColors.of(mob).text() : MOB_RGB));
 		}
 		double coins = DianaRewards.coins(plain);
 		if (coins > 0) return head().append(reward("+" + NumberFormat.getNumberInstance(Locale.ROOT).format(coins) + " coins", COIN));
@@ -57,6 +50,42 @@ public final class DianaChat {
 		MutableComponent out = head().append(reward("+" + String.format(Locale.ROOT, "%,d", item.amount()) + " " + item.name(), rgb));
 		if (item.magicFind() >= 0) out.append(Component.literal("  ·  +" + item.magicFind() + " Magic Find").withStyle(ChatFormatting.GRAY));
 		return out;
+	}
+
+	private static final Pattern TAG = Pattern.compile(" ~[a-z0-9]{4,}$");
+
+	/**
+	 * What a mod wrote in your party or co-op chat - yours, or SBO's or SkyGlass's of somebody else -, in SkyGlass's own words (6.4): a
+	 * shared mob in its colour, a mob that is down, the answers to the "!" commands. Null: a player's own words stay as they are.
+	 */
+	private static Component said(PartyTalk.Line line) {
+		String text = TAG.matcher(line.text()).replaceFirst(""); // what lets the same words through twice is for Hypixel only
+		PartyTalk.Down down = PartyTalk.down(text);
+		if (down != null) {
+			if (down.quiet()) return HIDE; // "died": for the mods, their waypoints go
+			if (!down.took().isEmpty()) return from(line).append(reward(down.mob() + " down", DianaColors.of(down.mob()).text())).append(more("in " + down.took()));
+			return down.at() == null ? null : from(line).append(reward(down.mob() + " down", DianaColors.of(down.mob()).text()))
+					.append(more(down.owner() == null ? "" : down.owner() + "'s"));
+		}
+		PartyTalk.Share share = PartyTalk.share(text);
+		if (share != null && share.mob() != null && SHARED.matcher(text).find()) return from(line).append(reward(share.mob() + (share.health().isEmpty() ? "" : " " + share.health()), DianaColors.of(share.mob()).text()))
+				.append(more(share.x() + " " + share.y() + " " + share.z()));
+		String stats = SboBridge.readStats(text);
+		if (stats != null) return from(line).append(Component.literal(stats).withColor(ANSWER));
+		if (text.startsWith("[SBO] ") && text.length() > 6) return from(line).append(Component.literal(text.substring(6).strip()).withColor(ANSWER));
+		return null;
+	}
+
+	/** A place written by a mod: with its letters, and the mob before or behind it. */
+	private static final Pattern SHARED = Pattern.compile("^(?:\\[\\w+] )?(?:[^|]{3,60} \\| )?x: -?\\d+, y: -?\\d+, z: -?\\d+");
+	private static final int ANSWER = 0xCFE3FF;
+
+	private static MutableComponent from(PartyTalk.Line line) {
+		return head().append(Component.literal(line.who() + "  ").withStyle(ChatFormatting.GRAY));
+	}
+
+	private static Component more(String text) {
+		return Component.literal(text.isEmpty() ? "" : "  ·  " + text).withStyle(ChatFormatting.GRAY);
 	}
 
 	/** The original confirmation stays visible when Diana's chat formatting is disabled. */

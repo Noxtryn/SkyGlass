@@ -2,8 +2,8 @@ package dev.skyglass.roles;
 
 /**
  * The roles of the people who use SkyGlass (3.4, docs/PARTY-ROLES-PLAN.md part B - asked for, 1.12.2026). Everyone begins as New and
- * climbs with the days since the first sign-in <b>and</b> the hours played with the mod - both have to be there. Friend is given by
- * the owner, Owner is the owner. Each role has its colour; from Legend on it is a gradient, and only Friend and Owner are bold.
+ * climbs with the days since the first sign-in <b>and</b> the hours played with the mod ({@link Needs}; the service gives the role). Friend
+ * is given by the owner, Owner is the owner. Each role has its colour; from Legend on it is a gradient, only Friend and Owner are bold.
  * <p>
  * What a role may do with its own name (Chroma, part C) grows with it: {@link #may}. Pure, no Minecraft (tested).
  */
@@ -23,23 +23,40 @@ public enum Role {
 		COLOR, TWO_COLORS, GRADIENT, MOVING, SYMBOLS, TEXT, BOLD
 	}
 
+	/**
+	 * What a role takes: the days since the first sign-in and the hours played, both - or that many visits, where it is not 0. The service
+	 * decides, and says so with its answers (23.12.2026: it can then be made faster for everyone at once); until it does, the first numbers.
+	 */
+	public record Needs(int days, int hours, int visits) {
+	}
+
+	private static volatile java.util.Map<Role, Needs> told = java.util.Map.of();
+
 	public final String title;
-	/** The days since the first sign-in and the hours played it takes (-1: it is given, not earned). */
-	public final int days, hours;
 	public final boolean moving, bold;
+	private final Needs first;
 	private final int[] colors;
 
 	Role(String title, int days, int hours, boolean moving, boolean bold, int... colors) {
 		this.title = title;
-		this.days = days;
-		this.hours = hours;
+		this.first = days < 0 ? null : new Needs(days, hours, 0);
 		this.moving = moving;
 		this.bold = bold;
 		this.colors = colors;
 	}
 
+	/** Whether it is earned - not given by the owner. */
 	public boolean earned() {
-		return days >= 0;
+		return first != null;
+	}
+
+	/** What it takes (null: it is given). */
+	public Needs needs() {
+		return first == null ? null : told.getOrDefault(this, first);
+	}
+
+	static void tell(java.util.Map<Role, Needs> needs) {
+		told = java.util.Map.copyOf(needs);
 	}
 
 	public boolean gradient() {
@@ -59,28 +76,26 @@ public enum Role {
 		return blend(colors, t, moving ? (ms % 4000L) / 4000f : 0f, moving);
 	}
 
-	/** The role the days and hours have earned (an achievement point counts as one more day and two more hours). */
-	public static Role earned(long daysSince, double hoursPlayed, int points) {
-		long d = daysSince + points;
-		double h = hoursPlayed + points * 2.0;
-		Role best = NEW;
-		for (Role r : values()) if (r.earned() && d >= r.days && h >= r.hours) best = r;
-		return best;
-	}
-
 	/** The next role to earn, or null on the last step (and for the given roles). */
 	public Role next() {
 		if (!earned() || this == MYTHIC) return null;
 		return values()[ordinal() + 1];
 	}
 
-	/** How far towards the next role, 0..1: the smaller of the share of days and the share of hours (both are needed). */
-	public static float progress(Role now, long daysSince, double hoursPlayed, int points) {
+	/**
+	 * How far towards the next role, 0..1: the smaller share of days and hours (both are needed; an achievement point is one more day and two
+	 * more hours) - or the visits, where they count too and are further.
+	 */
+	public static float progress(Role now, long daysSince, double hoursPlayed, int visits, int points) {
 		Role n = now.next();
 		if (n == null) return 1f;
-		double d = (daysSince + points - now.days) / (double) Math.max(1, n.days - now.days);
-		double h = (hoursPlayed + points * 2.0 - now.hours) / Math.max(1, n.hours - now.hours);
-		return (float) Math.max(0, Math.min(1, Math.min(d, h)));
+		Needs from = now.needs(), to = n.needs();
+		double both = Math.min(share(daysSince + points, from.days, to.days), share(hoursPlayed + points * 2.0, from.hours, to.hours));
+		return (float) (to.visits > 0 ? Math.max(both, share(visits, 0, to.visits)) : both);
+	}
+
+	private static double share(double have, int from, int to) {
+		return to <= from ? 1 : Math.max(0, Math.min(1, (have - from) / (to - from)));
 	}
 
 	/** Whether a role may use a right over its own name: more with every step, everything for Friend and Owner. */

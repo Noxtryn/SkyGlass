@@ -613,6 +613,7 @@ public final class Catalog {
 						key("Dashboard", "@dashboard"),
 						key("Item list: what you own", "@items").keywords("item list finder search where storage chest island pets museum"),
 						key("NPC list: the way to every NPC", "@npcs").keywords("npc npcs find search way path guide coordinates coords island where"),
+						key("SBO Party Finder", "@parties").keywords("party finder sbo skyblockoverhaul join list lfg diana"),
 						key("Wiki page of an item (in menus)", "@wiki"),
 						key("Recipe of an item (in menus)", "@recipe"),
 						key("What an item is used in (in menus)", "@uses"),

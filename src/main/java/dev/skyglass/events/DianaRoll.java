@@ -123,9 +123,8 @@ public final class DianaRoll {
 				dyeName = roll.name;
 				dyeMob = roll.mob.name;
 			}
-			// the HUD only shows the drop once the reveal AND the short flight into the inventory (or the dye reveal) have finished
-			long shownAt = dye ? roll.reveals + DYE_MS : roll.reveals + flightMs(roll.winner);
-			INVENTORY.hold(mc.player.getInventory(), id, amount, now, shownAt);
+			// the HUD shows the drop when it has flown into its slot (asked for): reveal() sets the moment, this is only the latest one
+			INVENTORY.hold(mc.player.getInventory(), id, amount, now, roll.reveals + DYE_MS + 2_000, roll.reveals);
 		}
 		if (chat != null) CHAT_REVEALS.put(chat, roll.reveals);
 		return true;
@@ -167,16 +166,12 @@ public final class DianaRoll {
 		lastTick = -1;
 	}
 
-	/** When you were last hit. */
-	private static long hurtAt;
-
 	/** Snapshot once before the redesigned hotbar and inventory HUD draw. */
 	public static void prepareHud(Minecraft mc) {
 		refreshLevel(mc);
 		long now = System.currentTimeMillis();
-		if (mc.player != null && mc.player.hurtTime > 0) hurtAt = now;
-		// 4.14: in a fight your hotbar shows what is really there - nothing is held back for the reveal
-		if (mc.player == null || !enabled() || !Diana.trackingLoot(now) || now - hurtAt < 3_000) {
+		// 23.12.2026 (asked for): held back in a fight as well - it is only Diana's new loot, and right after a kill you were nearly always just hit
+		if (mc.player == null || !enabled() || !Diana.trackingLoot(now)) {
 			INVENTORY.clear();
 			return;
 		}
@@ -197,7 +192,7 @@ public final class DianaRoll {
 		refreshLevel(mc);
 		long now = System.currentTimeMillis();
 		while (!ROLLS.isEmpty() && ROLLS.getFirst().reveals <= now) {
-			revealFly(ROLLS.removeFirst()); // the winner leaves the strip and flies into the inventory (asked for)
+			reveal(ROLLS.removeFirst(), now);
 			lastTick = -1;
 		}
 		CHAT_REVEALS.values().removeIf(until -> until <= now);
@@ -302,16 +297,14 @@ public final class DianaRoll {
 		};
 	}
 
-	private static long flightMs(String winner) {
-		return bigWinner(winner) ? 2300 : 1550; // matches DropFly.total()
-	}
-
-	/** The winning item leaves the strip and flies down into the inventory; the HUD only shows it once this lands (asked for). */
-	private static void revealFly(Roll roll) {
-		if (roll.winner == null || "DYE_MYTHOLOGICAL".equals(roll.winner)) return; // the dye has its own celebration, no flight
-		if (!GlassConfig.get().dropFly) return;
-		DropFly.show(icon(roll.winner), "+" + roll.amount + " " + roll.name, roll.mob.name,
-				Rarity.rgbOf(Icons.tier(roll.winner), 0xFFD25A), bigWinner(roll.winner));
+	/** The strip stands: the winner flies into the slot it lies in, and the HUD shows the loot the moment it is there (asked for). */
+	private static void reveal(Roll roll, long now) {
+		String won = roll.winner;
+		long there = now;
+		if ("DYE_MYTHOLOGICAL".equals(won)) there = roll.reveals + DYE_MS; // it has its own celebration, no flight
+		else if (won != null && GlassConfig.get().dropFly) there = DropFly.show(icon(won), "+" + roll.amount + " " + roll.name, roll.mob.name,
+				Rarity.rgbOf(Icons.tier(won), 0xFFD25A), bigWinner(won), () -> INVENTORY.slot(won));
+		INVENTORY.lands(roll.reveals, there);
 	}
 
 	/** The special, longer reveal for a real Mythological Dye: pink to purple, pulsing, well after the strip is gone. */

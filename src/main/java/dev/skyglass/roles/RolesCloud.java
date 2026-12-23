@@ -44,8 +44,8 @@ public final class RolesCloud {
 	public record Entry(UUID id, String name, Role role, NameStyle style) {
 	}
 
-	/** One user as the owner's list shows it. */
-	public record Listed(String uuid, String name, Role role, String given, long first, long seen, long play, int achievements, String mod) {
+	/** One user as the owner's list shows it ({@code visits}: how often they came, 0 when the service does not count it yet). */
+	public record Listed(String uuid, String name, Role role, String given, long first, long seen, long play, int visits, String mod) {
 	}
 
 	private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build();
@@ -64,6 +64,7 @@ public final class RolesCloud {
 	private static volatile boolean owner, busy, roleKnown;
 	private static volatile Role myRole = Role.NEW;
 	private static volatile long first, play, loginAt, beatAt, rosterAt, retryMs = 30_000;
+	private static volatile int visits;
 	private static volatile List<String> achievements = List.of();
 	private static long played, tickAt;
 	private static boolean wasOn;
@@ -101,6 +102,11 @@ public final class RolesCloud {
 
 	public static long play() {
 		return play + played;
+	}
+
+	/** How often you came back to it, as the service counts it (0: it does not say). */
+	public static int visits() {
+		return visits;
 	}
 
 	public static List<String> achievements() {
@@ -354,6 +360,8 @@ public final class RolesCloud {
 		if (r != null) myRole = r;
 		first = me.get("first").getAsLong();
 		play = me.get("play").getAsLong();
+		visits = number(me, "visits");
+		if (o.get("steps") instanceof JsonArray steps) Role.tell(needs(steps));
 		List<String> ach = new ArrayList<>();
 		if (me.has("ach")) for (JsonElement a : me.getAsJsonArray("ach")) ach.add(a.getAsString());
 		achievements = List.copyOf(ach);
@@ -375,6 +383,21 @@ public final class RolesCloud {
 				dev.skyglass.gui.LuckShow.alert("SKYGLASS ROLES", "Others with SkyGlass see your role  ·  Settings > Roles", myRole.color());
 			}
 		});
+	}
+
+	/** The roles' numbers as the service says them: [{id, days, hours, visits?}]. */
+	static Map<Role, Role.Needs> needs(JsonArray steps) {
+		Map<Role, Role.Needs> out = new java.util.EnumMap<>(Role.class);
+		for (JsonElement el : steps) {
+			if (!(el instanceof JsonObject o) || !o.has("id")) continue;
+			Role r = Role.of(o.get("id").getAsString());
+			if (r != null && r.earned()) out.put(r, new Role.Needs(number(o, "days"), number(o, "hours"), number(o, "visits")));
+		}
+		return out;
+	}
+
+	private static int number(JsonObject o, String key) {
+		return o.get(key) instanceof com.google.gson.JsonPrimitive p && p.isNumber() ? Math.max(0, p.getAsInt()) : 0;
 	}
 
 	private static void beat(Minecraft mc, long now) {
@@ -681,7 +704,7 @@ public final class RolesCloud {
 				JsonObject o = el.getAsJsonObject();
 				Role r = Role.of(o.get("role").getAsString());
 				out.add(new Listed(o.get("uuid").getAsString(), o.get("name").getAsString(), r == null ? Role.NEW : r, o.get("given").getAsString(), o.get("first").getAsLong(),
-						o.get("seen").getAsLong(), o.get("play").getAsLong(), o.getAsJsonArray("ach").size(), o.get("mod").getAsString()));
+						o.get("seen").getAsLong(), o.get("play").getAsLong(), number(o, "visits"), o.get("mod").getAsString()));
 			} catch (RuntimeException ignored) {
 				// a line that cannot be read is left out
 			}

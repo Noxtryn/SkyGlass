@@ -1,5 +1,20 @@
 # Übergabe: Stand des Projekts
 
+> **Nachtrag 23.12.2026: Version 6.4** (`CHANGELOG.md` unter `## 6.4`), alle Punkte aus seinen drei Diana-/SBO-/Party-Finder-Aufträgen am Code geprüft und die Lücken gebaut.
+> **6.2 und 6.3 sind nie auf GitHub erschienen:** die Tags gibt es, aber der Lauf brach am Schritt „The prebuilt cheat jar for 26.2“ ab, weil der Zweig `prebuilt-v6.2` bzw. `-v6.3` und
+> die Prüfsumme in `release/prebuilt.sha256` fehlten (`docs/EDITIONS.md`). Vor jedem Tag also: Jar bauen, Prüfsumme committen, Zweig pushen, dann der Tag. **Im Spiel ist von 6.4 noch nichts getestet.**
+>
+> - **Hypixels Zeichen** (Dezember 2026): Herz, Mana, Verteidigung, Pest, Magic Find, Ort … kommen als Buchstaben einer eigenen Schrift (U+E000 aufwärts; Herz = U+E010). Alte Vergleiche
+>   mit ❤ ✎ ❈ finden nichts mehr. Namensschilder liest man über `NameCache.plain` (übersetzt sie), Scoreboard und Tab reinigt `BoardParser.clean`, Chatzeilen brauchen `Glyphs.none`
+>   oder ein Muster, das ein Zeichen verträgt. Liste: SkyHanni-REPO `regexesModern.json` (MIT). Alt geblieben: ☠ ☄ ❄ und ♨ (Hitze).
+> - **Rollen schneller** (Member nach 1 h oder beim 3. Mal …, `docs/PARTY-ROLES-PLAN.md`): im Dienst vorbereitet und getestet, **nicht ausgerollt** – das braucht sein Ja und seine Anmeldung bei
+>   Cloudflare. Die Mod zeigt bis dahin die bisherigen Stufen.
+> - **SBO Party Finder** (`party/`): nutzt nur, was SBOs Dienst ohne Schlüssel hergibt, und das Flüstern, das SBO selbst als Ersatzweg liest. SBO kann das jederzeit ändern; ein Okay von dort steht aus.
+>   Eigene Parties erstellen: nein (sein Wort).
+> - **Hub-Karte**: gemeint war die Karte, die im Hub hängt (`world/HubMap`, `/sg hubmap`), nicht die HUD-Karte aus 6.2 – die ist weg.
+> - **Minimap pro Insel** (sein Auftrag, noch nicht gebaut): Plan mit Muster in `docs/MINIMAP-PLAN.md`.
+> - **KI kostenlos für Member, Claude nur für Friends und Owner, automatischer Wechsel** (sein Auftrag, noch nicht gebaut): `docs/AI-FREE-PLAN.md`.
+
 > **Nachtrag 15.12.2026: Version 5.6** für 26.2, 26.3 und 26.4 auf GitHub, auf seine Ansage. Was darin ist: `CHANGELOG.md` unter `## 5.6`; der Mining-Plan (Phasen 1 bis 4
 > gebaut, 5 offen) in `docs/PHASES-MINING.md`. **Fast alles davon ist im Spiel ungetestet.** Die Texte der Chocolate Factory (`events/FactoryState`) stammen aus dem Wiki und dem
 > SkyHanni-REPO, nicht aus einer Aufnahme. Modrinth und CurseForge: nichts hochgeladen.
@@ -138,7 +153,7 @@ Release der Mod.
 
 Cloudflare Worker (Nachbarordner `skyglass-Cloud`): SkyGlass AI (Claude, SSE-Stream, Profil des Spielers vor jeder Frage,
 Werkzeuge in der Mod), Rollen/Chroma/Roster, SkyGlass-Chat, Diana-Profile, Stimme (Whisper) und Vorlesen (Azure). Zuletzt
-ausgerollt am 4.12.2026 mit seiner Erlaubnis. Was er sendet und behält: `PRIVACY.md` (dort muss jede neue Online-Funktion
+ausgerollt am 4.12.2026 mit seiner Erlaubnis. Dort liegen seit 23.12.2026 die schnelleren Rollen (`src/users.js`, 134 Tests grün), noch nicht ausgerollt. Was er sendet und behält: `PRIVACY.md` (dort muss jede neue Online-Funktion
 eingetragen werden).
 
 ## Auf Hypixel unbestätigt

@@ -1127,10 +1127,15 @@ public final class GlassConfig {
 	public boolean rolesNoticed = false;
 	/** (3.4) Diana: the loot of a rare mob as a three-second roll; its chat line comes when the roll has stopped. */
 	public boolean dianaRoll = true;
-	/** 6.2 (asked for): a small top-down map of the Hub on the HUD, with the burrows on it. */
-	public boolean dianaMap = true;
-	/** 6.2 (asked for): the picture behind the map - a file path or a web address; empty uses a dropped config/skyglass/dianamap.png, else SkyGlass's own mark. */
-	public String dianaMapImage = "";
+	/** 6.4 (asked for): SBO's party finder (party/PartyBoard) - the invite of a leader you asked there is taken by itself (not in legit). */
+	public boolean partyAccept = true;
+	/**
+	 * 6.4 (asked for): your own picture on the map that hangs in the Hub (world/HubMap) - whether it shows, the file or web address it came from, how it
+	 * fits the board (0 fills it, 1 all of the picture, 2 stretched) and the board you chose yourself (empty: the biggest one, which it remembers).
+	 */
+	public boolean hubMap = true;
+	public String hubMapImage = "", hubMapBoard = "", hubMapFound = "";
+	public int hubMapFit;
 	public boolean bestiaryHud = false;
 	public boolean bestiaryLevelUpTitle = true;
 	/** 5.2: in the Bestiary menu, a family's tooltip says how many kills are left to the next tier and to the last one. */
