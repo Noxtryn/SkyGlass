@@ -129,7 +129,7 @@ public final class Waypoints {
 	/** A chat line with coordinates in it, plus a [Go] button; null when it has none. */
 	public static Component withGoButton(Component line) {
 		if (!GlassConfig.get().chatCoords) return null;
-		Matcher m = COORDS.matcher(line.getString());
+		Matcher m = COORDS.matcher(dev.skyglass.chat.ChatPipeline.plain(line));
 		if (!m.find()) return null;
 		String cmd = "/skyglass goto " + m.group(1) + " " + m.group(2) + " " + m.group(3);
 		MutableComponent go = Component.literal(" [Go]").withStyle(Style.EMPTY.withColor(ChatFormatting.AQUA).withBold(true)

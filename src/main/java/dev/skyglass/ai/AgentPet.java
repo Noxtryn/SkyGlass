@@ -112,7 +112,7 @@ public final class AgentPet {
 			}
 			return;
 		}
-		if (!AiCloud.available() || !GlassConfig.get().aiConsent) {
+		if (!AiCloud.available() || !AiCloud.allowed()) {
 			set(Mood.LISTEN, 5000, de ? "Erlaube mir einmal das Fragen - dann geht's los." : "Allow me to ask once - then off we go.");
 			mc.gui.setScreen(new AiScreen(null));
 			return;

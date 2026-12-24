@@ -712,9 +712,11 @@ public final class GlassConfig {
 	public boolean updateCheck = true;
 	/**
 	 * SkyGlass AI (30.11.2026): the player allowed once that questions (with the talk so far, an attached picture and a short context)
-	 * go to the SkyGlass service and Claude. Until then the window asks first.
+	 * go to the SkyGlass service and the AI model that answers. Until then the window asks first.
 	 */
 	public boolean aiConsent = false;
+	/** ... and which permission text that was (AiCloud.CONSENT): a new one, because questions may reach someone new, is asked for once more. */
+	public int aiConsentFor = 0;
 	/** The Agent Pet bottom right (AI 7): "hey <name> …" in the chat asks it, or opens something from its list. */
 	public boolean aiPet = true;
 	/** The pet's name (the word after "hey"). */
@@ -1070,6 +1072,13 @@ public final class GlassConfig {
 	public boolean powderChestAlert = true;
 	/** 1.59.35: the powder card - gemstone powder per hour, then what the chests gave, most valuable first. */
 	public boolean powderCard = true;
+	/** The minimap (24.12.2026): shown at all; what you look at is up (else north); how much of the island it shows (0 close, 1, 2 far); what is on it. */
+	public boolean miniMap = false;
+	public boolean miniMapTurns = true;
+	public int miniMapZoom = 1;
+	public boolean miniMapNpcs = true;
+	public boolean miniMapWarps = true;
+	public boolean miniMapNames = true;
 	/** Navigation: the path line on the ground, the capsule at the top, pathfinding steps per tick. */
 	public boolean navPath = true;
 	public boolean navHud = true;

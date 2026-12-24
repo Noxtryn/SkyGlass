@@ -152,6 +152,17 @@ public enum Theme {
 		Glass.quad(g, cx, cy - s, argb, cx - s, cy, argb, cx, cy + s, argb, cx + s, cy, argb);
 	}
 
+	/** You on a map: an arrow around the origin that points up, its two wings with soft edges. */
+	public static void arrow(GuiGraphicsExtractor g, float s, int argb) {
+		float tip = -4.6f * s, foot = 3.6f * s, wing = 3.1f * s, notch = 1.8f * s;
+		Glass.quad(g, 0, tip, argb, -wing, foot, argb, 0, notch, argb, 0, notch, argb);
+		Glass.quad(g, 0, tip, argb, 0, notch, argb, wing, foot, argb, wing, foot, argb);
+		Glass.line(g, 0, tip, -wing, foot, 0.6f, argb);
+		Glass.line(g, 0, tip, wing, foot, 0.6f, argb);
+		Glass.line(g, -wing, foot, 0, notch, 0.6f, argb);
+		Glass.line(g, wing, foot, 0, notch, 0.6f, argb);
+	}
+
 	/** A four-pointed sparkle: a tall and a wide thin diamond. */
 	public static void star(GuiGraphicsExtractor g, float cx, float cy, float s, int argb) {
 		float t = Math.max(0.8f, s * 0.28f);

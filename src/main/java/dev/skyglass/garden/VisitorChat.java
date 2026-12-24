@@ -86,14 +86,14 @@ public final class VisitorChat {
 	/** The one line for a block as it came (its first line the OFFER ACCEPTED one); null when it is no such block. */
 	public static Component line(List<Component> block) {
 		if (block.isEmpty()) return null;
-		String[] who = accepted(Rx.noCodes(block.get(0).getString()).strip());
+		String[] who = accepted(dev.skyglass.chat.ChatPipeline.plain(block.get(0)));
 		if (who == null) return null;
 		MutableComponent out = Component.literal("✔ ").withStyle(ChatFormatting.GOLD)
 				.append(Component.literal(who[0]).withStyle(Style.EMPTY.withColor(rarityColor(who[1])).withBold(true)));
 		boolean first = true;
 		for (int i = 1; i < block.size(); i++) {
 			Component c = block.get(i);
-			String plain = Rx.noCodes(c.getString()).strip();
+			String plain = dev.skyglass.chat.ChatPipeline.plain(c);
 			if (plain.isEmpty() || plain.equals("REWARDS")) continue;
 			out.append(Component.literal(first ? "  " : " · ").withStyle(ChatFormatting.DARK_GRAY));
 			first = false;

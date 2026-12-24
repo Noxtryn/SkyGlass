@@ -695,7 +695,7 @@ public final class Catalog {
 				new App("Money", App.MONEY, Ui.PINK, List.of(trackers, mmm)));
 		List<App> player = List.of(new App("Roles", App.ROLES, Ui.PINK, List.of(roles, chroma)));
 		List<App> tools = List.of(
-				new App("Navigation", App.TRAVEL, Ui.BLUE, List.of(nav, waypoints)),
+				new App("Navigation", App.TRAVEL, Ui.BLUE, dev.skyglass.Preview.MAP ? List.of(nav, itemsPages.map(), waypoints) : List.of(nav, waypoints)),
 				new App("Bestiary", App.BESTIARY, Ui.MINT, List.of(bestiary)));
 		List<App> isles = List.of(
 				new App("Mining", App.MINING, Ui.MINT, List.of(mining)),

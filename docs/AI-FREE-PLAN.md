@@ -4,7 +4,21 @@ Wunsch des Besitzers, wörtlich: „Plane die komplette Nutzung der ki von skygl
 Möglichkeiten und schalte nur für Freunde und owner die private api Nutzung für Claude ein sowie ein automatischer Wechsel zu einem anderen
 Anbieter bei 0€ Guthaben aber besser als der gratis Service für die ganzen member“.
 
-Das ist ein **Plan**, am Dienst ist dafür noch nichts geändert. Alle Zahlen sind am 23.12.2026 auf den Seiten der Anbieter nachgelesen (Quellen unten).
+Alle Preise und Grenzen sind am 23.12.2026 auf den Seiten der Anbieter nachgelesen (Quellen unten).
+
+**Stand 24.12.2026: Schritte 1 bis 3 sind gebaut und getestet.** Die Mod-Seite erscheint mit 6.5, der Dienst wird direkt danach umgeschaltet (sein Ja vom 24.12.2026). Bis dahin
+bekommt weiter jeder Claude. Ob es schon so ist, steht in jeder Antwort des Dienstes (`by`).
+
+| Teil | Stand |
+|---|---|
+| Dienst (Kette je Rolle, Wechsel, Reserve, Zähler) | fertig auf dem lokalen Zweig `gratis-ki` des Dienstes, 177 Tests grün; geht nach 6.5 live |
+| Messung | gemacht, Ergebnis in Abschnitt 2 |
+| Was die KI über SkyGlass weiß | neu auf demselben Zweig: Das Handbuch der Einstellungen (live noch vom 30.11.) kommt jetzt aus dem echten Katalog, die Notizen über die Mod nennen die zwei Ausgaben, `/sg party`, `/sg hubmap` und das SkyGlass Pack statt Aetherion. Gilt für alle Modelle, auch für Claude |
+| Mod (Zeile „wer antwortet“, neue Erlaubnis, Ersatzstimme, `PRIVACY.md`) | in 6.5 |
+
+**Reihenfolge beim Ausrollen:** erst SkyGlass 6.5 veröffentlichen (die Erlaubnis und `PRIVACY.md` nennen Cloudflare und Groq), **danach am selben Tag** den Dienst.
+Andersherum gingen Fragen an Modelle, von denen die Mod noch nichts sagt. Zurück geht es jederzeit, dann bekommt wieder jeder Claude: `wrangler rollback <vorige
+Version>`, oder ohne neues Ausrollen `node tools/admin.mjs ai off` (braucht die Betreiber-Datei `~/.skyattribute-cloud/admin.json`, die auf seinem jetzigen PC fehlt). `ai` zeigt jeden Weg und was vom Gratis-Topf übrig ist, `ai open` probiert Claude sofort wieder (nach dem Aufladen).
 
 ## 1. Das Ergebnis in einer Tabelle
 
@@ -30,15 +44,17 @@ Der Dienst entscheidet das anhand der Rolle des angemeldeten Minecraft-Kontos, n
 | **Cerebras** | nur eine Probe: 5 $ für 30 Tage | scheidet aus |
 | **Claude** | keine Gratis-Stufe, Guthaben ab 5 $ | bleibt der private Teil |
 
-### Wie viele Fragen das bei Cloudflare sind (gerechnet, noch nicht gemessen)
+### Gemessen am 24.12.2026 (28 SkyBlock-Fragen, deutsch und englisch, mit den echten Modellen)
 
-| Modell | einfache Frage | Frage mit Nachschlagen (Wiki, Preise) | Darüber hinaus (nur im Bezahl-Tarif) |
-|---|---|---|---|
-| **GLM-4.7-Flash** (Werkzeuge ja, 131.000 Token) | rund 180 am Tag | rund 70 am Tag | 0,60 bis 1,61 $ je 1.000 Fragen |
-| **Gemma 4 26B** (Werkzeuge und Bilder, 256.000 Token) | rund 140 am Tag | rund 50 am Tag | 0,78 bis 2,30 $ je 1.000 Fragen |
+| Modell | Brauchbare Antworten | Zeit | Verbrauch je Frage | Ein Satz wird ein Plan (SkyForge, SkyAttribute) |
+|---|---|---|---|---|
+| **Gemma 4 26B** – das Hauptmodell | 27 von 28 | 1 bis 10 s, meist 1 bis 4 s | im Schnitt 33 Neuronen | 10 von 10 richtig, meist unter 1 s |
+| **GLM 4.7 Flash** – Ersatz, wenn Gemma ausfällt | 25 von 28 | 2 bis 25 s, zwei Mal 45 s ohne Antwort | im Schnitt 26 Neuronen | 5 von 10 richtig |
 
-Annahme: 6.000 Token hinein und 600 heraus, mit Nachschlagen 20.000 und 1.000. Fragen mit Screenshot gehen an Gemma, alles andere an das Modell, das im
-Vergleich (Schritt 2) besser antwortet.
+Das sind rund **250 bis 300 kostenlose Fragen am Tag** für alle zusammen (9.000 Neuronen für Antworten, 1.000 bleiben dem Mikrofon). Der Dienst schlägt vorher selbst
+nach (Wiki, Items, Preise, Profil) und gibt dem Modell nur, was es braucht; darum sind es mehr als die 50 bis 180, die am 23.12. gerechnet waren. Fragen mit
+Screenshot gehen immer an Gemma. `gpt-oss-120b`, die Reserve, lief nur bei Cloudflare zur Probe (brauchbar, 2.000 bis 3.600 Token je Frage). **Bei Groq selbst ist
+nichts gemessen:** Ob der Zugang noch gilt, zeigt sich erst nach dem Ausrollen (`node tools/admin.mjs ai`).
 
 **Ehrliche Alternative:** Claude Haiku 5.5 kostet nach der gleichen Rechnung nur 0,90 bis 2,50 $ je 1.000 Fragen. Mit einem festen Deckel von zum Beispiel 10 Cent
 am Tag wären das für alle Member höchstens rund 3 $ im Monat, mit deutlich weniger Aufwand. Das ist nicht, was er bestellt hat, darum steht es hier nur als Möglichkeit.
@@ -68,22 +84,25 @@ Bezahl-Modell aus demselben 10-$-Guthaben, mit einem Tagesdeckel.
 | Teil | Heute | Danach (Member) | Danach (Friends, Owner) |
 |---|---|---|---|
 | **SkyGlass AI** (Chat) | Claude mit Websuche | Gratis-Modell mit unseren eigenen Werkzeugen: Wiki, Items, Preise, Bingo, Mods. **Keine freie Websuche** | Claude wie heute |
-| **SkyForge, SkyAttribute** (ein Satz wird ein Plan) | Claude | Gratis-Modell; die Mods prüfen jeden Plan selbst und nehmen sonst ihre Regeln | Claude wie heute |
+| **SkyForge, SkyAttribute** (ein Satz wird ein Plan) | Claude | Gratis-Modell; die Mods prüfen jeden Plan selbst und nehmen sonst ihre Regeln | Claude wie heute, ohne Guthaben das Gratis-Modell (nie Groq) |
 | **Mikrofon** (Sprache zu Text) | Whisper bei Cloudflare | bleibt: 100 Aufnahmen zu 6 Sekunden kosten rund 470 der 10.000 Neuronen | dasselbe |
-| **Vorlesen** | Azure-Stimme | Azure-Gratisstufe F0: 500.000 Zeichen im Monat, das sind über 1.200 volle Antworten. Danach Minecrafts eingebauter Erzähler: gratis, ohne Netz, klingt einfacher | Azure zuerst für sie reserviert |
+| **Vorlesen** | Azure-Stimme | Azure-Gratisstufe F0: 500.000 Zeichen im Monat, das sind über 1.200 volle Antworten. Danach die Stimme des eigenen Computers (Minecrafts Erzähler): gratis, ohne Netz, klingt einfacher | dasselbe |
 
 Die Fragen je Tag bleiben nach Rolle (New 2, Member 5 … Mythic 15). Die schnelleren Rollen aus 6.4 heißen auch mehr Fragen; darum erst messen, dann die Zahlen anheben.
 
 ## 5. Datenschutz und Regeln
 
-- `PRIVACY.md` nennt danach jeden Anbieter und was er bekommt: die Frage und den Spielstand-Kontext. Für die Gratis-Modelle geht kein Spielername mit.
+- `PRIVACY.md` nennt jeden Anbieter und was er bekommt: die Frage und den Spielstand-Kontext. An offene Modelle geht kein Spielername mit.
+- Wer die KI schon erlaubt hatte, wird nach dem Update einmal neu gefragt, weil ein anderer Anbieter die Fragen liest. Die Reserve bei Groq antwortet nur SkyGlass ab
+  6.5, denn ältere Versionen nennen Groq nicht.
+- **Noch offen:** Die Hinweise in SkyForge und SkyAttribute selbst nennen weiter nur Claude; deren Quellcode liegt nicht auf diesem PC.
 - Groq: „Zero Data Retention“ im Konto einschalten. OpenRouter: jede Anfrage mit `data_collection: "deny"`, sonst dürfen manche Gratis-Anbieter mit den Texten trainieren.
   Dadurch können einzelne Gratis-Modelle wegfallen; das zeigt erst der Vergleich in Schritt 2. Ein Konto bei OpenRouter gibt es laut Bedingungen erst ab 18.
 - Anthropic verlangt für Produkte, die auch Minderjährige nutzen, eigene Schutzmaßnahmen (unter anderem den Hinweis, dass eine KI antwortet). Das steht schon in der Mod;
   die Seite vor dem Ausrollen einmal ganz durchgehen.
 - Jede Antwort sagt ehrlich, welches Modell sie geschrieben hat.
 
-## 6. Schritte (jeder für sich ausrollbar)
+## 6. Schritte (1 bis 3 gebaut, siehe Stand oben)
 
 1. **Dienst:** Kette je Rolle, Sicherung mit den Zuständen aus 3., Reserve bei Groq, Member bei Cloudflare, `node tools/admin.mjs providers` zeigt den Stand. Tests mit
    gespielten Antworten für jede Zeile der Tabelle. Preisliste um Opus 5.6 und Sonnet 5.6 ergänzen (sonst rechnet `cost.js` sie wie das teuerste Modell).

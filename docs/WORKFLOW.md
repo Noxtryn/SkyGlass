@@ -138,6 +138,8 @@ Lieber eine Stelle als viele: was sich zwischen den Versionen unterscheidet, geh
     Alle Aktionen: im Code nach `p[2].equals(` suchen. Der Dev-Client sollte auf 1920x1080 laufen (`run/options.txt`).
 - FPS prüfen: Java Flight Recorder (`-XX:StartFlightRecording=...`) und die Render-Thread-Samples nach `dev.skyglass` und
   `GuiRenderState.hasIntersection` auswerten (zu viele GUI-Elemente).
+- **Test-Bau mit unfertigen Teilen** (seit 24.12.2026): `gradlew build -Ppreview=map` schreibt `preview=map` in `edition.properties` der Jar, `Preview` liest es. Nur für
+  seine Instanzen: `verifyStore` lehnt eine legit-Jar damit ab, `tools/build_all.sh` jede. Ein Teil verlässt die Vorschau, indem sein Schalter aus `Preview` verschwindet.
 - **Aussehen prüfen, ohne das Spiel zu starten** (seit 6.12.2026): `gradlew.bat test --offline -PnoPrivate --tests "dev.skyglass.look.*"`. Der
   Test führt den echten Zeichencode der HUD-Karten, des Scoreboards, der Balken, der Einstellungen und der übrigen Fenster in beiden Themes
   aus und malt ihn mit Java statt mit der Grafikkarte (`look/Easel`); die Bilder liegen in `build/look/*.png` (1920×1200, GUI-Scale 2).
@@ -158,6 +160,9 @@ SkyGlass-Jar (Fabric jar-in-jar, `META-INF/jars/`). Der Dienst dahinter: `Noxtry
   geht der Build durch, aber die KI hat keinen Online-Weg (Warnung im Build).
 - **Lokal:** die fertigen Jars (mit `-PcloudUrl=…` gebaut) als `libs/nested/skyattribute.jar` und `libs/nested/skyforge.jar` ablegen
   (nicht im Repo), dann `gradlew.bat build -PcloudUrl=<Adresse aus SkyAttributes Jar>`.
+- **Das Handbuch der KI** (wo welche Einstellung steht): jeder Testlauf schreibt den ganzen Katalog nach `build/catalog-tree.txt` (`settings/CatalogDumpTest`). Von beiden Ausgaben
+  aufheben, dann `node tools/ai/manual.mjs <cheat> <legit>` → `skyglass-Cloud/src/knowledge/manual.js`; dort `npm test`, committen, ausrollen (nur mit seinem Ja). Nach jeder Version,
+  die Einstellungen verschiebt. Bäume ohne `src/private` und ohne `-Ppreview` nehmen.
 
 ## Release-Checkliste
 1. `gradle.properties` Version erhöhen.

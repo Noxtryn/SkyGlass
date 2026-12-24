@@ -23,6 +23,7 @@ for mc in "$@"; do
 		bash ./gradlew build --offline -q -Pmc="$mc" -Pedition="$edition" -PcloudUrl="$SKYGLASS_CLOUD"
 		jar="build/libs/skyglass-$version+mc$mc-$edition.jar"
 		names=$(unzip -Z1 "$jar")
+		! unzip -p "$jar" assets/skyglass/edition.properties | grep -q '^preview=' || fail "$jar is a test build (-Ppreview)"
 		for n in skyattribute skyforge; do grep -qxF "META-INF/jars/$n.jar" <<<"$names" || fail "$jar has no $n inside"; done
 		if [ "$mc-$edition" = 26.2-cheat ]; then
 			addons=$( (unzip -p "$jar" 'META-INF/services/dev.skyglass.Addons$Addon' 2>/dev/null || true) | sed 's/#.*//')

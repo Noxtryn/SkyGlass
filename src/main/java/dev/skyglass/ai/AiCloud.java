@@ -27,13 +27,14 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 
 /**
- * SkyGlass AI's way to Claude (30.11.2026): the author's service ({@code POST <cloud>/v1/chat}, the same as SkyAttribute's, Claude
- * Opus 5.5 with web search; no daily limit since 30.11.2026). The address is set when building ({@code gradlew build -PcloudUrl=…},
+ * SkyGlass AI's way to its model (30.11.2026): the author's service ({@code POST <cloud>/v1/chat}, the same as SkyAttribute's). Since
+ * 24.12.2026 the service decides by the player's role who answers: Claude for Friends and the owner, a free open model for everyone else;
+ * each answer says who it was ({@link ChatRequest.By}). The address is set when building ({@code gradlew build -PcloudUrl=…},
  * {@code assets/skyglass/cloud.properties}); without it SkyGlass AI says it has no online service. The key is only in the service.
  * Sent: the question, the talk so far, an attached picture and a context - island, Ironman, language, version, what the scoreboard
  * and the player's own tab widgets show, the armour worn and the item held, the todos, the goals of SkyAttribute and SkyForge, the
  * Minecraft name and SkyBlock profile (so the service can read the profile) - after the player allowed it once; "Send what SkyGlass
- * knows" off sends only the mod's version. Since AI 16 Claude can also ask the mod's own tools while it answers (SkyForge,
+ * knows" off sends only the mod's version. Since AI 16 the model can also ask the mod's own tools while it answers (SkyForge,
  * SkyAttribute, where the player's items lie: {@link ClientTools}). Nothing is kept there. A random installation id counts the
  * questions (no name, no account).
  */
@@ -107,6 +108,45 @@ public final class AiCloud {
 	static HttpRequest.Builder signed(HttpRequest.Builder b) {
 		String token = dev.skyglass.roles.RolesCloud.bearer();
 		return token == null ? b : b.header("Authorization", "Bearer " + token);
+	}
+
+	/**
+	 * The number of the permission text (24.12.2026). It goes up when questions may reach someone the text did not name before, and the
+	 * window asks once more. 2: open models at Cloudflare and Groq.
+	 */
+	private static final int CONSENT = 2;
+
+	/** Whether the player allowed questions to go out, with the text as it is today. */
+	public static boolean allowed(GlassConfig cfg) {
+		return cfg.aiConsent && cfg.aiConsentFor >= CONSENT;
+	}
+
+	public static boolean allowed() {
+		return allowed(GlassConfig.get());
+	}
+
+	/** The player's word on it. */
+	public static void allow(GlassConfig cfg, boolean on) {
+		cfg.aiConsent = on;
+		if (on) cfg.aiConsentFor = CONSENT;
+	}
+
+	private static volatile ChatRequest.By by;
+	private static boolean byAsked;
+
+	/** Who answers this player, as the service last said; null before it said anything. */
+	public static ChatRequest.By by() {
+		return by;
+	}
+
+	/** The same for the settings: the first look asks the service (which counts nothing). */
+	public static String whoAnswers() {
+		if (!available()) return "Not in this build";
+		if (by == null && !byAsked && allowed()) {
+			byAsked = true;
+			refreshLeft();
+		}
+		return by == null ? "-" : by.line();
 	}
 
 	/** Takes what a reply says about the questions left and the role's limit. */
@@ -345,13 +385,13 @@ public final class AiCloud {
 
 	/**
 	 * Asks in the background; the future never fails (errors come back as {@link Result#error}). Called on the client thread. When
-	 * Claude wants a tool of the mod (SkyForge, SkyAttribute, the player's items), the service says so, the mod runs it on the client
+	 * the model wants a tool of the mod (SkyForge, SkyAttribute, the player's items), the service says so, the mod runs it on the client
 	 * thread and sends the result - up to a few rounds, then the answer.
 	 */
 	public static CompletableFuture<Result> ask(List<ChatRequest.Turn> turns, String jpegBase64, String context, boolean withPlayer) {
 		if (!available()) return CompletableFuture.completedFuture(new Result(null, "This build of SkyGlass has no online service."));
 		String player = null, profile = null;
-		if (withPlayer) { // who asks, so the service can read their profile (Settings > AI Tools > "Send what SkyGlass knows")
+		if (withPlayer) { // who asks, so the service can read their profile (Settings > SkyGlass AI > "Send what SkyGlass knows")
 			try {
 				player = Minecraft.getInstance().getUser().getName();
 				String p = dev.skyglass.board.BoardTracker.profileName();
@@ -461,15 +501,17 @@ public final class AiCloud {
 						.thenCompose(done -> post(ChatRequest.resume(install(), SkyGlass.version(), need, done).toString())).thenCompose(next -> step(next, round + 1));
 			}
 			ChatRequest.Answer a = ChatRequest.answer(r.json());
-			if (a != null) return CompletableFuture.completedFuture(new Result(a, null));
+			if (a != null) {
+				by = a.by();
+				return CompletableFuture.completedFuture(new Result(a, null));
+			}
 		}
-		boolean spent = r.status() == 429 && r.json() != null && r.json().has("error") && "limit".equals(r.json().get("error").getAsString());
-		return CompletableFuture.completedFuture(new Result(null, spent ? quota.usedUp() : ChatRequest.why(r.status(), r.json())));
+		return CompletableFuture.completedFuture(new Result(null, ChatRequest.ownLimit(r.status(), r.json()) ? quota.usedUp() : ChatRequest.why(r.status(), r.json())));
 	}
 
 	/** Asks the service how many questions are left today (counts nothing). */
 	public static void refreshLeft() {
-		if (!available() || !GlassConfig.get().aiConsent) return; // nothing goes out before the player has allowed questions
+		if (!available() || !allowed()) return; // nothing goes out before the player has allowed questions
 		HttpRequest req = signed(HttpRequest.newBuilder(URI.create(url() + "/v1/status?mod=0.0.0&install=" + install())).timeout(Duration.ofSeconds(10))
 				.header("User-Agent", "SkyGlass/" + SkyGlass.version() + " (Fabric mod)")).GET().build();
 		HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8)).thenAccept(res -> {
@@ -477,6 +519,7 @@ public final class AiCloud {
 				JsonObject o = JsonParser.parseString(res.body()).getAsJsonObject();
 				if (o.get("chat") instanceof JsonObject c && c.get("left") != null && !c.get("left").isJsonNull()) left = c.get("left").getAsInt();
 				takeQuota(o, "chat");
+				if (o.get("chat") instanceof JsonObject c) by = ChatRequest.By.read(c);
 			} catch (RuntimeException ignored) {
 				// an old service without the chat: unknown
 			}

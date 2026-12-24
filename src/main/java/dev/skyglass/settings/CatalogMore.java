@@ -47,11 +47,11 @@ final class CatalogMore {
 								.keywords("skyattribute other projects freelocs github shards attributes fusion"));
 
 		// ---------------------------------------------------------------- AI Tools (30.11.2026): SkyGlass AI, SkyAttribute, SkyForge
-		Page ai = page("SkyGlass AI", "Ask anything about SkyBlock. Claude answers, searches the web and names its sources.", Symbols.STAR, Ui.PURPLE)
+		Page ai = page("SkyGlass AI", "Ask anything about SkyBlock. It looks things up and names its sources.", Symbols.STAR, Ui.PURPLE)
 				.group("", "Chats, projects and screenshots in one window: /sg ai. Your chats with SkyAttribute and SkyForge are there too (read only).",
 						screen("SkyGlass AI", p -> new dev.skyglass.ai.AiScreen(p), () -> "Open").keywords("ai assistant claude chat ask question help bingo wiki skyglass ai"),
 						info("Questions left today", () -> dev.skyglass.ai.AiCloud.left() < 0 ? "-" : String.valueOf(dev.skyglass.ai.AiCloud.left())),
-						info("Online service", () -> dev.skyglass.ai.AiCloud.available() ? "Claude (Sonnet 5.5)" : "Not in this build"))
+						info("Who answers", dev.skyglass.ai.AiCloud::whoAnswers))
 				.group("Agent Pet", "A little glass spirit bottom right. Write \"hey " + "<name> …\" in the chat: it opens a storage page, a backpack, a menu or a warp from its list (one command, on your word), or asks SkyGlass AI and says the start of the answer. The line is not sent to the server. It breathes with Effects Minimal and Full, blinks with Full.",
 						sw("Tell me when an answer is ready", c -> c.aiReady, (c, v) -> c.aiReady = v)
 								.note("A soft chime; the pet hops and shows the first sentence (read aloud when that is on). A short tap on the talk key or a click on it in the chat opens it")
@@ -68,16 +68,16 @@ final class CatalogMore {
 								.note("Hold the key (B, or yours under Keys > Talk to the pet) and speak. The microphone is only on while you hold it (red dot, at most 15 s)")
 								.keywords("agent pet voice speak talk microphone mic push to talk speech whisper"),
 						sw("Read answers aloud", c -> c.aiSpeak, (c, v) -> c.aiSpeak = v).when(c -> c.aiPet)
-								.note("What is in its bubble. The talk key stops it")
+								.note("What is in its bubble. The talk key stops it. Once the month's free voice is used up, your computer's own voice reads")
 								.keywords("agent pet read aloud speak voice tts text to speech sound answer"),
 						slider("Voice volume", 0, 1, 0.05, c -> c.aiPetVolume, (c, v) -> c.aiPetVolume = (float) v, PCT).when(c -> c.aiReady || c.aiPet && c.aiSpeak).note("Of the voice and the ready chime")
 								.keywords("agent pet voice volume loud quiet read aloud sound"))
-				.group("Privacy", "A question goes to the SkyGlass service and to Claude (Anthropic) with the chat so far and an attached screenshot. With Voice on, what you say while holding the key goes to the SkyGlass service (Cloudflare) and comes back as text. Read aloud sends the bubble's text to the service and Microsoft Azure. Nothing is stored there.",
-						sw("Questions may go out", c -> c.aiConsent, (c, v) -> c.aiConsent = v).keywords("ai consent privacy online claude anthropic allow"),
+				.group("Privacy", "A question goes to the SkyGlass service and to the AI model that answers - Claude (Anthropic), or an open model at Cloudflare or Groq - with the chat so far and an attached screenshot. With Voice on, what you say while holding the key goes to the SkyGlass service (Cloudflare) and comes back as text. Read aloud sends the bubble's text to the service and Microsoft Azure. The service stores nothing.",
+						sw("Questions may go out", dev.skyglass.ai.AiCloud::allowed, dev.skyglass.ai.AiCloud::allow).keywords("ai consent privacy online claude anthropic allow"),
 						sw("SkyGlass AI may work the mod", c -> c.aiActions, (c, v) -> c.aiActions = v).when(c -> c.aiContext)
 								.note("Change settings, move cards, show ways - each with Undo under the answer. Never privacy, accounts or lines to others")
 								.keywords("ai actions control change settings hud operate"),
-						sw("Send what SkyGlass knows", c -> c.aiContext, (c, v) -> c.aiContext = v).note("Island, Ironman, language, scoreboard and your tab widgets, armour and hotbar, todos, your name and profile (read with every question), SkyAttribute and SkyForge - also lets Claude ask them and your item counts")
+						sw("Send what SkyGlass knows", c -> c.aiContext, (c, v) -> c.aiContext = v).note("Island, Ironman, language, scoreboard and your tab widgets, armour and hotbar, todos, your name and profile (read with every question), SkyAttribute and SkyForge - also lets the AI ask them and your item counts")
 								.keywords("ai context island ironman language privacy"));
 		Page skyAttribute = toolPage("skyattribute", "SkyAttribute", "Shards, attributes and fusions: a lexicon, a fusion calculator, a planner and an assistant.", Symbols.GEM, Ui.PURPLE);
 		Page skyForge = toolPage("skyforge", "SkyForge", "Every forge recipe, a goal planner without the Bazaar, forge slots and timers, and an assistant.", Symbols.PICKAXE, Ui.ORANGE);

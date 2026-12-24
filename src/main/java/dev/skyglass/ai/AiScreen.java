@@ -25,7 +25,7 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Util;
 
 /**
- * The SkyGlass AI window (AI 3, 30.11.2026): ask anything about SkyBlock; Claude answers through the SkyGlass service, looks things
+ * The SkyGlass AI window (AI 3, 30.11.2026): ask anything about SkyBlock; a model answers through the SkyGlass service, looks things
  * up (wiki, prices, the profile, SkyForge, SkyAttribute, the web) and names its sources. Left: new chat, search, projects (folders
  * that hold chats of all three mods) and the chats - SkyGlass's own and, read only, those of SkyAttribute and SkyForge. Right: the
  * talk as bubbles, a screenshot can go with a question, the sources under an answer open in the browser. Since AI 14 an answer is
@@ -42,12 +42,15 @@ public final class AiScreen extends Screen {
 	private static final int SIDE = 136, ROW = 18, HEAD = 28, BAR = 22, PAD = 10, WIN_W = 720, WIN_H = 480;
 	private static final String[] SUGGEST = {"What should I do next on my profile?", "Give me a ruby route for the Crystal Hollows",
 			"Plan a Divan's Drill with SkyForge", "Find a texture pack for SkyBlock"};
-	private static final String CONSENT = "Your questions go to the SkyGlass service and to Claude (Anthropic) with the chat so far, an attached "
-			+ "screenshot, and what SkyGlass sees of your game: island, Ironman, game language, your scoreboard and your own tab-list widgets (purse, skills, "
+	private static final String CONSENT = "Your questions go to the SkyGlass service and to the AI model that answers - Claude (Anthropic), or an open "
+			+ "model at Cloudflare or Groq - with the chat so far, an attached screenshot, and what SkyGlass sees of your game: island, Ironman, game language, your scoreboard and your own tab-list widgets (purse, skills, "
 			+ "stats, pet, commissions ...), your armour, held item and hotbar, your todos, your SkyAttribute and SkyForge goals, and your Minecraft name and profile "
-			+ "name - the service reads your profile from Hypixel with every question (switch that off in Settings > AI Tools). To answer, the service looks things up: the SkyBlock wiki, Coflnet "
-			+ "(prices), Modrinth, Hypixel's API and the web - and Claude may ask SkyForge, SkyAttribute and your item counts in this mod. Nothing is stored there. "
+			+ "name - the service reads your profile from Hypixel with every question (switch that off in Settings > SkyGlass AI); an open model gets no name. To answer, the service looks things up: the SkyBlock wiki, Coflnet "
+			+ "(prices), Modrinth, Hypixel's API and the web - and the AI may ask SkyForge, SkyAttribute and your item counts in this mod. The service stores nothing; what the companies behind the models keep is in PRIVACY.md. "
 			+ "Voice for the Agent Pet is a separate switch: only while you hold its key, the recording goes to the SkyGlass service and comes back as text.";
+
+	/** In front of it for someone who had allowed it with the text before (AiCloud.CONSENT). */
+	private static final String CONSENT_AGAIN = "Asked once more, because this is new: an open model at Cloudflare or Groq may answer instead of Claude. ";
 
 	private enum Focus {
 		INPUT, SEARCH, EDIT
@@ -268,7 +271,7 @@ public final class AiScreen extends Screen {
 	private void main(GuiGraphicsExtractor g, int mx, int my, int x, int y, int w, int h) {
 		boolean caret = (System.currentTimeMillis() / 530) % 2 == 0;
 		boolean own = item.own();
-		boolean consent = own && !GlassConfig.get().aiConsent && AiCloud.available();
+		boolean consent = own && !AiCloud.allowed() && AiCloud.available();
 		// header: the title (or a field), the buttons
 		Glass.begin();
 		try {
@@ -360,7 +363,7 @@ public final class AiScreen extends Screen {
 			boolean focused = focus == Focus.INPUT && editing == Edit.NONE;
 			Controls.input(g, fx, y, fw, BAR, focused, motion.fade("input", in(mx, my, fx, y, fw, BAR), 10f), 1f);
 			String shown = tail(input, fw - 14);
-			if (input.isEmpty()) texts.add(busy ? "Claude is answering…" : "Ask anything about SkyBlock", fx + 7, y + 7, Ui.TERTIARY);
+			if (input.isEmpty()) texts.add(busy ? "Answering…" : "Ask anything about SkyBlock", fx + 7, y + 7, Ui.TERTIARY);
 			else texts.add(shown, fx + 7, y + 7, Ui.LABEL);
 			if (focused && caret) {
 				int cx = fx + 7 + (input.isEmpty() ? 0 : font.width(shown) + 1);
@@ -379,11 +382,16 @@ public final class AiScreen extends Screen {
 				Glass.round(g, fx, ly - 2, pw, 12, 6, Ui.argb(0x40, Ui.accent()));
 				texts.add(p, fx + 6, ly, Ui.LABEL);
 				hits.add(fx, ly - 2, pw, 12, H_DROP_PIC, 0, null);
-			} else if (!flash.isEmpty() && System.currentTimeMillis() - flashAt < 5000) texts.add(Texts.fit(font, flash, fw), fx, ly, Ui.argb(0xFF, Ui.ORANGE));
-			String l = AiCloud.quota().line(left);
-			if (!l.isEmpty()) {
-				texts.add(l, x + w - PAD - font.width(l), ly, left == 0 ? Ui.argb(0xFF, Ui.ORANGE) : Ui.TERTIARY);
 			}
+			// the owner is told what keeps Claude away (24.12.2026): red when it stays so until they do something
+			ChatRequest.By by = AiCloud.by();
+			String trouble = by == null ? "" : by.trouble(), l = trouble.isEmpty() ? AiCloud.quota().line(left) : trouble;
+			int lw = font.width(l);
+			if (!l.isEmpty()) {
+				texts.add(l, x + w - PAD - lw, ly, trouble.isEmpty() ? left == 0 ? Ui.argb(0xFF, Ui.ORANGE) : Ui.TERTIARY : Ui.argb(0xFF, by.stuck() ? Ui.RED : Ui.ORANGE));
+			}
+			if (picture == null && !flash.isEmpty() && System.currentTimeMillis() - flashAt < 5000)
+				texts.add(Texts.fit(font, flash, x + w - PAD - lw - 10 - fx), fx, ly, Ui.argb(0xFF, Ui.ORANGE));
 		} finally {
 			Glass.end(g);
 		}
@@ -393,7 +401,7 @@ public final class AiScreen extends Screen {
 
 	private int consentCard(GuiGraphicsExtractor g, int mx, int my, int x, int bottom, int w) {
 		int cw = w - 2 * PAD;
-		List<String> lines = Texts.wrap(font, CONSENT, cw - 16);
+		List<String> lines = Texts.wrap(font, (GlassConfig.get().aiConsent ? CONSENT_AGAIN : "") + CONSENT, cw - 16);
 		int ch = 12 + lines.size() * 10 + 6 + 18 + 10, cy = bottom - ch;
 		Glass.begin();
 		try {
@@ -602,7 +610,7 @@ public final class AiScreen extends Screen {
 				ty += 10;
 			}
 		}
-		if (!b.copy().isEmpty()) { // the foot of an answer: what was looked up for it, and a way to take it along
+		if (!b.copy().isEmpty()) { // the foot of an answer: who wrote it, what was looked up for it, and a way to take it along
 			ty += 4;
 			String copy = "Copy";
 			int cw = font.width(copy), cx = tx + inner - cw;
@@ -720,7 +728,7 @@ public final class AiScreen extends Screen {
 			int cy = y + h / 2 - (own ? 58 : 6);
 			texts.add(t, x + (w - font.width(t) * 2) / 2, cy, Ui.LABEL, 2);
 			if (own) {
-				String sub = "Claude looks it up for you: wiki, prices, your profile, SkyForge, SkyAttribute and the web.";
+				String sub = "It looks things up for you: wiki, prices, your profile, SkyForge and SkyAttribute.";
 				String fit = Texts.fit(font, sub, w - 20);
 				texts.add(fit, x + Math.max(10, (w - font.width(fit)) / 2), cy + 22, Ui.SECONDARY);
 				int by = cy + 40;
@@ -791,7 +799,7 @@ public final class AiScreen extends Screen {
 				if (!todos.isEmpty()) textW = Math.max(textW, font.width("Added to your todos  ·  Undo") + 16);
 				List<ClientTools.Proposal> proposals = user ? List.of() : AiChats.proposals(chat, m);
 				for (ClientTools.Proposal p : proposals) textW = Math.max(textW, Math.min(inner, Math.max(font.width(lineText(p)), font.width(lineButton(p, AiChats.state(p))) + 16)));
-				String used = answer && m.used() != null ? Texts.fit(font, "Looked up: " + m.used(), inner - 40) : "";
+				String used = answer ? Texts.fit(font, ChatRequest.foot(m.by(), m.used()), inner - 40) : "";
 				if (answer) textW = Math.max(textW, font.width(used) + 40);
 				int bw = Math.min(max, Math.max(textW + 16, thumb != null ? AiImages.THUMB + 12 : 40));
 				int bh = 12 + laid.height() + (todos.isEmpty() ? 0 : 3 + todos.size() * 10 + 24) + (proposals.isEmpty() ? 0 : 2 + proposals.size() * 32)
@@ -1006,8 +1014,9 @@ public final class AiScreen extends Screen {
 				focus = Focus.INPUT;
 			}
 			case H_ALLOW -> {
-				GlassConfig.get().aiConsent = true;
+				AiCloud.allow(GlassConfig.get(), true);
 				GlassConfig.save();
+				AiCloud.refreshLeft(); // not asked before: how many questions there are, and who answers
 			}
 			case H_TOOL -> {
 				List<AiTools.Tool> tools = AiTools.all();
@@ -1091,7 +1100,7 @@ public final class AiScreen extends Screen {
 	}
 
 	private void send() {
-		if (!item.own() || AiChats.busy() || input.isBlank() || !GlassConfig.get().aiConsent) return;
+		if (!item.own() || AiChats.busy() || input.isBlank() || !AiCloud.allowed()) return;
 		if (AiCloud.left() == 0) {
 			say(AiCloud.quota().usedUp());
 			return;

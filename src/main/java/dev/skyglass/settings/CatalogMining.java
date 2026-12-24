@@ -152,7 +152,7 @@ final class CatalogMining {
 							c.commGuide = v;
 							net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
 							if (c == GlassConfig.get() && mc != null && mc.player != null) dev.skyglass.mining.CommissionGuide.setOn(v); // not while the settings load
-						}).note("Path and outline to the next block: tunnels, mines, Hollows").keywords("pathfinder mithril titanium gemstone collector lava springs royal mines"),
+						}).note("The path to the next block: tunnels, mines, Hollows").keywords("pathfinder mithril titanium gemstone collector lava springs royal mines"),
 						feature("Outline its blocks", c -> c.commHighlight, (c, v) -> c.commHighlight = v).soft(),
 						sw("Outline in the block's own colour", c -> c.commGlowBlockColor, (c, v) -> c.commGlowBlockColor = v).soft(),
 						feature("Commission mobs glow", c -> c.commMobGlow, (c, v) -> c.commMobGlow = v).soft().recommended()

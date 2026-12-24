@@ -174,7 +174,8 @@ final class CatalogScreen {
 						sw("Trade adverts in all chat", c -> c.chatHideAds, (c, v) -> c.chatHideAds = v),
 						sw("[Sacks] lines", c -> c.chatHideSacks, (c, v) -> c.chatHideSacks = v).note("The pickup log shows the items")
 								.keywords("sacks items last 5s pickup log"),
-						sw("Other players' deaths", c -> c.chatHideDeaths, (c, v) -> c.chatHideDeaths = v).keywords("death killed skull"),
+						sw("Other players' deaths", c -> c.chatHideDeaths, (c, v) -> c.chatHideDeaths = v).note("Your team's in a dungeon and in Kuudra stay")
+								.keywords("death killed skull dungeon ghost team"),
 						sw("Other players' deaths, except near you", c -> c.chatDeathsNear, (c, v) -> c.chatDeathsNear = v).when(c -> !c.chatHideDeaths)
 								.note("Within 32 blocks they stay").keywords("death killed skull near close party"),
 						sw("Chocolate Factory upgrades", c -> c.chatHideChocolateUpgrades, (c, v) -> c.chatHideChocolateUpgrades = v)

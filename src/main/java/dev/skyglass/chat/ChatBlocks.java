@@ -57,7 +57,7 @@ final class ChatBlocks {
 		boolean bareBestiary = h.strip().equals("BESTIARY");
 		boolean afterHeading = false;
 		for (Component c : lines) {
-			String p = c.getString().strip();
+			String p = ChatPipeline.plain(c);
 			if (!afterHeading) {
 				if (p.equalsIgnoreCase(heading.strip())) afterHeading = true;
 				continue;

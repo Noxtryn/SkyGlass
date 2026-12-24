@@ -170,11 +170,11 @@ public final class AiChats {
 		long now = System.currentTimeMillis();
 		if (r.answer() != null) {
 			String text = r.answer().text() + (r.answer().cut() ? " …" : "");
-			c.add(new ChatLog.Message("assistant", text, now, "cloud", null, null, r.answer().sources(), r.answer().used()));
+			c.add(new ChatLog.Message("assistant", text, now, "cloud", null, null, r.answer().sources(), r.answer().used(), r.answer().by().line()));
 			keepLines(c, now, ClientTools.take());
 			keepSteps(c, now, AiCloud.live().view(), now);
 		} else if (AiCloud.stopped() && !AiCloud.live().view().text().isBlank()) { // stopped while it was writing: what is there stays
-			c.add(new ChatLog.Message("assistant", AiCloud.live().view().text().strip() + " … (stopped)", now, "cloud", null, null, List.of(), ""));
+			c.add(new ChatLog.Message("assistant", AiCloud.live().view().text().strip() + " … (stopped)", now, "cloud", null, null, List.of()));
 			keepSteps(c, now, AiCloud.live().view(), now);
 			keepLines(c, now, ClientTools.take());
 		} else {

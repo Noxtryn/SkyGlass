@@ -13,6 +13,7 @@ import net.minecraft.client.multiplayer.chat.GuiMessage;
 import net.minecraft.client.multiplayer.chat.GuiMessageSource;
 import net.minecraft.client.multiplayer.chat.GuiMessageTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentContents;
 import net.minecraft.network.chat.MessageSignature;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
@@ -37,7 +38,8 @@ public final class ChatPipeline {
 
 		List<GuiMessage> skyglass$all();
 
-		void skyglass$refresh();
+		/** This message has just left {@link #skyglass$all()}: its rows go as well. */
+		void skyglass$gone(GuiMessage msg);
 	}
 
 	private record Pending(Component c, MessageSignature sig, GuiMessageSource src, GuiMessageTag tag) {
@@ -90,15 +92,16 @@ public final class ChatPipeline {
 	static List<Component> splitLines(Component c) {
 		List<Component> out = new ArrayList<>();
 		MutableComponent[] cur = {Component.empty()};
+		Iterator<ComponentContents> pictures = LinePictures.of(c);
 		c.visit((style, text) -> {
 			int from = 0;
 			for (int i = text.indexOf('\n'); i >= 0; i = text.indexOf('\n', from)) {
-				if (i > from) cur[0].append(Component.literal(text.substring(from, i)).withStyle(style));
+				if (i > from) LinePictures.append(cur[0], text.substring(from, i), style, pictures);
 				out.add(cur[0]);
 				cur[0] = Component.empty();
 				from = i + 1;
 			}
-			if (from < text.length()) cur[0].append(Component.literal(text.substring(from)).withStyle(style));
+			if (from < text.length()) LinePictures.append(cur[0], text.substring(from), style, pictures);
 			return java.util.Optional.empty();
 		}, Style.EMPTY);
 		out.add(cur[0]);
@@ -106,11 +109,11 @@ public final class ChatPipeline {
 	}
 
 	/**
-	 * What a line says: its text without the § colour codes Hypixel writes into the text itself and without the blanks around it. Every
-	 * step reads lines this one way, so keys and headings match (1.56.29: some steps kept the codes).
+	 * What a line says: its text without pictures, without the § colour codes Hypixel writes into the text itself and without the blanks
+	 * around it. Every step reads lines this one way, so keys and headings match (1.56.29: some steps kept the codes).
 	 */
-	static String plain(Component c) {
-		return Rx.noCodes(c.getString()).strip();
+	public static String plain(Component c) {
+		return Rx.noCodes(LinePictures.text(c)).strip();
 	}
 
 	public static boolean isSeparator(String plain) {
@@ -131,9 +134,9 @@ public final class ChatPipeline {
 		// splitting of a message were outside the guard)
 		try {
 			GlassConfig cfg = GlassConfig.get();
-			String raw = c.getString();
+			String raw = LinePictures.text(c);
 			// Hypixel often writes colours as old § codes inside the text itself: they are no part of what a line says
-			String plain = dev.skyglass.util.Rx.noCodes(c.getString()).strip();
+			String plain = Rx.noCodes(raw).strip();
 			dev.skyglass.mining.WormTracker.spawnLine(plain);
 			// a tree gift (one message of many lines) as one line; hovering it shows the whole message. The foraging card and the moments
 			// still read every line of it
@@ -197,7 +200,7 @@ public final class ChatPipeline {
 							gray.append(Component.literal(text).withStyle(style.withColor(ChatFormatting.DARK_GRAY)));
 							return Optional.empty();
 						}, Style.EMPTY);
-						add(access, new Pending(gray, sig, src, tag));
+						add(access, new Pending(LinePictures.back(gray, c), sig, src, tag));
 						return took("ChatRules.gray", plain);
 					}
 					case ACTIONBAR -> { // 5.2: in the action bar instead of the chat
@@ -297,6 +300,7 @@ public final class ChatPipeline {
 			if (cfg.chatHideEmpty && plain.isEmpty() && block == null) return took("pipeline.emptyLine", plain);
 			// a player's line without the brackets around the level and without the rank (1.58): from here on the tidy line is the line
 			boolean tidied = false;
+			Component came = c;
 			Component tidy = PlayerLine.clean(plain, c);
 			if (tidy != null) {
 				c = tidy;
@@ -325,6 +329,7 @@ public final class ChatPipeline {
 					tidied = true;
 				}
 			}
+			if (tidied) c = LinePictures.back(c, came); // the heads other mods drew into it
 			Component go = dev.skyglass.nav.Waypoints.withGoButton(c);
 			if (go != null) {
 				add(access, new Pending(go, sig, src, tag));
@@ -383,7 +388,7 @@ public final class ChatPipeline {
 	/** After vanilla added a line: remember it for the counter. */
 	public static void afterAdd(Access access, Component c) {
 		if (replaying || !GlassConfig.get().chatCompact) return;
-		String plain = c.getString().strip();
+		String plain = plain(c); // the key onAdd looks it up with
 		if (!countable(plain)) return;
 		List<GuiMessage> all = access.skyglass$all();
 		if (!all.isEmpty()) RECENT.put(plain, new Dup(all.get(0), 1, System.currentTimeMillis()));
@@ -399,11 +404,26 @@ public final class ChatPipeline {
 		for (Iterator<GuiMessage> it = all.iterator(); it.hasNext(); ) {
 			if (it.next() == msg) {
 				it.remove();
-				access.skyglass$refresh();
+				access.skyglass$gone(msg);
 				return true;
 			}
 		}
 		return false;
+	}
+
+	/**
+	 * Takes the rows of a message out of the chat ({@code rows}: newest first) and says where the scroll position is then: an open chat that is
+	 * scrolled up keeps the rows it shows. (23.12.2026; Minecraft's own way wraps all hundred messages again and ends at the newest row.)
+	 * -1: none of its rows were there.
+	 */
+	public static int takeRows(List<GuiMessage.Line> rows, GuiMessage msg, int scroll) {
+		int from = 0, size = rows.size();
+		while (from < size && rows.get(from).parent() != msg) from++;
+		if (from == size) return -1;
+		int to = from + 1; // they stand together
+		while (to < size && rows.get(to).parent() == msg) to++;
+		rows.subList(from, to).clear();
+		return scroll - Math.max(0, Math.min(to, scroll) - from);
 	}
 
 	private static void add(Access access, Pending p) {

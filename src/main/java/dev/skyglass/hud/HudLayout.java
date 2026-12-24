@@ -208,6 +208,7 @@ public final class HudLayout {
 			case "commissions" -> new Box(6, (sh - h) / 2, w, h);
 			case "shaft_pity" -> new Box((sw - w) / 2, 58, w, h);
 			case "stats" -> new Box(4, 4, w, h);
+			case "minimap" -> new Box(sw - w - 4, 28, w, h);
 			case "hollows_map" -> new Box(4, 26, w, h);
 			case "diana-map" -> new Box(4, 150, w, h);
 			case "nav" -> new Box((sw - w) / 2, 33, w, h);

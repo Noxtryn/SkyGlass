@@ -151,6 +151,11 @@ public final class Easel extends GuiGraphicsExtractor {
 		}
 	}
 
+	/** The colour at a spot (GUI pixels). */
+	public int at(float x, float y) {
+		return image.getRGB(Math.round(x * SCALE), Math.round(y * SCALE));
+	}
+
 	public void save(String name) throws java.io.IOException {
 		String dir = System.getenv("LOOK_OUT"); // the media tool paints the same pictures over black and over white, into its own folder
 		File f = new File((dir == null || dir.isBlank() ? "build/look" : dir) + "/" + name + ".png");
@@ -195,6 +200,7 @@ public final class Easel extends GuiGraphicsExtractor {
 		@Override
 		public void addGuiElement(GuiElementRenderState e) {
 			if (e instanceof dev.skyglass.gui.SheetBatch b) b.each(Easel.this::picture);
+			else if (e instanceof dev.skyglass.gui.TurnedPicture t) t.buildVertices(new Textured(t));
 			else e.buildVertices(new Corners(e.scissorArea(), !(e instanceof dev.skyglass.gui.QuadBatch) && dev.skyglass.gui.Tone.light()));
 		}
 
@@ -307,6 +313,114 @@ public final class Easel extends GuiGraphicsExtractor {
 
 		private float ch(int a, int b, int d, float wa, float wb, float wd, int shift) {
 			return (c[a] >>> shift & 255) * wa + (c[b] >>> shift & 255) * wb + (c[d] >>> shift & 255) * wd;
+		}
+	}
+
+	/** Corners with a spot of a picture each (24.12.2026: the minimap's ground, which turns). Soft like the graphics card draws a smooth picture. */
+	private final class Textured implements VertexConsumer {
+		private final float[] x = new float[4], y = new float[4], u = new float[4], v = new float[4];
+		private final BufferedImage of;
+		private int n;
+
+		Textured(dev.skyglass.gui.TurnedPicture t) {
+			of = blind ? null : texture("/assets/" + t.picture().getNamespace() + "/" + t.picture().getPath());
+		}
+
+		@Override
+		public VertexConsumer addVertex(float px, float py, float pz) {
+			x[n] = px * SCALE;
+			y[n] = py * SCALE;
+			return this;
+		}
+
+		@Override
+		public VertexConsumer setUv(float tu, float tv) {
+			u[n] = tu;
+			v[n] = tv;
+			return this;
+		}
+
+		@Override
+		public VertexConsumer setColor(int argb) {
+			if (++n < 4) return this;
+			n = 0;
+			if (of == null) return this;
+			triangle(0, 1, 2, argb);
+			triangle(0, 2, 3, argb);
+			return this;
+		}
+
+		@Override
+		public VertexConsumer setColor(int r, int g, int b, int a) {
+			return setColor(a << 24 | r << 16 | g << 8 | b);
+		}
+
+		@Override
+		public VertexConsumer setUv1(int a, int b) {
+			return this;
+		}
+
+		public VertexConsumer setUv3(float a, float b) { // from 26.4 on
+			return this;
+		}
+
+		@Override
+		public VertexConsumer setUv2(int a, int b) {
+			return this;
+		}
+
+		@Override
+		public VertexConsumer setNormal(float a, float b, float d) {
+			return this;
+		}
+
+		@Override
+		public VertexConsumer setLineWidth(float w) {
+			return this;
+		}
+
+		private void triangle(int a, int b, int d, int argb) {
+			float area = (x[b] - x[a]) * (y[d] - y[a]) - (x[d] - x[a]) * (y[b] - y[a]);
+			if (area > -1e-6f) { // the graphics card leaves out what is wound the other way round
+				if (area > 1e-6f) throw new IllegalStateException("wound the wrong way round: the game would not draw it");
+				return;
+			}
+			int w = gw * SCALE, h = gh * SCALE;
+			int x0 = Math.max(0, (int) Math.floor(Math.min(x[a], Math.min(x[b], x[d])))), x1 = Math.min(w - 1, (int) Math.ceil(Math.max(x[a], Math.max(x[b], x[d]))));
+			int y0 = Math.max(0, (int) Math.floor(Math.min(y[a], Math.min(y[b], y[d])))), y1 = Math.min(h - 1, (int) Math.ceil(Math.max(y[a], Math.max(y[b], y[d]))));
+			for (int py = y0; py <= y1; py++) for (int px = x0; px <= x1; px++) {
+				double fx = px + 0.5, fy = py + 0.5, ea = side(b, d, fx, fy), eb = side(d, a, fx, fy), ed = side(a, b, fx, fy);
+				if (!in(ea, b, d) || !in(eb, d, a) || !in(ed, a, b)) continue;
+				float wa = (float) (ea / area), wb = (float) (eb / area), wd = 1 - wa - wb;
+				int c = sample(wa * u[a] + wb * u[b] + wd * u[d], wa * v[a] + wb * v[b] + wd * v[d]);
+				blend(py * w + px, (c >>> 24) * (argb >>> 24) / 255f, (c >> 16 & 255) * (argb >> 16 & 255) / 255f, (c >> 8 & 255) * (argb >> 8 & 255) / 255f, (c & 255) * (argb & 255) / 255f);
+			}
+		}
+
+		/** On which side of the line from one corner to another a point lies; from both directions the same number but for its sign, so two triangles never leave a gap. */
+		private double side(int from, int to, double px, double py) {
+			boolean turned = x[from] > x[to] || x[from] == x[to] && y[from] > y[to];
+			int s = turned ? to : from, e = turned ? from : to;
+			double c = ((double) x[e] - x[s]) * (py - y[s]) - ((double) y[e] - y[s]) * (px - x[s]);
+			return turned ? -c : c;
+		}
+
+		/** A point on the line itself belongs to one of the two triangles. */
+		private boolean in(double side, int from, int to) {
+			return side < 0 || side == 0 && (x[from] > x[to] || x[from] == x[to] && y[from] > y[to]);
+		}
+
+		/** Between the four pixels around the spot; outside the picture its edge goes on. */
+		private int sample(float tu, float tv) {
+			if (HARD.contains(of)) return pixel((int) Math.floor(tu * of.getWidth()), (int) Math.floor(tv * of.getHeight()));
+			float px = tu * of.getWidth() - 0.5f, py = tv * of.getHeight() - 0.5f;
+			int x0 = (int) Math.floor(px), y0 = (int) Math.floor(py);
+			float fx = px - x0, fy = py - y0;
+			return dev.skyglass.gui.Glass.lerp(dev.skyglass.gui.Glass.lerp(pixel(x0, y0), pixel(x0 + 1, y0), fx), dev.skyglass.gui.Glass.lerp(pixel(x0, y0 + 1), pixel(x0 + 1, y0 + 1), fx), fy);
+		}
+
+		private int pixel(int px, int py) {
+			return of.getRGB(Math.clamp(px, 0, of.getWidth() - 1), Math.clamp(py, 0, of.getHeight() - 1));
 		}
 	}
 
@@ -465,9 +579,17 @@ public final class Easel extends GuiGraphicsExtractor {
 
 	private static final Map<String, java.util.Optional<BufferedImage>> TEXTURES = new HashMap<>();
 
+	/** Those whose pixels stay hard when they are drawn bigger. */
+	private static final java.util.Set<BufferedImage> HARD = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+
 	/** A picture that lies on the graphics card in the game (made or loaded there), for this path. */
 	public static void put(String path, BufferedImage img) {
+		put(path, img, true);
+	}
+
+	public static void put(String path, BufferedImage img, boolean smooth) {
 		TEXTURES.put(path, java.util.Optional.of(img));
+		if (!smooth) HARD.add(img);
 	}
 
 	private static BufferedImage texture(String path) {

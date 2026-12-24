@@ -29,7 +29,7 @@ public final class ShortCoins {
 
 	/** The line with its long coin numbers short, or null when it has none. */
 	public static Component shorten(Component c) {
-		String all = c.getString();
+		String all = LinePictures.drawn(c); // character for character what is walked through below
 		Matcher m = COINS.matcher(all);
 		List<Object[]> reps = new ArrayList<>(); // {start, end, new text}
 		while (m.find()) {

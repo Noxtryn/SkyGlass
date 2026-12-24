@@ -14,13 +14,18 @@ public final class Pictures {
 	private Pictures() {
 	}
 
+	/** How a picture is drawn in another size or turned: as the game does it (hard pixels, and beyond its edge it begins anew), or so that its edge goes on, with hard or soft pixels. */
+	private enum Way {
+		GAME, HARD, SOFT
+	}
+
 	/** A picture that is painted again and again: paint into {@link #image}, then {@link #update}. */
 	public static final class Canvas {
 		// #mc<26.4
 		private final net.minecraft.client.renderer.texture.DynamicTexture texture;
 
-		private Canvas(Identifier id, String name, NativeImage image, boolean smooth) {
-			texture = smooth ? new Smooth(name, image) : new net.minecraft.client.renderer.texture.DynamicTexture(() -> name, image);
+		private Canvas(Identifier id, String name, NativeImage image, Way way) {
+			texture = way == Way.GAME ? new net.minecraft.client.renderer.texture.DynamicTexture(() -> name, image) : new Held(name, image, way == Way.SOFT);
 			Minecraft.getInstance().getTextureManager().register(id, texture);
 		}
 
@@ -40,11 +45,11 @@ public final class Pictures {
 		private final net.minecraft.client.renderer.texture.TextureResources texture;
 		private NativeImage image;
 
-		private Canvas(Identifier id, String name, NativeImage image, boolean smooth) {
+		private Canvas(Identifier id, String name, NativeImage image, Way way) {
 			this.image = image;
-			texture = smooth ? net.minecraft.client.renderer.texture.TextureResources.from2dImage(() -> name, image,
-					com.mojang.blaze3d.systems.RenderSystem.getSamplerCache().getClampToEdge(com.mojang.renderpearl.api.textures.FilterMode.LINEAR))
-					: net.minecraft.client.renderer.texture.TextureResources.from2dImage(() -> name, image);
+			texture = way == Way.GAME ? net.minecraft.client.renderer.texture.TextureResources.from2dImage(() -> name, image)
+					: net.minecraft.client.renderer.texture.TextureResources.from2dImage(() -> name, image, com.mojang.blaze3d.systems.RenderSystem.getSamplerCache()
+							.getClampToEdge(way == Way.SOFT ? com.mojang.renderpearl.api.textures.FilterMode.LINEAR : com.mojang.renderpearl.api.textures.FilterMode.NEAREST));
 			Minecraft.getInstance().getTextureManager().registerProvider(id, new net.minecraft.client.renderer.texture.ExternalTextureProvider(texture));
 		}
 
@@ -71,12 +76,13 @@ public final class Pictures {
 	}
 
 	// #mc<26.4
-	/** A texture whose pixels run into each other when it is drawn bigger or smaller (6.4: photos, not pixel art). */
-	private static final class Smooth extends net.minecraft.client.renderer.texture.DynamicTexture {
-		private Smooth(String name, NativeImage image) {
+	/** A texture whose edge goes on beyond it; soft: its pixels run into each other when it is drawn bigger or smaller (6.4: photos, not pixel art). */
+	private static final class Held extends net.minecraft.client.renderer.texture.DynamicTexture {
+		private Held(String name, NativeImage image, boolean soft) {
 			super(() -> name, image);
-			sampler = com.mojang.blaze3d.systems.RenderSystem.getSamplerCache().getClampToEdge(com.mojang.blaze3d.textures.FilterMode.LINEAR); // #mc26.2
-			//#mc26.3 sampler = com.mojang.blaze3d.systems.RenderSystem.getSamplerCache().getClampToEdge(com.mojang.renderpearl.api.textures.FilterMode.LINEAR);
+			var filter = soft ? com.mojang.blaze3d.textures.FilterMode.LINEAR : com.mojang.blaze3d.textures.FilterMode.NEAREST; // #mc26.2
+			//#mc26.3 var filter = soft ? com.mojang.renderpearl.api.textures.FilterMode.LINEAR : com.mojang.renderpearl.api.textures.FilterMode.NEAREST;
+			sampler = com.mojang.blaze3d.systems.RenderSystem.getSamplerCache().getClampToEdge(filter);
 		}
 	}
 	// #end
@@ -91,16 +97,23 @@ public final class Pictures {
 
 	/** Like {@link #put}, for a photo or a drawn map: soft instead of hard pixels when it is drawn in another size. */
 	public static void smooth(Identifier id, String name, NativeImage image) {
-		drop(id);
-		Canvas c = new Canvas(id, name, image, true);
-		ALL.put(id, c);
+		Canvas c = canvas(id, name, image, Way.SOFT);
 		//#mc26.4 c.done();
 	}
 
 	/** A picture that is painted again and again (see {@link Canvas}); {@code image} belongs to it from now on. */
 	public static Canvas canvas(Identifier id, String name, NativeImage image) {
+		return canvas(id, name, image, Way.GAME);
+	}
+
+	/** The same for one of which a turned piece is drawn: beyond the picture its edge goes on. {@code soft}: no hard pixels. */
+	public static Canvas held(Identifier id, String name, NativeImage image, boolean soft) {
+		return canvas(id, name, image, soft ? Way.SOFT : Way.HARD);
+	}
+
+	private static Canvas canvas(Identifier id, String name, NativeImage image, Way way) {
 		drop(id);
-		Canvas c = new Canvas(id, name, image, false);
+		Canvas c = new Canvas(id, name, image, way);
 		ALL.put(id, c);
 		return c;
 	}

@@ -21,8 +21,8 @@ Weiter verboten: Befehle, die etwas **tun** (`!warp`, `!allinv`, Auto-Invite, Re
 Jeder, der SkyGlass benutzt, hat eine Rolle. Sie steigt mit der Zeit seit der ersten Anmeldung **und** der Spielzeit mit der Mod.
 
 > **Schneller aufsteigen (23.12.2026, sein Wunsch):** aktive Spieler sollen eher eine Rolle bekommen, Member schon nach einer Stunde **oder** beim dritten Mal. Die
-> neuen Zahlen stehen unten in der Spalte „neu ab“. Sie gelten, **sobald der Dienst damit ausgerollt ist** (`src/users.js` dort, vorbereitet und getestet, nicht
-> ausgerollt); bis dahin gilt „bisher ab“. Die Mod selbst muss dafür nicht neu: der Dienst nennt ihr die Stufen (`steps` in seinen Antworten, gelesen in `roles/RolesCloud`). Er
+> neuen Zahlen stehen unten in der Spalte „neu ab“. Sie gelten **seit dem 24.12.2026** (`src/users.js` im Dienst, an dem Tag
+> ausgerollt); davor galt „bisher ab“. Die Mod selbst muss dafür nicht neu: der Dienst nennt ihr die Stufen (`steps` in seinen Antworten, gelesen in `roles/RolesCloud`). Er
 > zählt dafür mit, wie oft jemand wiederkam (`visits`, eine Zahl; ein neuer Besuch nach 30 Minuten Pause). Eine höhere Rolle heißt auch mehr KI-Fragen am Tag.
 Vor dem Namen steht ein Diamant ◆ in der Farbe der Rolle – in Tab-Liste, Namensschild, Chat und Scoreboard, sichtbar für alle
 SkyGlass-Nutzer.
@@ -41,7 +41,7 @@ SkyGlass-Nutzer.
 
 | Phase | Inhalt | Braucht | Stand |
 |---|---|---|---|
-| **R1 – Register** | Worker: Nutzerliste (UUID, Name, erste Anmeldung, Spielzeit, Rolle). Anmeldung mit Nachweis über Mojangs Session-Server (wie Essential: der Worker prüft, dass die UUID echt ist; das Zugangs-Token geht nie an den Worker) | Worker neu ausrollen, `OWNER_UUID` setzen | ✔ gebaut 1.12. (Worker: `src/users.js`, `src/roles.js`, 95 Tests grün), nicht ausgerollt |
+| **R1 – Register** | Worker: Nutzerliste (UUID, Name, erste Anmeldung, Spielzeit, Rolle). Anmeldung mit Nachweis über Mojangs Session-Server (wie Essential: der Worker prüft, dass die UUID echt ist; das Zugangs-Token geht nie an den Worker) | Worker neu ausrollen, `OWNER_UUID` setzen | ✔ gebaut 1.12. (Worker: `src/users.js`, `src/roles.js`, 95 Tests grün), live |
 | **R2 – Abzeichen** | ◆ und Farbe in Tab, Namensschild, Chat, Scoreboard; Liste der Nutzer im Lobby wird gebündelt abgefragt und gecacht (FPS) | R1 | ✔ gebaut 1.12. (`roles/Badges`; Scoreboard: Party-Liste), im Spiel ungetestet |
 | **R3 – Besitzer-Menü** | Fenster nur für den Besitzer: alle Nutzer, Rolle, Fortschritt; Rolle vergeben (Friend, jede Stufe). Der Worker lässt das nur für die Besitzer-UUID zu | R1 | ✔ gebaut 1.12. (`/sg roles` > Users), ungetestet |
 | **R4 – Fortschritt und Erfolge** | eigene Seite: aktuelle Rolle, Balken bis zur nächsten, Erfolge (erste Chimera, 1000 Burrows, 100 h …), die den Aufstieg beschleunigen | R1 | ✔ gebaut 1.12. (12 Erfolge), ungetestet |

@@ -254,23 +254,12 @@ public final class HollowsMap {
 		g.pose().rotate((float) Math.toRadians(mc.player.getYRot() + 180));
 		Glass.begin();
 		try {
-			kite(g, 1.3f, INK);
-			kite(g, 0.86f, 0xFFFFFFFF);
+			Theme.arrow(g, 1.3f, INK);
+			Theme.arrow(g, 0.86f, 0xFFFFFFFF);
 		} finally {
 			Glass.end(g);
 			g.pose().popMatrix();
 		}
-	}
-
-	/** The arrow's two wings, with soft edges. */
-	private static void kite(GuiGraphicsExtractor g, float s, int c) {
-		float tip = -4.6f * s, foot = 3.6f * s, wing = 3.1f * s, notch = 1.8f * s;
-		Glass.quad(g, 0, tip, c, -wing, foot, c, 0, notch, c, 0, notch, c);
-		Glass.quad(g, 0, tip, c, 0, notch, c, wing, foot, c, wing, foot, c);
-		Glass.line(g, 0, tip, -wing, foot, 0.6f, c);
-		Glass.line(g, 0, tip, wing, foot, 0.6f, c);
-		Glass.line(g, -wing, foot, 0, notch, 0.6f, c);
-		Glass.line(g, wing, foot, 0, notch, 0.6f, c);
 	}
 
 	/** Translucent walls on the area borders near you. */

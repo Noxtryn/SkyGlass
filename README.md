@@ -217,11 +217,12 @@ your Minecraft name goes there when you press "Join" or "Fits me", and "Join" wr
 map in the Hub is loaded from the link you enter.
 
 When you ask SkyGlass AI, SkyAttribute or SkyForge something - and only after you allowed it once - the question goes to the
-SkyGlass service and to Claude by Anthropic, with the chat so far, a screenshot if you attached one, and what SkyGlass sees of your
+SkyGlass service and to the AI model that answers (an open model at Cloudflare; for some roles Claude by Anthropic, or an open model at
+Groq), with the chat so far, a screenshot if you attached one, and what SkyGlass sees of your
 game: island, Ironman status, game language, your scoreboard and your own tab-list widgets (purse, skills, stats, pet ...), your
 armour and held item, your todos, your SkyAttribute and SkyForge goals and their last chat, and your Minecraft name and profile name
 so your profile can be read (all of that can be switched off). To answer, the service looks things up - the community SkyBlock
-wiki, Coflnet for prices, Modrinth, Hypixel's API, the web - and Claude may ask SkyForge, SkyAttribute and your item counts in the
+wiki, Coflnet for prices, Modrinth, Hypixel's API, the web - and the AI may ask SkyForge, SkyAttribute and your item counts in the
 mod; a change there is only proposed and you apply it with a button. Nothing of your questions is stored there.
 
 Roles, Chroma and Diana profiles sign in with your Minecraft account. Messages sent with <code>/sgc</code> go through the SkyGlass
@@ -283,7 +284,7 @@ Minecraft 26.2, 26.3 and 26.4 with Fabric, each with a jar of its own.
 
 SkyGlass, SkyAttribute and SkyForge are **MIT** (the film is not, see below). The code is original; data and other people's work inside the jar are listed with
 their authors and licences in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Thank you to NotEnoughUpdates, SkyHanni, SkyblockRepo,
-Elite, Feesh and SBO. The AI is Claude by Anthropic, reached through the SkyGlass service.
+Elite, Feesh and SBO. The AI is an open model at Cloudflare, or Claude by Anthropic, reached through the SkyGlass service.
 
 <p align="center"><sub>
   NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.<br>

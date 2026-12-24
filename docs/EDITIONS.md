@@ -85,7 +85,8 @@ risk.
   leaves the game), your play time with the mod, your role's name look, chat lines you send to the SkyGlass chat, and - if you share it -
   your Diana numbers and the names of what you wear.
 - SkyGlass AI (asks before the first question): your question, the chat, an attached screenshot and, if enabled, what the mod sees of
-  your game and your SkyBlock profile. Answers come from Claude by Anthropic through the author's service. Optional voice input and
+  your game and your SkyBlock profile. Answers come from an open model at Cloudflare or Groq, or from Claude by Anthropic, through
+  the author's service. Optional voice input and
   read-aloud use Cloudflare and Microsoft Azure.
 - Item data, prices and similar lists are downloaded from public sources. Details: PRIVACY.md.
 

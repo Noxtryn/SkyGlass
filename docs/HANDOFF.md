@@ -1,5 +1,22 @@
 # Übergabe: Stand des Projekts
 
+> **Nachtrag 24.12.2026: Version 6.5** (`CHANGELOG.md` unter `## 6.5`), auf seine Ansage: die Chat-Korrekturen vom 23.12. und die Mod-Seite der kostenlosen KI. **Im Spiel ist davon noch
+> nichts getestet.**
+>
+> - **KI** (`docs/AI-FREE-PLAN.md`, dort auch Zahlen und Reihenfolge): Der Dienst wird erst umgeschaltet, wenn 6.5 auf GitHub steht – erst diese Version sagt den Leuten, wer ihre Fragen bekommt. Sein
+>   Ja dazu ist da. Ob es schon so ist, steht in jeder Antwort des Dienstes (`by`, in der Mod die Zeile unter der Antwort). Zurück: `wrangler rollback <vorige Version>`, oder ohne neues Ausrollen
+>   `node tools/admin.mjs ai off`. Das zweite braucht die Betreiber-Datei `~/.skyattribute-cloud/admin.json`, **die auf diesem PC fehlt** (`setup` legt einen neuen Schlüssel an: nur mit seinem Ja).
+> - **Minimap** (`docs/MINIMAP-PLAN.md`): Phase 1 ist gebaut, von oben in Farben (`map/MapSoil`). Ihr Code liegt seit 6.5 mit im Repo und in den Jars, aber **abgeschaltet**; zu sehen ist sie nur in
+>   Test-Bauten mit `-Ppreview=map`. **Vor jeder Veröffentlichung fehlt die Antwort von Hypixels Support** (Fragetext im Plan, Abschnitt 5). Darum steht sie nicht im `CHANGELOG.md`.
+> - **In seinen Instanzen (26.2 und 26.3) liegt seit dem 24.12. ein Test-Bau mit Minimap**, sonst gleich wie das Release. Diese Jars nie veröffentlichen.
+> - **Das Handbuch der KI** (`tools/ai/manual.mjs`) kommt jetzt aus dem echten Katalog beider Ausgaben, die Notizen der KI über die Mod sind vom 24.12.; beides geht mit dem Umschalten live.
+
+> **Nachtrag 23.12.2026, nachts: nach v6.4** (`CHANGELOG.md` unter `## 6.5`). **6.4 ist auf GitHub erschienen** (sechs Jars, bytegleich mit dem Bau hier).
+> Chatzeilen liest jeder Schritt nur noch über `ChatPipeline.plain`, nie über `getString()`: Chat Heads setzt einen Kopf als Bild in die Zeile, und den liest Minecraft als „[Name head]“ vor
+> (im Protokoll steht das nicht, dort nimmt Chat Heads es heraus). Wer eine Zeile neu schreibt, gibt ihr die Bilder mit `chat/LinePictures.back` zurück. Nachgestellt in `HeadsInChatTest`, **im Spiel ungetestet**.
+> Eine zusammengefasste Zeile nimmt nur ihre eigenen Reihen aus dem Chat (`ChatPipeline.takeRows`), nicht mehr über Minecrafts `refreshTrimmedMessages`: das brach alle hundert Nachrichten neu um
+> und ließ einen hochgescrollten Chat ans Ende springen (`ScrolledChatTest`). „Other players' deaths“ lässt die Zeilen des eigenen Teams in Dungeon und Kuudra stehen (`ChatFilter.team`).
+
 > **Nachtrag 23.12.2026: Version 6.4** (`CHANGELOG.md` unter `## 6.4`), alle Punkte aus seinen drei Diana-/SBO-/Party-Finder-Aufträgen am Code geprüft und die Lücken gebaut.
 > **6.2 und 6.3 sind nie auf GitHub erschienen:** die Tags gibt es, aber der Lauf brach am Schritt „The prebuilt cheat jar for 26.2“ ab, weil der Zweig `prebuilt-v6.2` bzw. `-v6.3` und
 > die Prüfsumme in `release/prebuilt.sha256` fehlten (`docs/EDITIONS.md`). Vor jedem Tag also: Jar bauen, Prüfsumme committen, Zweig pushen, dann der Tag. **Im Spiel ist von 6.4 noch nichts getestet.**
@@ -7,13 +24,12 @@
 > - **Hypixels Zeichen** (Dezember 2026): Herz, Mana, Verteidigung, Pest, Magic Find, Ort … kommen als Buchstaben einer eigenen Schrift (U+E000 aufwärts; Herz = U+E010). Alte Vergleiche
 >   mit ❤ ✎ ❈ finden nichts mehr. Namensschilder liest man über `NameCache.plain` (übersetzt sie), Scoreboard und Tab reinigt `BoardParser.clean`, Chatzeilen brauchen `Glyphs.none`
 >   oder ein Muster, das ein Zeichen verträgt. Liste: SkyHanni-REPO `regexesModern.json` (MIT). Alt geblieben: ☠ ☄ ❄ und ♨ (Hitze).
-> - **Rollen schneller** (Member nach 1 h oder beim 3. Mal …, `docs/PARTY-ROLES-PLAN.md`): im Dienst vorbereitet und getestet, **nicht ausgerollt** – das braucht sein Ja und seine Anmeldung bei
->   Cloudflare. Die Mod zeigt bis dahin die bisherigen Stufen.
+> - **Rollen schneller** (Member nach 1 h oder beim 3. Mal …, `docs/PARTY-ROLES-PLAN.md`): **live seit 24.12.2026** mit seinem Ja (danach 10 Nutzer New → Member, 8 Member → Regular). Die Mod
+>   bekommt die Stufen vom Dienst; im Spiel ist die Anzeige noch nicht gesehen.
 > - **SBO Party Finder** (`party/`): nutzt nur, was SBOs Dienst ohne Schlüssel hergibt, und das Flüstern, das SBO selbst als Ersatzweg liest. SBO kann das jederzeit ändern; ein Okay von dort steht aus.
 >   Eigene Parties erstellen: nein (sein Wort).
 > - **Hub-Karte**: gemeint war die Karte, die im Hub hängt (`world/HubMap`, `/sg hubmap`), nicht die HUD-Karte aus 6.2 – die ist weg.
-> - **Minimap pro Insel** (sein Auftrag, noch nicht gebaut): Plan mit Muster in `docs/MINIMAP-PLAN.md`.
-> - **KI kostenlos für Member, Claude nur für Friends und Owner, automatischer Wechsel** (sein Auftrag, noch nicht gebaut): `docs/AI-FREE-PLAN.md`.
+> - **Minimap pro Insel** und **KI kostenlos für Member, Claude nur für Friends und Owner, automatischer Wechsel**: siehe den Nachtrag vom 24.12. oben.
 
 > **Nachtrag 15.12.2026: Version 5.6** für 26.2, 26.3 und 26.4 auf GitHub, auf seine Ansage. Was darin ist: `CHANGELOG.md` unter `## 5.6`; der Mining-Plan (Phasen 1 bis 4
 > gebaut, 5 offen) in `docs/PHASES-MINING.md`. **Fast alles davon ist im Spiel ungetestet.** Die Texte der Chocolate Factory (`events/FactoryState`) stammen aus dem Wiki und dem
@@ -65,7 +81,7 @@
 > Bändern, Symbolen und festen Farben (`board/BoardPanel`). Danach auf seinen Wunsch in sechs Phasen **jedes HUD im selben Look** (`ui/Widget` + `BandFace`,
 > `Bands`, `Signs`, `Hues`; der alte Karten-Look ist entfernt). Die Bilder malt `look/LookTest` (`build/look/boards-*.png`, `cards-*.png`) aus dem echten Code
 > (`look/Cards`). Scoreboard und die ersten Phasen liefen in seinem Spiel ohne Fehler im Log; wie es ihm gefällt, hat er noch nicht gesagt.
-> Das KI-Handbuch im Dienst (`skyglass-Cloud`, `src/knowledge/manual.js`) beschreibt noch den alten Profit-Tracker – ändern geht nur mit einem Deploy auf sein Wort.
+> Das KI-Handbuch im Dienst (`skyglass-Cloud`, `src/knowledge/manual.js`) ist live noch das vom 30.11.; neu erzeugt liegt es seit 24.12. auf dem Zweig `gratis-ki` (`docs/WORKFLOW.md`, „AI Tools“).
 
 Stand **4.12.2026**, Version in `gradle.properties`: **4.40** (lokaler Test-Build). Letzter Release auf GitHub: **v4.9**.
 Alles seit 4.9 liegt uncommittet im Arbeitsverzeichnis – rund 30 Test-Builds, **im Spiel vom Besitzer noch nicht durchgetestet**.
@@ -152,8 +168,11 @@ Release der Mod.
 ## Der Dienst
 
 Cloudflare Worker (Nachbarordner `skyglass-Cloud`): SkyGlass AI (Claude, SSE-Stream, Profil des Spielers vor jeder Frage,
-Werkzeuge in der Mod), Rollen/Chroma/Roster, SkyGlass-Chat, Diana-Profile, Stimme (Whisper) und Vorlesen (Azure). Zuletzt
-ausgerollt am 4.12.2026 mit seiner Erlaubnis. Dort liegen seit 23.12.2026 die schnelleren Rollen (`src/users.js`, 134 Tests grün), noch nicht ausgerollt. Was er sendet und behält: `PRIVACY.md` (dort muss jede neue Online-Funktion
+Werkzeuge in der Mod), Rollen/Chroma/Roster, SkyGlass-Chat, Diana-Profile, Stimme (Whisper) und Vorlesen (Azure). Der Ordner liegt
+seit 24.12.2026 auf dem PC neben `Quellcode` (vorher nur auf der SD-Karte, die Kopie dort ist ab da alt). **Zuletzt ausgerollt am 24.12.2026** mit seiner
+Erlaubnis: schnellere Rollen (`src/users.js`, 134 Tests grün); der Ordner ist seitdem gleich mit dem laufenden Code. Vorher lief die Fassung vom 15.12.2026, deren weiterer Owner
+(`OWNER_UUID_LIST`) in keinem Ordner stand – deshalb **vor jedem Ausrollen den laufenden Code holen und vergleichen** (`wrangler init --from-dash <Name> --no-delegate-c3` in einen leeren
+Ordner, dagegen `wrangler deploy --dry-run --outdir …`), dann `wrangler deploy --strict`. Von älteren Kopien (SD-Karte) nicht ausrollen: das nähme beides zurück. Was er sendet und behält: `PRIVACY.md` (dort muss jede neue Online-Funktion
 eingetragen werden).
 
 ## Auf Hypixel unbestätigt

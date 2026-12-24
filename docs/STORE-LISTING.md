@@ -182,7 +182,8 @@ mod; use of any mod there is at your own risk.
   gets your Minecraft name and id (confirmed by Mojang - your session never leaves the game), your play time with the mod, the look of
   your name, the lines you write in the SkyGlass chat and, if you share it, your Diana numbers and the names of what you wear.
 - **SkyGlass AI** asks before your first question: then your question, the chat, a screenshot if you attach one and - if enabled -
-  what the mod sees of your game and your SkyBlock profile go to the SkyGlass service and to Claude by Anthropic. Optional voice
+  what the mod sees of your game and your SkyBlock profile go to the SkyGlass service and to the AI model that answers (an open
+  model at Cloudflare or Groq, or Claude by Anthropic). Optional voice
   input and read-aloud use Cloudflare and Microsoft Azure.
 - Item data and prices are downloaded from public sources (hysky.de, Hypixel's public API, GitHub).
 

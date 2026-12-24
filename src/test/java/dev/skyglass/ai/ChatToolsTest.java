@@ -82,7 +82,7 @@ class ChatToolsTest {
 		// the note is kept with the answer
 		ChatLog c = new ChatLog("20261130-153012-a1b2", "skyglass", 1);
 		c.add(new ChatLog.Message("user", "q", 2, null, null));
-		c.add(new ChatLog.Message("assistant", a.text(), 3, "cloud", null, null, a.sources(), a.used()));
+		c.add(new ChatLog.Message("assistant", a.text(), 3, "cloud", null, null, a.sources(), a.used(), a.by().line()));
 		ChatLog back = ChatLog.fromJson(c.toJson());
 		assertEquals(a.used(), back.messages().get(1).used());
 		assertNull(back.messages().get(0).used());

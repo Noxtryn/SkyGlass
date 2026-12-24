@@ -1,6 +1,8 @@
 package dev.skyglass.ai;
 
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.mojang.text2speech.Narrator;
 import dev.skyglass.SkyGlass;
 import dev.skyglass.config.GlassConfig;
 import java.net.URI;
@@ -9,6 +11,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
@@ -21,6 +24,8 @@ import org.lwjgl.system.MemoryUtil;
  * bubble (at most 400 characters; the whole answer stays in /sg ai). The SkyGlass service turns it into speech ({@code POST /v1/speak},
  * a Microsoft Azure neural voice - Cloudflare has no German one) and sends back a WAV, played here through one OpenAL source at the
  * pet's own "Voice volume" (times the master volume). Off unless "Read answers aloud" is on; the talk key or leaving the world stops it.
+ * Azure reads half a million characters a month for free; once those are used up the service says so, and the computer's own voice (the
+ * one Minecraft's narrator uses: free, no network, plainer) reads instead (24.12.2026).
  * <p>FPS: the request runs in the background; a tick only asks the source whether it is still playing.
  */
 public final class PetSpeech {
@@ -30,6 +35,11 @@ public final class PetSpeech {
 	/** Counts requests, so an answer that arrives after a newer one (or a stop) is dropped. */
 	private static int ticket;
 	private static volatile boolean loading;
+	/** The month's free voice is used up: the computer reads until the game is started again. */
+	private static boolean own;
+	private static Narrator computer;
+	/** About when the computer is done reading (it does not tell), 0 when it is not. */
+	private static long ownUntil;
 
 	private PetSpeech() {
 	}
@@ -40,6 +50,7 @@ public final class PetSpeech {
 
 	/** Playing right now. */
 	static boolean speaking() {
+		if (System.currentTimeMillis() < ownUntil) return true;
 		if (source == 0) return false;
 		try {
 			return AL10.alGetSourcei(source, AL10.AL_SOURCE_STATE) == AL10.AL_PLAYING;
@@ -55,10 +66,15 @@ public final class PetSpeech {
 	/** Reads {@code text} aloud when "Read answers aloud" is on; quietly does nothing otherwise or on any error. */
 	static void say(String text) {
 		GlassConfig cfg = GlassConfig.get();
-		if (!cfg.aiSpeak || !cfg.aiConsent || !AiCloud.available() || text == null) return;
+		if (!cfg.aiSpeak || !AiCloud.allowed(cfg) || !AiCloud.available() || text == null) return;
 		String t = clean(text);
 		if (t.isEmpty()) return;
 		stop();
+		Minecraft mc = Minecraft.getInstance();
+		if (own) {
+			readOwn(mc, t);
+			return;
+		}
 		int mine = ++ticket;
 		loading = true;
 		JsonObject o = new JsonObject();
@@ -69,13 +85,17 @@ public final class PetSpeech {
 		HttpRequest req = AiCloud.signed(HttpRequest.newBuilder(URI.create(AiCloud.url() + "/v1/speak")).timeout(Duration.ofSeconds(20))
 				.header("Content-Type", "application/json").header("User-Agent", "SkyGlass/" + SkyGlass.version() + " (Fabric mod)")
 				.POST(HttpRequest.BodyPublishers.ofString(o.toString()))).build();
-		Minecraft mc = Minecraft.getInstance();
 		HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofByteArray()).handle((res, err) -> {
 			Wav w = err == null && res.statusCode() == 200 ? Wav.parse(res.body()) : null;
+			boolean usedUp = err == null && res.statusCode() == 429 && monthOver(res.body());
 			mc.execute(() -> {
 				if (mine != ticket) return; // stopped or replaced meanwhile
 				loading = false;
 				if (w != null) play(mc, w);
+				else if (usedUp) {
+					own = true;
+					readOwn(mc, t);
+				}
 			});
 			return null;
 		});
@@ -86,6 +106,29 @@ public final class PetSpeech {
 		ticket++;
 		loading = false;
 		free();
+		if (ownUntil != 0 && computer != null) computer.clear();
+		ownUntil = 0;
+	}
+
+	/** Whether the service turned a reading away because the month's free characters are used up. Pure (tests). */
+	static boolean monthOver(byte[] body) {
+		try {
+			return JsonParser.parseString(new String(body, StandardCharsets.UTF_8)).getAsJsonObject().get("scope").getAsString().equals("month");
+		} catch (RuntimeException e) {
+			return false;
+		}
+	}
+
+	/** Reads with the computer's own voice; quiet on a computer without one (Linux without flite). */
+	private static void readOwn(Minecraft mc, String text) {
+		try {
+			if (computer == null) computer = Narrator.getNarrator();
+			if (!computer.active()) return;
+			computer.say(text, true, gain(mc));
+			ownUntil = System.currentTimeMillis() + 500 + text.length() * 70L;
+		} catch (RuntimeException | LinkageError e) {
+			SkyGlass.LOGGER.warn("SkyGlass AI: the computer's voice does not work", e);
+		}
 	}
 
 	private static void play(Minecraft mc, Wav w) {
@@ -134,7 +177,8 @@ public final class PetSpeech {
 	}
 
 	private static void tick(Minecraft mc) {
-		if (source == 0 && !loading) return;
+		if (source == 0 && !loading && ownUntil == 0) return;
+		if (ownUntil != 0 && System.currentTimeMillis() >= ownUntil) ownUntil = 0;
 		GlassConfig cfg = GlassConfig.get();
 		if (mc.player == null || !cfg.aiSpeak || !cfg.aiPet) {
 			stop();
@@ -166,7 +210,7 @@ public final class PetSpeech {
 			int rate = 0, channels = 0, bits = 0, fmt = 0;
 			int p = 12;
 			while (p + 8 <= b.length) {
-				String id = new String(b, p, 4, java.nio.charset.StandardCharsets.US_ASCII);
+				String id = new String(b, p, 4, StandardCharsets.US_ASCII);
 				int len = bb.getInt(p + 4);
 				int start = p + 8;
 				if (len < 0) return null;

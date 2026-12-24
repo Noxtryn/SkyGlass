@@ -50,6 +50,7 @@ public final class HudCards {
 				new Card("crimson reputation", dev.skyglass.board.CrimsonReputation::render),
 				new Card("route", dev.skyglass.nav.Route::renderHud),
 				new Card("navigator", dev.skyglass.nav.Navigator::renderHud),
+				new Card("minimap", dev.skyglass.map.MiniMap::render), // under the others: it is there all the time
 				new Card("hollows map", dev.skyglass.mining.HollowsMap::render),
 				new Card("commissions", dev.skyglass.mining.CommissionHud::render),
 				new Card("shaft pity", dev.skyglass.board.ShaftPityHud::render),

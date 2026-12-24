@@ -34,7 +34,11 @@ final class CatalogSkills {
 				.group("Slayer", "",
 						feature("Titles: boss, slain + time, failed", c -> c.slayerAlerts, (c, v) -> c.slayerAlerts = v).recommended(),
 						feature("Park: every miniboss until you hit it once", c -> c.miniTag, (c, v) -> c.miniTag = v).recommended()
-								.note("A title, a glow through walls; first hit bright note, second low").keywords("miniboss mini boss park howling cave wolf sven tag hit loot"),
+								.note("A title; first hit bright note, second low")
+								// #full
+								.note("A title, a glow through walls; first hit bright note, second low")
+								// #end
+								.keywords("miniboss mini boss park howling cave wolf sven tag hit loot"),
 						feature("Sven: title before the pups come", c -> c.svenPups, (c, v) -> c.svenPups = v).recommended()
 								.note("At a little over half health").keywords("sven wolf slayer pups packmaster"),
 						feature("BOSS SOON when the quest is 90% full", c -> c.slayerSoon, (c, v) -> c.slayerSoon = v).recommended(),

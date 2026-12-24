@@ -81,13 +81,13 @@ public final class GlassChat {
 	static ChatChannel channelOf(Component c) {
 		if (channels.containsKey(c)) return channels.get(c);
 		if (channels.size() > 600) channels.clear();
-		ChatChannel ch = ChatClassifier.classify(c.getString(), () -> firstColor(c));
+		ChatChannel ch = ChatClassifier.classify(ChatPipeline.plain(c), () -> firstColor(c));
 		channels.put(c, ch);
 		return ch;
 	}
 
 	private static int firstColor(Component c) {
-		Optional<Integer> color = c.visit((style, text) -> text.isBlank() ? Optional.empty()
+		Optional<Integer> color = c.visit((style, text) -> text.isBlank() || text.charAt(0) == LinePictures.SIGN ? Optional.empty()
 				: Optional.of(style.getColor() == null ? -1 : style.getColor().getValue()), net.minecraft.network.chat.Style.EMPTY);
 		return color.orElse(-1);
 	}
@@ -183,7 +183,7 @@ public final class GlassChat {
 	public static boolean copy(int button, boolean ctrl) {
 		GuiMessage.Line l = hoveredLine;
 		if (!GlassConfig.get().chatCopy || button != 0 || !ctrl || l == null || System.currentTimeMillis() - hoveredAt > 500) return false;
-		String text = l.parent().content().getString().strip();
+		String text = ChatPipeline.plain(l.parent().content());
 		if (text.isEmpty()) return false;
 		Minecraft.getInstance().keyboardHandler.setClipboard(text);
 		dev.skyglass.gui.LuckShow.say("Copied", 0x8FE3D6);

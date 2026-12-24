@@ -242,16 +242,18 @@ def generateCloudConfig = tasks.register("generateCloudConfig") {
 	def value = cloudUrl
 	def forMc = mc
 	def forEdition = editionName
+	def preview = (findProperty("preview") ?: "").toString().trim() // what only a test build has (24.12.2026): gradlew build -Ppreview=map - never a release (dev/skyglass/Preview)
 	inputs.property "cloudUrl", value
 	inputs.property "mc", forMc
 	inputs.property "edition", forEdition
+	inputs.property "preview", preview
 	outputs.dir out
 	doLast {
 		def f = out.get().file("assets/skyglass/cloud.properties").asFile
 		f.parentFile.mkdirs()
 		f.text = "# set at build time: gradlew build -PcloudUrl=https://...  (empty = no online service)\nurl=" + value + "\n"
 		def e = out.get().file("assets/skyglass/edition.properties").asFile
-		e.text = "# set at build time\nminecraft=" + forMc + "\nedition=" + forEdition + "\n"
+		e.text = "# set at build time\nminecraft=" + forMc + "\nedition=" + forEdition + (preview ? "\npreview=" + preview : "") + "\n"
 	}
 }
 sourceSets.main.resources.srcDir(generateCloudConfig)
@@ -318,6 +320,7 @@ if (legit) {
 					def name = own.toPath().relativize(f.toPath()).toString().replace("\\", "/").replace(".java", "")
 					if (name != "StoreWelcome" && !text(name).contains("skyglass-store-stub")) problems << "not the legit edition's own class: ${name}"
 				}
+				if (new String(zip.getInputStream(zip.getEntry("assets/skyglass/edition.properties")).bytes, "UTF-8").contains("preview=")) problems << "a test build (-Ppreview)"
 				def about = zip.getEntry("fabric.mod.json")
 				def description = about == null ? "" : new String(zip.getInputStream(about).bytes, "UTF-8")
 				if (description.contains("ESP")) problems << "fabric.mod.json still speaks of ESP"

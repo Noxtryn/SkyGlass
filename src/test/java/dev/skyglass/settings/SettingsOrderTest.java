@@ -39,7 +39,7 @@ class SettingsOrderTest {
 		assertEquals(List.of("Look", "Visuals", "Performance"), tabs("Appearance"));
 		assertEquals(List.of("HUD & Widgets", "Scoreboard", "Tab List"), tabs("HUD"));
 		assertEquals(List.of("Menus", "Tooltips", "Items", "Storage & Sets"), tabs("Items"));
-		assertEquals(List.of("Navigation", "Waypoints"), tabs("Navigation"));
+		assertEquals(dev.skyglass.Preview.MAP ? List.of("Navigation", "Minimap", "Waypoints") : List.of("Navigation", "Waypoints"), tabs("Navigation"));
 		assertEquals(List.of("Roles", "Chroma"), tabs("Roles"));
 		assertEquals(List.of("General", "Keys"), tabs("General"));
 	}

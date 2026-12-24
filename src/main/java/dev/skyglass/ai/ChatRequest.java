@@ -11,7 +11,7 @@ import java.util.List;
  * What goes to the SkyGlass service ({@code POST /v1/chat}, SkyGlass-Cloud/src/chat.js) and what comes back - pure Java, so the
  * tests check the limits the service enforces: at most 12 messages that take turns (player first and last), 1,000 characters per
  * question, 6,000 per answer, 20,000 together; a picture only on the last question. Since AI 16 (30.11.2026) the service may answer
- * with a {@link Need}: Claude asks a tool of the mod (SkyForge, SkyAttribute, the player's items); the mod runs it and sends the
+ * with a {@link Need}: the model asks a tool of the mod (SkyForge, SkyAttribute, the player's items); the mod runs it and sends the
  * results with the signed state ({@link #resume}).
  */
 public final class ChatRequest {
@@ -24,13 +24,70 @@ public final class ChatRequest {
 	}
 
 	/**
-	 * An answer: the text (Markdown), its sources, how many questions are left today, whether it was cut short, and what was looked up
-	 * for it ("Wiki · Prices · 4 web searches", "" when nothing).
+	 * An answer: the text (Markdown), its sources, how many questions are left today, whether it was cut short, what was looked up for it
+	 * ("Wiki · Prices · 4 web searches", "" when nothing), and who wrote it.
 	 */
-	public record Answer(String text, List<ChatLog.Source> sources, int left, boolean cut, String used) {
+	public record Answer(String text, List<ChatLog.Source> sources, int left, boolean cut, String used, By by) {
 		public Answer(String text, List<ChatLog.Source> sources, int left, boolean cut) {
-			this(text, sources, left, cut, "");
+			this(text, sources, left, cut, "", By.CLAUDE);
 		}
+	}
+
+	/**
+	 * Who writes the answers (24.12.2026): Claude with the owner's key for Friends and the owner, its free reserve while Claude cannot, a
+	 * free open model for everyone else - the service decides by the role. {@code way}: "claude", "reserve", "free"; {@code model}: its name;
+	 * {@code why}: why it was not Claude ("credit", "key" ...), which only the owner is told. A service that says nothing asks Claude.
+	 */
+	public record By(String way, String model, String why) {
+		public static final By CLAUDE = new By("claude", "", "");
+
+		/** From an answer, or the "chat" of the status; an empty way in there: nobody answers before the day is over. */
+		static By read(JsonObject o) {
+			return o == null || !o.has("by") ? CLAUDE : new By(str(o, "by"), str(o, "model"), str(o, "why"));
+		}
+
+		/** "Claude Opus 5.5", "Reserve · GPT-OSS 120B", "Free model · Gemma 4 26B". */
+		public String line() {
+			return switch (way) {
+				case "reserve" -> named("Reserve");
+				case "free" -> named("Free model");
+				case "" -> "Used up for today";
+				default -> model.isEmpty() ? "Claude" : model;
+			};
+		}
+
+		private String named(String kind) {
+			return model.isEmpty() ? kind : kind + " · " + model;
+		}
+
+		/** What keeps Claude from the owner and who answers instead; "" when nothing does, and for everyone else. */
+		public String trouble() {
+			String what = switch (why) {
+				case "" -> "";
+				case "credit" -> "Claude has no credit left";
+				case "spend" -> "Claude's spending limit is reached";
+				case "month" -> "Claude's limit for this month is reached";
+				case "budget" -> "Today's budget for Claude is used up";
+				case "key", "denied" -> "Claude does not take the key";
+				case "model" -> "Claude's model is not available";
+				default -> "Claude did not answer";
+			};
+			return what.isEmpty() ? "" : what + (way.equals("reserve") ? " - the reserve answers" : way.equals("free") ? " - the free model answers" : "");
+		}
+
+		/** Whether that stays until the owner does something about it. */
+		public boolean stuck() {
+			return switch (why) {
+				case "credit", "spend", "key", "denied", "model" -> true;
+				default -> false;
+			};
+		}
+	}
+
+	/** The foot of an answer: who wrote it and what was looked up for it; both may be null or empty. */
+	public static String foot(String by, String used) {
+		String looked = used == null || used.isEmpty() ? "" : "Looked up: " + used;
+		return by == null || by.isEmpty() ? looked : looked.isEmpty() ? by : by + "  ·  " + looked;
 	}
 
 	/** A tool of the mod the model wants run: its call id, the tool's name and what it asks. */
@@ -173,7 +230,7 @@ public final class ChatRequest {
 					sources.add(new ChatLog.Source(s.get("title") != null && s.get("title").isJsonPrimitive() ? s.get("title").getAsString() : "", s.get("url").getAsString()));
 			}
 		}
-		return new Answer(t.getAsString(), sources, left(o), o.get("cut") != null && o.get("cut").isJsonPrimitive() && o.get("cut").getAsBoolean(), used(o));
+		return new Answer(t.getAsString(), sources, left(o), o.get("cut") != null && o.get("cut").isJsonPrimitive() && o.get("cut").getAsBoolean(), used(o), By.read(o));
 	}
 
 	/** "Wiki · Prices · SkyForge · 4 web searches": what the answer looked up, from the service's "tools", "searches" and "fetches". */
@@ -216,7 +273,7 @@ public final class ChatRequest {
 		}
 	}
 
-	private static String str(JsonObject o, String key) {
+	static String str(JsonObject o, String key) {
 		JsonElement e = o.get(key);
 		return e != null && e.isJsonPrimitive() ? e.getAsString() : "";
 	}
@@ -230,6 +287,13 @@ public final class ChatRequest {
 		}
 	}
 
+	/** Whether this player's own questions of the day are used up - not a budget of the service or the day's free answers for everyone. */
+	static boolean ownLimit(int status, JsonObject o) {
+		if (status != 429 || o == null || !"limit".equals(str(o, "error"))) return false;
+		String scope = str(o, "scope");
+		return !scope.equals("free") && !scope.endsWith("budget");
+	}
+
 	/** The words for a failed question (English, short; the service sends a code). */
 	public static String why(int status, JsonObject o) {
 		String code = o != null && o.get("code") != null && o.get("code").isJsonPrimitive() ? o.get("code").getAsString() : "";
@@ -241,6 +305,7 @@ public final class ChatRequest {
 				case "budget" -> "The AI's budget for today is used up - more tomorrow.";
 				case "guest-budget" -> "Today's questions for players who are not signed in are used up - with Roles online you have your own.";
 				case "ip-budget" -> "Your connection has used today's AI budget - more tomorrow.";
+				case "free" -> "The free AI answers of today are used up - more tomorrow.";
 				default -> "That was all questions for today - more tomorrow.";
 			};
 		}
@@ -251,9 +316,9 @@ public final class ChatRequest {
 		}
 		if (status == 400 && error.startsWith("unknown field")) return "The SkyGlass service is older than this build - try again in a little while.";
 		return switch (code) {
-			case "rate", "busy" -> "Claude is busy right now - try again in a minute.";
+			case "rate", "busy" -> "The AI is busy right now - try again in a minute.";
 			case "timeout" -> "No answer in time - try again.";
-			case "refused" -> "Claude did not answer that one.";
+			case "refused" -> "The AI did not answer that one.";
 			case "state" -> "That took too long - ask again.";
 			default -> status == 0 ? "Could not reach the SkyGlass service." : "Something went wrong (" + status + ") - try again.";
 		};

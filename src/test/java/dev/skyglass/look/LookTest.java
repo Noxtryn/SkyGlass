@@ -245,6 +245,51 @@ class LookTest {
 		down.save("diana-title-down");
 	}
 
+	/** 24.12.2026: the minimap on some islands - close, medium and far, turning with you and with north up. */
+	@Test
+	void theMinimap() throws Exception {
+		Easel[] both = new Easel[2];
+		for (int i = 0; i < 2; i++) {
+			cfg.theme = i == 0 ? "glassy" : "classic";
+			Easel e = both[i] = Easel.of(560, 420);
+			e.world();
+			Theme.hud = true;
+			var f = e.font();
+			var hub = dev.skyglass.board.Island.HUB;
+			var mines = dev.skyglass.board.Island.DWARVEN;
+			dev.skyglass.map.MapStage.paint(e, f, 8, 8, hub, false, -20, 70, -60, 120, 1, true);
+			dev.skyglass.map.MapStage.paint(e, f, 144, 8, mines, false, 0, 149, -40, 200, 1, true);
+			dev.skyglass.map.MapStage.paint(e, f, 280, 8, dev.skyglass.board.Island.CRIMSON, false, -360, 80, -560, 90, 1, true);
+			dev.skyglass.map.MapStage.paint(e, f, 416, 8, mines, true, 0, 128, 300, 250, 1, true); // the Glacite Tunnels
+			dev.skyglass.map.MapStage.paint(e, f, 8, 144, hub, false, -20, 70, -60, 120, 0, true);
+			dev.skyglass.map.MapStage.paint(e, f, 144, 144, hub, false, -20, 70, -60, 120, 2, true);
+			dev.skyglass.map.MapStage.paint(e, f, 280, 144, dev.skyglass.board.Island.HOLLOWS, false, 512, 100, 512, 30, 2, true);
+			dev.skyglass.map.MapStage.paint(e, f, 416, 144, dev.skyglass.board.Island.END, false, -580, 80, -280, 180, 1, true);
+			dev.skyglass.map.MapStage.paint(e, f, 8, 280, hub, false, -20, 70, -60, 120, 1, false);
+			dev.skyglass.map.MapStage.paint(e, f, 144, 280, dev.skyglass.board.Island.RIFT, false, -60, 72, -100, 0, 1, true);
+			dev.skyglass.map.MapStage.paint(e, f, 280, 280, dev.skyglass.board.Island.SPIDER, false, -280, 90, -260, 45, 1, true);
+			dev.skyglass.map.MapStage.paint(e, f, 416, 280, dev.skyglass.board.Island.GALATEA, false, -650, 80, 0, 300, 2, false);
+			Theme.hud = false;
+			assertEquals(0, e.pose().m20(), "the pose is back where it was");
+			e.save("minimap-" + cfg.theme);
+		}
+		assertTrue(both[0].differs(both[1]) > 100_000);
+	}
+
+	/** Its ground turns exactly as what stands on it does: a red square on the ground is where an NPC in its middle is drawn, wherever you look. */
+	@Test
+	void theMinimapsGroundTurnsWithItsMarks() {
+		for (String id : new String[] {"glassy", "classic"}) for (int zoom = 0; zoom < 3; zoom++) for (int yaw = -200; yaw <= 400; yaw += 40) for (boolean turns : new boolean[] {true, false}) {
+			cfg.theme = id;
+			Easel e = Easel.of(140, 140);
+			Theme.hud = true;
+			float[] at = dev.skyglass.map.MapStage.square(e, e.font(), 9, 9, yaw, zoom, turns);
+			Theme.hud = false;
+			int c = e.at(at[0], at[1]);
+			assertTrue((c >> 16 & 255) > 150 && (c & 255) < 150, id + " " + zoom + " " + yaw + ": " + Integer.toHexString(c));
+		}
+	}
+
 	/** Any window of SkyGlass, painted until its opening movement is over. */
 	private static Easel window(String id, String name, java.util.function.Supplier<net.minecraft.client.gui.screens.Screen> make) throws Exception {
 		cfg.theme = id;
@@ -406,6 +451,18 @@ class LookTest {
 		both("finder", () -> new dev.skyglass.finder.ItemFinderScreen(null, "drill"));
 		both("ai", () -> new dev.skyglass.ai.AiScreen(null));
 		both("shortcut", dev.skyglass.settings.SettingsSample::shortcut);
+	}
+
+	/** 24.12.2026: an answer says which model wrote it, the owner reads in red what keeps Claude away, and who had allowed the AI before is asked once more. */
+	@Test
+	void whoAnswered() throws Exception {
+		try {
+			both("ai-member", dev.skyglass.ai.AiSample::member);
+			both("ai-owner", dev.skyglass.ai.AiSample::owner);
+			both("ai-asked-again", () -> dev.skyglass.ai.AiSample.askedAgain(cfg));
+		} finally {
+			dev.skyglass.ai.AiSample.back(cfg);
+		}
 	}
 
 	/** 8.12.2026: other SkyBlock mods are there, too - the question at the first start, its list, the same from the settings, and beside all seven. */

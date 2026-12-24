@@ -1,5 +1,7 @@
 package dev.skyglass.chat;
 
+import dev.skyglass.board.BoardReader;
+import dev.skyglass.board.Island;
 import dev.skyglass.config.GlassConfig;
 import java.util.regex.Pattern;
 
@@ -77,6 +79,13 @@ public final class ChatFilter {
 		return false;
 	}
 
+	/** Whether a death line is about your team: in a dungeon and in Kuudra it says who is down, gone or back (23.12.2026). */
+	private static boolean team(String plain) {
+		if (plain.endsWith(" became a ghost.") || plain.endsWith(" reconnected.")) return true; // only a dungeon says so
+		Island island = BoardReader.island();
+		return island == Island.CATACOMBS || island == Island.KUUDRA;
+	}
+
 	private static long buffAt;
 
 	/** "New buff: ..." only right after a "New day!" line (other "New buff" lines are left alone). */
@@ -109,9 +118,9 @@ public final class ChatFilter {
 		if (c.chatHideBreaker && BREAKER.matcher(plain).matches()) return true;
 		// "[Sacks] +131 items. (Last 5s.)": the pickup log shows the same items while it runs (the tracker read the line before this)
 		if (c.chatHideSacks && plain.startsWith("[Sacks] ")) return true; // 5.2: its own switch, with the pickup log or without
-		if (c.chatHideDeaths && plain.charAt(0) == '☠' && DEATH.matcher(plain).matches()) return true;
-		// 5.2: other players' deaths only when they died near you
-		if (c.chatDeathsNear && plain.charAt(0) == '☠' && DEATH.matcher(plain).matches() && !near(plain)) return true;
+		// other players' deaths: all of them, or (5.2) all but those near you - your team's stay either way
+		if ((c.chatHideDeaths || c.chatDeathsNear) && plain.charAt(0) == '☠' && DEATH.matcher(plain).matches() && !team(plain)
+				&& (c.chatHideDeaths || !near(plain))) return true;
 		if (c.chatHideSlayerSpam && SLAYER_SPAM.matcher(plain).matches()) return true;
 		if (c.chatHideChocolateUpgrades && CHOC_UPGRADE.matcher(plain).matches()) return true;
 		if (plain.charAt(0) == '[' && dev.skyglass.combat.Arachne.hideLine(plain)) return true; // 6.12.2026: her lines away from her Sanctuary
@@ -121,7 +130,7 @@ public final class ChatFilter {
 		if (c.chatHideNoPests && plain.startsWith("There are") && NO_PESTS.matcher(plain).matches()) return true;
 		if (c.chatHideKernels && plain.startsWith("[NPC] ") && plain.endsWith(KERNEL)) return true;
 		if (c.chatHidePestSpawn && (PEST_SPAWN.matcher(plain).matches() || plain.equals("CLICK HERE to teleport to the plot!"))) return true;
-		if (c.chatHideVisitorTalk && plain.startsWith("[NPC] ") && dev.skyglass.board.BoardReader.island() == dev.skyglass.board.Island.GARDEN) {
+		if (c.chatHideVisitorTalk && plain.startsWith("[NPC] ") && BoardReader.island() == Island.GARDEN) {
 			java.util.regex.Matcher v = NPC_LINE.matcher(plain);
 			if (v.matches() && dev.skyglass.garden.Visitors.talk(v.group(1))) return true;
 		}

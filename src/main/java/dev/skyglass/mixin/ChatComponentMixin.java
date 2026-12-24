@@ -20,6 +20,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.List;
+import java.util.function.Predicate;
 
 /** Hooks the vanilla chat: counts incoming messages for the tabs and lets the glass chat wrap how a frame is drawn. */
 @Mixin(ChatComponent.class)
@@ -37,6 +38,8 @@ public abstract class ChatComponentMixin implements dev.skyglass.chat.ChatPipeli
 	@Shadow
 	@Final
 	private List<GuiMessage> allMessages;
+	@Shadow
+	private Predicate<GuiMessage> visibleMessageFilter;
 
 	@Shadow
 	private void addMessage(Component content, MessageSignature signature, GuiMessageSource source, GuiMessageTag tag) {
@@ -57,8 +60,10 @@ public abstract class ChatComponentMixin implements dev.skyglass.chat.ChatPipeli
 	}
 
 	@Override
-	public void skyglass$refresh() {
-		refreshTrimmedMessages();
+	public void skyglass$gone(GuiMessage msg) {
+		int scroll = dev.skyglass.chat.ChatPipeline.takeRows(trimmedMessages, msg, chatScrollbarPos);
+		if (scroll >= 0) chatScrollbarPos = scroll;
+		else if (visibleMessageFilter.test(msg)) refreshTrimmedMessages(); // another mod shows it in rows of its own
 	}
 
 	/** Filter, reward-block compacting and the duplicate counter (see ChatPipeline). */

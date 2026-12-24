@@ -25,7 +25,7 @@ final class CatalogItems {
 	private CatalogItems() {
 	}
 
-	record Pages(Page inventory, Page storage, Page nav, Page trackers, Page tooltips, Page items) {
+	record Pages(Page inventory, Page storage, Page nav, Page map, Page trackers, Page tooltips, Page items) {
 	}
 
 	static Pages build() {
@@ -293,6 +293,21 @@ final class CatalogItems {
 								.note("A short glow where you leave and arrive - fewer with Effects: Minimal, none with Off").keywords("teleport pulse burst warp etherwarp aote aotv effect flash glow"),
 						slider("Glide length", 80, 500, 20, c -> c.tpSmoothMs, (c, v) -> c.tpSmoothMs = (int) v, unit(" ms")).when(c -> c.tpSmooth));
 
+		// ---------------------------------------------------------------- Minimap (24.12.2026)
+		Page map = page("Minimap", "The island around you, with its NPCs and warps.", Symbols.ARROW, Ui.BLUE)
+				.group("", "From above and in colours, drawn from the paths and areas that come with SkyGlass: no players, no mobs. Where it is and how big: in the HUD editor.",
+						feature("Minimap", c -> c.miniMap, (c, v) -> c.miniMap = v).note("Bright is your floor, pale what lies above or below you")
+								.keywords("map minimap radar island north compass around overview npc warp floor colour color above terrain"),
+						sw("Turns with you", c -> c.miniMapTurns, (c, v) -> c.miniMapTurns = v).when(c -> c.miniMap).note("Off: north is always up"),
+						seg("Blocks across", new String[] {"60", "120", "240"}, c -> c.miniMapZoom, (c, v) -> c.miniMapZoom = v).when(c -> c.miniMap).keywords("map zoom size closer farther"))
+				.group("On it", "",
+						sw("NPCs", c -> c.miniMapNpcs, (c, v) -> c.miniMapNpcs = v).when(c -> c.miniMap).keywords("map npc dots"),
+						sw("Warps", c -> c.miniMapWarps, (c, v) -> c.miniMapWarps = v).when(c -> c.miniMap).keywords("map warp points"),
+						sw("Names", c -> c.miniMapNames, (c, v) -> c.miniMapNames = v).when(c -> c.miniMap).note("The four nearest at most; from afar those of the areas").keywords("map names text labels"))
+				.group("Keys", "Click a key, then press the new one. Esc removes it.",
+						key("Minimap: closer", "@mapCloser").keywords("map zoom in"),
+						key("Minimap: farther", "@mapFarther").keywords("map zoom out"));
+
 		// ---------------------------------------------------------------- Trackers & Planner
 		Page trackers = page("Trackers & Planner", "What you gain, and what to do next.", Symbols.CHART, Ui.PINK)
 				.group("Dashboard", "Forge planner, Ironman goals and todos. /sg dashboard opens it too.",
@@ -309,6 +324,6 @@ final class CatalogItems {
 						feature("Item pickup log", c -> c.pickupLog, (c, v) -> c.pickupLog = v).essential(),
 						sw("Sack items in the log", c -> c.pickupLogSacks, (c, v) -> c.pickupLogSacks = v).when(c -> c.pickupLog),
 						stepper("A line stays", 2, 20, 1, c -> c.pickupLogSeconds, (c, v) -> c.pickupLogSeconds = (int) v, unit(" s")).when(c -> c.pickupLog));
-		return new Pages(inventory, storage, nav, trackers, itemInfo, items);
+		return new Pages(inventory, storage, nav, map, trackers, itemInfo, items);
 	}
 }

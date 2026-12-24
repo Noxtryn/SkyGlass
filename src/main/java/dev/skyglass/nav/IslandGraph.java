@@ -51,29 +51,30 @@ public final class IslandGraph {
 	 * Nodes {x, y, z}, each node's neighbours, the named nodes {index, name, tag, name in lower case}, and points of a kind that are no
 	 * place to name (the Spider's Den's relics, the path points beside the fairy souls).
 	 */
-	record Graph(int[][] nodes, int[][] edges, List<Object[]> named, Map<String, List<int[]>> points) {
+	public record Graph(int[][] nodes, int[][] edges, List<Object[]> named, Map<String, List<int[]>> points) {
 	}
 
-	private static Map<String, Graph> graphs;
+	/** Read once, by whoever asks first - the map does so away from the game's thread (24.12.2026). A graph never changes. */
+	private static final Map<String, Graph> GRAPHS = new java.util.concurrent.ConcurrentHashMap<>();
+	private static volatile boolean minesRead, islandsRead;
 
 	static Graph graph(Island is) {
 		String key = is == Island.DEEP_CAVERNS ? "deep" : is == Island.DWARVEN ? "dwarven" : is == Island.HOLLOWS ? "hollows" : is == Island.FARMING ? "farming"
 				: is == Island.SPIDER ? "spider" : null;
 		if (key != null) {
-			if (graphs == null) load();
-			return graphs.get(key);
+			load();
+			return GRAPHS.get(key);
 		}
 		key = islandKey(is);
 		if (key == null) return null;
-		if (graphs == null) load();
-		if (!islandsRead) { // a file of their own, read the first time one of these islands is asked for
-			islandsRead = true;
-			read("/assets/skyglass/data/island_graphs.json.gz");
-		}
-		return graphs.get(key);
+		loadIslands();
+		return GRAPHS.get(key);
 	}
 
-	private static boolean islandsRead;
+	/** The paths of an island ({@code tunnels}: of the Glacite Tunnels), or null. May be asked from any thread. */
+	public static Graph paths(Island is, boolean tunnels) {
+		return tunnels ? tunnels() : graph(is);
+	}
 
 	/** (15.12.2026) The islands of island_graphs.json.gz (tools/shrepo_graphs.py); one that is not in the file has no graph. */
 	private static String islandKey(Island is) {
@@ -109,17 +110,31 @@ public final class IslandGraph {
 	}
 
 	private static void load() {
-		graphs = new HashMap<>();
-		read("/assets/skyglass/data/mining_graphs.json.gz");
-		read("/assets/skyglass/data/farming_graph.json.gz"); // 1.59.39
-		read("/assets/skyglass/data/spider_graph.json.gz"); // 6.12.2026: the Spider's Den and its relics
-		read("/assets/skyglass/data/tunnels_graph.json.gz"); // 7.12.2026: the Glacite Tunnels, their ores and gemstones
+		if (minesRead) return;
+		synchronized (GRAPHS) {
+			if (minesRead) return;
+			read("/assets/skyglass/data/mining_graphs.json.gz");
+			read("/assets/skyglass/data/farming_graph.json.gz"); // 1.59.39
+			read("/assets/skyglass/data/spider_graph.json.gz"); // 6.12.2026: the Spider's Den and its relics
+			read("/assets/skyglass/data/tunnels_graph.json.gz"); // 7.12.2026: the Glacite Tunnels, their ores and gemstones
+			minesRead = true;
+		}
+	}
+
+	/** The islands of a file of their own, read the first time one of them is asked for. */
+	private static void loadIslands() {
+		if (islandsRead) return;
+		synchronized (GRAPHS) {
+			if (islandsRead) return;
+			read("/assets/skyglass/data/island_graphs.json.gz");
+			islandsRead = true;
+		}
 	}
 
 	/** (7.12.2026) The Glacite Tunnels and the Dwarven Base Camp before them: a part of the Dwarven Mines that no path on foot leads to. */
 	private static Graph tunnels() {
-		if (graphs == null) load();
-		return graphs.get("tunnels");
+		load();
+		return GRAPHS.get("tunnels");
 	}
 
 	/** Whether a spot of the Dwarven Mines lies in the Glacite Tunnels or the Base Camp: their paths are nearer to it than the mines' own. */
@@ -173,7 +188,7 @@ public final class IslandGraph {
 						points.put(p.getKey(), List.copyOf(l));
 					}
 				}
-				graphs.put(e.getKey(), new Graph(nodes, edges, named, points));
+				GRAPHS.put(e.getKey(), new Graph(nodes, edges, named, points));
 			}
 		} catch (Exception ex) {
 			SkyGlass.LOGGER.warn("The island graphs in {} could not be read: {}", file, ex.toString());

@@ -44,7 +44,8 @@ public final class PlayerLine {
 		if (!cfg.chatCleanNames || plain.length() < 4) return null;
 		char first = plain.charAt(0);
 		if (first != '[' && first != 'P' && first != 'G' && first != 'O' && first != 'C' && first != 'F' && first != 'T') return null;
-		// the line as characters, each with its style; the old § codes Hypixel writes into the text stay in it but are not matched
+		// the line as characters, each with its style; the old § codes Hypixel writes into the text and a player's head in it (Chat Heads)
+		// stay in the line but are not matched
 		StringBuilder raw = new StringBuilder();
 		List<Style> styles = new ArrayList<>();
 		c.visit((style, text) -> {
@@ -61,6 +62,7 @@ public final class PlayerLine {
 				i++;
 				continue;
 			}
+			if (ch == LinePictures.SIGN) continue;
 			at[vis.length()] = i;
 			vis.append(ch);
 		}

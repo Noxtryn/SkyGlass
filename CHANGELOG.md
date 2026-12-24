@@ -3,6 +3,22 @@
 What changed in each version of SkyGlass, newest first. The section of a version is also its release note on GitHub.
 **Next** collects what the coming version brings - it is not released yet (there is none while everything is in a version).
 
+## 6.5 - SkyGlass AI says who answers, complete chat tabs
+
+- **SkyGlass AI says who answered:** the line under an answer names the model that wrote it, and so does `Who answers` in the settings of the AI. Which one it is, your
+  role decides: an open model at Cloudflare for everybody, Claude for Friends and the author, and for those a reserve while Claude cannot answer. Because
+  another company than before may read your question, SkyGlass asks for your permission once more; `PRIVACY.md` says what each of them gets and keeps.
+- **Reading aloud goes on:** when the month's natural voice is used up, the voice of your own computer reads the answer.
+- **Players' lines with a head in them:** with the mod Chat Heads installed, every line with a player's head went past SkyGlass. Ranks and brackets stayed although
+  they are switched off, other players' deaths and ads were shown, your own chat rules missed the line, and a dug out Minos Inquisitor, Minos Champion or
+  Stranded Nymph kept Hypixel's text. Such a line is treated like any other now, and the head stays where it was. Long coin numbers behind a head are
+  shortened in the right place.
+- **Complete tabs in the chat:** Hypixel writes its colours as codes into many lines, guild lines above all, and those were missing in the Guild, Party and
+  Co-op tab. The counter for repeated lines counts them as well now, and Ctrl+click copies a line without the codes.
+- **Your team's deaths stay:** hiding other players' deaths leaves the lines of a dungeon and of Kuudra alone - there they say who is down, gone or back.
+- **Reading further up:** an open chat that is scrolled up stays where it is when a repeated line gets its counter. It used to jump to the newest line.
+- **Settings that say what they do:** in the legit edition the note about the minibosses in the Park named a glow through walls that this edition does not have.
+
 ## 6.4 - Diana together with SBO, your picture in the Hub, ways you can walk
 
 *On GitHub this version comes right after 6.1: 6.2 and 6.3 were prepared but never published there. The last point says in short what they brought.*
