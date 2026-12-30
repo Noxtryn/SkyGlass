@@ -1,5 +1,6 @@
 package dev.skyglass.mining;
 
+import dev.skyglass.pace.Beat;
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -27,7 +28,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -80,7 +80,7 @@ public final class KingTalisman {
 	private static long cardAt;
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(KingTalisman::tick);
+		Beat.end("mining.KingTalisman", KingTalisman::tick);
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> {
 			save();
 			dev.skyglass.util.Saver.flush();

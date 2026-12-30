@@ -357,6 +357,28 @@ public final class Accessories {
 		return new Status("you own a better one", 2);
 	}
 
+	/** The ids of everything in your Accessory Bag, as its pages showed it last; empty before the bag was opened (24.12.2026, the coach). */
+	public static java.util.Set<String> bagIds() {
+		java.util.Set<String> out = new java.util.HashSet<>();
+		for (Map<String, String> page : GlassConfig.get().accessoryBag.values()) out.addAll(page.keySet());
+		return out;
+	}
+
+	/** The next accessories worth getting, the best first (24.12.2026, the coach): {id, name, how, Accessory Power it adds}. Empty before the bag was opened. */
+	public static List<Object[]> next(int max) {
+		if (GlassConfig.get().accessoryBag.isEmpty()) return List.of();
+		Summary s = summary();
+		List<Object[]> out = new ArrayList<>();
+		for (List<Row> rows : List.of(s.upgrades(), s.missing())) {
+			int n = 0;
+			for (Row r : rows) {
+				if (n++ >= max) break;
+				out.add(new Object[] {r.id(), r.name(), r.sub(), r.gain()});
+			}
+		}
+		return out;
+	}
+
 	/** Counts up whenever a page of the bag was read anew (what an accessory counts with may have changed). */
 	public static int version() {
 		return version;

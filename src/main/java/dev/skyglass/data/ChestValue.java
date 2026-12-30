@@ -55,7 +55,7 @@ public final class ChestValue {
 				if (shown.value == null) return;
 				int tw = shown.width;
 				int x = (s.width - tw) / 2, y = 4;
-				GlassKit.pane(g, x, y, tw, 16, 7);
+				GlassKit.sheet(g, x, y, tw, 16, 7);
 				Glass.text(g, font, LABEL, x + 7, y + 4, 0xFFE4EAF4);
 				Glass.text(g, font, shown.value, x + 7 + tw - 14 - font.width(shown.value), y + 4, 0xFFFFC94A);
 			});

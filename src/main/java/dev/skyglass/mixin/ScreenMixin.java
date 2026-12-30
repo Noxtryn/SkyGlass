@@ -22,6 +22,7 @@ public abstract class ScreenMixin {
 	@org.spongepowered.asm.mixin.injection.Inject(method = "extractRenderStateWithTooltipAndSubtitles", at = @At("HEAD"))
 	private void skyglass$tone(org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
 		dev.skyglass.gui.Tone.begin((Screen) (Object) this);
+		dev.skyglass.gui.RecipeGlass.begin((Screen) (Object) this);
 	}
 
 	@org.spongepowered.asm.mixin.injection.Inject(method = "extractRenderStateWithTooltipAndSubtitles",
@@ -29,6 +30,7 @@ public abstract class ScreenMixin {
 			//#mc26.4 at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;extractDeferredElements()V"))
 	private void skyglass$toneOver(org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
 		dev.skyglass.gui.Tone.end();
+		dev.skyglass.gui.RecipeGlass.end();
 	}
 
 	/** The quick buttons and the cards beside a menu: drawn before the tooltip's own layer, so the tooltip covers them (1.55.3). */
@@ -40,6 +42,18 @@ public abstract class ScreenMixin {
 		dev.skyglass.gui.UnderTooltip.fire((Screen) (Object) this, graphics, mouseX, mouseY, partialTick); // #mc<26.4
 	//#mc26.4 private void skyglass$underTooltip(GuiGraphicsExtractor graphics, org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
 		//#mc26.4 dev.skyglass.gui.UnderTooltip.fire((Screen) (Object) this, graphics, graphics.mouseX(), graphics.mouseY(), graphics.partialTicks());
+	}
+
+	/** A window of SkyGlass grows into its place when it opens; what is behind it stands still (ui/Flow). */
+	@WrapOperation(method = "extractRenderStateWithTooltipAndSubtitles",
+			at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V")) // #mc<26.4
+	private void skyglass$rise(Screen self, GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, Operation<Void> original) { // #mc<26.4
+			//#mc26.4 at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
+	//#mc26.4 private void skyglass$rise(Screen self, GuiGraphicsExtractor graphics, Operation<Void> original) {
+		boolean begun = dev.skyglass.ui.Flow.begin(graphics, self);
+		original.call(self, graphics, mouseX, mouseY, partialTick); // #mc<26.4
+		//#mc26.4 original.call(self, graphics);
+		dev.skyglass.ui.Flow.end(graphics, begun);
 	}
 
 	@WrapOperation(method = "extractRenderStateWithTooltipAndSubtitles",

@@ -6,14 +6,13 @@ Anbieter bei 0€ Guthaben aber besser als der gratis Service für die ganzen me
 
 Alle Preise und Grenzen sind am 23.12.2026 auf den Seiten der Anbieter nachgelesen (Quellen unten).
 
-**Stand 24.12.2026: Schritte 1 bis 3 sind gebaut und getestet.** Die Mod-Seite erscheint mit 6.5, der Dienst wird direkt danach umgeschaltet (sein Ja vom 24.12.2026). Bis dahin
-bekommt weiter jeder Claude. Ob es schon so ist, steht in jeder Antwort des Dienstes (`by`).
+**Stand 24.12.2026: Schritte 1 bis 3 sind live** (die Mod-Seite mit 6.5, der Dienst seit 04:40 Uhr, mit seinem Ja). Wer geantwortet hat, steht in jeder Antwort des Dienstes (`by`).
 
 | Teil | Stand |
 |---|---|
-| Dienst (Kette je Rolle, Wechsel, Reserve, Zähler) | fertig auf dem lokalen Zweig `gratis-ki` des Dienstes, 177 Tests grün; geht nach 6.5 live |
+| Dienst (Kette je Rolle, Wechsel, Reserve, Zähler) | live, 177 Tests grün; als Gast geprüft, mit einer Anmeldung (Claude, Reserve) noch nicht |
 | Messung | gemacht, Ergebnis in Abschnitt 2 |
-| Was die KI über SkyGlass weiß | neu auf demselben Zweig: Das Handbuch der Einstellungen (live noch vom 30.11.) kommt jetzt aus dem echten Katalog, die Notizen über die Mod nennen die zwei Ausgaben, `/sg party`, `/sg hubmap` und das SkyGlass Pack statt Aetherion. Gilt für alle Modelle, auch für Claude |
+| Was die KI über SkyGlass weiß | live: Das Handbuch der Einstellungen kommt jetzt aus dem echten Katalog, die Notizen über die Mod nennen die zwei Ausgaben, `/sg party`, `/sg hubmap` und das SkyGlass Pack statt Aetherion. Gilt für alle Modelle, auch für Claude |
 | Mod (Zeile „wer antwortet“, neue Erlaubnis, Ersatzstimme, `PRIVACY.md`) | in 6.5 |
 
 **Reihenfolge beim Ausrollen:** erst SkyGlass 6.5 veröffentlichen (die Erlaubnis und `PRIVACY.md` nennen Cloudflare und Groq), **danach am selben Tag** den Dienst.

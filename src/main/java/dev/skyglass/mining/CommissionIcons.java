@@ -8,9 +8,9 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 
 /**
- * The icon of a commission (2.1, new look 2.6: the style of the settings' app icons, without background): SkyGlass's own drawings, sharp at any GUI scale - Mithril and Titanium as their ore, a Golden Goblin
+ * The icon of a commission (2.1; drawn anew 28.12.2026, asked for: as modern as the menu's symbols - round lines, a quiet second layer, a cut of its own for each gemstone): SkyGlass's own drawings, sharp at any GUI scale - Mithril and Titanium as their ore, a Golden Goblin
  * as a golden goblin, each gemstone in its colour, an icon for every commission of the Dwarven Mines, the Crystal Hollows and the Glacite
- * Tunnels (events too). One sheet, {@code textures/gui/commissions.png}, made from {@code tools/icons/commissions.html}: 8 columns of 128
+ * Tunnels (events too). One sheet, {@code textures/gui/commissions.png}, made from {@code tools/icons/duo.py}: 8 columns of 128
  * pixels, drawn smooth ({@code blur} in its .mcmeta).
  */
 public final class CommissionIcons {
@@ -20,7 +20,7 @@ public final class CommissionIcons {
 	private static final Identifier SHEET = Identifier.fromNamespaceAndPath("skyglass", "textures/gui/commissions.png");
 	private static final int CELL = 128, COLS = 8, SHEET_W = 1024, SHEET_H = 640;
 
-	// the cells of the sheet, in the order of tools/icons/commissions.html
+	// the cells of the sheet, in the order of tools/icons/duo.py
 	private static final int MITHRIL = 0, TITANIUM = 1, GOLDEN_GOBLIN = 2, GOBLIN = 3, GLACITE_WALKER = 4, STAR_SENTRY = 5, TREASURE = 6,
 			GHAST = 7, RAFFLE = 8, RAID = 9, POWDER = 10, HARD_STONE = 11, RUBY = 12, AMBER = 13, SAPPHIRE = 14, JADE = 15, AMETHYST = 16,
 			TOPAZ = 17, ONYX = 18, AQUAMARINE = 19, CITRINE = 20, PERIDOT = 21, GLACITE = 22, UMBER = 23, TUNGSTEN = 24, CHEST = 25,

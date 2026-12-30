@@ -9,11 +9,13 @@ import dev.skyglass.config.GlassConfig;
 import dev.skyglass.data.Icons;
 import dev.skyglass.gui.Anim;
 import dev.skyglass.gui.Fuzzy;
-import dev.skyglass.gui.Fx;
 import dev.skyglass.gui.Glass;
+import dev.skyglass.gui.ItemPictures;
 import dev.skyglass.gui.Logo;
 import dev.skyglass.gui.SearchField;
 import dev.skyglass.ui.Controls;
+import dev.skyglass.ui.Texts;
+import dev.skyglass.ui.Ui;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -48,7 +50,7 @@ import net.minecraft.world.item.Items;
  */
 public final class DashboardScreen extends Screen {
 	private static final int RH = 18, PILL_W = 66;
-	private static final int TEXT = 0xFFE4EAF4, SOFT = 0xFFB8C4D6, DIM = 0x90B8C4D6, GOOD = 0xFF7CE08A, WARN = 0xFFFFC266, BAD = 0xFFFF6B6B;
+	private static final int TEXT = 0xFFE4EAF4, SOFT = 0xFFB8C4D6, DIM = Ui.FIELD, GOOD = 0xFF7CE08A, WARN = 0xFFFFC266, BAD = 0xFFFF6B6B;
 	private static final String[] TABS = {"Forge planner", "Ironman", "Todos"};
 	private static final String[] VIEWS = {"Tree", "Materials", "Steps"};
 	private static final String[] IRON_VIEWS = {"Missing", "Steps", "Forge"};
@@ -149,8 +151,8 @@ public final class DashboardScreen extends Screen {
 
 	private final Screen parent;
 	private final Anim anim = new Anim();
-	private final long openedAt = System.currentTimeMillis();
 	private final SearchField search = new SearchField();
+	private final Texts searchLabel = new Texts();
 	private final SearchField todoField = new SearchField();
 	private final List<Hit> hits = new ArrayList<>();
 
@@ -205,6 +207,13 @@ public final class DashboardScreen extends Screen {
 	public DashboardScreen(Screen parent) {
 		super(Component.literal("SkyGlass Dashboard"));
 		this.parent = parent;
+	}
+
+	/** The forge planner with this item as its goal (the coach's "Plan"). */
+	public static DashboardScreen planning(Screen parent, String id) {
+		PlannerStore.setTarget(id);
+		tab = 0;
+		return new DashboardScreen(parent);
 	}
 
 	// ------------------------------------------------------------------------------------------------ the data --
@@ -511,8 +520,9 @@ public final class DashboardScreen extends Screen {
 
 	@Override
 	public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float partial) {
-		if (GlassConfig.get().blur) g.blurBeforeThisStratum();
-		g.fillGradient(0, 0, width, height, 0x6E03060C, 0x9601030A);
+		dev.skyglass.gui.Theme.soften(g);
+		dev.skyglass.gui.Theme.veil(g, 1f);
+		if (!dev.skyglass.gui.Tone.light()) g.fill(0, 0, width, height, 0x5D000000);
 	}
 
 	@Override
@@ -532,19 +542,12 @@ public final class DashboardScreen extends Screen {
 
 		int w = Math.min(width - 20, 780), h = Math.min(height - 16, 480);
 		int x = (width - w) / 2, y = (height - h) / 2;
-		float open = Fx.light() ? 1 - (float) Math.pow(1 - Math.min(1f, (now - openedAt) / 240f), 3) : 1f;
-		boolean scaled = open < 1f;
-		if (scaled) {
-			g.pose().pushMatrix();
-			g.pose().translate(width / 2f, height / 2f);
-			g.pose().scale(0.95f + 0.05f * open, 0.95f + 0.05f * open);
-			g.pose().translate(-width / 2f, -height / 2f);
-		}
-		Glass.window(g, x, y, w, h);
+		int lw = Math.max(140, Math.min(200, w * 26 / 100));
+		Glass.pane(g, x, y, w, 33, Ui.S3, 1f, false);
+		Glass.pane(g, x, y + 36, lw + 18, h - 67, Ui.S3, 1f, false);
 
 		header(g, x, y, w, mx, my, accent);
 		int top = y + 40, bottom = y + h - 32;
-		int lw = Math.max(140, Math.min(200, w * 26 / 100));
 		int cx = x + 10 + lw + 10, cw = x + w - 10 - cx;
 		if (tab == 0) {
 			ForgePlan p = plan();
@@ -558,7 +561,6 @@ public final class DashboardScreen extends Screen {
 			drawList(g, cx, top, cw, bottom, mx, my, accent, dt);
 		}
 		foot(g, x, y + h - 25, w, mx, my);
-		if (scaled) g.pose().popMatrix();
 	}
 
 	private void header(GuiGraphicsExtractor g, int x, int y, int w, int mx, int my, int accent) {
@@ -589,12 +591,20 @@ public final class DashboardScreen extends Screen {
 	// ---- forge planner: the left side, search and every recipe
 
 	private void left(GuiGraphicsExtractor g, int lx, int top, int lw, int bottom, int mx, int my, int accent, float dt) {
-		boolean sHov = Glass.inside(mx, my, lx, top, lw, 16);
-		search.draw(g, font, lx, top, lw, 16, anim.toward("search", sHov), "Search recipes...");
-		hits.add(new Hit(lx, top, lw, 16, K_SEARCH, null, 0, null, 0));
+		boolean sHov = Glass.inside(mx, my, lx, top, lw, Controls.CONTROL_H);
+		int clear;
+		Glass.begin();
+		try {
+			clear = Controls.search(g, font, searchLabel, lx, top, lw, Controls.CONTROL_H, search.text, "Search recipes",
+					search.focused, System.currentTimeMillis() / 500 % 2 == 0, anim.toward("search", sHov));
+		} finally {
+			Glass.end(g);
+		}
+		searchLabel.flush(g, font);
+		hits.add(new Hit(lx, top, lw, Controls.CONTROL_H, K_SEARCH, null, clear, null, 0));
 		List<Pick> list = picks();
 		lRight = lx + lw;
-		lTop = top + 22;
+		lTop = top + Controls.CONTROL_H + Ui.S2;
 		lBottom = bottom;
 		int total = 0;
 		for (Pick pk : list) total += pk.head != null ? 14 : RH;
@@ -626,7 +636,7 @@ public final class DashboardScreen extends Screen {
 		for (Pick pk : list) {
 			int rh = pk.head != null ? 14 : RH;
 			if (ly + rh > lTop && ly < lBottom) {
-				if (pk.head != null) Glass.textScaled(g, font, pk.head, lx + 4, ly + 5, 0.75f, 0x90B8C4D6);
+				if (pk.head != null) Glass.textScaled(g, font, pk.head, lx + 4, ly + 5, 0.75f, DIM);
 				else {
 					if (pk.fitW != lw) {
 						pk.fitW = lw;
@@ -635,7 +645,7 @@ public final class DashboardScreen extends Screen {
 						pk.shown = Glass.ellipsize(font, pk.name, lw - 34 - tagW - 8);
 					}
 					ItemStack st = pk.stack();
-					if (st != null) g.item(st, lx + 5, ly + 1);
+					if (st != null) ItemPictures.item(g, st, lx + 5, ly + 1);
 					g.text(font, pk.shown, lx + 25, ly + 5, pk.id.equals(target) ? 0xFFFFFFFF : TEXT, false);
 					g.text(font, pk.tag, lx + pk.tagX, ly + 5, DIM, false);
 					hits.add(new Hit(lx, ly, lw - 4, rh - 1, K_PICK, pk.id, 0, null, 1));
@@ -664,7 +674,7 @@ public final class DashboardScreen extends Screen {
 		int aw = stepperW("Amount", vwQ), sw = stepperW("Slots", vwS), qw = stepperW("Quick Forge", vwF);
 		boolean isGoal = false;
 		for (PlannerStore.Goal gl : d.goals) if (gl.id.equals(d.target)) isGoal = true;
-		String goalBtn = isGoal ? "✓ Ironman goal" : "+ Ironman goal";
+		String goalBtn = (isGoal ? "✓ " : "+ ") + (cw < 360 ? "Goal" : "Ironman goal");
 		int gbw = font.width(goalBtn) + 14;
 		int gh = 46, sy = top + gh + 6, th = 30, gap = 6;
 		int tw = (cw - gap * 3) / 4;
@@ -674,9 +684,10 @@ public final class DashboardScreen extends Screen {
 		Controls.group(g, cx, top, cw, gh, 1f);
 		tiles(g, cx, sy, tw, th, gap, p.complete, p.progress, accent);
 		Glass.end(g);
-		icon(g, d.target, cx + 9, top + 11, 1.5f);
+		if (cw < 360) icon(g, d.target, cx + 10, top + 5, 1f);
+		else icon(g, d.target, cx + 9, top + 11, 1.5f);
 		Glass.textScaled(g, font, goalName, cx + 42, top + 8, 1.2f, 0xFFFFFFFF);
-		g.text(font, goalSub, cx + 42, top + 29, DIM, false);
+		g.text(font, goalSub, cx + (cw < 360 ? 10 : 42), top + 29, DIM, false);
 		String qtyVal = editing("#qty") ? typed() : String.valueOf(d.qty);
 		int gx = cx + cw - 8 - aw - 8 - gbw;
 		Glass.button(g, font, gx, top + 6, gbw, 15, goalBtn, isGoal, anim.toward("goalbtn", Glass.inside(mx, my, gx, top + 6, gbw, 15)));
@@ -713,7 +724,7 @@ public final class DashboardScreen extends Screen {
 	private void tileTexts(GuiGraphicsExtractor g, int cx, int sy, int tw, int gap, boolean complete) {
 		for (int i = 0; i < 4; i++) {
 			int tx = cx + i * (tw + gap);
-			Glass.textScaled(g, font, statLabel[i], tx + 8, sy + 4, 0.75f, 0xA0B8C4D6);
+			Glass.textScaled(g, font, statLabel[i], tx + 8, sy + 4, 0.75f, DIM);
 			g.text(font, statValue[i], tx + 8, sy + 13, i == 0 && complete ? GOOD : 0xFFFFFFFF, true);
 		}
 	}
@@ -743,13 +754,16 @@ public final class DashboardScreen extends Screen {
 		ForgeData.Recipe goal = ForgeData.recipe(p.target);
 		goalName = Glass.ellipsize(font, ForgeData.name(p.target), Math.round(Math.max(40, cw - 48 - aw - 12) / 1.2f));
 		String sub = goal == null ? "" : (goal.forge() ? "Forge · " + dur(p.seconds(goal)) : goal.npc() ? "NPC shop" : "Crafting table") + (goal.count() > 1 ? " · makes " + goal.count() : "") + " · " + goal.inputs().size() + " ingredients";
-		goalSub = Glass.ellipsize(font, sub, Math.max(20, cw - 54 - sw - qw - 18));
+		int subWidth = cw - (cw < 360 ? 10 : 42) - sw - qw - 24;
+		if (goal != null && font.width(sub) > subWidth) sub = goal.forge() ? dur(p.seconds(goal)) : goal.npc() ? "NPC" : "Craft";
+		goalSub = Glass.ellipsize(font, sub, Math.max(0, subWidth));
 		fillStats(p, tw);
 	}
 
 	/** The four numbers of a plan: progress, forge time, longest chain, with your slots. */
 	private void fillStats(ForgePlan p, int tw) {
 		String[] labels = {"Materials", "Forge time · " + compact(p.forgeJobs) + " runs", "Longest chain", "With " + p.slots + (p.slots == 1 ? " slot" : " slots")};
+		if (font.width(labels[1]) * 0.75f > tw - 14) labels[1] = "Forge time";
 		String[] values = {
 				p.complete ? "all there ✓" : Math.round(p.progress * 100) + "%",
 				p.forgeJobs == 0 ? "none" : dur(p.forgeSeconds),
@@ -768,7 +782,7 @@ public final class DashboardScreen extends Screen {
 		lRight = lx + lw;
 		lTop = top;
 		lBottom = bottom - 44;
-		Glass.textScaled(g, font, "GOALS", lx + 4, top + 2, 0.75f, 0x90B8C4D6);
+		Glass.textScaled(g, font, "GOALS", lx + 4, top + 2, 0.75f, DIM);
 		int ly = top + 12;
 		int n = goals.size();
 		Glass.begin();
@@ -791,7 +805,7 @@ public final class DashboardScreen extends Screen {
 			String pct = p == null ? "" : p.complete ? "✓" : Math.round(p.progress * 100) + "%";
 			int pw = font.width(pct);
 			String name = i < 0 ? "All goals" : ForgeData.name(goals.get(i).id) + (goals.get(i).qty > 1 ? " ×" + goals.get(i).qty : "");
-			if (i >= 0) g.item(stack(goals.get(i).id), lx + 5, ly + 1);
+			if (i >= 0) ItemPictures.item(g, stack(goals.get(i).id), lx + 5, ly + 1);
 			g.text(font, Glass.ellipsize(font, name, lw - (i >= 0 ? 30 : 12) - pw - 8), lx + (i >= 0 ? 25 : 8), ly + 5, sel == i ? 0xFFFFFFFF : TEXT, false);
 			g.text(font, pct, lx + lw - 6 - pw, ly + 5, p != null && p.complete ? GOOD : SOFT, false);
 			hits.add(new Hit(lx, ly, lw, RH - 1, K_GOAL, null, i, null, 0));
@@ -912,7 +926,7 @@ public final class DashboardScreen extends Screen {
 	private void leftTodos(GuiGraphicsExtractor g, int lx, int top, int lw, int bottom, int mx, int my, int accent) {
 		PlannerStore.Data d = PlannerStore.get();
 		lRight = lx + lw;
-		Glass.textScaled(g, font, "NEW TODO", lx + 4, top + 2, 0.75f, 0x90B8C4D6);
+		Glass.textScaled(g, font, "NEW TODO", lx + 4, top + 2, 0.75f, DIM);
 		int fy = top + 12;
 		todoField.draw(g, font, lx, fy, lw, 16, anim.toward("todofield", Glass.inside(mx, my, lx, fy, lw, 16)), "Type, then Enter...");
 		hits.add(new Hit(lx, fy, lw, 16, K_TODO_FIELD, null, 0, null, 0));
@@ -927,7 +941,7 @@ public final class DashboardScreen extends Screen {
 		hits.add(new Hit(lx + pw + dw + 8, cy, aw, 15, K_TODO_ADD, null, 0, null, 0));
 
 		int sy = cy + 30;
-		Glass.textScaled(g, font, "SETTINGS", lx + 4, sy, 0.75f, 0x90B8C4D6);
+		Glass.textScaled(g, font, "SETTINGS", lx + 4, sy, 0.75f, DIM);
 		sy += 12;
 		int vw = Math.max(36, font.width("23:00") + 12), bw = vw + 30;
 		g.text(font, Glass.ellipsize(font, "Day starts at", lw - bw - 6), lx + 2, sy + 4, SOFT, false);
@@ -1046,7 +1060,7 @@ public final class DashboardScreen extends Screen {
 			if (r.shown != null) g.text(font, r.shown, cx + r.statusX, ly + 5, DIM, false);
 			return;
 		}
-		if (r.stack != null) g.item(r.stack, cx + r.iconX, ly + 1);
+		if (r.stack != null) ItemPictures.item(g, r.stack, cx + r.iconX, ly + 1);
 		if (r.pill) {
 			int px = cx + rw - PILL_W - 2;
 			if (editing(r.id)) {
@@ -1097,7 +1111,7 @@ public final class DashboardScreen extends Screen {
 			};
 		};
 		int dw = font.width("Done") + 30, dx = x + w - dw - 12;
-		g.text(font, Glass.ellipsize(font, hint, dx - x - 24), x + 12, by + 5, 0x70B8C4D6, false);
+		g.text(font, Glass.ellipsize(font, hint, dx - x - 24), x + 12, by + 5, DIM, false);
 		Glass.button(g, font, dx, by, dw, 17, "Done", true, anim.toward("done", Glass.inside(mx, my, dx, by, dw, 17)));
 		hits.add(new Hit(dx, by, dw, 17, K_DONE, null, 0, null, 0));
 	}
@@ -1108,7 +1122,7 @@ public final class DashboardScreen extends Screen {
 		g.pose().pushMatrix();
 		g.pose().translate(x, y);
 		g.pose().scale(scale, scale);
-		g.item(s, 0, 0);
+		ItemPictures.item(g, s, 0, 0);
 		g.pose().popMatrix();
 	}
 
@@ -1320,7 +1334,10 @@ public final class DashboardScreen extends Screen {
 				GlassConfig.save();
 				click(1f);
 			}
-			case K_SEARCH -> search.focused = true;
+			case K_SEARCH -> {
+				search.focused = true;
+				if (hit.arg() >= 0 && mx >= hit.arg() && mx < hit.arg() + 9) search.text = "";
+			}
 			case K_DONE -> onClose();
 			default -> {
 			}
@@ -1370,7 +1387,7 @@ public final class DashboardScreen extends Screen {
 	}
 
 	private void click(float pitch) {
-		if (this.minecraft != null && this.minecraft.player != null) this.minecraft.player.playSound(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(), 0.3f, pitch);
+		if (this.minecraft != null && this.minecraft.player != null) dev.skyglass.sound.Tones.play(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(), 0.3f, pitch);
 	}
 
 	private void startEdit(String id, String start) {

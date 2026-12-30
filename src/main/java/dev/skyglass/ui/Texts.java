@@ -6,13 +6,30 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 /**
  * The text of one layer, written after its shapes: shapes go into one batch ({@code Glass.begin/end}), and no text may be drawn
  * while a batch is open - so text is queued here while laying out and drawn in one go after the batch. Sizes are whole numbers only
- * (1 = body, 2 = large title), so the pixel font stays sharp.
+ * (1 = body, 2 = large title, 3 = the head of a page), so the pixel font stays sharp.
  */
 public final class Texts {
 	private String[] str = new String[128];
 	private int[] xs = new int[128], ys = new int[128], cols = new int[128];
 	private byte[] sizes = new byte[128];
 	private int n;
+	/** On clear glass the quiet greys are lighter, or one could not read them over the world. */
+	public boolean clear;
+
+	private static final it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap BRIGHT = new it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap();
+
+	/** A coloured word (the accent, a green "Active") as one can read it on clear glass over a bright world. Greys, and dark ink on a bright field, stay. */
+	public static int bright(int rgb) {
+		int r = rgb >> 16 & 255, g = rgb >> 8 & 255, b = rgb & 255;
+		if (Math.max(r, Math.max(g, b)) - Math.min(r, Math.min(g, b)) < 60) return rgb;
+		int to = BRIGHT.getOrDefault(rgb, -1);
+		if (to >= 0) return to;
+		to = rgb;
+		for (int i = 0; i < 30 && dev.skyglass.gui.Tone.contrast(to, 0x6A6D73) < 3.3; i++) to = dev.skyglass.gui.Glass.lerp(0xFF000000 | to, 0xFFFFFFFF, 0.06f) & 0xFFFFFF;
+		if (BRIGHT.size() > 512) BRIGHT.clear();
+		BRIGHT.put(rgb, to);
+		return to;
+	}
 
 	public void add(String s, int x, int y, int argb) {
 		add(s, x, y, argb, 1);
@@ -20,6 +37,12 @@ public final class Texts {
 
 	public void add(String s, int x, int y, int argb, int size) {
 		if (s == null || s.isEmpty() || (argb >>> 24) < 10) return; // (almost) invisible: nothing to draw
+		boolean clear = this.clear || dev.skyglass.gui.Theme.soft() && !dev.skyglass.gui.Theme.classic();
+		if (clear && ((argb ^ Ui.SECONDARY) & 0xFFFFFF) == 0) argb = argb & 0xFF000000 | (Ui.WINDOW_NOTE & 0xFFFFFF);
+		else if (((argb ^ Ui.TERTIARY) & 0xFFFFFF) == 0) {
+			if (clear) argb = argb & 0xFF000000 | 0xB4BCCA;
+			else if (dev.skyglass.gui.Theme.classic()) argb = argb & 0xFF000000 | 0x757984;
+		} else if (clear && !dev.skyglass.gui.Tone.light()) argb = argb & 0xFF000000 | bright(argb & 0xFFFFFF);
 		if (n == str.length) {
 			int m = n * 2;
 			str = java.util.Arrays.copyOf(str, m);

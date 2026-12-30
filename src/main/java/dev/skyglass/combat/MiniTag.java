@@ -1,11 +1,11 @@
 package dev.skyglass.combat;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.Island;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.gui.LuckShow;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
@@ -38,11 +38,11 @@ public final class MiniTag {
 
 	/** By the body's entity id. */
 	private static Int2ObjectOpenHashMap<Mini> minis = new Int2ObjectOpenHashMap<>();
-	private static int ticks;
+	private static int ticks = dev.skyglass.pace.Beat.phase();
 	private static long titleAt;
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(MiniTag::tick);
+		Beat.end("combat.MiniTag", MiniTag::tick);
 	}
 
 	private static boolean here() {
@@ -81,9 +81,9 @@ public final class MiniTag {
 		long now = System.currentTimeMillis();
 		if (fresh != null && now - titleAt > 1200) { // one title per moment, also when several come at once
 			titleAt = now;
-			if (dev.skyglass.gui.Fx.none()) dev.skyglass.gui.Titles.showInstant("MINI-BOSS", fresh, COLOR);
+			if (dev.skyglass.gui.Fx.none()) dev.skyglass.gui.Titles.act("MINI-BOSS", fresh, COLOR);
 			else LuckShow.alert("MINI-BOSS", fresh, COLOR);
-			mc.player.playSound(SoundEvents.NOTE_BLOCK_PLING.value(), 0.7f, 1.4f);
+			dev.skyglass.sound.Tones.play(SoundEvents.NOTE_BLOCK_PLING.value(), 0.7f, 1.4f);
 		}
 	}
 
@@ -103,8 +103,8 @@ public final class MiniTag {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player == null) return;
 		m.hits++;
-		if (m.hits == 1) mc.player.playSound(SoundEvents.NOTE_BLOCK_CHIME.value(), 0.9f, 1.8f); // done
-		else mc.player.playSound(SoundEvents.NOTE_BLOCK_BASS.value(), 1f, 0.6f); // already done
+		if (m.hits == 1) dev.skyglass.sound.Tones.play(SoundEvents.NOTE_BLOCK_CHIME.value(), 0.9f, 1.8f); // done
+		else dev.skyglass.sound.Tones.play(SoundEvents.NOTE_BLOCK_BASS.value(), 1f, 0.6f); // already done
 	}
 
 	/** A miniboss you have not hit yet glows (-1: not one, or done). */

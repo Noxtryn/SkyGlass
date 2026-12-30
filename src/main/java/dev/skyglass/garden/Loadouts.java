@@ -1,5 +1,6 @@
 package dev.skyglass.garden;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.BoardTracker;
 import dev.skyglass.board.Island;
@@ -12,7 +13,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.sounds.SoundEvents;
@@ -35,7 +35,9 @@ public final class Loadouts {
 	private static final Pattern EQUIPPED = Pattern.compile("^You equipped (.{1,40})!$");
 	private static final Pattern NUMBERED = Pattern.compile("^Loadout \\d{1,2}$");
 	/** The menu's twelve places for loadouts (the same block on every page; recorded). */
-	private static final int[] SLOTS = {14, 15, 16, 23, 24, 25, 32, 33, 34, 41, 42, 43};
+	public static final int[] SLOTS = {14, 15, 16, 23, 24, 25, 32, 33, 34, 41, 42, 43};
+	/** The last lines of a loadout in the menu: the one you wear has only the second. */
+	public static final String EQUIP = "Left-click to equip", EDIT = "Right-click to edit";
 	/** How long after the pests came the way back is worth saying, how often a title comes again and how often at most. */
 	private static final long BACK_MS = 60_000, AGAIN_MS = 15_000;
 	private static final int TIMES = 3;
@@ -61,6 +63,16 @@ public final class Loadouts {
 	/** Whether a name is one of your loadouts: in the list of the menu, or still called by its number; anything while no list is known. */
 	static boolean loadout(String name, List<String> known) {
 		return known.isEmpty() || known.contains(name) || NUMBERED.matcher(name).matches();
+	}
+
+	/** Whether a loadout with this text is the one you wear: a filled one that cannot be equipped. */
+	public static boolean wornOne(List<String> lore) {
+		return lore.size() > 8 && has(lore, EDIT) && !has(lore, EQUIP);
+	}
+
+	private static boolean has(List<String> lore, String start) {
+		for (String l : lore) if (l.strip().startsWith(start)) return true;
+		return false;
 	}
 
 	/** The tab list's pest cooldown in seconds: "4m 12s", 0 for "READY"; -1 for anything else ("MAX PESTS"). */
@@ -121,16 +133,10 @@ public final class Loadouts {
 		String worn = null;
 		for (int slot : SLOTS) {
 			if (slot >= names.length || names[slot] == null || lore.get(slot) == null) continue;
-			boolean edit = false, equip = false;
-			for (String l : lore.get(slot)) {
-				String s = l.strip();
-				edit |= s.startsWith("Right-click to edit");
-				equip |= s.startsWith("Left-click to equip");
-			}
-			if (!edit) continue;
+			if (!has(lore.get(slot), EDIT)) continue;
 			String name = names[slot].strip();
 			found.add(name);
-			if (!equip && lore.get(slot).size() > 8) worn = name; // a filled loadout that cannot be equipped is the one you wear
+			if (wornOne(lore.get(slot))) worn = name;
 		}
 		if (found.isEmpty()) return;
 		GardenState st = BoardTracker.garden();
@@ -159,7 +165,7 @@ public final class Loadouts {
 				dev.skyglass.combat.Alerts.chatError(e); // never out of the chat packet's handler
 			}
 		});
-		ClientTickEvents.END_CLIENT_TICK.register(Loadouts::tick);
+		Beat.end("garden.Loadouts", Loadouts::tick);
 	}
 
 	private static int dueNow(GlassConfig cfg, long now) {
@@ -215,9 +221,9 @@ public final class Loadouts {
 		if (due == PEST) {
 			int cd = cooldownNow();
 			String when = cd <= 0 ? "cooldown is over" : "cooldown " + Rates.duration(cd * 1000L);
-			Titles.show("SWITCH", "to " + (cfg.pestLoadout.isEmpty() ? "your pest gear" : cfg.pestLoadout) + "  ·  " + when + key, 0xC77DFF); // one word: a longer title reaches over the milestone card
-		} else Titles.show("SWITCH", "back to " + (cfg.farmLoadout.isEmpty() ? "your farming gear" : cfg.farmLoadout) + "  ·  the pests are here" + key, 0x6BE68A);
-		if (cfg.luckSounds && mc.player != null) mc.player.playSound(SoundEvents.NOTE_BLOCK_CHIME.value(), 0.6f, due == PEST ? 1.4f : 1.0f);
+			Titles.act("SWITCH", "to " + (cfg.pestLoadout.isEmpty() ? "your pest gear" : cfg.pestLoadout) + "  ·  " + when + key, 0xC77DFF); // one word: a longer title reaches over the milestone card
+		} else Titles.act("SWITCH", "back to " + (cfg.farmLoadout.isEmpty() ? "your farming gear" : cfg.farmLoadout) + "  ·  the pests are here" + key, 0x6BE68A);
+		if (cfg.luckSounds && mc.player != null) dev.skyglass.sound.Tones.play(SoundEvents.NOTE_BLOCK_CHIME.value(), 0.6f, due == PEST ? 1.4f : 1.0f);
 	}
 
 	/** What the pest card says about the loadout: the name you should wear now ("" - nothing to change). */

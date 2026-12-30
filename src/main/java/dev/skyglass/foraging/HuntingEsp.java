@@ -1,5 +1,6 @@
 package dev.skyglass.foraging;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.BoardState;
 import dev.skyglass.board.Island;
@@ -16,7 +17,6 @@ import java.util.Optional;
 import java.util.function.BiConsumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -94,7 +94,7 @@ public final class HuntingEsp {
 	private static final Pattern SPARKLING_CATCH = Pattern.compile("^SPARKLING! (\\w+) caught a SPARKLING (.+?)!$");
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(HuntingEsp::tick);
+		Beat.end("foraging.HuntingEsp", HuntingEsp::tick);
 		// your own sparkling catch (1 in 4,096): the big moment
 		ClientReceiveMessageEvents.GAME.register((msg, overlay) -> {
 			if (overlay || !GlassConfig.get().huntingEsp) return;
@@ -112,14 +112,19 @@ public final class HuntingEsp {
 		return st == null || st.location == null ? "" : st.location.toLowerCase(Locale.ROOT);
 	}
 
-	/** In the Critter Safari: its island, its name in the location line, or its "Captured Mobs" line on the board. */
 	private static boolean safari() {
-		if (BoardReader.island() == Island.SAFARI) return true;
-		String loc = location();
-		if (loc.contains("safari")) return true;
 		BoardState st = BoardReader.state();
-		if (st != null) for (String l : st.lines) if (l.startsWith("Captured Mobs")) return true;
-		return false;
+		return safari(BoardReader.island(), location(), st == null ? List.of() : st.lines);
+	}
+
+	/**
+	 * In the Critter Safari itself: its island, or its "Captured Mobs" line on the board. Its name in the location line counts only while the island is not known:
+	 * in front of it, at the Safari Manager in the Torrhus Canyon, that line says "Critter Safari Entrance" (24.12.2026).
+	 */
+	static boolean safari(Island is, String place, List<String> board) {
+		if (is == Island.SAFARI) return true;
+		for (String l : board) if (l.startsWith("Captured Mobs")) return true;
+		return is == Island.UNKNOWN && place.contains("safari") && !place.contains("entrance");
 	}
 
 	/** In the Critter Safari right now (for the Safari's other helpers). */
@@ -505,7 +510,7 @@ public final class HuntingEsp {
 	 * p + u·speed·S(k) - g·T(k) (S: the sum of the drag's powers, T: the sum of the S), the critter at c + v·k: the first k where the
 	 * capsule is fast enough to be there, between two ticks smoothed so the point does not jump. Null when it is out of reach.
 	 */
-	static Vec3 leadDirection(Vec3 p, Vec3 c, Vec3 v, double speed, double g) {
+	public static Vec3 leadDirection(Vec3 p, Vec3 c, Vec3 v, double speed, double g) {
 		double s = 0, t = 0, prevF = Double.NaN;
 		Vec3 prevDir = null;
 		for (int k = 1; k <= 120; k++) {

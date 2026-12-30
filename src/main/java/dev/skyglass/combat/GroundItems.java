@@ -1,12 +1,12 @@
 package dev.skyglass.combat;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.data.Prices;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.gizmos.Gizmos;
 import net.minecraft.gizmos.TextGizmo;
@@ -30,7 +30,7 @@ public final class GroundItems {
 
 	private static List<Label> labels = List.of();
 	private static final Map<ItemStack, Object[]> MADE = new WeakHashMap<>();
-	private static int tick;
+	private static int tick = dev.skyglass.pace.Beat.phase();
 
 	/** "Revenant Flesh x12 · 1.2k" - the worth left out when it is not known. */
 	static String text(String name, int count, double worth) {
@@ -39,7 +39,7 @@ public final class GroundItems {
 	}
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+		Beat.end("combat.GroundItems", mc -> {
 			if (++tick % 5 != 0) return;
 			try {
 				scan(mc);

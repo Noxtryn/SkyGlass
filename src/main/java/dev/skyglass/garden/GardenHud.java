@@ -182,7 +182,7 @@ public final class GardenHud {
 		line(w, FarmIcons.GARDEN, "Blocks today", l[2], "");
 		if (cfg.farmingRare) w.foot(FarmLuck.line()); // the rare crops of this session
 		if (cfg.milestoneOthers) {
-			List<CropCounts.Next> next = CropCounts.next(c, mc.getWindow().getGuiScaledHeight() < LOW ? 2 : 4);
+			List<CropCounts.Next> next = CropCounts.next(c, mc.getWindow().getGuiScaledHeight() < LOW ? 1 : 2);
 			w.band(Signs.CLOCK, "The other crops", Hues.MONEY);
 			for (CropCounts.Next n : next) w.row(null, n.crop().label(), 0xFF000000 | Bands.readable(n.crop().color()), Rates.duration(n.etaMs()), "").pic(FarmIcons.pic(n.crop()));
 		}

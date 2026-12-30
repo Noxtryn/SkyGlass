@@ -1,5 +1,6 @@
 package dev.skyglass.finder;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.Island;
 import dev.skyglass.config.GlassConfig;
@@ -10,7 +11,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.client.Minecraft;
@@ -67,7 +67,7 @@ public final class IslandChests {
 	/** The chest you just clicked (and its other half), until its menu opens. */
 	private static BlockPos pending, pendingOther;
 	private static long pendingAt;
-	private static int ticks;
+	private static int ticks = dev.skyglass.pace.Beat.phase();
 
 	public static void init() {
 		UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
@@ -89,7 +89,7 @@ public final class IslandChests {
 			String museum = museumKey(title);
 			if (museum != null && GlassConfig.get().finderMuseum) follow(cs, museum);
 		});
-		ClientTickEvents.END_CLIENT_TICK.register(IslandChests::tick);
+		Beat.end("finder.IslandChests", IslandChests::tick);
 	}
 
 	/** Your own island: the board's place says "Your Island" (visiting someone, it names their island) - only its chests are yours. */

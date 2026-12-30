@@ -1,5 +1,6 @@
 package dev.skyglass.mining;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.data.Prices;
 import dev.skyglass.garden.Visitors;
@@ -8,7 +9,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 
 /**
@@ -67,7 +67,7 @@ public final class CorpseProfit {
 				// an odd loot line (a number too big for a long) must never break the chat
 			}
 		});
-		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+		Beat.end("mining.CorpseProfit", mc -> {
 			if (kind != null && System.currentTimeMillis() - startedAt > 2500) finish(); // the closing line did not come
 		});
 	}

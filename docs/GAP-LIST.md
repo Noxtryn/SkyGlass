@@ -357,7 +357,7 @@ Mayor mit Countdown.
 | New-Year-Cakes (fehlende Jahre, Erinnerung) | SH+SB | fehlt | S | |
 | Century/Jubiläum: Raffle-Aufgaben, Tickets | SH+SB | fehlt | S | |
 | Bingo-Karte | SH | fehlt | M | Nische (Bingo-Profil) |
-| Sommer: Beach Balls, Fishy Treats | SH | fehlt | S | Nische |
+| Year of the Seal: Beach Balls, Fishy Treats | SH | **da** (27.12.2026, `seal/`) | S | Ring, Bahn, Kompass, Karte; Lauf-Hilfe nur cheat |
 
 ## Minions & Private Island
 

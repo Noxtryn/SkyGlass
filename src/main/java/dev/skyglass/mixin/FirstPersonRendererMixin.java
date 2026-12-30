@@ -14,7 +14,9 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 // The hand in Minecraft 26.3 (Visuals > Hand; in 26.2 this is in ItemInHandRendererMixin). 26.3 draws the hands from render states:
 // submitArmWithItem has one more argument in front, so the swing is its sixth (index 6); and the item is handed over as a finished
@@ -48,6 +50,12 @@ public abstract class FirstPersonRendererMixin {
 		} finally {
 			pose.popPose();
 		}
+	}
+
+	// In third person only what the hand holds (world/ThirdPersonHand): your arm is in the picture already.
+	@Inject(method = "renderPlayerArm", at = @At("HEAD"), cancellable = true)
+	private void skyglass$noArmInThirdPerson(CallbackInfo ci) {
+		if (dev.skyglass.world.ThirdPersonHand.shown()) ci.cancel();
 	}
 }
 #end */

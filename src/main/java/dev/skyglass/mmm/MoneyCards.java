@@ -41,13 +41,14 @@ public final class MoneyCards {
 		w.hero(fx ? money.shownText(now) : Prices.fmt(money.profit()), "coins").heroSign(Signs.COIN)
 				.heroColor(milestone > 0.01f ? Glass.lerp(0xFF000000 | GOLD, 0xFFFFFFFF, milestone) : Glass.lerp(0xFF000000 | GOLD, 0xFF000000 | GREEN, fresh * 0.8f));
 		pace(w, money.perHour(), money.best(), fresh > 0.05f ? money.delta() : 0);
+		w.curve(money.curve(), w.tint);
 		if (milestone > 0.01f) w.flash(money.milestoneAt(), GOLD);
 		else if (flashAt > 0 && now - flashAt < MILESTONE_MS) w.flash(flashAt, flashRgb);
 	}
 
-	/** What it makes an hour, gold from your best one on; before it the last gain for a moment, else your best hour. */
+	/** What it makes an hour, gold from your best one on; before it the last gain for a moment. */
 	public static void pace(Widget w, double perHour, double best, double gain) {
-		String note = perHour <= 0 ? "after the first minute" : gain >= 1 ? "+" + Prices.fmt(gain) : best > 0 ? "best " + Prices.fmt(best) : "";
+		String note = perHour <= 0 ? "after the first minute" : gain >= 1 ? "+" + Prices.fmt(gain) : "";
 		w.row(null, "Per hour", Ui.FIELD, perHour <= 0 ? "" : Prices.fmt(perHour), note, 0xFF000000 | (best > 0 && perHour >= best ? GOLD : GREEN)).sign(Signs.UP, GREEN);
 		if (perHour > 0 && gain >= 1) w.extraColor(0xFF000000 | GREEN);
 	}
@@ -58,7 +59,7 @@ public final class MoneyCards {
 		return 0xFF000000 | Bands.readable(m != null && m.matches() ? GemColors.bright(m.group(1)) : Rarity.rgbOf(Icons.tier(id), 0xFFFFFF));
 	}
 
-	/** What it brought, the most valuable first: each item in its own colour, tinted as far as it is of all the money; what does not fit is one line. */
+	/** What it brought, the most valuable first: each item in its own colour, with its share of total profit; what does not fit is one line. */
 	public static void items(Widget w, MoneySession m, int most) {
 		w.band(Signs.BAG, "Items", Hues.MONEY);
 		int shown = 0, rest = 0;

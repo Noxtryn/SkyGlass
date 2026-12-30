@@ -214,10 +214,15 @@ SkyBlock calendar maths (1 SkyBlock day = 20 minutes from 2019-06-11 17:55 UTC) 
   blocks the game has loaded (A*: walk, jump one block up, drop up to four, swim; never into lava or unloaded chunks); when the target is farther
   than what is loaded the line goes as far as it can ("path ahead") and is planned again while you walk. Arriving ends it.
 * **Commands**: `/skyglass goto <x> <y> <z>`, `/skyglass goto <ore or gemstone>` (Glacite Tunnels: `/sg goto jade` leads to the nearest place it
-  is mined at, once more to the next one; from elsewhere it offers `/warp base` and starts there by itself), `/skyglass goto stop`; waypoints
+  is mined at, once more to the next one; from elsewhere it offers `/warp base` and starts there by itself; Jasper and Opal have no known place there:
+  the mod looks at the loaded blocks and leads to the nearest open vein, or starts as soon as one shows up while you walk - in a mineshaft it does so
+  for every gemstone), `/skyglass goto stop`; waypoints
   per island: `/skyglass wp add <name>` (where you stand),
   `wp go <name>`, `wp del <name>`, `wp list` - the waypoints of your island show as slim beams with their name.
 * **Coordinates in chat** ("x: 12, y: 70, z: -30", as players share them) get a **[Go]** button that starts the navigation there.
+* **Beach balls of the Year of the Seal** (`Fishing > Year of the Seal`): a ring where the ball comes down, one that closes on it with the time left, its way through the
+  air, and the same around the crosshair for when you look up. Green: you stand right; red: a wall, a ceiling or an edge. A card with bounces, treats and your best; with a
+  ball in your hand it checks the place. How the ball flies is measured in your own games (`config/skyglass/beach.json`). `/sg npc Lukas the Aquarist` leads to the shop.
 * **Fairy souls** (`/skyglass souls` switches it on, the second time off again - boxes and path together): the fairy soul heads around you
   are boxed through walls - pink while you have not found them, grey once you have (Hypixel's "You have already found that Fairy Soul!" /
   "You found a Fairy Soul" while you stand at one marks it, kept per island in `config/skyglass/fairysouls.json`) - and the path leads to the
@@ -301,8 +306,9 @@ the Rift) are shown with the last value seen and the note "last seen", so the wa
 * **Mining** (Dwarven Mines, Glacite Tunnels, Crystal Hollows, Mineshaft, Gold Mine, Deep Caverns): Mithril / Gemstone / Glacite powder with rates,
   **Heart of the Mountain** (tier, progress bar, XP to the next tier and to tier X, and what that is in commissions), commissions with
   progress, pickaxe ability, forge slots, cold / heat bars, mining event, Mineshaft pity and corpses, mining stats.
-* **Slayer maths** (only while a quest runs, also in the Rift): kills left with a time estimate (from your own measured XP per kill),
-  boss phase with fight timer, boss XP and spawn cost, level progress, bosses and coins still needed for the next level, session boss rate.
+* **Slayer maths** (only while you do slayer, and only where the quest's mobs live - never in a dungeon, Kuudra or the mines): kills left
+  with a time estimate (from your own measured XP per kill), boss phase with fight timer, boss XP and spawn cost, level progress, bosses and
+  coins still needed for the next level, session boss rate.
 * **Garden**: plot, pests with cooldown and infested plots, spray, visitors, composter, crop milestone, Jacob's contest.
   **Foraging / hunting**: tree progress, beacons, salts, shard traps, contests. **Fishing**: stats, double hooks, trophy fish.
   **End, Crimson Isle, Kuudra, Dungeons, Spider's Den**: dragon HP and damage, protector, volcano, reputation, wave, floor, cleared %, secrets, keys.

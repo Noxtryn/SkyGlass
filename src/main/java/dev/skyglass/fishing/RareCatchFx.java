@@ -43,8 +43,8 @@ public final class RareCatchFx {
 		start = System.currentTimeMillis();
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player != null) {
-			mc.player.playSound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 0.8f, 1f);
-			if (Fx.full()) mc.player.playSound(SoundEvents.BEACON_ACTIVATE, 0.6f, 1.4f);
+			dev.skyglass.sound.Tones.play(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 0.8f, 1f);
+			if (Fx.full()) dev.skyglass.sound.Tones.play(SoundEvents.BEACON_ACTIVATE, 0.6f, 1.4f);
 		}
 		return true;
 	}
@@ -99,12 +99,12 @@ public final class RareCatchFx {
 		if (!Fx.full()) {
 			dev.skyglass.gui.LuckShow.flash("DOUBLE HOOK", "", 0x55FFFF);
 			Minecraft mc0 = Minecraft.getInstance();
-			if (mc0.player != null) mc0.player.playSound(SoundEvents.NOTE_BLOCK_PLING.value(), 0.7f, 1.8f);
+			if (mc0.player != null) dev.skyglass.sound.Tones.play(SoundEvents.NOTE_BLOCK_PLING.value(), 0.7f, 1.8f);
 			return;
 		}
 		doubleAt = System.currentTimeMillis();
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.player != null) mc.player.playSound(SoundEvents.NOTE_BLOCK_PLING.value(), 0.7f, 1.8f);
+		if (mc.player != null) dev.skyglass.sound.Tones.play(SoundEvents.NOTE_BLOCK_PLING.value(), 0.7f, 1.8f);
 	}
 
 	private static void renderDouble(GuiGraphicsExtractor g) {

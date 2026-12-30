@@ -1,9 +1,9 @@
 package dev.skyglass.gui;
+import dev.skyglass.core.Turn;
 import dev.skyglass.debug.DebugLog;
 import dev.skyglass.hud.HudLayout;
 import dev.skyglass.mining.MiningFx;
 import dev.skyglass.util.Rx;
-import java.util.ArrayDeque;
 
 import dev.skyglass.config.GlassConfig;
 import java.util.regex.Matcher;
@@ -29,7 +29,7 @@ public final class Titles {
 	private static final Pattern DONE = dev.skyglass.util.Rx.p("^(.{3,60}?) Commission Complete!.*$");
 	private static final Pattern READY = dev.skyglass.util.Rx.p("^(.{3,40}?) is now available!$");
 	public static final int BLUE = 0x6CB8FF, PINK = 0xFF7AD9;
-	private static final long LIFE = 2200, HOLD_LIFE = 130, FLOW_LIFE = 2600, SHEEN_MS = 620;
+	private static final long LIFE = 2200, HOLD_LIFE = 130, FLOW_LIFE = 2600, ALARM_LIFE = 3200, SHEEN_MS = 620;
 
 	/** One title: its text, colour, where it sits, when it came and how long it stays. */
 	private static final class Slot {
@@ -55,6 +55,7 @@ public final class Titles {
 			color = rgb;
 			scale = 4f;
 			subScale = 1f;
+			height = 0.3f;
 			subColor = 0xE4EAF4;
 			boldSub = false;
 			flow = null;
@@ -77,50 +78,40 @@ public final class Titles {
 	 * wiped out a title that had just come - a rare sea creature's title never stayed when it came during the bite.
 	 */
 	private static final Slot HELD = new Slot(), SHOWN = new Slot();
-	private static final Slot BESTIARY = new Slot();
-	private record BestiaryNotice(String mob, int level) { }
-	private static final java.util.ArrayDeque<BestiaryNotice> BESTIARY_QUEUE = new java.util.ArrayDeque<>();
-	private static long bestiaryElapsed, bestiaryFrame;
-	private static boolean bestiaryWasDrawn;
+	/**
+	 * SkyGlass 7: whoever wants to say something asks here - one title at a time, the most important one first (core/Turn).
+	 */
+	public static final Turn TURN = new Turn();
+	private static final String LEVEL_UP = "BESTIARY LEVEL UP";
+
+	private static void ask(Turn.Rank rank, String t, String s, int rgb, long life, boolean now, Runnable look) {
+		Turn.Call c = new Turn.Call(t, s, rgb, rank, life, look, () -> SHOWN.title = "");
+		c.now = now;
+		TURN.ask(c, System.currentTimeMillis());
+	}
 
 	/** A smaller title using the same halo, bold face and entrance animation as the other titles. */
 	public static void showBestiary(String mob, int level) {
-		BESTIARY_QUEUE.addLast(new BestiaryNotice(mob, level));
+		String sub = mob + " · Lv. " + level;
+		Turn.Call c = new Turn.Call(LEVEL_UP + " " + mob, sub, 0xFFD36B, Turn.Rank.NEWS, LIFE, () -> {
+			SHOWN.set(LEVEL_UP, sub, 0xE4EAF4, false, false, LIFE);
+			SHOWN.scale = 3.2f;
+			SHOWN.subScale = 1.45f;
+			SHOWN.subColor = 0xFFD36B;
+			SHOWN.boldSub = true;
+		}, () -> SHOWN.title = "");
+		c.patient = true; // several come together: each has its turn
+		TURN.ask(c, System.currentTimeMillis());
 	}
 
 	public static void clearBestiary() {
-		BESTIARY_QUEUE.clear();
-		BESTIARY.title = "";
-		bestiaryElapsed = bestiaryFrame = 0;
-		bestiaryWasDrawn = false;
-	}
-
-	/** Wait behind another top title instead of losing simultaneous Bestiary level-ups. */
-	private static void drawBestiary(GuiGraphicsExtractor g, Font font, long now, boolean busy) {
-		if (bestiaryWasDrawn) bestiaryElapsed += Math.max(0, now - bestiaryFrame);
-		bestiaryFrame = now;
-		bestiaryWasDrawn = false;
-		if (bestiaryElapsed >= LIFE) BESTIARY.title = "";
-		if (busy) return;
-		if (BESTIARY.title.isEmpty()) {
-			BestiaryNotice next = BESTIARY_QUEUE.pollFirst();
-			if (next == null) return;
-			BESTIARY.set("BESTIARY LEVEL UP", next.mob() + " · Lv. " + next.level(), 0xE4EAF4, false, false, LIFE);
-			BESTIARY.scale = 3.2f;
-			BESTIARY.subScale = 1.45f;
-			BESTIARY.subColor = 0xFFD36B;
-			BESTIARY.boldSub = true;
-			bestiaryElapsed = 0;
-		}
-		BESTIARY.shownAt = now - bestiaryElapsed;
-		draw(g, font, BESTIARY, now);
-		bestiaryWasDrawn = true;
+		TURN.drop(c -> c.title.startsWith(LEVEL_UP));
 	}
 
 	/** A title that is simply there and simply gone: no pop when it comes, no fading when it goes. */
 	public static void showInstant(String t, String s, int rgb) {
 		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.show("Titles.showInstant", t, s, false);
-		SHOWN.set(t, s, rgb, false, true, LIFE);
+		ask(Turn.Rank.EVENT, t, s, rgb, LIFE, true, () -> SHOWN.set(t, s, rgb, false, true, LIFE));
 	}
 
 	/**
@@ -141,7 +132,7 @@ public final class Titles {
 	/** Like {@link #show}, in the exact middle of the screen. */
 	public static void showMiddle(String t, String s, int rgb) {
 		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.show("Titles.showMiddle", t, s, false);
-		SHOWN.set(t, s, rgb, true, false, LIFE);
+		ask(Turn.Rank.EVENT, t, s, rgb, LIFE, false, () -> SHOWN.set(t, s, rgb, true, false, LIFE));
 	}
 
 	/**
@@ -149,13 +140,64 @@ public final class Titles {
 	 * moment asks first (6.12.2026: the one for your loadout wiped out where the pests had come).
 	 */
 	public static boolean busy() {
-		long now = System.currentTimeMillis();
-		return WORM.visible(now) || SHOWN.visible(now);
+		return TURN.current(System.currentTimeMillis()) != null;
 	}
 
 	public static void show(String t, String s, int rgb) {
 		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.show("Titles.show", t, s, false);
-		SHOWN.set(t, s, rgb, false, false, LIFE);
+		ask(Turn.Rank.EVENT, t, s, rgb, LIFE, false, () -> SHOWN.set(t, s, rgb, false, false, LIFE));
+	}
+
+	/**
+	 * Something you have to do something about right now (27.12.2026, asked for: that belongs in the middle, not at the top): large, above the
+	 * crosshair, and nothing holds it up.
+	 */
+	public static void act(String t, String s, int rgb) {
+		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.show("Titles.act", t, s, false);
+		ask(Turn.Rank.ACT, t, s, rgb, LIFE, true, () -> {
+			SHOWN.set(t, s, rgb, false, Fx.none(), LIFE);
+			SHOWN.height = MIDDLE;
+		});
+	}
+
+	/** Above the crosshair, of the screen's height: under what stands at the top, and the mob you look at stays free. */
+	private static final float MIDDLE = 0.36f;
+
+	/** Your own work is done or ready again (28.12.2026, asked for again): at once and for its whole time - no show of luck cuts it off, and it is never dropped. */
+	private static void mine(String t, String s, int rgb) {
+		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.show("Titles.mine", t, s, false);
+		Turn.Call c = new Turn.Call(t, s, rgb, Turn.Rank.EVENT, LIFE, () -> SHOWN.set(t, s, rgb, false, false, LIFE), () -> SHOWN.title = "");
+		c.now = true;
+		c.patient = true;
+		TURN.ask(c, System.currentTimeMillis());
+	}
+
+	/** Good to know, and nothing to do about it: it lets everything else go first. */
+	public static void news(String t, String s, int rgb) {
+		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.show("Titles.news", t, s, false);
+		ask(Turn.Rank.NEWS, t, s, rgb, LIFE, false, () -> SHOWN.set(t, s, rgb, false, false, LIFE));
+	}
+
+	/**
+	 * A title you must not miss (24.12.2026: your slayer boss is there): it stands a second longer than the others, and the line under it is
+	 * larger and can be kept up to date with {@link #sub}.
+	 */
+	public static void alarm(String t, String s, int rgb) {
+		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.show("Titles.alarm", t, s, false);
+		ask(Turn.Rank.ACT, t, s, rgb, ALARM_LIFE, false, () -> {
+			SHOWN.set(t, s, rgb, false, false, ALARM_LIFE);
+			SHOWN.height = MIDDLE;
+			SHOWN.boldSub = true; // what is in it - where to go - has to be read at a glance
+			SHOWN.subScale = 1.6f;
+			SHOWN.subColor = 0xFFFFFF;
+		});
+	}
+
+	/** The small line of a title that still stands or waits for its turn (a distance that counts down); {@code false} once it is gone. */
+	public static boolean sub(String t, String s) {
+		if (!TURN.sub(t, s, System.currentTimeMillis())) return false;
+		if (SHOWN.title.equals(t)) SHOWN.sub = s;
+		return true;
 	}
 
 	/**
@@ -164,9 +206,11 @@ public final class Titles {
 	 */
 	public static void flow(String t, String s, int[] flow, int glow) {
 		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.show("Titles.flow", t, s, false);
-		SHOWN.set(t, s, flow[0], false, false, FLOW_LIFE);
-		SHOWN.flow = flow;
-		SHOWN.glow = glow;
+		ask(Turn.Rank.ACT, t, s, flow[0], FLOW_LIFE, false, () -> {
+			SHOWN.set(t, s, flow[0], false, false, FLOW_LIFE);
+			SHOWN.flow = flow;
+			SHOWN.glow = glow;
+		});
 	}
 
 	/** The colour at a place of the endless band the palette makes (1: once around). */
@@ -218,13 +262,13 @@ public final class Titles {
 		String p = plain.strip();
 		if (cfg.pickaxeReadyTitle && p.endsWith(" is now available!")) {
 			Matcher r = READY.matcher(p);
-			if (r.matches()) show("READY", r.group(1), BLUE); // same size and time as DONE; Hypixel's line stays as it is
+			if (r.matches()) mine("READY", r.group(1), BLUE); // same size and time as DONE; Hypixel's line stays as it is
 			return null;
 		}
 		if (!cfg.miningTitles) return null;
 		Matcher d = DONE.matcher(p);
 		if (d.matches()) {
-			show("DONE", d.group(1), PINK);
+			mine("DONE", d.group(1), PINK);
 			dev.skyglass.mining.MiningFx.commissionDone();
 			return shortLine(d.group(1), "DONE", PINK);
 		}
@@ -241,31 +285,14 @@ public final class Titles {
 	public static void render(GuiGraphicsExtractor g) {
 		long now = System.currentTimeMillis();
 		boolean held = HELD.visible(now);
-		boolean shown = SHOWN.visible(now);
-		if (COOP.visible(now)) draw(g, Minecraft.getInstance().font, COOP, now);
-		if (WORM.visible(now)) {
-			Font font = Minecraft.getInstance().font;
-			if (held && HELD.middle) {
-				draw(g, font, HELD, now);
-			}
-
-			draw(g, font, WORM, now);
-		} else if (held || shown || !BESTIARY.title.isEmpty() || !BESTIARY_QUEUE.isEmpty()) {
-			if (DebugLog.on) {
-				DebugLog.hit("hud.Titles.render");
-			}
-
-			Font font = Minecraft.getInstance().font;
-			if (shown && (!held || HELD.middle != SHOWN.middle)) {
-				draw(g, font, SHOWN, now);
-			}
-
-			if (held) {
-				draw(g, font, HELD, now);
-			}
-
-			drawBestiary(g, font, now, held && !HELD.middle || shown && !SHOWN.middle);
-		}
+		TURN.pause(held && !HELD.middle, now); // a warning that stands as long as its cause has the place alone; the others come after it
+		Turn.Call cur = TURN.current(now);
+		boolean shown = !(held && !HELD.middle) && cur != null && SHOWN.visible(now);
+		if (!held && !shown) return;
+		if (DebugLog.on) DebugLog.hit("hud.Titles.render");
+		Font font = Minecraft.getInstance().font;
+		if (shown) draw(g, font, SHOWN, now);
+		if (held) draw(g, font, HELD, now); // the countdown at the crosshair is no title: it stays readable beside one
 	}
 
 	private static final int[][] HALO = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
@@ -381,27 +408,27 @@ public final class Titles {
 		}
 	}
 
-	private static final Titles.Slot WORM = new Titles.Slot();
-
+	/** The Crystal Hollows' worm: it is gone in seconds. */
 	public static void worm(String title, String subtitle, int color) {
-		if (DebugLog.on) {
-			DebugLog.show("Titles.worm", title, subtitle, false);
-		}
-
-		WORM.set(title, subtitle, color, false, true, 3000L);
+		if (DebugLog.on) DebugLog.show("Titles.worm", title, subtitle, false);
+		worm = title;
+		ask(Turn.Rank.ACT, title, subtitle, color, 3000, true, () -> SHOWN.set(title, subtitle, color, false, true, 3000));
 	}
 
-	/** 5.8.2: a small title above the others' place, so both can stand at once. */
-	private static final Titles.Slot COOP = new Titles.Slot();
-
-	public static void coop(String title, int color) {
-		if (DebugLog.on) DebugLog.show("Titles.coop", title, "", false);
-		COOP.set(title, "", color, false, false, 2800L);
-		COOP.scale = 2f;
-		COOP.height = 0.16f;
-	}
+	private static String worm = "";
 
 	public static void clearWorm() {
-		WORM.title = "";
+		if (!worm.isEmpty()) TURN.drop(c -> c.title.equals(worm));
+		worm = "";
+	}
+
+	/** 5.8.2: a small title, higher than the others. SkyGlass 7: it waits for its turn like the rest. */
+	public static void coop(String title, int color) {
+		if (DebugLog.on) DebugLog.show("Titles.coop", title, "", false);
+		ask(Turn.Rank.NEWS, title, "", color, 2800, false, () -> {
+			SHOWN.set(title, "", color, false, false, 2800);
+			SHOWN.scale = 2f;
+			SHOWN.height = 0.16f;
+		});
 	}
 }

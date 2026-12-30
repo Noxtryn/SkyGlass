@@ -1,5 +1,6 @@
 package dev.skyglass.fishing;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.data.ItemUtil;
 import dev.skyglass.gui.Titles;
@@ -7,7 +8,6 @@ import dev.skyglass.util.Rx;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
@@ -89,12 +89,12 @@ public final class FishingAlerts {
 					return;
 				}
 				String c = cocooned(plain);
-				if (c != null && GlassConfig.get().cocoonTitle && SeaCreatures.fishingActive()) Titles.show("COCOONED", c, 0xC060FF);
+				if (c != null && GlassConfig.get().cocoonTitle && SeaCreatures.fishingActive()) Titles.act("COCOONED", c, 0xC060FF);
 			} catch (RuntimeException e) {
 				dev.skyglass.combat.Alerts.chatError(e); // never out of the chat packet's handler
 			}
 		});
-		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+		Beat.end("fishing.FishingAlerts", mc -> {
 			if (++tick % 10 != 0 || mc.player == null || mc.level == null) return;
 			try {
 				baitCheck(mc);

@@ -1,5 +1,6 @@
 package dev.skyglass.events;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.Island;
 import dev.skyglass.config.GlassConfig;
@@ -11,7 +12,6 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -117,7 +117,7 @@ public final class DianaMobs {
 	}
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(DianaMobs::tick);
+		Beat.end("events.DianaMobs", DianaMobs::tick);
 		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> DianaParty.disconnect());
 	}
 
@@ -308,7 +308,7 @@ public final class DianaMobs {
 			if (cfg.dianaMobs && !m.lowSaid && m.frac > 0 && m.frac <= 0.1f && mc.player.position().distanceTo(m.pos) < 64) { // almost dead: your hit for the loot share
 				m.lowSaid = true;
 				DianaColors.title(rare, "", "almost dead  ·  " + m.hp.replace("❤", "") + " left");
-				mc.player.playSound(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_PLING.value(), 1f, 1.6f);
+				dev.skyglass.sound.Tones.play(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_PLING.value(), 1f, 1.6f);
 			}
 		}
 		if (watching) DianaParty.observe(observations, now);

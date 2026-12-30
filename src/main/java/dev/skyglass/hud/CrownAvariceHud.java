@@ -1,5 +1,6 @@
 package dev.skyglass.hud;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.data.ItemUtil;
 import dev.skyglass.data.Prices;
@@ -14,7 +15,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.component.DataComponents;
@@ -44,7 +44,7 @@ public final class CrownAvariceHud {
 	private CrownAvariceHud() { }
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(CrownAvariceHud::tick);
+		Beat.end("hud.CrownAvariceHud", CrownAvariceHud::tick);
 	}
 
 	private static void tick(Minecraft mc) {

@@ -74,7 +74,7 @@ public final class ItemLock {
 		c.hotbarLocks ^= 1 << index;
 		GlassConfig.save();
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.player != null) mc.player.playSound(slotLocked(index) ? net.minecraft.sounds.SoundEvents.IRON_DOOR_CLOSE : net.minecraft.sounds.SoundEvents.IRON_DOOR_OPEN, 0.8f, 1.2f);
+		if (mc.player != null) dev.skyglass.sound.Tones.play(slotLocked(index) ? net.minecraft.sounds.SoundEvents.IRON_DOOR_CLOSE : net.minecraft.sounds.SoundEvents.IRON_DOOR_OPEN, 0.8f, 1.2f);
 	}
 
 	/** Whether this very stack lies in a locked hotbar slot. */
@@ -107,8 +107,8 @@ public final class ItemLock {
 		}
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player != null) {
-			if (now) mc.player.playSound(net.minecraft.sounds.SoundEvents.IRON_DOOR_CLOSE, 0.9f, 1.5f); // a lock clicking shut
-			else mc.player.playSound(net.minecraft.sounds.SoundEvents.IRON_DOOR_OPEN, 0.7f, 1.7f);
+			if (now) dev.skyglass.sound.Tones.play(net.minecraft.sounds.SoundEvents.IRON_DOOR_CLOSE, 0.9f, 1.5f); // a lock clicking shut
+			else dev.skyglass.sound.Tones.play(net.minecraft.sounds.SoundEvents.IRON_DOOR_OPEN, 0.7f, 1.7f);
 		}
 	}
 

@@ -1,5 +1,6 @@
 package dev.skyglass.util;
 
+import dev.skyglass.pace.Beat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
@@ -37,7 +38,7 @@ public final class Typing {
 			asked = null; // the game has just stopped the letters
 			ask(mc, screen);
 		});
-		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> ask(mc, mc.gui.screen()));
+		Beat.end("util.Typing", mc -> ask(mc, mc.gui.screen()));
 		#end */
 	}
 

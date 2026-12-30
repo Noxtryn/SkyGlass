@@ -86,7 +86,7 @@ public final class TrophyCard {
 			int gold = 0xFFD24A, r = GlassConfig.get().cornerRadius <= 0 ? 0 : Math.min(14, GlassConfig.get().cornerRadius + 2);
 			Glass.begin();
 			try {
-				GlassKit.pane(g, x, y, w, h, Math.min(r, h / 2));
+				GlassKit.pane(g, x, y, w, h, Math.min(r, h / 2), 1f, gold);
 				if (!classic) {
 					if (h < head + r) Bands.field(g, x, y, w, h, Math.min(r, h / 2), gold, 1f); // closed it is the head alone
 					else Bands.head(g, x, y, w, r, gold, 1f);

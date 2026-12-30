@@ -3,6 +3,22 @@
 What changed in each version of SkyGlass, newest first. The section of a version is also its release note on GitHub.
 **Next** collects what the coming version brings - it is not released yet (there is none while everything is in a version).
 
+## 6.6 - Glass HUD, Coach and faster stats
+
+- **HUD performance.** The stats gauges and progress bars reuse their shapes while steady. The scoreboard formats gains only when they change.
+
+- **Settings and HUD.** Open `/sg` to see controls for your island, build widgets and drag cards on a preview of your screen. Search accepts old and short names. Undo up to 20 changes, including presets and HUD moves.
+- **Glass and readability.** Settings, HUD cards, storage and market menus share tint, density, darker surfaces and optional flowing light. Labels stay readable over snow. The scoreboard starts in Balanced mode, profit cards show the last 30 minutes and dungeon tabs keep the party and stats in separate columns.
+- **Storage and trading.** See two loadout pages side by side. Storage and wardrobe reuse item pictures and keep your place while scrolling. Auction House and Bazaar show totals and unit prices even at 480 × 270. Rarity colours now cover pets, shards, attributes and more shops.
+- **Coach and planner.** Use `/sg coach` for suggested goals, guides and missing materials. The planner leaves more room for the goal on small screens and shows which menu to open when information is missing.
+- **Now playing.** Spotify and other Linux players show the track, artists, time and cover art up to 2048 × 2048. Move the card in the HUD editor even between songs. Use `/sg music play`, `next` or `prev`.
+- **Sounds and alerts.** Choose from four sound packs. Preview the bass kick for gemstone breaks under Mining > While you mine. Urgent titles take priority and remain visible when the FPS brake reduces effects. Use `/sg perf` to inspect recent costs.
+- **Stream break.** Press `#` on a German keyboard for an eight-minute “Raucherpause” countdown. Press again to end it early. Change the key under Keys > Stream.
+- **Shortcuts, photos and runs.** Assign eight actions to the Glass Wheel, take clean screenshots with `/sg photo`, race your best route with `/sg race` and review the current session with `/sg replay`.
+- **Year of the Seal.** Follow beach ball landing markers, bounces and rewards. The cheat edition's optional walking assist is off by default and breaks Hypixel's rules.
+- **Combat and mining.** Follow a path to your slayer boss, time the Professor fight on Floor 3 and track Livid on Floor 5. Slayer cards stay out of unrelated areas. `/sg goto jasper` looks for nearby veins in the Glacite Tunnels.
+- **Items and compatibility.** Tooltips group stats, gemstones and enchantments. Value estimates count unlocked slots and upgrades. Improved third-person crosshairs and held items, smooth teleport movement, shader warps and mouse wheel handling.
+
 ## 6.5 - SkyGlass AI says who answers, complete chat tabs
 
 - **SkyGlass AI says who answered:** the line under an answer names the model that wrote it, and so does `Who answers` in the settings of the AI. Which one it is, your

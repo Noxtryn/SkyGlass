@@ -1,5 +1,6 @@
 package dev.skyglass.events;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.BoardState;
 import dev.skyglass.board.BoardTracker;
@@ -12,7 +13,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 
 public final class EventNotes {
@@ -37,7 +37,7 @@ public final class EventNotes {
 	private static boolean resolved;
 	private static long leadingBid;
 	private static long previousLotQuote;
-	private static int ticks;
+	private static int ticks = dev.skyglass.pace.Beat.phase();
 
 	private EventNotes() {
 	}
@@ -187,7 +187,7 @@ public final class EventNotes {
 	}
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(EventNotes::tick);
+		Beat.end("events.EventNotes", EventNotes::tick);
 	}
 
 	private static void tick(Minecraft mc) {

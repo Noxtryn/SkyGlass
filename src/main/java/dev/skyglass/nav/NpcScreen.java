@@ -164,7 +164,7 @@ public final class NpcScreen extends Screen {
 
 	@Override
 	public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float partial) {
-		if (GlassConfig.get().blur) g.blurBeforeThisStratum();
+		dev.skyglass.gui.Theme.soften(g);
 		g.fillGradient(0, 0, width, height, 0x40000000, 0x70000000);
 	}
 
@@ -191,7 +191,7 @@ public final class NpcScreen extends Screen {
 		}
 		texts.flush(g, font);
 		g.text(font, "NPCs", px + 10, py + 10, Ui.LABEL, false);
-		if (!herePlace.isEmpty()) g.text(font, Texts.fit(font, "You: " + herePlace, searchX - px - 52), px + 42, py + 10, Ui.SECONDARY, false);
+		if (!herePlace.isEmpty()) g.text(font, Texts.fit(font, "You: " + herePlace, searchX - px - 52), px + 42, py + 10, Ui.WINDOW_NOTE, false);
 		sides(g, mx, my, btn);
 		rows(g, hot);
 	}
@@ -215,8 +215,8 @@ public final class NpcScreen extends Screen {
 				String n = String.valueOf(s.count());
 				int nx = px + 5 + SIDE_W - 5 - font.width(n);
 				boolean on = same(s.place(), side);
-				g.text(font, Texts.fit(font, s.label(), nx - px - 14), px + 11, ty, herePlace.equals(s.place()) ? HERE : Controls.tabText(on, 0f), false);
-				g.text(font, n, nx, ty, Ui.SECONDARY, false);
+				g.text(font, Texts.fit(font, s.label(), nx - px - 14), px + 11, ty, herePlace.equals(s.place()) ? HERE : on ? Ui.LABEL : Ui.WINDOW_NOTE, false);
+				g.text(font, n, nx, ty, Ui.WINDOW_NOTE, false);
 			}
 		} finally {
 			g.disableScissor();
@@ -230,7 +230,7 @@ public final class NpcScreen extends Screen {
 	private void rows(GuiGraphicsExtractor g, int hot) {
 		if (shown.isEmpty()) {
 			String t = Texts.fit(font, "No NPC matches '" + query.strip() + "'", gw - 8);
-			g.text(font, t, gx + (gw - font.width(t)) / 2, gy + gh / 2 - 4, Ui.SECONDARY, false);
+			g.text(font, t, gx + (gw - font.width(t)) / 2, gy + gh / 2 - 4, Ui.WINDOW_NOTE, false);
 			return;
 		}
 		int first = Math.max(0, (int) (scroll / PITCH)), last = Math.min(shown.size(), first + gh / PITCH + 2);
@@ -248,7 +248,7 @@ public final class NpcScreen extends Screen {
 			for (int i = first; i < last; i++) {
 				int ty = base + i * PITCH + 6;
 				g.text(font, names[i], gx + 7, ty, Ui.LABEL, false);
-				g.text(font, places[i], placeX, ty, near[i] ? HERE : Ui.SECONDARY, false);
+				g.text(font, places[i], placeX, ty, near[i] ? HERE : Ui.WINDOW_NOTE, false);
 				g.text(font, coords[i], coordX, ty, WHITE, false);
 				g.text(font, acts[i], gx + gw - 7 - font.width(acts[i]), ty, go, false);
 			}

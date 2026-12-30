@@ -1,5 +1,6 @@
 package dev.skyglass.nav;
 
+import dev.skyglass.pace.Beat;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -22,7 +23,6 @@ import java.util.Map;
 import java.util.PriorityQueue;
 import java.util.function.ToDoubleFunction;
 import java.util.zip.GZIPInputStream;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
@@ -563,7 +563,7 @@ public final class IslandGraph {
 	private static Vec3 barredFrom;
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(IslandGraph::tick);
+		Beat.end("nav.IslandGraph", IslandGraph::tick);
 	}
 
 	/** Starts a route to a named place of this island; what to say back, or null when the place is not in the graph. */
@@ -605,6 +605,11 @@ public final class IslandGraph {
 		if (route.isEmpty() || Navigator.target() != sent) return;
 		goal = new Goal(goal.graph(), goal.node(), goal.spot(), at, goal.name(), goal.color(), goal.reach(), goal.stays());
 		Navigator.mark(sent, at);
+	}
+
+	/** (24.12.2026, for the maps) The points of the route you are on that are still before you, where it ends the last; empty without a route. */
+	static List<Vec3> ahead() {
+		return route.isEmpty() || Navigator.target() != sent ? List.of() : List.copyOf(route.subList(next, route.size()));
 	}
 
 	/** The route from where you are; its length in blocks, -1 without a way. */
@@ -690,7 +695,7 @@ public final class IslandGraph {
 		else Navigator.go(t);
 	}
 
-	private static int ticks;
+	private static int ticks = dev.skyglass.pace.Beat.phase();
 
 	private static void tick(Minecraft mc) {
 		if (route.isEmpty() || mc.player == null || ++ticks % 5 != 0) return;

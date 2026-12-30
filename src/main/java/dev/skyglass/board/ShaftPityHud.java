@@ -1,5 +1,6 @@
 package dev.skyglass.board;
 
+import dev.skyglass.ui.Hues;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.gui.Glass;
 import dev.skyglass.hud.HudLayout;
@@ -50,7 +51,7 @@ public final class ShaftPityHud {
 		int accent = view.fraction() >= 1 ? 0xFF78EDAC : ICE;
 		HudLayout.begin(g, "shaft_pity", x, y, WIDTH, HEIGHT);
 		try {
-			dev.skyglass.gui.GlassKit.pane(g, x, y, WIDTH, HEIGHT, Math.min(9, cfg.cornerRadius));
+			dev.skyglass.gui.GlassKit.pane(g, x, y, WIDTH, HEIGHT, Math.min(9, cfg.cornerRadius), 1f, accent & 0xFFFFFF);
 			Glass.text(g, mc.font, "Mineshaft Pity", x + 7, y + 5, ICE);
 			Glass.text(g, mc.font, view.percent(), right - mc.font.width(view.percent()), y + 5, accent);
 			Glass.progressBar(g, x + 7, y + 17, WIDTH - 14, 4, view.fraction(), 1f);

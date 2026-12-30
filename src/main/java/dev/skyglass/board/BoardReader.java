@@ -60,6 +60,7 @@ public final class BoardReader {
 		lastPlain = List.of();
 		lastTitle = "";
 		lastTab = List.of();
+		tab = new TabInfo(); // nor its tab list: that one says on which island you are
 		tabAt = 0;
 		readAt = 0;
 		Mayor.setDemo(d == null ? null : d.mayor());
@@ -93,6 +94,9 @@ public final class BoardReader {
 	 * Where the sidebar shows an objective instead (the Park's Spirit Cave and Howling Cave with the Campfire Trials - seen in a recording
 	 * of 28.11.), the slayer quest's lines are gone although the quest runs. The quest is kept then, so the boss card, the titles and the
 	 * tracker go on (1.57.13); only the kill count is not known there.
+	 * <p>
+	 * 27.12.2026: only where this quest is done at all. The sidebar of a dungeon (or a mineshaft) does not show it either, and there the combat XP of every
+	 * kill counted it on: after three kills the slayer card lay over the dungeon's map.
 	 */
 	private static void keepSlayer(BoardState st) {
 		if (st == null) return;
@@ -113,7 +117,7 @@ public final class BoardReader {
 		}
 		keptShown = false;
 		if (st.skyblock && fromTab(st)) return; // the tab list's Slayer widget has the real numbers
-		if (!keptOn || keptBoss == null || !st.skyblock) return;
+		if (!keptOn || keptBoss == null || !st.skyblock || !island().supportsSlayer(keptBoss)) return;
 		st.slayerBoss = keptBoss;
 		// 5.2: "Slay the boss!" only when the game really said so - the estimate (counted from combat XP, which Wisdom makes larger) reached
 		// the end too early and made a boss alert without a boss
@@ -192,12 +196,20 @@ public final class BoardReader {
 		return true;
 	}
 
-	/** A combat XP gain from the action bar (one per kill or burst): the quest goes on while the sidebar hides it. */
+	/** A combat XP gain from the action bar (one per kill or burst): the quest goes on while the sidebar hides it, where its mobs are. */
 	public static void slayerGain(double xp) {
 		if (keptOn && !keptShown) lastTitle = "\u0000"; // the tab list's number may have moved: read again
-		if (!keptOn || keptShown || tabHad || keptNeeded <= 0 || keptCurrent >= keptNeeded) return;
+		if (!keptOn || keptShown || tabHad || keptNeeded <= 0 || keptCurrent >= keptNeeded || !keptMobs()) return;
 		keptCurrent += keptLabel.toLowerCase(java.util.Locale.ROOT).contains("kill") ? 1 : xp;
 		lastTitle = "\u0000";
+	}
+
+	/**
+	 * Whether a kill here is one for the kept quest (27.12.2026): its mobs live here, and you are not digging Diana's burrows among them. Where that is not
+	 * sure nothing is counted - every kill of a dungeon went to the quest before.
+	 */
+	private static boolean keptMobs() {
+		return island().slayerMobs(SlayerCalc.typeOf(keptBoss)) && !dev.skyglass.events.Diana.active(System.currentTimeMillis());
 	}
 
 	/** A chat line (plain): the end of a slayer quest, or the start of the next one (auto-slayer starts the same boss again). */

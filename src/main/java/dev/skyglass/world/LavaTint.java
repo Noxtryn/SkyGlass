@@ -1,7 +1,7 @@
 package dev.skyglass.world;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.config.GlassConfig;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderingRegistry;
 import net.minecraft.client.renderer.block.FluidModel;
 import net.minecraft.client.resources.model.sprite.Material;
@@ -24,7 +24,7 @@ public final class LavaTint {
 				new Material(Identifier.fromNamespaceAndPath("skyglass", "block/lava_flow")), null, state -> 0xFF000000 | GlassConfig.get().accent);
 		FluidRenderingRegistry.register(Fluids.LAVA, Fluids.FLOWING_LAVA, model); // #mc<26.4
 		//#mc26.4 FluidRenderingRegistry.register(Fluids.LAVA, model);
-		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+		Beat.end("world.LavaTint", mc -> {
 			int a = GlassConfig.get().accent;
 			if (a == shown) return;
 			if (shown != -1 && mc.level != null) mc.levelRenderer.invalidateCompiledGeometry(mc.level, mc.options, mc.gameRenderer.mainCamera(), mc.getBlockColors());

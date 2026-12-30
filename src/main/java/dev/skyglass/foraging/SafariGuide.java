@@ -1,5 +1,6 @@
 package dev.skyglass.foraging;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.gui.LuckShow;
 import dev.skyglass.nav.Navigator;
@@ -7,7 +8,6 @@ import dev.skyglass.ui.Ui;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
@@ -30,14 +30,14 @@ public final class SafariGuide {
 
 	private static final String PREFIX = "Safari: ";
 	private static boolean paused;
-	private static int ticks;
+	private static int ticks = dev.skyglass.pace.Beat.phase();
 	private static Entity followed;
 	private static Vec3 spot;
 	private static long movedAt;
 	private static String next = "";
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(SafariGuide::tick);
+		Beat.end("foraging.SafariGuide", SafariGuide::tick);
 	}
 
 	/** The key: the guide off, or on again. */

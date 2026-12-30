@@ -4,6 +4,8 @@ import dev.skyglass.data.ItemUtil;
 import dev.skyglass.data.Rarity;
 import dev.skyglass.finder.ItemFinder;
 import dev.skyglass.gui.Fx;
+import dev.skyglass.gui.Letters;
+import dev.skyglass.gui.QuadBatch;
 import dev.skyglass.gui.Theme;
 import dev.skyglass.util.Mc;
 import net.minecraft.world.inventory.Slot;
@@ -45,7 +47,9 @@ public abstract class Overlay {
 	public boolean vanilla;
 	/** An exception was thrown while rendering: stay out of the way. */
 	public boolean broken;
-	private final long openedAt = System.currentTimeMillis();
+	/** When any overlay was drawn last: one that follows right after another - the menu's next page - stands there at once, only the first one comes in. */
+	private static long drawnAt;
+	private final long openedAt = System.currentTimeMillis() - (System.currentTimeMillis() - drawnAt < 600 ? 60_000 : 0);
 
 	/** When the overlay opened (for the cards coming in one after the other). */
 	protected long openedAt() {
@@ -74,14 +78,14 @@ public abstract class Overlay {
 	 */
 	protected void drawHead(GuiGraphicsExtractor g, int x, int y, int w, ItemStack icon, String title, String right) {
 		if (premium()) {
-			OverlayStyle.header(g, font, x, y, w, icon, title, right);
+			OverlayStyle.header(g, font, x, y, w, icon, title, right, false);
 			return;
 		}
 		GlassConfig cfg = GlassConfig.get();
 		int accent = cfg.accent & 0xFFFFFF;
 		boolean shadow = !dev.skyglass.gui.Theme.classic();
 		float big = 1.3f;
-		if (icon != null && !icon.isEmpty()) g.item(icon, x + 8, y + 5);
+		if (icon != null) dev.skyglass.gui.ItemPictures.item(g, icon, x + 8, y + 5);
 		g.pose().pushMatrix();
 		g.pose().translate(x + 29, y + 9);
 		g.pose().scale(big, big);
@@ -116,7 +120,19 @@ public abstract class Overlay {
 	public void tick() {
 	}
 
+	/** Where its panel stands when it leaves the rest of the screen to the game: {left, top, width, height}. Null: it takes the whole screen. */
+	public int[] box() {
+		return null;
+	}
+
 	public void removed() {
+		Scroll bar = scroll();
+		if (bar != null) bar.release();
+	}
+
+	/** Where its list stands, when it has one that can be longer than the window: the wheel and the bar at its side move it. */
+	protected Scroll scroll() {
+		return null;
 	}
 
 	// ------------------------------------------------------------------------------------------ hit testing -----
@@ -182,21 +198,29 @@ public abstract class Overlay {
 
 	// ------------------------------------------------------------------------------------------ frame helpers ----
 
+	private boolean risen;
+
 	/** Common start of a frame: backdrop, blur and bookkeeping. */
 	protected void beginFrame(GuiGraphicsExtractor g, int mx, int my) {
 		anim.frame();
+		drawnAt = System.currentTimeMillis();
 		hits.clear();
 		mouseX = mx;
 		mouseY = my;
 		GlassConfig c = GlassConfig.get();
-		if (c.blur) g.blurBeforeThisStratum();
+		if (styled.changed(Glass.hp(), Theme.classic(), Letters.on(), c.rarityBackground, c.rarityShowCommon, c.rarityOpacity, ItemFinder.active())) style++;
+		dev.skyglass.gui.Theme.soften(g);
 		float fade = Anim.easeOut((System.currentTimeMillis() - openedAt) / 140f);
+		OverlayStyle.open = c.menuMoments && Fx.light() ? System.currentTimeMillis() - openedAt : Long.MAX_VALUE;
 		if (premium()) OverlayStyle.backdrop(g, fade);
 		else g.fillGradient(0, 0, g.guiWidth(), g.guiHeight(), Glass.argb(Math.round(110 * fade), 0x03060C), Glass.argb(Math.round(150 * fade), 0x01030A));
+		risen = dev.skyglass.ui.Flow.begin(g, System.currentTimeMillis() - openedAt);
 	}
 
 	/** Common end of a frame: tooltip of the hovered hit and the item on the cursor. */
 	protected void endFrame(GuiGraphicsExtractor g, int mx, int my) {
+		dev.skyglass.ui.Flow.end(g, risen);
+		risen = false;
 		Hit h = hitAt(mx, my);
 		ItemStack carried = menu.getCarried();
 		if (carried.isEmpty() && h != null) {
@@ -210,8 +234,7 @@ public abstract class Overlay {
 			Matrix3x2fStack pose = g.pose();
 			pose.pushMatrix();
 			pose.translate(mx - 8, my - 8);
-			g.item(carried, 0, 0);
-			g.itemDecorations(font, carried, 0, 0);
+			dev.skyglass.gui.ItemPictures.item(g, font, carried, 0, 0);
 			pose.popMatrix();
 		}
 	}
@@ -229,17 +252,22 @@ public abstract class Overlay {
 		dev.skyglass.data.Rarity.paint(g, stack, x - 1, y - 1, box + 2, box + 2);
 	}
 
-	protected void drawStack(GuiGraphicsExtractor g, ItemStack stack, int x, int y, float size, boolean tile) {
+	protected void drawStack(GuiGraphicsExtractor g, ItemStack stack, float x, float y, float size, boolean tile) {
 		if (stack.isEmpty()) return;
-		if (tile) stackTile(g, stack, x, y, size);
-		float s = size / 16f;
+		if (tile) stackTile(g, stack, Math.round(x), Math.round(y), size);
+		float to = sharp(size), px = Glass.hp(), s = to / 16f;
 		Matrix3x2fStack pose = g.pose();
 		pose.pushMatrix();
-		pose.translate(x, y);
+		pose.translate(Math.round((x + (size - to) / 2) / px) * px, Math.round((y + (size - to) / 2) / px) * px);
 		pose.scale(s, s);
-		g.item(stack, 0, 0);
-		g.itemDecorations(font, stack, 0, 0);
+		dev.skyglass.gui.ItemPictures.item(g, font, stack, 0, 0);
 		pose.popMatrix();
+	}
+
+	/** The nearest size at which each of an item's sixteen pixels is a whole number of screen pixels, so it stays as sharp as in the game's own menus. */
+	protected static float sharp(float size) {
+		float one = 16 * Glass.hp(), to = (float) Math.floor((size + 0.6f) / one) * one;
+		return to >= size * 0.8f ? to : size;
 	}
 
 	/** Horizontal slot size for a slot height {@code cell}: slots get a bit wider than tall with the width setting. */
@@ -254,16 +282,161 @@ public abstract class Overlay {
 
 	/** Same, as a (wide) rectangle; the item sits in the middle. */
 	protected void drawSymbolCell(GuiGraphicsExtractor g, int x, int y, int w, int h, ItemStack stack, boolean dim, boolean hover) {
-		if (premium()) OverlayStyle.slot(g, x, y, w, h, hover ? 1f : 0f);
-		else Glass.cell(g, x, y, w, h, hover ? 1f : 0f);
+		if (premium()) {
+			drawPiece(g, x, y, w, h, stack, dim, hover ? 1f : 0f);
+			return;
+		}
+		Glass.cell(g, x, y, w, h, hover ? 1f : 0f);
 		if (stack.isEmpty()) return;
 		if (!dim && GlassConfig.get().softGlow && dev.skyglass.gui.Fx.full()) { // a soft glow of the item's rarity behind it, brighter under the mouse
 			int rc = dev.skyglass.data.Rarity.colorOf(stack);
 			if (rc >= 0) dev.skyglass.gui.Fx.sprite(g, dev.skyglass.gui.Fx.GLOW, x + w / 2f, y + h / 2f, Math.min(w, h) * 1.6f, rc & 0xFFFFFF, hover ? 0.42f : 0.2f);
 		}
 		int item = Math.min(w, h) - 2; // the symbol nearly fills its tile
-		drawStack(g, stack, x + (w - item) / 2, y + (h - item) / 2, item);
+		drawStack(g, stack, x + (w - item) / 2f, y + (h - item) / 2f, item, true);
 		if (dim) Glass.round(g, x, y, w, h, 2, 0xA00A0F18);
+	}
+
+	/** One piece in the light of its rarity: storage, wardrobe and equipment ({@link OverlayStyle}). */
+	private void drawPiece(GuiGraphicsExtractor g, int x, int y, int w, int h, ItemStack stack, boolean dim, float hover) {
+		Glass.begin();
+		try {
+			OverlayStyle.slot(g, x, y, w, h, hover);
+			if (!stack.isEmpty() && !dim && !dev.skyglass.finder.ItemFinder.tile(g, stack, x, y, w, h)) OverlayStyle.prize(g, stack, x, y, w, h);
+		} finally {
+			Glass.end(g);
+		}
+		int item = Math.min(w, h) - 2;
+		drawStack(g, stack, x + (w - item) / 2f, y + (h - item) / 2f, item, false);
+		if (dim && !stack.isEmpty()) Glass.round(g, x, y, w, h, 2, 0xA00A0F18);
+	}
+
+	/** Nine columns of slots: where they stand, how big they are, and the pixels between the last row and those above it (the hotbar). */
+	public record Grid(int x, int y, int rows, int cellW, int cell, int split) {
+		public int left(int i) {
+			return x + i % 9 * cellW;
+		}
+
+		public int top(int i) {
+			return y + i / 9 * cell + (i / 9 == rows - 1 ? split : 0);
+		}
+	}
+
+	/** Whether something worked out before still holds: it was for these very values (26.12.2026: an overlay does not think its layout over in every frame). */
+	protected static final class Since {
+		private Object[] of;
+
+		public Since() {
+		}
+
+		/** True when one of them is another now - or nothing was worked out yet; then it is for these from here on. */
+		public boolean changed(Object... now) {
+			if (java.util.Arrays.deepEquals(of, now)) return false;
+			of = now;
+			return true;
+		}
+	}
+
+	private final Since styled = new Since();
+	/** Another number whenever a setting changed that the colours of the items, the look of their light or the width of the words depend on. */
+	protected int style;
+
+	/** What a grid remembers from one frame to the next: how lit each slot is, and the light of the rarities in each row as one piece of geometry. */
+	private static final class Field {
+		private float[] lit;
+		private ItemStack[] stacks;
+		private int[] colors;
+		private QuadBatch.Mesh[] rows;
+		private int w, h, step, style;
+		private long until;
+	}
+
+	private final java.util.Map<String, Field> fields = new java.util.HashMap<>();
+	/** So long the colour of an item in a slot counts, in milliseconds; another item is seen at once. */
+	private static final int LOOK_AGAIN = 250;
+
+	/**
+	 * A grid with what lies in it (premium overlays): the hollows and the light of the rarities as one element, the items, and - while somebody searches
+	 * ({@code found} is not null) - light around what was found and a veil over the rest as another one. Only the slots between {@code from} and {@code to}
+	 * (from the top of the screen) are drawn, {@code mouse}: one of them can be under it.
+	 */
+	protected void drawGrid(GuiGraphicsExtractor g, String name, Grid s, int from, int to, boolean mouse, java.util.function.IntFunction<ItemStack> at, java.util.function.IntPredicate found) {
+		int n = s.rows * 9, w = s.cellW - 1, h = s.cell - 1;
+		Field f = fields.computeIfAbsent(name, k -> new Field());
+		if (f.lit == null || f.lit.length != n) {
+			f.lit = new float[n];
+			f.stacks = new ItemStack[n];
+			f.colors = new int[n];
+			f.rows = new QuadBatch.Mesh[s.rows];
+			f.w = 0;
+		}
+		read(g, f, s, w, h, from, to, at);
+		boolean finding = dev.skyglass.finder.ItemFinder.active();
+		float step = anim.dt() * 9f, item = sharp(Math.min(w, h) - 1);
+		Glass.begin();
+		try {
+			OverlayStyle.wells(g, s.x, s.y, s.rows, s.cellW, s.cell, s.split);
+			for (int i = 0; i < n; i++) {
+				int x = s.left(i), y = s.top(i);
+				f.lit[i] = mouse && hovered(x, y, s.cellW, s.cell) ? Math.min(1f, f.lit[i] + step) : Math.max(0f, f.lit[i] - step);
+				if (f.lit[i] > 0 && y + s.cell >= from && y <= to) OverlayStyle.lit(g, x, y, w, h, f.lit[i]);
+			}
+			for (int r = 0; r < s.rows; r++) {
+				int y = s.top(r * 9);
+				if (y + s.cell >= from && y <= to) Glass.stamp(g, f.rows[r], s.x, y);
+			}
+			if (finding) for (int i = 0; i < n; i++) {
+				int y = s.top(i);
+				if (y + s.cell >= from && y <= to && !f.stacks[i].isEmpty()) dev.skyglass.finder.ItemFinder.tile(g, f.stacks[i], s.left(i), y, w, h);
+			}
+		} finally {
+			Glass.end(g);
+		}
+		for (int i = 0; i < n; i++) {
+			int y = s.top(i);
+			if (y + s.cell >= from && y <= to) drawStack(g, f.stacks[i], s.left(i) + (w - item) / 2, y + (h - item) / 2, item, false);
+		}
+		if (found == null) return;
+		Glass.begin();
+		try {
+			for (int i = 0; i < n; i++) {
+				int y = s.top(i);
+				if (y + s.cell < from || y > to || f.stacks[i].isEmpty()) continue;
+				if (found.test(i)) OverlayStyle.found(g, s.left(i), y, w, h);
+				else OverlayStyle.veil(g, s.left(i), y, w, h, 3);
+			}
+		} finally {
+			Glass.end(g);
+		}
+	}
+
+	/** What lies in the rows of a grid that can be seen, and their light: put together again only for a row in which something is another colour now. */
+	private void read(GuiGraphicsExtractor g, Field f, Grid s, int w, int h, int from, int to, java.util.function.IntFunction<ItemStack> at) {
+		boolean anew = f.w != w || f.h != h || f.step != s.cellW || f.style != style;
+		f.w = w;
+		f.h = h;
+		f.step = s.cellW;
+		f.style = style;
+		long now = System.currentTimeMillis();
+		boolean again = anew || now >= f.until || now < f.until - LOOK_AGAIN;
+		if (again) f.until = now + LOOK_AGAIN;
+		for (int r = 0; r < s.rows; r++) {
+			int y = s.top(r * 9);
+			boolean seen = y + s.cell >= from && y <= to, other = anew;
+			for (int i = r * 9; i < r * 9 + 9; i++) {
+				ItemStack stack = seen ? at.apply(i) : f.stacks[i];
+				if (!again && stack == f.stacks[i]) continue;
+				f.stacks[i] = stack;
+				int rgb = stack == null || stack.isEmpty() || dev.skyglass.finder.ItemFinder.wanted(stack) ? -1 : Rarity.colorOf(stack);
+				other |= rgb != f.colors[i];
+				f.colors[i] = rgb;
+			}
+			if (!other) continue;
+			int first = r * 9;
+			f.rows[r] = Glass.mesh(() -> {
+				for (int i = 0; i < 9; i++) if (f.colors[first + i] >= 0) OverlayStyle.prize(g, f.stacks[first + i], i * s.cellW, 0, w, h);
+			});
+		}
 	}
 
 	/** Height of the inventory card for a given slot size (3 rows + hotbar, no caption). */
@@ -289,11 +462,20 @@ public abstract class Overlay {
 		int pad = 4;
 		int w = inventoryWidth(cellW);
 		int h = inventoryHeight(cell);
-		if (premium()) OverlayStyle.card(g, x, y, w, h, 0, false, 0);
-		else Glass.card(g, x, y, w, h, Math.max(3, cfg.cornerRadius - 2), 0, false, 0);
 		int rows = menu.getRowCount();
 		int gx = x + pad;
 		int gy = y + pad;
+		if (premium()) {
+			OverlayStyle.card(g, x, y, w, h, 0, false, 0);
+			Grid s = new Grid(gx, gy, 4, cellW, cell, 5);
+			int first = rows * 9;
+			java.util.function.IntFunction<ItemStack> at = i -> first + i < menu.slots.size() ? menu.getSlot(first + i).getItem() : ItemStack.EMPTY;
+			drawGrid(g, "inventory", s, y, y + h, true, at, terms == null || terms.length == 0 ? null
+					: i -> dev.skyglass.data.ItemUtil.matchesAll(dev.skyglass.data.ItemUtil.searchText(at.apply(i)), terms));
+			for (int i = 0; i < 36 && first + i < menu.slots.size(); i++) addHit(s.left(i), s.top(i), cellW - 1, cell - 1).slot(first + i).tip(at.apply(i));
+			return h;
+		}
+		Glass.card(g, x, y, w, h, Math.max(3, cfg.cornerRadius - 2), 0, false, 0);
 		float item = cell - 2.5f;
 		// the wells and rarity tiles of all 36 slots as one element, then the items
 		Glass.begin();
@@ -305,8 +487,7 @@ public abstract class Overlay {
 					int cx = gx + c * cellW;
 					int cy = gy + r * cell + (r == 3 ? 5 : 0);
 					float lit = anim.toward("inv" + slotId, hovered(cx, cy, cellW, cell));
-					if (premium()) OverlayStyle.slot(g, cx, cy, cellW - 1, cell - 1, lit);
-					else Glass.cell(g, cx, cy, cellW - 1, cell - 1, lit);
+					Glass.cell(g, cx, cy, cellW - 1, cell - 1, lit);
 					stackTile(g, menu.getSlot(slotId).getItem(), cx + (int) ((cellW - 1 - item) / 2), cy + 1, item);
 				}
 			}
@@ -337,6 +518,8 @@ public abstract class Overlay {
 	// ------------------------------------------------------------------------------------------ input -----------
 
 	public boolean mouseClicked(MouseButtonEvent e) {
+		Scroll bar = scroll();
+		if (bar != null && dev.skyglass.util.Mc.button(e) == 0 && bar.press(e.x(), e.y())) return true;
 		Hit h = hitAt((int) e.x(), (int) e.y());
 		if (h == null) return true; // swallow: never let a click reach the hidden vanilla slots
 		boolean shift = e.hasShiftDown();
@@ -351,14 +534,20 @@ public abstract class Overlay {
 	}
 
 	public boolean mouseReleased(MouseButtonEvent e) {
+		Scroll bar = scroll();
+		if (bar != null) bar.release();
 		return true;
 	}
 
 	public boolean mouseDragged(MouseButtonEvent e, double dx, double dy) {
+		Scroll bar = scroll();
+		if (bar != null) bar.pull(e.y());
 		return true;
 	}
 
 	public boolean mouseScrolled(double x, double y, double sx, double sy) {
+		Scroll bar = scroll();
+		if (bar != null) bar.wheel(sy);
 		return true;
 	}
 

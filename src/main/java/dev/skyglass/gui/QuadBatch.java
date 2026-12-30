@@ -10,6 +10,7 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 import org.joml.Matrix3x2f;
 import org.joml.Matrix3x2fc;
+import org.lwjgl.system.MemoryUtil;
 import java.util.ArrayDeque;
 import java.util.Arrays;
 
@@ -36,9 +37,36 @@ public final class QuadBatch implements GuiElementRenderState {
 
 	@Override
 	public void buildVertices(VertexConsumer vc) {
+		long room = vc instanceof Bulk b ? b.skyglass$room(count * 4) : 0;
+		if (room != 0) {
+			write(room, pose, xy, col, count * 4);
+			return;
+		}
 		for (int i = 0; i < count; i++) {
 			int p = i * 8, c = i * 4;
 			for (int k = 0; k < 4; k++) vc.addVertexWith2DPose(pose, xy[p + 2 * k], xy[p + 2 * k + 1]).setColor(col[c + k]);
+		}
+	}
+
+	/** Implemented by the game's vertex buffer (mixin/BufferBuilderMixin). A menu full of slots has a hundred thousand corners, and it takes them one by one, each in two calls. */
+	public interface Bulk {
+		/** Room for so many corners, {@link #CORNER} bytes each, which the caller fills at once: where the first one goes. 0: this buffer holds something else than a place and a colour each. */
+		long skyglass$room(int corners);
+	}
+
+	/** What a corner takes in the game's buffer: its place (three floats) and its colour. */
+	public static final int CORNER = 16;
+
+	/** The corners as the game's buffer would write them, byte for byte (QuadBatchTest); only for machines that keep the low byte first. */
+	static void write(long to, Matrix3x2fc pose, float[] xy, int[] col, int corners) {
+		float xx = pose.m00(), turn = pose.m01(), yx = pose.m10(), yy = pose.m11(), dx = pose.m20(), dy = pose.m21();
+		for (int i = 0; i < corners; i++, to += CORNER) {
+			float x = xy[2 * i], y = xy[2 * i + 1];
+			int c = col[i];
+			MemoryUtil.memPutFloat(to, xx * x + yx * y + dx);
+			MemoryUtil.memPutFloat(to + 4, turn * x + yy * y + dy);
+			MemoryUtil.memPutFloat(to + 8, 0f);
+			MemoryUtil.memPutInt(to + 12, c & 0xFF00FF00 | c >> 16 & 0xFF | (c & 0xFF) << 16);
 		}
 	}
 
@@ -92,7 +120,7 @@ public final class QuadBatch implements GuiElementRenderState {
 	}
 
 	/** Immutable, independently owned geometry for static cards. */
-	record Mesh(float[] xy, int[] col, float minX, float minY, float maxX, float maxY) {
+	public record Mesh(float[] xy, int[] col, float minX, float minY, float maxX, float maxY) {
 		int count() { return col.length / 4; }
 	}
 
@@ -203,6 +231,39 @@ public final class QuadBatch implements GuiElementRenderState {
 			minY = Math.min(minY, mesh.minY());
 			maxX = Math.max(maxX, mesh.maxX());
 			maxY = Math.max(maxY, mesh.maxY());
+		}
+
+		/** The same geometry, moved: what follows the mouse is built once and only shifted from then on. */
+		void append(Mesh mesh, float dx, float dy) {
+			int n = mesh.count();
+			if (n == 0) return;
+			ensureCapacity(count + n);
+			float[] from = mesh.xy();
+			int p = count * 8;
+			for (int i = 0; i < from.length; i += 2) {
+				xy[p + i] = from[i] + dx;
+				xy[p + i + 1] = from[i + 1] + dy;
+			}
+			System.arraycopy(mesh.col(), 0, col, count * 4, mesh.col().length);
+			count += n;
+			minX = Math.min(minX, mesh.minX() + dx);
+			minY = Math.min(minY, mesh.minY() + dy);
+			maxX = Math.max(maxX, mesh.maxX() + dx);
+			maxY = Math.max(maxY, mesh.maxY() + dy);
+		}
+
+		/** How far the collected geometry reaches: left, top, right, bottom. */
+		float[] reach() {
+			return new float[] {minX, minY, maxX, maxY};
+		}
+
+		/** Forgets what was added since then ({@code from} and its {@link #reach}): it was only collected for a {@link #snapshot}. */
+		void cut(int from, float[] reach) {
+			count = Math.min(count, from);
+			minX = reach[0];
+			minY = reach[1];
+			maxX = reach[2];
+			maxY = reach[3];
 		}
 
 		/** Hands what was collected to the game as one element (with the pose and clipping of this moment), and starts empty again. */

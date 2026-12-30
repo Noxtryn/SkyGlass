@@ -122,6 +122,8 @@ public final class DebugLog {
 		"hud.safari",
 		"hud.treetitle",
 		"hud.breaktimer",
+		"hud.bosstimer",
+		"hud.beach",
 		"hud.worms",
 		"hud.nucleus",
 		"hud.Titles.render",
@@ -136,6 +138,8 @@ public final class DebugLog {
 		"esp.mining.OreEsp",
 		"esp.mining.DwarvenHelpers",
 		"esp.dungeon.Weirdos",
+		"esp.dungeon.BossFights",
+		"esp.seal.BeachView",
 		"esp.teleport.TeleportPreview",
 		"esp.mining.PowderChests",
 		"esp.nav.Navigator",
@@ -184,6 +188,9 @@ public final class DebugLog {
 		"show.planner.Ironman",
 		"show.garden.Visitors",
 		"show.dungeon.Weirdos",
+		"show.dungeon.Professor",
+		"show.dungeon.Livid",
+		"show.seal.BeachBall",
 		"show.fishing.BiteRing",
 		"show.garden.FarmingHud",
 		"show.mining.ColdMeter",
@@ -511,6 +518,7 @@ public final class DebugLog {
 		}
 		for (Map.Entry<String, Integer> e : fired.entrySet()) b.append(e.getKey()).append('=').append(e.getValue()).append("  ");
 		log("beat", fired.isEmpty() ? "(nothing fired in this minute)" : b.toString().stripTrailing());
+		for (String l : dev.skyglass.pace.Cost.report(net.minecraft.client.Minecraft.getInstance().getFps())) log("cost", l);
 		log("snd", counts(SOUNDS));
 		log("part", counts(PARTICLES));
 	}

@@ -15,7 +15,8 @@
     "customscoreboard": {"name": "Custom Scoreboard", "file": "customscoreboard/config.jsonc"},
     "feesh": {"name": "Feesh", "file": "feesh/config.jsonc"},
     "sbo": {"name": "SBO", "file": "sbo/config.jsonc"},
-    "skysoft": {"name": "Skysoft", "file": "skysoft/skysoft.json"}
+    "skysoft": {"name": "Skysoft", "file": "skysoft/skysoft.json"},
+    "iconographic": {"name": "Iconographic", "file": "iconographic/config.jsonc"}
   },
   "twice": [
     {"group": "On the screen", "what": "Scoreboard", "ours": {
@@ -63,6 +64,8 @@
       "priceBin": {"needs": "prices", "skyblocker": "general.itemTooltip.enableLowestBIN=on", "skysoft": "items.priceTooltips.enabled"},
       "priceAvg": {"needs": "prices", "skyblocker": "general.itemTooltip.enableAvgBIN=on"},
       "priceMotes": {"needs": "prices", "skyblocker": "general.itemTooltip.enableMotesPrice=on", "skyhanni": "rift.motes.showPrice=on"}}},
+    {"group": "Tooltips", "what": "The layout of item tooltips", "ours": {
+      "tipCard": {"iconographic": "enabled=on"}}},
     {"group": "Tooltips", "what": "Estimated value of an item", "ours": {
       "itemEstValue": {"skyblocker": "general.itemTooltip.enableEstimatedItemValue=on", "skyhanni": "inventory.estimatedItemValues.enabled"}}},
     {"group": "Tooltips", "what": "Enchantments in colour", "ours": {

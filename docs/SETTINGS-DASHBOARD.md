@@ -1,3 +1,5 @@
+> Seit 28.12.2026 überholt: Symbole ohne Kachel aus `tools/icons/symbols.py`, Aufbau in `CONFIG-7.md`.
+
 # Einstellungen: Kategorien, Icons, Profile (2.4, Plan und Stand)
 
 > **Neu sortiert und neues Aussehen (5.12.2026, Besitzer: „alle Features neu sortieren … übersichtlicher … eine wunderschöne

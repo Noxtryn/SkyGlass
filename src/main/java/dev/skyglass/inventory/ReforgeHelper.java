@@ -192,7 +192,7 @@ public final class ReforgeHelper {
 			if (reached()) {
 				hitAt = System.currentTimeMillis();
 				Minecraft mc = Minecraft.getInstance();
-				if (mc.player != null) mc.player.playSound(SoundEvents.PLAYER_LEVELUP, 0.5f, 1.4f);
+				if (mc.player != null) dev.skyglass.sound.Tones.play(SoundEvents.PLAYER_LEVELUP, 0.5f, 1.4f);
 			}
 		} else if (itemKey == null || !itemKey.equals(rolledKey)) {
 			rolls = 0; // another item: its own count
@@ -232,7 +232,7 @@ public final class ReforgeHelper {
 		if (!reached() && !stone) return false;
 		blockedAt = System.currentTimeMillis();
 		blockedStone = stone && !reached();
-		if (mc.player != null) mc.player.playSound(SoundEvents.NOTE_BLOCK_BASS.value(), 0.7f, 0.7f);
+		if (mc.player != null) dev.skyglass.sound.Tones.play(SoundEvents.NOTE_BLOCK_BASS.value(), 0.7f, 0.7f);
 		return true;
 	}
 
@@ -388,7 +388,7 @@ public final class ReforgeHelper {
 			else cfg.reforgeTargets.put(category, name);
 			GlassConfig.save();
 			Minecraft mc = Minecraft.getInstance();
-			if (mc.player != null) mc.player.playSound(SoundEvents.UI_BUTTON_CLICK.value(), 0.4f, 1.2f);
+			if (mc.player != null) dev.skyglass.sound.Tones.play(SoundEvents.UI_BUTTON_CLICK.value(), 0.4f, 1.2f);
 			return true;
 		}
 		return false;

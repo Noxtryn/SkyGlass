@@ -1,4 +1,5 @@
 package dev.skyglass;
+import dev.skyglass.pace.Beat;
 import dev.skyglass.ai.AgentPet;
 import dev.skyglass.ai.AiNotify;
 import dev.skyglass.ai.PetSpeech;
@@ -182,8 +183,6 @@ import dev.skyglass.teleport.SmoothTeleport;
 import dev.skyglass.track.Tracker;
 import dev.skyglass.util.Typing;
 import dev.skyglass.world.LavaTint;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.EndTick;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 
@@ -230,6 +229,7 @@ public class SkyGlass implements ClientModInitializer {
 		dev.skyglass.mining.ShaftStats.init(); // 15.12.2026: the mineshafts of all time
 		dev.skyglass.data.Keybinds.init();
 		dev.skyglass.planner.Ironman.init();
+		dev.skyglass.coach.CoachReader.init(); // 24.12.2026: /sg coach - which islands you were on, numbers only shown there
 		dev.skyglass.combat.Ghosts.init();
 		dev.skyglass.packs.IconPack.init(); // 4.35: the menu icons as a resource pack of their own
 		dev.skyglass.garden.Visitors.init();
@@ -253,7 +253,9 @@ public class SkyGlass implements ClientModInitializer {
 		dev.skyglass.fishing.FishingExtras.init();
 		dev.skyglass.fishing.BiteRing.init();
 		dev.skyglass.fishing.BobberTimer.init(); // 1.57.2: seconds in water / lava beside your bobber
+		dev.skyglass.pace.Beat.split(); // the extra parts keep their place in the order of the ticks
 		Addons.init();
+		dev.skyglass.pace.Beat.split();
 		dev.skyglass.fishing.HookLog.init();
 		dev.skyglass.combat.WhipBeam.init();
 		dev.skyglass.inventory.ReforgeHelper.init();
@@ -314,12 +316,15 @@ public class SkyGlass implements ClientModInitializer {
 		dev.skyglass.nav.Navigator.init();
 		dev.skyglass.nav.RouteLibrary.init();
 		dev.skyglass.nav.Waypoints.init();
-		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(dev.skyglass.nav.Route::tick);
-		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(dev.skyglass.nav.RouteRecorder::tick);
+		Beat.end("nav.Route", dev.skyglass.nav.Route::tick);
+		Beat.end("nav.RouteRecorder", dev.skyglass.nav.RouteRecorder::tick);
 		dev.skyglass.nav.FairySouls.init();
 		dev.skyglass.world.HubMap.init();
+		dev.skyglass.world.ShaderWorlds.init(); // 25.12.2026: Iris' shader ready before you warp
 		dev.skyglass.nav.EnigmaSouls.init();
 		dev.skyglass.nav.HubRaces.init();
+		dev.skyglass.race.Ghost.init(); // SkyGlass 7: your own best run beside you
+		dev.skyglass.replay.Replay.init(); // SkyGlass 7: what your session was like
 		dev.skyglass.nav.ChickenRace.init(); // 11.12.2026: the Chicken Race in Jerry's Workshop
 		dev.skyglass.nav.Relics.init(); // 6.12.2026: the Spider's Den - its relics and Arachne
 		dev.skyglass.combat.Arachne.init();
@@ -357,6 +362,8 @@ public class SkyGlass implements ClientModInitializer {
 		dev.skyglass.mining.DwarvenHelpers.init();
 		dev.skyglass.mining.HotmCalc.init();
 		dev.skyglass.dungeon.Weirdos.init();
+		dev.skyglass.dungeon.BossFights.init(); // 26.12.2026: the Professor and Livid
+		dev.skyglass.seal.BeachBall.init(); // 27.12.2026: the Year of the Seal
 		dev.skyglass.mining.BlockGlow.init();
 		dev.skyglass.track.Tracker.init();
 		dev.skyglass.data.ChestValue.init();
@@ -385,11 +392,11 @@ public class SkyGlass implements ClientModInitializer {
 		dev.skyglass.data.UpdateCheck.init();
 		Edition.init(); // 4.27: the legit edition asks about the online features first
 		dev.skyglass.settings.OtherMods.init(); // 8.12.2026, asked for: SkyHanni, Skyblocker ... are there, too - who shows what
-		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> dev.skyglass.chat.ChatPipeline.tick());
-		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(dev.skyglass.roles.RolesCloud::tick); // 3.4: roles
-		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(dev.skyglass.roles.Irc::tick); // 3.8: the chat between SkyGlass users
-		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(DemoScreens::tick);
-		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(SkyGlass::welcomeHint);
+		Beat.end("SkyGlass", mc -> dev.skyglass.chat.ChatPipeline.tick());
+		Beat.end("roles.RolesCloud", dev.skyglass.roles.RolesCloud::tick); // 3.4: roles
+		Beat.end("roles.Irc", dev.skyglass.roles.Irc::tick); // 3.8: the chat between SkyGlass users
+		Beat.end("DemoScreens", DemoScreens::tick);
+		Beat.end("SkyGlass", SkyGlass::welcomeHint);
 		dev.skyglass.data.ItemExtras.initFocus(); // 5.2: last of all tooltip hooks - while its key is held, only the name
 		LOGGER.info("SkyGlass {} loaded", version());
 	}

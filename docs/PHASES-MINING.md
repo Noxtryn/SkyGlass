@@ -1,5 +1,7 @@
 # Mining ab HotM 7: Glacite Tunnels und Mineshafts in 5 Phasen (Plan, 15.12.2026)
 
+**28.12.2026 – Gemstone sound:** Unter „While you mine“ schaltbar. Beim Abbau eines Edelsteins in den Crystal Hollows, Glacite Tunnels und Mineshafts kommt zum Glasbruch ein kurzer, tiefer Kick mit gedämpftem Nachklang. Der Mono-Effekt aus `tools/dev/tones.py` dauert 140 ms und folgt der Lautstärke für SkyGlass-Sounds und der Blocklautstärke. `Tones.gemstone` spielt ihn am Block, auch bei ausgeblendeten Partikeln. `BreakTimer` erkennt zusätzlich den Wechsel zu Luft oder Bedrock. Beide Meldungen für denselben Block lösen innerhalb von 250 ms nur einen Effekt aus.
+
 Wunsch des Besitzers (15.12.2026): die anderen Mining-Mods durchsehen und „einen kompletten Sprint“ planen, der Mining in den Glacite Tunnels und
 Mineshafts verbessert – Qualität, FPS, neue Funktionen, Vollständigkeit, Design. Fünf Phasen; jede endet mit 1 bis 5 fertigen Verbesserungen und einer
 Jar in seiner Instanz. Er startet das Spiel neu und sagt „nächste Phase“.

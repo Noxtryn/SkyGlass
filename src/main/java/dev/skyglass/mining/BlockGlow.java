@@ -1,5 +1,6 @@
 package dev.skyglass.mining;
 
+import dev.skyglass.pace.Beat;
 import com.mojang.math.Transformation;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import java.util.ArrayList;
@@ -62,7 +63,7 @@ public final class BlockGlow {
 	private static final double EPS = 0.003;
 
 	public static void init() {
-		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.START_CLIENT_TICK.register(mc -> prune());
+		Beat.start("mining.BlockGlow", mc -> prune());
 	}
 
 	/** Whether a cube's block is no longer what it outlined (mined, changed): it is not drawn any more, from this frame on. */

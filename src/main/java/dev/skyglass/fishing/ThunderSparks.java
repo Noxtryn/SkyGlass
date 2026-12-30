@@ -1,5 +1,6 @@
 package dev.skyglass.fishing;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.Island;
 import dev.skyglass.config.GlassConfig;
@@ -7,7 +8,6 @@ import dev.skyglass.nav.FairySouls;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.WeakHashMap;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gizmos.GizmoStyle;
@@ -29,7 +29,7 @@ public final class ThunderSparks {
 	}
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(ThunderSparks::tick);
+		Beat.end("fishing.ThunderSparks", ThunderSparks::tick);
 	}
 
 	private static boolean enabled(Minecraft mc) {

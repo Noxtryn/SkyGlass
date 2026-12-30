@@ -103,16 +103,21 @@ public final class Waypoints {
 		return null;
 	}
 
+	/** The colour of a waypoint: its own, else that of its route, else yours. */
+	public static int color(Wp w) {
+		return RouteLibrary.all().stream().filter(Waypoints::marker)
+				.filter(r -> r.name().equals(w.name()) && r.island().equals(w.island()))
+				.mapToInt(r -> r.points().getFirst().rgb() >= 0 ? r.points().getFirst().rgb() : r.color())
+				.filter(rgb -> rgb >= 0).findFirst().orElse(GlassConfig.get().accent) & 0xFFFFFF;
+	}
+
 	/** Beams for the waypoints of this island (within 200 blocks). */
 	public static void emit() {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player == null) return;
 		Vec3 me = mc.player.position();
 		for (Wp w : here()) {
-			int accent = RouteLibrary.all().stream().filter(Waypoints::marker)
-					.filter(r -> r.name().equals(w.name()) && r.island().equals(w.island()))
-					.mapToInt(r -> r.points().getFirst().rgb() >= 0 ? r.points().getFirst().rgb() : r.color())
-					.filter(rgb -> rgb >= 0).findFirst().orElse(GlassConfig.get().accent);
+			int accent = color(w);
 			Vec3 p = new Vec3(w.x() + 0.5, w.y(), w.z() + 0.5);
 			if (p.distanceTo(me) > 200) continue;
 			Gizmos.cuboid(new AABB(p.x - 0.15, p.y, p.z - 0.15, p.x + 0.15, p.y + 3, p.z + 0.15), GizmoStyle.strokeAndFill(0xE0000000 | accent, 1.6f, 0x50000000 | accent)).setAlwaysOnTop();

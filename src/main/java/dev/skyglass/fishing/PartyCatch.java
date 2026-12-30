@@ -111,9 +111,9 @@ public final class PartyCatch {
 		Minecraft mc = Minecraft.getInstance();
 		if (!cfg.partyCatchShow || mc.player == null || sender.equalsIgnoreCase(mc.player.getGameProfile().name())) return;
 		if (said.equalsIgnoreCase(LOOTSHARE_LINE)) { // come over: the loot share
-			if (dev.skyglass.gui.Fx.none()) Titles.showInstant("LOOTSHARE!", "PARTY  ·  " + sender, 0x55FF55);
-			else Titles.show("LOOTSHARE!", "PARTY  ·  " + sender, 0x55FF55);
-			mc.player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.8f, 1.5f);
+			if (dev.skyglass.gui.Fx.none()) Titles.act("LOOTSHARE!", "PARTY  ·  " + sender, 0x55FF55);
+			else Titles.act("LOOTSHARE!", "PARTY  ·  " + sender, 0x55FF55);
+			dev.skyglass.sound.Tones.play(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.8f, 1.5f);
 			return;
 		}
 		String name;
@@ -145,8 +145,8 @@ public final class PartyCatch {
 				Navigator.go(partyTarget);
 			}
 		}
-		if (dev.skyglass.gui.Fx.none()) Titles.showInstant(name.toUpperCase(Locale.ROOT), sub, rgb);
-		else Titles.show(name.toUpperCase(Locale.ROOT), sub, rgb);
-		mc.player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.8f, 1.2f);
+		if (dev.skyglass.gui.Fx.none()) Titles.act(name.toUpperCase(Locale.ROOT), sub, rgb);
+		else Titles.act(name.toUpperCase(Locale.ROOT), sub, rgb);
+		dev.skyglass.sound.Tones.play(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.8f, 1.2f);
 	}
 }

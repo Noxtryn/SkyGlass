@@ -1,5 +1,6 @@
 package dev.skyglass.settings;
 
+import dev.skyglass.pace.Beat;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -26,7 +27,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Predicate;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -226,6 +226,28 @@ public final class OtherMods {
 		};
 	}
 
+	/**
+	 * Whether NoammAddons or Odin show this feature themselves (26.12.2026, asked for: nothing twice). Both keep one list of features, each with its name and a
+	 * switch. It reads their files: not for the game's thread.
+	 */
+	public static boolean listed(String feature) {
+		return listed("noammaddons", "NoammAddons/config.json", feature) || listed("odin", "odin/odin-config.json", feature);
+	}
+
+	private static boolean listed(String mod, String file, String feature) {
+		return FabricLoader.getInstance().isModLoaded(mod) && listed(read(file), feature);
+	}
+
+	static boolean listed(JsonElement root, String feature) {
+		if (root != null && root.isJsonObject()) root = root.getAsJsonObject().get("config");
+		if (root == null || !root.isJsonArray()) return false;
+		for (JsonElement e : root.getAsJsonArray()) {
+			if (!(e instanceof JsonObject o) || !(o.get("name") instanceof JsonPrimitive n) || !n.getAsString().equals(feature)) continue;
+			return o.get("enabled") instanceof JsonPrimitive on && on.isBoolean() && on.getAsBoolean();
+		}
+		return false;
+	}
+
 	// ================================================================================================ SkyGlass's settings
 
 	private static final Map<String, Field> FIELDS = new HashMap<>();
@@ -336,7 +358,7 @@ public final class OtherMods {
 	private static boolean looked;
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(OtherMods::tick);
+		Beat.end("settings.OtherMods", OtherMods::tick);
 	}
 
 	/** Once per start, as soon as the title screen (or a world) is there - after the legit edition's question about the online features. */

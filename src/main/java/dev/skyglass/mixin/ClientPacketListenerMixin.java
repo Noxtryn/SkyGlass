@@ -92,8 +92,15 @@ public abstract class ClientPacketListenerMixin {
 		dev.skyglass.Addons.crack(packet.getPos(), packet.getProgress());
 	}
 
+	/** 26.12.2026: what a dungeon boss says, at the moment it arrives (only read). */
+	@Inject(method = "handleSystemChat", at = @At("HEAD"))
+	private void skyglass$said(net.minecraft.network.protocol.game.ClientboundSystemChatPacket packet, CallbackInfo ci) {
+		dev.skyglass.dungeon.BossFights.said(packet, Minecraft.getInstance().isSameThread());
+	}
+
 	@Inject(method = "handleSetTime", at = @At("HEAD"))
 	private void skyglass$time(ClientboundSetTimePacket packet, CallbackInfo ci) {
 		StatsHud.onTimePacket(Minecraft.getInstance().isSameThread());
+		dev.skyglass.dungeon.BossFights.timed(Minecraft.getInstance().isSameThread());
 	}
 }

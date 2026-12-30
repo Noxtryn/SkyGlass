@@ -27,6 +27,7 @@ Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Ide
 \.visit\(\(((?:Style )?\w+, (?:String )?\w+)\) -> => .visitUnbounded(($1) ->
 
 # --- renamed
+"renderPlayerArm" => "submitPlayerArm"
 \bm\.isLeftPressed\(\) => Mouse.held(0)
 \bm\.isRightPressed\(\) => Mouse.held(1)
 \bm\.isMiddlePressed\(\) => Mouse.held(2)

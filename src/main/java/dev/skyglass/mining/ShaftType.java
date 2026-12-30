@@ -1,5 +1,6 @@
 package dev.skyglass.mining;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.BoardState;
 import dev.skyglass.board.Island;
@@ -8,7 +9,6 @@ import dev.skyglass.gui.Titles;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 
 /**
@@ -30,10 +30,10 @@ public final class ShaftType {
 	private static final String PLAIN = "Glacite Mineshaft";
 	/** The code of this visit ("JADE_1"), "" while it is not known yet or outside a mineshaft. */
 	private static String current = "";
-	private static int ticks;
+	private static int ticks = dev.skyglass.pace.Beat.phase();
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(ShaftType::tick);
+		Beat.end("mining.ShaftType", ShaftType::tick);
 	}
 
 	/** The code of the mineshaft you are in ("JADE_1", "RUBY_C"), "" elsewhere or before the scoreboard shows it. */

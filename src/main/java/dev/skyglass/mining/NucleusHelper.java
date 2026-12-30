@@ -1,5 +1,6 @@
 package dev.skyglass.mining;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.Island;
 import dev.skyglass.board.TabInfo;
@@ -11,7 +12,6 @@ import dev.skyglass.ui.Signs;
 import dev.skyglass.ui.Ui;
 import dev.skyglass.ui.Widget;
 import java.util.Locale;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -54,12 +54,12 @@ public final class NucleusHelper {
 	private static boolean known;
 	private static int runs;
 	private static long runStart, lastRunMs;
-	private static int ticks;
+	private static int ticks = dev.skyglass.pace.Beat.phase();
 	private static Widget card;
 	private static long cardAt;
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(NucleusHelper::tick);
+		Beat.end("mining.NucleusHelper", NucleusHelper::tick);
 		ClientReceiveMessageEvents.GAME.register((msg, overlay) -> {
 			if (overlay || BoardReader.island() != Island.HOLLOWS) return;
 			String t = dev.skyglass.util.Rx.noCodes(msg.getString()).strip();

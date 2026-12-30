@@ -24,9 +24,7 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 
 /** Dashboard for the searched account's SkyBlock profiles and any SkyGlass data it shared. */
 public final class DianaProfileScreen extends Screen {
@@ -36,16 +34,15 @@ public final class DianaProfileScreen extends Screen {
 
 		final String label;
 		final int color;
-		final Identifier icon;
 
 		Tab(String label, int color) {
 			this.label = label;
 			this.color = color;
-			icon = Identifier.fromNamespaceAndPath("skyglass", "textures/gui/diana/" + name().toLowerCase(Locale.ROOT) + ".png");
 		}
 
 		void draw(GuiGraphicsExtractor g, int x, int y, int size) {
-			g.blit(RenderPipelines.GUI_TEXTURED, icon, x, y, 0, 0, size, size, 1024, 1024, 1024, 1024, 0xFFFFFFFF);
+			int cell = switch (this) { case OVERVIEW -> 0; case TRACKING -> 1; case LOOT -> 2; case GEAR -> 3; case BESTIARY -> 4; };
+			dev.skyglass.settings.App.draw(g, dev.skyglass.settings.App.DIANA + cell, x, y, size, 0xFFFFFFFF);
 		}
 	}
 
@@ -87,16 +84,20 @@ public final class DianaProfileScreen extends Screen {
 	private float scroll, scrollTarget, maxScroll;
 
 	public DianaProfileScreen(Screen parent, String name) {
+		this(parent);
+		load(name);
+	}
+
+	DianaProfileScreen(Screen parent) {
 		super(Component.literal("Diana Profile Viewer"));
 		this.parent = parent;
-		load(name);
 	}
 
 	@Override
 	protected void init() {
 		Layout l = layout();
 		String previous = search == null ? requested : search.getValue();
-		search = new EditBox(font, l.left() + 8, l.y() + 35, l.searchWidth() - 16, 18, Component.literal("Minecraft username"));
+		search = new EditBox(font, l.left() + Controls.SEARCH_INSET, l.y() + 35, l.searchWidth() - Controls.SEARCH_INSET - Ui.S2, 18, Component.literal("Minecraft username"));
 		search.setBordered(false);
 		search.setMaxLength(16);
 		search.setHint(Component.literal("Minecraft username"));
@@ -265,7 +266,7 @@ public final class DianaProfileScreen extends Screen {
 
 	@Override
 	public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float partial) {
-		if (GlassConfig.get().blur) g.blurBeforeThisStratum();
+		dev.skyglass.gui.Theme.soften(g);
 		g.fillGradient(0, 0, width, height, 0x5A000000, 0x8A000000);
 	}
 
@@ -288,7 +289,7 @@ public final class DianaProfileScreen extends Screen {
 			Glass.window(g, l.x(), y, l.w(), l.h());
 			texts.add("Diana Profile Viewer", x, y + 15, Ui.LABEL);
 			button(g, x + w - 43, y + 11, 43, "Done", DONE, 0, mx, my);
-			Controls.input(g, x, y + 33, l.searchWidth(), 18, search.isFocused(), 0f, 1f);
+			Controls.searchField(g, x, y + 33, l.searchWidth(), 18, search.isFocused(), 0f);
 			button(g, x + l.searchWidth() + 6, y + 34, 48, "View", SEARCH, 0, mx, my);
 			if (loaded == null) {
 				String status = pending == null ? error : "Loading " + requested + "…";

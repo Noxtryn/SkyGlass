@@ -1,5 +1,6 @@
 package dev.skyglass.combat;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.board.BoardParser;
 import dev.skyglass.config.GlassConfig;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
@@ -10,7 +11,6 @@ import java.util.Optional;
 import java.util.WeakHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.gizmos.Gizmos;
@@ -90,10 +90,10 @@ public final class MobBars {
 	/** Per name tag: its name as last read, and the share of health it showed (-1: none). */
 	private static final Int2ObjectOpenHashMap<Object[]> READ = new Int2ObjectOpenHashMap<>();
 	private static List<Bar> bars = List.of();
-	private static int tick;
+	private static int tick = dev.skyglass.pace.Beat.phase();
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+		Beat.end("combat.MobBars", mc -> {
 			if (++tick % 5 != 0) return;
 			try {
 				scan(mc);

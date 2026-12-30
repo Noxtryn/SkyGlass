@@ -33,6 +33,9 @@ class TunnelOresTest {
 		assertEquals("Ruby", match("rubin"));
 		assertEquals("Amethyst", match("amethist"));
 		assertEquals("Titanium", match("titan"));
+		assertEquals("Jasper", match("jasper"), "no list has a place of it, but it can be asked for");
+		assertEquals("Jasper", match("jaspis"));
+		assertEquals("Opal", match("opal gemstone"));
 		assertEquals("", match("diamond"));
 		assertEquals("", match("coal"));
 		assertEquals("", match("gemstone"));
@@ -73,6 +76,23 @@ class TunnelOresTest {
 		been.put(l.get(1).to(), now);
 		been.put(l.get(2).to(), now);
 		assertEquals(l.get(1), TunnelOres.next(l, Set.of(), been, now), "never the one you stand at");
+	}
+
+	@Test
+	void aVeinKeepsItsPlaceWhicheverBlockIsTheNearest() {
+		List<Vec3> known = new java.util.ArrayList<>();
+		Vec3 first = new Vec3(10.5, 120, 300.5), other = new Vec3(40.5, 120, 300.5);
+		assertEquals(first, TunnelOres.vein(known, first));
+		assertEquals(first, TunnelOres.vein(known, new Vec3(14.5, 123, 296.5)), "another block of it");
+		assertEquals(other, TunnelOres.vein(known, other), "30 blocks on: another vein");
+		assertEquals(List.of(first, other), known);
+	}
+
+	@Test
+	void whatNoListKnowsIsSuggestedToo() {
+		assertEquals(List.of("jasper", "opal"), TunnelOres.lookedFor());
+		assertEquals(TunnelOres.names().size() + 2, TunnelOres.suggestions().size());
+		assertEquals(-1, TunnelOres.names().indexOf("jasper"));
 	}
 
 	@Test

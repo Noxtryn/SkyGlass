@@ -294,7 +294,7 @@ public final class Sacks {
 		if (!cfg.sackValue || !cfg.sackHud || mc.player == null || mc.gui.screen() != null) return;
 		dev.skyglass.board.Island here = dev.skyglass.board.BoardReader.island();
 		boolean home = here == dev.skyglass.board.Island.PRIVATE || here == dev.skyglass.board.Island.HUB;
-		if (!home && System.currentTimeMillis() - changedAt > 120_000) return;
+		if (!home && (here.run() || System.currentTimeMillis() - changedAt > 120_000)) return;
 		if (rows().isEmpty()) return; // nothing read yet: no card that only asks to open the sacks
 		draw(g, mc.font, 6, Math.round(g.guiHeight() * 0.10f), 172, true);
 	}

@@ -31,7 +31,8 @@ final class CatalogScreen {
 	static Pages build() {
 		// ---------------------------------------------------------------- HUD & Widgets
 		Page hud = page("HUD & Widgets", "What stays on screen while you play.", Symbols.GRID, Ui.PURPLE)
-				.group("", "Drag cards where you want them, change their size, or put them back. Island cards only show on their island.",
+				.group("", "Click a card to change it, drag it to move it. Edit does the same on the whole screen.",
+						new Opt(Opt.Kind.PREVIEW, SettingsScreen.HUD_PICTURE),
 						screen("HUD Layout", p -> new dev.skyglass.hud.HudEditorScreen(p), () -> "Edit").keywords("move editor position"))
 				.group("Status bars", "",
 						feature("Health, mana and XP bars", c -> c.hudBars, (c, v) -> c.hudBars = v).essential(),
@@ -56,8 +57,8 @@ final class CatalogScreen {
 								.note("While equipped: coins consumed, milestones and coins per hour")
 								.keywords("crown helmet mask diana mythological progress tracker"),
 						feature("Now playing (Spotify)", c -> c.nowPlaying, (c, v) -> c.nowPlaying = v)
-								.note("Song, artist, cover and time from Windows - no login. /sg music play, next, prev").keywords("spotify music song player media now playing"),
-						feature("Discord status", c -> c.discordStatus, (c, v) -> c.discordStatus = v)
+								.note("Song, artist, cover and time from Windows or Linux - no login. /sg music play, next, prev").keywords("spotify music song player media now playing"),
+						feature("Discord status", c -> c.discordStatus, (c, v) -> c.discordStatus = v).apart()
 								.note("Shows in Discord what you do in SkyBlock. Own text: /sg discord text ...  Own app: /sg discord app <id>")
 								.keywords("discord rpc rich presence status activity"),
 						menu("Discord: top line", dev.skyglass.hud.DiscordStatus.LINES, c -> c.discordTop, (c, v) -> c.discordTop = v).when(c -> c.discordStatus),
@@ -193,7 +194,7 @@ final class CatalogScreen {
 						sw("Message animations", c -> c.chatAnimations, (c, v) -> c.chatAnimations = v),
 						feature("Tab suggestions (/warp, /joininstance …)", c -> c.chatSuggest, (c, v) -> c.chatSuggest = v).essential(),
 						sw("Tabs switch channel", c -> c.chatSwitchChannel, (c, v) -> c.chatSwitchChannel = v),
-						feature("Co-op message: title", c -> c.coopTitle, (c, v) -> c.coopTitle = v).essential()
+						feature("Co-op message: title", c -> c.coopTitle, (c, v) -> c.coopTitle = v).loud().essential()
 								.note("\"New Coop Message\" when a co-op member writes").keywords("coop co-op cc chat message title notification alert"),
 						sw("Co-op message: sound", c -> c.coopSound, (c, v) -> c.coopSound = v)
 								.note("A chime of its own, only for this").keywords("coop co-op cc chat message sound ping notification alert"),
@@ -213,7 +214,7 @@ final class CatalogScreen {
 								.note("Hide, gray, title, action bar, sound or replace - also /sg rule").keywords("chat rule rules regex filter hide replace gray action bar own custom"),
 						sw("Long coin numbers short (1.23M)", c -> c.chatShortCoins, (c, v) -> c.chatShortCoins = v).keywords("coins short number million compact chat"),
 						// #full
-						feature("A warp on cooldown is sent again", c -> c.warpRetry, (c, v) -> c.warpRetry = v).essential()
+						feature("A warp on cooldown is sent again", c -> c.warpRetry, (c, v) -> c.warpRetry = v).apart().essential()
 								.note("Your own /warp, /is, /hub, /visit - once the wait is over").keywords("warp cooldown again retry command"),
 						// #end
 						link("Hidden Messages", hidden).keywords("hide filter"))

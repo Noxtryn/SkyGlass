@@ -1,5 +1,6 @@
 package dev.skyglass.ai;
 
+import dev.skyglass.pace.Beat;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -14,7 +15,6 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Map;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import org.lwjgl.openal.AL10;
 import org.lwjgl.openal.ALC10;
@@ -50,7 +50,7 @@ public final class PetVoice {
 	}
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(PetVoice::tick);
+		Beat.end("ai.PetVoice", PetVoice::tick);
 	}
 
 	static boolean recording() {

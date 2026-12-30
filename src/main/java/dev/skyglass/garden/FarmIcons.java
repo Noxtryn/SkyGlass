@@ -14,7 +14,7 @@ import net.minecraft.world.item.Items;
 /**
  * SkyGlass's own farming icons (6.12.2026, asked for): the Garden's crops and what the farming cards name, in the style of the
  * commission icons - own drawings, sharp at any GUI scale. One sheet, {@code textures/gui/farming.png}, made from
- * {@code tools/icons/farming.html}: 8 columns of 64 pixels, drawn smooth ({@code blur} in its .mcmeta; they are never bigger than 12 GUI
+ * {@code tools/icons/duo.py}: 8 columns of 64 pixels, drawn smooth ({@code blur} in its .mcmeta; they are never bigger than 12 GUI
  * pixels, and from cells of 128 the fine lines broke up). The first cells are the crops in the order of {@link Crop}.
  */
 public final class FarmIcons {
@@ -24,7 +24,7 @@ public final class FarmIcons {
 	private static final Identifier SHEET = Identifier.fromNamespaceAndPath("skyglass", "textures/gui/farming.png");
 	static final int CELL = 64, COLS = 8, SHEET_W = 512, SHEET_H = 320;
 
-	// the cells after the crops, in the order of tools/icons/farming.html
+	// the cells after the crops, in the order of tools/icons/duo.py
 	public static final int PEST = 13, VACUUM = 14, VISITOR = 15, COMPOSTER = 16, CONTEST = 17, MILESTONE = 18, LOADOUT = 19, COOLDOWN = 20,
 			SPRAY = 21, COPPER = 22, GARDEN = 23, FORTUNE = 24, COINS = 25, HOE = 26, LANE = 27, KEY = 28, TRAP = 29, VINYL = 30, TOOL_LEVEL = 31, WEIGHT = 32, RANKS = 33;
 	static final int CELLS = 34;

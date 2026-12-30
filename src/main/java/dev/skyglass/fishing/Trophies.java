@@ -1,5 +1,6 @@
 package dev.skyglass.fishing;
 
+import dev.skyglass.pace.Beat;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 import dev.skyglass.SkyGlass;
@@ -14,7 +15,6 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -89,7 +89,7 @@ public final class Trophies {
 				}
 			});
 		});
-		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+		Beat.end("fishing.Trophies", mc -> {
 			if ((knownDirty || countsDirty) && System.currentTimeMillis() - savedAt > SAVE_EVERY_MS) flush();
 		});
 		ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> flush());
@@ -135,6 +135,17 @@ public final class Trophies {
 		Set<String> s = known.get(key);
 		if (s == null) return 0;
 		return (s.contains("BRONZE") ? 1 : 0) | (s.contains("SILVER") ? 2 : 0) | (s.contains("GOLD") ? 4 : 0) | (s.contains("DIAMOND") ? 8 : 0);
+	}
+
+	/** How many of the 18 trophy fish you have in this tier ("GOLD"; "BRONZE" counts every fish caught in any tier); -1 while the list is empty. */
+	public static int tally(String tier) {
+		if (known.isEmpty()) return -1;
+		int n = 0;
+		for (String[] f : TrophyCard.FISH) {
+			Set<String> s = known.get(key(f[0]));
+			if (s != null && !s.isEmpty() && (tier.equals("BRONZE") || s.contains(tier))) n++;
+		}
+		return n;
 	}
 
 	static int version() {

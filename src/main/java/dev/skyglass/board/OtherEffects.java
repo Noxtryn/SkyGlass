@@ -1,5 +1,6 @@
 package dev.skyglass.board;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.gui.LuckShow;
 import dev.skyglass.gui.Titles;
@@ -14,7 +15,6 @@ import java.util.Set;
 import java.util.Map.Entry;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 
 public final class OtherEffects {
@@ -36,7 +36,7 @@ public final class OtherEffects {
 	);
 	private static final String CLEARED = "You cleared all of your active effects!";
 	private static final int LEAD_S = 60;
-	private static int ticks;
+	private static int ticks = dev.skyglass.pace.Beat.phase();
 	private static int unsaved;
 	private static boolean smoldering;
 	private static Object world;
@@ -99,7 +99,7 @@ public final class OtherEffects {
 	}
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(OtherEffects::tick);
+		Beat.end("board.OtherEffects", OtherEffects::tick);
 	}
 
 	private static void tick(Minecraft mc) {

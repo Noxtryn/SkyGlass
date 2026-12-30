@@ -1,5 +1,6 @@
 package dev.skyglass.desert;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.Island;
 import dev.skyglass.config.GlassConfig;
@@ -11,7 +12,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -63,10 +63,10 @@ public final class PeltGuide {
 	private static int heading = -1;
 	private static Entity animal;
 	private static int glowId = -1;
-	private static int ticks;
+	private static int ticks = dev.skyglass.pace.Beat.phase();
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(PeltGuide::tick);
+		Beat.end("desert.PeltGuide", PeltGuide::tick);
 	}
 
 	/** A chat line (plain text). */

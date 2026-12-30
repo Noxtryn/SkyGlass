@@ -5,6 +5,7 @@ import dev.skyglass.data.Icons;
 import dev.skyglass.gui.Glass;
 import dev.skyglass.gui.GlassContainers;
 import dev.skyglass.gui.GlassKit;
+import dev.skyglass.gui.ItemPictures;
 import dev.skyglass.planner.ForgeData;
 import dev.skyglass.ui.Bands;
 import dev.skyglass.ui.Controls;
@@ -86,7 +87,8 @@ final class AccessoryPanel {
 		Glass.begin();
 		try {
 			int r = Math.max(6, Math.min(12, GlassConfig.get().cornerRadius + 4));
-			GlassKit.pane(g, px, py, pw, ph, r);
+			GlassKit.sheet(g, px, py, pw, ph, r);
+			texts.clear = true;
 			Bands.head(g, px, py, pw, r, TINT, 1f);
 			int hov = inside(mx, my, px + PAD, segY, sw, 16) ? Math.min(SEGMENTS.length - 1, (mx - px - PAD) * SEGMENTS.length / sw) : -1;
 			Controls.segmented(g, font, texts, px + PAD, segY, sw, SEGMENTS, tab, tab, hov, 1f);
@@ -104,9 +106,9 @@ final class AccessoryPanel {
 		g.text(font, t, 0, 0, Ui.LABEL, false);
 		g.pose().popMatrix();
 		int unitX = px + PAD + font.width(t) * 2 + 3;
-		g.text(font, unitX + font.width("Accessory Power") <= px + pw - PAD ? "Accessory Power" : "AP", unitX, heroY + 8, Ui.SECONDARY, false);
+		g.text(font, unitX + font.width("Accessory Power") <= px + pw - PAD ? "Accessory Power" : "AP", unitX, heroY + 8, GlassKit.SHEET_NOTE, false);
 		boolean pagesLeft = !sum.pagesLeft().isEmpty();
-		g.text(font, Texts.fit(font, caption(sum), sw), px + PAD, capY, pagesLeft ? 0xFF000000 | Ui.ORANGE : Ui.SECONDARY, false);
+		g.text(font, Texts.fit(font, caption(sum), sw), px + PAD, capY, pagesLeft ? 0xFF000000 | Ui.ORANGE : GlassKit.SHEET_NOTE, false);
 		list(g, font, sum, rows, heading, mx, my, max);
 	}
 
@@ -166,7 +168,7 @@ final class AccessoryPanel {
 						};
 				int ly = listTop + 6;
 				for (String l : Texts.wrap(font, e, pw - 2 * PAD)) {
-					g.text(font, l, px + PAD, ly, Ui.SECONDARY, false);
+					g.text(font, l, px + PAD, ly, GlassKit.SHEET_NOTE, false);
 					ly += 10;
 				}
 				return;
@@ -188,10 +190,10 @@ final class AccessoryPanel {
 			} finally {
 				Glass.end(g);
 			}
-			if (heading > 0) g.text(font, Texts.fit(font, "All of them: +" + sum.recombAll() + " Accessory Power", pw - 2 * PAD), px + PAD, listTop + 3 - Math.round(scroll), Ui.SECONDARY, false);
+			if (heading > 0) g.text(font, Texts.fit(font, "All of them: +" + sum.recombAll() + " Accessory Power", pw - 2 * PAD), px + PAD, listTop + 3 - Math.round(scroll), GlassKit.SHEET_NOTE, false);
 			for (int i = first; i < last; i++) {
 				ItemStack icon = Icons.of(rows.get(i).id());
-				if (icon != null) g.item(icon, px + PAD - 2, base + i * ROW + 2);
+				if (icon != null) ItemPictures.item(g, icon, px + PAD - 2, base + i * ROW + 2);
 			}
 			for (int i = first; i < last; i++) {
 				Accessories.Row r = rows.get(i);
@@ -201,14 +203,14 @@ final class AccessoryPanel {
 				Shown t = cut(font, sum, r);
 				boolean link = t.link();
 				int cw = link ? font.width("›") + 4 : 0;
-				g.text(font, t.name(), px + 28, r.sub().isEmpty() ? ry + 6 : ry + 2, 0xFF000000 | Glass.lighten(r.rgb(), 0.15f), false);
+				g.text(font, t.name(), px + 28, r.sub().isEmpty() ? ry + 6 : ry + 2, 0xFF000000 | Texts.bright(r.rgb()), false);
 				int lineY = ry + 12;
 				for (String line : t.lines()) {
-					g.text(font, line, px + 28, lineY, Ui.SECONDARY, false);
+					g.text(font, line, px + 28, lineY, GlassKit.SHEET_NOTE, false);
 					lineY += 10;
 				}
-				g.text(font, t.gain(), px + pw - PAD - cw - t.gainWidth(), ry + 6, 0xFF000000 | Ui.GREEN, false);
-				if (link) g.text(font, "›", px + pw - PAD - font.width("›"), ry + 6, Ui.SECONDARY, false);
+				g.text(font, t.gain(), px + pw - PAD - cw - t.gainWidth(), ry + 6, 0xFF000000 | Texts.bright(Ui.GREEN), false);
+				if (link) g.text(font, "›", px + pw - PAD - font.width("›"), ry + 6, GlassKit.SHEET_NOTE, false);
 			}
 		} finally {
 			g.disableScissor();

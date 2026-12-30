@@ -65,6 +65,24 @@ public final class Glass {
 		if (depth > 0 && --depth == 0) BATCH.submit(g);
 	}
 
+	/** Draws something that keeps its colours in the light mode (a picture of the HUD), also inside an open batch. */
+	public static void asIs(GuiGraphicsExtractor g, Runnable shapes) {
+		if (!Tone.light()) {
+			shapes.run();
+			return;
+		}
+		if (depth > 0) BATCH.submit(g);
+		Tone.pause();
+		begin();
+		try {
+			shapes.run();
+			BATCH.submit(g);
+		} finally {
+			end(g);
+			Tone.resume();
+		}
+	}
+
 	/** A plain rectangle, into the open batch when there is one. */
 	public static void rect(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, int color) {
 		if (depth > 0) BATCH.add(x0, y0, x1, y1, color, color);
@@ -250,6 +268,7 @@ public final class Glass {
 	private static final class Scratch {
 		float[] xs = new float[72], ts = new float[72];
 		final float[] ra = new float[8 * 33], rb = new float[8 * 33];
+		int[] side = new int[33];
 		void slices(int size) {
 			if (size > xs.length) {
 				xs = new float[size];
@@ -274,12 +293,17 @@ public final class Glass {
 			float[] ra = work.ra, rb = work.rb;
 			int m = ring(x, y, w, h, r, oa, n, ra);
 			ring(x, y, w, h, r, ob, n, rb);
+			if (m == 0) return;
+			int a0 = mulAlpha(p.at(ra[0], ra[1]), fa), d0 = mulAlpha(p.at(rb[0], rb[1]), fb), a = a0, d = d0; // each corner's colour is worked out once, for both pieces that meet there
 			for (int k = 0; k < m; k++) {
 				int j = (k + 1) % m;
 				float ax = ra[k * 2], ay = ra[k * 2 + 1], bx = ra[j * 2], by = ra[j * 2 + 1];
 				float cx = rb[j * 2], cy = rb[j * 2 + 1], dx = rb[k * 2], dy = rb[k * 2 + 1];
 				if (ax == bx && ay == by && cx == dx && cy == dy) continue;
-				BATCH.quad(ax, ay, mulAlpha(p.at(ax, ay), fa), bx, by, mulAlpha(p.at(bx, by), fa), cx, cy, mulAlpha(p.at(cx, cy), fb), dx, dy, mulAlpha(p.at(dx, dy), fb));
+				int b = j == 0 ? a0 : mulAlpha(p.at(bx, by), fa), c = j == 0 ? d0 : mulAlpha(p.at(cx, cy), fb);
+				BATCH.quad(ax, ay, a, bx, by, b, cx, cy, c, dx, dy, d);
+				a = b;
+				d = c;
 			}
 		} finally {
 			release(work);
@@ -339,6 +363,147 @@ public final class Glass {
 				release(work);
 			}
 			band(ix, iy, iw, ih, ir, n, 0f, 1f, hp, 0f, p); // the soft rim
+		} finally {
+			end(g);
+		}
+	}
+
+	/**
+	 * A filled rounded rectangle whose colour changes both ways (25.12.2026): painted on a grid of {@code cols} by {@code rows} fields, for light that
+	 * falls on glass from one spot. {@link #shape} only knows the colour at the top and the bottom of a slice.
+	 */
+	public static void field(GuiGraphicsExtractor g, float x, float y, float w, float h, float r, int cols, int rows, Paint p) {
+		field(g, x, y, w, h, r, cols, rows, 32, p);
+	}
+
+	/** The same for the small ones a grid has hundreds of: its corners from three points each, a third of the geometry. */
+	public static void small(GuiGraphicsExtractor g, float x, float y, float w, float h, float r, int cols, int rows, Paint p) {
+		field(g, x, y, w, h, r, cols, rows, 3, p);
+	}
+
+	private static void field(GuiGraphicsExtractor g, float x, float y, float w, float h, float r, int cols, int rows, int corner, Paint p) {
+		if (w <= 0 || h <= 0) return;
+		begin();
+		try {
+			float hp = hp(), e = hp * 0.5f;
+			r = Theme.plain() ? 0 : Math.max(0f, Math.min(r, Math.min(w, h) / 2));
+			float ix = x + e, iy = y + e, iw = w - hp, ih = h - hp, ir = Math.max(0f, r - e);
+			if (iw <= 0 || ih <= 0) return;
+			int n = Math.min(corner, segs(r, hp));
+			float[] c = cos(n), s = SIN[n];
+			Scratch work = scratch();
+			try {
+				work.slices(2 * (n + 1) + cols);
+				float[] xs = work.xs, ts = work.ts;
+				int m = 0;
+				for (int i = 0; i <= n; i++) {
+					xs[m] = ix + ir - c[i] * ir;
+					ts[m++] = iy + ir - s[i] * ir;
+				}
+				for (int i = 1; i < cols; i++) {
+					float sx = ix + iw * i / cols;
+					if (sx > ix + ir && sx < ix + iw - ir) {
+						xs[m] = sx;
+						ts[m++] = iy;
+					}
+				}
+				for (int i = 0; i <= n; i++) {
+					xs[m] = ix + iw - ir + s[i] * ir;
+					ts[m++] = iy + ir - c[i] * ir;
+				}
+				float both = iy + ih + iy;
+				if (rows >= work.side.length) work.side = new int[rows + 1];
+				int[] side = work.side; // the colours down a slice's right side are those of the next one's left
+				int known = -1;
+				for (int k = 0; k + 1 < m; k++) {
+					float x0 = xs[k], x1 = xs[k + 1];
+					if (x1 - x0 < 1e-4f) continue;
+					float t0 = ts[k], t1 = ts[k + 1], h0 = both - 2 * t0, h1 = both - 2 * t1;
+					if (known != k) {
+						side[0] = p.at(x0, t0);
+						for (int j = 0; j < rows; j++) side[j + 1] = p.at(x0, t0 + h0 * (j + 1) / rows);
+					}
+					int la = side[0], ra = p.at(x1, t1);
+					side[0] = ra;
+					for (int j = 0; j < rows; j++) {
+						float a0 = t0 + h0 * j / rows, a1 = t1 + h1 * j / rows, b0 = t0 + h0 * (j + 1) / rows, b1 = t1 + h1 * (j + 1) / rows;
+						int lb = side[j + 1], rb = p.at(x1, b1);
+						BATCH.quad(x0, a0, la, x0, b0, lb, x1, b1, rb, x1, a1, ra);
+						la = lb;
+						side[j + 1] = ra = rb;
+					}
+					known = k + 1;
+				}
+			} finally {
+				release(work);
+			}
+			band(ix, iy, iw, ih, ir, n, 0f, 1f, hp, 0f, p);
+		} finally {
+			end(g);
+		}
+	}
+
+	/** Light around a shape in a colour of its own, bright at the edge and gone after {@code spread} pixels ({@link #shadow} is the dark one). */
+	public static void halo(GuiGraphicsExtractor g, float x, float y, float w, float h, float r, float spread, Paint p) {
+		if (w <= 0 || h <= 0 || spread <= 0 || Theme.classic()) return;
+		begin();
+		try {
+			float rr = Math.max(0, Math.min(r, Math.min(w, h) / 2));
+			int n = segs(rr + spread, hp());
+			band(x, y, w, h, rr, n, 0f, 1f, spread * 0.3f, 0.46f, p); // falls off quickly at first, then slowly: a straight ramp looks like a frame
+			band(x, y, w, h, rr, n, spread * 0.3f, 0.46f, spread * 0.6f, 0.15f, p);
+			band(x, y, w, h, rr, n, spread * 0.6f, 0.15f, spread, 0f, p);
+		} finally {
+			end(g);
+		}
+	}
+
+	private static final Map<Object, QuadBatch.Mesh> KEPT = new LinkedHashMap<>(64, 0.75f, true) {
+		@Override
+		protected boolean removeEldestEntry(Map.Entry<Object, QuadBatch.Mesh> eldest) {
+			return size() > 256;
+		}
+	};
+	private static final QuadBatch.Mesh NOTHING = new QuadBatch.Mesh(new float[0], new int[0], 0, 0, 0, 0);
+
+	/**
+	 * Shows at (x, y) what {@code draw} draws around (0, 0), drawn once for this {@code key} - a record of everything it depends on, the size of a pixel
+	 * ({@link #hp}) too.
+	 */
+	public static void kept(GuiGraphicsExtractor g, Object key, float x, float y, Runnable draw) {
+		if (key == null) { // it is moving: built for this frame only
+			stamp(g, mesh(draw), x, y);
+			return;
+		}
+		QuadBatch.Mesh m = KEPT.get(key);
+		if (m == null) {
+			m = mesh(draw);
+			KEPT.put(key, m = m == null ? NOTHING : m);
+		}
+		stamp(g, m, x, y);
+	}
+
+	/** Collects what {@code draw} draws as geometry of its own, without showing it: for {@link #stamp}. Null: nothing was drawn. */
+	public static QuadBatch.Mesh mesh(Runnable draw) {
+		begin();
+		int from = BATCH.count();
+		float[] reach = BATCH.reach();
+		try {
+			draw.run();
+			return BATCH.count() == from ? null : BATCH.snapshot(from);
+		} finally {
+			BATCH.cut(from, reach);
+			if (depth > 0) depth--;
+		}
+	}
+
+	/** Shows such geometry at that spot. */
+	public static void stamp(GuiGraphicsExtractor g, QuadBatch.Mesh mesh, float x, float y) {
+		if (mesh == null) return;
+		begin();
+		try {
+			if (x == 0 && y == 0) BATCH.append(mesh);
+			else BATCH.append(mesh, x, y);
 		} finally {
 			end(g);
 		}
@@ -438,6 +603,21 @@ public final class Glass {
 		}
 	}
 
+	/** Light on the edge for one that is there already: a line as fine as {@link #stroke}'s, from a third of its pieces. */
+	public static void gleam(GuiGraphicsExtractor g, float x, float y, float w, float h, float r, Paint p) {
+		if (w <= 0 || h <= 0) return;
+		begin();
+		try {
+			float hp = hp();
+			r = Math.max(0f, Math.min(r, Math.min(w, h) / 2));
+			int n = Math.min(5, segs(r, hp));
+			band(x, y, w, h, r, n, -1.5f * hp, 0f, -0.5f * hp, 1f, p);
+			band(x, y, w, h, r, n, -0.5f * hp, 1f, 0.5f * hp, 0f, p);
+		} finally {
+			end(g);
+		}
+	}
+
 	/** A three-stop colour from left to right over [x0, x1]: {@code a} at the start, {@code b} in the middle, {@code c} at the end. */
 	public static Paint across(float x0, float x1, int a, int b, int c) {
 		float span = Math.max(1e-3f, x1 - x0);
@@ -498,7 +678,7 @@ public final class Glass {
 	}
 
 	/**
-	 * How far something is, as a thin bar: in Glassy a row of small cells - the lit ones in the colour, the last one the brightest with a glow -,
+	 * How far something is, as a thin bar: in Glassy one smooth line (27.12.2026: no cells any more; {@link dev.skyglass.ui.Liquid}),
 	 * on Classic's HUD a plain bar on black, in its windows a round one on grey. {@code color} -1: from red over yellow to green along the bar.
 	 */
 	public static void meter(GuiGraphicsExtractor g, float x, float y, float w, float h, float frac, int color, float fade) {
@@ -520,20 +700,9 @@ public final class Glass {
 				if (frac > 0) shape(g, x, y, Math.max(h, w * frac), h, h / 2, (px, py) -> fill);
 				return;
 			}
-			int n = Math.max(1, Math.round((w + 1) / 4f));
-			float step = (w + 1) / n;
-			int lit = frac <= 0 ? 0 : Math.max(1, Math.round(n * frac));
-			int off = argb(Math.round(26 * fade), 0xFFFFFF), dark = lerp(0xFF000000 | rgb, 0xFF000000, 0.24f) & 0xFFFFFF;
-			if (lit > 0) { // the glow around the last one
-				float gx = x + (lit - 1) * step - 2, gw = step + 3;
-				int glow = argb(Math.round(0x40 * fade), rgb);
-				shape(g, gx, y - 1.5f, gw, h + 3, Math.min(3, (h + 3) / 2), (px, py) -> glow);
-			}
-			for (int i = 0; i < n; i++) {
-				int at = run ? progress((i + 1f) / n) : lerp(0xFF000000 | dark, 0xFF000000 | rgb, i / (float) lit) & 0xFFFFFF;
-				int c = i >= lit ? off : argb(Math.round(255 * fade), i == lit - 1 ? lighten(run ? at : rgb, 0.5f) : at);
-				box(x + i * step, y, step - 1, h, c, c);
-			}
+			int back = argb(Math.round(32 * fade), 0xFFFFFF);
+			shape(g, x, y, w, h, h / 2, (px, py) -> back);
+			dev.skyglass.ui.Liquid.fill(g, x, y, w, h, h / 2, frac, run ? progress(frac * 0.35f) : lerp(0xFF000000 | rgb, 0xFF000000, 0.16f) & 0xFFFFFF, rgb, fade);
 		} finally {
 			end(g);
 		}
@@ -569,6 +738,38 @@ public final class Glass {
 	 * whatever is behind; in Classic a flat matte sheet with a fine line around it and a soft shadow under it.
 	 */
 	public static void window(GuiGraphicsExtractor g, int x, int y, int w, int h) {
+		window(g, x, y, w, h, Theme.first() ? Tone.light() ? 0.7f : 0.56f : 0.88f); // the first one lies over the soft world; one over another must hide what is under it
+	}
+
+	/**
+	 * A clear pane (28.12.2026, asked for: more glass, one sees through): no window around it, the soft world shows behind it; {@code dense} for what lies over
+	 * other panes. In a batch.
+	 */
+	public static void pane(GuiGraphicsExtractor g, float x, float y, float w, float h, float r, float alpha, boolean dense) {
+		pane(g, x, y, w, h, r, alpha, dense, Theme.soft());
+		if (w >= 70 && h >= 24) dev.skyglass.ui.Lux.drift(g, x, y, w, h, r, GlassConfig.get().accent, 0.15f * alpha); // small ones stay calm: a page has many
+	}
+
+	static void pane(GuiGraphicsExtractor g, float x, float y, float w, float h, float r, float alpha, boolean dense, boolean soft) {
+		if (alpha < 0.999f) paned(g, x, y, w, h, r, alpha, dense, soft);
+		else kept(g, new Pane(w, h, r, dense, Theme.classic(), Theme.plain(), soft, Tone.light(), Theme.body(0x3A4350), Theme.opacity(), hp()), x, y, () -> paned(g, 0, 0, w, h, r, 1f, dense, soft)); // a page has twenty of them, and they stand still
+	}
+
+	private record Pane(float w, float h, float r, boolean dense, boolean classic, boolean plain, boolean soft, boolean light, int body, float opacity, float pixel) {}
+
+	private static void paned(GuiGraphicsExtractor g, float x, float y, float w, float h, float r, float alpha, boolean dense, boolean soft) {
+		if (Theme.classic()) {
+			flat(g, x, y, w, h, Math.min(r, 8), dense ? Theme.F_GROUND : Theme.F_CARD, dense ? Theme.F_LINE : 0, alpha);
+			return;
+		}
+		int a = Theme.paneAlpha(dense ? 0xE4 : !soft ? 0xD4 : Tone.light() ? 0x94 : 0x78);
+		int top = argb(Math.round(a * alpha), Theme.body(dense ? 0x343B47 : Tone.light() ? 0x4C5666 : 0x3A4350)), low = argb(Math.round(Math.min(255, a + 0x0C) * alpha), Theme.body(dense ? 0x222731 : 0x20262F));
+		shape(g, x, y, w, h, r, (px, py) -> lerp(top, low, Math.max(0, Math.min(1, (py - y) / h))));
+		stroke(g, x, y, w, h, r, 1f, (px, py) -> argb(Math.round((0x58 - 0x3C * Math.max(0, Math.min(1, (py - y) / h))) * alpha), 0xFFFFFF));
+	}
+
+	/** The window's glass, {@code clear} (0..1) thick where the world behind it is soft. */
+	public static void window(GuiGraphicsExtractor g, int x, int y, int w, int h, float clear) {
 		if (Theme.classic()) {
 			begin();
 			try {
@@ -579,9 +780,15 @@ public final class Glass {
 			}
 			return;
 		}
-		int tint = Theme.tint();
-		int top = lerp(0xFF000000 | tint, 0xFF25282F, 0.62f) & 0xFFFFFF, bottom = lerp(0xFF000000 | tint, 0xFF121419, 0.62f) & 0xFFFFFF;
-		glass(g, x, y, w, h, dev.skyglass.ui.Ui.R_WINDOW, 1f, 0, 0.975f, top, bottom);
+		boolean soft = Theme.soft(); // clear glass over a soft world, dense glass over a sharp one
+		int top = Theme.body(soft ? 0x2B313B : 0x191C22), bottom = Theme.body(soft ? 0x151920 : 0x0D0F13);
+		begin();
+		try {
+			glass(g, x, y, w, h, dev.skyglass.ui.Ui.R_WINDOW, 1f, 0, soft ? clear : 0.975f, top, bottom);
+			dev.skyglass.ui.Lux.air(g, x, y, w, h, Math.min(dev.skyglass.ui.Ui.R_WINDOW, Math.min(w, h) / 2f), GlassConfig.get().accent, 0.8f, 1f);
+		} finally {
+			end(g);
+		}
 	}
 
 	/** A matte field in one colour with a line of one screen pixel around it ({@code line} 0: none) - what Classic's windows are made of. */

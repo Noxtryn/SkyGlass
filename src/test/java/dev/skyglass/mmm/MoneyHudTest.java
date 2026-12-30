@@ -78,7 +78,7 @@ class MoneyHudTest {
 	@Test void saysThePaceUnderTheMoney() {
 		assertEquals(" after the first minute", pace(0, 1e6, 500));
 		assertEquals("2M +500", pace(2e6, 1e6, 500));
-		assertEquals("2M best 1M", pace(2e6, 1e6, 0));
+		assertEquals("2M ", pace(2e6, 1e6, 0)); // the best hour is only the gold of the number
 		assertEquals("2M ", pace(2e6, 0, 0));
 	}
 }

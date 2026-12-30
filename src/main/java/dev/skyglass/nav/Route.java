@@ -4,6 +4,7 @@ import dev.skyglass.ai.RouteText;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.Island;
 import dev.skyglass.config.GlassConfig;
+import dev.skyglass.race.Ghost;
 import java.util.List;
 import java.util.function.IntPredicate;
 import net.minecraft.client.Minecraft;
@@ -145,6 +146,7 @@ public final class Route {
 	}
 
 	public static void stop() {
+		if (!points.isEmpty()) Ghost.drop(ghost());
 		RoutePath.clear();
 		saved = null;
 		points = List.of();
@@ -223,6 +225,7 @@ public final class Route {
 		long now = System.currentTimeMillis();
 		if (here() != island) { // on another island: the route waits, and so does its lap
 			if (awayAt == 0) awayAt = now;
+			Ghost.drop(ghost());
 			lastPos = null;
 			return;
 		}
@@ -273,6 +276,7 @@ public final class Route {
 			if (behind >= 0) {
 				lastReached = behind;
 				if (++backSteps >= 2) {
+					Ghost.drop(ghost());
 					dir = -dir;
 					reached = behind;
 					lapAnchor = -1; // laps are counted anew, the other way round
@@ -321,6 +325,7 @@ public final class Route {
 		if (lapAnchor < 0) { // the first waypoint of this run: laps are counted from here
 			lapAnchor = reached;
 			lapStart = now;
+			if (saved.loop()) Ghost.begin(ghost(), saved.name(), now);
 			sinceLap = 0;
 			return;
 		}
@@ -328,6 +333,8 @@ public final class Route {
 		if (saved.loop() && lapDone(reached, lapAnchor, sinceLap, size)) {
 			lapTimed(now);
 			sinceLap = 0;
+			Ghost.end(ghost(), now);
+			Ghost.begin(ghost(), saved.name(), now);
 		}
 	}
 
@@ -336,6 +343,11 @@ public final class Route {
 		lapStart = now;
 		bestLap = bestLap == 0 ? lastLap : Math.min(bestLap, lastLap);
 		recent[laps++ % recent.length] = lastLap;
+	}
+
+	/** What a lap of this route is known by in the ghost race: its waypoints, the way round and where the laps begin. */
+	private static String ghost() {
+		return "route:" + points.hashCode() + ':' + points.size() + ':' + dir + ':' + lapAnchor;
 	}
 
 	static boolean lapDone(int reached, int anchor, int sinceLap, int size) {

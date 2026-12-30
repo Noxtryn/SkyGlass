@@ -87,6 +87,10 @@ final class RaceTracker {
 		return out;
 	}
 
+	List<Route> routes() {
+		return routes;
+	}
+
 	Route route(int i) {
 		return routes.get(i);
 	}

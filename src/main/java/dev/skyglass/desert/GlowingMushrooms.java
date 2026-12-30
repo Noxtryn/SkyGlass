@@ -1,5 +1,6 @@
 package dev.skyglass.desert;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.BoardState;
 import dev.skyglass.board.Island;
@@ -9,7 +10,6 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Locale;
 import java.util.Map;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
@@ -41,10 +41,10 @@ public final class GlowingMushrooms {
 	private static ClientLevel level;
 	/** In the cave with the switch on (worked out twice a second, so a particle packet costs one check elsewhere). */
 	private static boolean here;
-	private static int ticks;
+	private static int ticks = dev.skyglass.pace.Beat.phase();
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(GlowingMushrooms::tick);
+		Beat.end("desert.GlowingMushrooms", GlowingMushrooms::tick);
 	}
 
 	private static boolean mushroom(BlockState s) {

@@ -19,5 +19,7 @@
   `python -I tools/neu_hotm.py <master.zip> src/main/resources/assets/skyglass/data` (Lizenz als `hotm_costs.LICENSE.txt` daneben).
 - `art/` – Bilder, README-Grafik und Film (`docs/WORKFLOW.md`); `ghost_pack.py` – die Blockbilder des Ghost-Pakets, selbst gerechnet.
 - `data/forge_recipes.json` – Ergebnis (203 Items). Format in `docs/FORGE-PLANNER-SPEC.md`. Lizenz: `data/neu.LICENSE.txt`.
-- `icons/signs.html` – die kleinen Symbole des Scoreboards und der HUD-Karten (weiß, 32 px, 8 Spalten; Reihenfolge = `ui/Signs`). Bogen neu malen:
-  `node tools/site/render.mjs tools/icons/signs.html src/main/resources/assets/skyglass/textures/gui/signs.png 256 256 --scale 1 --clear --wait 300`.
+- `icons/symbols.py` – die Symbole der Kategorien, des Auktionshauses und Bazaars und der Diana-Seiten (weiß ohne Kachel, 96 px, 8 Spalten; Farbe in `settings/App`). Neu malen: `python3 tools/icons/symbols.py [vorschau.png]`.
+- `icons/duo.py` – Farming-, Commission- und HUD-Symbole in der Hand von `icons/symbols.py` (Linien und eine ruhige zweite Lage). Bauen: `python3 tools/icons/duo.py [vorschau.png]`; Reihenfolge = `garden/FarmIcons`, `mining/CommissionIcons`, `ui/Signs`.
+
+- `tools/icons/pack.py`: die 121 Menü-Icons des Packs „SkyGlass Icons Modern“ (512 px), in derselben Handschrift wie `symbols.py` und `duo.py`. Danach auch in den Texturpack-Ordner `skyglass_menu_icons` kopieren.

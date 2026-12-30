@@ -1,5 +1,6 @@
 package dev.skyglass.combat;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.gui.Fx;
 import dev.skyglass.gui.Glass;
@@ -10,7 +11,6 @@ import java.util.Locale;
 import java.util.Random;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -46,7 +46,7 @@ public final class DamageNumbers {
 	private static Object level;
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(DamageNumbers::tick);
+		Beat.end("combat.DamageNumbers", DamageNumbers::tick);
 	}
 
 	private static boolean on() {

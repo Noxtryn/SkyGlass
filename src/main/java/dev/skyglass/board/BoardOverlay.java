@@ -159,7 +159,7 @@ public final class BoardOverlay {
 	/**
 	 * The balanced board (the default), between the full and the compact one: the server / date / place card with the wallet under it (no
 	 * empty values like "0 / 0"), the one or two cards of what you are doing with all their lines (up to six), and the extras that matter
-	 * while playing - forge, perks (cookie, power), events, mayor, alerts - each kept short. Island, session, bestiary, collection, daily
+	 * while playing - forge, perks (cookie, power), events, the mayor, alerts - each kept short. Island, session, bestiary, collection, daily
 	 * quests and other tab widgets and the footer are left out; the full style still has them all.
 	 */
 	private static List<Card> balanced(List<Card> all) {
@@ -169,7 +169,7 @@ public final class BoardOverlay {
 		extras.put("forge", 4);
 		extras.put("perks", 2);
 		extras.put("events", 3);
-		extras.put("mayor", 2);
+		extras.put("mayor", 1);
 		extras.put("alerts", 3);
 		Card head = null;
 		Card wallet = null;

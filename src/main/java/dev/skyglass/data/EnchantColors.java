@@ -43,6 +43,7 @@ public final class EnchantColors {
 			// 5.2: Hypixel gives its tools a real enchantment (Efficiency, for the speed of breaking) and does not hide it, so the game
 			// wrote it once more above the item's own list - only on SkyBlock items, where the lore lists every enchantment already
 			if (!SbKey.idOf(stack).isEmpty()) dropGameLines(lines);
+			if (dev.skyglass.tooltip.TipCards.on()) return; // SkyGlass's card lists them in its own order and colours
 			if (!(cfg.enchantColors || cfg.enchantHideDesc) || !Enchants.loaded()) return;
 			try {
 				apply(lines, cfg.enchantColors, cfg.enchantHideDesc, isAxe(stack));
@@ -85,7 +86,7 @@ public final class EnchantColors {
 	 */
 	private static final Pattern AXE_LINE = Pattern.compile("\\b(?:COMMON|UNCOMMON|RARE|EPIC|LEGENDARY|MYTHIC|DIVINE|SPECIAL)\\b.*\\b(?:AXE|SHOVEL|SPADE)\\b");
 
-	static boolean isAxe(net.minecraft.world.item.ItemStack stack) {
+	public static boolean isAxe(net.minecraft.world.item.ItemStack stack) {
 		if (stack == null || stack.isEmpty()) return false;
 		// 3.2 (asked for): the same on a shovel - Diana's spades too: Efficiency V is the most a shovel takes
 		if (stack.is(net.minecraft.tags.ItemTags.AXES) || stack.is(net.minecraft.tags.ItemTags.SHOVELS)) return true;
@@ -134,7 +135,11 @@ public final class EnchantColors {
 	 * rarity line) - Hypixel puts an empty line before those, this is only the guard for when it does not.
 	 */
 	static boolean isDescriptionLine(Component line) {
-		String s = line.getString().strip();
+		return describes(line.getString());
+	}
+
+	public static boolean describes(String text) {
+		String s = text.strip();
 		if (s.isEmpty()) return false;
 		if (s.startsWith("Ability:") || s.startsWith("Full Set Bonus") || s.startsWith("Piece Bonus") || s.contains("RIGHT CLICK") || s.contains("LEFT CLICK")) return false;
 		return !s.matches("^(?:a )?(?:VERY SPECIAL|UNCOMMON|COMMON|RARE|EPIC|LEGENDARY|MYTHIC|DIVINE|SPECIAL|ULTIMATE|ADMIN)\\b.*");
@@ -247,7 +252,7 @@ public final class EnchantColors {
 		return c;
 	}
 
-	static int hsv(float h, float s, float v) {
+	public static int hsv(float h, float s, float v) {
 		float r, g, b;
 		float hh = h * 6f;
 		int sector = (int) hh % 6;

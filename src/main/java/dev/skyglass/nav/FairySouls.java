@@ -1,5 +1,6 @@
 package dev.skyglass.nav;
 
+import dev.skyglass.pace.Beat;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -24,7 +25,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.Minecraft;
@@ -66,7 +66,7 @@ public final class FairySouls {
 	private static Map<String, Set<Long>> found = new HashMap<>();
 	private static Path file;
 	private static boolean guiding;
-	private static int ticks;
+	private static int ticks = dev.skyglass.pace.Beat.phase();
 
 	/** The souls left to find on this island and in this level, worked out again when one of the two changes; null: not worked out. */
 	private static List<BlockPos> left;
@@ -87,7 +87,7 @@ public final class FairySouls {
 	public static void init() {
 		file = GlassConfig.dir().resolve("fairysouls.json");
 		load();
-		ClientTickEvents.END_CLIENT_TICK.register(FairySouls::tick);
+		Beat.end("nav.FairySouls", FairySouls::tick);
 		ClientReceiveMessageEvents.GAME.register((msg, overlay) -> {
 			if (overlay) return;
 			String t = dev.skyglass.util.Rx.noCodes(msg.getString()).strip();

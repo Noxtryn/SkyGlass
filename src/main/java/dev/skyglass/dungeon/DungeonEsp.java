@@ -1,5 +1,6 @@
 package dev.skyglass.dungeon;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.Island;
 import dev.skyglass.config.GlassConfig;
@@ -8,7 +9,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -47,10 +47,11 @@ public final class DungeonEsp {
 	private static final String[] MINIBOSSES = {"Shadow Assassin", "Lost Adventurer", "Angry Archaeologist", "Frozen Adventurer", "King Midas"};
 	private static final Set<BlockPos> DONE = new HashSet<>();
 	private static Object level;
-	private static int ticks;
+	private static int ticks = dev.skyglass.pace.Beat.phase();
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(DungeonEsp::tick);
+		Beat.end("dungeon.DungeonEsp", DungeonEsp::tick);
+		Beat.end("dungeon.BossEsp", BossEsp::tick);
 		UseBlockCallback.EVENT.register((player, lvl, hand, hit) -> {
 			if (lvl.isClientSide() && active()) {
 				BlockState st = lvl.getBlockState(hit.getBlockPos());
@@ -161,12 +162,14 @@ public final class DungeonEsp {
 			net.minecraft.world.phys.Vec3 c = k.box.getCenter();
 			Gizmos.line(c, c.add(0, 40, 0), ((int) (0xD0 * pulse) << 24) | k.color, 4f).setAlwaysOnTop();
 		}
+		BossEsp.emit();
 	}
 
 	/** Bats glow pink in the Catacombs, starred mobs orange, minibosses purple. */
 	public static int glowColor(Entity e) {
 		if (!active()) return -1;
 		if (e instanceof Bat && e.isAlive() && GlassConfig.get().dungeonBatEsp) return 0xFF55FF;
-		return starred.isEmpty() ? -1 : starred.getOrDefault(e.getId(), -1);
+		int c = starred.isEmpty() ? -1 : starred.getOrDefault(e.getId(), -1);
+		return c >= 0 ? c : BossEsp.glowColor(e);
 	}
 }

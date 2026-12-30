@@ -1,5 +1,6 @@
 package dev.skyglass.hud;
 
+import dev.skyglass.pace.Beat;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import dev.skyglass.SkyGlass;
@@ -8,7 +9,6 @@ import dev.skyglass.board.BoardState;
 import dev.skyglass.board.Island;
 import dev.skyglass.config.GlassConfig;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 
 import java.io.RandomAccessFile;
@@ -41,7 +41,7 @@ public final class DiscordStatus {
 	private static volatile boolean busy;
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(DiscordStatus::tick);
+		Beat.end("hud.DiscordStatus", DiscordStatus::tick);
 		ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> close());
 	}
 

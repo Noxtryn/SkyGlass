@@ -1,5 +1,6 @@
 package dev.skyglass.combat;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.BoardState;
 import dev.skyglass.board.Island;
@@ -8,7 +9,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
@@ -73,7 +73,7 @@ public final class Arachne {
 			if (t.indexOf("Arachne") < 0 && t.indexOf("ARACHNE") < 0) return; // the cheap test first: almost every line has no Arachne
 			onChat(t, System.currentTimeMillis());
 		});
-		ClientTickEvents.END_CLIENT_TICK.register(Arachne::tick);
+		Beat.end("combat.Arachne", Arachne::tick);
 	}
 
 	/** A chat line, its plain text, at {@code now}. */
@@ -178,7 +178,7 @@ public final class Arachne {
 		advance(System.currentTimeMillis());
 		if (cameNow) {
 			cameNow = false;
-			if (GlassConfig.get().arachneTitle) dev.skyglass.gui.Titles.show("ARACHNE", crystal ? "the crystal's Arachne is here" : "is here", 0xFF5050);
+			if (GlassConfig.get().arachneTitle) dev.skyglass.gui.Titles.act("ARACHNE", crystal ? "the crystal's Arachne is here" : "is here", 0xFF5050);
 		}
 	}
 

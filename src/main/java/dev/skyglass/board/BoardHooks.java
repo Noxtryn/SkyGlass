@@ -1,8 +1,8 @@
 package dev.skyglass.board;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.data.ItemUtil;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -33,7 +33,7 @@ public final class BoardHooks {
 				// a odd message must never break chat
 			}
 		});
-		ClientTickEvents.END_CLIENT_TICK.register(BoardHooks::tick);
+		Beat.end("board.BoardHooks", BoardHooks::tick);
 	}
 
 	/** Maxwell's menu (power, tunings), the bag menu (selected power) and the quiver menu (active arrow). */
@@ -54,6 +54,15 @@ public final class BoardHooks {
 		else if (title.equals("quiver")) BoardTracker.onQuiver(all);
 		else if (title.equals("booster cookie")) Bits.onMenu(items); // 6.12.2026: bits still to farm, what a cookie adds
 		else if (title.equals("your skills")) SkillGoal.onMenu(items); // 6.12.2026: each skill's level and XP, for the skill goal
+		else if (dev.skyglass.coach.CoachMenus.wanted(title)) { // 24.12.2026: the SkyBlock level, minions, floors ... for the coach
+			List<String> names = new java.util.ArrayList<>();
+			List<List<String>> lore = new java.util.ArrayList<>();
+			for (MenuData.Item it : items.values()) {
+				names.add(dev.skyglass.util.Rx.noCodes(it.name()));
+				lore.add(it.lore());
+			}
+			dev.skyglass.coach.CoachReader.menu(title, names, lore);
+		}
 		else if (garden(title)) dev.skyglass.garden.GardenMenus.read(title, names(items), lore(items)); // 6.12.2026: crops, contests, loadouts
 		else if (townBoard(title) || dojo(title)) {
 			if (townBoard(title)) CrimsonReputation.observeTownBoard(items, title);
@@ -104,7 +113,7 @@ public final class BoardHooks {
 		if (now - lastHotm < 400) return;
 		String title = screen.getTitle().getString().toLowerCase(Locale.ROOT);
 		if (title.contains("accessory bag thaumaturgy") || title.equals("stats tuning") || title.equals("your bags") || title.equals("quiver") || title.equals("booster cookie")
-				|| title.equals("your skills") || garden(title) || townBoard(title) || dojo(title)) {
+				|| title.equals("your skills") || garden(title) || townBoard(title) || dojo(title) || dev.skyglass.coach.CoachMenus.wanted(title)) {
 			lastHotm = now;
 			menus(screen, title);
 			return;

@@ -1,5 +1,6 @@
 package dev.skyglass.nav;
 
+import dev.skyglass.pace.Beat;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -7,11 +8,11 @@ import dev.skyglass.SkyGlass;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.Island;
 import dev.skyglass.config.GlassConfig;
+import dev.skyglass.race.Ghost;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.gizmos.Gizmos;
@@ -45,7 +46,7 @@ public final class HubRaces {
 	private static final java.util.regex.Pattern RACE_BAR = java.util.regex.Pattern.compile("\\b([A-Z][A-Z ]*[A-Z]) RACE \\d+:\\d+");
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(HubRaces::tick);
+		Beat.end("nav.HubRaces", HubRaces::tick);
 	}
 
 	static List<RaceTracker.Route> routes() {
@@ -80,6 +81,7 @@ public final class HubRaces {
 		String name = raceIn(plain);
 		if (name == null) return;
 		named = name;
+		barMs = millis(plain);
 		namedAt = System.currentTimeMillis();
 	}
 
@@ -88,6 +90,16 @@ public final class HubRaces {
 		if (plain == null || plain.indexOf("RACE") < 0) return null;
 		java.util.regex.Matcher m = RACE_BAR.matcher(plain.replaceAll("§.", ""));
 		return m.find() ? title(m.group(1).trim().toLowerCase(java.util.Locale.ROOT).replace(' ', '_')) : null;
+	}
+
+	private static final java.util.regex.Pattern RACE_TIME = java.util.regex.Pattern.compile("RACE (\\d+):(\\d+)(?:\\.(\\d{1,3}))?");
+
+	/** The running time the action bar tells, in ms: "00:05.443" -> 5443. */
+	static long millis(String plain) {
+		java.util.regex.Matcher m = RACE_TIME.matcher(plain.replaceAll("§.", ""));
+		if (!m.find()) return 0;
+		String f = m.group(3) == null ? "0" : m.group(3);
+		return Long.parseLong(m.group(1)) * 60_000 + Long.parseLong(m.group(2)) * 1000 + Long.parseLong((f + "00").substring(0, 3));
 	}
 
 	/** "precursor_ruins" -> "Precursor Ruins". */
@@ -103,6 +115,10 @@ public final class HubRaces {
 
 	private static boolean on() {
 		if (!GlassConfig.get().hubRaces) return false;
+		return here();
+	}
+
+	private static boolean here() {
 		try {
 			return BoardReader.island() == Island.DUNGEON_HUB;
 		} catch (RuntimeException e) {
@@ -112,7 +128,7 @@ public final class HubRaces {
 
 	private static void tick(Minecraft mc) {
 		if (ticks++ % 2 != 0) return;
-		if (mc.player == null || !on()) {
+		if (mc.player == null || !GlassConfig.get().hubRaces && !GlassConfig.get().ghostRace || !here()) {
 			if (tracker != null) tracker.clear();
 			return;
 		}
@@ -121,8 +137,41 @@ public final class HubRaces {
 		long now = System.currentTimeMillis();
 		tracker.update(p.x, p.y, p.z, now);
 		String race = named;
-		if (race != null && now - namedAt < NAMED_MS) tracker.only(race); // the game says which race: only its way
+		boolean runs = race != null && now - namedAt < NAMED_MS;
+		if (runs) tracker.only(race); // the game says which race: only its way
+		ghost(p, runs ? race : null, now);
 	}
+
+	/** The race the ghost runs along with, and the one that is over but still named for a moment. */
+	private static String ghost = "", over = "";
+
+	/** The ghost of this race: from the time the action bar tells to the last point of its way. */
+	private static void ghost(Vec3 p, String race, long now) {
+		if (race == null) {
+			if (!ghost.isEmpty()) Ghost.drop("hub:" + ghost); // given up
+			ghost = over = "";
+			return;
+		}
+		if (race.equals(over) && barMs > overMs) return;
+		over = "";
+		String key = "hub:" + race;
+		if (!race.equals(ghost) || barMs < 1500 && now - begunAt > 5000) { // another one, or the same from the start again
+			Ghost.drop("hub:" + ghost);
+			ghost = race;
+			begunAt = namedAt - barMs;
+			Ghost.begin(key, race, begunAt);
+		}
+		for (RaceTracker.Route r : tracker.routes()) {
+			double[] end = r.pts()[r.pts().length - 1];
+			if (!r.name().equalsIgnoreCase(race) || p.distanceToSqr(end[0], end[1], end[2]) > RaceTracker.REACH * RaceTracker.REACH) continue;
+			Ghost.end(key, now);
+			ghost = "";
+			over = race;
+			overMs = barMs;
+		}
+	}
+
+	private static long barMs, overMs, begunAt;
 
 	public static void emit() {
 		if (tracker == null || !on()) return;

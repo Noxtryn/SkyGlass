@@ -55,7 +55,21 @@ public final class Easel extends GuiGraphicsExtractor {
 	private Deque<int[]> clips;
 	private Letters letters;
 	/** While it is on, nothing is painted and everything else runs: for the frames of a movement that nobody looks at (painting a window takes a tenth of a second). */
-	boolean blind;
+	public boolean blind;
+	/** What lies behind the windows: "" a field under the sky, "snow", "sand" or "cave". */
+	public String world;
+	public record Word(String text, int x, int y, int right, int bottom) {}
+	public java.util.List<Word> words;
+	/** Also measure the HUD in pictures made specifically for its contrast test. */
+	boolean measureHud;
+	/** The words of the painted frame that are hard to read on what is under them: contrast (below 4.5) and text; what is dimmed because it is off does not count. */
+	public java.util.TreeMap<Double, String> faint;
+
+	private static double light(int rgb) {
+		double[] c = {(rgb >> 16 & 255) / 255.0, (rgb >> 8 & 255) / 255.0, (rgb & 255) / 255.0};
+		for (int i = 0; i < 3; i++) c[i] = c[i] <= 0.04045 ? c[i] / 12.92 : Math.pow((c[i] + 0.055) / 1.055, 2.4);
+		return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+	}
 
 	private Easel() {
 		super(null, null, 0, 0); // never called: see #of
@@ -71,8 +85,9 @@ public final class Easel extends GuiGraphicsExtractor {
 		}
 	}
 
+	/** One of the game's things without anything in it: made without its constructor. */
 	@SuppressWarnings("unchecked")
-	static <T> T bare(Class<T> c) {
+	public static <T> T bare(Class<T> c) {
 		try {
 			return (T) U.allocateInstance(c);
 		} catch (InstantiationException e) {
@@ -80,7 +95,8 @@ public final class Easel extends GuiGraphicsExtractor {
 		}
 	}
 
-	static void set(Class<?> in, Object o, String field, Object value) {
+	/** Puts something into it, whatever the field allows; {@code in}: the class the field stands in. */
+	public static void set(Class<?> in, Object o, String field, Object value) {
 		try {
 			Field f = in.getDeclaredField(field);
 			boolean isStatic = java.lang.reflect.Modifier.isStatic(f.getModifiers());
@@ -88,6 +104,9 @@ public final class Easel extends GuiGraphicsExtractor {
 			long at = isStatic ? U.staticFieldOffset(f) : U.objectFieldOffset(f);
 			if (f.getType() == int.class) U.putInt(base, at, (Integer) value);
 			else if (f.getType() == long.class) U.putLong(base, at, (Long) value);
+			else if (f.getType() == double.class) U.putDouble(base, at, (Double) value);
+			else if (f.getType() == float.class) U.putFloat(base, at, (Float) value);
+			else if (f.getType() == boolean.class) U.putBoolean(base, at, (Boolean) value);
 			else U.putObject(base, at, value);
 		} catch (NoSuchFieldException e) {
 			throw new IllegalStateException(e);
@@ -96,9 +115,13 @@ public final class Easel extends GuiGraphicsExtractor {
 
 	/** An empty picture of so many GUI pixels, and a game around it that knows its window and its font. */
 	public static Easel of(int gw, int gh) {
+		dev.skyglass.ui.Live.clear(); // every picture shows its cards standing still
 		Easel e = bare(Easel.class);
 		e.gw = gw;
 		e.gh = gh;
+		e.mouse(MOUSE_X, MOUSE_Y);
+		e.world = "";
+		e.faint = new java.util.TreeMap<>();
 		e.image = new BufferedImage(gw * SCALE, gh * SCALE, BufferedImage.TYPE_INT_RGB);
 		e.data = ((DataBufferInt) e.image.getRaster().getDataBuffer()).getData();
 		e.clips = new ArrayDeque<>();
@@ -113,7 +136,8 @@ public final class Easel extends GuiGraphicsExtractor {
 		Minecraft mc = bare(Minecraft.class);
 		set(Minecraft.class, mc, "window", window);
 		set(Minecraft.class, mc, "font", e.letters.font);
-		set(Minecraft.class, mc, "gui", bare(net.minecraft.client.gui.Gui.class));
+		set(Minecraft.class, mc, "gui", bare(Windows.class));
+		set(Minecraft.class, mc, "deltaTracker", bare(net.minecraft.client.DeltaTracker.Timer.class)); // it stands still
 		var user = bare(net.minecraft.client.User.class);
 		set(net.minecraft.client.User.class, user, "name", "Player");
 		set(Minecraft.class, mc, "user", user);
@@ -131,11 +155,58 @@ public final class Easel extends GuiGraphicsExtractor {
 	}
 
 	/** The game is gone again: other tests run without one. */
-	static void leave() {
+	public static void leave() {
 		set(Minecraft.class, null, "instance", null);
 	}
 
-	Font font() {
+	/** The game's windows without anything the game does around them: a window that is opened is there, and that is all. */
+	private static final class Windows extends net.minecraft.client.gui.Gui {
+		private net.minecraft.client.gui.screens.Screen open;
+
+		private Windows() {
+			super(null, null, null); // never called: see #of
+		}
+
+		@Override
+		public net.minecraft.client.gui.screens.Screen screen() {
+			return open;
+		}
+
+		@Override
+		public void setScreen(net.minecraft.client.gui.screens.Screen s) {
+			open = s;
+		}
+	}
+
+	/** The commands that were sent to the server; there is none. */
+	public static final java.util.List<String> SENT = new java.util.ArrayList<>();
+
+	private static final class Server extends net.minecraft.client.multiplayer.ClientPacketListener {
+		private Server() {
+			super(null, null, null); // never called: see #player
+		}
+
+		@Override
+		public void sendCommand(String s) {
+			SENT.add(s);
+		}
+	}
+
+	/** (24.12.2026) Somebody who plays: at this spot, looking to {@code yaw} (the game's degrees). */
+	public static void player(double x, double y, double z, float yaw) {
+		var p = bare(net.minecraft.client.player.LocalPlayer.class);
+		set(net.minecraft.client.player.LocalPlayer.class, p, "connection", bare(Server.class));
+		set(net.minecraft.world.entity.Entity.class, p, "position", new net.minecraft.world.phys.Vec3(x, y, z));
+		set(net.minecraft.world.entity.Entity.class, p, "blockPosition", net.minecraft.core.BlockPos.containing(x, y, z));
+		p.xo = x;
+		p.yo = y;
+		p.zo = z;
+		p.setYRot(yaw);
+		p.yRotO = yaw;
+		set(Minecraft.class, Minecraft.getInstance(), "player", p);
+	}
+
+	public Font font() {
 		return letters.font;
 	}
 
@@ -164,14 +235,14 @@ public final class Easel extends GuiGraphicsExtractor {
 	}
 
 	/** How many of the picture's pixels differ from another one's. */
-	int differs(Easel o) {
+	public int differs(Easel o) {
 		int n = 0;
 		for (int i = 0; i < data.length; i++) if (data[i] != o.data[i]) n++;
 		return n;
 	}
 
 	/** Sky over a field, so that see-through glass has something behind it. */
-	void world() {
+	public void world() {
 		Graphics2D g = image.createGraphics();
 		String plain = System.getenv("LOOK_BACKDROP"); // "black" or "white": tools/media cuts the windows out of the two (see-through glass and all)
 		if ("black".equals(plain) || "white".equals(plain)) {
@@ -181,6 +252,19 @@ public final class Easel extends GuiGraphicsExtractor {
 			return;
 		}
 		int w = image.getWidth(), h = image.getHeight(), hy = Math.round(h * 0.43f);
+		if (!world.isEmpty()) {
+			int[] c = switch (world) {
+				case "snow" -> new int[] {0xC9DDF0, 0xF2F7FB, 0xF6FAFC, 0xE6EEF4};
+				case "sand" -> new int[] {0x9CC8F0, 0xE6EED8, 0xE8DBA8, 0xD8C78C};
+				default -> new int[] {0x0B0C10, 0x17181C, 0x1B1A1C, 0x0A0A0C};
+			};
+			g.setPaint(new java.awt.GradientPaint(0, 0, new Color(c[0]), 0, hy, new Color(c[1])));
+			g.fillRect(0, 0, w, hy);
+			g.setPaint(new java.awt.GradientPaint(0, hy, new Color(c[2]), 0, h, new Color(c[3])));
+			g.fillRect(0, hy, w, h - hy);
+			g.dispose();
+			return;
+		}
 		g.setPaint(new java.awt.GradientPaint(0, 0, new Color(0x6FA6DC), 0, hy, new Color(0xB4D4EC)));
 		g.fillRect(0, 0, w, hy);
 		g.setPaint(new java.awt.GradientPaint(0, hy, new Color(0x8A9A3E), 0, h, new Color(0x4C5A1F)));
@@ -206,6 +290,16 @@ public final class Easel extends GuiGraphicsExtractor {
 
 		@Override
 		public void blurBeforeThisStratum() {
+			if (blind) return;
+			int w = image.getWidth(), h = image.getHeight(), k = 24;
+			BufferedImage small = new BufferedImage(w / k + 1, h / k + 1, BufferedImage.TYPE_INT_RGB);
+			Graphics2D g = small.createGraphics();
+			g.drawImage(image.getScaledInstance(small.getWidth(), small.getHeight(), java.awt.Image.SCALE_AREA_AVERAGING), 0, 0, null);
+			g.dispose();
+			g = image.createGraphics();
+			g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+			g.drawImage(small, 0, 0, w, h, null);
+			g.dispose();
 		}
 
 		@Override
@@ -292,22 +386,26 @@ public final class Easel extends GuiGraphicsExtractor {
 				y0 = Math.max(y0, clip.top() * SCALE);
 				y1 = Math.min(y1, clip.bottom() * SCALE - 1);
 			}
-			boolean flip = area < 0;
 			for (int py = y0; py <= y1; py++) {
 				for (int px = x0; px <= x1; px++) {
-					float fx = px + 0.5f, fy = py + 0.5f;
-					float wa = ((bx - fx) * (dy - fy) - (dx - fx) * (by - fy)) / area, wb = ((dx - fx) * (ay - fy) - (ax - fx) * (dy - fy)) / area, wd = 1 - wa - wb;
-					if (!inside(wa, bx, by, dx, dy, flip) || !inside(wb, dx, dy, ax, ay, flip) || !inside(wd, ax, ay, bx, by, flip)) continue;
+					double fx = px + 0.5, fy = py + 0.5, ea = side(bx, by, dx, dy, fx, fy), eb = side(dx, dy, ax, ay, fx, fy), ed = side(ax, ay, bx, by, fx, fy);
+					if (!inside(ea, bx, by, dx, dy, area) || !inside(eb, dx, dy, ax, ay, area) || !inside(ed, ax, ay, bx, by, area)) continue;
+					float wa = (float) (ea / area), wb = (float) (eb / area), wd = 1 - wa - wb;
 					blend(py * w + px, ch(a, b, d, wa, wb, wd, 24), ch(a, b, d, wa, wb, wd, 16), ch(a, b, d, wa, wb, wd, 8), ch(a, b, d, wa, wb, wd, 0));
 				}
 			}
 		}
 
+		/** On which side of an edge a point lies; from both ends the same number but for its sign, so two shapes next to each other never leave a gap. */
+		private static double side(float x0, float y0, float x1, float y1, double px, double py) {
+			if (x0 > x1 || x0 == x1 && y0 > y1) return -side(x1, y1, x0, y0, px, py);
+			return ((double) x1 - x0) * (py - y0) - ((double) y1 - y0) * (px - x0);
+		}
+
 		/** A pixel on the edge of two shapes belongs to one of them only (the graphics card's top-left rule). */
-		private boolean inside(float weight, float x0, float y0, float x1, float y1, boolean flip) {
-			if (weight > 1e-5f) return true;
-			if (weight < -1e-5f) return false;
-			float ex = flip ? x0 - x1 : x1 - x0, ey = flip ? y0 - y1 : y1 - y0;
+		private static boolean inside(double side, float x0, float y0, float x1, float y1, float area) {
+			if (side != 0) return side > 0 == area > 0;
+			float ex = area < 0 ? x0 - x1 : x1 - x0, ey = area < 0 ? y0 - y1 : y1 - y0;
 			return ey < 0 || ey == 0 && ex > 0;
 		}
 
@@ -445,13 +543,20 @@ public final class Easel extends GuiGraphicsExtractor {
 
 	/** Where the mouse is: the older versions are told with every call, 26.4 asks the graphics (8.12.2026) - for the mouse and for the time. */
 	static final int MOUSE_X = 700, MOUSE_Y = 260;
+	private int mouseX, mouseY;
+
+	/** Puts it somewhere else. */
+	public void mouse(int x, int y) {
+		mouseX = x;
+		mouseY = y;
+	}
 
 	public int mouseX() {
-		return MOUSE_X;
+		return mouseX;
 	}
 
 	public int mouseY() {
-		return MOUSE_Y;
+		return mouseY;
 	}
 
 	public float partialTicks() {
@@ -481,6 +586,22 @@ public final class Easel extends GuiGraphicsExtractor {
 			argb = dev.skyglass.gui.Tone.words(argb);
 			shadow = false;
 		}
+		if (!world.isEmpty() && (!Theme.hud || measureHud)) {
+			var m = pose();
+			int tw = f.width(s), bx = Math.round((m.m00() * x + m.m10() * y + m.m20()) * SCALE), by = Math.round((m.m01() * x + m.m11() * y + m.m21()) * SCALE), bw = Math.round(tw * m.m00() * SCALE), bh = Math.round(8 * m.m11() * SCALE), n = 0;
+			var area = scissorStack.peek();
+			boolean in = area == null || by >= area.top() * SCALE && by + bh <= area.bottom() * SCALE;
+			double ground = 0;
+			if (in) for (int py = Math.max(0, by); py < Math.min(image.getHeight(), by + bh); py += 2) for (int px = Math.max(0, bx); px < Math.min(image.getWidth(), bx + bw); px += 3, n++) ground += light(image.getRGB(px, py));
+			if (n > 0) {
+				ground /= n;
+				double al = (argb >>> 24) / 255.0, ink = light(argb) * al + ground * (1 - al), c = (Math.max(ink, ground) + 0.05) / (Math.min(ink, ground) + 0.05);
+				StringBuilder said = new StringBuilder();
+				s.accept((i, st, cp) -> { said.appendCodePoint(cp); return true; });
+				if (words != null) words.add(new Word(said.toString(), bx / SCALE, by / SCALE, (bx + bw + SCALE - 1) / SCALE, (by + bh + SCALE - 1) / SCALE));
+				if (c < 4.5 && argb >>> 24 >= 0xC0) faint.put(c + faint.size() * 1e-9, said + " #" + Integer.toHexString(argb));
+			}
+		}
 		boolean dark = shadow || Theme.hud && Theme.classic(); // what mixin/GuiGraphicsExtractorMixin does in the game
 		Graphics2D g = brush();
 		try {
@@ -502,6 +623,16 @@ public final class Easel extends GuiGraphicsExtractor {
 		g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
 		float sx = t.getWidth() / (float) tw, sy = t.getHeight() / (float) th;
 		g.drawImage(t, x, y, x + w, y + h, Math.round(u * sx), Math.round(v * sy), Math.round((u + uw) * sx), Math.round((v + vh) * sy), null);
+		g.dispose();
+	}
+
+	/** One of the game's sprites as big as it is asked for (a slot, its light). */
+	@Override
+	public void blitSprite(RenderPipeline pipeline, Identifier id, int x, int y, int w, int h) {
+		BufferedImage t = blind ? null : texture("/assets/" + id.getNamespace() + "/textures/gui/sprites/" + id.getPath() + ".png");
+		if (t == null) return;
+		Graphics2D g = brush();
+		g.drawImage(t, x, y, w, h, null);
 		g.dispose();
 	}
 
@@ -546,6 +677,8 @@ public final class Easel extends GuiGraphicsExtractor {
 		if (t == null) t = texture("/assets/minecraft/textures/item/" + id + "_00.png"); // a clock: its first picture
 		if (t == null) t = texture("/assets/minecraft/textures/block/" + id + ".png");
 		if (t == null) t = texture("/assets/minecraft/textures/block/" + id + "_side.png");
+		if (t == null) t = texture("/assets/minecraft/textures/block/" + id + "_front.png"); // a crafting table
+		if (t == null) t = texture("/assets/minecraft/textures/block/" + id.replace("_block", "") + ".png"); // a block of snow
 		if (t == null) return;
 		Graphics2D g = brush();
 		g.drawImage(t, x, y, x + 16, y + 16, 0, 0, t.getWidth(), Math.min(t.getWidth(), t.getHeight()), null);
@@ -615,16 +748,17 @@ public final class Easel extends GuiGraphicsExtractor {
 	 */
 	private static final class Letters {
 		private final BufferedImage sheet = texture("/assets/minecraft/textures/font/ascii.png");
-		private final java.awt.Font pack, own;
+		private final java.awt.Font pack, own, quiet;
 		private final java.awt.font.FontRenderContext sizes = new java.awt.font.FontRenderContext(null, true, true);
 		private final Map<String, Float> widths = new HashMap<>();
 		final Font font;
 
 		Letters() {
 			String path = System.getProperty("look.font", "");
-			try (InputStream in = Easel.class.getResourceAsStream("/assets/skyglass/font/russo_one.ttf")) {
+			try (InputStream in = Easel.class.getResourceAsStream("/assets/skyglass/font/russo_one.ttf"); InputStream inter = Easel.class.getResourceAsStream("/assets/skyglass/font/inter_window.ttf")) {
 				pack = path.isEmpty() ? null : java.awt.Font.createFont(java.awt.Font.TRUETYPE_FONT, new File(path)).deriveFont(Float.parseFloat(System.getProperty("look.size", "10")));
 				own = java.awt.Font.createFont(java.awt.Font.TRUETYPE_FONT, in).deriveFont(10f);
+				quiet = java.awt.Font.createFont(java.awt.Font.TRUETYPE_FONT, inter).deriveFont(9.5f);
 			} catch (Exception e) {
 				throw new IllegalStateException("font: " + path, e);
 			}
@@ -653,7 +787,7 @@ public final class Easel extends GuiGraphicsExtractor {
 
 		/** The font file in use right now, null for the game's pixels. */
 		private java.awt.Font file() {
-			return dev.skyglass.gui.Letters.on() ? own : pack;
+			return dev.skyglass.gui.Letters.on() ? dev.skyglass.gui.Letters.quiet() ? quiet : own : pack;
 		}
 
 		private BakedGlyph glyph(int cp) {

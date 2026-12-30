@@ -33,7 +33,8 @@ public final class GhostAreaPack {
 		if (now - selectedAt >= 1000 || now < selectedAt) {
 			selectedAt = now;
 			boolean on = false;
-			for (String id : Minecraft.getInstance().getResourcePackRepository().getSelectedIds()) {
+			Minecraft mc = Minecraft.getInstance();
+			if (mc != null && mc.getResourcePackRepository() != null) for (String id : mc.getResourcePackRepository().getSelectedIds()) {
 				if (matches(id)) {
 					on = true;
 					break;

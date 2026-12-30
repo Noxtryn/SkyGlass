@@ -1,9 +1,9 @@
 package dev.skyglass.mining;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.Island;
 import dev.skyglass.config.GlassConfig;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.gizmos.Gizmos;
@@ -33,7 +33,7 @@ public final class MineshaftEsp {
 	public static final int RANGE = 100;
 
 	/** How far it looks and draws: your ESP range, at most {@link #RANGE}. */
-	private static int range() {
+	public static int range() {
 		return Math.min(RANGE, dev.skyglass.config.GlassConfig.get().espRange);
 	}
 	static final int MOB = 0xFF5CC8; // pink
@@ -41,7 +41,7 @@ public final class MineshaftEsp {
 	private static final int STROKE_ALPHA = 0xF2;
 
 	private static boolean inShaft;
-	private static int ticks;
+	private static int ticks = dev.skyglass.pace.Beat.phase();
 
 	/** Armor stands found by the last scan: corpses with their colour, and the entrance holograms. */
 	private record Target(Entity entity, int rgb) {
@@ -54,7 +54,7 @@ public final class MineshaftEsp {
 	private static final java.util.Set<Integer> LOOTED = new java.util.HashSet<>();
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(MineshaftEsp::tick);
+		Beat.end("mining.MineshaftEsp", MineshaftEsp::tick);
 		// a right click opens a corpse only when it needs no key (Lapis) or you have its key - otherwise nothing happened, and the loot
 		// message below marks it once it really was looted (1.56.29: any click, a left one too, hid a corpse that was never opened)
 		net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
@@ -119,15 +119,31 @@ public final class MineshaftEsp {
 		scanStands(mc.level, mc.player, cfg);
 		java.util.Map<Integer, ShaftGuide.Corpse> seen = new java.util.HashMap<>();
 		for (Target t : CORPSES) {
-			String kind = switch (t.rgb()) {
-				case 0x3F6BFF -> "LAPIS";
-				case 0xB4B8BF -> "TUNGSTEN";
-				case 0xFF8A1F -> "UMBER";
-				default -> "VANGUARD";
-			};
-			seen.put(t.entity().getId(), new ShaftGuide.Corpse(kind, t.entity().position(), t.rgb(), keyOf(t.rgb())));
+			seen.put(t.entity().getId(), new ShaftGuide.Corpse(kindOf(t.rgb()), t.entity().position(), t.rgb(), keyOf(t.rgb())));
 		}
 		ShaftGuide.tick(mc, seen, ENTRANCES.isEmpty() ? null : ENTRANCES.get(0).entity().position());
+	}
+
+	/** Takes one thing of the mineshaft: what marks it, its name and its colour. */
+	public interface Found {
+		void at(Entity what, String name, int rgb);
+	}
+
+	/** What the last look found, for the map: the corpses that are not looted yet and the way out, named as the way there names them ({@link ShaftGuide}). */
+	public static void found(Found to) {
+		if (!inShaft) return;
+		for (Target t : CORPSES) if (!t.entity().isRemoved()) to.at(t.entity(), CorpseProfit.nice(kindOf(t.rgb())) + " Corpse", t.rgb());
+		for (Target t : ENTRANCES) if (!t.entity().isRemoved()) to.at(t.entity(), "Entrance", ENTRANCE);
+	}
+
+	/** The kind of a corpse by its colour, as the tab list writes it. */
+	private static String kindOf(int rgb) {
+		return switch (rgb) {
+			case 0x3F6BFF -> "LAPIS";
+			case 0xB4B8BF -> "TUNGSTEN";
+			case 0xFF8A1F -> "UMBER";
+			default -> "VANGUARD";
+		};
 	}
 
 	private static dev.skyglass.board.TabInfo lootedTab;
@@ -265,7 +281,7 @@ public final class MineshaftEsp {
 	// ----------------------------------------------------------------------------------------------- glow ---
 
 	/** Mobs: any living thing that is not a real player, an armor stand or you. Skinned "players" without a tab list entry are mobs here. */
-	private static boolean isMob(Entity e, Minecraft mc) {
+	public static boolean isMob(Entity e, Minecraft mc) {
 		if (!(e instanceof LivingEntity le) || e instanceof ArmorStand || e == mc.player || !le.isAlive() || le.isRemoved() || le.getHealth() <= 0f || le.deathTime > 0 || le.isInvisible()) return false; // gone or dying: no outline
 		if (e instanceof Player p) {
 			var conn = mc.getConnection();

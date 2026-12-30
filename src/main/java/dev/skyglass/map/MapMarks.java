@@ -23,14 +23,20 @@ final class MapMarks {
 		return Math.hypot(m.x() - x, m.z() - z);
 	}
 
-	/** Everything within {@code reach} blocks, the nearest last: it lies on top. */
+	/** The NPCs and the warps within {@code reach} blocks, the nearest last: it lies on top. */
 	static List<Dot> around(MapData d, double x, double y, double z, double reach, boolean npcs, boolean warps) {
+		return around(d, List.of(), x, y, z, reach, npcs, warps);
+	}
+
+	/** The same with your own waypoints among them. */
+	static List<Dot> around(MapData d, List<Mark> own, double x, double y, double z, double reach, boolean npcs, boolean warps) {
 		List<Dot> out = new ArrayList<>();
 		for (Mark m : d.marks) {
 			if (m.kind() == MapData.NPC ? !npcs : m.kind() == MapData.WARP ? !warps : true) continue;
 			if (away(m, x, z) <= reach) out.add(new Dot(m, MapGround.near(m.y() - y)));
 		}
-		out.sort(Comparator.comparingDouble(o -> -away(o.mark(), x, z)));
+		for (Mark m : own) if (away(m, x, z) <= reach) out.add(new Dot(m, MapGround.near(m.y() - y)));
+		out.sort(Comparator.comparingDouble(o -> o.mark().kind() == MapData.GOAL ? 1 : -away(o.mark(), x, z))); // where you are going lies on top of all
 		return out;
 	}
 

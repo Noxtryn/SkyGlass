@@ -272,7 +272,7 @@ pure colour / position / size options; joke features (crash on death, party mode
 | Winter island extras | Offers the warp when a Reindrake spawns; says when Jerry's Workshop opens if you try to enter out of season. | partial (island closing time on the scoreboard; party share for rare catches) | S | Server text |
 | Mayor overlay | Mayor, minister and election candidates with perks, also outside SkyBlock. | partial (scoreboard: mayor with perks and minister) | S-M | Election data is already fetched; candidates as rows in the calendar menu |
 | Calendar extras | Shows which legendary pet Oringo will sell at the next Traveling Zoo; coloured month names. | missing | S | Data: Oringo rotation (game fact) |
-| Year-of events | Shiny Orb lines and tracker with a Pig pet warning; Beach Ball flight line and counter with Fishy Treat shop value; Witch stew helper. | missing | S-M each | Server text; only while that mayor year runs |
+| Year-of events | Shiny Orb lines and tracker with a Pig pet warning; Beach Ball flight line and counter with Fishy Treat shop value; Witch stew helper. | Beach Ball done (27.12.2026, `seal/`), the others missing | S-M each | Server text; only while that mayor year runs |
 | Anniversary / Century cake | Daily task marks, team finder for cake slices, invitation highlight, ticket timer, cake soul alert and offline cake counter. | missing | S-M | Server text; rare event, low value |
 
 ## Bingo

@@ -1,7 +1,9 @@
 package dev.skyglass.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.mojang.blaze3d.resource.CrossFrameResourcePool;
 import dev.skyglass.gui.VisualShader;
+import dev.skyglass.world.ThirdPersonHand;
 import net.minecraft.client.DeltaTracker; // #mc26.2
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
@@ -30,5 +32,19 @@ public abstract class VisualGameRendererMixin {
 	private void skyglass$worldVisuals(DeltaTracker delta, CallbackInfo ci) { // #mc26.2
 	//#mc26.3 private void skyglass$worldVisuals(CallbackInfo ci) {
 		VisualShader.render((GameRenderer) (Object) this, resourcePool);
+		dev.skyglass.photo.Photo.world(); // SkyGlass 7: the world is done, the HUD not yet begun
+	}
+
+	/** SkyGlass 7: the finished photo with its frame and its card is on the screen for this one frame. */
+	@Inject(method = "render", at = @At("TAIL"))
+	private void skyglass$photo(DeltaTracker delta, boolean renderLevel, CallbackInfo ci) { // #mc26.2
+	//#mc26.3 private void skyglass$photo(CallbackInfo ci) {
+		dev.skyglass.photo.Photo.screen();
+	}
+
+	/** 25.12.2026: the item in your hand in third person, too (see {@link ThirdPersonHand}): the view is all that keeps the game from drawing it there. */
+	@ModifyExpressionValue(method = "renderItemInHand", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/CameraType;isFirstPerson()Z"))
+	private boolean skyglass$handInThirdPerson(boolean firstPerson) {
+		return firstPerson || ThirdPersonHand.shown();
 	}
 }

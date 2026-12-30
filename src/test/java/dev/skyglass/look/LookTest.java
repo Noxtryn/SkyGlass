@@ -6,10 +6,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import dev.skyglass.board.BoardSample;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.garden.FarmIcons;
+import dev.skyglass.gui.Glass;
 import dev.skyglass.gui.GlassKit;
 import dev.skyglass.gui.Theme;
 import dev.skyglass.mmm.MoneyCards;
 import dev.skyglass.settings.SettingsScreen;
+import net.minecraft.client.gui.screens.Screen;
 import dev.skyglass.ui.Hues;
 import dev.skyglass.ui.Signs;
 import dev.skyglass.ui.Symbols;
@@ -119,6 +121,10 @@ class LookTest {
 	}
 
 	private static Easel hud(String id) throws Exception {
+		return hud(id, "hud-" + id);
+	}
+
+	private static Easel hud(String id, String name) throws Exception {
 		cfg.theme = id;
 		Easel e = Easel.of(W, H);
 		e.world();
@@ -141,8 +147,204 @@ class LookTest {
 			Thread.sleep(12);
 		}
 		assertEquals(0, e.pose().m20(), "the pose is back where it was");
-		e.save("hud-" + id);
+		e.save(name);
 		return e;
+	}
+
+	@Test
+	void densityChangesHudSheetsAndSettingsBelowTheirOldFloor() throws Exception {
+		cfg.theme = "glassy";
+		float old = cfg.glassOpacity;
+		try {
+			for (int kind = 0; kind < 3; kind++) {
+				Easel previous = null;
+				for (float density : new float[] {0.4f, 0.6f, 0.75f, 1f}) {
+					cfg.glassOpacity = density;
+					Easel e = Easel.of(160, 90);
+					e.world = "snow";
+					e.world();
+					if (kind == 0) GlassKit.pane(e, 8, 8, 140, 70, 8);
+					else if (kind == 1) GlassKit.sheet(e, 8, 8, 140, 70, 8);
+					else {
+						Glass.begin();
+						Glass.pane(e, 8, 8, 140, 70, 8, 1f, false);
+						Glass.end(e);
+					}
+					if (previous != null) assertTrue(previous.differs(e) > 5000, "glass " + kind + " at " + density);
+					previous = e;
+				}
+			}
+		} finally {
+			cfg.glassOpacity = old;
+		}
+	}
+
+	@Test
+	void glassyUsesTheStorageTypefaceAndLeavesTheWorldBetweenGroupsClear() throws Exception {
+		cfg.theme = "glassy";
+		Theme.hud = true;
+		var font = dev.skyglass.gui.Letters.of(net.minecraft.network.chat.FontDescription.DEFAULT);
+		Theme.hud = false;
+		int before = dev.skyglass.gui.Letters.begin();
+		try {
+			assertEquals(font, dev.skyglass.gui.Letters.of(net.minecraft.network.chat.FontDescription.DEFAULT));
+		} finally {
+			dev.skyglass.gui.Letters.end(before);
+		}
+		Easel e = Easel.of(220, 230);
+		e.world = "snow";
+		e.world();
+		Easel world = Easel.of(220, 230);
+		world.world = "snow";
+		world.world();
+		Theme.hud = true;
+		profit().layout(e.font()).draw(e, e.font(), 6, 8);
+		boolean gap = false;
+		for (int y = 44; y < 106; y++) {
+			if (e.at(95, y) == world.at(95, y) && e.at(95, y - 6) != world.at(95, y - 6)
+					&& e.at(95, y + 6) != world.at(95, y + 6)) gap = true;
+		}
+		assertTrue(gap, "profit and items have separate glass surfaces");
+	}
+
+	@Test
+	void hudAtDefaultDensity() throws Exception {
+		float saved = cfg.glassOpacity;
+		try {
+			cfg.glassOpacity = 0.25f;
+			measureCards("-default");
+		} finally {
+			cfg.glassOpacity = saved;
+		}
+	}
+
+	@Test
+	void hudCardsStayReadable() throws Exception {
+		measureCards("");
+	}
+
+	private void measureCards(String suffix) throws Exception {
+		cfg.theme = "glassy";
+		Theme.hud = true;
+		boolean dark = cfg.visualDarkMode;
+		int effects = cfg.effects, anchor = cfg.boardAnchor;
+		var board = cfg.hudPos.remove("board");
+		cfg.boardAnchor = 1;
+		cfg.effects = 0;
+		var failures = new java.util.ArrayList<String>();
+		try {
+			for (boolean darker : new boolean[] {false, true}) {
+				cfg.visualDarkMode = darker;
+				for (String world : List.of("snow", "cave")) {
+					Easel e = Easel.of(720, 390);
+					Theme.hud = true;
+					e.world = world;
+					e.world();
+					e.measureHud = true;
+					var f = e.font();
+					farming().layout(f).draw(e, f, 6, 8);
+					profit().layout(f).draw(e, f, 6, 110);
+					milestone().layout(f).draw(e, f, 205, 8);
+					pests().layout(f).draw(e, f, 205, 246);
+					e.blind = true;
+					e.measureHud = false;
+					for (int i = 0; i < FRAMES; i++) {
+						BoardSample.paint(e, f, cfg, i == 0);
+						Thread.sleep(12);
+					}
+					e.blind = false;
+					e.measureHud = true;
+					BoardSample.paint(e, f, cfg, false);
+					String name = world + (darker ? "-dark" : "");
+					e.save("hud-contrast-" + name + suffix);
+					e.faint.headMap(3.0).forEach((ratio, word) -> failures.add(String.format("%s %.2f %s", name, ratio, word)));
+				}
+			}
+			assertTrue(failures.isEmpty(), String.join(" | ", failures));
+		} finally {
+			cfg.visualDarkMode = dark;
+			cfg.effects = effects;
+			cfg.boardAnchor = anchor;
+			if (board != null) cfg.hudPos.put("board", board);
+			BoardSample.off();
+		}
+	}
+
+	/** 28.12.2026: tint, darker glass and the flowing light reach the HUD's cards, the overlays' panes and the menus' ground alike; and the rarities as glass. */
+	@Test
+	void theLookSettingsReachEveryGlass() throws Exception {
+		int tint = cfg.tint, effects = cfg.effects;
+		boolean dark = cfg.visualDarkMode, move = cfg.visualDarkAnimation, flow = cfg.flowingLight;
+		String theme = cfg.theme;
+		var clock = dev.skyglass.ui.Lux.clock;
+		try {
+			cfg.theme = "glassy";
+			cfg.visualDarkAnimation = false;
+			cfg.effects = 1;
+			dev.skyglass.ui.Lux.clock = () -> 40_000L;
+			Easel[] all = new Easel[5];
+			for (int i = 0; i < 5; i++) {
+				cfg.tint = i == 1 ? 0x0C1C16 : i == 2 ? 0x120C1C : 0x050507;
+				cfg.visualDarkMode = i == 3;
+				cfg.flowingLight = i == 4;
+				all[i] = hud("glassy", "tint-hud-" + i);
+				int grey = Theme.body(0x3A4350), r = grey >> 16 & 255, g = grey >> 8 & 255, b = grey & 255;
+				if (i == 1) assertTrue(g > r + 12 && g > b, "green glass");
+				if (i == 2) assertTrue(b > g + 12 && r > g, "violet glass");
+				if (i == 3) assertTrue(Math.max(r, Math.max(g, b)) < 0x32, "dark glass");
+				if (i > 0) assertTrue(all[0].differs(all[i]) > 20_000, "the HUD, " + i);
+			}
+			for (int kind = 0; kind < 3; kind++) {
+				Easel[] at = new Easel[5];
+				for (int i = 0; i < 5; i++) {
+					cfg.tint = i == 1 ? 0x0C1C16 : i == 2 ? 0x120C1C : 0x050507;
+					cfg.visualDarkMode = i == 3;
+					cfg.flowingLight = i == 4;
+					Easel e = at[i] = Easel.of(300, 200);
+					e.world();
+					if (kind == 0) GlassKit.pane(e, 20, 20, 240, 150, 9);
+					else if (kind == 1) GlassKit.sheet(e, 20, 20, 240, 150, 9);
+					else {
+						Glass.begin();
+						Glass.pane(e, 20, 20, 240, 150, 9, 1f, false);
+						Glass.end(e);
+					}
+					if (i > 0) assertTrue(at[0].differs(e) > 15_000, "glass " + kind + ", setting " + i + ": " + at[0].differs(e));
+				}
+			}
+		} finally {
+			cfg.tint = tint;
+			cfg.effects = effects;
+			cfg.visualDarkMode = dark;
+			cfg.visualDarkAnimation = move;
+			cfg.flowingLight = flow;
+			cfg.theme = theme;
+			dev.skyglass.ui.Lux.clock = clock;
+		}
+	}
+
+	/** 26.12.2026: the light behind the cards wanders when asked to - at three moments of its way; standing still it is the same picture every time. */
+	@Test
+	void theHudInFlowingLight() throws Exception {
+		var clock = dev.skyglass.ui.Lux.clock;
+		int effects = cfg.effects;
+		try {
+			cfg.effects = 1;
+			cfg.flowingLight = true;
+			Easel[] at = new Easel[3];
+			for (int i = 0; i < 3; i++) {
+				long now = 40_000L + i * 4_000L;
+				dev.skyglass.ui.Lux.clock = () -> now;
+				at[i] = hud("glassy", "flow-hud-" + (i + 1));
+			}
+			assertTrue(at[0].differs(at[1]) > 20_000 && at[1].differs(at[2]) > 20_000, "it wanders");
+			cfg.flowingLight = false;
+			assertTrue(at[0].differs(hud("glassy", "flow-hud-off")) > 20_000, "and only when asked to");
+		} finally {
+			cfg.effects = effects;
+			cfg.flowingLight = false;
+			dev.skyglass.ui.Lux.clock = clock;
+		}
 	}
 
 	@Test
@@ -194,14 +396,21 @@ class LookTest {
 		Widget built = profit().layout(f); // in a tick: nothing of SkyGlass is being drawn
 		Theme.hud = true;
 		assertTrue(f.width("Enchanted Hay Bale") != game, "its letters are not the game's");
-		built.show(early, f, 4, 190);
-		profit().layout(f).show(late, f, 4, 190);
+		int effects = cfg.effects;
+		cfg.effects = 0; // it stands: a card that just came is still on its way in (ui/Flow)
+		try {
+			built.show(early, f, 4, 190);
+			profit().layout(f).show(late, f, 4, 190);
+		} finally {
+			cfg.effects = effects;
+		}
 		assertEquals(0, early.differs(late));
 	}
 
-	/** 5.8.2: the co-op title stands above the place of the other titles, and both can be read at once. */
+	/** The co-op title is small and stands higher; SkyGlass 7: a title that matters more takes its place - never two at once. */
 	@Test
-	void theCoopTitleStandsAboveTheOthers() throws Exception {
+	void theCoopTitleStandsHigherAndAlone() throws Exception {
+		dev.skyglass.gui.Titles.TURN.drop(c -> true);
 		cfg.theme = "glassy";
 		Easel one = Easel.of(W, H), both = Easel.of(W, H);
 		one.world();
@@ -213,7 +422,7 @@ class LookTest {
 		Thread.sleep(200);
 		dev.skyglass.gui.Titles.render(both);
 		one.save("coop-title");
-		both.save("coop-title-and-done");
+		both.save("coop-title-then-done");
 		Easel empty = Easel.of(W, H);
 		empty.world();
 		assertTrue(empty.differs(one) > 200);
@@ -229,6 +438,7 @@ class LookTest {
 			for (int i = 0; i < all.length; i++) {
 				all[i] = Easel.of(W, H);
 				all[i].world();
+				dev.skyglass.gui.Titles.TURN.drop(c -> true);
 				dev.skyglass.events.DianaLook.shared(dev.skyglass.events.DianaLook.RARE[i]);
 				Thread.sleep(420);
 				dev.skyglass.gui.Titles.render(all[i]);
@@ -237,12 +447,37 @@ class LookTest {
 			}
 		}
 		cfg.theme = "glassy";
+		dev.skyglass.gui.Titles.TURN.drop(c -> true);
 		dev.skyglass.events.DianaLook.down("Sphinx");
 		Thread.sleep(420);
 		Easel down = Easel.of(W, H);
 		down.world();
 		dev.skyglass.gui.Titles.render(down);
 		down.save("diana-title-down");
+	}
+
+	/** 24.12.2026: your slayer boss is there - a big title whose small line counts the way down, until another title takes its place. */
+	@Test
+	void theBossAlert() throws Exception {
+		for (String id : new String[] {"glassy", "classic"}) {
+			cfg.theme = id;
+			Easel far = Easel.of(W, H), near = Easel.of(W, H);
+			far.world();
+			near.world();
+			dev.skyglass.gui.Titles.alarm("BOSS", "Voidgloom Seraph IV", 0xD070FF);
+			Thread.sleep(420);
+			assertTrue(dev.skyglass.gui.Titles.sub("BOSS", "Voidgloom Seraph IV  18m \u2197"));
+			dev.skyglass.gui.Titles.render(far);
+			assertTrue(dev.skyglass.gui.Titles.sub("BOSS", "Voidgloom Seraph IV  6m \u2191"));
+			dev.skyglass.gui.Titles.render(near);
+			far.save("boss-alert-" + id);
+			assertTrue(far.differs(near) > 20, "the distance counts down");
+			dev.skyglass.gui.Titles.news("DONE", "Mithril Miner", 0xFF7AD9);
+			assertTrue(dev.skyglass.gui.Titles.sub("BOSS", "x"), "what you must act on keeps its place");
+			dev.skyglass.gui.Titles.TURN.drop(c -> true);
+			assertTrue(!dev.skyglass.gui.Titles.sub("BOSS", "x"), "it is gone");
+		}
+		cfg.theme = "glassy";
 	}
 
 	/** 24.12.2026: the minimap on some islands - close, medium and far, turning with you and with north up. */
@@ -276,6 +511,23 @@ class LookTest {
 		assertTrue(both[0].differs(both[1]) > 100_000);
 	}
 
+	/** 26.12.2026: the minimap in a Glacite Mineshaft, with its mobs, corpses and the way out: from close to far, turning and with north up. */
+	@Test
+	void theMinimapInAMineshaft() throws Exception {
+		Easel[] both = new Easel[2];
+		for (int i = 0; i < 2; i++) {
+			cfg.theme = i == 0 ? "glassy" : "classic";
+			Easel e = both[i] = Easel.of(560, 146);
+			e.world();
+			Theme.hud = true;
+			for (int k = 0; k < 4; k++) dev.skyglass.map.MapStage.shaft(e, e.font(), 8 + 136 * k, 8, 110, k == 3 ? 1 : k, k < 3);
+			Theme.hud = false;
+			assertEquals(0, e.pose().m20(), "the pose is back where it was");
+			e.save("minimap-mineshaft-" + cfg.theme);
+		}
+		assertTrue(both[0].differs(both[1]) > 20_000);
+	}
+
 	/** Its ground turns exactly as what stands on it does: a red square on the ground is where an NPC in its middle is drawn, wherever you look. */
 	@Test
 	void theMinimapsGroundTurnsWithItsMarks() {
@@ -287,6 +539,79 @@ class LookTest {
 			Theme.hud = false;
 			int c = e.at(at[0], at[1]);
 			assertTrue((c >> 16 & 255) > 150 && (c & 255) < 150, id + " " + zoom + " " + yaw + ": " + Integer.toHexString(c));
+		}
+	}
+
+	/** 24.12.2026: the way you are led and your waypoints on the minimap, turning and with north up. */
+	@Test
+	void theWayOnTheMinimap() throws Exception {
+		int accent = cfg.accent;
+		cfg.accent = 0x62C4FF;
+		try {
+			for (String id : new String[] {"glassy", "classic"}) {
+				cfg.theme = id;
+				Easel e = Easel.of(560, 146);
+				e.world();
+				Theme.hud = true;
+				var hub = dev.skyglass.board.Island.HUB;
+				dev.skyglass.map.MapStage.led(e, e.font(), 8, 8, hub, -20, 70, -60, 120, 1, true, "Castle");
+				dev.skyglass.map.MapStage.led(e, e.font(), 144, 8, hub, -20, 70, -60, 120, 1, false, "Castle");
+				dev.skyglass.map.MapStage.led(e, e.font(), 280, 8, hub, -20, 70, -60, 30, 0, true, "Forest");
+				dev.skyglass.map.MapStage.led(e, e.font(), 416, 8, hub, -20, 70, -60, 120, 2, true, "Crypt");
+				Theme.hud = false;
+				e.save("minimap-way-" + id);
+			}
+		} finally {
+			dev.skyglass.map.MapStage.leave();
+			cfg.accent = accent;
+		}
+	}
+
+	/** 24.12.2026: the big map - all of an island, closer, with the search open, on the way to something, in a cave, in a small window, light; your own island. */
+	@Test
+	void theBigMap() throws Exception {
+		int was = cfg.accent, tint = cfg.tint, effects = cfg.effects;
+		cfg.accent = 0x62C4FF;
+		cfg.tint = 0x120C1C;
+		cfg.effects = 0; // nothing moves: everything is where it goes to at once
+		var hub = dev.skyglass.board.Island.HUB;
+		var mines = dev.skyglass.board.Island.DWARVEN;
+		String[] names = {"glassy", "classic", "light", "small", "search", "way", "cave", "tip", "none", "classic-near", "crimson", "small-search", "private"};
+		try {
+			for (int i = 0; i < names.length; i++) {
+				cfg.lightMode = i == 2;
+				cfg.theme = i == 1 || i == 9 ? "classic" : "glassy";
+				boolean small = i == 3 || i == 11, large = i < 2;
+				int w = small ? 427 : large ? 960 : 640, h = small ? 240 : large ? 540 : 360;
+				Easel e = Easel.of(w, h);
+				e.mouse(1, 1);
+				var is = i == 5 || i == 10 ? dev.skyglass.board.Island.CRIMSON : i == 6 ? mines : i == 8 ? dev.skyglass.board.Island.CATACOMBS : i == 12 ? dev.skyglass.board.Island.PRIVATE : hub;
+				double[] at = is == mines ? new double[] {0, 149, -40} : is == hub ? new double[] {-20, 70, -60} : i == 12 ? new double[] {7, 100, 7} : new double[] {-360, 80, -430};
+				var s = dev.skyglass.map.MapStage.big(is, at[0], at[1], at[2], 120, w, h, i != 8 && i != 12);
+				if (i > 3 && i != 8 && i != 10 && i != 12) blind(e, s);
+				if (i == 4 || i == 11) dev.skyglass.map.MapStage.type(s, "ba");
+				if (i == 5) {
+					dev.skyglass.map.MapStage.type(s, "dojo");
+					dev.skyglass.map.MapStage.key(s, com.mojang.blaze3d.platform.InputConstants.KEY_RETURN);
+					s = dev.skyglass.map.MapStage.again(s);
+				}
+				if (i == 7 || i == 9) for (int k = 0; k < 5; k++) s.mouseScrolled(w / 2.0 + 40, h / 2.0 - 10, 0, 1);
+				if (i == 7) {
+					blind(e, s);
+					int[] on = dev.skyglass.map.MapStage.spot(s, is, "Hub");
+					e.mouse(on[0], on[1]);
+				}
+				open(e, s, i == 7 || i == 9 ? 5 : 4, i == 7 || i == 9 ? 45 : 0);
+				e.save("bigmap-" + names[i]);
+				assertEquals(0, e.pose().m20(), "the pose is back where it was");
+			}
+		} finally {
+			dev.skyglass.map.MapStage.leave();
+			cfg.lightMode = false;
+			cfg.accent = was;
+			cfg.tint = tint;
+			cfg.effects = effects;
+			cfg.theme = "glassy";
 		}
 	}
 
@@ -304,21 +629,109 @@ class LookTest {
 
 	/** A window opens with a little movement: blind until it stands, then painted once. */
 	private static void open(Easel e, net.minecraft.client.gui.screens.Screen s) throws InterruptedException {
-		for (int i = 0; i < FRAMES; i++) {
-			e.blind = i < FRAMES - 1;
-			if (!e.blind) e.world();
-			dev.skyglass.gui.Tone.begin(s);
-			s.extractBackground(e, Easel.MOUSE_X, Easel.MOUSE_Y, 0); // #mc<26.4
-			//#mc26.4 s.extractBackground(e);
-			int was = dev.skyglass.gui.Letters.begin(); // in the game the window's own hooks do it
-			try {
-				s.extractRenderState(e, Easel.MOUSE_X, Easel.MOUSE_Y, 0); // #mc<26.4
-				//#mc26.4 s.extractRenderState(e);
-			} finally {
-				dev.skyglass.gui.Letters.end(was);
-				dev.skyglass.gui.Tone.end();
+		open(e, s, FRAMES, 12);
+	}
+
+	/** The first frames are blind, {@code wait} milliseconds between them; the last one is painted. */
+	private static void open(Easel e, net.minecraft.client.gui.screens.Screen s, int frames, int wait) throws InterruptedException {
+		for (int i = 1; i < frames; i++) {
+			blind(e, s);
+			Thread.sleep(wait);
+		}
+		e.blind = false;
+		e.world();
+		frame(e, s);
+	}
+
+	/** One frame that nobody sees. */
+	private static void blind(Easel e, net.minecraft.client.gui.screens.Screen s) {
+		e.blind = true;
+		frame(e, s);
+	}
+
+	static void frame(Easel e, net.minecraft.client.gui.screens.Screen s) {
+		dev.skyglass.gui.Tone.begin(s);
+		s.extractBackground(e, e.mouseX(), e.mouseY(), 0); // #mc<26.4
+		//#mc26.4 s.extractBackground(e);
+		int was = dev.skyglass.gui.Letters.begin(); // in the game the window's own hooks do it
+		try {
+			s.extractRenderState(e, e.mouseX(), e.mouseY(), 0); // #mc<26.4
+			//#mc26.4 s.extractRenderState(e);
+		} finally {
+			dev.skyglass.gui.Letters.end(was);
+			dev.skyglass.gui.Tone.end();
+		}
+	}
+
+	private static Screen sampleWindow(String name, int w, int h) throws Exception {
+		Screen s = switch (name) {
+			case "coach" -> dev.skyglass.coach.CoachStage.screen("home", 0, w, h);
+			case "planner" -> new dev.skyglass.planner.DashboardScreen(null);
+			case "ai" -> new dev.skyglass.ai.AiScreen(null);
+			case "routes" -> new dev.skyglass.nav.RouteScreen(null);
+			case "party" -> dev.skyglass.party.PartyStage.screen(0, w, h);
+			case "roles" -> dev.skyglass.roles.RolesStage.screen(0, w, h);
+			case "npcs" -> new dev.skyglass.nav.NpcScreen(null, "");
+			case "finder" -> new dev.skyglass.finder.ItemFinderScreen(null, "drill");
+			case "items" -> new dev.skyglass.inventory.ItemBrowserScreen(null, "drill");
+			case "ranks" -> new dev.skyglass.garden.RanksScreen(null);
+			case "greenhouse" -> (Screen) Stage.make("dev.skyglass.garden.GreenhouseScreen", (Object) null);
+			case "diana" -> {
+				var type = dev.skyglass.events.DianaProfileScreen.class;
+				Screen viewer = (Screen) Stage.make(type.getName(), (Object) null);
+				var data = com.google.gson.JsonParser.parseString("""
+						{"name":"Practice","skyblock":{"status":"ok","profiles":[{"name":"Pear","level":145,"mythos":{"trail":80,"combat":42,"treasure":12,"kills":35,"chains":22}}]}}
+						""").getAsJsonObject();
+				Object profile = Stage.call(Class.forName("dev.skyglass.events.DianaProfile"), "read", data);
+				Stage.field(type, "requested").set(viewer, "Practice");
+				Stage.field(type, "pending").set(viewer, java.util.concurrent.CompletableFuture.completedFuture(profile));
+				yield viewer;
 			}
-			Thread.sleep(12);
+			default -> throw new IllegalArgumentException(name);
+		};
+		s.width = w;
+		s.height = h;
+		if (name.equals("npcs") || name.equals("routes") || name.equals("diana")) Stage.on(s.getClass(), s, "init");
+		return s;
+	}
+
+	@Test
+	void readableWindows() throws Exception {
+		boolean light = cfg.lightMode, online = cfg.rolesOnline;
+		String old = cfg.theme;
+		var failures = new java.util.LinkedHashSet<String>();
+		try {
+			cfg.rolesOnline = true;
+			// Repaint the same buffer for all views of a given size.
+			for (int w : new int[]{640, 480}) {
+				int h = w * 9 / 16;
+				Easel e = Easel.of(w, h);
+				for (String name : List.of("diana", "npcs", "greenhouse", "coach", "planner", "ai", "routes", "finder", "items", "ranks", "party", "roles")) {
+					for (String theme : List.of("glassy", "classic")) for (boolean day : new boolean[]{false, true}) {
+						cfg.theme = theme;
+						cfg.lightMode = day;
+						Screen s = sampleWindow(name, w, h);
+						for (String world : List.of("snow", "cave")) {
+							e.faint.clear();
+							e.world = world;
+							open(e, s, world.equals("snow") ? 24 : 1, 16);
+							String id = name + "-" + theme + (day ? "-light-" : "-dark-") + world + "-" + w;
+							e.save("window-" + id);
+							if (!e.faint.isEmpty() && e.faint.firstKey() < 3.0)
+								failures.add(id + " " + e.faint.firstEntry());
+						}
+					}
+				}
+				dev.skyglass.party.PartyStage.clear();
+				dev.skyglass.roles.RolesStage.clear();
+			}
+			assertTrue(failures.isEmpty(), failures.toString());
+		} finally {
+			dev.skyglass.party.PartyStage.clear();
+			dev.skyglass.roles.RolesStage.clear();
+			cfg.rolesOnline = online;
+			cfg.lightMode = light;
+			cfg.theme = old;
 		}
 	}
 
@@ -386,6 +799,40 @@ class LookTest {
 			}
 		} finally {
 			dev.skyglass.party.PartyStage.clear();
+			cfg.lightMode = false;
+			cfg.accent = was;
+			cfg.tint = tint;
+			cfg.theme = "glassy";
+		}
+	}
+
+	/** 24.12.2026: the coach - its dashboard, every kind of page, both themes, the light mode, a small window and a player nobody knows anything about. */
+	@Test
+	void theCoach() throws Exception {
+		int was = cfg.accent, tint = cfg.tint;
+		cfg.accent = 0x62C4FF;
+		cfg.tint = 0x120C1C;
+		String[][] all = {{"home", "home"}, {"home-down", "home@400"}, {"classic", "home"}, {"light", "home"}, {"small", "home"}, {"new", "home"}, {"area", "area:mining"},
+				{"area-down", "area:slayer@400"}, {"goals", "goals"}, {"goals-down", "goals@400"}, {"goal", "goal:aotv"}, {"gear", "gear"}, {"gear-down", "gear@700"}, {"guides", "guides"},
+				{"guide", "guide:hotm"}, {"guide-down", "guide:slayer-bosses@300"}, {"level", "level"}, {"steps", "steps"}, {"find", "find:drill"}, {"classic-goal", "goal:terminator"},
+				{"classic-guide", "guide:pets"}, {"light-goal", "goal:terminator"}, {"light-gear", "gear"}, {"small-guide", "guide:hotm"}, {"small-goals", "goals"}, {"large", "home"},
+				{"large-area", "area:mining"}, {"large-goals", "goals"}, {"large-gear", "gear"}, {"large-guide", "guide:hyperion"}};
+		String only = System.getProperty("look.only", "");
+		// newer than the table in the jar: the game learns these from Hypixel's list, until then the area's sign stands there
+		List<String> young = List.of("HELIX_CHOPPER", "HELIXIS", "HELIX_ARMOR_CHESTPLATE", "LARGE_POCKET_BLACK_HOLE", "RIFT_TROPHY_CHICKEN_N_EGG");
+		assertEquals(List.of(), dev.skyglass.coach.CoachStage.missing().stream().filter(id -> !young.contains(id)).toList(), "items, pets and goals of the coach without a picture");
+		try {
+			for (String[] one : all) {
+				if (!only.isEmpty() && !List.of(only.split(",")).contains(one[0])) continue;
+				boolean small = one[0].startsWith("small"), large = one[0].startsWith("large");
+				cfg.theme = one[0].startsWith("classic") ? "classic" : "glassy";
+				cfg.lightMode = one[0].startsWith("light");
+				int w = small ? 427 : large ? 960 : 640, h = small ? 240 : large ? 540 : 360;
+				Easel e = Easel.of(w, h);
+				open(e, dev.skyglass.coach.CoachStage.screen(one[1], one[0].equals("new") ? 3 : one[1].contains("terminator") || large ? 1 : 0, w, h));
+				e.save("coach-" + one[0]);
+			}
+		} finally {
 			cfg.lightMode = false;
 			cfg.accent = was;
 			cfg.tint = tint;
@@ -587,9 +1034,7 @@ class LookTest {
 		for (int k = 0; k < 2; k++) {
 			cfg.theme = k == 0 ? "glassy" : "classic";
 			Theme.hud = true;
-			Easel.set(dev.skyglass.gui.StatsHud.class, null, "SHOWN", new float[] {0.9f, 0.82f, 0.99f, 0.4f});
-			Stage.call(dev.skyglass.gui.StatsHud.class, "pills", e[k], e[k].font(), new String[] {"FPS", "PING", "TPS", "CPS"}, new String[] {"241", "38ms", "19.9", "6"},
-					new int[] {0xFF7AB6, 0x6BC8FF, 0x6BE68A, 0xFFB454}, 8, 200, 17, 8, 200, 6, 3);
+			dev.skyglass.gui.StatsSample.draw(e[k], e[k].font(), 8, 196);
 			Stage.call(dev.skyglass.nav.Navigator.class, "capsule", e[k], e[k].font(), "↗", "Onyx  148m", 0xB48CFF, 8, 228, 100);
 			Theme.hud = false;
 			e[k].save("cards-always-" + cfg.theme);
@@ -712,13 +1157,111 @@ class LookTest {
 
 	@Test
 	void theSettingsInBothThemes() throws Exception {
-		for (String page : new String[] {null, "Look", "Farming"}) assertTrue(settings("glassy", page).differs(settings("classic", page)) > 200_000, page);
+		for (String page : new String[] {null, "now:DWARVEN", "now:HUB", "Mining", "Look", "Farming", "Packages", "HUD & Widgets"}) assertTrue(settings("glassy", page).differs(settings("classic", page)) > 200_000, page);
+	}
+
+	/** A small window (or a large GUI scale): one column, the areas without their pictures, and nothing of the top bar over another. */
+	@Test
+	void theSettingsInASmallWindow() throws Exception {
+		for (String id : new String[] {"glassy", "classic"}) {
+			cfg.theme = id;
+			Easel e = Easel.of(480, 270);
+			SettingsScreen s = new SettingsScreen(null);
+			s.width = 480;
+			s.height = 270;
+			dev.skyglass.settings.SettingsSample.open(s, "now:GARDEN");
+			open(e, s);
+			e.save("settings-small-" + id);
+			int mode = dev.skyglass.gui.Letters.begin();
+			try {
+				dev.skyglass.settings.SettingsSample.checkLabels(e.font());
+			} finally {
+				dev.skyglass.gui.Letters.end(mode);
+			}
+		}
+	}
+
+	/** Over snow, sand and in a cave: clear glass must stay readable wherever one opens it. */
+	@Test
+	void theSettingsOverBrightAndDarkWorlds() throws Exception {
+		cfg.theme = "glassy";
+		boolean light = cfg.lightMode;
+		int accent = cfg.accent; // what stands on the player's own colour is his choice
+		cfg.accent = 0x0A6CDC;
+		var all = new java.util.ArrayList<String>();
+		try {
+			for (String world : new String[] {"snow", "cave"}) for (String page : new String[] {"now:DWARVEN", "Mining", "Look", "Pests & Loadout", "HUD & Widgets", "profiles", "search:title"}) for (boolean day : new boolean[] {false, true}) {
+				cfg.lightMode = day;
+				Easel e = Easel.of(W, H);
+				e.world = world;
+				SettingsScreen s = new SettingsScreen(null);
+				s.width = W;
+				s.height = H;
+				dev.skyglass.settings.SettingsSample.open(s, page);
+				open(e, s);
+				e.save("settings-" + world + "-" + page.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z]+", "-") + (day ? "-light" : ""));
+				var bad = e.faint.headMap(3.0).entrySet().stream().map(x -> String.format("%.2f %s", x.getKey(), x.getValue())).toList();
+				if (!bad.isEmpty()) all.add(world + " " + page + (day ? " light: " : " dark: ") + bad.stream().map(x -> x.length() > 34 ? x.substring(0, 34) : x).toList());
+			}
+			assertTrue(all.isEmpty(), String.join(" | ", all));
+		} finally {
+			cfg.accent = accent;
+			cfg.lightMode = light;
+		}
+	}
+
+	/** In the picture of the HUD a card is dragged to its place, and a click on it opens what one can change. */
+	@Test
+	void aCardOfTheHudIsMovedAndOpenedInThePicture() throws Exception {
+		var before = new java.util.HashMap<>(cfg.hudPos);
+		try {
+			for (String id : new String[] {"glassy", "classic"}) {
+				cfg.theme = id;
+				Easel e = Easel.of(W, H);
+				// drawn in the game a moment ago, whatever the tests before this one had on the screen
+				dev.skyglass.hud.HudLayout.begin(e, "commissions", 6, 40, 150, 70);
+				dev.skyglass.hud.HudLayout.end(e);
+				SettingsScreen s = new SettingsScreen(null);
+				s.width = W;
+				s.height = H;
+				dev.skyglass.settings.SettingsSample.open(s, "HUD & Widgets");
+				open(e, s);
+				float at = dev.skyglass.settings.SettingsSample.card(s, "commissions", 0);
+				open(e, s);
+				e.save("settings-hudcard-" + id);
+				float to = dev.skyglass.settings.SettingsSample.card(s, "commissions", 40);
+				assertTrue(to > at + 40, at + " -> " + to);
+				open(e, s);
+				e.save("settings-undo-" + id);
+				dev.skyglass.settings.SettingsSample.undo(s);
+				var element = dev.skyglass.hud.HudLayout.ELEMENTS.stream().filter(c -> c.id().equals("commissions")).findFirst().orElseThrow();
+				assertEquals(at, dev.skyglass.hud.HudLayout.shown(element, W, H).x(), 0.01f); // the picture is smaller than the screen: the card goes further than the mouse
+			}
+		} finally {
+			cfg.hudPos.clear();
+			cfg.hudPos.putAll(before);
+		}
+	}
+
+	/** A category on its way out of its tile: the first page still shows around it. */
+	@Test
+	void aCategoryGrowsOutOfItsTile() throws Exception {
+		cfg.theme = "glassy";
+		Easel e = Easel.of(W, H);
+		SettingsScreen s = new SettingsScreen(null);
+		s.width = W;
+		s.height = H;
+		dev.skyglass.settings.SettingsSample.open(s, "now:DWARVEN");
+		open(e, s);
+		dev.skyglass.settings.SettingsSample.opening(s, "Combat");
+		open(e, s, 1, 0);
+		e.save("settings-opening");
 	}
 
 	/** The window in its other states: sliders and keys, a sub page with its way back, the search, the profiles, an open menu, a question. */
 	@Test
 	void theSettingsInTheirOtherStates() throws Exception {
-		for (String state : new String[] {"Visuals", "Keys", "Pests & Loadout", "search:title", "profiles", "menu", "dialog"})
+		for (String state : new String[] {"Visuals", "Keys", "Pests & Loadout", "search:title", "search:sound pack", "profiles", "menu", "dialog", "edit", "builder"})
 			assertTrue(settings("glassy", state).differs(settings("classic", state)) > 100_000, state);
 	}
 

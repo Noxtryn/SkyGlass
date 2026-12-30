@@ -82,8 +82,7 @@ public final class SeaCreatures {
 	private static List<Near> NEARBY = List.of();
 	private static Int2IntOpenHashMap glow = new Int2IntOpenHashMap();
 	private static long lastCatch, lastTick;
-	/** When each catch of this session came (for the per-minute bars), and the last one (for the row that lights up). */
-	private static final java.util.ArrayDeque<Long> HISTORY = new java.util.ArrayDeque<>();
+	/** The last catch, for the row that lights up. */
 	private static String lastName = "";
 	private static boolean lastDouble;
 	private static long lastNameAt;
@@ -105,7 +104,7 @@ public final class SeaCreatures {
 	private static Path file;
 	private static boolean dirty;
 	private static long savedAt;
-	private static int ticks;
+	private static int ticks = dev.skyglass.pace.Beat.phase();
 	/** 1.57.2: the totem's time left in seconds (-1: not known), and the totem (its tag's id) the 30-second title was for. */
 	private static int totemSecs = -1, totemWarned = -1;
 	private static final Pattern TOTEM_CLOCK = Pattern.compile("(\\d{1,3}):(\\d{2})"), TOTEM_MIN = Pattern.compile("(\\d{1,3})\\s*m"),
@@ -180,8 +179,6 @@ public final class SeaCreatures {
 		prevSinceRare = sinceRare;
 		sinceRare = rareOne ? 0 : sinceRare + n;
 		lastCatch = System.currentTimeMillis();
-		for (int i = 0; i < n; i++) HISTORY.addLast(lastCatch);
-		while (!HISTORY.isEmpty() && lastCatch - HISTORY.peekFirst() > 30 * 60_000L) HISTORY.pollFirst();
 		lastName = name;
 		lastDouble = doubleHook;
 		lastNameAt = lastCatch;
@@ -364,7 +361,7 @@ public final class SeaCreatures {
 			}
 		}
 		if (left == null && totem != null && totemLow && now - totemAt < 3000) {
-			dev.skyglass.gui.Titles.show("TOTEM", "has run out", 0xAA00AA);
+			dev.skyglass.gui.Titles.act("TOTEM", "has run out", 0xAA00AA);
 			totemLow = false;
 		}
 		if (left != null) {
@@ -404,9 +401,9 @@ public final class SeaCreatures {
 		boolean full = count >= cap, old = count > 0 && now - nearbySince > 300_000;
 		if ((full || old) && !warned) {
 			warned = true;
-			dev.skyglass.gui.Titles.show("KILL", full ? count + " sea creatures" : "5 minutes are up", 0xFF5555);
+			dev.skyglass.gui.Titles.act("KILL", full ? count + " sea creatures" : "5 minutes are up", 0xFF5555);
 			RareCatchFx.capWarning();
-			mc.player.playSound(net.minecraft.sounds.SoundEvents.EXPERIENCE_ORB_PICKUP, 1f, 0.5f);
+			dev.skyglass.sound.Tones.play(net.minecraft.sounds.SoundEvents.EXPERIENCE_ORB_PICKUP, 1f, 0.5f);
 		}
 		BOARD = c0.fishingBoardRows && c0.boardEnabled && c0.boardFishing ? board(c0, now) : List.of();
 	}
@@ -483,8 +480,6 @@ public final class SeaCreatures {
 
 	// ------------------------------------------------------------------------------------------------ the card --
 
-	/** The minutes the little chart goes back. */
-	private static final int BARS = 20;
 	private static Widget card;
 	private static long cardAt;
 
@@ -498,8 +493,7 @@ public final class SeaCreatures {
 	}
 
 	/**
-	 * The fishing card (6.12.2026: one of the common cards, so it has both themes): your catches with the streak, how many an hour and how many
-	 * were double hooks, the catches per minute of the last twenty minutes as a small chart, the creatures - each tinted as far as it is of all
+	 * The fishing card (6.12.2026: one of the common cards, so it has both themes): your catches with the streak, how many an hour, the creatures - each tinted as far as it is of all
 	 * catches, the one just caught lights up -, and the state around you: since rare, the cap with its clock, the totem and the rare creatures
 	 * with their health. 7.12.2026: in the scoreboard's look.
 	 */
@@ -509,30 +503,16 @@ public final class SeaCreatures {
 		if (st >= 3) w.trailing("×" + st, 0xFF000000 | (st >= 50 ? 0xFF4A4A : st >= 25 ? 0xFF8A2E : st >= 10 ? 0xFFC94A : 0xFFFFFF));
 		if (s.total > 0) {
 			double hours = s.activeMs / 3_600_000.0;
-			int twice = s.total - s.doubleHooks > 0 ? Math.round(100f * s.doubleHooks / (s.total - s.doubleHooks)) : 0;
 			w.hero(grouped(s.total), cfg.fishingTrackerTotal ? "catches, all time" : "catches").heroColor(0xFF000000 | Bands.readable(Hues.FISHING));
-			if (hours > 0.008) w.row(null, "Per hour", Ui.FIELD, grouped(Math.round(s.total / hours)), twice > 0 ? twice + "% double" : "", 0xFF000000 | Hues.GOOD).sign(Signs.UP, Hues.GOOD);
-		}
-		int[] per = new int[BARS];
-		int max = 0;
-		for (long t : HISTORY) {
-			int ago = (int) ((now - t) / 60_000L);
-			if (ago >= 0 && ago < BARS) max = Math.max(max, ++per[BARS - 1 - ago]);
-		}
-		if (max > 0) {
-			float[] parts = new float[BARS];
-			for (int i = 0; i < BARS; i++) parts[i] = per[i] / (float) max;
-			w.graph(parts, Hues.FISHING);
+			if (hours > 0.008) w.row(null, "Per hour", Ui.FIELD, grouped(Math.round(s.total / hours)), "", 0xFF000000 | Hues.GOOD).sign(Signs.UP, Hues.GOOD);
 		}
 		List<Map.Entry<String, Integer>> top = new ArrayList<>(s.counts.entrySet());
 		top.sort((a, b) -> b.getValue() - a.getValue());
 		int rows = Math.max(0, Math.min(cfg.fishingTrackerRows, top.size()));
 		for (Map.Entry<String, Integer> e : top.subList(0, rows)) {
-			w.row(null, e.getKey(), 0xFF000000 | Glass.lighten(COLORS.getOrDefault(e.getKey(), 0xE4EAF4), 0.25f), grouped(e.getValue()),
-					String.format(Locale.ROOT, "%.1f%%", 100f * e.getValue() / Math.max(1, s.total))).sign(Signs.FISH).share(e.getValue() / (double) Math.max(1, s.total));
+			w.row(null, e.getKey(), 0xFF000000 | Glass.lighten(COLORS.getOrDefault(e.getKey(), 0xE4EAF4), 0.25f), grouped(e.getValue()), "").sign(Signs.FISH).share(e.getValue() / (double) Math.max(1, s.total));
 			if (e.getKey().equals(lastName)) w.lit(lastNameAt);
 		}
-		if (top.size() > rows) w.row(null, "+ " + (top.size() - rows) + " more", Ui.SECONDARY, "", "");
 		w.band(Signs.TARGET, "Around you", Hues.SKILL);
 		w.row(null, "Since rare", Ui.FIELD, grouped(sinceRare), "", sinceRare < 60 ? 0xFF6BE68A : sinceRare < 160 ? 0xFFFFC94A : 0xFFFF6A5C).sign(Signs.HOURGLASS);
 		if (nearbyCount > 0) {
@@ -555,7 +535,7 @@ public final class SeaCreatures {
 	public static void render(GuiGraphicsExtractor g) {
 		Minecraft mc = Minecraft.getInstance();
 		GlassConfig cfg = GlassConfig.get();
-		if (!cfg.fishingTracker || mc.player == null || mc.gui.screen() != null) return;
+		if (!cfg.fishingTracker || mc.player == null || mc.gui.screen() != null || dev.skyglass.board.BoardReader.island().run()) return;
 		long now = System.currentTimeMillis();
 		boolean active = mc.player.fishing != null || now - lastCatch < 300_000;
 		List<Near> near = NEARBY;

@@ -1,5 +1,6 @@
 package dev.skyglass.board;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.combat.SlayerHelper;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.data.Icons;
@@ -14,7 +15,6 @@ import dev.skyglass.gui.Titles;
 import dev.skyglass.ui.Hues;
 import dev.skyglass.ui.Signs;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.client.Minecraft;
@@ -34,7 +34,7 @@ public final class BestiaryHud {
 	private static Widget card;
 	private static Object world;
 	private static boolean diana;
-	private static int ticks;
+	private static int ticks = dev.skyglass.pace.Beat.phase();
 	private BestiaryHud() { }
 
 	private static final class Catalog {
@@ -85,7 +85,7 @@ public final class BestiaryHud {
 	}
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(BestiaryHud::tick);
+		Beat.end("board.BestiaryHud", BestiaryHud::tick);
 		ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
 			if (overlay) return;
 			syncWorld(Minecraft.getInstance());

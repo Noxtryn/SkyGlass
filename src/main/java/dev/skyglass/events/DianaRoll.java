@@ -259,7 +259,7 @@ public final class DianaRoll {
 		int mid = Math.round(pos);
 		if (mid != lastTick && p < 1f) {
 			lastTick = mid;
-			if (GlassConfig.get().luckSounds) mc.player.playSound(SoundEvents.UI_BUTTON_CLICK.value(), .18f, .9f + .9f * p);
+			if (GlassConfig.get().luckSounds) dev.skyglass.sound.Tones.play(SoundEvents.UI_BUTTON_CLICK.value(), .18f, .9f + .9f * p);
 		}
 		int rgb = roll.winner == null ? 0xD6DBE6 : Rarity.rgbOf(Icons.tier(roll.winner), 0xFFD25A);
 		int accent = p >= 1 ? 0xFF000000 | rgb : 0xE6FFFFFF;

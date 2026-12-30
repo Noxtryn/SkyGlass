@@ -84,10 +84,10 @@ public final class TrophyShow {
 		lastSparkle = 0;
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player != null) {
-			mc.player.playSound(SoundEvents.PLAYER_SPLASH, 0.6f, 1.3f);
+			dev.skyglass.sound.Tones.play(SoundEvents.PLAYER_SPLASH, 0.6f, 1.3f);
 			switch (t) {
-				case DIAMOND -> mc.player.playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.6f, 1.2f);
-				case GOLD -> mc.player.playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1f, 1.6f);
+				case DIAMOND -> dev.skyglass.sound.Tones.play(SoundEvents.AMETHYST_BLOCK_CHIME, 1.6f, 1.2f);
+				case GOLD -> dev.skyglass.sound.Tones.play(SoundEvents.AMETHYST_BLOCK_CHIME, 1f, 1.6f);
 				default -> {
 				}
 			}

@@ -37,6 +37,11 @@ final class CatalogItems {
 			if (v) c.sackBazaar = false;
 		}).when(c -> c.prices).keywords("ironman npc");
 		Page itemInfo = page("Tooltips", "What item tooltips tell you: prices, details and enchantments.", Symbols.BAG, Ui.ORANGE)
+				.group("Layout", "",
+						feature("SkyGlass tooltips", c -> c.tipCard, (c, v) -> c.tipCard = v).essential().note("Stats, gemstones, enchantments and abilities in order. Off: Hypixel's lines")
+								.keywords("tooltip card layout design item stats gemstone enchant ultimate stacking modern"),
+						sw("Stats: where they come from", c -> c.tipStatParts, (c, v) -> c.tipStatParts = v).when(c -> c.tipCard)
+								.note("Potato books, reforge, gemstones and dungeon, each in its colour").keywords("stat reforge potato gemstone dungeon bonus"))
 				.group("Prices", "Prices come from Skyblocker's public price service. Ironman profiles can't use the Bazaar or auctions, so only NPC prices are left.",
 						feature("Load prices", c -> c.prices, (c, v) -> c.prices = v).essential(),
 						ironman,
@@ -266,13 +271,17 @@ final class CatalogItems {
 				.group("Wardrobe and equipment", "",
 						feature("Wardrobe overlay", c -> c.wardrobeOverlay, (c, v) -> c.wardrobeOverlay = v).essential(),
 						feature("Equipment overlay", c -> c.equipmentOverlay, (c, v) -> c.equipmentOverlay = v).essential(),
-						feature("Loadout overlay", c -> c.loadoutOverlay, (c, v) -> c.loadoutOverlay = v).essential(),
+						menu("Loadouts menu", new String[] {"Hypixel's", "2 pages", "All pages", "Cards"}, c -> c.loadoutOverlay ? 3 : !c.loadoutPages ? 0 : c.loadoutAllPages ? 2 : 1, (c, v) -> {
+							c.loadoutOverlay = v == 3;
+							c.loadoutPages = v == 1 || v == 2;
+							c.loadoutAllPages = v == 2;
+						}).note("Pages side by side: your first click on another page's loadout presses the arrow, the next one picks it").keywords("loadout overlay pages cards double click arrow two all"),
 						sw("Number keys pick a set", c -> c.wardrobeHotkeys, (c, v) -> c.wardrobeHotkeys = v),
 						sw("Player models on the set cards", c -> c.playerModels, (c, v) -> c.playerModels = v),
 						sw("Labels on the cards", c -> c.cardLabels, (c, v) -> c.cardLabels = v))
 				.group("Layout", "",
-						stepper("Loadout columns", 2, 9, 1, c -> c.loadoutColumns, (c, v) -> c.loadoutColumns = (int) v, NUM),
-						stepper("Loadout rows", 1, 8, 1, c -> c.loadoutRows, (c, v) -> c.loadoutRows = (int) v, NUM),
+						stepper("Loadout columns", 2, 9, 1, c -> c.loadoutColumns, (c, v) -> c.loadoutColumns = (int) v, NUM).when(c -> c.loadoutOverlay),
+						stepper("Loadout rows", 1, 8, 1, c -> c.loadoutRows, (c, v) -> c.loadoutRows = (int) v, NUM).when(c -> c.loadoutOverlay),
 						slider("Overlay width", 1.0, 2.5, 0.1, c -> c.widthScale, (c, v) -> c.widthScale = (float) v, PCT));
 
 		// ---------------------------------------------------------------- Navigation
@@ -288,28 +297,40 @@ final class CatalogItems {
 				.group("Teleport", "",
 						feature("Etherwarp: outline of the block you would land on", c -> c.tpPreview, (c, v) -> c.tpPreview = v).essential()
 								.note("Green when it works, red when there is no room").keywords("etherwarp ether transmission teleport preview block outline"),
-						feature("Smooth teleport camera", c -> c.tpSmooth, (c, v) -> c.tpSmooth = v),
+						feature("Smooth teleport camera", c -> c.tpSmooth, (c, v) -> c.tpSmooth = v)
+								.note("In third person you glide along. Aspect of the End and Void, Etherwarp, Wither Impact")
+								.keywords("smooth teleport glide camera third person f5 aote aotv etherwarp hyperion wither impact"),
 						feature("Teleport pulse", c -> c.tpBurst, (c, v) -> c.tpBurst = v)
-								.note("A short glow where you leave and arrive - fewer with Effects: Minimal, none with Off").keywords("teleport pulse burst warp etherwarp aote aotv effect flash glow"),
+								.note("A short glow where you leave and arrive - fewer with Effects: Minimal, none with Off").keywords("teleport pulse burst warp etherwarp aote aotv hyperion wither impact effect flash glow"),
 						slider("Glide length", 80, 500, 20, c -> c.tpSmoothMs, (c, v) -> c.tpSmoothMs = (int) v, unit(" ms")).when(c -> c.tpSmooth));
 
 		// ---------------------------------------------------------------- Minimap (24.12.2026)
 		Page map = page("Minimap", "The island around you, with its NPCs and warps.", Symbols.ARROW, Ui.BLUE)
-				.group("", "From above and in colours, drawn from the paths and areas that come with SkyGlass: no players, no mobs. Where it is and how big: in the HUD editor.",
-						feature("Minimap", c -> c.miniMap, (c, v) -> c.miniMap = v).note("Bright is your floor, pale what lies above or below you")
-								.keywords("map minimap radar island north compass around overview npc warp floor colour color above terrain"),
+				.group("", "The real blocks from straight above, in a cave those of the cave. Not in dungeons. Where it is and how big: in the HUD editor.",
+						feature("Minimap", c -> c.miniMap, (c, v) -> c.miniMap = v).note("What you have seen stays on it; dark is where you have not been yet")
+								.keywords("map minimap radar island north compass around overview npc warp floor cave colour color above terrain block pixel"),
 						sw("Turns with you", c -> c.miniMapTurns, (c, v) -> c.miniMapTurns = v).when(c -> c.miniMap).note("Off: north is always up"),
-						seg("Blocks across", new String[] {"60", "120", "240"}, c -> c.miniMapZoom, (c, v) -> c.miniMapZoom = v).when(c -> c.miniMap).keywords("map zoom size closer farther"))
+						seg("Zoom", new String[] {"Close", "Middle", "Far"}, c -> c.miniMapZoom, (c, v) -> c.miniMapZoom = v).when(c -> c.miniMap).note("Far: every block is one pixel")
+								.keywords("map zoom size closer farther blocks across pixel"))
 				.group("On it", "",
 						sw("NPCs", c -> c.miniMapNpcs, (c, v) -> c.miniMapNpcs = v).when(c -> c.miniMap).keywords("map npc dots"),
 						sw("Warps", c -> c.miniMapWarps, (c, v) -> c.miniMapWarps = v).when(c -> c.miniMap).keywords("map warp points"),
+						sw("Mobs in a mineshaft", c -> c.miniMapMobs, (c, v) -> c.miniMapMobs = v).when(c -> c.miniMap).soft().note("With the corpses and the way out, as the mineshaft's ESP finds them")
+								.keywords("map mobs dots radar glacite mineshaft corpse entrance exit"),
+						sw("Your way and your waypoints", c -> c.miniMapWay, (c, v) -> c.miniMapWay = v).when(c -> c.miniMap).keywords("map route path goto waypoint line"),
 						sw("Names", c -> c.miniMapNames, (c, v) -> c.miniMapNames = v).when(c -> c.miniMap).note("The four nearest at most; from afar those of the areas").keywords("map names text labels"))
+				.group("Big map", "All of the island, with a search. A click on something starts the way there. /sg map opens it too.",
+						screen("Big map", p -> new dev.skyglass.map.MapScreen(p), () -> "Open").keywords("map world whole island search find npc warp place waypoint"),
+						key("Open the big map", dev.skyglass.map.MapScreen.KEY).keywords("map world whole island key"))
 				.group("Keys", "Click a key, then press the new one. Esc removes it.",
 						key("Minimap: closer", "@mapCloser").keywords("map zoom in"),
 						key("Minimap: farther", "@mapFarther").keywords("map zoom out"));
 
 		// ---------------------------------------------------------------- Trackers & Planner
 		Page trackers = page("Trackers & Planner", "What you gain, and what to do next.", Symbols.CHART, Ui.PINK)
+				.group("Coach", "What to do next for your profile, with goals, gear and guides. /sg coach opens it too.",
+						screen("Coach", p -> new dev.skyglass.coach.CoachScreen(p), () -> "Open")
+								.keywords("coach what now next step goal goals gear guide guides help ironman level progress meta"))
 				.group("Dashboard", "Forge planner, Ironman goals and todos. /sg dashboard opens it too.",
 						screen("Dashboard", p -> {
 							GlassConfig.save();

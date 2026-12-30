@@ -1,5 +1,6 @@
 package dev.skyglass.mining;
 
+import dev.skyglass.pace.Beat;
 import static dev.skyglass.mining.CommissionSearch.*;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.BoardState;
@@ -17,7 +18,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
@@ -245,7 +245,7 @@ public final class CommissionGuide {
 
 	public static void init() {
 		on = GlassConfig.get().commGuide;
-		ClientTickEvents.END_CLIENT_TICK.register(CommissionGuide::tick);
+		Beat.end("mining.CommissionGuide", CommissionGuide::tick);
 		// the Commissions menu (Royal Pigeon, King, Emissary): the list is read again when it opens and when it closes
 		net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
 			if (!(screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>)) return;

@@ -1,5 +1,6 @@
 package dev.skyglass.nav;
 
+import dev.skyglass.pace.Beat;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -11,7 +12,6 @@ import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
 
@@ -31,7 +31,7 @@ public final class ChickenRace {
 	private static int ticks;
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(ChickenRace::tick);
+		Beat.end("nav.ChickenRace", ChickenRace::tick);
 	}
 
 	/** The race from the shipped file; empty while it has no points yet. */

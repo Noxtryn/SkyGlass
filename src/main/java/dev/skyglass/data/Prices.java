@@ -1,4 +1,5 @@
 package dev.skyglass.data;
+import dev.skyglass.pace.Beat;
 import dev.skyglass.inventory.Accessories;
 import dev.skyglass.util.Rx;
 import java.io.IOException;
@@ -31,7 +32,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 
 /**
@@ -137,7 +137,7 @@ public final class Prices {
 	public static void init() {
 		cache = GlassConfig.dir().resolve("prices.json");
 		load();
-		ClientTickEvents.END_CLIENT_TICK.register(Prices::tick);
+		Beat.end("data.Prices", Prices::tick);
 	}
 
 	/** For {@code /sg status}: how many prices are loaded and how old the saved file is. */

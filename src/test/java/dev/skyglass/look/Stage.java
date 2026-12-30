@@ -11,7 +11,6 @@ import dev.skyglass.ui.Widget;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -76,10 +75,6 @@ final class Stage {
 		field(stats.getClass(), "activeMs").setLong(stats, 3 * 3_600_000L);
 		set(SeaCreatures.class, "session", stats);
 		((Map<String, Integer>) field(SeaCreatures.class, "COLORS").get(null)).putAll(Map.of("Squid", 0xFFFFFF, "Sea Walker", 0xFFFFFF, "Night Squid", 0x55FF55, "Great White Shark", 0xFFAA00, "Thunder", 0xFF55FF));
-		ArrayDeque<Long> history = (ArrayDeque<Long>) field(SeaCreatures.class, "HISTORY").get(null);
-		history.clear();
-		int[] per = {2, 3, 3, 5, 4, 6, 6, 7, 5, 4, 0, 0, 2, 4, 6, 7, 8, 6, 7, 5};
-		for (int i = 0; i < per.length; i++) for (int k = 0; k < per[i]; k++) history.add(now - (per.length - 1 - i) * 60_000L - 5000);
 		set(SeaCreatures.class, "lastCatch", now - 5000);
 		set(SeaCreatures.class, "streak", 27);
 		set(SeaCreatures.class, "sinceRare", 112);
@@ -138,7 +133,6 @@ final class Stage {
 		set(SeaCreatures.class, "lastCatch", 0L);
 		set(SeaCreatures.class, "streak", 0);
 		set(SeaCreatures.class, "sinceRare", 0);
-		((ArrayDeque<?>) field(SeaCreatures.class, "HISTORY").get(null)).clear();
 		((Map<?, ?>) field(SeaCreatures.class, "COLORS").get(null)).clear();
 		((Map<?, ?>) field(Trophies.class, "known").get(null)).clear();
 	}

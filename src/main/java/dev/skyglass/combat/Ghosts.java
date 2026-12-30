@@ -1,5 +1,6 @@
 package dev.skyglass.combat;
 
+import dev.skyglass.pace.Beat;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import dev.skyglass.util.Num;
@@ -31,7 +32,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -113,7 +113,7 @@ public final class Ghosts {
 	private static boolean wasInMist;
 	private static long lastKillAt;
 	private static long lastTickAt;
-	private static int ticks;
+	private static int ticks = dev.skyglass.pace.Beat.phase();
 	private static String lastXpKey = "";
 	private static long lastXpAt;
 	private static int bestiaryLevel = -1;
@@ -139,7 +139,7 @@ public final class Ghosts {
 		} catch (Exception e) {
 			SkyGlass.LOGGER.warn("Ghost numbers could not be read: {}", e.toString());
 		}
-		ClientTickEvents.END_CLIENT_TICK.register(Ghosts::tick);
+		Beat.end("combat.Ghosts", Ghosts::tick);
 	}
 
 	/** The money of all time. Asked before something goes into {@link #total}: what is in there when it begins counts once, what comes after it too. */
@@ -162,6 +162,7 @@ public final class Ghosts {
 	private static void gain(String id, String name, long n) {
 		all().gain(id, name, n);
 		MONEY.gain(id, name, n);
+		dev.skyglass.replay.Replay.gain(id, name, n);
 		total.items.compute(id, (k, had) -> Math.max(0, (had == null ? 0 : had) + n));
 		total.names.putIfAbsent(id, name);
 		dirty = true;
@@ -239,7 +240,7 @@ public final class Ghosts {
 			low = max > 0 && hp > 0 && hp <= max * 0.15f;
 			if (low) {
 				dev.skyglass.gui.Titles.holdTop("LOW HEALTH", Math.max(1, Math.round(hp / max * 100)) + "%", 0xFF5555);
-				if (!lowHealth) mc.player.playSound(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_PLING.value(), 1f, 0.6f);
+				if (!lowHealth) dev.skyglass.sound.Tones.play(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_PLING.value(), 1f, 0.6f);
 			}
 		}
 		lowHealth = low;
@@ -485,6 +486,7 @@ public final class Ghosts {
 		session.drops.merge(item, 1L, Long::sum);
 		total.drops.merge(item, 1L, Long::sum);
 		MONEY.gain(id(item), item, 1);
+		dev.skyglass.replay.Replay.gain(id(item), item, 1);
 		String id = id(item);
 		ItemStack pic = Icons.of(id);
 		int rgb = colorOf(id);

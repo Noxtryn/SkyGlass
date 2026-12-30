@@ -280,7 +280,7 @@ public final class PriceTooltip {
 				}
 			}
 
-			if (cfg.itemStacking && data != null) {
+			if (cfg.itemStacking && data != null && !dev.skyglass.tooltip.TipCards.on()) { // the card has it beside the enchantment
 				stacking(data, out);
 			}
 

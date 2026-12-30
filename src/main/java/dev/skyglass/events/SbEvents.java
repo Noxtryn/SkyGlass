@@ -65,6 +65,11 @@ public final class SbEvents {
 		};
 	}
 
+	/** A whole SkyBlock year, every {@code every} of them, first in year {@code year} (27.12.2026). */
+	static Rule wholeYear(int every, int year) {
+		return cycle(every * 372, (year - 1) * 372, SbTime.YEAR_MS);
+	}
+
 	/** Every SkyBlock month: from its {@code day} for {@code days} SkyBlock days (1.57.2). */
 	static Rule monthly(int day, int days) {
 		return (now, count) -> {
@@ -98,6 +103,9 @@ public final class SbEvents {
 	public static final Event FISHING_FESTIVAL = new Event("Fishing Festival", Items.TROPICAL_FISH, 0x4FC3F7,
 			onlyIf(() -> dev.skyglass.board.Mayor.hasPerk("Fishing Festival"), monthly(1, 3)));
 
+	/** 27.12.2026: every twelfth year (402, 534 ...), and all of it: beach balls come out of the water, Lukas sells for their treats (seal/). */
+	public static final Event YEAR_OF_THE_SEAL = new Event("Year of the Seal", Items.HEART_OF_THE_SEA, 0x4FC3F7, wholeYear(12, 6));
+
 	public static final SbEvents.Event CULT = new SbEvents.Event("Fallen Star Cult", Items.NETHER_STAR, 16766827, cycleDays(7, 14, 21, 28));
 	public static final List<SbEvents.Event> ALL = List.of(
 		new SbEvents.Event("Dark Auction", Items.ENDER_EYE, 12160255, cycle(3, 0, 0L)),
@@ -112,7 +120,8 @@ public final class SbEvents {
 		new SbEvents.Event("Election opens", Items.WRITABLE_BOOK, 10474495, yearly(6, 27, 0)),
 		new SbEvents.Event("New Mayor", Items.GOLDEN_HELMET, 16766827, yearly(3, 27, 0)),
 		FISHING_FESTIVAL,
-		CULT
+		CULT,
+		YEAR_OF_THE_SEAL
 	);
 
 

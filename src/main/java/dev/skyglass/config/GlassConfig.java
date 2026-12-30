@@ -55,6 +55,10 @@ public final class GlassConfig {
 	public boolean wardrobeOverlay = true;
 	public boolean equipmentOverlay = true;
 	public boolean loadoutOverlay = false;
+	/** 25.12.2026: the Loadouts menu as it is, with the loadouts of its first two pages beside each other (sets/LoadoutMenu); {@link #loadoutOverlay} (cards) goes first. */
+	public boolean loadoutPages = true;
+	/** All its pages in place of two. */
+	public boolean loadoutAllPages = false;
 	/** Glass chat: rounded panel, channel tabs (All / Public / Party / Guild) and message animations. */
 	public boolean chatOverlay = true;
 	/** Chat: slide / fade new messages in. */
@@ -74,7 +78,7 @@ public final class GlassConfig {
 	/** 0 right middle, 1 right top, 2 left middle, 3 left top. */
 	public int boardAnchor = 0;
 	/** Set once the board has been moved to the right middle (the default); older configs are moved one time, after that the choice is theirs. */
-	public int boardLayoutRev = 8;
+	public int boardLayoutRev = 9;
 	public float boardScale = 1.0f;
 	/** Keep vanilla's sidebar on non-SkyBlock boards. */
 	public boolean boardOnlySkyblock = false;
@@ -156,7 +160,7 @@ public final class GlassConfig {
 	public boolean mineEspEntrance = true;
 
 	// ---- glass look -----------------------------------------------------------------------------------------
-	public boolean blur = false;
+	public boolean blur = true;
 	/** While the tab list key is held, every other overlay of the mod is hidden. */
 	public boolean hudHideOnTab = true;
 	/** L over an item locks it: it cannot be thrown away. */
@@ -180,6 +184,8 @@ public final class GlassConfig {
 	public boolean uiGlassLists = true;
 	/** Toasts (system messages, advancements, recipes) as glass. */
 	public boolean uiGlassToasts = false;
+	/** 26.12.2026 (asked for): the recipe viewer RRV and SkyRecipes in dark rounded glass, if one has them (gui/RecipeGlass). */
+	public boolean recipeGlass = true;
 	/** The picture behind the menus outside a world: config/skyglass/background.png / .jpg / .gif, or the built-in night sky with glass diamonds. */
 	public boolean uiBackdrop = true;
 	/** Whether it is your own picture ({@code config/skyglass/background.*}) when there is one; off: SkyGlass's crystals (client/Scenery). */
@@ -359,6 +365,8 @@ public final class GlassConfig {
 	public boolean pickaxeReadyTitle = true;
 	/** Slayer: titles for boss spawn, slain (with the time) and failed. */
 	public boolean slayerAlerts = true;
+	/** Your slayer boss is there: a big title with its distance and three notes; off: the short line. And the way on the ground to it. */
+	public boolean slayerBossAlert = true, slayerPath = true;
 	/** 1.57.12: in the Park every slayer miniboss near you gets a title and glows until you hit it once (combat/MiniTag). */
 	public boolean miniTag = true;
 	/** 1.57.12: a title shortly before a Sven Packmaster calls its pups (at half health). */
@@ -466,6 +474,8 @@ public final class GlassConfig {
 	public boolean plainTrees = true;
 	/** 1.54.4: everything bright (night, caves): the lightmap as with Night Vision - only on your screen. A key switches it. */
 	public boolean fullbright = false;
+	/** 25.12.2026: with ScaleMe and FancyCrosshair the design you drew there also in third person, in the views ScaleMe shows a crosshair in (gui/CrosshairBridge). */
+	public boolean crosshairThirdPerson = true;
 	/** 5.2: how bright Fullbright makes it, in percent of Night Vision. */
 	public int fullbrightStrength = 100;
 	/** 5.2 (phase 4): the quiver warning, the swing on abilities, no click on a menu's empty panes, "/bp -" and "/ec -", the clock row. */
@@ -574,6 +584,24 @@ public final class GlassConfig {
 	public boolean chickenRace = false;
 	/** 1.56.6: in the Spirit Leap menu each head shows its player's class; dead players darkened. */
 	public boolean leapOverlay = false;
+	/**
+	 * 26.12.2026 (asked for): the Professor of Floor 3 (dungeon/Professor) - the countdown to the Fire Freeze cast with its beats and its circle, and how many ms earlier
+	 * it calls (below 0: later); the Guardians', the attacks' and the giant's timers; their glow and the TNT's rings (soft cheats).
+	 */
+	public boolean freezeTimer = true, freezeSound = true, freezeRing = true, professorTimers = true, guardianGlow = true, tntRings = true;
+	public int freezeLead = 0;
+	/** The same day: Livid of Floor 5 (dungeon/Livid) - who is the real one, a shadow in the way, the spot to push him from, the potions' rings (a soft cheat). */
+	public boolean lividTitle = true, lividWrong = true, lividPush = false, potionRings = true;
+	/**
+	 * Again that day (asked for: what NoammAddons and Odin do not have): who he is before the ceiling shows it, HOLD when he changes, STOP when a shadow is nearly dead -
+	 * and the soft cheats of dungeon/LividEsp: where he will stand, shadows that come at you, his skulls, where to aim with a bow.
+	 */
+	public boolean lividEarly = true, lividHold = true, lividStop = true, lividSpot = true, lividNear = true, lividSkulls = true, lividLead = true;
+	/**
+	 * 27.12.2026 (asked for): the Year of the Seal (seal/) - where the beach ball comes down, the same around the crosshair, the card with its bounces, the titles; and the
+	 * walk to the ball while you hold a key (a soft cheat, only in the cheat edition, off until you switch it on).
+	 */
+	public boolean sealBall = true, sealGuide = true, sealCard = true, sealTitles = true, sealWalk = false;
 	public java.util.List<String> mobEsp = new java.util.ArrayList<>(java.util.List.of("Ghoul|FFFFFF|1", "Littlefoot|000000|1"));
 	public boolean foragingTitles = true;
 	/** 1.56.7: the tree gift title (your share of the tree) on its own switch, and the size of the tree titles in percent (50-250). */
@@ -613,6 +641,8 @@ public final class GlassConfig {
 	public int rev = 13;
 	/** Per area page (Mining, Fishing …): which of its features were on when its main switch was turned off, to bring them back. */
 	public java.util.Map<String, java.util.List<String>> areaMemory = new java.util.HashMap<>();
+	/** SkyGlass 7: per page the features you had on when you chose a package - "Yours" brings them back (settings/Packs). */
+	public java.util.Map<String, java.util.List<String>> packMine = new java.util.HashMap<>();
 	/** A one-time title on the first SkyBlock join: /sg opens the settings (0 = not shown yet). */
 	public int hinted = 0;
 	/** 1.52: a row of shortcuts above the inventory and SkyBlock's menus (storage, wardrobe, pets ...). */
@@ -628,6 +658,8 @@ public final class GlassConfig {
 	public boolean wikiLookup = true;
 	/** 1.52: R over an item shows its recipe beside the menu, U what it is used in ("@recipe" / "@uses" in keybinds). */
 	public boolean recipeView = true;
+	/** 25.12.2026, with Iris: the shader is built for every kind of island while the game loads, so that a warp does not wait for it (world/ShaderWorlds). */
+	public boolean shaderWorlds = true;
 	/** 1.52, a cleaner screen: no flames in front of you while you burn. */
 	public boolean hideFire = true;
 	/** 1.52: dying mobs disappear at once (no second lying on their side). */
@@ -677,7 +709,11 @@ public final class GlassConfig {
 	public boolean lightMode = false;
 	public boolean visualDarkMode = false;
 	public boolean visualDarkAnimation = true;
+	/** (25.12.2026, asked for) The glow behind every card, window and tooltip wanders slowly through the glass. Off by default. */
+	public boolean flowingLight = false;
 	public boolean visualRenderOptimizer = false;
+	/** 25.12.2026: the item in your hand in third person, too, where it is in first person (world/ThirdPersonHand). */
+	public boolean handThirdPerson = true;
 	public boolean visualHandEnabled = false;
 	public float visualHandX = 0f, visualHandY = 0f, visualHandZ = 0f, visualHandScale = 1f, visualHandSwing = 1f;
 	/** An enchanted book's short name in the slot's top left corner ("Sha"), ultimate ones with a star. */
@@ -753,6 +789,15 @@ public final class GlassConfig {
 	public java.util.Map<String, String> leftToOthers = new java.util.LinkedHashMap<>();
 	/** 1.53: own short commands, "d" -> "warp dungeon_hub" (see chat/Aliases). */
 	public java.util.Map<String, String> aliases = new java.util.HashMap<>();
+	/** SkyGlass 7: the Glass Wheel, and what stands at each of its eight places clockwise from the top ("" - by itself; see wheel/WheelBook). */
+	public boolean glassWheel = true;
+	public java.util.List<String> wheel = new java.util.ArrayList<>();
+	/** SkyGlass 7: whether your hand and what it holds is in a photo, too. */
+	public boolean photoHand = false;
+	/** SkyGlass 7: your own best run as a see-through figure on routes, races and courses of your own. */
+	public boolean ghostRace = true;
+	/** SkyGlass 7: remembers the way and the drops of this session for /sg replay; on this PC, until the game is closed. */
+	public boolean replay = true;
 	/** 1.54: beside the Accessory Bag, its Accessory Power, what is missing, upgrades and recombobulator gains. */
 	public boolean accessoryHelper = true;
 	/** 1.54: the accessories of each bag page you opened (page -> id -> rarity, "+" when recombobulated) and how many pages it has. */
@@ -768,6 +813,9 @@ public final class GlassConfig {
 	public boolean softGlow = false;
 	/** How much show SkyGlass puts on: 0 none, 1 minimal (short plain text, no particles), 2 full. */
 	public int effects = 1;
+	/** pace/Brake: effects step back while the frames stay under {@link #fpsGoal}. */
+	public boolean fpsBrake = true;
+	public int fpsGoal = 60;
 	public boolean reforgeHelper = true;
 	/** Reforges from a reforge stone (ones the Blacksmith cannot give) are not rolled away by accident. */
 	public boolean reforgeProtect = true;
@@ -820,6 +868,12 @@ public final class GlassConfig {
 	public boolean foragingMoments = true;
 	public boolean fishingMoments = true;
 	public boolean luckSounds = true;
+	/** SkyGlass 7: SkyGlass's own sounds in the place of the game's (sound/Tones), how loud, and with windows and switches, too. */
+	public boolean tones = true, toneTouch = true;
+	public boolean gemstoneSound = true;
+	public float toneVolume = 0.8f;
+	/** Which of the four sets (sound/SoundPack): neon, click, rave, choir. */
+	public String soundPack = "neon";
 	public boolean luckDrops = false;
 	public boolean damageNumbers = true;
 	/** Learnt for the Tab suggestions: your friends, the warps of the Fast Travel menu, the Abiphone contacts. */
@@ -961,7 +1015,7 @@ public final class GlassConfig {
 	/** ... how many minutes before a contest its card comes. */
 	public int contestLead = 10;
 	/** ... more lines on the farming card: Farming Fortune, the tool's level, today's blocks; the crop's icon on farming tools. */
-	public boolean farmingFortune = true, farmingTool = true, farmingToday = true, farmingRare = true, toolCropIcon = true;
+	public boolean farmingFortune = true, farmingTool = true, farmingToday = false, farmingRare = false, toolCropIcon = true;
 	/**
 	 * ... farming weight: per hour on the milestone card (worked out here), the card with your total, rank and who is next (asks
 	 * eliteskyblock.com - garden/EliteRanks says where that is allowed), and the ranks among the players of your own mode (Ironman).
@@ -1079,6 +1133,11 @@ public final class GlassConfig {
 	public boolean miniMapNpcs = true;
 	public boolean miniMapWarps = true;
 	public boolean miniMapNames = true;
+	public boolean miniMapWay = true;
+	/** 26.12.2026: the mobs of a Glacite Mineshaft are on the maps, with its corpses and the way out. */
+	public boolean miniMapMobs = true;
+	/** The big map got its key once (M, when nothing else has it): one that was taken away in the settings stays away. */
+	public boolean mapKeyGiven = false;
 	/** Navigation: the path line on the ground, the capsule at the top, pathfinding steps per tick. */
 	public boolean navPath = true;
 	public boolean navHud = true;
@@ -1171,9 +1230,9 @@ public final class GlassConfig {
 	public boolean gardenPests = true, pestPlots = true;
 	/** Preview of where Aspect of the End / Void / Etherwarp would put you. */
 	public boolean tpPreview = false;
-	/** The camera glides to where a teleport put you instead of jumping. */
+	/** The camera - and in third person your figure - glides to where a teleport put you instead of jumping. */
 	public boolean tpSmooth = true;
-	/** A short pulse where you leave and arrive when you teleport (Aspect of the End / Void, Etherwarp). */
+	/** A short pulse where you leave and arrive when you teleport (Aspect of the End / Void, Etherwarp, Wither Impact). */
 	public boolean tpBurst = true;
 	/** A small pulse when you use Diana's items: the spade, the healing wands, the Florid Zombie Sword and the Daedalus blades. */
 	public boolean itemFx = true;
@@ -1219,6 +1278,10 @@ public final class GlassConfig {
 	public boolean glassTooltips = true;
 	/** The rarity colour as the border of an item's tooltip. */
 	public boolean rarityTooltips = true;
+	/** 25.12.2026: SkyGlass's own item tooltip - stats, gemstones and enchantments in order; off: Hypixel's lines. */
+	public boolean tipCard = true;
+	/** In it: what of a stat comes from potato books, the reforge, gemstones and the dungeon. */
+	public boolean tipStatParts = true;
 	/** Dropped items glow in their rarity colour (10.12.2026: no longer the items in item frames). */
 	public boolean rarityDropped = true;
 	/** The same tile behind the items of the vanilla hotbar and the off-hand slot. */
@@ -1259,6 +1322,8 @@ public final class GlassConfig {
 
 	// ---- favourites -----------------------------------------------------------------------------------------
 	public List<String> favoritePages = new ArrayList<>();
+	/** The widgets of the settings' dashboard; null: the ones it starts with (settings/Dashboard). */
+	public List<DashWidget> dashboard;
 	/** Wardrobe / equipment set / loadout favourites by menu ("wardrobe", "eqsets", "loadout"): at most {@link #MAX_FAVORITES}. */
 	public java.util.Map<String, List<Integer>> favoriteSets = new java.util.HashMap<>();
 	public static final int MAX_FAVORITES = 5;
@@ -1577,6 +1642,7 @@ public final class GlassConfig {
 			rev = 4;
 		}
 		if (areaMemory == null) areaMemory = new java.util.HashMap<>();
+		if (packMine == null) packMine = new java.util.HashMap<>();
 		if (keybinds == null) keybinds = new java.util.HashMap<>();
 		if (rev < 5) { // 1.52: the item keys in menus: wiki F4 (a key the game does not use), recipe R, uses U
 			keybinds.putIfAbsent("@wiki", 293);
@@ -1624,6 +1690,8 @@ public final class GlassConfig {
 		}
 		if (eventRemind == null) eventRemind = new java.util.HashMap<>();
 		if (aliases == null) aliases = new java.util.HashMap<>();
+		if (wheel == null) wheel = new java.util.ArrayList<>();
+		wheel.replaceAll(s -> s == null ? "" : s);
 		if (rev < 15) { // 1.59.39 (asked for): two shortcuts to start with, where those short words are free - Settings > Keys changes them
 			aliases.putIfAbsent("h", "hub");
 			aliases.putIfAbsent("d", "warp dungeon_hub");
@@ -1664,12 +1732,30 @@ public final class GlassConfig {
 			dianaWarpMin = 0;
 			rev = 23;
 		}
+		if (rev < 25) { // 27.12.2026 (his word): the Core is gone, and its key does again what it did
+			keybinds.remove("@core");
+			rev = 25;
+		}
+		if (rev < 26) { // 28.12.2026 (asked for: windows and overlays of real glass): the world behind them is soft
+			blur = true;
+			rev = 26;
+		}
+		if (rev < 27) {
+			// German # is the physical backslash key. Never replace an existing shortcut.
+			if (!keybinds.containsValue(92)) keybinds.putIfAbsent(dev.skyglass.hud.StreamBreak.KEY, 92);
+			rev = 27;
+		}
+		if (dev.skyglass.Preview.MAP && !mapKeyGiven) { // 24.12.2026: only a test build has the map, so this is no step of its own above
+			mapKeyGiven = true;
+			if (!keybinds.containsValue(77)) keybinds.putIfAbsent(dev.skyglass.map.MapScreen.KEY, 77);
+		}
 		if (accessoryBag == null) accessoryBag = new java.util.HashMap<>();
 		if (honeyhives == null) honeyhives = new java.util.HashMap<>();
 		if (oreEsp == null) oreEsp = new java.util.HashSet<>();
 		if (huntMobs == null) huntMobs = new java.util.TreeMap<>();
 		huntMobs.values().removeIf(java.util.Objects::isNull);
 		breakTimerLead = Math.max(0, Math.min(150, breakTimerLead));
+		freezeLead = Math.max(-300, Math.min(300, freezeLead));
 		treeTitleSize = treeTitleSize <= 0 ? 100 : Math.max(50, Math.min(250, treeTitleSize));
 		wormCap = wormCap <= 0 ? 10 : Math.max(3, Math.min(60, wormCap));
 		coldWarnAt = coldWarnAt <= 0 ? 50 : Math.max(20, Math.min(95, coldWarnAt)); // 1.57.1
@@ -1681,6 +1767,7 @@ public final class GlassConfig {
 		espLineWidth = espLineWidth <= 0 ? 6 : Math.min(12, espLineWidth);
 		accessoryBag.values().removeIf(java.util.Objects::isNull);
 		effects = Math.max(0, Math.min(2, effects));
+		fpsGoal = Math.max(30, Math.min(144, fpsGoal));
 		espRange = Math.max(16, Math.min(160, espRange));
 		farEntityRange = farEntityRange <= 0 ? 48 : Math.max(16, Math.min(128, farEntityRange));
 		effectAlertMinutes = effectAlertMinutes <= 0 ? 5 : Math.max(1, Math.min(30, effectAlertMinutes));
@@ -1723,10 +1810,14 @@ public final class GlassConfig {
 		if (boardLayoutRev < 4) tabWidth = 1.0f; // the tab list a little narrower
 		if (boardLayoutRev < 6) boardCompact = true; // the slim board is the default now (once; after that the choice is theirs)
 		if (boardLayoutRev < 7) boardMode = 1; // the balanced board between full and compact is the default now (once)
+		if (boardLayoutRev < 9) { // 27.12.2026, asked for: fewer lines on the board and the farming cards (once; every one of them can be switched on again)
+			if (boardMode == 0) boardMode = 1;
+			farmingToday = farmingRare = false;
+		}
 		boardMode = Math.max(0, Math.min(2, boardMode));
 		boardCompact = boardMode == 2;
 		if (boardLayoutRev < 8) hollowsWalls = false; // the area walls are off now (once; they can be switched on again)
-		boardLayoutRev = 8;
+		boardLayoutRev = 9;
 		mineCommAnchor = Math.max(0, Math.min(3, mineCommAnchor));
 		mineCommScale = Math.max(0.7f, Math.min(1.5f, mineCommScale));
 		boardAnchor = Math.max(0, Math.min(3, boardAnchor));

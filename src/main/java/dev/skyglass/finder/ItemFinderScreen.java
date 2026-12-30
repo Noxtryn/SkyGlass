@@ -4,6 +4,8 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.data.Rarity;
 import dev.skyglass.gui.Glass;
+import dev.skyglass.gui.GlassTip;
+import dev.skyglass.gui.ItemPictures;
 import dev.skyglass.gui.LuckShow;
 import dev.skyglass.ui.Controls;
 import dev.skyglass.ui.Symbols;
@@ -138,7 +140,7 @@ public final class ItemFinderScreen extends Screen {
 
 	@Override
 	public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float partial) {
-		if (GlassConfig.get().blur) g.blurBeforeThisStratum();
+		dev.skyglass.gui.Theme.soften(g);
 		g.fillGradient(0, 0, width, height, 0x40000000, 0x70000000);
 	}
 
@@ -218,7 +220,7 @@ public final class ItemFinderScreen extends Screen {
 		for (int i = 0; i < SIDE.length; i++) {
 			int by = sideY + i * pitch;
 			int iy = by + (btnH - 16) / 2;
-			g.item(icons[i], sideX + 4, iy);
+			ItemPictures.item(g, icons[i], sideX + 4, iy);
 			if (!narrow) {
 				String label = SIDE[i] == null ? "All" : SIDE[i].title;
 				g.text(font, Texts.fit(font, label, sideW - 28), sideX + 24, by + (btnH - 8) / 2, Controls.tabText(SIDE[i] == source, 0f), false);
@@ -263,7 +265,7 @@ public final class ItemFinderScreen extends Screen {
 					if (i >= shown.size()) break;
 					ItemIndex.Entry e = shown.get(i);
 					int cx = gx + c * PITCH, cy = base + r * PITCH;
-					g.item(e.stack, cx + 3, cy + 3);
+					ItemPictures.item(g, e.stack, cx + 3, cy + 3);
 					String n = compact(e.total);
 					if (!n.isEmpty()) g.text(font, n, cx + CELL - 1 - font.width(n), cy + CELL - 9, 0xFFFFFFFF, true);
 				}
@@ -276,7 +278,7 @@ public final class ItemFinderScreen extends Screen {
 		else if (shown.isEmpty()) empty = query.isBlank() ? "No items here" : "No items match '" + query.strip() + "'";
 		if (empty != null) {
 			String t = Texts.fit(font, empty, gw - 8);
-			g.text(font, t, gx + (gw - font.width(t)) / 2, gy + gh / 2 - 4, Ui.SECONDARY, false);
+			g.text(font, t, gx + (gw - font.width(t)) / 2, gy + gh / 2 - 4, Ui.WINDOW_NOTE, false);
 		}
 	}
 
@@ -310,6 +312,8 @@ public final class ItemFinderScreen extends Screen {
 						.append(Component.literal(p.label() + (p.count() > 1 ? " × " + String.format(Locale.ROOT, "%,d", p.count()) : "")).withStyle(ChatFormatting.AQUA)));
 			}
 			if (ps.size() > 8) lines.add(Component.literal("…and " + (ps.size() - 8) + " more locations").withStyle(ChatFormatting.GRAY));
+			GlassTip.hint = GlassConfig.get().rarityTooltips ? Rarity.colorOf(hovered.stack) : -1;
+			GlassTip.stack = hovered.stack;
 			g.setComponentTooltipForNextFrame(font, lines, mx, my);
 			return;
 		}
@@ -367,7 +371,7 @@ public final class ItemFinderScreen extends Screen {
 		}
 		texts.flush(g, font);
 		g.text(font, Texts.fit(font, picking.name, PICK_W - (showAll ? 96 : 20)), x + 10, y + 10, Ui.LABEL, false);
-		g.text(font, "Choose a location", x + 10, y + 23, Ui.SECONDARY, false);
+		g.text(font, "Choose a location", x + 10, y + 23, Ui.WINDOW_NOTE, false);
 		g.enableScissor(x + 6, listY, x + PICK_W - 6, listY + listH);
 		try {
 			int base = listY - Math.round(pickScroll);
@@ -387,12 +391,12 @@ public final class ItemFinderScreen extends Screen {
 				int ry = base + i * (PICK_ROW + PICK_GAP);
 				if (ry + PICK_ROW < listY || ry > listY + listH) continue;
 				ItemIndex.Place p = pickPlaces.get(i);
-				g.item(iconOf(p.source()), x + 13, ry + 5);
+				ItemPictures.item(g, iconOf(p.source()), x + 13, ry + 5);
 				String n = "× " + String.format(Locale.ROOT, "%,d", p.count());
 				int nx = x + PICK_W - 14 - font.width(n);
 				g.text(font, Texts.fit(font, p.label(), nx - (x + 34) - 6), x + 34, ry + 4, Ui.LABEL, false);
 				g.text(font, n, nx, ry + 9, 0xFF000000 | Glass.lighten(Ui.accent(), 0.35f), false);
-				g.text(font, seen(p.seen(), now), x + 34, ry + 15, Ui.SECONDARY, false);
+				g.text(font, seen(p.seen(), now), x + 34, ry + 15, Ui.WINDOW_NOTE, false);
 			}
 		} finally {
 			g.disableScissor();

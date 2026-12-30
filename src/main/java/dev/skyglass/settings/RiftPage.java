@@ -64,7 +64,7 @@ final class RiftPage {
 						feature("Volt status glow", c -> c.riftVolt, (c, v) -> c.riftVolt = v).soft()
 								.note("Green friendly, red hostile, blue lightning"),
 						feature("Crux kill progress", c -> c.riftCrux, (c, v) -> c.riftCrux = v).keywords("rift crux and dreadfarm"),
-						feature("Shy look-away warning", c -> c.riftShy, (c, v) -> c.riftShy = v).keywords("rift crux and dreadfarm"),
+						feature("Shy look-away warning", c -> c.riftShy, (c, v) -> c.riftShy = v).loud().keywords("rift crux and dreadfarm"),
 						feature("Crux and Living Cave nameplates", c -> c.riftTargets, (c, v) -> c.riftTargets = v).soft().keywords("rift crux and dreadfarm"),
 						feature("Agaricus timer after targeting a brown mushroom", c -> c.riftCaps, (c, v) -> c.riftCaps = v).soft().keywords("rift crux and dreadfarm"))
 				.group("Mirrorverse", "No automatic input. Barrier highlights use nearby blocks with headroom.",

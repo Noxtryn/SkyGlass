@@ -1,12 +1,12 @@
 package dev.skyglass.mining;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.BoardState;
 import dev.skyglass.board.BoardParser;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.gui.Fx;
 import dev.skyglass.gui.Titles;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
@@ -26,10 +26,10 @@ public final class ColdMeter {
 	private static int cold;
 	private static boolean inShaft;
 	private static int warned;
-	private static int ticks;
+	private static int ticks = dev.skyglass.pace.Beat.phase();
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(ColdMeter::tick);
+		Beat.end("mining.ColdMeter", ColdMeter::tick);
 	}
 
 	/** The cold as a positive number (0 to 100), 0 when there is none. */
@@ -82,7 +82,7 @@ public final class ColdMeter {
 		if (step > warned) {
 			warned = step;
 			String left = etaText();
-			Titles.show("COLD -" + step, "Use an Ascension Rope" + (left.isEmpty() ? "" : " · " + left + " until -100"), ICE);
+			Titles.act("COLD -" + step, "Use an Ascension Rope" + (left.isEmpty() ? "" : " · " + left + " until -100"), ICE);
 		}
 	}
 

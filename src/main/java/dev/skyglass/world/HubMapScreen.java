@@ -165,7 +165,7 @@ public final class HubMapScreen extends Screen {
 			else extractPanorama(g, partial);
 			return;
 		}
-		if (cfg().blur && !Theme.classic()) g.blurBeforeThisStratum();
+		dev.skyglass.gui.Theme.soften(g);
 		g.fillGradient(0, 0, width, height, 0x5A000000, 0x8A000000);
 	}
 

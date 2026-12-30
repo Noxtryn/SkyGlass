@@ -4,6 +4,7 @@ import dev.skyglass.config.GlassConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.projectile.FishingHook;
 import org.spongepowered.asm.mixin.Mixin;
@@ -11,15 +12,27 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** What is not drawn while fishing: Hypixel's small countdown tag over your bobber, and - if chosen - other players' hooks. */
+/**
+ * What is not drawn while fishing: Hypixel's small countdown tag over your bobber, and - if chosen - other players' hooks. And your own figure
+ * in third person, which glides with the camera when you teleport ({@link dev.skyglass.teleport.SmoothTeleport}).
+ */
 @Mixin(EntityRenderDispatcher.class)
 public abstract class EntityRenderDispatcherMixin {
 	private static final java.util.regex.Pattern DAMAGE = java.util.regex.Pattern.compile("^[✧✯⚔+❁❂]*[\\d,.]+[kKmMbB]?[✧✯⚔❤♞☄✷❁❂ﬗ☬]*$");
 	private static final java.util.regex.Pattern TIMER = java.util.regex.Pattern.compile("\\d{1,2}\\.\\d"); // Hypixel's countdown, always "1.5"
 
+	@Inject(method = "extractEntity", at = @At("RETURN"))
+	private <E extends Entity> void skyglass$glide(E entity, float partialTick, CallbackInfoReturnable<EntityRenderState> cir) {
+		dev.skyglass.teleport.SmoothTeleport.carry(entity, cir.getReturnValue());
+	}
+
 	@Inject(method = "shouldRender", at = @At("HEAD"), cancellable = true)
 	private <E extends Entity> void skyglass$hideHooks(E entity, Frustum frustum, double x, double y, double z, CallbackInfoReturnable<Boolean> cir) { // #mc26.2
 	//#mc26.3 private <E extends Entity> void skyglass$hideHooks(E entity, Frustum frustum, double x, double y, double z, float partial, CallbackInfoReturnable<Boolean> cir) {
+		if (dev.skyglass.teleport.SmoothTeleport.carries(entity)) { // it is where the camera looks, not yet where the teleport put it
+			cir.setReturnValue(true);
+			return;
+		}
 		// the cleaner screen: far entities, armor stands that show nothing, pet name tags, lightning (each off unless chosen)
 		if (dev.skyglass.world.Clean.hides(entity) || dev.skyglass.rift.RiftQuests.hides(entity)) {
 			cir.setReturnValue(false);

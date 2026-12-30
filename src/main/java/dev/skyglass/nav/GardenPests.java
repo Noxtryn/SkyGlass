@@ -1,5 +1,6 @@
 package dev.skyglass.nav;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.BoardState;
 import dev.skyglass.board.Island;
@@ -11,7 +12,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.gizmos.Gizmos;
@@ -46,10 +46,10 @@ public final class GardenPests {
 	private static Integer bedrockY;
 	private static Object bedrockLevel;
 	private static List<Integer> infested = List.of();
-	private static int ticks;
+	private static int ticks = dev.skyglass.pace.Beat.phase();
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(GardenPests::tick);
+		Beat.end("nav.GardenPests", GardenPests::tick);
 	}
 
 	static boolean inGarden() {

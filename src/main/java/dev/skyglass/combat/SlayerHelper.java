@@ -1,5 +1,6 @@
 package dev.skyglass.combat;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.BoardState;
 import dev.skyglass.board.BoardTracker;
@@ -22,7 +23,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -44,7 +44,8 @@ import net.minecraft.world.phys.Vec3;
  * at the top: its picture, name and tier, a health bar that eases down with a white trail behind it, the shield hits of a Voidgloom, and chips
  * for what the boss does right now - the Voidgloom's laser (with its seconds), the Inferno Demonlord's attunement (the boss also glows in that
  * colour), its fire pillar, the Bloodfiend's Twinclaws, Mania and the moment for the steak, Tarantula egg sacs, Sven pups, Voidgloom heads.
- * The important ones also come as a title in the middle while they last. A line leads to the boss through walls.
+ * The important ones also come as a title in the middle while they last. An alert when it comes, a way on the ground until you are there
+ * ({@link SlayerWay}), a line to it through walls.
  *
  * <p><b>Other players' bosses</b> (and their minibosses' tags) are not drawn when that is chosen - with or without a quest of your own.
  *
@@ -106,7 +107,7 @@ public final class SlayerHelper {
 	private static final it.unimi.dsi.fastutil.ints.Int2DoubleOpenHashMap MINI_MAX = new it.unimi.dsi.fastutil.ints.Int2DoubleOpenHashMap();
 	private static Int2IntOpenHashMap glow = new Int2IntOpenHashMap();
 	private static boolean soonShown, pupsWarned;
-	private static int ticks;
+	private static int ticks = dev.skyglass.pace.Beat.phase();
 	private static final Fx.Smooth BAR = new Fx.Smooth(), TRAIL = new Fx.Smooth();
 	private static float trail = 1f;
 	// the session
@@ -125,7 +126,7 @@ public final class SlayerHelper {
 	private static long failedAt;
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(SlayerHelper::tick);
+		Beat.end("combat.SlayerHelper", SlayerHelper::tick);
 	}
 
 	private static String strip(Entity e) {
@@ -137,9 +138,12 @@ public final class SlayerHelper {
 		return boss != null ? kind : null;
 	}
 
-	/** 6.4: whether you clearly do slayer - your boss stands, or the rule for all ({@link SlayerCalc.Tracker#doing()}); an open quest alone is not enough. */
+	/**
+	 * 6.4: whether you clearly do slayer - your boss stands, or the rule for all ({@link SlayerCalc.Tracker#doing(dev.skyglass.board.Island)}); an open quest
+	 * alone is not enough, and neither are the spiders of a dungeon or the wolves of a mineshaft that fill it.
+	 */
 	public static boolean slaying() {
-		return boss != null || BoardTracker.slayer.doing();
+		return boss != null || BoardTracker.slayer.doing(BoardReader.island());
 	}
 
 	/** 5.2: after a boss (slain or failed), the key that calls Maddox - when one is chosen under Keys - as a short line. */
@@ -179,8 +183,10 @@ public final class SlayerHelper {
 			boss = null;
 			others = new IntOpenHashSet();
 			glow = new Int2IntOpenHashMap();
+			SlayerWay.off();
 			return;
 		}
+		SlayerWay.tick(mc, boss);
 		GlassConfig cfg = GlassConfig.get();
 		BoardState st = BoardReader.state();
 		boolean quest = st != null && st.slayerBoss != null && !st.slayerBoss.isEmpty() && slaying();
@@ -189,7 +195,7 @@ public final class SlayerHelper {
 			if (cfg.slayerSoon && st.slayerNeeded > 0 && st.slayerCurrent >= 0 && !st.slayerStatus.startsWith("≈")) { // 5.2: never from an estimate // almost there: one stamp when the quest is nine tenths full
 				double f = st.slayerCurrent / st.slayerNeeded;
 				if (f >= 0.9 && f < 1 && !soonShown) {
-					LuckShow.alert("BOSS SOON", String.format(Locale.ROOT, "%.0f / %.0f", st.slayerCurrent, st.slayerNeeded), 0xFFB454);
+					dev.skyglass.gui.Titles.news(SOON, String.format(Locale.ROOT, "%.0f / %.0f", st.slayerCurrent, st.slayerNeeded), 0xFFB454); // only to know: at the top
 					soonShown = true;
 				}
 				if (f < 0.5) soonShown = false;
@@ -215,6 +221,7 @@ public final class SlayerHelper {
 			MINI_BARS = List.of();
 		}
 		mechanics(mc, cfg);
+		SlayerWay.lead(mc, boss, name, kind.color, fightFrom, lastHitAt);
 	}
 
 	/** Finds your boss, the other players' bosses (to hide), minibosses that just came. */
@@ -488,12 +495,12 @@ public final class SlayerHelper {
 		} else if (t.startsWith("YOU COCOONED YOUR SLAYER BOSS")) {
 			LuckShow.alert("COCOONED", "your boss is wrapped up", 0xC060FF);
 		} else if (t.equals("Your hit was reduced by Hellion Shield!")) {
-			Titles.show("WRONG DAGGER", "switch the attunement", 0xFF5555);
+			Titles.act("WRONG DAGGER", "switch the attunement", 0xFF5555);
 		} else {
 			Matcher h = HELLION.matcher(t);
 			if (h.matches()) {
 				String a = h.group(1).toUpperCase(Locale.ROOT);
-				Titles.show(a, "attune your dagger", attuneColor(a));
+				Titles.act(a, "attune your dagger", attuneColor(a));
 				return;
 			}
 			Matcher r = RNG.matcher(t);
@@ -520,7 +527,7 @@ public final class SlayerHelper {
 
 	/** A drop (from the drop alerts): remembered for the session card. */
 	public static void drop(String item, ItemStack icon, double value) {
-		if (System.currentTimeMillis() - lastSlayAt > 180_000) return; // only while slaying
+		if (System.currentTimeMillis() - lastSlayAt > 180_000 || !BoardTracker.slayer.fits(BoardReader.island())) return; // only while slaying, and never a dungeon's loot
 		lastDrop = item;
 		lastDropIcon = icon;
 		lastDropAt = System.currentTimeMillis();
@@ -570,12 +577,19 @@ public final class SlayerHelper {
 	public static void bossUp(String bossName) {
 		long now = System.currentTimeMillis();
 		if (!GlassConfig.get().slayerAlerts || now - bossStampAt < 15_000 || now - slainAt < 6000) return;
+		if (bossStampAt > 0 && boss != null && boss.isAlive() && fightFrom > 0 && now - fightFrom > 2000) return; // the board was gone for a moment: still the same boss
 		bossStampAt = now;
+		dev.skyglass.gui.Titles.TURN.drop(c -> c.title.equals(SOON)); // it is here
 		if (fightFrom == 0 || boss == null) fightFrom = now;
 		Kind k = kindOf(bossName);
-		LuckShow.alert("BOSS", bossName != null && !bossName.isEmpty() ? bossName : "your boss", k.color);
+		String who = bossName != null && !bossName.isEmpty() ? bossName : "your boss";
+		if (GlassConfig.get().slayerBossAlert) {
+			SlayerWay.alert(who, k.color);
+			return;
+		}
+		LuckShow.alert("BOSS", who, k.color);
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.player != null && GlassConfig.get().luckSounds) mc.player.playSound(SoundEvents.NOTE_BLOCK_PLING.value(), 0.8f, 0.8f);
+		if (mc.player != null && GlassConfig.get().luckSounds) dev.skyglass.sound.Tones.play(SoundEvents.NOTE_BLOCK_PLING.value(), 0.8f, 0.8f);
 	}
 
 	/** The name in "SLAYER BOSS! The Sven Packmaster IV spawned!". */
@@ -591,7 +605,7 @@ public final class SlayerHelper {
 		miniName = n;
 		LuckShow.alert("MINI-BOSS", n, 0xFFA030);
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.player != null && GlassConfig.get().luckSounds) mc.player.playSound(SoundEvents.NOTE_BLOCK_PLING.value(), 0.8f, 1.4f);
+		if (mc.player != null && GlassConfig.get().luckSounds) dev.skyglass.sound.Tones.play(SoundEvents.NOTE_BLOCK_PLING.value(), 0.8f, 1.4f);
 	}
 
 	private static void slain() {
@@ -622,11 +636,17 @@ public final class SlayerHelper {
 	}
 
 	private static long slainAt;
+	private static final String SOON = "BOSS SOON";
+
+	/** Whether the boss has its card on the screen: what that says, the way at the top does not say again. */
+	public static boolean bossCardShown() {
+		return boss != null && GlassConfig.get().slayerBossCard && HudLayout.shown("slayerboss", 300);
+	}
 
 	private static void slainFlash(String sub) {
 		LuckShow.flash("SLAIN", sub, 0x5BEA6A);
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.player != null && GlassConfig.get().luckSounds) mc.player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.6f, 1.2f);
+		if (mc.player != null && GlassConfig.get().luckSounds) dev.skyglass.sound.Tones.play(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.6f, 1.2f);
 	}
 
 	/** The "Zombie Slayer LVL 7 - Next LVL in ..." line: a level above the one known is a level up. */
@@ -674,7 +694,7 @@ public final class SlayerHelper {
 			}
 			return;
 		}
-		if (cfg.slayerTracer) {
+		if (cfg.slayerTracer && !SlayerWay.leads()) { // the way on the ground or the straight line, never both
 			Vec3 cam = mc.gameRenderer.mainCamera().position();
 			Vec3 look = mc.player.getViewVector(1f);
 			Vec3 from = cam.add(look.scale(0.6)).add(0, -0.08, 0);
@@ -736,7 +756,7 @@ public final class SlayerHelper {
 			Fx.sprite(g, Fx.GLOW, x + w / 2f, y + h / 2f, w * 1.1f, c, 0.12f + 0.12f * hit);
 			Glass.begin();
 			try {
-				GlassKit.pane(g, x, y, w, h, r);
+				GlassKit.pane(g, x, y, w, h, r, 1f, c);
 				if (!classic) Bands.head(g, x, y, w, r, c, 1f); // 7.12.2026: the head in the boss's colour, as on the scoreboard
 			} finally {
 				Glass.end(g);
@@ -751,7 +771,9 @@ public final class SlayerHelper {
 			}
 			String title = name.isEmpty() ? "Your boss" : name;
 			long fight = (now - fightFrom) / 1000;
-			String right = (secsLeft >= 0 ? secsLeft / 60 + ":" + String.format(Locale.ROOT, "%02d", secsLeft % 60) + "  " : "") + fight + "s";
+			Vec3 here = mc.player.position(), there = boss == null ? here : boss.position();
+			double away = boss != null && SlayerWay.leads() ? here.distanceTo(there) : 0; // the way to it, which the capsule at the top leaves to this card
+			String right = (away >= 4 ? Math.round(away) + "m " + dev.skyglass.nav.Navigator.arrow(here, mc.player.getYRot(), there) + "  " : "") + (secsLeft >= 0 ? secsLeft / 60 + ":" + String.format(Locale.ROOT, "%02d", secsLeft % 60) + "  " : "") + fight + "s";
 			g.text(font, Glass.ellipsize(font, title, w - 40 - font.width(right)), classic ? x + 26 : x + 22, classic ? y + 5 : y + 6, Bands.col(Bands.bandName(c), 1f), classic);
 			g.text(font, right, x + w - 7 - font.width(right), classic ? y + 5 : y + 6, secsLeft >= 0 && secsLeft < 30 ? 0xFFFF6A5C : 0xFFC9D3E3, classic);
 			// the bar: health easing down with a white trail behind it - or the shield hits while a Voidgloom has them
@@ -832,7 +854,7 @@ public final class SlayerHelper {
 				int r = Math.max(4, Math.min(8, cfg.cornerRadius));
 				Glass.begin();
 				try {
-					GlassKit.pane(g, x, y, w, h, r);
+					GlassKit.pane(g, x, y, w, h, r, 1f, 0xFFA030);
 					Bands.field(g, x, y, w, h, r, 0xFFA030, 1f);
 				} finally {
 					Glass.end(g);
@@ -913,8 +935,6 @@ public final class SlayerHelper {
 				long bosses = (long) Math.ceil(goal.missing() / per[0]);
 				String pace = Double.isNaN(in.bossesPerHour()) || in.bossesPerHour() <= 0 ? "" : "~" + hours(bosses / in.bossesPerHour());
 				w.row("Bosses to go", (per[1] > 0 ? "" : "~") + Prices.fmt(bosses), pace).sign(Signs.SKULL, k.color);
-				long cost = bosses * in.type().spawnCost(in.tier());
-				if (cost > 0) w.row("Quest cost", Prices.fmt(cost) + (in.type().motes() ? " Motes" : ""), String.format(Locale.ROOT, "%.0f/boss", per[0])).sign(Signs.COIN, Hues.MONEY);
 			}
 		}
 		if (!lastDrop.isEmpty() && now - lastDropAt < 10 * 60_000) {

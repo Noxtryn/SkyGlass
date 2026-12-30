@@ -90,12 +90,12 @@ final class DianaRewardsFx {
 		if (player == null) return;
 		switch (tone) {
 			case 0 -> {
-				player.playSound(SoundEvents.PLAYER_LEVELUP, 0.8f, 1.2f);
-				player.playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1f, 1.4f);
+				dev.skyglass.sound.Tones.play(SoundEvents.PLAYER_LEVELUP, 0.8f, 1.2f);
+				dev.skyglass.sound.Tones.play(SoundEvents.AMETHYST_BLOCK_CHIME, 1f, 1.4f);
 			}
-			case 1 -> player.playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1f, 1.2f);
-			case 2 -> player.playSound(SoundEvents.NOTE_BLOCK_BELL.value(), 1f, 1f);
-			case 3 -> player.playSound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 0.8f, 1f);
+			case 1 -> dev.skyglass.sound.Tones.play(SoundEvents.AMETHYST_BLOCK_CHIME, 1f, 1.2f);
+			case 2 -> dev.skyglass.sound.Tones.play(SoundEvents.NOTE_BLOCK_BELL.value(), 1f, 1f);
+			case 3 -> dev.skyglass.sound.Tones.play(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 0.8f, 1f);
 			default -> {
 			}
 		}

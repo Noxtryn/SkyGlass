@@ -43,9 +43,9 @@ class MapMarksTest {
 				for (int k = 0; k < 40; k++) {
 					int[] n = g.nodes()[r.nextInt(g.nodes().length)];
 					double x = n[0] + 0.5, z = n[2] + 0.5;
-					for (int span : MiniMap.SPANS) {
-						double scale = 110.0 / span;
-						List<Mark> from = span == 240 ? MapMarks.areas(d, x, z, 120) : MapMarks.around(d, x, n[1], z, span / 2.0, true, true).stream().map(MapMarks.Dot::mark).toList();
+					for (double span : new double[] {55, 110, 220}) {
+						double scale = 110 / span;
+						List<Mark> from = span == 220 ? MapMarks.areas(d, x, z, 110) : MapMarks.around(d, x, n[1], z, span / 2.0, true, true).stream().map(MapMarks.Dot::mark).toList();
 						List<Mark> names = MapMarks.names(from, List.of(), x, z, scale, ROOM, turns, l.tall(), l.off(), l::width);
 						spots++;
 						all += names.size();

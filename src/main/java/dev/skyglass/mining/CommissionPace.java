@@ -1,12 +1,12 @@
 package dev.skyglass.mining;
 
+import dev.skyglass.pace.Beat;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
@@ -52,7 +52,7 @@ public final class CommissionPace {
 	private static BlockState aimedState;
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(CommissionPace::tick);
+		Beat.end("mining.CommissionPace", CommissionPace::tick);
 	}
 
 	private static void tick(Minecraft mc) {

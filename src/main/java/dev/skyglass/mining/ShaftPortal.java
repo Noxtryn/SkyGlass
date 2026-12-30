@@ -1,5 +1,6 @@
 package dev.skyglass.mining;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.Island;
 import dev.skyglass.config.GlassConfig;
@@ -7,7 +8,6 @@ import dev.skyglass.world.EspLive;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.gizmos.Gizmos;
@@ -55,7 +55,7 @@ public final class ShaftPortal {
 	private static int ticks;
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(ShaftPortal::tick);
+		Beat.end("mining.ShaftPortal", ShaftPortal::tick);
 	}
 
 	private static void tick(Minecraft mc) {

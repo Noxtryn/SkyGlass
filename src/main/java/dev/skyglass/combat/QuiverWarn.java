@@ -1,11 +1,11 @@
 package dev.skyglass.combat;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.data.ItemUtil;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.item.ItemStack;
 
@@ -26,7 +26,7 @@ public final class QuiverWarn {
 	private static int last = -1;
 	private static ItemStack seen;
 	private static Object seenLore;
-	private static int tick;
+	private static int tick = dev.skyglass.pace.Beat.phase();
 
 	/** {kind, count} from the quiver item's lore, or null. */
 	static Object[] read(List<String> lore) {
@@ -52,7 +52,7 @@ public final class QuiverWarn {
 	}
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+		Beat.end("combat.QuiverWarn", mc -> {
 			if (++tick % 10 != 0) return;
 			try {
 				check(mc);

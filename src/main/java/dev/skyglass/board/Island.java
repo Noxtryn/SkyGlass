@@ -19,20 +19,36 @@ public enum Island {
 		this.display = display;
 	}
 
+	/** The same for the name on the sidebar ("Tarantula Broodfather V"). */
 	public boolean supportsSlayer(String boss) {
-		SlayerCalc.Type type = SlayerCalc.typeOf(boss);
-		if (type == null) {
-			return false;
-		} else {
-			return switch (type) {
-				case REVENANT -> this == HUB;
-				case TARANTULA -> this == SPIDER;
-				case SVEN -> this == HUB || this == PARK;
-				case VOID -> this == END;
-				case INFERNO -> this == CRIMSON;
-				case VAMPIRE -> this == RIFT;
-			};
-		}
+		return supportsSlayer(SlayerCalc.typeOf(boss));
+	}
+
+	/**
+	 * Whether this quest can be what you do here (27.12.2026): the one answer for the sidebar, the cards, the titles and the profit. It is where its mobs
+	 * live; in the Hub, where you take every quest; and on your own island or where SkyGlass does not know the place, there the kills alone say it.
+	 * Elsewhere other mobs fill an old quest and nobody does slayer: the wolves among the Glacite mobs, everything that dies in a dungeon.
+	 */
+	public boolean supportsSlayer(SlayerCalc.Type type) {
+		if (this == HUB || this == PRIVATE || this == UNKNOWN) return true;
+		return type == null ? !run() && !mining() && !farming() : slayerMobs(type); // null: a boss SkyGlass does not know yet
+	}
+
+	/** Whether the mobs of this quest live here, and with them its boss. */
+	public boolean slayerMobs(SlayerCalc.Type type) {
+		return type != null && switch (type) {
+			case REVENANT -> this == HUB;
+			case TARANTULA -> this == SPIDER || this == CRIMSON; // the Flaming Spiders of the Burning Desert
+			case SVEN -> this == HUB || this == PARK;
+			case VOID -> this == END;
+			case INFERNO -> this == CRIMSON;
+			case VAMPIRE -> this == RIFT;
+		};
+	}
+
+	/** A run of its own, a dungeon or Kuudra: the cards of what you did before stay away there. */
+	public boolean run() {
+		return this == CATACOMBS || this == KUUDRA;
 	}
 
 	public boolean mining() {
@@ -101,7 +117,7 @@ public enum Island {
 			return DWARVEN;
 		} else if (a.contains("crystal hollows")) {
 			return HOLLOWS;
-		} else if (a.contains("gold mine")) {
+		} else if (a.contains("gold mine") || a.contains("golemforge")) { // 24.12.2026: the Golemforge took the Gold Mine's place
 			return GOLD_MINE;
 		} else if (a.contains("deep caverns")) {
 			return DEEP_CAVERNS;

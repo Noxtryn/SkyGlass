@@ -11,14 +11,14 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/** 24.12.2026: an island as the minimap needs it - its ways as ground, its NPCs, warps and areas. */
+/** 24.12.2026: what the maps know of an island beside its blocks - its ways, its NPCs, warps, areas and places. */
 class MapDataTest {
 	/** Every island that has paths of its own, the Glacite Tunnels at the end. */
 	static final List<Island> ISLANDS = List.of(Island.HUB, Island.PARK, Island.GALATEA, Island.TORRHUS, Island.WINTER, Island.RIFT, Island.SAFARI, Island.END, Island.CRIMSON, Island.GOLD_MINE,
 			Island.DUNGEON_HUB, Island.BAYOU, Island.LOTUS, Island.DEEP_CAVERNS, Island.DWARVEN, Island.HOLLOWS, Island.FARMING, Island.SPIDER);
 
 	private static MapData map(int[][] nodes, int[][] edges, Object[]... named) {
-		return MapData.of(new IslandGraph.Graph(nodes, edges, List.of(named), Map.of()), MapSoil.GRASS, null);
+		return MapData.of(new IslandGraph.Graph(nodes, edges, List.of(named), Map.of()));
 	}
 
 	private static Object[] named(int node, String name, String tag) {
@@ -37,8 +37,12 @@ class MapDataTest {
 			}
 		}
 		assertTrue(MapData.of(Island.DWARVEN, true).marks.size() > 5, "the Glacite Tunnels, a part of the Dwarven Mines");
-		assertNull(MapData.of(Island.PRIVATE, false), "no paths, no map");
-		assertNull(MapData.of(Island.GARDEN, false));
+		for (Island is : new Island[] {Island.UNKNOWN, Island.CATACOMBS, Island.MINESHAFT, Island.KUUDRA}) assertNull(MapData.of(is, false), is + ": no map");
+		for (Island is : new Island[] {Island.PRIVATE, Island.GARDEN}) {
+			MapData d = MapData.of(is, false);
+			assertTrue(d.marks.isEmpty() && d.places.isEmpty() && d.ways.length == 0, "only its blocks: nobody else knows what stands there");
+			assertTrue(d.east - d.west >= 240 && d.south - d.north >= 240 && d.high > d.low + 40);
+		}
 	}
 
 	@Test
@@ -64,39 +68,6 @@ class MapDataTest {
 		assertEquals(List.of(new MapData.Mark(MapData.AREA, "Farm", 10.5, 70, 0.5)), d.marks, "at the point nearest to the middle, and what lies between the areas has no name");
 	}
 
-	/** What the ground is like at the ends of the ways, in their order. */
-	private static List<MapSoil> soils(MapData d) {
-		List<MapSoil> out = new java.util.ArrayList<>();
-		for (byte b : d.soils) out.add(MapSoil.values()[b]);
-		return out;
-	}
-
-	@Test
-	void theGroundIsThatOfTheNearestAreaOnFoot() {
-		// 4 lies right beside 0 but one gets there only over 1 2 3; an area without ground of its own is like the island, a small one without any does not count
-		int[][] nodes = {{0, 70, 0}, {20, 70, 0}, {20, 70, 20}, {0, 70, 20}, {0, 70, 5}}, edges = {{1}, {2}, {3}, {4}, {}};
-		assertEquals(List.of(MapSoil.FOREST, MapSoil.FOREST, MapSoil.FOREST, MapSoil.SNOW, MapSoil.SNOW, MapSoil.SNOW, MapSoil.SNOW, MapSoil.SNOW),
-				soils(map(nodes, edges, named(0, "Forest", "area"), named(3, "Mount Jerry", "area"), named(1, "Sewer", "small_area"))));
-		assertEquals(List.of(MapSoil.FOREST, MapSoil.FOREST, MapSoil.FOREST, MapSoil.GRASS, MapSoil.GRASS, MapSoil.GRASS, MapSoil.GRASS, MapSoil.GRASS),
-				soils(map(nodes, edges, named(0, "Forest", "area"), named(3, "Wizard Tower", "area"))));
-		assertEquals(java.util.Collections.nCopies(8, MapSoil.GRASS), soils(map(nodes, edges)), "no areas at all");
-	}
-
-	@Test
-	void aHouseIsNotTheWholeVillage() {
-		// a street of eleven points every four blocks: the bank's name stands on the first one, the village's nowhere near
-		int[][] nodes = new int[11][], edges = new int[11][];
-		for (int i = 0; i < 11; i++) {
-			nodes[i] = new int[] {4 * i, 70, 0};
-			edges[i] = i < 10 ? new int[] {i + 1} : new int[0];
-		}
-		MapData d = map(nodes, edges, named(0, "Bank", "small_area"), named(10, "Village", "area"));
-		assertEquals(2, d.houses.length, "0-1 and 1-2: what is farther than ten blocks away is no longer inside");
-		assertEquals(0, map(nodes, edges, named(0, "Sewer", "small_area")).houses.length, "no house, no roof");
-		MapData hub = MapData.of(Island.HUB, false);
-		assertTrue(java.util.Arrays.stream(hub.houses).distinct().count() > 15, "the Hub has many");
-	}
-
 	@Test
 	void aWarpIsAPlace() {
 		assertEquals("Castle", MapData.warp("/warp castle"));
@@ -104,5 +75,39 @@ class MapDataTest {
 		assertEquals("Park", MapData.warp("/Warp park"));
 		assertEquals("Dungeon Hub", MapData.warp("/warp dungeon_hub"));
 		assertEquals("Dark Auction", MapData.warp("/warp da"));
+	}
+
+	/** A right-click on a warp of the big map sends its command: for every one of them the one the paths name it by. */
+	@Test
+	void andBackToItsCommand() {
+		int warps = 0;
+		for (Island is : ISLANDS) for (Object[] o : IslandGraph.paths(is, false).named()) {
+			if (!o[2].equals("warp")) continue;
+			String said = ((String) o[1]).toLowerCase(java.util.Locale.ROOT).substring(1);
+			warps++;
+			assertEquals(said.startsWith("warp ") ? said : "warp " + said, MapData.command(new MapData.Mark(MapData.WARP, MapData.warp((String) o[1]), 0, 0, 0)), is.toString());
+		}
+		assertTrue(warps > 20, warps + " warps");
+	}
+
+	/** The smaller places: each name once, clean, and none that a warp, an area or an NPC says already. */
+	@Test
+	void everyPlaceIsThereOnce() {
+		int all = 0;
+		for (Island is : ISLANDS) {
+			MapData d = MapData.of(is, false);
+			all += d.places.size();
+			java.util.Set<String> names = new java.util.HashSet<>();
+			for (MapData.Mark m : d.places) {
+				assertEquals(MapData.PLACE, m.kind());
+				assertTrue(names.add(m.name().toLowerCase(java.util.Locale.ROOT)), is + ": twice " + m.name());
+				assertFalse(m.name().isBlank() || m.name().contains("_") || m.name().startsWith("/") || Character.isLowerCase(m.name().charAt(0)), is + ": " + m.name());
+				assertTrue(d.marks.stream().noneMatch(o -> o.kind() == MapData.AREA && o.name().equalsIgnoreCase(m.name())), is + ": an area as well: " + m.name());
+			}
+		}
+		assertTrue(all > 200, all + " places");
+		MapData d = map(new int[][] {{0, 70, 0}, {30, 70, 0}, {60, 70, 0}, {90, 70, 0}}, new int[][] {{1}, {2}, {3}, {}}, named(0, "/warp castle", "warp"), named(0, "Castle Warp", "poi"),
+				named(1, "bank", "small_area"), named(2, "Bank", "small_area"), named(2, "Liz", "npc"), named(3, "Farm", "area"), named(3, "farm", "poi"), named(3, "Hühnerstall", "poi"));
+		assertEquals(List.of("Bank", "Chicken Coop"), d.places.stream().map(MapData.Mark::name).toList());
 	}
 }

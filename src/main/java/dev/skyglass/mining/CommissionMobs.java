@@ -1,5 +1,6 @@
 package dev.skyglass.mining;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.Island;
 import dev.skyglass.config.GlassConfig;
@@ -7,7 +8,6 @@ import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.decoration.ArmorStand;
@@ -48,10 +48,10 @@ public final class CommissionMobs {
 	/** (2.6) The tags of the glowing mobs, and the ones whose death was counted already (CommissionPace). */
 	private static it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<String> tags = new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<>();
 	private static final it.unimi.dsi.fastutil.ints.IntOpenHashSet COUNTED = new it.unimi.dsi.fastutil.ints.IntOpenHashSet();
-	private static int ticks;
+	private static int ticks = dev.skyglass.pace.Beat.phase();
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(CommissionMobs::tick);
+		Beat.end("mining.CommissionMobs", CommissionMobs::tick);
 	}
 
 	/** The mob names the open commissions ask for (empty: none), from the commissions as the tab list shows them. */

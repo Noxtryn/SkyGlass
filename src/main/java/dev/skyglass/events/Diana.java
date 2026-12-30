@@ -1,4 +1,5 @@
 package dev.skyglass.events;
+import dev.skyglass.pace.Beat;
 import com.google.gson.JsonObject;
 import dev.skyglass.board.ModApi;
 import dev.skyglass.gui.Fx;
@@ -20,7 +21,6 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.Map.Entry;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 
@@ -214,8 +214,8 @@ public final class Diana {
 		} catch (Exception e) {
 			SkyGlass.LOGGER.warn("Diana numbers could not be read: {}", e.toString());
 		}
-		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(DianaSolver::cacheHubTerrain);
-		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(DianaRoll::tick);
+		Beat.end("events.DianaSolver", DianaSolver::cacheHubTerrain);
+		Beat.end("events.DianaRoll", DianaRoll::tick);
 		UseItemCallback.EVENT.register((player, lvl, hand) -> {
 			Minecraft mc = Minecraft.getInstance();
 			if (lvl.isClientSide() && player == mc.player && hand == InteractionHand.MAIN_HAND && GlassConfig.get().diana && GlassConfig.get().dianaGuess && inHub()) {
@@ -260,7 +260,7 @@ public final class Diana {
 	}
 
 	/** Digging right now: something of the ritual happened in the last three minutes. */
-	static boolean active(long now) {
+	public static boolean active(long now) {
 		return lastAt > 0 && now - lastAt < 180_000;
 	}
 
@@ -336,8 +336,8 @@ public final class Diana {
 				Minecraft mc = Minecraft.getInstance();
 				if (mc.player != null) {
 					// the one you must not miss: a deep bell and a rising tone, also with the burrow tones off
-					mc.player.playSound(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BELL.value(), 1f, 0.6f);
-					mc.player.playSound(net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP, 0.7f, 0.7f);
+					dev.skyglass.sound.Tones.play(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BELL.value(), 1f, 0.6f);
+					dev.skyglass.sound.Tones.play(net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP, 0.7f, 0.7f);
 				}
 				if (mob.equals("Sphinx")) sphinxUntil = now + 120_000;
 			}
@@ -514,6 +514,7 @@ public final class Diana {
 		}
 		NAMES.putIfAbsent(id, name);
 		MONEY.gain(id, name, delta);
+		dev.skyglass.replay.Replay.gain(id, name, delta);
 		if (!id.equals(DianaRewards.HILT)) LIT.put(id, now);
 		dirty = true;
 		cardAt = 0;
@@ -1018,12 +1019,13 @@ public final class Diana {
 	 * "Effects: Off". With "Effects: Minimal" only a few of them (amount 1); the full amount ({@code dianaParticles}) is for "Effects: Full".
 	 */
 	private static void sparks(Minecraft mc, GlassConfig cfg, long now) {
-		if (cfg.dianaParticles <= 0 || cfg.effects <= 0) return;
+		int effects = dev.skyglass.pace.Brake.cap(cfg.effects);
+		if (cfg.dianaParticles <= 0 || effects <= 0) return;
 		var cam = mc.gameRenderer.mainCamera();
 		var fw = cam.forwardVector();
 		var lv = cam.leftVector();
 		Vec3 forward = new Vec3(fw.x(), fw.y(), fw.z()).normalize(), right = new Vec3(-lv.x(), -lv.y(), -lv.z()).normalize();
-		int amount = cfg.effects >= 2 ? cfg.dianaParticles : 1; // Minimal: few; Full: the chosen amount
+		int amount = effects >= 2 ? cfg.dianaParticles : 1; // Minimal: few; Full: the chosen amount
 		if (SPARKS.update(SOURCES, cam.position(), forward, right, now, amount)) Gizmos.addGizmo(SPARKS).setAlwaysOnTop();
 	}
 

@@ -464,7 +464,7 @@ final class BoardModules {
 
 	static void slayer(List<Row> rows, BoardState st, GlassConfig cfg) {
 		if (!cfg.boardSlayer || !st.hasSlayer()) return;
-		if (!BoardTracker.slayer.doing()) return; // 6.4 (asked for, stricter): only while you clearly do slayer
+		if (!BoardTracker.slayer.doing(BoardReader.island())) return; // 6.4 (asked for, stricter): only while you clearly do slayer
 		rows.add(BoardLayout.sep("Slayer"));
 		SlayerCalc.Info in = cfg.boardSlayerMath ? BoardTracker.slayer.info() : null;
 		if (in == null || in.phase() == SlayerCalc.Phase.NONE) {

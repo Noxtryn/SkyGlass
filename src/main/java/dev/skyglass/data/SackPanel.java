@@ -3,6 +3,7 @@ package dev.skyglass.data;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.gui.Glass;
 import dev.skyglass.gui.GlassKit;
+import dev.skyglass.gui.ItemPictures;
 import dev.skyglass.ui.Bands;
 import dev.skyglass.ui.Controls;
 import dev.skyglass.ui.Texts;
@@ -107,7 +108,8 @@ final class SackPanel {
 		Glass.begin();
 		try {
 			int r = Math.max(6, Math.min(12, GlassConfig.get().cornerRadius + 4));
-			GlassKit.pane(g, px, py, pw, ph, r);
+			GlassKit.sheet(g, px, py, pw, ph, r);
+			texts.clear = true;
 			Bands.head(g, px, py, pw, r, TINT, 1f);
 			if (oneSack) {
 				int hov = inside(mx, my, px + PAD, segY, sw, 16) ? (mx < px + PAD + sw / 2 ? 0 : 1) : -1;
@@ -127,8 +129,8 @@ final class SackPanel {
 		g.pose().scale(2f, 2f);
 		g.text(font, t, 0, 0, 0xFF000000 | dev.skyglass.mmm.MoneyCards.GOLD, false);
 		g.pose().popMatrix();
-		g.text(font, "coins", px + PAD + font.width(t) * 2 + 3, heroY + 8, Ui.SECONDARY, false);
-		g.text(font, String.format(Locale.ROOT, "%,d kinds · %,d items", shown.size(), items), px + PAD, capY, Ui.SECONDARY, false);
+		g.text(font, "coins", px + PAD + font.width(t) * 2 + 3, heroY + 8, GlassKit.SHEET_NOTE, false);
+		g.text(font, String.format(Locale.ROOT, "%,d kinds · %,d items", shown.size(), items), px + PAD, capY, GlassKit.SHEET_NOTE, false);
 		list(g, font, mx, my, max);
 	}
 
@@ -140,7 +142,7 @@ final class SackPanel {
 				String e = Sacks.rows().isEmpty() ? "Open each sack once - SkyGlass remembers them." : query.isEmpty() ? "This sack is empty." : "Nothing called “" + query + "”";
 				int ly = listTop + 6;
 				for (String l : Texts.wrap(font, e, pw - 2 * PAD)) {
-					g.text(font, l, px + PAD, ly, Ui.SECONDARY, false);
+					g.text(font, l, px + PAD, ly, GlassKit.SHEET_NOTE, false);
 					ly += 10;
 				}
 				return;
@@ -163,7 +165,7 @@ final class SackPanel {
 			}
 			for (int i = first; i < last; i++) {
 				ItemStack icon = Icons.of(shown.get(i).id());
-				if (icon != null) g.item(icon, px + PAD - 2, base + i * ROW + 2);
+				if (icon != null) ItemPictures.item(g, icon, px + PAD - 2, base + i * ROW + 2);
 			}
 			for (int i = first; i < last; i++) {
 				Sacks.Row r = shown.get(i);
@@ -171,7 +173,7 @@ final class SackPanel {
 				String v = r.value() >= 1 ? Prices.fmt(r.value()) : "";
 				int vw = v.isEmpty() ? 0 : font.width(v);
 				g.text(font, Texts.fit(font, r.name(), pw - 28 - PAD - vw - 6), px + 28, ry + 2, Ui.LABEL, false);
-				g.text(font, String.format(Locale.ROOT, "%,d", r.count()), px + 28, ry + 11, Ui.SECONDARY, false);
+				g.text(font, String.format(Locale.ROOT, "%,d", r.count()), px + 28, ry + 11, GlassKit.SHEET_NOTE, false);
 				if (vw > 0) g.text(font, v, px + pw - PAD - vw, ry + 6, 0xFF000000 | TINT, false);
 			}
 		} finally {

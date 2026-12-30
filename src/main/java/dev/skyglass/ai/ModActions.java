@@ -201,6 +201,7 @@ final class ModActions {
 					for (String place : IslandGraph.namesHere()) if (place.toLowerCase(Locale.ROOT).contains(want) && out.size() < 40) out.add("place: " + place);
 				}
 				for (String ore : TunnelOres.names()) if (!want.isEmpty() && (ore.contains(want) || want.contains(ore))) out.add("ore or gemstone of the Glacite Tunnels: " + ore);
+				for (String gem : TunnelOres.lookedFor()) if (!want.isEmpty() && (gem.contains(want) || want.contains(gem))) out.add("gemstone the mod looks for around the player (no known place in the Glacite Tunnels): " + gem);
 				for (RouteLibrary.Saved r : RouteLibrary.all()) {
 					if ((r.name() + " " + r.island()).toLowerCase(Locale.ROOT).contains(want) && out.size() < 60) out.add("saved route: " + r.name() + " (" + r.island() + ", " + r.points().size() + " points)");
 				}
@@ -221,7 +222,7 @@ final class ModActions {
 				String said = IslandGraph.go(name.strip(), COLOR);
 				if (said == null) { // "jade": to the nearest one in the Glacite Tunnels - or, from elsewhere, what the player has to do first
 					said = TunnelOres.guide(name);
-					if (said != null && !TunnelOres.leading()) return said + " (the player warps there: /warp base)";
+					if (said != null && !TunnelOres.leading()) return TunnelOres.waits() ? said + " (the player warps there: /warp base)" : said;
 				}
 				if (said == null) return "\"" + name + "\" is no place of the island the player is on and no saved route. Use find.";
 				Navigator.Target to = Navigator.target();
@@ -245,7 +246,7 @@ final class ModActions {
 
 	// ------------------------------------------------------------------------------------------------ windows
 
-	private static final String WINDOWS = "settings (with setting: an id from mod_settings find), planner, hud_editor, waypoints, diana_profile, skyattribute, skyforge";
+	private static final String WINDOWS = "settings (with setting: an id from mod_settings find), coach (what to do next, goals, gear, guides), planner, hud_editor, waypoints, diana_profile, skyattribute, skyforge";
 
 	private static String open(String window, String setting) {
 		String title;
@@ -258,6 +259,10 @@ final class ModActions {
 				make = id == null ? dev.skyglass.settings.SettingsScreen::new : p -> AiSettings.show(p, id);
 				break;
 			}
+			case "coach":
+				title = "the coach";
+				make = dev.skyglass.coach.CoachScreen::new;
+				break;
 			case "planner":
 				title = "the planner";
 				make = dev.skyglass.planner.DashboardScreen::new;

@@ -1,5 +1,6 @@
 package dev.skyglass.mining;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.Island;
 import dev.skyglass.board.TabInfo;
@@ -16,7 +17,6 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
@@ -43,14 +43,14 @@ public final class ShaftRun {
 	private static int corpses, scraps;
 	/** A corpse still closed was seen in this visit, and the title was shown. */
 	private static boolean sawOpen, told;
-	private static int ticks;
+	private static int ticks = dev.skyglass.pace.Beat.phase();
 
 	/** This session: visits, their time, corpses, scraps, and the powder for leaving; the last visit's time and corpses. */
 	private static int runs, allCorpses, allScraps, lastCorpses;
 	private static long allMs, allBonus, lastMs;
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(ShaftRun::tick);
+		Beat.end("mining.ShaftRun", ShaftRun::tick);
 		ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
 			if (overlay) return;
 			String t = message.getString();

@@ -68,7 +68,7 @@ public final class RolesCloud {
 	private static volatile List<String> achievements = List.of();
 	private static long played, tickAt;
 	private static boolean wasOn;
-	private static int ticks;
+	private static int ticks = dev.skyglass.pace.Beat.phase();
 
 	public static boolean on() {
 		return GlassConfig.get().rolesOnline && AiCloud.available() && dev.skyglass.Edition.online();

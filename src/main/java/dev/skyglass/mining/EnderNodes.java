@@ -1,12 +1,12 @@
 package dev.skyglass.mining;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.Island;
 import dev.skyglass.config.GlassConfig;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
@@ -44,10 +44,10 @@ public final class EnderNodes {
 	private static ClientLevel level;
 	/** In The End with the switch on (worked out twice a second, so a particle packet costs one check elsewhere). */
 	private static boolean here;
-	private static int ticks;
+	private static int ticks = dev.skyglass.pace.Beat.phase();
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(EnderNodes::tick);
+		Beat.end("mining.EnderNodes", EnderNodes::tick);
 	}
 
 	private static boolean node(BlockState s) {

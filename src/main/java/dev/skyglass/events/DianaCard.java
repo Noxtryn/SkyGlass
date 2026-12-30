@@ -243,7 +243,7 @@ public final class DianaCard {
 		float fresh = fx ? MONEY.fresh(now) : 0f;
 		w.hero(shown >= 100_000_000 ? Prices.fmt(shown) : dev.skyglass.util.Num.grouped(Math.round(shown)), "coins").heroSign(Signs.COIN)
 				.heroColor(dev.skyglass.gui.Glass.lerp(0xFF000000 | MoneyCards.GOLD, 0xFF6BE68A, fresh * 0.8f));
-		w.row(null, "Per hour", Ui.FIELD, allMs < 60_000 ? "" : Prices.fmt(allTime / hours), allMs < 60_000 ? "after the first minute" : "all time", 0xFF000000 | Hues.GOOD).sign(Signs.UP, Hues.GOOD);
+		w.row(null, "Per hour", Ui.FIELD, allMs < 60_000 ? "" : Prices.fmt(allTime / hours), allMs < 60_000 ? "after the first minute" : "", 0xFF000000 | Hues.GOOD).sign(Signs.UP, Hues.GOOD);
 		if (GlassConfig.get().mmmGoals) {
 			float progress = MONEY.shownGoalProgress(fx);
 			w.bar(null, "Session goal", MoneyCards.QUIET, Prices.fmt(MONEY.shownGoal(fx)), Math.round(progress * 100) + "%", progress, GOLD).sign(Signs.FLAG, GOLD);
@@ -294,10 +294,6 @@ public final class DianaCard {
 		}
 		if (rest > 0) w.row(null, "+ " + rest + " · /sg diana stats", dev.skyglass.ui.Ui.SECONDARY,
 				restValue >= 1 ? Prices.fmt(restValue) : "", "", dev.skyglass.ui.Ui.SECONDARY);
-		List<String> parts = new ArrayList<>();
-		if (total.bestMf > 0) parts.add("best MF " + total.bestMf + "% (" + total.bestMfItem + ")");
-		if (session.burrows > 0) parts.add("this session " + dev.skyglass.util.Num.grouped(session.burrows) + " burrows, " + Prices.fmt(MONEY.profit()));
-		if (!parts.isEmpty()) w.foot(String.join(" · ", parts));
 		return w.layout(font);
 	}
 

@@ -1,5 +1,6 @@
 package dev.skyglass.packs;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.SkyGlass;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.fabricmc.fabric.api.resource.ResourcePackActivationType;
@@ -27,13 +28,19 @@ public final class IconPack {
 	private static boolean selected;
 	private static long selectedAt;
 
+	/** The packs in use; none while there is no game yet (a setting asked by a test or very early). */
+	private static java.util.Collection<String> inUse() {
+		Minecraft mc = Minecraft.getInstance();
+		return mc == null || mc.getResourcePackRepository() == null ? java.util.List.of() : mc.getResourcePackRepository().getSelectedIds();
+	}
+
 	/** Whether the pack is among the selected ones; looked up at most once a second. */
 	public static boolean selected() {
 		long now = System.currentTimeMillis();
 		if (now - selectedAt >= 1000 || now < selectedAt) {
 			selectedAt = now;
 			boolean on = false;
-			for (String id : Minecraft.getInstance().getResourcePackRepository().getSelectedIds()) {
+			for (String id : inUse()) {
 				if (matches(id)) {
 					on = true;
 					break;
@@ -44,14 +51,14 @@ public final class IconPack {
 		return selected;
 	}
 
-	/** (11.12.2026) The second theme: the same icons drawn new - only the symbol, no tile (tools/pack/icons-modern.html). */
+	/** (11.12.2026) The second theme: the same icons drawn new - only the symbol, no tile (tools/icons/pack.py). */
 	static final String MODERN_ID = "skyglass:skyglass_icons_modern";
 
 	/** Which icons are on: 0 none, 1 Classic (the tiles), 2 Modern (only the symbols). */
 	public static int theme() {
 		if (!selected()) return 0;
-		for (String id : Minecraft.getInstance().getResourcePackRepository().getSelectedIds()) if (id.equals(MODERN_ID)) return 2;
-		for (String id : Minecraft.getInstance().getResourcePackRepository().getSelectedIds()) if (matches(id)) return 1;
+		for (String id : inUse()) if (id.equals(MODERN_ID)) return 2;
+		for (String id : inUse()) if (matches(id)) return 1;
 		return 2; // from the SkyGlass Pack
 	}
 
@@ -104,7 +111,7 @@ public final class IconPack {
 	}
 
 	public static void init() {
-		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(IconPack::offer);
+		Beat.end("packs.IconPack", IconPack::offer);
 		FabricLoader.getInstance().getModContainer(SkyGlass.MOD_ID).ifPresent(container ->
 				ResourceManagerHelper.registerBuiltinResourcePack(Identifier.fromNamespaceAndPath("skyglass", "skyglass_icons"),
 						container, Component.literal("SkyGlass Icons"), ResourcePackActivationType.DEFAULT_ENABLED));

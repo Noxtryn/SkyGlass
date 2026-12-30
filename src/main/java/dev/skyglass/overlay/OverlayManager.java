@@ -1,14 +1,15 @@
 package dev.skyglass.overlay;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.SkyGlass;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.data.PageStore;
 import dev.skyglass.gui.Anim;
 import dev.skyglass.gui.Glass;
 import dev.skyglass.sets.EquipmentOverlay;
+import dev.skyglass.sets.LoadoutMenu;
 import dev.skyglass.sets.SetsOverlay;
 import dev.skyglass.storage.StorageOverlay;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
@@ -46,7 +47,7 @@ public final class OverlayManager {
 					});
 				}
 				// Ctrl+Shift+D on any chest-like menu writes its title and slots to config/skyglass/dumps
-				ScreenKeyboardEvents.allowKeyPress(screen).register((s, e) -> {
+				first(ScreenKeyboardEvents.allowKeyPress(screen), (s, e) -> {
 					if (e.hasControlDown() && e.hasShiftDown() && e.key() == com.mojang.blaze3d.platform.InputConstants.KEY_D) {
 						dev.skyglass.Dump.current();
 						return false;
@@ -60,12 +61,12 @@ public final class OverlayManager {
 			if (overlay == null) return;
 			ACTIVE.put(screen, overlay);
 
-			ScreenMouseEvents.allowMouseClick(screen).register((s, e) -> !intercept(overlay) || !safe(overlay, () -> overlay.mouseClicked(e)));
-			ScreenMouseEvents.allowMouseRelease(screen).register((s, e) -> !intercept(overlay) || !safe(overlay, () -> overlay.mouseReleased(e)));
-			ScreenMouseEvents.allowMouseScroll(screen).register((s, mx, my, sx, sy) -> !intercept(overlay) || !safe(overlay, () -> overlay.mouseScrolled(mx, my, sx, sy)));
-			ScreenMouseEvents.allowMouseDrag(screen).register((s, e, dx, dy) -> !intercept(overlay) || !safe(overlay, () -> overlay.mouseDragged(e, dx, dy)));
-			ScreenKeyboardEvents.allowKeyPress(screen).register((s, e) -> !intercept(overlay) || !safe(overlay, () -> overlay.keyPressed(e)));
-			ScreenKeyboardEvents.allowCharType(screen).register((s, e) -> !intercept(overlay) || !safe(overlay, () -> overlay.charTyped(e)));
+			first(ScreenMouseEvents.allowMouseClick(screen), (s, e) -> !intercept(overlay) || !safe(overlay, () -> overlay.mouseClicked(e)));
+			first(ScreenMouseEvents.allowMouseRelease(screen), (s, e) -> !intercept(overlay) || !safe(overlay, () -> overlay.mouseReleased(e)));
+			first(ScreenMouseEvents.allowMouseScroll(screen), (s, mx, my, sx, sy) -> !intercept(overlay) || !safe(overlay, () -> overlay.mouseScrolled(mx, my, sx, sy)));
+			first(ScreenMouseEvents.allowMouseDrag(screen), (s, e, dx, dy) -> !intercept(overlay) || !safe(overlay, () -> overlay.mouseDragged(e, dx, dy)));
+			first(ScreenKeyboardEvents.allowKeyPress(screen), (s, e) -> !intercept(overlay) || !safe(overlay, () -> overlay.keyPressed(e)));
+			first(ScreenKeyboardEvents.allowCharType(screen), (s, e) -> !intercept(overlay) || !safe(overlay, () -> overlay.charTyped(e)));
 			ScreenEvents.remove(screen).register(s -> {
 				ACTIVE.remove(s);
 				overlay.removed();
@@ -73,7 +74,7 @@ public final class OverlayManager {
 			});
 		});
 
-		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+		Beat.end("overlay.OverlayManager", mc -> {
 			if (mc.gui.screen() != null) {
 				Overlay o = ACTIVE.get(mc.gui.screen());
 				if (o != null && !o.broken) {
@@ -87,7 +88,20 @@ public final class OverlayManager {
 				}
 			}
 			PageStore.get().tick();
+			dev.skyglass.gui.ItemPictures.tick();
 		});
+	}
+
+	/** Ahead of everybody else who listens to a screen. */
+	private static final net.minecraft.resources.Identifier FIRST = net.minecraft.resources.Identifier.fromNamespaceAndPath(SkyGlass.MOD_ID, "first");
+
+	/**
+	 * An overlay hears of the mouse and the keys before other mods do (26.12.2026): what they put on a menu does not show under it, but their lists at the
+	 * side still took the wheel and the clicks there.
+	 */
+	private static <T> void first(net.fabricmc.fabric.api.event.Event<T> event, T listener) {
+		event.addPhaseOrdering(FIRST, net.fabricmc.fabric.api.event.Event.DEFAULT_PHASE);
+		event.register(FIRST, listener);
 	}
 
 	private static Overlay create(ContainerScreen screen) {
@@ -104,7 +118,7 @@ public final class OverlayManager {
 			case ENDER_CHEST, BACKPACK, STORAGE_OVERVIEW -> c.storageOverlay ? new StorageOverlay(screen, m) : null;
 			case WARDROBE -> c.wardrobeOverlay ? new SetsOverlay(screen, m, SetsOverlay.Mode.WARDROBE) : null;
 			case EQUIPMENT_SETS -> c.equipmentOverlay ? new SetsOverlay(screen, m, SetsOverlay.Mode.EQUIPMENT_SETS) : null;
-			case LOADOUTS -> c.loadoutOverlay ? new SetsOverlay(screen, m, SetsOverlay.Mode.LOADOUTS) : null;
+			case LOADOUTS -> c.loadoutOverlay ? new SetsOverlay(screen, m, SetsOverlay.Mode.LOADOUTS) : c.loadoutPages && m.pages() > 1 ? new LoadoutMenu(screen, m) : null;
 			case EQUIPMENT -> c.equipmentOverlay ? new EquipmentOverlay(screen, m) : null;
 		};
 	}
@@ -178,5 +192,18 @@ public final class OverlayManager {
 
 	public static Overlay get(Screen screen) {
 		return ACTIVE.get(screen);
+	}
+
+	/** Whether an overlay takes the whole screen: nothing else belongs beside the menu then. */
+	public static boolean covers(Screen screen) {
+		Overlay o = ACTIVE.get(screen);
+		return o != null && o.box() == null;
+	}
+
+	/** Where the menu stands - or the overlay's panel in its place: {left, top, width, height}. */
+	public static int[] box(Screen screen) {
+		Overlay o = ACTIVE.get(screen);
+		int[] own = o == null || !intercept(o) ? null : o.box();
+		return own != null ? own : ((dev.skyglass.gui.GlassContainers.Access) screen).skyglass$box();
 	}
 }

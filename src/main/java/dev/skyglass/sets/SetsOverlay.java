@@ -5,9 +5,12 @@ import dev.skyglass.config.GlassConfig;
 import dev.skyglass.data.ItemUtil;
 import dev.skyglass.data.PageData;
 import dev.skyglass.data.PageStore;
+import dev.skyglass.data.Rarity;
 import dev.skyglass.gui.Glass;
 import dev.skyglass.overlay.Overlay;
+import dev.skyglass.overlay.OverlayStyle;
 import dev.skyglass.overlay.ScreenKind;
+import dev.skyglass.overlay.Scroll;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 import net.minecraft.client.input.KeyEvent;
@@ -114,8 +117,86 @@ public final class SetsOverlay extends Overlay {
 	}
 
 	/** A place in the grid: a card, or a ghost standing in for a page that has not been loaded yet. */
-	private record Cell(Card card, int ghostPage) {
+	private record Cell(Card card, View view, int ghostPage) {
+		private Cell(Card card, int ghostPage) {
+			this(card, null, ghostPage);
+		}
 	}
+
+	/** A card with what about it stays the same from one frame to the next. */
+	private final class View {
+		private final Card c;
+		private final Status st;
+		private final boolean fav, nothing;
+		/** Its names in {@link #anim}. */
+		private final String light, lift;
+		/** The colour it lights up in (-1: none): green the one you wear, the others in their rarity. */
+		private final int shine;
+		/** What a loadout stands for. */
+		private final List<ItemStack> equipment, armor;
+		/** The rarities of what the figure wears, for the line at its feet. */
+		private final List<Integer> colors;
+		/** What stands on it (null: nothing) and how wide that is; of an unknown entry its name in lines. */
+		private final String title;
+		private final int titleW;
+		private final List<FormattedCharSequence> name;
+		private final PlayerFigure.Kept figure;
+		private final ClickAction click, heart;
+		/** Where it was drawn last, and its heart. */
+		private int x, y, w, h, hx, hy;
+		/** When it was equipped: it pops for a moment. */
+		private long popped;
+
+		private View(Card c, int w, boolean fav) {
+			String key = c.page() + ":" + c.number();
+			this.c = c;
+			this.fav = fav;
+			st = effective(c);
+			light = "card" + key;
+			lift = "lift" + key;
+			boolean column = c.look() == Look.COLUMN;
+			nothing = column && !PlayerFigure.hasPieces(c.pieces());
+			shine = st == Status.EQUIPPED ? GREEN : column ? shine(c.pieces()) : -1;
+			equipment = c.loadout() == null ? List.of() : equipmentFor(c.loadout(), st == Status.EQUIPPED);
+			armor = c.loadout() == null ? c.pieces() : armorFor(c.loadout(), st == Status.EQUIPPED);
+			colors = armor.stream().map(Rarity::colorOf).toList();
+			title = compact || c.look() == Look.TILE || !GlassConfig.get().cardLabels ? null : fitTitle(c, mode == Mode.LOADOUTS ? w - 14 - heartW - 3 : w - 8);
+			titleW = title == null ? 0 : font.width(title);
+			name = c.look() == Look.TILE ? font.split(FormattedText.of(Glass.ellipsize(font, c.label(), 2 * (w - 10))), w - 8) : List.of();
+			figure = figures.computeIfAbsent(key, k -> new PlayerFigure.Kept());
+			click = (b, shift, ctrl) -> {
+				if (b == 0 || b == 1) activate(c, b);
+				if (b == 0 && st != Status.EQUIPPED && st != Status.LOCKED && GlassConfig.get().menuMoments && dev.skyglass.gui.Fx.light()) { // equipped: a pop, a chime (sparkles with Full)
+					pops.put(key, popped = System.currentTimeMillis());
+					dev.skyglass.gui.Sparkles.burst(x + this.w / 2f, y + h / 2f, GREEN, 14);
+					if (mc.player != null) dev.skyglass.sound.Tones.play(net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME, 0.6f, 1.3f);
+				}
+			};
+			heart = (b, shift, ctrl) -> {
+				if (b == 0 && !fav && GlassConfig.get().menuMoments) dev.skyglass.gui.Sparkles.burst(hx + heartW / 2f, hy + 4, HEART, 8);
+				if (b == 0) toggleFavorite(c);
+				else if (b == 1) activate(c, 1); // a right click is the menu's own edit, wherever on the card it lands
+			};
+			popped = pops.getOrDefault(key, 0L);
+		}
+	}
+
+	/** Which cards there are and how big everything is. */
+	private static final class Plan {
+		private final List<List<Cell>> lines = new ArrayList<>();
+		private int cell, cw, ch, gridW, contentH, panelW, panelH;
+		private boolean favorites;
+		/** The quiet line in the header. */
+		private String line;
+	}
+
+	private final Since planned = new Since();
+	private Plan plan;
+	/** How wide the heart is, in the letters of the overlay: they are only on while a frame is drawn. */
+	private int heartW;
+	/** By card: what is remembered of its figure, and when it was equipped (both outlast a new plan). */
+	private final Map<String, PlayerFigure.Kept> figures = new HashMap<>();
+	private final Map<String, Long> pops = new HashMap<>();
 
 	private record Cached(long time, List<Card> cards) {
 	}
@@ -136,7 +217,7 @@ public final class SetsOverlay extends Overlay {
 
 	/** UI state per mode; static so it survives the screen being replaced when the page changes. */
 	private static final class Ui {
-		float scrollTarget, scrollView;
+		final Scroll scroll = new Scroll();
 		boolean showAll;
 		long lastSeen;
 		int equipped = -1;
@@ -149,12 +230,13 @@ public final class SetsOverlay extends Overlay {
 	private static final int ARMOR_ROWS = 4;
 	private static final int STATUS_ROW = 4;
 
-	private static final int PAD = 6;
-	private static final int GAP = 5;
-	private static final int BAR_H = 16;
-	private static final int BAR_GAP = 5;
+	private static final int PAD = 8;
+	private static final int GAP = 6;
+	/** Below the cards: the label of the equipped one stands over their lower edge. */
+	private static final int LABEL = 4;
 	private static final int GREEN = 0x6BE88A;
 	private static final int HEART = 0xFF5A5A;
+	private static final String HEART_SIGN = "\u2665";
 
 	private final Mode mode;
 	private final Ui ui;
@@ -167,9 +249,8 @@ public final class SetsOverlay extends Overlay {
 	private String status = "";
 	private long statusUntil;
 	private int bodyX, bodyY, bodyW, bodyH;
-	private int tileW, colGap, header; // symbol tile width / loadout column gap / card header height of the current frame
+	private int tileW, colGap, header; // symbol tile width / loadout column gap / card header height of the plan
 	private boolean compact;
-	private float maxScroll;
 
 	public SetsOverlay(ContainerScreen screen, ScreenKind.Match match, Mode mode) {
 		super(screen, match);
@@ -493,7 +574,7 @@ public final class SetsOverlay extends Overlay {
 
 	/** Pieces of the wardrobe / equipment-set slots we have seen, looked up by slot number. */
 	private static final class Lookup {
-		private record Entry(long signature, Map<Integer, List<ItemStack>> byNumber, Map<String, List<ItemStack>> resolved) {
+		private record Entry(long version, Map<Integer, List<ItemStack>> byNumber, Map<String, List<ItemStack>> resolved) {
 		}
 
 		private static final Map<String, Entry> CACHE = new HashMap<>();
@@ -501,19 +582,16 @@ public final class SetsOverlay extends Overlay {
 		static List<ItemStack> pieces(String prefix, int number) {
 			if (number <= 0) return List.of();
 			PageStore store = PageStore.get();
-			long sig = System.identityHashCode(store.all());
-			for (PageData d : store.all().values()) {
-				if (d.key.startsWith(prefix + ":")) sig = sig * 31 + d.time;
-			}
+			long version = store.version();
 			Entry e = CACHE.get(prefix);
-			if (e == null || e.signature() != sig) {
+			if (e == null || e.version() != version) {
 				Map<Integer, List<ItemStack>> map = new HashMap<>();
 				for (PageData d : store.all().values()) {
 					if (!d.key.startsWith(prefix + ":") || !isSetLayout(d)) continue;
 					int page = intOr(d.key.substring(prefix.length() + 1));
 					for (Card c : extractArmor(d, Math.max(1, page), Look.COLUMN)) map.put(c.number(), c.pieces());
 				}
-				e = new Entry(sig, map, new HashMap<>());
+				e = new Entry(version, map, new HashMap<>());
 				CACHE.put(prefix, e);
 			}
 			return e.byNumber().getOrDefault(number, List.of());
@@ -707,25 +785,35 @@ public final class SetsOverlay extends Overlay {
 		for (int i = 0; i < row.size(); i += maxCols) lines.add(row.subList(i, Math.min(row.size(), i + maxCols)));
 	}
 
-	@Override
-	public void extract(GuiGraphicsExtractor g, int mx, int my) {
-		beginFrame(g, mx, my);
-		GlassConfig cfg = GlassConfig.get();
-		int W = g.guiWidth(), H = g.guiHeight();
+	private static final EquipmentSlot[] WORN = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+
+	/** Another number when you wear something else: the active loadout shows that when nothing is known of its armor. */
+	private long worn() {
+		if (mode != Mode.LOADOUTS || mc.player == null) return 0;
+		long n = 0;
+		for (EquipmentSlot e : WORN) n = n * 31 + System.identityHashCode(mc.player.getItemBySlot(e));
+		return n;
+	}
+
+	private static int equipped(Mode m) {
+		Ui u = UIS.get(m);
+		return u == null ? -1 : u.equipped;
+	}
+
+	/** Every page's cards, how they stand and how big they are (26.12.2026: worked out when something changed, not in every frame). */
+	private Plan plan(GlassConfig cfg, int W, int H) {
+		Plan plan = new Plan();
 		int margin = 4;
+		heartW = font.width(HEART_SIGN);
 
 		// ---- cards of every page we know; locked ones are not shown at all
 		Map<Integer, List<Card>> byPage = new HashMap<>();
 		List<Card> all = new ArrayList<>();
-		List<Integer> missing = new ArrayList<>();
 		Look look = null;
 		int perPage = 0;
 		for (int p = 1; p <= pages; p++) {
 			List<Card> cs = cards(p);
-			if (cs == null) {
-				missing.add(p);
-				continue;
-			}
+			if (cs == null) continue;
 			List<Card> shown = new ArrayList<>();
 			for (Card c : cs) {
 				if (effective(c) != Status.LOCKED) shown.add(c);
@@ -744,8 +832,8 @@ public final class SetsOverlay extends Overlay {
 		for (Card c : all) {
 			if (favNumbers.contains(c.number())) favCards.add(c);
 		}
-		favMode = !favCards.isEmpty() && !ui.showAll;
-		ui.lastSeen = System.currentTimeMillis();
+		plan.favorites = !favCards.isEmpty();
+		favMode = plan.favorites && !ui.showAll;
 
 		List<List<Cell>> rows = new ArrayList<>();
 		if (favMode) {
@@ -781,7 +869,7 @@ public final class SetsOverlay extends Overlay {
 
 		// ---- symbol size: the biggest one for which all rows fit the screen
 		int availW = W - 2 * margin - 2 * PAD;
-		int availH = H - 2 * margin - 2 * PAD - BAR_GAP - BAR_H - dev.skyglass.overlay.OverlayStyle.HEAD;
+		int availH = H - 2 * margin - 2 * PAD - LABEL - OverlayStyle.HEAD;
 		int maxCell = look == Look.TRIPLE ? 30 : 36;
 		int cell = look == Look.TILE ? 16 : maxCell;
 		int widest = 1;
@@ -812,89 +900,102 @@ public final class SetsOverlay extends Overlay {
 		compact = compactHeader(look, ws);
 		int lineMax = 1;
 		for (List<Cell> line : lines) lineMax = Math.max(lineMax, line.size());
-		int gridW = lineMax * cw + (lineMax - 1) * GAP;
-		int contentH = lines.isEmpty() ? ch : lines.size() * ch + (lines.size() - 1) * GAP;
+		plan.cell = cell;
+		plan.cw = cw;
+		plan.ch = ch;
+		plan.gridW = lineMax * cw + (lineMax - 1) * GAP;
+		plan.contentH = lines.isEmpty() ? ch : lines.size() * ch + (lines.size() - 1) * GAP;
+		plan.panelW = Math.min(W - 2 * margin, Math.max(plan.gridW + 2 * PAD, OverlayStyle.WORDS + 90));
+		bodyW = plan.gridW;
+		bodyH = Math.min(plan.contentH, availH);
+		plan.panelH = OverlayStyle.HEAD + PAD + bodyH + LABEL + PAD;
+		for (List<Cell> line : lines) {
+			List<Cell> done = new ArrayList<>(line.size());
+			for (Cell c : line) done.add(c.card() == null ? c : new Cell(c.card(), new View(c.card(), cw, favNumbers.contains(c.card().number())), 0));
+			plan.lines.add(done);
+		}
+		plan.line = (ui.equipped > 0 ? (mode == Mode.LOADOUTS ? "Loadout " : "Slot ") + ui.equipped + " equipped" : "Nothing equipped")
+				+ (favMode ? "  \u00b7  favorites" : "  \u00b7  " + all.size() + (mode == Mode.LOADOUTS ? " loadouts" : " sets"));
+		return plan;
+	}
 
-		// ---- bottom bar: Edit (back to the normal menu) and the favourites toggle
-		int editW = font.width("Edit") + 20 + Math.round((ws - 1f) * 24);
-		int heartW = 18 + Math.round((ws - 1f) * 8);
-		boolean heartButton = !favCards.isEmpty();
-		int barW = editW + (heartButton ? 4 + heartW : 0);
-		int panelW = Math.min(W - 2 * margin, Math.max(gridW, barW) + 2 * PAD);
-		bodyH = Math.min(contentH, availH);
-		panelW = Math.max(panelW, Math.min(W - 2 * margin, 220));
-		int panelH = dev.skyglass.overlay.OverlayStyle.HEAD + PAD + bodyH + BAR_GAP + BAR_H + PAD;
-		int panelX = (W - panelW) / 2;
-		int panelY = (H - panelH) / 2;
-		bodyW = gridW;
-		bodyX = panelX + (panelW - gridW) / 2;
-		bodyY = panelY + dev.skyglass.overlay.OverlayStyle.HEAD + PAD;
+	@Override
+	public void extract(GuiGraphicsExtractor g, int mx, int my) {
+		beginFrame(g, mx, my);
+		GlassConfig cfg = GlassConfig.get();
+		int W = g.guiWidth(), H = g.guiHeight();
+		ui.lastSeen = System.currentTimeMillis();
+		if (planned.changed(W, H, store.version(), style, ui.equipped, ui.showAll, equipped(Mode.WARDROBE), equipped(Mode.EQUIPMENT_SETS), worn(), List.copyOf(cfg.favorites(mode.prefix)),
+				cfg.loadoutColumns, cfg.loadoutRows, cfg.widthScale, cfg.cardLabels)) plan = plan(cfg, W, H);
+		Plan p = plan;
+		int panelX = (W - p.panelW) / 2;
+		int panelY = (H - p.panelH) / 2;
+		bodyX = panelX + (p.panelW - p.gridW) / 2;
+		bodyY = panelY + OverlayStyle.HEAD + PAD;
 
 		float in = appear(0) * 0.5f + 0.5f; // the panel comes in a little before its cards
 		boolean scaledPanel = in < 1f;
-		if (scaledPanel) scaleAround(g, panelX + panelW / 2f, panelY + panelH / 2f, 0.97f + 0.03f * (in - 0.5f) * 2f);
-		dev.skyglass.overlay.OverlayStyle.window(g, panelX, panelY, panelW, panelH);
+		if (scaledPanel) scaleAround(g, panelX + p.panelW / 2f, panelY + p.panelH / 2f, 0.97f + 0.03f * (in - 0.5f) * 2f);
+		OverlayStyle.window(g, panelX, panelY, p.panelW, p.panelH);
 		if (scaledPanel) g.pose().popMatrix();
 		String titleText = switch (mode) {
 			case WARDROBE -> "Wardrobe";
 			case EQUIPMENT_SETS -> "Equipment Sets";
 			case LOADOUTS -> "Loadouts";
 		};
-		ItemStack headIcon = new ItemStack(switch (mode) {
-			case WARDROBE -> net.minecraft.world.item.Items.DIAMOND_CHESTPLATE;
-			case EQUIPMENT_SETS -> net.minecraft.world.item.Items.GOLDEN_HELMET;
-			case LOADOUTS -> net.minecraft.world.item.Items.ARMOR_STAND;
+		if (icon == null) icon = new ItemStack(switch (mode) {
+			case WARDROBE -> Items.DIAMOND_CHESTPLATE;
+			case EQUIPMENT_SETS -> Items.GOLDEN_HELMET;
+			case LOADOUTS -> Items.ARMOR_STAND;
 		});
-		String headRight = (ui.equipped > 0 ? (mode == Mode.LOADOUTS ? "Loadout " : "Slot ") + ui.equipped + " equipped" : "nothing equipped")
-				+ (favMode ? "  ·  favourites" : "  ·  " + all.size() + (mode == Mode.LOADOUTS ? " loadouts" : " sets"));
-		drawHead(g, panelX, panelY, panelW, headIcon, titleText, headRight);
+		boolean news = System.currentTimeMillis() < statusUntil;
+		int room = p.panelW - controls(g, panelX + p.panelW - PAD - 2, OverlayStyle.controlY(panelY), p.favorites) - 12;
+		OverlayStyle.header(g, font, panelX, panelY, room, icon, titleText, news ? status : p.line, news);
 
-		maxScroll = Math.max(0, contentH - bodyH);
-		ui.scrollTarget = Math.max(0, Math.min(maxScroll, ui.scrollTarget));
-		ui.scrollView += (ui.scrollTarget - ui.scrollView) * Math.min(1f, anim.dt() * 16f);
-		if (Math.abs(ui.scrollTarget - ui.scrollView) < 0.2f) ui.scrollView = ui.scrollTarget;
-		int scroll = Math.round(ui.scrollView);
+		ui.scroll.room(p.contentH, bodyH, anim.dt());
+		int scroll = ui.scroll.at(), cw = p.cw, ch = p.ch;
 
-		g.enableScissor(bodyX - 3, bodyY - 3, bodyX + bodyW + 3, bodyY + bodyH + 3);
-		for (int li = 0; li < lines.size(); li++) {
-			List<Cell> line = lines.get(li);
+		g.enableScissor(bodyX - PAD, bodyY - 6, bodyX + bodyW + PAD, bodyY + bodyH + 6); // a little room for the light around the equipped one
+		for (int li = 0; li < p.lines.size(); li++) {
+			List<Cell> line = p.lines.get(li);
 			int y = bodyY + li * (ch + GAP) - scroll;
-			if (y + ch < bodyY - 3 || y > bodyY + bodyH + 3) continue;
+			if (y + ch <= bodyY - GAP || y >= bodyY + bodyH + GAP) continue;
 			for (int i = 0; i < line.size(); i++) {
-				int x = bodyX + i * (cw + GAP);
+				int x = bodyX + i * (cw + GAP), n = 1;
 				Cell c = line.get(i);
-				if (c.card() != null) drawCard(g, c.card(), x, y, cw, ch, cell, favNumbers.contains(c.card().number()));
-				else drawGhost(g, c.ghostPage(), look, x, y, cw, ch, cell);
+				if (c.view() != null) {
+					drawCard(g, c.view(), x, y, cw, ch, p.cell);
+					continue;
+				}
+				while (i + n < line.size() && line.get(i + n).card() == null && line.get(i + n).ghostPage() == c.ghostPage()) n++;
+				drawUnseen(g, c.ghostPage(), x, y, n * (cw + GAP) - GAP, ch); // all of that page's places in this line as one
+				i += n - 1;
 			}
 		}
 		g.disableScissor();
-		drawScrollbar(g, bodyX + bodyW + 3);
-
-		int by = bodyY + bodyH + BAR_GAP;
-		int bx = panelX + (panelW - barW) / 2;
-		dev.skyglass.overlay.OverlayStyle.button(g, font, bx, by, editW, BAR_H, "Edit", false, anim.toward("edit", hovered(bx, by, editW, BAR_H)));
-		addHit(bx, by, editW, BAR_H).onClick((b, s, c) -> vanilla = true);
-		if (heartButton) {
-			int hx = bx + editW + 4;
-			boolean over = hovered(hx, by, heartW, BAR_H);
-			dev.skyglass.overlay.OverlayStyle.button(g, font, hx, by, heartW, BAR_H, "", favMode, anim.toward("favs", over));
-			String heart = "\u2665";
-			Glass.text(g, font, heart, hx + (heartW - font.width(heart)) / 2, by + 4, favMode ? Glass.argb(0xFF, HEART) : Glass.argb(0xC0, 0xB8C4D6));
-			Hit hit = addHit(hx, by, heartW, BAR_H).onClick((b, s, c) -> {
-				ui.showAll = !ui.showAll;
-				ui.scrollTarget = 0;
-			});
-			if (over) hit.tip(List.of(Component.literal(favMode ? "Show all" : "Show favorites only")));
-		}
-
-		if (System.currentTimeMillis() < statusUntil) {
-			// short toast as a small glass pill just below the panel
-			int tw = font.width(status) + 14;
-			int tx = panelX + (panelW - tw) / 2, ty = Math.min(panelY + panelH + 5, H - 20);
-			dev.skyglass.overlay.OverlayStyle.button(g, font, tx, ty, tw, 14, status, true, 0f);
-		}
+		ui.scroll.draw(g, bodyX + bodyW + 3, bodyY, bodyH, mx, my);
 
 		endFrame(g, mx, my);
+	}
+
+	private ItemStack icon;
+
+	/** The header's controls, from the right: to the normal menu, and - once there are favourites - whether only those are shown. Returns how wide they are. */
+	private int controls(GuiGraphicsExtractor g, int right, int y, boolean favorites) {
+		int h = OverlayStyle.CONTROL, w = font.width("Edit") + 16, x = right - w;
+		OverlayStyle.button(g, font, x, y, w, h, "Edit", false, anim.toward("edit", hovered(x, y, w, h)));
+		addHit(x, y, w, h).onClick((b, s, c) -> vanilla = true);
+		if (!favorites) return w;
+		int fw = 20, fx = x - 6 - fw;
+		boolean over = hovered(fx, y, fw, h);
+		OverlayStyle.button(g, font, fx, y, fw, h, "", false, anim.toward("favs", over));
+		Glass.text(g, font, HEART_SIGN, fx + (fw - font.width(HEART_SIGN)) / 2, y + 4, favMode ? Glass.argb(0xFF, HEART) : Glass.argb(0xC0, 0xB8C4D6));
+		Hit hit = addHit(fx, y, fw, h).onClick((b, s, c) -> {
+			ui.showAll = !ui.showAll;
+			ui.scroll.top();
+		});
+		if (over) hit.tip(List.of(Component.literal(favMode ? "Show all" : "Show favorites only")));
+		return w + 6 + fw;
 	}
 
 	private void toggleFavorite(Card c) {
@@ -906,16 +1007,11 @@ public final class SetsOverlay extends Overlay {
 		}
 	}
 
-	/** When a card was equipped (its key): it pops for a moment. */
-	private final java.util.Map<String, Long> popped = new java.util.HashMap<>();
-
-	private void drawCard(GuiGraphicsExtractor g, Card c, int x, int y, int w, int h, int cell, boolean fav) {
-		String key = c.page() + ":" + c.number();
-		Long pt = popped.get(key);
-		float pop = pt == null ? 0f : Math.max(0f, 1f - (System.currentTimeMillis() - pt) / 320f);
-		float s = appear(c.number()) * (1f + 0.07f * (float) Math.sin(pop * Math.PI));
+	private void drawCard(GuiGraphicsExtractor g, View v, int x, int y, int w, int h, int cell) {
+		float pop = v.popped == 0 ? 0f : Math.max(0f, 1f - (System.currentTimeMillis() - v.popped) / 320f);
+		float s = appear(v.c.number()) * (1f + 0.07f * (float) Math.sin(pop * Math.PI));
 		boolean hov = hovered(bodyX, bodyY, bodyW, bodyH) && hovered(x, y, w, h);
-		float lift = GlassConfig.get().menuMoments && dev.skyglass.gui.Fx.light() ? anim.toward("lift" + key, hov) * 2f : 0f; // the card under the mouse rises a little
+		float lift = GlassConfig.get().menuMoments && dev.skyglass.gui.Fx.light() ? anim.toward(v.lift, hov) * 2f : 0f; // the card under the mouse rises a little
 		boolean scaled = s != 1f || lift > 0.01f;
 		if (scaled) {
 			g.pose().pushMatrix();
@@ -924,51 +1020,45 @@ public final class SetsOverlay extends Overlay {
 			g.pose().scale(s, s);
 			g.pose().translate(-(x + w / 2f), -(y + h / 2f));
 		}
+		v.x = x;
+		v.y = y;
+		v.w = w;
+		v.h = h;
 		try {
-			drawCardInner(g, c, x, y, w, h, cell, fav);
-			if (effective(c) == Status.EQUIPPED && !compact) { // the equipped one wears a small green pill at its foot
-				String tag = "EQUIPPED";
-				int tw = Math.round(font.width(tag) * 0.6f) + 8;
-				int tx = x + (w - tw) / 2, ty = y + h - 9;
-				Glass.round(g, tx, ty, tw, 8, 4, Glass.argb(0xE0, 0x1F6B3A), Glass.argb(0xE0, 0x14502A));
-				dev.skyglass.gui.Fx.textCentered(g, font, tag, tx + tw / 2f, ty + 4.5f, 0.6f, 0xFFB9F5C8);
-			}
+			drawCardInner(g, v, x, y, w, h, cell);
 		} finally {
 			if (scaled) g.pose().popMatrix();
 		}
 	}
 
-	private void drawCardInner(GuiGraphicsExtractor g, Card c, int x, int y, int w, int h, int cell, boolean fav) {
+	private void drawCardInner(GuiGraphicsExtractor g, View v, int x, int y, int w, int h, int cell) {
 		GlassConfig cfg = GlassConfig.get();
-		Status st = effective(c);
+		Card c = v.c;
+		boolean fav = v.fav;
 		boolean inBody = hovered(bodyX, bodyY, bodyW, bodyH);
 		boolean hov = inBody && hovered(x, y, w, h);
-		float hv = anim.toward("card" + c.page() + ":" + c.number(), hov);
-		boolean equipped = st == Status.EQUIPPED;
-		int radius = Math.max(4, cfg.cornerRadius);
-		dev.skyglass.overlay.OverlayStyle.card(g, x, y, w, h, hv, equipped, equipped ? GREEN : 0);
-		if (equipped) {
-			// the active set has to be obvious: green glass and frame, a check badge and a bottom bar
-			Glass.round(g, x + 1, y + 1, w - 2, h - 2, Math.max(2, radius - 1), Glass.argb(0x30, GREEN), Glass.argb(0x1A, GREEN));
-		}
+		float hv = anim.toward(v.light, hov);
+		boolean equipped = v.st == Status.EQUIPPED, column = c.look() == Look.COLUMN, nothing = v.nothing;
+		boolean figure = column && mode == Mode.WARDROBE && PlayerFigure.available();
+		int shine = v.shine;
+		if (nothing && !equipped) OverlayStyle.blank(g, x, y, w, h, hv);
+		else OverlayStyle.card(g, x, y, w, h, hv, equipped, Math.max(0, shine)); // the one you wear is green, the others light up in their rarity
 
 		// the card itself is registered first, so heart and symbols on top of it win the hover
-		Hit hit = visibleHit(x, y, w, h);
-		hit.onClick((b, s, ctl) -> {
-			if (b == 0 || b == 1) activate(c, b);
-			if (b == 0 && st != Status.EQUIPPED && st != Status.LOCKED && GlassConfig.get().menuMoments && dev.skyglass.gui.Fx.light()) { // equipped: a pop, a chime (sparkles with Full)
-				popped.put(c.page() + ":" + c.number(), System.currentTimeMillis());
-				dev.skyglass.gui.Sparkles.burst(x + w / 2f, y + h / 2f, GREEN, 14);
-				if (mc.player != null) mc.player.playSound(net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME, 0.6f, 1.3f);
-			}
-		});
+		Hit hit = visibleHit(x, y, w, h).onClick(v.click);
 
 		Look look = c.look();
 		switch (look) {
 			case COLUMN -> {
 				int gx = x + (w - tileW) / 2, gy = y + header;
-				if (mode == Mode.WARDROBE && PlayerFigure.available()) {
-					drawFigure(g, c.pieces(), gx, gy, tileW, 4 * cell + 3 * CARD_GAP, inBody, hit);
+				if (nothing) {
+					String t = "Empty";
+					if (font.width(t) <= w - 4) Glass.text(g, font, t, x + (w - font.width(t)) / 2, y + h / 2 - 4, Glass.lerp(OverlayStyle.quiet(0x60B8C4D6), 0xC0FFFFFF, hv));
+				} else if (figure) {
+					int fh = 4 * cell + 3 * CARD_GAP, top = gy + (fh - PlayerFigure.tall(w - 4, fh)) / 2;
+					if (shine >= 0) OverlayStyle.stage(g, x, y, w, h, top + PlayerFigure.tall(w - 4, fh) - y, shine);
+					drawFigure(g, v, x + 2, gy, w - 4, fh, false, inBody, hit);
+					if (!equipped && cfg.rarityBackground) OverlayStyle.foot(g, x + 9, y + h - 5, w - 18, v.colors);
 				} else {
 					for (int i = 0; i < 4; i++) {
 						ItemStack piece = i < c.pieces().size() ? c.pieces().get(i) : ItemStack.EMPTY;
@@ -979,57 +1069,39 @@ public final class SetsOverlay extends Overlay {
 					}
 				}
 			}
-			case TRIPLE -> drawTriple(g, c, x, y, cell, inBody, hit, equipped);
+			case TRIPLE -> drawTriple(g, v, x, y, cell, inBody, hit);
 			case TILE -> {
 				drawStack(g, c.icon(), x + (w - 24) / 2, y + 14, 24);
-				List<FormattedCharSequence> lines = font.split(FormattedText.of(Glass.ellipsize(font, c.label(), 2 * (w - 10))), w - 8);
 				int ly = y + 42;
-				for (int i = 0; i < Math.min(2, lines.size()); i++) {
-					int lw = font.width(lines.get(i));
-					g.text(font, lines.get(i), x + (w - lw) / 2, ly, equipped ? 0xFFFFFFFF : 0xFFD4DCE8, true);
+				for (int i = 0; i < Math.min(2, v.name.size()); i++) {
+					int lw = font.width(v.name.get(i));
+					g.text(font, v.name.get(i), x + (w - lw) / 2, ly, equipped ? 0xFFFFFFFF : 0xFFD4DCE8, true);
 					ly += 9;
 				}
 			}
 		}
 
-		if (st == Status.EMPTY && look != Look.TRIPLE && !(mode == Mode.WARDROBE && PlayerFigure.available())) Glass.round(g, x, y, w, h, radius, 0x55070B12);
-		if (equipped) drawActiveMark(g, x, y, w, h);
+		if (equipped) { // the one clear mark besides its light, over the lower edge
+			String tag = OverlayStyle.labelW(font, "EQUIPPED") <= w + 2 ? "EQUIPPED" : "ON";
+			OverlayStyle.label(g, font, tag, x + (w - OverlayStyle.labelW(font, tag)) / 2f, y + h - 5, GREEN);
+		}
 
-		// heart, top right: red = favourite, grey = not
-		String heart = "\u2665";
-		int hw = font.width(heart);
-		int hx, hy, rx, ry, rw, rh;
-		if (compact) {
-			int tileRight = look == Look.TRIPLE ? x + w - CARD_PAD_X : x + (w - tileW) / 2 + tileW;
-			hx = tileRight - hw - 3;
-			hy = y + header + 2;
-			rx = hx - 2;
-			ry = y + header;
-			rw = hw + 4;
-			rh = 11;
+		// its number or name, and behind it the heart: red on a favourite, on the others only under the mouse
+		int hw = heartW, hx, hy = compact ? y + header + 2 : y + 3;
+		if (v.title != null) {
+			Glass.text(g, font, v.title, x + 6, y + 3, equipped ? 0xFFFFFFFF : Glass.lerp(OverlayStyle.quiet(nothing ? 0x70C2CCDA : 0xD8C2CCDA), 0xFFFFFFFF, hv));
+			hx = Math.min(x + 6 + v.titleW + 4, x + w - hw - 3);
 		} else {
-			hx = x + w - 4 - hw;
-			hy = y + 2;
-			rx = x + w - hw - 7;
-			ry = y;
-			rw = hw + 7;
-			rh = CARD_HEADER;
+			hx = x + w - hw - (compact ? 3 + (look == Look.TRIPLE ? CARD_PAD_X : (w - tileW) / 2) : 5);
 		}
-		if (!compact && look != Look.TILE && cfg.cardLabels) {
-			int indent = equipped ? 9 : 0;
-			int maxW = w - 8 - indent - (hw + 9);
-			String title = fitTitle(c, maxW, w - 8 - (hw + 9));
-			if (title != null) Glass.text(g, font, title, x + 6 + indent, y + 2, equipped ? 0xFFFFFFFF : Glass.argb(0xD8, 0xC2CCDA));
+		boolean overHeart = (fav || hov) && inBody && hovered(hx - 2, hy - 2, hw + 4, 12);
+		if (fav || hov) {
+			Glass.text(g, font, HEART_SIGN, hx, hy, fav ? Glass.argb(0xFF, HEART) : Glass.argb(overHeart ? 0xF0 : 0x80, 0xB8C4D6));
+			v.hx = hx;
+			v.hy = hy;
+			Hit heartHit = visibleHit(hx - 2, hy - 2, hw + 4, 12).onClick(v.heart);
+			if (overHeart) heartHit.tip(List.of(Component.literal(fav ? "Remove favorite" : "Favorite")));
 		}
-		boolean overHeart = inBody && hovered(rx, ry, rw, rh);
-		int heartColor = fav ? Glass.argb(0xFF, HEART) : Glass.argb(overHeart ? 0xC0 : 0x80, 0xB8C4D6);
-		Glass.text(g, font, heart, hx, hy, heartColor);
-		Hit heartHit = visibleHit(rx, ry, rw, rh).onClick((b, s, ctl) -> {
-			if (b == 0 && !fav && GlassConfig.get().menuMoments) dev.skyglass.gui.Sparkles.burst(hx + hw / 2f, hy + 4, HEART, 8);
-			if (b == 0) toggleFavorite(c);
-			else if (b == 1) activate(c, 1); // a right click is the menu's own edit, wherever on the card it lands
-		});
-		if (overHeart) heartHit.tip(List.of(Component.literal(fav ? "Remove favorite" : "Favorite")));
 
 		if (hov && !overHeart) {
 			if (look == Look.TILE) {
@@ -1055,17 +1127,13 @@ public final class SetsOverlay extends Overlay {
 	}
 
 	/**
-	 * The header text that fits into maxW: the full title if possible, then a shortened loadout name,
-	 * then just the number. Never a stump like "Slo..." - a number alone is always readable.
+	 * The words on top of a card that fit into maxW: a set's number (1 to 9 are the keys that pick it); a loadout's number and name if possible, then a
+	 * shortened name, then just the number. Never a stump like "Slo..." - a number alone is always readable.
 	 */
-	private String fitTitle(Card c, int maxW, int plainW) {
+	private String fitTitle(Card c, int maxW) {
 		if (maxW < font.width("0")) return null;
 		String num = String.valueOf(c.number());
-		if (mode != Mode.LOADOUTS) {
-			// one style for the whole grid: "Slot n" only if even "Slot 88" fits on a card without a badge
-			boolean words = font.width("Slot 88") <= plainW;
-			return words ? "Slot " + num : (font.width(num) <= maxW ? num : null);
-		}
+		if (mode != Mode.LOADOUTS) return font.width(num) <= maxW ? num : null;
 		String name = c.label() == null ? "" : c.label().strip();
 		boolean empty = name.isEmpty() || name.equalsIgnoreCase("empty loadout");
 		if (empty) {
@@ -1086,17 +1154,16 @@ public final class SetsOverlay extends Overlay {
 	}
 
 	/** Loadout: equipment (4) | armor (4) | HOTM, HOTF, power stone, tuning - three columns of four small symbols. */
-	private void drawTriple(GuiGraphicsExtractor g, Card c, int x, int y, int cs, boolean inBody, Hit card, boolean active) {
-		Loadout lo = c.loadout();
-		List<ItemStack> equip = equipmentFor(lo, active);
-		List<ItemStack> armor = armorFor(lo, active);
+	private void drawTriple(GuiGraphicsExtractor g, View v, int x, int y, int cs, boolean inBody, Hit card) {
+		Loadout lo = v.c.loadout();
+		List<ItemStack> equip = v.equipment, armor = v.armor;
 		int gx = x + CARD_PAD_X;
 		int gy = y + header;
 		boolean figure = PlayerFigure.available();
 		for (int col = 0; col < 3; col++) {
 			if (col == 1 && figure) {
 				int fx = gx + tileW + colGap, fh = 4 * cs + 3 * CARD_GAP;
-				drawFigure(g, armor, fx, gy, tileW, fh, inBody, card);
+				drawFigure(g, v, fx, gy, tileW, fh, true, inBody, card);
 				if (armor.isEmpty() && inBody && hovered(fx, gy, tileW, fh)) {
 					String t = lo.armorSlot() > 0 ? "Armor set " + lo.armorSlot() + " - open the Wardrobe once to show it" : "Armor set not found in this loadout's text (Ctrl+Shift+D dumps the menu)";
 					visibleHit(fx, gy, tileW, fh).onClick(card.action).tip(List.of(Component.literal(t)));
@@ -1128,31 +1195,34 @@ public final class SetsOverlay extends Overlay {
 		}
 	}
 
-	/** The player wearing the pieces, on a tall dark tile; hovering a part of the body shows that piece. */
-	private void drawFigure(GuiGraphicsExtractor g, List<ItemStack> pieces, int gx, int gy, int w, int h, boolean inBody, Hit card) {
-		boolean over = inBody && hovered(gx, gy, w, h);
-		dev.skyglass.overlay.OverlayStyle.slot(g, gx, gy, w, h, over ? 0.6f : 0f);
-		boolean known = PlayerFigure.hasPieces(pieces);
-		// the box is a little wider than the tile: a figure that turns to the mouse is never cut off
-		int bx1 = gx - 4, bx2 = gx + w + 4, by1 = gy + 1, by2 = gy + h - 1;
-		int scale = PlayerFigure.scale(w, h), tall = Math.min(h, Math.round(scale * PlayerFigure.TALL)), top = gy + (h - tall) / 2;
-		float lookX = over ? mouseX : (bx1 + bx2) / 2f;
-		float lookY = over ? mouseY : (by1 + by2) / 2f - 6f;
-		if (!PlayerFigure.draw(g, known ? pieces : List.of(), bx1, by1, bx2, by2, scale, lookX, lookY)) return;
-		if (!known) {
-			// nothing known (empty slot / page not seen yet): the bare player, greyed out
-			Glass.round(g, gx, gy, w, h, 2, 0x90080C14);
-			return;
-		}
-		if (GlassConfig.get().rarityBackground) {
-			float[] bar = {0f, 0.27f, 0.58f, 0.84f, 1f};
-			for (int i = 0; i < 4 && i < pieces.size(); i++) {
-				int rgb = dev.skyglass.data.Rarity.colorOf(pieces.get(i));
-				if (rgb < 0) continue;
-				int by = top + Math.round(bar[i] * tall);
-				Glass.round(g, gx + 1, by + 1, 2, Math.round(bar[i + 1] * tall) - Math.round(bar[i] * tall) - 2, 1, Glass.argb(0xE6, rgb));
+	/** The rarity most of these pieces have, -1 for none. */
+	private static int shine(List<ItemStack> pieces) {
+		int best = -1, most = 0;
+		for (ItemStack a : pieces) {
+			int rgb = Rarity.colorOf(a), n = 0;
+			if (rgb < 0) continue;
+			for (ItemStack b : pieces) if (Rarity.colorOf(b) == rgb) n++;
+			if (n > most) {
+				most = n;
+				best = rgb;
 			}
 		}
+		return best;
+	}
+
+	/** The player wearing the pieces - {@code tile}: on a dark tile of their own, else on the card as it is; hovering a part of the body shows that piece. */
+	private void drawFigure(GuiGraphicsExtractor g, View v, int gx, int gy, int w, int h, boolean tile, boolean inBody, Hit card) {
+		List<ItemStack> pieces = v.armor;
+		boolean over = inBody && hovered(gx, gy, w, h);
+		if (tile) OverlayStyle.slot(g, gx, gy, w, h, over ? 0.6f : 0f);
+		if (!PlayerFigure.hasPieces(pieces)) return; // nothing known (empty slot / page not seen yet)
+		// the box is a little wider than the tile: a figure that turns to the mouse is never cut off
+		int bx1 = gx - 4, bx2 = gx + w + 4, by1 = gy + 1, by2 = gy + h - 1;
+		int tall = PlayerFigure.tall(w, h), top = gy + (h - tall) / 2;
+		float lookX = over ? mouseX : (bx1 + bx2) / 2f;
+		float lookY = over ? mouseY : (by1 + by2) / 2f - 6f;
+		if (!PlayerFigure.draw(g, over ? null : v.figure, pieces, bx1, by1, bx2, by2, PlayerFigure.scale(w, h), lookX, lookY)) return;
+		if (tile && GlassConfig.get().rarityBackground) OverlayStyle.foot(g, gx + 4, gy + h - 3, w - 8, v.colors);
 		// head, chest, legs, boots: one hover zone each; the first and the last reach to the edge of the tile
 		float[] cut = {0f, 0.27f, 0.58f, 0.84f, 1f};
 		for (int i = 0; i < 4; i++) {
@@ -1163,37 +1233,18 @@ public final class SetsOverlay extends Overlay {
 		}
 	}
 
-	/** Check badge on the top-left corner and a bright bar along the bottom edge of the active set. */
-	private void drawActiveMark(GuiGraphicsExtractor g, int x, int y, int w, int h) {
-		int bx = x - 2, by = y - 2, d = 9;
-		Glass.round(g, bx - 1, by - 1, d + 2, d + 2, 5, Glass.argb(0xFF, 0x0B2A16));
-		Glass.round(g, bx, by, d, d, 4, Glass.argb(0xFF, GREEN));
-		int[][] check = {{2, 4}, {3, 5}, {4, 4}, {5, 3}, {6, 2}};
-		for (int[] p : check) g.fill(bx + p[0], by + p[1], bx + p[0] + 1, by + p[1] + 1, 0xFFFFFFFF);
-		if (w > 24) Glass.round(g, x + 8, y + h - 3, w - 16, 2, 1, Glass.argb(0xFF, GREEN));
-	}
-
-	/** Stand-in for a page that has not been loaded yet; a click flips to that page and fills it in. */
-	private void drawGhost(GuiGraphicsExtractor g, int page, Look look, int x, int y, int w, int h, int cell) {
-		int radius = Math.max(4, GlassConfig.get().cornerRadius);
-		boolean inBody = hovered(bodyX, bodyY, bodyW, bodyH);
-		boolean hov = inBody && hovered(x, y, w, h);
-		// cheap on purpose: there can be dozens of these
-		Glass.round(g, x, y, w, h, radius, hov ? 0x5A2A3462 : 0x34161E40);
-		Glass.outline(g, x, y, w, h, radius, hov ? Glass.argb(0xB0, GlassConfig.get().accent) : 0x1EC4D8FF);
-		if (look == Look.COLUMN && mode == Mode.WARDROBE && PlayerFigure.available()) {
-			drawFigure(g, List.of(), x + (w - tileW) / 2, y + header, tileW, 4 * cell + 3 * CARD_GAP, inBody, null);
-		}
+	/** Where the sets of a page stand that has not been opened yet, as one quiet field; a click goes to that page, then they are there. */
+	private void drawUnseen(GuiGraphicsExtractor g, int page, int x, int y, int w, int h) {
+		boolean hov = hovered(bodyX, bodyY, bodyW, bodyH) && hovered(x, y, w, h);
+		float hv = anim.toward("page" + page + "@" + y, hov);
+		OverlayStyle.blank(g, x, y, w, h, hv);
+		String name = "Page " + page, more = "Click to load";
+		boolean both = font.width(more) <= w - 8;
+		int ty = y + h / 2 - (both ? 10 : 4);
+		if (font.width(name) <= w - 4) Glass.text(g, font, name, x + (w - font.width(name)) / 2, ty, Glass.lerp(OverlayStyle.quiet(0xC0C2CCDA), 0xFFFFFFFF, hv));
+		if (both) Glass.text(g, font, more, x + (w - font.width(more)) / 2, ty + 12, Glass.lerp(OverlayStyle.quiet(0x70B8C4D6), 0xD0FFFFFF, hv));
 		Hit hit = visibleHit(x, y, w, h).onClick((b, s, c) -> loadPage(page));
-		if (hov) hit.tip(List.of(Component.literal("Load page " + page)));
-	}
-
-	private void drawScrollbar(GuiGraphicsExtractor g, int x) {
-		if (maxScroll <= 0) return;
-		float ratio = bodyH / (bodyH + maxScroll);
-		int barH = Math.max(16, Math.round(bodyH * ratio));
-		int barY = bodyY + Math.round((bodyH - barH) * (ui.scrollView / maxScroll));
-		dev.skyglass.overlay.OverlayStyle.scrollbar(g, x, bodyY, bodyH, barY, barH);
+		if (hov && !both) hit.tip(List.of(Component.literal("Load page " + page)));
 	}
 
 	/** Hit rectangle clipped to the scroll body; an unregistered dummy when fully outside. */
@@ -1207,9 +1258,8 @@ public final class SetsOverlay extends Overlay {
 	// ------------------------------------------------------------------------------------------ input ------------
 
 	@Override
-	public boolean mouseScrolled(double x, double y, double sx, double sy) {
-		ui.scrollTarget = Math.max(0, Math.min(maxScroll, ui.scrollTarget - (float) sy * 30f));
-		return true;
+	protected Scroll scroll() {
+		return ui.scroll;
 	}
 
 	@Override
@@ -1230,9 +1280,5 @@ public final class SetsOverlay extends Overlay {
 			}
 		}
 		return super.keyPressed(e);
-	}
-
-	@Override
-	public void removed() {
 	}
 }

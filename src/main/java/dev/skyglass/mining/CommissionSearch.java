@@ -17,7 +17,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
@@ -410,7 +409,8 @@ final class CommissionSearch {
 			return passes == 0 ? next : found;
 		}
 
-		private static boolean exposed(ClientLevel level, BlockPos p) {
+		/** Whether a side of the block lies open. */
+		static boolean exposed(ClientLevel level, BlockPos p) {
 			for (Direction d : Direction.values()) if (level.getBlockState(p.relative(d)).isAir()) return true;
 			return false;
 		}

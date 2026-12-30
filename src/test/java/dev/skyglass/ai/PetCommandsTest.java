@@ -39,6 +39,8 @@ class PetCommandsTest {
 	void skyGlassWindows() {
 		assertEquals("window:settings", cmd("öffne die einstellungen"));
 		assertEquals("window:planner", cmd("open my todos"));
+		assertEquals("window:coach", cmd("öffne den coach"));
+		assertEquals("window:coach", cmd("open the guides"));
 		assertEquals("window:skyforge", cmd("öffne skyforge"));
 	}
 

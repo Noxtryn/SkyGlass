@@ -1,4 +1,5 @@
 package dev.skyglass.debug;
+import dev.skyglass.pace.Beat;
 import com.google.gson.GsonBuilder;
 import com.mojang.blaze3d.platform.Window;
 import dev.skyglass.combat.Alerts;
@@ -44,7 +45,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.ToIntFunction;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.loader.api.FabricLoader;
@@ -71,7 +71,7 @@ public final class DebugProbe {
 	}
 
 	static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(DebugProbe::tick);
+		Beat.end("debug.DebugProbe", DebugProbe::tick);
 		ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
 			if (DebugLog.on && !overlay) DebugLog.log("chat", new Chat(message)); // action bar lines come through mixin/HudMixin
 		});

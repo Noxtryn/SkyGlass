@@ -3,6 +3,7 @@ package dev.skyglass.inventory;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.gui.Glass;
+import dev.skyglass.gui.ItemPictures;
 import dev.skyglass.planner.ForgeData;
 import dev.skyglass.ui.Controls;
 import dev.skyglass.ui.Texts;
@@ -82,7 +83,7 @@ public final class ItemBrowserScreen extends Screen {
 
 	@Override
 	public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float partial) {
-		if (GlassConfig.get().blur) g.blurBeforeThisStratum();
+		dev.skyglass.gui.Theme.soften(g);
 		g.fillGradient(0, 0, width, height, 0x5A000000, 0x8A000000);
 	}
 
@@ -133,7 +134,7 @@ public final class ItemBrowserScreen extends Screen {
 			for (int i = first; i < last; i++) {
 				String id = results.get(i);
 				int ry = base + i * ROW;
-				g.item(RecipeView.icon(id), listX + 2, ry + 1);
+				ItemPictures.item(g, RecipeView.icon(id), listX + 2, ry + 1);
 				g.text(font, Texts.fit(font, ForgeData.name(id), listW - 24), listX + 21, ry + 5, Ui.LABEL, false);
 			}
 				if (results.isEmpty()) g.text(font, canOnly && query.isEmpty() ? "Nothing you can make right now" : "No item called “" + query + "”", listX + 4, listY + 6, Ui.SECONDARY, false);

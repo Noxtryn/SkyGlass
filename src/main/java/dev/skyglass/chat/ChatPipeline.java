@@ -210,7 +210,7 @@ public final class ChatPipeline {
 					case TITLE -> dev.skyglass.gui.Titles.show(plain.length() > 36 ? plain.substring(0, 35) + "…" : plain, "", cfg.accent);
 					case SOUND -> {
 						net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-						if (mc.player != null) mc.player.playSound(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_PLING.value(), 1f, 1.3f);
+						if (mc.player != null) dev.skyglass.sound.Tones.play(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_PLING.value(), 1f, 1.3f);
 					}
 				}
 			}

@@ -17,7 +17,7 @@ public final class Fx {
 
 	/** How much show to put on: 0 none, 1 minimal (default), 2 full. */
 	public static int level() {
-		return Theme.classic() ? 0 : dev.skyglass.config.GlassConfig.get().effects; // Classic stands still
+		return Theme.classic() ? 0 : dev.skyglass.pace.Brake.cap(dev.skyglass.config.GlassConfig.get().effects); // Classic stands still; less while the frames are short
 	}
 
 	/** Particles, glows, rings, cards that pop and fly: only with "Effects: Full". */

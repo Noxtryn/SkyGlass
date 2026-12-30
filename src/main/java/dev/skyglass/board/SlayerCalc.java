@@ -184,6 +184,24 @@ public final class SlayerCalc {
 			return doing(LAST_MS);
 		}
 
+		/**
+		 * The same where you are (26.12.2026, for every island since 27.12.): only where this quest is done, see {@link Island#supportsSlayer(Type)}. The Glacite Mutts
+		 * of the mineshafts are wolves and fill an old Sven quest all by themselves, the spiders of the Catacombs one for the Broodfather.
+		 */
+		public boolean doing(Island here) {
+			return doing(here, LAST_MS);
+		}
+
+		/** Both: where you are, and another age for the last kill. */
+		public boolean doing(Island here, long last) {
+			return fits(here) && doing(last);
+		}
+
+		/** Whether the quest of now (or the last one) is done here. */
+		public boolean fits(Island here) {
+			return here.supportsSlayer(type);
+		}
+
 		/** The same with another age for the last kill. */
 		public boolean doing(long last) {
 			long now = Rates.now();
@@ -227,6 +245,11 @@ public final class SlayerCalc {
 
 		/** Reads the quest block of the sidebar (call whenever the board is read; cheap). */
 		public void update(BoardState st) {
+			update(st, Island.UNKNOWN);
+		}
+
+		/** The same where you are: what the mobs of a dungeon or of the mines give an old quest is no sign of slayer afterwards either, and says nothing about your pace. */
+		public void update(BoardState st, Island here) {
 			if (st == null || !st.hasSlayer()) {
 				phase = Phase.NONE; // no quest block on the sidebar: nothing is active (session totals stay)
 				return;
@@ -246,7 +269,7 @@ public final class SlayerCalc {
 				unitKills = status.contains("kill");
 				if (phase == Phase.SLAIN) newQuest();
 				if (cur >= 0 && st.slayerCurrent < cur - 0.5) newQuest(); // the bar restarted: a new quest
-				if (cur >= 0 && st.slayerCurrent > cur) {
+				if (cur >= 0 && st.slayerCurrent > cur && fits(here)) {
 					events.add(new double[] {Rates.now(), st.slayerCurrent - cur});
 					if (events.size() > 16) events.remove(0);
 				}

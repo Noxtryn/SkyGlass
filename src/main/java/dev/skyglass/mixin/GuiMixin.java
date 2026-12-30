@@ -14,7 +14,9 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 public abstract class GuiMixin {
 	@ModifyVariable(method = "setScreen", at = @At("HEAD"), argsOnly = true)
 	private Screen skyglass$menu(Screen s) {
-		return Menus.own(s);
+		Screen to = Menus.own(s);
+		dev.skyglass.sound.Tones.screen(((Gui) (Object) this).screen(), to);
+		return to;
 	}
 
 	@ModifyExpressionValue(method = "setScreen", at = @At(value = "NEW", target = "()Lnet/minecraft/client/gui/screens/TitleScreen;"))

@@ -1,5 +1,6 @@
 package dev.skyglass.nav;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.Island;
 import dev.skyglass.gui.LuckShow;
@@ -7,7 +8,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
 
@@ -53,10 +53,10 @@ public final class Npcs {
 	/** Chosen on another island: the way starts once you are there. */
 	private static Npc waiting;
 	private static long waitUntil;
-	private static int there, ticks;
+	private static int there, ticks = dev.skyglass.pace.Beat.phase();
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(Npcs::tick);
+		Beat.end("nav.Npcs", Npcs::tick);
 	}
 
 	/** Every NPC, by island and name; read once, the first time it is asked for. */

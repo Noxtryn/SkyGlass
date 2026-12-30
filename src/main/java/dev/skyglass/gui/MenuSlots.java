@@ -205,6 +205,7 @@ public final class MenuSlots {
 		if (!item || !SlotMarks.blank(hovered.getItem()) && !SmartMenus.hidesTips(Minecraft.getInstance().gui.screen())) {
 			TipScroll.hover(hovered == null ? -1 : hovered.index);
 			GlassTip.hint = item && GlassConfig.get().rarityTooltips ? Rarity.colorOf(hovered.getItem()) : -1;
+			GlassTip.stack = item ? hovered.getItem() : null;
 			return true;
 		} else {
 			return false;
@@ -213,6 +214,7 @@ public final class MenuSlots {
 
 	public static void tipDone() {
 		GlassTip.hint = -1;
+		GlassTip.stack = null;
 	}
 
 	private static boolean blankMenuPane(Screen s, Slot slot) {

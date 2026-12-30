@@ -27,11 +27,12 @@ function Get-Art($props) {
 		$asStream = [System.IO.WindowsRuntimeStreamExtensions].GetMethod('AsStream', [Type[]]@([Windows.Storage.Streams.IRandomAccessStream]))
 		$st = $asStream.Invoke($null, @($ws))
 		$img = [System.Drawing.Image]::FromStream($st)
-		$bmp = New-Object System.Drawing.Bitmap 64, 64
+		$side = [Math]::Min($img.Width, $img.Height)
+		$size = [Math]::Min($side, 2048)
+		$bmp = New-Object System.Drawing.Bitmap $size, $size
 		$g = [System.Drawing.Graphics]::FromImage($bmp)
 		$g.InterpolationMode = 'HighQualityBicubic'
-		$side = [Math]::Min($img.Width, $img.Height)
-		$g.DrawImage($img, (New-Object System.Drawing.Rectangle 0, 0, 64, 64), [int](($img.Width - $side) / 2), [int](($img.Height - $side) / 2), $side, $side, 'Pixel')
+		$g.DrawImage($img, (New-Object System.Drawing.Rectangle 0, 0, $size, $size), [int](($img.Width - $side) / 2), [int](($img.Height - $side) / 2), $side, $side, 'Pixel')
 		$ms = New-Object System.IO.MemoryStream
 		$bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
 		$g.Dispose(); $bmp.Dispose(); $img.Dispose(); $st.Dispose()

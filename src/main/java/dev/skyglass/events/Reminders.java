@@ -1,5 +1,6 @@
 package dev.skyglass.events;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.gui.Titles;
 import java.util.ArrayList;
@@ -8,7 +9,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.sounds.SoundEvents;
 
@@ -25,10 +25,10 @@ public final class Reminders {
 
 	private static final Pattern TIME = Pattern.compile("(?:(\\d+)h)?(?:(\\d+)m)?(?:(\\d+)s)?");
 	private static final List<Reminder> WAITING = new ArrayList<>();
-	private static int ticks;
+	private static int ticks = dev.skyglass.pace.Beat.phase();
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(Reminders::tick);
+		Beat.end("events.Reminders", Reminders::tick);
 	}
 
 	/** "1h30m" -> milliseconds; -1 when it is no time. */
@@ -68,7 +68,7 @@ public final class Reminders {
 			if (now < r.at()) continue;
 			it.remove();
 			Titles.show("Reminder", r.text(), GlassConfig.get().accent);
-			if (mc.player != null && GlassConfig.get().luckSounds) mc.player.playSound(SoundEvents.NOTE_BLOCK_CHIME.value(), 0.5f, 1.2f);
+			if (mc.player != null && GlassConfig.get().luckSounds) dev.skyglass.sound.Tones.play(SoundEvents.NOTE_BLOCK_CHIME.value(), 0.5f, 1.2f);
 		}
 	}
 }

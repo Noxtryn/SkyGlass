@@ -81,7 +81,7 @@ public final class Deployables {
 			int c = 0xFF000000 | COLOR[kind];
 			Glass.begin();
 			try {
-				GlassKit.pane(g, x, y, w, h, h / 2);
+				GlassKit.pane(g, x, y, w, h, h / 2, 1f, COLOR[kind] & 0xFFFFFF);
 				dev.skyglass.ui.Bands.field(g, x, y, w, h, h / 2f, COLOR[kind], 1f);
 			} finally {
 				Glass.end(g);

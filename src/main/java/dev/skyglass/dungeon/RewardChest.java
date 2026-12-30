@@ -179,7 +179,7 @@ public final class RewardChest {
 		String key = c.key;
 		Font font = mc.font;
 		GlassConfig cfg = GlassConfig.get();
-		int w = 176, rows = Math.min(10, lines.size());
+		int w = Math.clamp((cs.width - 176) / 2 - 12, 120, 176), rows = Math.min(10, lines.size());
 		int h = 20 + rows * 12 + 6 + 12 + (key != null ? 12 : 0) + 22;
 		int left = (cs.width - 176) / 2;
 		int x = Math.max(4, left - w - 8), y = Math.max(4, (cs.height - h) / 2);
@@ -187,9 +187,9 @@ public final class RewardChest {
 		float in = Math.min(1f, el / 350f);
 		x -= Math.round((1 - in) * 20);
 		boolean good = profit >= 0;
-		int pc = good ? 0x6BE68A : 0xFF6A5C;
+		int pc = good ? 0x6BE68A : 0xFFAB9F;
 		if (good && profit > 1_000_000) Fx.sprite(g, Fx.GLOW, x + w / 2f, y + h - 12, w * 1.3f, 0xFFD24A, 0.25f + 0.1f * (float) Math.sin(System.currentTimeMillis() / 300.0));
-		GlassKit.pane(g, x, y, w, h, Math.max(5, cfg.cornerRadius + 2));
+		GlassKit.sheet(g, x, y, w, h, Math.max(5, cfg.cornerRadius + 2));
 		Glass.text(g, font, "Chest value", x + 8, y + 6, 0xFFE4EAF4);
 		String tv = c.totalText;
 		g.text(font, tv, x + w - 8 - font.width(tv), y + 6, 0xFFFFC94A, true);
@@ -203,17 +203,17 @@ public final class RewardChest {
 			g.item(l.stack(), 0, 0);
 			g.pose().popMatrix();
 			String v = l.price();
-			g.text(font, l.shown(), x + 19, ry + 1, 0xFFE4EAF4, true);
-			g.text(font, v, x + w - 8 - font.width(v), ry + 1, l.value() > 0 ? 0xFFFFE08A : 0xFF6A7486, true);
+			g.text(font, w == 176 ? l.shown() : Glass.ellipsize(font, l.name(), w - 36 - font.width(v)), x + 19, ry + 1, 0xFFE4EAF4, true);
+			g.text(font, v, x + w - 8 - font.width(v), ry + 1, l.value() > 0 ? 0xFFFFE08A : 0xFFD5DBE5, true);
 		}
 		int cy = y + 21 + rows * 12 + 4;
 		g.fill(x + 6, cy - 2, x + w - 6, cy - 1, 0x30FFFFFF);
 		String cs1 = c.costText;
 		g.text(font, "Cost", x + 8, cy + 1, 0xFFC9D3E3, true);
-		g.text(font, cs1, x + w - 8 - font.width(cs1), cy + 1, cost > 0 ? 0xFFFF8A7A : 0xFF6BE68A, true);
+		g.text(font, cs1, x + w - 8 - font.width(cs1), cy + 1, cost > 0 ? 0xFFFFAB9F : 0xFF6BE68A, true);
 		cy += 12;
 		if (key != null) {
-			Glass.textScaled(g, font, "incl. " + key, x + 8, cy + 1, 0.75f, 0xFF8A94A6);
+			Glass.textScaled(g, font, "incl. " + key, x + 8, cy + 1, 0.75f, 0xFFD5DBE5);
 			cy += 12;
 		}
 		// the profit, big, counting up (its text is made again only while the number moves)

@@ -1,5 +1,6 @@
 package dev.skyglass.fishing;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.config.GlassConfig;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -8,7 +9,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.InterpolationHandler;
 import net.minecraft.world.entity.projectile.FishingHook;
@@ -30,7 +30,7 @@ public final class HookLog {
 	private static boolean on;
 	private static FishingHook hook;
 	private static final List<String> LINES = new ArrayList<>();
-	private static int tick;
+	private static int tick = dev.skyglass.pace.Beat.phase();
 	private static long lastTickNanos;
 	private static double maxApart;
 	private static Vec3 clientLanded, lastTarget;
@@ -39,7 +39,7 @@ public final class HookLog {
 	private static int stutters;
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(HookLog::tick);
+		Beat.end("fishing.HookLog", HookLog::tick);
 	}
 
 	/** The command: on or off; the answer line. */

@@ -322,7 +322,7 @@ Vorlaufzeit für alle Events) und mit Ton; Diana: Warnung, wenn der Spaten ohne 
 - **Winter:** Spieler, die man noch nicht beschenkt hat · Zähler · Frozen-Treasure-Profit · Reindrake-Warp als Titel (M).
 - **Jerry:** eigener Jerry mit Linie, Timer für den nächsten versteckten (S). **Spook:** Antworten der Rätsel **gezeigt, nie gesendet**, Angst-Timer (S–M).
 - **Carnival:** goldene Fische, Zombie-Shootout-Lampen und -Zombies markiert (soft), Ticket-Erinnerung (S–M).
-- **Sammler:** New-Year-Cake-Liste (fehlt grün, hast du rot) · Century-Raffle-Marken · Jahres-Events (Shiny Orb, Beach Ball, Hexen-Eintopf) nur im jeweiligen Jahr (S–M).
+- **Sammler:** New-Year-Cake-Liste (fehlt grün, hast du rot) · Century-Raffle-Marken · Jahres-Events (Shiny Orb, ~~Beach Ball~~ fertig 27.12.2026, Hexen-Eintopf) nur im jeweiligen Jahr (S–M).
 
 ### 17 – Crimson Isle und The End
 **Stand 5.12.2026: nur ein Baustein gebaut** (im Spiel ungetestet): Zealot Bruiser leuchtet in eigener Farbe (orange-rot). **Offen, weil die

@@ -1,5 +1,6 @@
 package dev.skyglass.mining;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.Island;
 import dev.skyglass.config.GlassConfig;
@@ -9,7 +10,6 @@ import dev.skyglass.gui.Glass;
 import dev.skyglass.gui.Titles;
 import dev.skyglass.util.Rx;
 import java.util.List;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -26,14 +26,14 @@ public final class PickaxeAbility {
 	static final AbilityClock CLOCK = new AbilityClock();
 	private static final int GREEN = 0x6BE68A;
 	private static final float R = 10f;
-	private static int ticks;
+	private static int ticks = dev.skyglass.pace.Beat.phase();
 	/** A mining tool is in your hand where you mine; what its text says. */
 	private static boolean active, pickobulusText;
 	private static long textCooldown;
 	private static ItemStack read;
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(PickaxeAbility::tick);
+		Beat.end("mining.PickaxeAbility", PickaxeAbility::tick);
 		ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
 			if (overlay) return;
 			String t = message.getString();

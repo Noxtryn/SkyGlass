@@ -1,12 +1,12 @@
 package dev.skyglass.mining;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.hud.HudLayout;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -63,7 +63,7 @@ public final class PowderChests {
 	private static final Map<BlockPos, Chest> CHESTS = new LinkedHashMap<>();
 	/** Chest blocks that just appeared (position → when): a new chest of yours is one of these, not a chest that stood there before. */
 	private static final Map<BlockPos, Long> APPEARED = new HashMap<>();
-	private static int scanTicks;
+	private static int scanTicks = dev.skyglass.pace.Beat.phase();
 	/** "You uncovered a treasure chest!" lines whose chest was not found yet (each is one chest). */
 	private static int uncovered;
 	private static long quietUntil;
@@ -80,7 +80,7 @@ public final class PowderChests {
 		ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
 			if (!overlay) onChat(message.getString());
 		});
-		ClientTickEvents.END_CLIENT_TICK.register(PowderChests::tick);
+		Beat.end("mining.PowderChests", PowderChests::tick);
 	}
 
 	public static void onChat(String text) {
@@ -211,9 +211,9 @@ public final class PowderChests {
 			int n = CHESTS.size();
 			dev.skyglass.gui.LuckShow.alert("OPEN CHESTS", "25 s left · " + n + (n == 1 ? " chest" : " chests"), YELLOW);
 			if (mc.player != null) { // a soft major chord, not one of the game's warning sounds
-				mc.player.playSound(SoundEvents.NOTE_BLOCK_CHIME.value(), 0.7f, 1.0f);
-				mc.player.playSound(SoundEvents.NOTE_BLOCK_CHIME.value(), 0.55f, 1.26f);
-				mc.player.playSound(SoundEvents.NOTE_BLOCK_CHIME.value(), 0.45f, 1.5f);
+				dev.skyglass.sound.Tones.play(SoundEvents.NOTE_BLOCK_CHIME.value(), 0.7f, 1.0f);
+				dev.skyglass.sound.Tones.play(SoundEvents.NOTE_BLOCK_CHIME.value(), 0.55f, 1.26f);
+				dev.skyglass.sound.Tones.play(SoundEvents.NOTE_BLOCK_CHIME.value(), 0.45f, 1.5f);
 			}
 		}
 	}

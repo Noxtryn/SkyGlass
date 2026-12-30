@@ -1,9 +1,9 @@
 package dev.skyglass.fishing;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.gui.Fx;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.entity.Entity;
@@ -37,7 +37,7 @@ public final class BiteRing {
 	private static boolean bite;
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(BiteRing::tick);
+		Beat.end("fishing.BiteRing", BiteRing::tick);
 	}
 
 	private static void tick(Minecraft mc) {
@@ -61,7 +61,7 @@ public final class BiteRing {
 		if (t.equals("!!!")) {
 			if (!bite) {
 				biteAt = now;
-				if (cfg.fishingBiteSound) mc.player.playSound(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BELL.value(), 1f, 1.6f);
+				if (cfg.fishingBiteSound) dev.skyglass.sound.Tones.play(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BELL.value(), 1f, 1.6f);
 			}
 			bite = true;
 			if (cfg.fishingAlerts && cfg.fishingBiteTitle) dev.skyglass.gui.Titles.hold("!!!", "", 0xFF5555); // as long as the bite lasts

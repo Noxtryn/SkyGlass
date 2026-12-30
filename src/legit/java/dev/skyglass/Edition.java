@@ -1,7 +1,7 @@
 package dev.skyglass;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.config.GlassConfig;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -18,10 +18,10 @@ public final class Edition {
 	static final String STUB = "skyglass-store-stub";
 
 	/** Settings (their fields) this edition does not have: what would write to others or act by itself. */
-	public static final java.util.Set<String> WITHOUT = java.util.Set.of("partyCatchShare", "dianaAutoShare", "dianaAutoHealth", "dianaSharedDeath", "dianaPartyCommands", "warpRetry", "autoGetFromSack", "partyAccept");
+	public static final java.util.Set<String> WITHOUT = java.util.Set.of("partyCatchShare", "dianaAutoShare", "dianaAutoHealth", "dianaSharedDeath", "dianaPartyCommands", "warpRetry", "autoGetFromSack", "partyAccept", "sealWalk");
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(Edition::tick);
+		Beat.end("Edition", Edition::tick);
 	}
 
 	/** What this edition changes about the settings a new player starts with: ghosts look as Hypixel shows them until the player picks a look. */

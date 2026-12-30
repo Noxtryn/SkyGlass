@@ -9,6 +9,8 @@ public final class Hits {
 	private int[] kinds = new int[128], idx = new int[128];
 	private Object[] refs = new Object[128];
 	private int n;
+	/** While true nothing that is drawn can be pressed (a page on its way in or out). */
+	public boolean asleep;
 
 	public void clear() {
 		java.util.Arrays.fill(refs, 0, n, null);
@@ -16,7 +18,7 @@ public final class Hits {
 	}
 
 	public void add(int x, int y, int w, int h, int kind, int index, Object ref) {
-		if (w <= 0 || h <= 0) return;
+		if (asleep || w <= 0 || h <= 0) return;
 		if (n == kinds.length) {
 			int m = n * 2;
 			box = java.util.Arrays.copyOf(box, m * 4);

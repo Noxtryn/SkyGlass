@@ -1,5 +1,6 @@
 package dev.skyglass.garden;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.Island;
 import dev.skyglass.config.GlassConfig;
@@ -156,7 +157,7 @@ public final class Visitors {
 				int wd = offer.width;
 				int ht = 22 + rows.size() * 11;
 				int x = Math.min(s.width - wd - 4, s.width / 2 + 96), y = Math.max(4, s.height / 2 - 84);
-				GlassKit.pane(g, x, y, wd, ht, GlassConfig.get().cornerRadius);
+				GlassKit.sheet(g, x, y, wd, ht, GlassConfig.get().cornerRadius);
 				Glass.text(g, font, "Visitor offer", x + 8, y + 6, 0xFF000000 | Glass.lighten(GlassConfig.get().accent, 0.3f));
 				int ry = y + 19;
 				for (int i = 0; i < rows.size(); i++) {
@@ -168,7 +169,7 @@ public final class Visitors {
 				}
 			});
 		});
-		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(Visitors::tick);
+		Beat.end("garden.Visitors", Visitors::tick);
 		ItemTooltipCallback.EVENT.register((stack, ctx, flag, lines) -> {
 			GlassConfig cfg = GlassConfig.get();
 			if (!cfg.visitorStock && !cfg.visitorRareGuard || BoardReader.island() != Island.GARDEN) return;

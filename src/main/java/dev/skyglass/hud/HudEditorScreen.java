@@ -2,6 +2,7 @@ package dev.skyglass.hud;
 
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.gui.Glass;
+import dev.skyglass.settings.SettingsHistory;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -21,6 +22,7 @@ public final class HudEditorScreen extends Screen {
 	private final Screen parent;
 	private HudLayout.Element selected;
 	private HudLayout.Element dragging;
+	private SettingsHistory movement;
 	private float grabX;
 	private float grabY;
 	/** Snap lines to draw while dragging: {0, x} vertical, {1, y} horizontal. */
@@ -40,7 +42,7 @@ public final class HudEditorScreen extends Screen {
 
 	/** Whether the editor lists this element: it is (or was, when the editor opened) on screen - or "Show all" is on. */
 	private boolean listed(HudLayout.Element e) {
-		return showAll || onScreen.contains(e.id()) || HudLayout.visible(e.id());
+		return showAll || e.previewWhenIdle() || live(e);
 	}
 
 	/** The elements the editor lists. */
@@ -150,8 +152,10 @@ public final class HudEditorScreen extends Screen {
 		for (int[] b : buttons) {
 			if (e.x() < b[0] || e.y() < b[1] || e.x() >= b[0] + b[2] || e.y() >= b[1] + b[3]) continue;
 			if (b[4] == 0) {
+				var reset = SettingsHistory.hud();
 				GlassConfig.get().hudPos.clear(); // back to the default layout
 				GlassConfig.get().hudPos.putAll(GlassConfig.defaultHudPos());
+				reset.finish();
 				GlassConfig.save();
 			} else if (b[4] == 1) {
 				showAll = !showAll;
@@ -163,11 +167,14 @@ public final class HudEditorScreen extends Screen {
 		selected = el;
 		if (el == null) return true;
 		if (dev.skyglass.util.Mc.button(e) == 1) {
+			var reset = SettingsHistory.hud();
 			HudLayout.reset(el);
+			reset.finish();
 			return true;
 		}
 		if (dev.skyglass.util.Mc.button(e) == 0) {
 			HudLayout.Box b = HudLayout.shown(el, width, height);
+			movement = SettingsHistory.hud();
 			dragging = el;
 			grabX = (float) e.x() - b.x();
 			grabY = (float) e.y() - b.y();
@@ -192,6 +199,7 @@ public final class HudEditorScreen extends Screen {
 
 	@Override
 	public boolean mouseReleased(MouseButtonEvent e) {
+		finishMovement();
 		if (dragging != null) GlassConfig.save();
 		dragging = null;
 		guides.clear();
@@ -204,7 +212,9 @@ public final class HudEditorScreen extends Screen {
 		if (el == null) el = selected;
 		if (el == null || sy == 0) return true;
 		selected = el;
+		var resize = SettingsHistory.hud();
 		HudLayout.rescale(el, HudLayout.scale(el) + (sy > 0 ? 0.05f : -0.05f), width, height);
+		resize.finish();
 		GlassConfig.save();
 		return true;
 	}
@@ -214,6 +224,7 @@ public final class HudEditorScreen extends Screen {
 		if (selected != null) {
 			int step = e.hasShiftDown() ? 10 : 1;
 			HudLayout.Box b = HudLayout.shown(selected, width, height);
+			var edit = SettingsHistory.hud();
 			switch (e.key()) {
 				case InputConstants.KEY_LEFT -> HudLayout.moveTo(selected, b.x() - step, b.y(), width, height);
 				case InputConstants.KEY_RIGHT -> HudLayout.moveTo(selected, b.x() + step, b.y(), width, height);
@@ -224,14 +235,21 @@ public final class HudEditorScreen extends Screen {
 					return super.keyPressed(e);
 				}
 			}
+			edit.finish();
 			GlassConfig.save();
 			return true;
 		}
 		return super.keyPressed(e);
 	}
 
+	private void finishMovement() {
+		if (movement != null) movement.finish();
+		movement = null;
+	}
+
 	@Override
 	public void onClose() {
+		finishMovement();
 		GlassConfig.save();
 		this.minecraft.gui.setScreen(parent);
 	}

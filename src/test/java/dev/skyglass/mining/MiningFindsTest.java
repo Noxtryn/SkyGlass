@@ -2,6 +2,9 @@ package dev.skyglass.mining;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import dev.skyglass.board.Island;
+import net.minecraft.world.level.block.Blocks;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -9,6 +12,26 @@ import org.junit.jupiter.api.Test;
 
 /** Phase 4 of the mining sprint: pity per block, the mineshafts of all time, the best finds, and the fossil solver's next tile. */
 class MiningFindsTest {
+	@Test
+	void gemstoneSoundOnlyWhereTheGlassIsMineable() {
+		net.minecraft.SharedConstants.tryDetectVersion();
+		net.minecraft.server.Bootstrap.bootStrap();
+		var ruby = Blocks.STAINED_GLASS.red().defaultBlockState();
+		var onyx = Blocks.STAINED_GLASS_PANE.black().defaultBlockState();
+		assertTrue(PityBlock.gemstone(ruby, Island.HOLLOWS, 0));
+		for (var gem : java.util.List.of(Blocks.STAINED_GLASS.black(), Blocks.STAINED_GLASS.blue(), Blocks.STAINED_GLASS.brown(), Blocks.STAINED_GLASS.green(),
+				Blocks.STAINED_GLASS_PANE.black(), Blocks.STAINED_GLASS_PANE.blue(), Blocks.STAINED_GLASS_PANE.brown(), Blocks.STAINED_GLASS_PANE.green())) {
+			assertTrue(PityBlock.gemstone(gem.defaultBlockState(), Island.MINESHAFT, 0));
+			assertTrue(PityBlock.gemstone(gem.defaultBlockState(), Island.DWARVEN, CommissionGuide.TUNNELS_MIN_Z + 10));
+		}
+		assertTrue(PityBlock.gemstone(onyx, Island.MINESHAFT, 0));
+		assertTrue(PityBlock.gemstone(onyx, Island.DWARVEN, CommissionGuide.TUNNELS_MIN_Z));
+		assertFalse(PityBlock.gemstone(onyx, Island.DWARVEN, CommissionGuide.TUNNELS_MIN_Z - 1));
+		assertFalse(PityBlock.gemstone(ruby, Island.HUB, 0));
+		assertFalse(PityBlock.gemstone(Blocks.GLASS.defaultBlockState(), Island.HOLLOWS, 0));
+		assertFalse(PityBlock.gemstone(Blocks.STAINED_GLASS.gray().defaultBlockState(), Island.HOLLOWS, 0));
+	}
+
 	@Test
 	void pityPerBlock() {
 		PityBlock.Ore umber = new PityBlock.Ore("Umber", 4, true);

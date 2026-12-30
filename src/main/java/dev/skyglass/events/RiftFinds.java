@@ -1,5 +1,6 @@
 package dev.skyglass.events;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.Island;
 import dev.skyglass.config.GlassConfig;
@@ -17,7 +18,6 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
@@ -48,7 +48,7 @@ public final class RiftFinds {
 	private static boolean here;
 	private static String tool = "";
 	private static ClientLevel level;
-	private static int ticks;
+	private static int ticks = dev.skyglass.pace.Beat.phase();
 	private static Int2IntOpenHashMap glow = new Int2IntOpenHashMap();
 	private static final Map<BlockPos, Long> EFFIGIES = new HashMap<>();
 	private static final List<RiftFinds.Cloud> CLOUDS = new ArrayList<>();
@@ -81,7 +81,7 @@ public final class RiftFinds {
 	}
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(RiftFinds::tick);
+		Beat.end("events.RiftFinds", RiftFinds::tick);
 	}
 
 	private static void reset() {

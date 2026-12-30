@@ -32,32 +32,36 @@ final class CatalogSkills {
 		// ---------------------------------------------------------------- Combat & Slayer
 		Page combat = area(page("Combat & Slayer", "Bosses, mobs and damage.", Symbols.SWORD, Ui.RED)
 				.group("Slayer", "",
-						feature("Titles: boss, slain + time, failed", c -> c.slayerAlerts, (c, v) -> c.slayerAlerts = v).recommended(),
+						feature("Titles: boss, slain + time, failed", c -> c.slayerAlerts, (c, v) -> c.slayerAlerts = v).loud().recommended(),
+						feature("Boss alert: a big title and three notes", c -> c.slayerBossAlert, (c, v) -> c.slayerBossAlert = v).loud().recommended().when(c -> c.slayerAlerts)
+								.note("With how far away it is and in which direction").keywords("slayer boss spawned alert alarm title sound direction distance"),
 						feature("Park: every miniboss until you hit it once", c -> c.miniTag, (c, v) -> c.miniTag = v).recommended()
 								.note("A title; first hit bright note, second low")
 								// #full
 								.note("A title, a glow through walls; first hit bright note, second low")
 								// #end
 								.keywords("miniboss mini boss park howling cave wolf sven tag hit loot"),
-						feature("Sven: title before the pups come", c -> c.svenPups, (c, v) -> c.svenPups = v).recommended()
+						feature("Sven: title before the pups come", c -> c.svenPups, (c, v) -> c.svenPups = v).loud().recommended()
 								.note("At a little over half health").keywords("sven wolf slayer pups packmaster"),
-						feature("BOSS SOON when the quest is 90% full", c -> c.slayerSoon, (c, v) -> c.slayerSoon = v).recommended(),
+						feature("BOSS SOON when the quest is 90% full", c -> c.slayerSoon, (c, v) -> c.slayerSoon = v).loud().recommended(),
 						feature("Boss card: health, hits, time left", c -> c.slayerBossCard, (c, v) -> c.slayerBossCard = v).recommended(),
 						feature("Miniboss bars at the top", c -> c.slayerMiniBars, (c, v) -> c.slayerMiniBars = v).recommended()
 								.note("Name and health of the minibosses near you, under the boss card").keywords("miniboss bar health top slayer"),
 						feature("Slayer session card", c -> c.slayerSessionCard, (c, v) -> c.slayerSessionCard = v).note("Quest, bosses, level, RNG - above the profit card"),
 						feature("Goal in the card: recipe steps, big show on the drop", c -> c.slayerGoalRows, (c, v) -> c.slayerGoalRows = v).recommended()
 								.when(c -> c.slayerSessionCard).note("/sg goal <item> sets it, /sg goal off removes it").keywords("goal ironman recipe overflux capacitor golden tooth wolf sack"),
-						feature("Drops as moments", c -> c.luckDrops, (c, v) -> c.luckDrops = v).recommended().when(c -> c.moments))
+						feature("Drops as moments", c -> c.luckDrops, (c, v) -> c.luckDrops = v).loud().recommended().when(c -> c.moments))
 				.group("Goals", "What you slay for. The card shows the steps, the bosses it takes and what the quests cost.",
 						goalMenu("Zombie", dev.skyglass.combat.SlayerHelper.Kind.REVENANT), goalMenu("Spider", dev.skyglass.combat.SlayerHelper.Kind.TARANTULA),
 						goalMenu("Wolf", dev.skyglass.combat.SlayerHelper.Kind.SVEN), goalMenu("Enderman", dev.skyglass.combat.SlayerHelper.Kind.VOID),
 						goalMenu("Blaze", dev.skyglass.combat.SlayerHelper.Kind.INFERNO), goalMenu("Vampire", dev.skyglass.combat.SlayerHelper.Kind.VAMPIRE))
 				.group("Your boss", "",
-						feature("Line to your boss", c -> c.slayerTracer, (c, v) -> c.slayerTracer = v).soft(),
+						feature("Path to your boss", c -> c.slayerPath, (c, v) -> c.slayerPath = v).recommended()
+								.note("Until you are there; again when it is far away").keywords("slayer boss path way route navigator find spawned"),
+						feature("Line to your boss", c -> c.slayerTracer, (c, v) -> c.slayerTracer = v).soft().note("Not while the path shows"),
 						feature("Hide other players' bosses", c -> c.slayerHideOthers, (c, v) -> c.slayerHideOthers = v).recommended(),
 						feature("Boss mechanics", c -> c.slayerMechanics, (c, v) -> c.slayerMechanics = v).recommended().note("Chips, titles, pillar, egg sacs, heads"),
-						feature("RNG Meter: a title when no drop is chosen", c -> c.rngNoDrop, (c, v) -> c.rngNoDrop = v).recommended()
+						feature("RNG Meter: a title when no drop is chosen", c -> c.rngNoDrop, (c, v) -> c.rngNoDrop = v).loud().recommended()
 								.note("Once a session, when the meter only stores your XP").keywords("rng meter drop selected stored xp slayer"),
 						feature("Boss and miniboss glow", c -> c.slayerGlow, (c, v) -> c.slayerGlow = v).soft().recommended(),
 						feature("Boss ESP: box and health through walls", c -> c.slayerBossEsp, (c, v) -> c.slayerBossEsp = v).soft(),
@@ -73,7 +77,7 @@ final class CatalogSkills {
 								.note("Golden Ghoul, Old Wolf, Soul of the Alpha, Voidling Extremist, Millennia-Aged Blaze")
 								.keywords("area boss miniboss golden ghoul old wolf voidling extremist blaze esp glow"),
 						feature("Power orb card", c -> c.deployableHud, (c, v) -> c.deployableHud = v).recommended(),
-						feature("A title when your orb or lantern runs out", c -> c.deployableGone, (c, v) -> c.deployableGone = v).recommended()
+						feature("A title when your orb or lantern runs out", c -> c.deployableGone, (c, v) -> c.deployableGone = v).loud().recommended()
 								.note("Place the next one").keywords("power orb lantern deployable despawned overflux plasmaflux glacite"),
 						feature("Items on the ground: name and worth", c -> c.groundItemNames, (c, v) -> c.groundItemNames = v).essential()
 								.note("While a slayer quest runs; only in sight").keywords("ground items dropped name price worth slayer"),
@@ -103,7 +107,7 @@ final class CatalogSkills {
 						feature("Own damage numbers", c -> c.damageNumbers, (c, v) -> c.damageNumbers = v).note("Bold, crits glow"),
 						sw("Short damage numbers (1.23M)", c -> c.damageShort, (c, v) -> c.damageShort = v),
 						feature("Hide damage numbers", c -> c.hideDamageSplash, (c, v) -> c.hideDamageSplash = v)),
-				"Slayer", "Slayer bosses and fights. The cards show while you do slayer: a quest just taken, three kills for it, or its boss.");
+				"Slayer", "The cards only show while you do slayer.");
 
 		// ---------------------------------------------------------------- Fishing
 		Page fishing = area(page("Fishing", "Bites, sea creatures and fishing sessions.", Symbols.FISH, Ui.TEAL)
@@ -111,10 +115,10 @@ final class CatalogSkills {
 						feature("Bite alert, timer, rare creatures", c -> c.fishingAlerts, (c, v) -> c.fishingAlerts = v).recommended(),
 						sw("Titles for rare creatures", c -> c.fishingRareTitles, (c, v) -> c.fishingRareTitles = v).when(c -> c.fishingAlerts)
 								.keywords("rare catch sea creature title feesh skyhanni"),
-						feature("Big entrance for mythic catches", c -> c.fishingCinematic, (c, v) -> c.fishingCinematic = v).recommended()
+						feature("Big entrance for mythic catches", c -> c.fishingCinematic, (c, v) -> c.fishingCinematic = v).loud().recommended()
 								.note("Lord Jawbus, Thunder and the other mythic ones").when(c -> c.fishingAlerts && c.fishingRareTitles)
 								.keywords("jawbus thunder mythic rare catch animation cinematic entrance title"),
-						feature("Catches as moments", c -> c.fishingMoments, (c, v) -> c.fishingMoments = v).recommended().when(c -> c.moments),
+						feature("Catches as moments", c -> c.fishingMoments, (c, v) -> c.fishingMoments = v).loud().recommended().when(c -> c.moments),
 						feature("Good / great / outstanding catches", c -> c.fishingTreasureTitles, (c, v) -> c.fishingTreasureTitles = v),
 						// #full
 						feature("Rare catch: tell your party where", c -> c.partyCatchShare, (c, v) -> c.partyCatchShare = v).recommended()
@@ -122,18 +126,18 @@ final class CatalogSkills {
 								.when(c -> c.fishingAlerts)
 								.keywords("party share chat coordinates waypoint yeti jerry reindrake jawbus rare catch feesh").playersOwn(),
 						// #end
-						feature("Party's rare catches: title and way", c -> c.partyCatchShow, (c, v) -> c.partyCatchShow = v).recommended()
+						feature("Party's rare catches: title and way", c -> c.partyCatchShow, (c, v) -> c.partyCatchShow = v).loud().recommended()
 								.note("Their title with their name, and the path to them when nothing else is shown")
 								.keywords("party rare catch title waypoint path coordinates feesh skyhanni"),
-						feature("Kill alert: cap reached or 5 minutes", c -> c.fishingCapAlert, (c, v) -> c.fishingCapAlert = v).recommended(),
+						feature("Kill alert: cap reached or 5 minutes", c -> c.fishingCapAlert, (c, v) -> c.fishingCapAlert = v).loud().recommended(),
 						stepper("Sea creature cap", 5, 60, 1, c -> c.fishingCap, (c, v) -> c.fishingCap = (int) v, NUM).when(c -> c.fishingCapAlert),
-						feature("Running out of air", c -> c.fishingAirAlert, (c, v) -> c.fishingAirAlert = v)
+						feature("Running out of air", c -> c.fishingAirAlert, (c, v) -> c.fishingAirAlert = v).loud()
 								.note("Also when you dive without a rod").keywords("air breath bubbles dive diving underwater drown galatea sea lumies"),
 						feature("Hotspot near you / gone", c -> c.fishingHotspots, (c, v) -> c.fishingHotspots = v))
 				.group("Bite", "",
 						sw("Bite and its countdown as a title", c -> c.fishingBiteTitle, (c, v) -> c.fishingBiteTitle = v).when(c -> c.fishingAlerts)
 								.note("The seconds, then !!! - as long as the bite lasts").keywords("bite hook timer countdown title skyhanni"),
-						feature("Bell sound on a bite", c -> c.fishingBiteSound, (c, v) -> c.fishingBiteSound = v).recommended(),
+						feature("Bell sound on a bite", c -> c.fishingBiteSound, (c, v) -> c.fishingBiteSound = v).loud().recommended(),
 						feature("Ring around the crosshair", c -> c.fishingBiteRing, (c, v) -> c.fishingBiteRing = v),
 						feature("Bobber timer", c -> c.fishingBobberTimer, (c, v) -> c.fishingBobberTimer = v).recommended()
 								.note("Seconds in water or lava beside it; green from 20 s in lava (Slugfish)")
@@ -146,13 +150,13 @@ final class CatalogSkills {
 						seg("Card shows", new String[] {"Session", "All time"}, c -> c.fishingTrackerTotal ? 1 : 0, (c, i) -> c.fishingTrackerTotal = i == 1).when(c -> c.fishingTracker),
 						stepper("Creatures listed", 3, 15, 1, c -> c.fishingTrackerRows, (c, v) -> c.fishingTrackerRows = (int) v, NUM).when(c -> c.fishingTracker),
 						feature("Rare creatures nearby: health and glow", c -> c.fishingNearby, (c, v) -> c.fishingNearby = v).soft().recommended(),
-						feature("Rare creature slain: stamp with the time", c -> c.fishingKillTime, (c, v) -> c.fishingKillTime = v).recommended()
+						feature("Rare creature slain: stamp with the time", c -> c.fishingKillTime, (c, v) -> c.fishingKillTime = v).loud().recommended()
 								.note("Last kill on the scoreboard; the stamp only with Moments").keywords("kill time fight slain jawbus thunder"))
 				.group("Scoreboard", "In the scoreboard's Fishing part while you fish, each row only while it has a value. Golden fish, totem, cap, health and kill time come from their own switches.",
 						feature("Show Thunder Sparks", c -> c.thunderSparks, (c, v) -> c.thunderSparks = v).recommended().note("Marks charge pickups in the Crimson Isle"),
-						feature("Title when your bait changes, warning when it runs out", c -> c.baitWarn, (c, v) -> c.baitWarn = v).recommended()
+						feature("Title when your bait changes, warning when it runs out", c -> c.baitWarn, (c, v) -> c.baitWarn = v).loud().recommended()
 								.keywords("bait fishing title warning empty change"),
-						feature("Title for a cocooned sea creature", c -> c.cocoonTitle, (c, v) -> c.cocoonTitle = v).recommended()
+						feature("Title for a cocooned sea creature", c -> c.cocoonTitle, (c, v) -> c.cocoonTitle = v).loud().recommended()
 								.keywords("cocoon cocooned sea creature title"),
 						feature("Names and worth over what lies on the ground", c -> c.groundItemNamesFishing, (c, v) -> c.groundItemNamesFishing = v).recommended()
 								.note("While you fish; only in sight").keywords("ground items dropped name price fishing"),
@@ -165,9 +169,25 @@ final class CatalogSkills {
 						feature("Lootshare ring around rare creatures", c -> c.fishingLootshareRing, (c, v) -> c.fishingLootshareRing = v).recommended(),
 						feature("Totem of Corruption: time left", c -> c.fishingTotem, (c, v) -> c.fishingTotem = v).recommended()
 								.note("On the scoreboard; a title when it has run out").keywords("totem corruption time left remaining"),
-						feature("Totem: title 30 s before it ends", c -> c.fishingTotemWarn, (c, v) -> c.fishingTotemWarn = v).recommended().when(c -> c.fishingTotem)
+						feature("Totem: title 30 s before it ends", c -> c.fishingTotemWarn, (c, v) -> c.fishingTotemWarn = v).loud().recommended().when(c -> c.fishingTotem)
 								.note("Place a new one").keywords("totem corruption warning runs out place new title"),
 						feature("Totem of Corruption range", c -> c.fishingTotemRing, (c, v) -> c.fishingTotemRing = v))
+				.group("Year of the Seal", "The beach balls of the event, only while one flies or is in your hand.",
+						feature("Where the beach ball comes down", c -> c.sealBall, (c, v) -> c.sealBall = v).recommended()
+								.note("A ring on the ground and the ball's way. Green: you stand right - red: a wall, a ceiling or an edge")
+								.keywords("beach ball bouncy giant seal event landing ring ground spot bounce lukas fishy treats"),
+						sw("The same around the crosshair", c -> c.sealGuide, (c, v) -> c.sealGuide = v).when(c -> c.sealBall)
+								.note("For when you look up at the ball").keywords("beach ball compass crosshair arrow direction seal"),
+						feature("Bounces and treats", c -> c.sealCard, (c, v) -> c.sealCard = v).recommended()
+								.note("A card: bounces, treats, the next treat. With a ball in your hand: whether the place is good")
+								.keywords("beach ball card bounces fishy treats seal count counter best"),
+						// #full
+						feature("Walk to the beach ball", c -> c.sealWalk, (c, v) -> c.sealWalk = v).soft()
+								.note("Hold W, A, S or D: your steps go to the spot and stop on it. Sneak or jump to walk freely. Against Hypixel's rules")
+								.keywords("beach ball walk assist movement help seal bounce auto"),
+						// #end
+						sw("Titles: ball caught, all 20 treats, the event ends", c -> c.sealTitles, (c, v) -> c.sealTitles = v)
+								.keywords("beach ball title seal caught treats end lukas reminder"))
 				.group("Hide", "",
 						feature("Other players' chum buckets", c -> c.fishingHideChum, (c, v) -> c.fishingHideChum = v),
 						feature("Players close to your bobber", c -> c.fishingHidePlayersNearBobber, (c, v) -> c.fishingHidePlayersNearBobber = v),
@@ -200,7 +220,7 @@ final class CatalogSkills {
 		// 6.12.2026: the pests with the loadout for them on a page of their own (the Farming page had more than sixty rows)
 		Page farmPests = page("Pests & Loadout", "Pests on the Garden: when they come, where they are, and the gear for them.", Symbols.EYE, Ui.YELLOW)
 				.group("Loadout for the pests", "The gear that shortens the pest cooldown counts the moment you wear it: change shortly before its end, and back when the pests are there.",
-						feature("Title when to change your loadout", c -> c.loadoutRemind, (c, v) -> c.loadoutRemind = v).recommended()
+						feature("Title when to change your loadout", c -> c.loadoutRemind, (c, v) -> c.loadoutRemind = v).loud().recommended()
 								.note("And when to change back; only while you farm").keywords("loadout switch pest cooldown title gear equipment pesthunter blossom swap"),
 						stepper("When the cooldown is down to", 0, 300, 5, c -> c.loadoutSwitchAt, (c, v) -> c.loadoutSwitchAt = (int) v,
 								v -> v < 1 ? "Over" : v >= 60 ? Math.round(v) / 60 + "m " + Math.round(v) % 60 + "s" : Math.round(v) + " s").when(c -> c.loadoutRemind),
@@ -212,14 +232,14 @@ final class CatalogSkills {
 								.note("Your vinyl's pest purple, the contest crop's gold"),
 						feature("Infested plots: border and number", c -> c.pestPlots, (c, v) -> c.pestPlots = v).recommended()
 								.note("As the tab list's Pests widget names them").keywords("pest infested plot border outline number garden"),
-						feature("Title when pests spawn", c -> c.pestSpawnTitle, (c, v) -> c.pestSpawnTitle = v).recommended()
+						feature("Title when pests spawn", c -> c.pestSpawnTitle, (c, v) -> c.pestSpawnTitle = v).loud().recommended()
 								.note("The scoreboard says how long ago").keywords("pest spawn title plot yuck eww last"),
-						feature("Title before the pest cooldown ends", c -> c.pestCooldownWarn, (c, v) -> c.pestCooldownWarn = v).recommended()
+						feature("Title before the pest cooldown ends", c -> c.pestCooldownWarn, (c, v) -> c.pestCooldownWarn = v).loud().recommended()
 								.note("Not when the title for your loadout says it at that moment").keywords("pest cooldown timer warning title gear"),
 						stepper("Seconds before", 1, 60, 1, c -> c.pestCooldownSecs, (c, v) -> c.pestCooldownSecs = (int) v, unit(" s")).when(c -> c.pestCooldownWarn),
-						feature("Title when a pest trap is full or without bait", c -> c.pestTrapAlerts, (c, v) -> c.pestTrapAlerts = v).recommended()
+						feature("Title when a pest trap is full or without bait", c -> c.pestTrapAlerts, (c, v) -> c.pestTrapAlerts = v).loud().recommended()
 								.keywords("pest trap full bait title"),
-						feature("Title when a plot's spray is over", c -> c.sprayOverTitle, (c, v) -> c.sprayOverTitle = v).recommended()
+						feature("Title when a plot's spray is over", c -> c.sprayOverTitle, (c, v) -> c.sprayOverTitle = v).loud().recommended()
 								.keywords("spray sprayonator expired over title plot"),
 						key("Teleport to an infested plot", "@pestPlot").note("One /plottp per press").keywords("pest plot teleport plottp key warp infested"),
 						feature("Configure Plots: plots with pests framed", c -> c.plotPests, (c, v) -> c.plotPests = v).recommended()
@@ -245,10 +265,10 @@ final class CatalogSkills {
 						feature("The crop's icon on farming tools", c -> c.toolCropIcon, (c, v) -> c.toolCropIcon = v).recommended()
 								.note("Small in the corner, in the hotbar and in menus").keywords("crop icon tool hotbar farming toolkit hoe"),
 						link("Keys while you farm", farmKeys).keywords("custom keybinds farming tool garden keys remap attack space"),
-						feature("Title before the end of a lane", c -> c.laneEndTitle, (c, v) -> c.laneEndTitle = v).recommended()
+						feature("Title before the end of a lane", c -> c.laneEndTitle, (c, v) -> c.laneEndTitle = v).loud().recommended()
 								.note("Learned from your own walking: from the second lane on").keywords("lane end switch notification farm row turn"),
 						stepper("Seconds before the end", 1, 5, 1, c -> c.laneEndSecs, (c, v) -> c.laneEndSecs = (int) v, unit(" s")).when(c -> c.laneEndTitle),
-						feature("Title when a Crop Fever starts", c -> c.cropFeverTitle, (c, v) -> c.cropFeverTitle = v).recommended()
+						feature("Title when a Crop Fever starts", c -> c.cropFeverTitle, (c, v) -> c.cropFeverTitle = v).loud().recommended()
 								.note("Its seconds stand on the farming card").keywords("crop fever title timer ultimate enchantment"),
 						feature("A fishing rod breaks nothing on the Garden", c -> c.rodGuardGarden, (c, v) -> c.rodGuardGarden = v).recommended()
 								.keywords("fishing rod guard break crops prevent"),
@@ -282,20 +302,20 @@ final class CatalogSkills {
 				.group("Pests", "",
 						link("Pests and your loadout for them", farmPests).keywords("pest loadout switch cooldown esp spray trap plot borders title"))
 				.group("Visitors", "",
-						feature("Arrival title, offer cost card", c -> c.visitorHelper, (c, v) -> c.visitorHelper = v).recommended(),
+						feature("Arrival title, offer cost card", c -> c.visitorHelper, (c, v) -> c.visitorHelper = v).loud().recommended(),
 						feature("Your stock on Accept Offer", c -> c.visitorStock, (c, v) -> c.visitorStock = v).recommended()
 								.note("Tooltip: have / need, stacks, craftable - sacks, storage, inventory").keywords("visitor stock have need items required sacks ironman craftable stacks"),
 						feature("How long you would farm what is missing", c -> c.visitorFarmTime, (c, v) -> c.visitorFarmTime = v).recommended().when(c -> c.visitorStock)
 								.note("In the same tooltip, at your last rate for that crop").keywords("visitor farm time amount ironman missing crops"),
 						feature("Rare reward: gold frame, Refuse locked", c -> c.visitorRareGuard, (c, v) -> c.visitorRareGuard = v).recommended()
 								.note("Hold Ctrl to refuse anyway").keywords("visitor rare reward refuse lock bouquet bandana dedication overgrown grass"),
-						feature("Title when the visitor queue is full", c -> c.visitorQueueFull, (c, v) -> c.visitorQueueFull = v).recommended()
+						feature("Title when the visitor queue is full", c -> c.visitorQueueFull, (c, v) -> c.visitorQueueFull = v).loud().recommended()
 								.note("The scoreboard shows the next visitor's time").keywords("visitor queue full next visitor timer title"),
 						feature("Shopping list on the scoreboard", c -> c.boardVisitorList, (c, v) -> c.boardVisitorList = v).recommended()
 								.note("What your waiting visitors ask for, have / need - read when you open their menu")
 								.keywords("visitor shopping list items needed scoreboard sacks have need"))
 				.group("Milestones and contests", "/sg farm 5000 wheat: worth, time at your rate, milestone. /sg farm 1h wheat: what an hour brings.",
-						feature("Title 5 seconds before a crop milestone", c -> c.milestoneTitle, (c, v) -> c.milestoneTitle = v).recommended()
+						feature("Title 5 seconds before a crop milestone", c -> c.milestoneTitle, (c, v) -> c.milestoneTitle = v).loud().recommended()
 								.note("The scoreboard shows the time to it while you farm").keywords("crop milestone title time eta tier farming"),
 						feature("After Jacob's contest: blocks and BPS, a personal best", c -> c.contestSummary, (c, v) -> c.contestSummary = v).recommended()
 								.keywords("jacob contest blocks per second bps summary farming"),
@@ -311,7 +331,7 @@ final class CatalogSkills {
 						feature("Jacob's menu: medal labels", c -> c.contestMarks, (c, v) -> c.contestMarks = v)
 								.recommended()
 								.keywords("jacob contest medal bronze silver gold platinum diamond reward"),
-						feature("Title with the food he means", c -> c.hungryHiker, (c, v) -> c.hungryHiker = v)
+						feature("Title with the food he means", c -> c.hungryHiker, (c, v) -> c.hungryHiker = v).loud()
 								.recommended()
 								.keywords("hungry hiker food riddle npc farming islands"),
 						feature("Jacob's menu: the next contests in your time", c -> c.contestTimes, (c, v) -> c.contestTimes = v).recommended()
@@ -322,7 +342,7 @@ final class CatalogSkills {
 				.group("Composter", "",
 						feature("Card: what to feed it (organic matter, fuel)", c -> c.composterCard, (c, v) -> c.composterCard = v)
 								.note("The cheapest per 1,000 - on Ironman what you hold").keywords("composter organic matter fuel compost cheapest"),
-						feature("Title when the composter runs out", c -> c.composterLow, (c, v) -> c.composterLow = v).recommended()
+						feature("Title when the composter runs out", c -> c.composterLow, (c, v) -> c.composterLow = v).loud().recommended()
 								.note("Under five minutes left").keywords("composter empty low organic matter fuel time left title"),
 						feature("In its menus: organic matter, fuel and upgrades as numbers", c -> c.composterNumbers, (c, v) -> c.composterNumbers = v).recommended()
 								.note("Red while too little to start; the compost you can collect").keywords("composter organic matter fuel meter number compost"))
@@ -368,9 +388,9 @@ final class CatalogSkills {
 						sw("Mute the phantoms", c -> c.mutePhantoms, (c, v) -> c.mutePhantoms = v)
 								.note("On the foraging islands and in the Safari").keywords("phantom sound mute silent quiet safari galatea"))
 				.group("Tree titles", "Whether they show, how big and where is yours to choose.",
-						feature("Tree gift title: your share of the tree", c -> c.treeGiftTitle, (c, v) -> c.treeGiftTitle = v).recommended()
+						feature("Tree gift title: your share of the tree", c -> c.treeGiftTitle, (c, v) -> c.treeGiftTitle = v).loud().recommended()
 								.note("TREE GIFT - you cut 62% of the Fig Tree").keywords("tree gift title share cut percent"),
-						feature("TIMBER title when a tree falls", c -> c.foragingTitles, (c, v) -> c.foragingTitles = v).keywords("timber title tree felled"),
+						feature("TIMBER title when a tree falls", c -> c.foragingTitles, (c, v) -> c.foragingTitles = v).loud().keywords("timber title tree felled"),
 						slider("Tree title size", 50, 250, 10, c -> c.treeTitleSize, (c, v) -> c.treeTitleSize = (int) v, unit(" %"))
 								.when(c -> c.treeGiftTitle || c.foragingTitles),
 						screen("Tree title place", p -> {
@@ -381,7 +401,7 @@ final class CatalogSkills {
 						feature("Tree gift in one chat line", c -> c.compactGift, (c, v) -> c.compactGift = v).recommended()
 								.note("Hover it for the whole message").keywords("tree gift compact chat"),
 						feature("Hide the Sweep Details chat lines", c -> c.foragingHideSweepChat, (c, v) -> c.foragingHideSweepChat = v).recommended(),
-						feature("Tree gift, bonus gifts, Queen Bee moments", c -> c.foragingMoments, (c, v) -> c.foragingMoments = v).recommended()
+						feature("Tree gift, bonus gifts, Queen Bee moments", c -> c.foragingMoments, (c, v) -> c.foragingMoments = v).loud().recommended()
 								.note("And the bracket of a Starlyn contest").when(c -> c.moments),
 						feature("Contest result in one chat line", c -> c.contestOneLine, (c, v) -> c.contestOneLine = v).recommended()
 								.note("Bracket, points, where to claim - hover it for every line").keywords("starlyn contest agatha miria result bracket points personal best chat compact"))
@@ -396,7 +416,7 @@ final class CatalogSkills {
 								.keywords("lushlilac sea lumies veilshroom honeyhive esp"),
 						feature("Ruby Veilshroom: when it grows back", c -> c.veilshroomTimer, (c, v) -> c.veilshroomTimer = v).recommended()
 								.keywords("veilshroom respawn timer"),
-						feature("Beacon out of stacks: a title", c -> c.beaconAlert, (c, v) -> c.beaconAlert = v).recommended()
+						feature("Beacon out of stacks: a title", c -> c.beaconAlert, (c, v) -> c.beaconAlert = v).loud().recommended()
 								.keywords("moonglade beacon stacks tune"))
 				.group("Hunting", "Torrhus Canyon, Moonglade and the Safari.",
 						feature("Lasso progress under the crosshair", c -> c.lassoHud, (c, v) -> c.lassoHud = v).recommended().note("REEL big at the top too"),
@@ -407,7 +427,7 @@ final class CatalogSkills {
 								.keywords("critter safari esp glow hideonleaf blue jay birries colour color galatea"),
 						sw("Thick box around every critter", c -> c.critterBoxes, (c, v) -> c.critterBoxes = v).soft().when(c -> c.huntingEsp && c.espBoxes),
 						link("Which mobs glow", huntMobsPage).soft().when(c -> c.huntingEsp).note("Galatea and Torrhus: a switch per mob you met").keywords("esp mobs choose galatea torrhus"),
-						feature("Huntrap full: a title", c -> c.huntrapAlert, (c, v) -> c.huntrapAlert = v).recommended()
+						feature("Huntrap full: a title", c -> c.huntrapAlert, (c, v) -> c.huntrapAlert = v).loud().recommended()
 								.keywords("huntrap trap hunting full"),
 						feature("Empty Huntrap: no click in the toolkit", c -> c.huntrapGuard, (c, v) -> c.huntrapGuard = v).recommended()
 								.note("Red frame; hold Ctrl to click it anyway").keywords("huntrap trap misclick guard lock protect toolkit empty click"),
@@ -417,7 +437,7 @@ final class CatalogSkills {
 								.note("From spot to spot, the nearest next - also /sg hideonleaf or a key (Keys)").keywords("hideonleaf hideonsun route spots shulker"),
 						stepper("ESP line width", 2, 12, 1, c -> c.espLineWidth, (c, v) -> c.espLineWidth = (int) v, NUM).soft().keywords("esp thick thicker line"))
 				.group("Shards", "",
-						feature("Each shard pops up with its value", c -> c.shardMoments, (c, v) -> c.shardMoments = v).recommended().when(c -> c.moments),
+						feature("Each shard pops up with its value", c -> c.shardMoments, (c, v) -> c.shardMoments = v).loud().recommended().when(c -> c.moments),
 						feature("Short shard lines in chat", c -> c.huntingCompactChat, (c, v) -> c.huntingCompactChat = v).recommended()
 								.note("Capture, charm, loot share; repeats count up. Hover: Hypixel's line").keywords("shard capture charm loot share chat compact short spam hunting repeat fold"),
 						feature("Shards card", c -> c.shardCard, (c, v) -> c.shardCard = v).note("What came, per hour, worth"),
@@ -444,6 +464,9 @@ final class CatalogSkills {
 						stepper("Capsule speed", 50, 400, 5, c -> c.capsuleSpeed, (c, v) -> c.capsuleSpeed = (int) v, v -> String.format(Locale.ROOT, "%.2f", v / 100.0)).soft().when(c -> c.huntingTrajectory),
 						stepper("Capsule gravity", 0, 120, 2, c -> c.capsuleGravity, (c, v) -> c.capsuleGravity = (int) v, v -> String.format(Locale.ROOT, "%.3f", v / 1000.0)).soft().when(c -> c.huntingTrajectory)),
 				"Foraging", "Everything for the Park, Galatea and the hunt. It only shows there.");
+		combat.last("Goals", "Damage numbers");
+		fishing.last("Rings", "Hide", "Chat and session");
+		foraging.last("Tree titles", "Tree gifts in chat");
 		return new Pages(combat, fishing, farming, desert, foraging);
 	}
 }

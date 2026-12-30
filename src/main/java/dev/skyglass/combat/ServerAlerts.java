@@ -48,7 +48,7 @@ public final class ServerAlerts {
 				warpOutAt = System.currentTimeMillis();
 				if (lastWarn < 0 || lastWarn > left) {
 					lastWarn = left;
-					Titles.show("SERVER CLOSING", "in " + (left >= 60 ? left / 60 + ":" + String.format("%02d", left % 60) : left + "s"), 0xFF6A5C);
+					Titles.act("SERVER CLOSING", "in " + (left >= 60 ? left / 60 + ":" + String.format("%02d", left % 60) : left + "s"), 0xFF6A5C);
 				}
 			}
 		}
@@ -100,7 +100,7 @@ public final class ServerAlerts {
 		for (int w : marks) {
 			if (left <= w && (lastWarn < 0 || lastWarn > w)) {
 				lastWarn = w;
-				Titles.show("SERVER CLOSING", "in " + (left >= 60 ? left / 60 + ":" + String.format("%02d", left % 60) : left + "s"), 0xFF6A5C);
+				Titles.act("SERVER CLOSING", "in " + (left >= 60 ? left / 60 + ":" + String.format("%02d", left % 60) : left + "s"), 0xFF6A5C);
 				break;
 			}
 		}

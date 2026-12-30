@@ -16,6 +16,7 @@ import dev.skyglass.board.BoardTracker;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.data.Rarity;
 import dev.skyglass.events.DianaRoll;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.pipeline.RenderPipeline; // #mc26.2
@@ -69,6 +70,18 @@ public abstract class HudMixin {
 		dev.skyglass.inventory.SlotMarks.fuel(graphics, stack, x, y); // a drill's fuel as a thin bar
 		dev.skyglass.inventory.SlotMarks.charges(graphics, stack, x, y); // an item's charges, the same way
 		dev.skyglass.garden.FarmIcons.onTool(graphics, stack, x, y); // 6.12.2026: a farming tool's crop, small in the corner
+	}
+
+	/** 25.12.2026: in third person FancyCrosshair's design where ScaleMe shows a crosshair (gui/CrosshairBridge). Around the whole method: the other mod ends it at its start. */
+	@WrapMethod(method = "extractCrosshair")
+	private void skyglass$crosshair(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, Operation<Void> original) {
+		boolean ours = dev.skyglass.gui.CrosshairBridge.begin();
+		try {
+			original.call(graphics, deltaTracker); // #mc<26.4
+			//#mc26.4 original.call(graphics);
+		} finally {
+			if (ours) dev.skyglass.gui.CrosshairBridge.end();
+		}
 	}
 
 	/** The hotbar bar, its selection mark and the off-hand card as glass. */
@@ -202,8 +215,10 @@ public abstract class HudMixin {
 	@Inject(method = "extractScoreboardSidebar", at = @At("HEAD"), cancellable = true)
 	private void skyglass$board(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
 		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.frame();
+		dev.skyglass.pace.Cost.frame();
+		dev.skyglass.pace.Brake.frame(Minecraft.getInstance());
 		dev.skyglass.hud.HudCards.render(graphics);
-		if (BoardOverlay.render(graphics)) ci.cancel();
+		if (dev.skyglass.hud.HudCards.board(graphics)) ci.cancel();
 	}
 
 	/** The debug recording: the titles and subtitles the server sends. */
@@ -229,6 +244,7 @@ public abstract class HudMixin {
 	private void skyglass$gifOverlay(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
 		if (!((Hud)(Object)this).isHidden()) {
 			GifHud.render(graphics);
+			dev.skyglass.hud.StreamBreak.render(graphics);
 		}
 	}
 }

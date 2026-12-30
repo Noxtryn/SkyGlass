@@ -24,7 +24,7 @@ public final class RiftRun {
 	public static String puff() { return mountain ? signals.mountain(System.currentTimeMillis()) : ""; }
 	private static void changedPhase(int n, long now) {
 		if (GlassConfig.get().riftBactePhase && signals.phase(n,now))
-			Titles.showInstant("BACTE  " + n + "/5", n == 5 ? "Watch the slime floor" : "Find the tentacles", 0x7CFFC1);
+			Titles.act("BACTE  " + n + "/5", n == 5 ? "Watch the slime floor" : "Find the tentacles", 0x7CFFC1);
 	}
 
 	private static final RiftFight fight = new RiftFight();
@@ -42,7 +42,7 @@ public final class RiftRun {
 	public static String nextMove() { return danceRoom ? RiftLogic.dance(step + 1) : ""; }
 	public static void sound(String path, net.minecraft.client.resources.sounds.SoundInstance sound) {
 		if (mountain && path.equals("entity.chicken.egg") && GlassConfig.get().riftPuff && here()
-				&& signals.puff(System.currentTimeMillis())) Titles.showInstant("PUFF", "Attack now", 0x8DE4FF);
+				&& signals.puff(System.currentTimeMillis())) Titles.act("PUFF", "Attack now", 0x8DE4FF);
 		if (!danceRoom || !GlassConfig.get().riftDance) return;
 		int beat = RiftLogic.beat(path, sound.getPitch(), sound.getVolume());
 		long now = System.currentTimeMillis();
@@ -185,7 +185,7 @@ public final class RiftRun {
 		if (best == null && cfg.riftHeal && (vampire || st.location.contains("Stillgore"))
 				&& mc.player.isAlive() && mc.player.getHealth() <= mc.player.getMaxHealth() * .4f) best = RiftLogic.Warning.HEAL;
 		if (best != null && best != active && (now - lastAlarm >= 800 || best == RiftLogic.Warning.STAKE || best == RiftLogic.Warning.CLAWS)) {
-			Titles.showInstant(best.title, best.hint, best.color);
+			Titles.act(best.title, best.hint, best.color);
 			lastAlarm = now;
 		}
 		active = best;

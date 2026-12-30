@@ -744,7 +744,7 @@ public final class HudBars {
 		try {
 			Glass.begin();
 			try {
-				GlassKit.pane(g, x, y, SIDE_W, SIDE_H, Math.max(4, Math.min(GlassConfig.get().cornerRadius, 7)));
+				GlassKit.pane(g, x, y, SIDE_W, SIDE_H, Math.max(4, Math.min(GlassConfig.get().cornerRadius, 7)), 1f, rgb & 0xFFFFFF);
 				GlassKit.bar(g, x + 3, y + 3, SIDE_W - 6, SIDE_H - 6, frac, rgb);
 			} finally {
 				Glass.end(g);
@@ -1052,9 +1052,8 @@ public final class HudBars {
 			Glass.round(g, x, y, w, h, r, Glass.mulAlpha(Glass.argb(0xD0, Glass.lerp(Theme.tint(), rgb, 0.16f)), alpha), Glass.mulAlpha(Glass.argb(0xE0, Glass.lerp(Theme.tint(), 0x000000, 0.35f)), alpha));
 			int fw = Math.round((w - 2) * Math.max(0f, Math.min(1f, frac)));
 			if (fw > 0) {
-				fw = Math.max(fw, 5);
-				Glass.round(g, x + 1, y + 1, fw, h - 2, r - 1, Glass.mulAlpha(Glass.argb(0xB8, Glass.lighten(rgb, 0.25f)), alpha), Glass.mulAlpha(Glass.argb(0xB8, rgb), alpha));
-				Glass.round(g, x + 2, y + 2, Math.max(2, fw - 2), 3, 1, Glass.mulAlpha(0x55FFFFFF, alpha), Glass.mulAlpha(0x08FFFFFF, alpha));
+				if (Theme.classic()) Glass.round(g, x + 1, y + 1, Math.max(fw, 5), h - 2, r - 1, Glass.mulAlpha(Glass.argb(0xB8, Glass.lighten(rgb, 0.25f)), alpha), Glass.mulAlpha(Glass.argb(0xB8, rgb), alpha));
+				else dev.skyglass.ui.Liquid.fill(g, x + 1, y + 1, w - 2, h - 2, r - 1, frac, rgb, 0.78f * alpha);
 			}
 			Glass.outline(g, x, y, w, h, r, Glass.mulAlpha(Glass.argb(0xB0, Glass.lerp(0xFFFFFF, rgb, 0.5f)), alpha));
 		} finally {

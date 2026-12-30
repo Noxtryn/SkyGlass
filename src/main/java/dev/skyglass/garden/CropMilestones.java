@@ -1,5 +1,6 @@
 package dev.skyglass.garden;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.Island;
 import dev.skyglass.config.GlassConfig;
@@ -7,7 +8,6 @@ import dev.skyglass.gui.Titles;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 
 /**
  * Crop milestones (5.2, phase 8): the tab list's "Crop Milestones" widget says where your crop stands ("Wheat 22: 54.3%"); with the crops
@@ -24,7 +24,7 @@ public final class CropMilestones {
 
 	private static final Pattern LINE = Pattern.compile("^(.+?) (\\d{1,2}|[IVXL]{1,7}): ?([\\d.]+)%$");
 	private static String shown = "";
-	private static int ticks;
+	private static int ticks = dev.skyglass.pace.Beat.phase();
 
 	/** "Wheat 22: 54.3%" (also with a Roman tier) - null for any other line. */
 	static Progress parse(String line) {
@@ -85,7 +85,7 @@ public final class CropMilestones {
 	}
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+		Beat.end("garden.CropMilestones", mc -> {
 			if (++ticks % 10 != 0 || mc.player == null || !GlassConfig.get().milestoneTitle || BoardReader.island() != Island.GARDEN) return;
 			try {
 				long eta = etaMs();

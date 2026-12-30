@@ -1,9 +1,9 @@
 package dev.skyglass.ai;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.gui.LuckShow;
 import dev.skyglass.hud.HudLayout;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.minecraft.client.Minecraft;
@@ -27,7 +27,7 @@ public final class AiNotify {
 
 	public static void init() {
 		// the answer is taken the moment it is there, also with every window closed
-		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+		Beat.end("ai.AiNotify", mc -> {
 			if (AiChats.busy()) AiChats.poll();
 		});
 		ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
@@ -65,7 +65,7 @@ public final class AiNotify {
 
 	private static void chime(Minecraft mc, boolean failed) {
 		float v = Math.max(0f, Math.min(1f, GlassConfig.get().aiPetVolume));
-		if (mc.player != null && v > 0f) mc.player.playSound(SoundEvents.NOTE_BLOCK_CHIME.value(), 0.8f * v, failed ? 0.8f : 1.5f);
+		if (mc.player != null && v > 0f) dev.skyglass.sound.Tones.play(SoundEvents.NOTE_BLOCK_CHIME.value(), 0.8f * v, failed ? 0.8f : 1.5f);
 	}
 
 	/** The first sentence of an answer (a very short one takes the next along), at most 150 characters. Pure (tests). */

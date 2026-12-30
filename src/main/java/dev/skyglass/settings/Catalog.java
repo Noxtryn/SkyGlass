@@ -203,6 +203,31 @@ public final class Catalog {
 		return out.toArray(new Opt[0]);
 	}
 
+	private static final String[] WHEEL = {"Top", "Upper right", "Right", "Lower right", "Bottom", "Lower left", "Left", "Upper left"};
+
+	/** The Glass Wheel (SkyGlass 7): its switch, its key, and what stands at each place. */
+	static Opt[] wheelRows() {
+		List<Opt> out = new ArrayList<>();
+		out.add(feature("Glass Wheel", c -> c.glassWheel, (c, v) -> c.glassWheel = v).essential().note("Warps, sets, storage and your shortcuts around the crosshair").keywords("wheel radial menu quick warp storage wardrobe ring"));
+		out.add(key("Show it (hold)", dev.skyglass.wheel.WheelScreen.KEY).when(c -> c.glassWheel).keywords("wheel radial hold key"));
+		for (int i = 0; i < WHEEL.length; i++) {
+			int at = i;
+			out.add(menuLazy(WHEEL[i], () -> {
+				List<String> names = new ArrayList<>(List.of("By itself"));
+				for (dev.skyglass.wheel.Slot s : dev.skyglass.wheel.WheelBook.choices(GlassConfig.get().aliases)) names.add(s.name());
+				return names.toArray(new String[0]);
+			}, c -> {
+				List<dev.skyglass.wheel.Slot> all = dev.skyglass.wheel.WheelBook.choices(c.aliases);
+				for (int k = 0; k < all.size(); k++) if (at < c.wheel.size() && all.get(k).id().equals(c.wheel.get(at))) return k + 1;
+				return 0;
+			}, (c, k) -> {
+				while (c.wheel.size() <= at) c.wheel.add("");
+				c.wheel.set(at, k == 0 ? "" : dev.skyglass.wheel.WheelBook.choices(c.aliases).get(k - 1).id());
+			}).when(c -> c.glassWheel).keywords("wheel place slot warp command shortcut"));
+		}
+		return out.toArray(new Opt[0]);
+	}
+
 	static Opt[] shortcutRows() {
 		List<Opt> out = new ArrayList<>();
 		java.util.Map<String, String> a = GlassConfig.get().aliases;
@@ -593,7 +618,7 @@ public final class Catalog {
 		Page chat = screenPages.chat();
 		Page performance = generalPages.performance();
 		CatalogItems.Pages itemsPages = CatalogItems.build();
-		Page inventory = itemsPages.inventory();
+		Page inventory = itemsPages.inventory().last("Keys in menus");
 		Page storage = itemsPages.storage();
 		Page nav = itemsPages.nav();
 		Page trackers = itemsPages.trackers();
@@ -610,6 +635,7 @@ public final class Catalog {
 		// ---------------------------------------------------------------- Keys
 		Page keys = page("Keys", "Keys for SkyGlass and for commands.", Symbols.KEYBOARD, Ui.GRAY)
 				.group("Commands", "Click a key, then press the new one. Esc removes it.",
+						key("Coach: what to do next", dev.skyglass.coach.CoachScreen.KEY).keywords("coach what now next step goal gear guide help todo progress"),
 						key("Dashboard", "@dashboard"),
 						key("Item list: what you own", "@items").keywords("item list finder search where storage chest island pets museum"),
 						key("NPC list: the way to every NPC", "@npcs").keywords("npc npcs find search way path guide coordinates coords island where"),
@@ -638,6 +664,15 @@ public final class Catalog {
 						key("/stats", "stats"),
 						key("/eq", "eq"),
 						key("/wardrobe", "wardrobe"))
+				.group("Glass Wheel", "Hold its key, point, let go: that sends the one command you pointed at. Let go in the middle and nothing happens. The three places at the right change with the island.", wheelRows())
+				.group("Stream", "",
+						key("Raucherpause", dev.skyglass.hud.StreamBreak.KEY).note("Eight-minute stream countdown. Press again to end early.").keywords("stream pause break rauchen zigarette timer countdown"))
+				.group("Photo", "Takes the world without the HUD; then you choose its light, its frame and an item to go with it. It is kept with your screenshots.",
+						key("Take a photo", dev.skyglass.photo.Photo.KEY).keywords("photo picture screenshot camera frame polaroid share"),
+						sw("Your hand in it, too", c -> c.photoHand, (c, v) -> c.photoHand = v).keywords("photo hand item first person"))
+				.group("Ghost race and replay", "",
+						key("Your course: start, then finish", "@race").keywords("ghost race course start finish own lap"),
+						key("Replay of this session", "@replay").keywords("replay session map timeline drops"))
 				.group("Your keys", "A key that sends a command of your choice. Click its key to change it; Esc removes it.", ownKeyRows())
 				.group("Shortcuts", "A short word for a long command: type /h and /hub is sent. What you type after it is kept.", shortcutRows());
 
@@ -669,6 +704,13 @@ public final class Catalog {
 						generalParts(extra, part(hud), part(board), part(tab), part(chat), part(inventory), part(tooltips), part(items), part(storage), part(nav),
 								part(trackers), part(mmm), part(notifications), part(performance), part(general)));
 
+		// SkyGlass 7: Quiet, Normal or Full in the place of dozens of switches; made last, when every page has its groups
+		List<Packs.Pack> packs = new ArrayList<>();
+		Packs.give(packs, 1, hud); // the layout stays over it
+		Packs.give(packs, 0, notifications, chat, inventory, tooltips, items, mmm, mining, combat, fishing, farming, foraging, desert, spidersDen, end, crimsonIsle, dungeons, events);
+		Packs.all = List.copyOf(packs);
+		Page packages = Packs.overview();
+
 		CatalogMore.Pages morePages = CatalogMore.build(debug);
 		Page pack = morePages.pack();
 		Page ai = morePages.ai();
@@ -683,7 +725,7 @@ public final class Catalog {
 		// 5.2 (5.12.2026, the owner: "alle features neu sortieren ... übersichtlicher"): fewer, clearer places. A category with more than one
 		// page shows them as tabs; no page holds the whole of a category any more (Items had 85 rows on one page, Diana 40 in Events).
 		List<App> core = List.of(
-				new App("General", App.GENERAL, Ui.GRAY, List.of(general, keys)),
+				new App("General", App.GENERAL, Ui.GRAY, List.of(general, packages, keys)),
 				new App("Appearance", App.LOOK, Ui.INDIGO, List.of(appearance, visuals, performance)),
 				new App("HUD", App.SCREEN, Ui.PURPLE, List.of(hud, board, tab)),
 				new App("GIF HUD", App.GIF_HUD, 0x40C8E0, List.of(gifs)),

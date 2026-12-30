@@ -1,5 +1,6 @@
 package dev.skyglass.mining;
 
+import dev.skyglass.pace.Beat;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 import dev.skyglass.board.BoardReader;
@@ -13,7 +14,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 
@@ -42,12 +42,12 @@ public final class DwarvenAreas {
 	private static List<Object[]> nodes;
 	private static boolean dirty;
 	private static long savedAt;
-	private static int ticks;
+	private static int ticks = dev.skyglass.pace.Beat.phase();
 	private static final double MAX_D2 = 48 * 48, Y_WEIGHT = 2.5;
 
 	public static void init() {
 		load();
-		ClientTickEvents.END_CLIENT_TICK.register(DwarvenAreas::tick);
+		Beat.end("mining.DwarvenAreas", DwarvenAreas::tick);
 	}
 
 	private static long cell(int x, int y, int z) {

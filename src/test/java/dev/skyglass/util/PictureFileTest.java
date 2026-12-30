@@ -102,6 +102,13 @@ class PictureFileTest {
 		assertEquals("That address does not answer.", assertThrows(PictureFile.Refused.class, () -> PictureFile.fetch("http://127.0.0.1:" + s.getAddress().getPort() + "/map.png")).getMessage());
 	}
 
+	/** A name nobody has (.invalid is reserved for that): the same happens where a network filters picture hosts. */
+	@Test
+	void aNetworkThatDoesNotKnowTheHostIsNamedAsTheReason() {
+		assertEquals("Your network cannot find pictures.invalid. Save the picture and drop the file here.",
+				assertThrows(PictureFile.Refused.class, () -> PictureFile.fetch("https://pictures.invalid/map.png")).getMessage());
+	}
+
 	@Test
 	void anImgurPageBecomesItsPicture() {
 		assertEquals("https://i.imgur.com/AbC12xY.png", PictureFile.direct("https://imgur.com/AbC12xY"));

@@ -1,0 +1,286 @@
+[
+	{"area": "mining", "line": "Tool", "guide": "mining-gear", "tiers": [
+		{"id": "MITHRIL_PICKAXE", "name": "Mithril Pickaxe", "need": "hotm>=2", "how": "Bubu in the Dwarven Mines", "also": ["REFINED_MITHRIL_PICKAXE", "BANDAGED_MITHRIL_PICKAXE"]},
+		{"id": "MITHRIL_DRILL_1", "name": "Mithril Drill SX-R226", "need": "hotm>=2", "how": "Forge, 4 hours"},
+		{"id": "MITHRIL_DRILL_2", "name": "Mithril Drill SX-R326", "need": "hotm>=3", "how": "Forge, from the SX-R226"},
+		{"id": "PICKONIMBUS", "name": "Pickonimbus 2000", "need": "hotm>=4", "how": "Nucleus bundles in the Crystal Hollows, 2,000 uses"},
+		{"id": "TITANIUM_DRILL_1", "name": "Titanium Drill DR-X355", "need": "hotm>=5", "how": "Forge, 4 hours"},
+		{"id": "TITANIUM_DRILL_2", "name": "Titanium Drill DR-X455", "need": "hotm>=5", "how": "Forge, from the DR-X355"},
+		{"id": "TITANIUM_DRILL_3", "name": "Titanium Drill DR-X555", "need": "hotm>=5", "how": "Forge, from the DR-X455"},
+		{"id": "TITANIUM_DRILL_4", "name": "Titanium Drill DR-X655", "need": "hotm>=6", "how": "Forge, from the DR-X555"},
+		{"id": "DIVAN_DRILL", "name": "Divan's Drill", "need": "hotm>=7", "how": "DR-X655, Divan's Alloy from the Nucleus and 50M coins"}
+	]},
+	{"area": "mining", "line": "Armor", "guide": "mining-gear", "tiers": [
+		{"id": "LAPIS_ARMOR_CHESTPLATE", "name": "Lapis Armor", "need": "skill.mining>=5", "how": "Lapis III collection. More Fortune than Glacite since 0.28", "also": ["GLACITE_CHESTPLATE"]},
+		{"id": "HEAT_CHESTPLATE", "name": "Heat Armor", "need": "been:hollows | hotm>=4", "how": "Miner Armor and Hard Stone. No heat in the Magma Fields"},
+		{"id": "ARMOR_OF_YOG_CHESTPLATE", "name": "Yog Armor", "need": "been:hollows | hotm>=4", "how": "160 Yoggies on Flamebreaker Armor"},
+		{"id": "SORROW_CHESTPLATE", "name": "Sorrow Armor", "need": "hotm>=5", "how": "72 Sorrow from Ghosts in The Mist"},
+		{"id": "DIVAN_CHESTPLATE", "name": "Armor of Divan", "need": "hotm>=6", "how": "24 Divan Fragments, a day in the forge per piece"}
+	]},
+	{"area": "mining", "line": "Necklace", "guide": "mining-gear", "tiers": [
+		{"id": "MITHRIL_NECKLACE", "name": "Mithril Necklace", "need": "hotm>=2", "how": "Forge"},
+		{"id": "TITANIUM_NECKLACE", "name": "Titanium Necklace", "need": "hotm>=3", "how": "Forge"},
+		{"id": "AMBER_NECKLACE", "name": "Amber Necklace", "need": "hotm>=5", "how": "Forge"},
+		{"id": "DIVAN_PENDANT", "name": "Pendant of Divan", "need": "hotm>=10", "how": "Forge, 7 days"}
+	]},
+	{"area": "mining", "line": "Gloves", "guide": "mining-gear", "tiers": [
+		{"id": "MITHRIL_GAUNTLET", "name": "Mithril Gauntlet", "need": "hotm>=2", "how": "Forge"},
+		{"id": "TITANIUM_GAUNTLET", "name": "Titanium Gauntlet", "need": "hotm>=3", "how": "Forge"},
+		{"id": "AMETHYST_GAUNTLET", "name": "Amethyst Gauntlet", "need": "hotm>=5", "how": "Forge"},
+		{"id": "DWARVEN_HANDWARMERS", "name": "Dwarven Handwarmers", "need": "hotm>=8", "how": "Forge, plates and Flawless gems"}
+	]},
+	{"area": "mining", "line": "Cloak and belt", "guide": "mining-gear", "tiers": [
+		{"id": "MITHRIL_CLOAK", "name": "Mithril Cloak", "need": "hotm>=2", "how": "Forge", "also": ["MITHRIL_BELT"]},
+		{"id": "TITANIUM_CLOAK", "name": "Titanium Cloak", "need": "hotm>=3", "how": "Forge", "also": ["TITANIUM_BELT"]},
+		{"id": "SAPPHIRE_CLOAK", "name": "Sapphire Cloak and Jade Belt", "need": "hotm>=5", "how": "Forge", "also": ["JADE_BELT"]}
+	]},
+	{"area": "mining", "line": "Talisman", "guide": "forge", "tiers": [
+		{"id": "TITANIUM_TALISMAN", "name": "Titanium Talisman", "need": "hotm>=2", "how": "Forge"},
+		{"id": "TITANIUM_RING", "name": "Titanium Ring", "need": "hotm>=3", "how": "Forge"},
+		{"id": "TITANIUM_ARTIFACT", "name": "Titanium Artifact", "need": "hotm>=4", "how": "Forge"},
+		{"id": "TITANIUM_RELIC", "name": "Titanium Relic", "need": "hotm>=5", "how": "Forge, 3 days"}
+	]},
+	{"area": "mining", "line": "Powder drill", "guide": "powder", "tiers": [
+		{"id": "GEMSTONE_DRILL_1", "name": "Ruby Drill TX-15", "need": "hotm>=4", "how": "Forge, 4 hours"},
+		{"id": "GEMSTONE_DRILL_2", "name": "Gemstone Drill LT-522", "need": "hotm>=4", "how": "Forge, from the TX-15"},
+		{"id": "GEMSTONE_DRILL_3", "name": "Topaz Drill KGR-12", "need": "hotm>=5", "how": "Forge, from the LT-522"},
+		{"id": "GEMSTONE_DRILL_4", "name": "Jasper Drill X", "need": "hotm>=6", "how": "Forge, from the KGR-12"}
+	]},
+	{"area": "mining", "line": "Pets", "kind": "set", "guide": "pets", "tiers": [
+		{"id": "PET:SILVERFISH", "name": "Silverfish", "how": "for leveling Mining"},
+		{"id": "PET:MITHRIL_GOLEM", "name": "Mithril Golem", "how": "for commissions and mithril"},
+		{"id": "PET:SCATHA", "name": "Scatha", "need": "been:hollows | hotm>=4", "how": "for gems, from Hard Stone worms"},
+		{"id": "PET:BAL", "name": "Bal", "need": "been:hollows | hotm>=4", "how": "for the Magma Fields"},
+		{"id": "PET:GLACITE_GOLEM", "name": "Glacite Golem", "need": "hotm>=7", "how": "for Mineshafts"}
+	]},
+	{"area": "combat", "line": "Sword", "guide": "combat-gear", "tiers": [
+		{"id": "UNDEAD_SWORD", "name": "Undead Sword", "how": "Quest of the Bartender in the Hub"},
+		{"id": "ROGUE_SWORD", "name": "Rogue Sword", "how": "Weaponsmith in the Hub"},
+		{"id": "CLEAVER", "name": "Cleaver", "how": "Ophelia in the Hub, 8,000 coins"},
+		{"id": "VOID_SWORD", "name": "Void Sword", "need": "skill.combat>=12", "how": "Lone Adventurer in The End"},
+		{"id": "SUPER_CLEAVER", "name": "Super Cleaver", "how": "Ophelia in the Hub, 80,000 coins"},
+		{"id": "HYPER_CLEAVER", "name": "Hyper Cleaver", "need": "cata>=5", "how": "Ophelia, after Floor 3, 800,000 coins"},
+		{"id": "ASPECT_OF_THE_DRAGON", "name": "Aspect of the Dragons", "need": "skill.combat>=18", "how": "Dragons in The End, 450 quality"},
+		{"id": "FLOWER_OF_TRUTH", "name": "Flower of Truth", "need": "cata>=19", "how": "9 Golem Poppies from Floor 6"},
+		{"id": "GIANT_CLEAVER", "name": "Giant Cleaver", "need": "cata>=19", "how": "Ophelia, after Floor 6, 5M coins", "also": ["GIANTS_SWORD", "BOUQUET_OF_LIES", "HYPERION", "VALKYRIE", "SCYLLA", "ASTRAEA"]},
+		{"id": "DARK_CLAYMORE", "name": "Dark Claymore", "need": "cata>=36", "how": "Master Mode Floor 7"}
+	]},
+	{"area": "combat", "line": "Bow", "guide": "combat-gear", "tiers": [
+		{"id": "DRAGON_SHORTBOW", "name": "Dragon Shortbow", "need": "skill.combat>=15", "how": "Quest in The End"},
+		{"id": "MACHINE_GUN_BOW", "name": "Machine Gun Shortbow", "need": "cata>=3", "how": "Floor 2 and up"},
+		{"id": "JUJU_SHORTBOW", "name": "Juju Shortbow", "need": "slayer.enderman>=5", "how": "32 Null Ovoids and enchanted parts"},
+		{"id": "TERMINATOR", "name": "Terminator", "need": "slayer.enderman>=7", "how": "Judgement Core from Tier 4 Voidgloom"}
+	]},
+	{"area": "combat", "line": "Armor", "guide": "combat-gear", "tiers": [
+		{"id": "END_CHESTPLATE", "name": "Ender Armor", "need": "skill.combat>=12", "how": "Endermen in The End"},
+		{"id": "STRONG_DRAGON_CHESTPLATE", "name": "Strong or Unstable Dragon", "need": "skill.combat>=16", "how": "240 fragments of one dragon", "also": ["UNSTABLE_DRAGON_CHESTPLATE", "SUPERIOR_DRAGON_CHESTPLATE", "WISE_DRAGON_CHESTPLATE", "YOUNG_DRAGON_CHESTPLATE", "OLD_DRAGON_CHESTPLATE"]},
+		{"id": "SHADOW_ASSASSIN_CHESTPLATE", "name": "Shadow Assassin", "need": "cata>=14", "how": "Floor 5"},
+		{"id": "POWER_WITHER_CHESTPLATE", "name": "Necron's Armor", "need": "cata>=24", "how": "Floor 7 and relics from Floor 6", "also": ["WISE_WITHER_CHESTPLATE", "TANK_WITHER_CHESTPLATE"]}
+	]},
+	{"area": "combat", "line": "Helmet", "guide": "combat-gear", "tiers": [
+		{"id": "TARANTULA_HELMET", "name": "Tarantula Helmet", "need": "slayer.spider>=4", "how": "Spider Slayer"},
+		{"id": "PRIMORDIAL_HELMET", "name": "Primordial Helmet", "need": "slayer.spider>=7", "how": "Spider Slayer Tier 5"},
+		{"id": "WARDEN_HELMET", "name": "Warden Helmet", "need": "slayer.zombie>=8", "how": "Warden Heart from Tier 5 Revenant"}
+	]},
+	{"area": "combat", "line": "Healing", "guide": "survival", "tiers": [
+		{"id": "WAND_OF_HEALING", "name": "Wand of Healing", "need": "slayer.zombie>=1", "how": "Zombie Slayer 1"},
+		{"id": "WAND_OF_MENDING", "name": "Wand of Mending", "need": "slayer.zombie>=3", "how": "Zombie Slayer 3"},
+		{"id": "WAND_OF_RESTORATION", "name": "Wand of Restoration", "need": "slayer.zombie>=6", "how": "Zombie Slayer 6"},
+		{"id": "WAND_OF_ATONEMENT", "name": "Wand of Atonement", "need": "slayer.zombie>=7", "how": "64 Revenant Viscera"}
+	]},
+	{"area": "combat", "line": "Power orb", "guide": "survival", "tiers": [
+		{"id": "RADIANT_POWER_ORB", "name": "Radiant Orb", "need": "slayer.wolf>=2", "how": "Wolf Slayer 2"},
+		{"id": "MANA_FLUX_POWER_ORB", "name": "Mana Flux", "need": "slayer.wolf>=4", "how": "Wolf Slayer 4"},
+		{"id": "OVERFLUX_POWER_ORB", "name": "Overflux", "need": "slayer.wolf>=6", "how": "Wolf Slayer 6"},
+		{"id": "PLASMAFLUX_POWER_ORB", "name": "Plasmaflux", "need": "slayer.wolf>=8", "how": "Plasma Nucleus from Tier 5 Sven"}
+	]},
+	{"area": "combat", "line": "Teleport", "guide": "combat-gear", "tiers": [
+		{"id": "ASPECT_OF_THE_END", "name": "Aspect of the End", "need": "skill.combat>=12", "how": "32 Enchanted Eyes of Ender and a diamond"},
+		{"id": "ASPECT_OF_THE_VOID", "name": "Aspect of the Void", "need": "slayer.enderman>=6", "how": "32 Null Ovoids. Add Etherwarp"}
+	]},
+	{"area": "combat", "line": "Equipment", "guide": "combat-gear", "tiers": [
+		{"id": "ENDER_NECKLACE", "name": "Ender set", "need": "skill.combat>=12", "how": "Endermen in The End", "also": ["ENDER_CLOAK", "ENDER_BELT", "ENDER_GAUNTLET"]},
+		{"id": "ADAPTIVE_BELT", "name": "Adaptive Belt and Bone Necklace", "need": "cata>=5", "how": "Floor 3 and up", "also": ["BONE_NECKLACE"]},
+		{"id": "SHADOW_ASSASSIN_CLOAK", "name": "Shadow Assassin Cloak", "need": "cata>=14", "how": "Floor 5", "also": ["SOULWEAVER_GLOVES"]},
+		{"id": "MOLTEN_BELT", "name": "Molten set", "need": "skill.combat>=22", "how": "Crimson Isle and Kuudra", "also": ["MOLTEN_NECKLACE", "MOLTEN_CLOAK", "MOLTEN_BRACELET"]}
+	]},
+	{"area": "combat", "line": "Pets", "kind": "set", "guide": "pets", "tiers": [
+		{"id": "PET:GRANDMA_WOLF", "name": "Grandma Wolf", "how": "for Combat XP"},
+		{"id": "PET:WITHER_SKELETON", "name": "Wither Skeleton", "how": "for damage early"},
+		{"id": "PET:LION", "name": "Lion", "how": "Traveling Zoo"},
+		{"id": "PET:ENDER_DRAGON", "name": "Ender Dragon", "need": "skill.combat>=12", "how": "Dragons in The End"},
+		{"id": "PET:GOLDEN_DRAGON", "name": "Golden Dragon", "how": "level 200, for the end"}
+	]},
+	{"area": "slayer", "line": "Zombie", "guide": "slayers", "tiers": [
+		{"id": "REVENANT_SWORD", "name": "Revenant Falchion", "need": "slayer.zombie>=3", "how": "Zombie Slayer 3"},
+		{"id": "REAPER_SWORD", "name": "Reaper Falchion", "need": "slayer.zombie>=6", "how": "Zombie Slayer 6"},
+		{"id": "AXE_OF_THE_SHREDDED", "name": "Halberd of the Shredded", "need": "slayer.zombie>=8", "how": "Zombie Slayer 8"}
+	]},
+	{"area": "slayer", "line": "Zombie armor", "guide": "slayers", "tiers": [
+		{"id": "REVENANT_CHESTPLATE", "name": "Revenant Armor", "need": "slayer.zombie>=5", "how": "Zombie Slayer 5"},
+		{"id": "REAPER_CHESTPLATE", "name": "Reaper Armor", "need": "slayer.zombie>=7", "how": "Zombie Slayer 7", "also": ["REAPER_MASK"]}
+	]},
+	{"area": "slayer", "line": "Spider", "guide": "slayers", "tiers": [
+		{"id": "TARANTULA_CHESTPLATE", "name": "Tarantula Armor", "need": "slayer.spider>=4", "how": "Spider Slayer 4"},
+		{"id": "MOSQUITO_BOW", "name": "Mosquito Shortbow", "need": "slayer.spider>=7", "how": "Spider Slayer 7"},
+		{"id": "PRIMORDIAL_CHESTPLATE", "name": "Primordial Armor", "need": "slayer.spider>=7", "how": "Spider Slayer Tier 5"}
+	]},
+	{"area": "slayer", "line": "Wolf", "guide": "slayers", "tiers": [
+		{"id": "SHAMAN_SWORD", "name": "Shaman Sword", "need": "slayer.wolf>=4", "how": "Wolf Slayer 4"},
+		{"id": "MASTIFF_CHESTPLATE", "name": "Mastiff Armor", "need": "slayer.wolf>=5", "how": "Wolf Slayer 5"},
+		{"id": "POOCH_SWORD", "name": "Pooch Sword", "need": "slayer.wolf>=6", "how": "Wolf Slayer 6"}
+	]},
+	{"area": "slayer", "line": "Enderman", "guide": "slayers", "tiers": [
+		{"id": "FINAL_DESTINATION_CHESTPLATE", "name": "Final Destination", "need": "slayer.enderman>=3", "how": "Enderman Slayer 3"},
+		{"id": "VORPAL_KATANA", "name": "Vorpal Katana", "need": "slayer.enderman>=5", "how": "Enderman Slayer 5"},
+		{"id": "ATOMSPLIT_KATANA", "name": "Atomsplit Katana", "need": "slayer.enderman>=6", "how": "Vorpal Katana and 2 Null Blades"},
+		{"id": "GYROKINETIC_WAND", "name": "Gyrokinetic Wand", "need": "slayer.enderman>=6", "how": "96 Null Ovoids"}
+	]},
+	{"area": "slayer", "line": "Blaze", "guide": "slayer-bosses", "tiers": [
+		{"id": "FIREDUST_DAGGER", "name": "Firedust and Twilight Dagger", "need": "slayer.blaze>=2", "how": "Silver Magmafish, sulphur and Molten Powder", "also": ["MAWDUST_DAGGER"]},
+		{"id": "BURSTFIRE_DAGGER", "name": "Kindlebane and Mawdredge Dagger", "need": "slayer.blaze>=4", "how": "Blaze Slayer 4", "also": ["BURSTMAW_DAGGER"]}
+	]},
+	{"area": "dungeons", "line": "Mage weapon", "guide": "dungeon-classes", "tiers": [
+		{"id": "CRYPT_DREADLORD_SWORD", "name": "Dreadlord Sword", "need": "cata>=3", "how": "Crypt Dreadlords, Floor 1 and up"},
+		{"id": "BONZO_STAFF", "name": "Bonzo's Staff", "need": "cata>=1", "how": "Floor 1"},
+		{"id": "BAT_WAND", "name": "Spirit Sceptre", "need": "cata>=9", "how": "3 Spirit Wings from Floor 4"},
+		{"id": "HYPERION", "name": "Hyperion", "need": "cata>=24", "how": "Necron's Handle, 24 Catalysts, 8 L.A.S.R.'s Eyes", "also": ["ASTRAEA", "SCYLLA", "VALKYRIE"]}
+	]},
+	{"area": "dungeons", "line": "Mage armor", "guide": "dungeon-classes", "tiers": [
+		{"id": "WISE_DRAGON_CHESTPLATE", "name": "Wise Dragon", "need": "skill.combat>=16", "how": "240 Wise Fragments"},
+		{"id": "NECROMANCER_LORD_CHESTPLATE", "name": "Necromancer Lord", "need": "cata>=19", "how": "Floor 6"},
+		{"id": "WISE_WITHER_CHESTPLATE", "name": "Storm's Armor", "need": "cata>=24", "how": "Floor 7 and L.A.S.R.'s Eyes"}
+	]},
+	{"area": "dungeons", "line": "Mage helmet", "guide": "dungeon-classes", "tiers": [
+		{"id": "DARK_GOGGLES", "name": "Dark Goggles", "need": "cata>=1", "how": "80,000 coins"},
+		{"id": "SHADOW_GOGGLES", "name": "Shadow Goggles", "need": "cata>=9", "how": "Dark Goggles and 800,000 coins"},
+		{"id": "WITHER_GOGGLES", "name": "Wither Goggles", "need": "cata>=19", "how": "Shadow Goggles and 5M coins"}
+	]},
+	{"area": "dungeons", "line": "Archer armor", "guide": "dungeon-classes", "tiers": [
+		{"id": "SKELETON_SOLDIER_CHESTPLATE", "name": "Skeleton Soldier", "need": "cata>=9", "how": "dungeon mobs"},
+		{"id": "SHADOW_ASSASSIN_CHESTPLATE", "name": "Shadow Assassin", "need": "cata>=14", "how": "Floor 5"},
+		{"id": "SKELETON_MASTER_CHESTPLATE", "name": "Skeleton Master", "need": "cata>=36", "how": "rare drop, high floors"}
+	]},
+	{"area": "dungeons", "line": "Life saver", "guide": "survival", "tiers": [
+		{"id": "BONZO_MASK", "name": "Bonzo's Mask", "need": "cata>=1", "how": "Floor 1"},
+		{"id": "SPIRIT_MASK", "name": "Spirit Mask", "need": "cata>=30", "how": "Master 4, Obsidian Chest"}
+	]},
+	{"area": "dungeons", "line": "Boots", "guide": "dungeon-classes", "tiers": [
+		{"id": "THORNS_BOOTS", "name": "Spirit Boots", "need": "cata>=9", "how": "Floor 4"},
+		{"id": "SPEED_WITHER_BOOTS", "name": "Maxor's Boots", "need": "cata>=24", "how": "Floor 7"}
+	]},
+	{"area": "dungeons", "line": "Leap", "guide": "floor-7", "tiers": [
+		{"id": "SPIRIT_LEAP", "name": "Spirit Leap", "need": "cata>=1", "how": "craft or chests"},
+		{"id": "INFINITE_SPIRIT_LEAP", "name": "Infinileap", "need": "cata>=9", "how": "25,000 Wither Essence, never runs out"}
+	]},
+	{"area": "foraging", "line": "Axe", "guide": "foraging", "tiers": [
+		{"id": "JUNGLE_AXE", "name": "Spruce Axe", "how": "96 Spruce Logs. Older guides call it Jungle Axe"},
+		{"id": "TREECAPITATOR_AXE", "name": "Treecapitator", "how": "Spruce Axe and 32 Enchanted Jungle Logs"},
+		{"id": "FIG_AXE", "name": "Fig Hew", "need": "skill.foraging>=12", "how": "30 Enchanted Fig Logs and 8 Stretching Sticks"},
+		{"id": "FIGSTONE_AXE", "name": "Figstone Splitter", "need": "skill.foraging>=15", "how": "4 Figstone on the Fig Hew"},
+		{"id": "HELIX_CHOPPER", "name": "Helix Chopper", "need": "hotf>=4", "how": "Foraging 20, 3 Helixis and 8 Flexbones"}
+	]},
+	{"area": "foraging", "line": "Armor", "guide": "foraging", "tiers": [
+		{"id": "CANOPY_CHESTPLATE", "name": "Canopy Armor", "need": "skill.foraging>=12", "how": "sold on Galatea for coins"},
+		{"id": "FIG_CHESTPLATE", "name": "Fig Armor", "need": "skill.foraging>=15", "how": "Canopy Armor and Figstone"},
+		{"id": "HELIX_ARMOR_CHESTPLATE", "name": "Helix Armor", "need": "hotf>=4", "how": "Foraging 25, Fig Armor and Helixis"}
+	]},
+	{"area": "foraging", "line": "Pets", "kind": "set", "guide": "pets", "tiers": [
+		{"id": "PET:OCELOT", "name": "Ocelot", "how": "while you level"},
+		{"id": "PET:MONKEY", "name": "Monkey", "how": "more logs"},
+		{"id": "PET:FROG", "name": "Frog", "need": "skill.foraging>=12", "how": "10 Sweep"}
+	]},
+	{"area": "farming", "line": "Armor", "guide": "farming-fortune", "tiers": [
+		{"id": "FARM_ARMOR_CHESTPLATE", "name": "Haymaker Armor", "need": "skill.farming>=10", "how": "Wheat VI collection"},
+		{"id": "PUMPKIN_CHESTPLATE", "name": "Sprout Armor", "need": "skill.farming>=15", "how": "Carrot VIII collection"},
+		{"id": "MELON_CHESTPLATE", "name": "Tater Armor", "need": "skill.farming>=20", "how": "Potato IX collection"},
+		{"id": "CROPIE_CHESTPLATE", "name": "Cropie Armor", "need": "skill.farming>=30", "how": "Cropie drops in the set below"},
+		{"id": "SQUASH_CHESTPLATE", "name": "Squash Armor", "need": "skill.farming>=35", "how": "Squash drops in Cropie Armor"},
+		{"id": "FERMENTO_CHESTPLATE", "name": "Fermento Armor", "need": "skill.farming>=40", "how": "Fermento drops in Squash Armor"},
+		{"id": "HELIANTHUS_CHESTPLATE", "name": "Helianthus Armor", "need": "skill.farming>=50", "how": "Sunflower, Moonflower and Wild Rose"}
+	]},
+	{"area": "farming", "line": "Hoe", "guide": "farming-fortune", "tiers": [
+		{"id": "ROOKIE_HOE", "name": "Rookie Hoe", "how": "farm merchant"},
+		{"id": "BASIC_GARDENING_HOE", "name": "Basic Gardening Hoe", "need": "level>=5", "how": "SkyMart"},
+		{"id": "ADVANCED_GARDENING_HOE", "name": "Advanced Gardening Hoe", "need": "level>=5", "how": "from the Basic Hoe"},
+		{"id": "THEORETICAL_HOE_WHEAT_1", "name": "a tool for your crop", "need": "level>=5", "how": "SkyMart and Anita", "also": ["THEORETICAL_HOE_WHEAT_2", "THEORETICAL_HOE_WHEAT_3", "THEORETICAL_HOE_CARROT_1", "THEORETICAL_HOE_CARROT_2", "THEORETICAL_HOE_CARROT_3", "THEORETICAL_HOE_POTATO_1", "THEORETICAL_HOE_POTATO_2", "THEORETICAL_HOE_POTATO_3", "THEORETICAL_HOE_CANE_1", "THEORETICAL_HOE_CANE_2", "THEORETICAL_HOE_CANE_3", "THEORETICAL_HOE_WARTS_1", "THEORETICAL_HOE_WARTS_2", "THEORETICAL_HOE_WARTS_3", "MELON_DICER", "MELON_DICER_2", "MELON_DICER_3", "PUMPKIN_DICER", "PUMPKIN_DICER_2", "PUMPKIN_DICER_3", "FUNGI_CUTTER", "FUNGI_CUTTER_2", "FUNGI_CUTTER_3", "CACTUS_KNIFE", "CACTUS_KNIFE_2", "CACTUS_KNIFE_3", "COCO_CHOPPER", "COCO_CHOPPER_2", "COCO_CHOPPER_3"]}
+	]},
+	{"area": "farming", "line": "Equipment", "guide": "farming-fortune", "tiers": [
+		{"id": "LOTUS_NECKLACE", "name": "Peony set", "need": "level>=5", "how": "SkyMart, 200 Brass each", "also": ["LOTUS_CLOAK", "LOTUS_BELT", "LOTUS_BRACELET"]},
+		{"id": "BLOSSOM_NECKLACE", "name": "Blossom set", "need": "level>=5", "how": "from the Peony set", "also": ["BLOSSOM_CLOAK", "BLOSSOM_BELT", "BLOSSOM_BRACELET"]}
+	]},
+	{"area": "farming", "line": "Vacuum", "guide": "garden", "tiers": [
+		{"id": "SKYMART_VACUUM", "name": "SkyMart Vacuum", "need": "level>=5", "how": "SkyMart"},
+		{"id": "SKYMART_TURBO_VACUUM", "name": "Turbo Vacuum", "need": "level>=5", "how": "SkyMart"},
+		{"id": "SKYMART_HYPER_VACUUM", "name": "Hyper Vacuum", "need": "level>=5", "how": "SkyMart"},
+		{"id": "INFINI_VACUUM", "name": "InfiniVacuum", "need": "level>=5", "how": "SkyMart"},
+		{"id": "INFINI_VACUUM_HOOVERIUS", "name": "Hooverius", "need": "level>=5", "how": "InfiniVacuum and a Chirping Stereo"}
+	]},
+	{"area": "farming", "line": "Pets", "kind": "set", "guide": "pets", "tiers": [
+		{"id": "PET:BEE", "name": "Bee", "how": "while you level"},
+		{"id": "PET:ELEPHANT", "name": "Elephant", "how": "Traveling Zoo, more Fortune"},
+		{"id": "PET:MOOSHROOM_COW", "name": "Mooshroom Cow", "how": "flat gains"},
+		{"id": "PET:ROSE_DRAGON", "name": "Rose Dragon", "how": "the best at level 200"}
+	]},
+	{"area": "fishing", "line": "Water rod", "guide": "fishing", "tiers": [
+		{"id": "CHALLENGE_ROD", "name": "Challenging Rod", "need": "skill.fishing>=5", "how": "8 Rusty Coins"},
+		{"id": "CHAMP_ROD", "name": "Rod of Champions", "need": "skill.fishing>=15", "how": "8 Enchanted Lily Pads"},
+		{"id": "LEGEND_ROD", "name": "Rod of Legends", "need": "skill.fishing>=20", "how": "128 Enchanted Lily Pads"},
+		{"id": "ROD_OF_THE_SEA", "name": "Rod of the Sea", "need": "skill.fishing>=24", "how": "Great White Shark Teeth"}
+	]},
+	{"area": "fishing", "line": "Lava rod", "guide": "trophy-fishing", "tiers": [
+		{"id": "STARTER_LAVA_ROD", "name": "Starter Lava Rod", "need": "skill.fishing>=10", "how": "Odger on the Crimson Isle"},
+		{"id": "POLISHED_TOPAZ_ROD", "name": "Topaz Rod", "need": "skill.fishing>=19", "how": "Forge at Heart 5: 3 Bejeweled Handles, 2 Flawless Topaz"},
+		{"id": "MAGMA_ROD", "name": "Magma Rod", "need": "skill.fishing>=27", "how": "10 Silver Magmafish"},
+		{"id": "INFERNO_ROD", "name": "Inferno Rod", "need": "skill.fishing>=30", "how": "16 Gold Magmafish"},
+		{"id": "HELLFIRE_ROD", "name": "Hellfire Rod", "need": "skill.fishing>=35", "how": "80 Gold Magmafish"}
+	]},
+	{"area": "fishing", "line": "Water armor", "guide": "fishing", "tiers": [
+		{"id": "ANGLER_CHESTPLATE", "name": "Angler Armor", "how": "fishing merchant"},
+		{"id": "SALMON_CHESTPLATE", "name": "Salmon Armor", "need": "skill.fishing>=13", "how": "Raw Salmon VI collection", "also": ["SALMON_CHESTPLATE_NEW"]},
+		{"id": "SPONGE_CHESTPLATE", "name": "Sponge Armor", "need": "skill.fishing>=17", "how": "24 Enchanted Wet Sponges"},
+		{"id": "SHARK_SCALE_CHESTPLATE", "name": "Shark Scale Armor", "need": "skill.fishing>=24", "how": "Sponge Armor and Enchanted Shark Fins"}
+	]},
+	{"area": "fishing", "line": "Lava armor", "guide": "fishing", "tiers": [
+		{"id": "BRONZE_HUNTER_CHESTPLATE", "name": "Bronze Hunter", "need": "trophies>=15", "how": "Novice rank at Odger, 100,000 coins each"},
+		{"id": "SILVER_HUNTER_CHESTPLATE", "name": "Silver Hunter", "need": "trophies.silver>=18", "how": "Adept rank at Odger, 500,000 coins each"},
+		{"id": "THUNDER_CHESTPLATE", "name": "Thunder Armor", "need": "skill.fishing>=36", "how": "24 Thunder Fragments"},
+		{"id": "MAGMA_LORD_CHESTPLATE", "name": "Magma Lord Armor", "need": "skill.fishing>=45", "how": "Lord Jawbus"}
+	]},
+	{"area": "fishing", "line": "Pets", "kind": "set", "guide": "pets", "tiers": [
+		{"id": "PET:SQUID", "name": "Squid", "how": "while you level"},
+		{"id": "PET:DOLPHIN", "name": "Dolphin", "how": "for killing sea creatures"},
+		{"id": "PET:AMMONITE", "name": "Ammonite", "need": "hotm>=7", "how": "from a Helix fossil"},
+		{"id": "PET:FLYING_FISH", "name": "Flying Fish", "how": "for speed and lava"}
+	]},
+	{"area": "hunting", "line": "Lasso", "guide": "hunting", "tiers": [
+		{"id": "ABYSMAL_LASSO", "name": "Abysmal Lasso", "need": "skill.foraging>=12", "how": "Auryon on Galatea"},
+		{"id": "VINERIP_LASSO", "name": "Vinerip Lasso", "need": "skill.foraging>=12", "how": "12 Vinesap"},
+		{"id": "ENTANGLER_LASSO", "name": "Entangler Lasso", "need": "skill.foraging>=12", "how": "96 Vinesap and a Mangcore"},
+		{"id": "EVERSTRETCH_LASSO", "name": "Everstretch Lasso", "need": "skill.foraging>=12", "how": "8 Mangcore and 3 Enchanted Vinesap"}
+	]},
+	{"area": "hunting", "line": "Net", "guide": "hunting", "tiers": [
+		{"id": "BASIC_FISHING_NET", "name": "Basic Fishing Net", "need": "skill.foraging>=12", "how": "Jaeger on Galatea"},
+		{"id": "MEDIUM_FISHING_NET", "name": "Medium Fishing Net", "need": "skill.foraging>=12", "how": "Sea Lumies, Flexbones and Sturdy Bones"},
+		{"id": "TURBO_FISHING_NET", "name": "Turbo Fishing Net", "need": "skill.foraging>=12", "how": "four times the parts of the Medium Net", "also": ["GIGANTIC_FISHING_NET"]}
+	]},
+	{"area": "hunting", "line": "Huntaxe", "guide": "hunting", "tiers": [
+		{"id": "VENATOR_GENESIS", "name": "Worn Huntaxe", "need": "skill.foraging>=12", "how": "Alan on Galatea"},
+		{"id": "SILVA_DOMINUS", "name": "Sharpened Huntaxe", "need": "skill.foraging>=12", "how": "48 Vinesap and 8 Stretching Sticks"},
+		{"id": "CURSUS_FERAE", "name": "Reinforced Huntaxe", "need": "skill.foraging>=12", "how": "192 Vinesap and 16 Stretching Sticks"},
+		{"id": "APEX_PRAEDATOR", "name": "Savage Huntaxe", "need": "hotf>=4", "how": "3 Enchanted Vinesap"},
+		{"id": "NEX_TITANUM", "name": "Prime Huntaxe", "need": "hotf>=4", "how": "6 Enchanted Vinesap"}
+	]},
+	{"area": "hunting", "line": "Black hole", "guide": "hunting", "tiers": [
+		{"id": "SMALL_POCKET_BLACK_HOLE", "name": "Small Pocket Black Hole", "need": "skill.foraging>=12", "how": "Albert on Galatea"},
+		{"id": "MEDIUM_POCKET_BLACK_HOLE", "name": "Medium Pocket Black Hole", "need": "skill.foraging>=12", "how": "the small one, enchanted logs, obsidian and 1M coins"},
+		{"id": "LARGE_POCKET_BLACK_HOLE", "name": "Large Pocket Black Hole", "need": "hotf>=4", "how": "the medium one and 5 Helixis"}
+	]},
+	{"area": "crimson", "line": "Kuudra armor", "guide": "crimson-isle", "tiers": [
+		{"id": "CRIMSON_CHESTPLATE", "name": "Crimson, Aurora, Terror ...", "need": "skill.combat>=22", "how": "mini bosses and quests", "also": ["AURORA_CHESTPLATE", "TERROR_CHESTPLATE", "FERVOR_CHESTPLATE", "HOLLOW_CHESTPLATE"]},
+		{"id": "HOT_CRIMSON_CHESTPLATE", "name": "Hot", "need": "rep>=1000", "how": "Combat 27, ten stars, then Kuudra Teeth", "also": ["HOT_AURORA_CHESTPLATE", "HOT_TERROR_CHESTPLATE", "HOT_FERVOR_CHESTPLATE", "HOT_HOLLOW_CHESTPLATE"]},
+		{"id": "BURNING_CRIMSON_CHESTPLATE", "name": "Burning", "need": "rep>=3000", "how": "Combat 32, ten stars on the Hot piece", "also": ["BURNING_AURORA_CHESTPLATE", "BURNING_TERROR_CHESTPLATE", "BURNING_FERVOR_CHESTPLATE", "BURNING_HOLLOW_CHESTPLATE"]},
+		{"id": "FIERY_CRIMSON_CHESTPLATE", "name": "Fiery", "need": "rep>=7000", "how": "Combat 37, ten stars on the Burning piece", "also": ["FIERY_AURORA_CHESTPLATE", "FIERY_TERROR_CHESTPLATE", "FIERY_FERVOR_CHESTPLATE", "FIERY_HOLLOW_CHESTPLATE"]},
+		{"id": "INFERNAL_CRIMSON_CHESTPLATE", "name": "Infernal", "need": "rep>=12000", "how": "Combat 42, ten stars on the Fiery piece", "also": ["INFERNAL_AURORA_CHESTPLATE", "INFERNAL_TERROR_CHESTPLATE", "INFERNAL_FERVOR_CHESTPLATE", "INFERNAL_HOLLOW_CHESTPLATE"]}
+	]}
+]

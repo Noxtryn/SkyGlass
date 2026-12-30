@@ -463,7 +463,7 @@ public final class BoardTracker {
 			}
 		}
 
-		slayer.update(st);
+		slayer.update(st, BoardReader.island());
 		flush();
 	}
 
@@ -477,6 +477,7 @@ public final class BoardTracker {
 			dev.skyglass.combat.Ghosts.onActionBar(plain);
 			SbXp.onActionBar(plain); // 5.2: a SkyBlock XP gain, a few seconds on the board
 			dev.skyglass.nav.HubRaces.onActionBar(plain); // which of Guildford's races runs
+			dev.skyglass.seal.BeachBall.onActionBar(plain); // 27.12.2026: "Bounces: 12"
 			Matcher t = TREE.matcher(BoardParser.clean(plain));
 			if (t.find()) {
 				treeName = t.group(1).trim();

@@ -1,5 +1,6 @@
 package dev.skyglass.events;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.gui.Titles;
@@ -8,7 +9,6 @@ import java.util.Locale;
 import java.util.Map.Entry;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -19,7 +19,7 @@ public final class ReadyAgain {
 	private static final long CLOCK_MS = 172800000L;
 	static final String CLOCK = "clock:";
 	static final String UBIK = "ubik";
-	private static int ticks;
+	private static int ticks = dev.skyglass.pace.Beat.phase();
 
 	private ReadyAgain() {
 	}
@@ -60,7 +60,7 @@ public final class ReadyAgain {
 	}
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(ReadyAgain::tick);
+		Beat.end("events.ReadyAgain", ReadyAgain::tick);
 	}
 
 	private static void tick(Minecraft mc) {
@@ -83,7 +83,7 @@ public final class ReadyAgain {
 							Titles.show("SPLIT OR STEAL", "Ubik's Cube is ready", 11833087);
 						}
 
-						mc.player.playSound((SoundEvent)SoundEvents.NOTE_BLOCK_CHIME.value(), 0.6F, 1.2F);
+						dev.skyglass.sound.Tones.play((SoundEvent)SoundEvents.NOTE_BLOCK_CHIME.value(), 0.6F, 1.2F);
 						return;
 					}
 

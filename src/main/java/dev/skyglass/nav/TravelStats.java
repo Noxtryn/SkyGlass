@@ -1,7 +1,7 @@
 package dev.skyglass.nav;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.teleport.TeleportItems;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
@@ -38,7 +38,7 @@ final class TravelStats {
 	private static long lastEther, lastInstant;
 
 	static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+		Beat.end("nav.TravelStats", mc -> {
 			try {
 				tick(mc);
 			} catch (RuntimeException e) {

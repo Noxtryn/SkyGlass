@@ -222,7 +222,7 @@ public final class DianaScan {
 	/** A short tone for the burrows (the spade found one, its kind is known, it waits to be closed) - with the switch, not with sounds off. */
 	static void tone(net.minecraft.sounds.SoundEvent sound, float pitch) {
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.player != null && GlassConfig.get().dianaSounds) mc.player.playSound(sound, 0.7f, pitch);
+		if (mc.player != null && GlassConfig.get().dianaSounds) dev.skyglass.sound.Tones.play(sound, 0.7f, pitch);
 	}
 
 	/**

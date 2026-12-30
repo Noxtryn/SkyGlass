@@ -1,5 +1,6 @@
 package dev.skyglass.events;
 
+import dev.skyglass.pace.Beat;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -14,7 +15,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -39,10 +39,10 @@ public final class EggSpots {
 	/** Places you have been to since the last egg appeared. */
 	private static final Set<Long> visited = new HashSet<>();
 	private static boolean guiding;
-	private static int ticks;
+	private static int ticks = dev.skyglass.pace.Beat.phase();
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(EggSpots::tick);
+		Beat.end("events.EggSpots", EggSpots::tick);
 		ClientReceiveMessageEvents.GAME.register((msg, overlay) -> {
 			if (overlay) return;
 			String t = msg.getString();

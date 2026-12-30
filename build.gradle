@@ -46,7 +46,7 @@ if (withPrivate) {
 }
 
 // 22.12.2026: what only the cheat edition has and nothing of the legit one speaks to: these files are not even compiled there
-def cheatOnly = ["net/Socks5Handler", "net/ProxyEntry", "client/ProxyScreen", "mixin/ProxyConnectMixin", "mixin/ProxyPingMixin", "mixin/ServerNameResolverMixin"].collect { "dev/skyglass/${it}.java".toString() }
+def cheatOnly = ["net/Socks5Handler", "net/ProxyEntry", "client/ProxyScreen", "mixin/ProxyConnectMixin", "mixin/ProxyPingMixin", "mixin/ServerNameResolverMixin", "dungeon/BossEsp", "dungeon/LividEsp", "seal/BallWalk", "seal/BallSteps", "mixin/KeyboardInputMixin", "mixin/SprintTapAccessor"].collect { "dev/skyglass/${it}.java".toString() }
 
 // 4.27: the legit edition (docs/STORE.md). Its sources are made from the same code: what stands between "// #full" and "// #end"
 // is left out, and every file of src/legit takes the place of the one of the same name (empty classes instead of the soft cheats and
@@ -153,10 +153,10 @@ if (legit || mc != "26.2") {
 	// the updater is not in the legit edition, so neither is its test
 	if (legit) sourceSets.test.java.exclude("dev/skyglass/data/UpdateRetryTest.java")
 	// 22.12.2026: the mineshaft ESP is a soft cheat, empty in the legit edition, so neither is its test
-	if (legit) sourceSets.test.java.exclude("dev/skyglass/mining/ShaftExitTest.java", "dev/skyglass/mining/HoldAttackTest.java", "dev/skyglass/chat/WarpRetryTest.java", "dev/skyglass/mining/BlockOutlineTest.java", "dev/skyglass/net/ProxyTest.java", "dev/skyglass/net/ProxyShow.java", "dev/skyglass/client/ProxyStage.java")
+	if (legit) sourceSets.test.java.exclude("dev/skyglass/mining/ShaftExitTest.java", "dev/skyglass/mining/HoldAttackTest.java", "dev/skyglass/chat/WarpRetryTest.java", "dev/skyglass/mining/BlockOutlineTest.java", "dev/skyglass/net/ProxyTest.java", "dev/skyglass/dungeon/LividLookTest.java", "dev/skyglass/map/MapMobsTest.java", "dev/skyglass/net/ProxyShow.java", "dev/skyglass/client/ProxyStage.java", "dev/skyglass/seal/BeachSim.java", "dev/skyglass/seal/BallTrackTest.java", "dev/skyglass/seal/BallStepsTest.java")
 	// 6.12.2026: the pictures of the themes (look/Easel) - since 10.12.2026 painted with every version's own drawing classes
 	// ... and a class of it left over from an earlier build of the full edition is not run either
-	if (legit) tasks.withType(Test).configureEach { exclude "**/UpdateRetryTest*", "**/ShaftExitTest*", "**/HoldAttackTest*", "**/WarpRetryTest*", "**/BlockOutlineTest*", "**/ProxyTest*" }
+	if (legit) tasks.withType(Test).configureEach { exclude "**/UpdateRetryTest*", "**/ShaftExitTest*", "**/HoldAttackTest*", "**/WarpRetryTest*", "**/BlockOutlineTest*", "**/ProxyTest*", "**/LividLookTest*", "**/MapMobsTest*", "**/BallTrackTest*", "**/BallStepsTest*" }
 }
 // whole resource files of another Minecraft version take the place of those of the same name
 def ownResources = mcSteps.reverse().collect { file("src/mc${it}/resources") }.findAll { it.isDirectory() }
@@ -194,6 +194,8 @@ dependencies {
 }
 
 test {
+	// The offline picture suite also renders large tooltip sheets after the window samples.
+	maxHeapSize = "768m"
 	useJUnitPlatform()
 	testLogging { events "failed"; exceptionFormat "full" }
 	systemProperty "skyglass.version", project.version // the painter's settings window shows it like the game does
@@ -334,7 +336,7 @@ if (legit) {
 					if (text(name).contains(forbidden)) problems << "${name} still holds ${forbidden}"
 				}
 				if (text("mixin/MinecraftMixin").contains("shouldEntityAppearGlowing")) problems << "mixin/MinecraftMixin still makes things glow"
-				["Tell the party when I dig", "Answer party commands", "Hold attack", "Auto get from sack", "Rare catch: tell your party", "A warp on cooldown is sent", "Join when a leader I asked"].each { row ->
+				["Tell the party when I dig", "Answer party commands", "Hold attack", "Auto get from sack", "Rare catch: tell your party", "A warp on cooldown is sent", "Join when a leader I asked", "Walk to the beach ball"].each { row ->
 					["CatalogMining", "CatalogWorld", "CatalogSkills", "CatalogScreen", "MiningSupplies"].each { c ->
 						if (text("settings/${c}").contains(row)) problems << "settings/${c} still offers: ${row}"
 					}

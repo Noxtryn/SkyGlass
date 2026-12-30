@@ -8,29 +8,36 @@ import dev.skyglass.data.PageStore;
 import dev.skyglass.gui.Anim;
 import dev.skyglass.gui.Glass;
 import dev.skyglass.overlay.Overlay;
+import dev.skyglass.overlay.OverlayStyle;
 import dev.skyglass.overlay.ScreenKind;
+import dev.skyglass.overlay.Scroll;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Compact glass overlay for Ender Chest, Backpack and Storage menus. All pages are shown at once; the page that is
  * currently open is "live" (its slots are the real menu slots), the others come from the cache and open on click.
+ * <p>
+ * New on 25.12.2026 (asked for: glassy, simpler, thrilling): what steers it stands in the header - which pages, the search, the way to the normal menu -,
+ * a card shows only its name and its items until the mouse is on it, and beside the inventory there are three buttons left.
  */
 public final class StorageOverlay extends Overlay {
 	/** UI state that survives switching from one page (= one new screen) to the next. */
 	private static final class Ui {
 		String search = "";
-		float scrollTarget;
-		float scrollView;
+		final Scroll scroll = new Scroll();
 		int tab; // 0 all, 1 ender chests, 2 backpacks
 		boolean focused;
 	}
@@ -39,6 +46,7 @@ public final class StorageOverlay extends Overlay {
 
 	/** AI 10.4: the Agent Pet found an item on a storage page - the overlay opens searching for it (that item marked, nothing clicked). */
 	public static void search(String words) {
+		UI.tab = 0;
 		UI.search = words == null ? "" : words.strip().toLowerCase(java.util.Locale.ROOT);
 		UI.focused = false;
 	}
@@ -47,8 +55,8 @@ public final class StorageOverlay extends Overlay {
 	private static final int CARD_PAD = 4;
 	private static final int CARD_HEADER = 13;
 	private static final int GAP = 6;
-	/** No header strip: the search field lives in the bottom band, so nothing sits at the top of the panel. */
-	private static final int HEADER = dev.skyglass.overlay.OverlayStyle.HEAD;
+	private static final int HEADER = OverlayStyle.HEAD, CONTROL = OverlayStyle.CONTROL;
+	private static final String[] TABS = {"All", "Ender Chest", "Backpacks"};
 
 	private final PageStore store = PageStore.get();
 	private final String liveKey;
@@ -64,11 +72,57 @@ public final class StorageOverlay extends Overlay {
 
 	// layout results needed by input handlers
 	private int bodyX, bodyY, bodyW, bodyH;
-	private float maxScroll;
-	private int matches;
+	private ItemStack icon;
 
 	private record Ref(String key, String label, boolean ender, int number) {
 	}
+
+	/** A page as a card: what about it stays the same from one frame to the next. */
+	private final class Card {
+		private final Ref r;
+		private final String light;
+		private final boolean live, fav;
+		private final PageData data;
+		private final int h;
+		private final ClickAction go;
+		private int room = -1, labelW;
+		private String label;
+
+		private Card(Ref r, int cell) {
+			this.r = r;
+			light = "card:" + r.key();
+			live = r.key().equals(liveKey);
+			fav = GlassConfig.get().isFavoritePage(r.key());
+			data = store.page(r.key());
+			h = cardH(r, cell);
+			go = (b, s, c) -> open(r);
+		}
+
+		/** Its name, as long as there is room for it. */
+		private String label(int max) {
+			if (max == room) return label;
+			room = max;
+			String s = r.label();
+			if (font.width(s) > max) s = s.replace("Ender Chest ", "Ender ").replace("Backpack ", "Pack ");
+			label = Glass.ellipsize(font, s, max);
+			labelW = font.width(label);
+			return label;
+		}
+	}
+
+	/** Which pages there are and how big everything is: worked out again only when the pages, the window or a setting changed (26.12.2026: before in every frame). */
+	private static final class Plan {
+		private List<Ref> all;
+		private final List<Card> cards = new ArrayList<>();
+		private int cols, cell, cellW, cardW, gridW, contentH, invW, invH, bottomW, panelW, panelH;
+		private int[] rows;
+		private boolean balanced;
+	}
+
+	private static final int NAV = 84, BAND = 8, MARGIN = 8;
+	private final Since planned = new Since(), searched = new Since();
+	private Plan plan;
+	private String[] terms;
 
 	public StorageOverlay(ContainerScreen screen, ScreenKind.Match match) {
 		super(screen, match);
@@ -121,15 +175,16 @@ public final class StorageOverlay extends Overlay {
 		if (d.update(fresh, screen.getTitle().getString(), match.page(), match.pages(), rows)) store.markDirty();
 	}
 
-	private List<Ref> refs() {
+	/** The pages of a tab: 0 all, 1 ender chests, 2 backpacks; the favourites first. */
+	private List<Ref> refs(int tab) {
 		List<Ref> out = new ArrayList<>();
-		if (UI.tab != 2) {
+		if (tab != 2) {
 			for (int n = 1; n <= 9; n++) {
 				if (isLockedEnder(n)) continue;
 				out.add(new Ref(namespace + "ec:" + n, "Ender Chest " + n, true, n));
 			}
 		}
-		if (UI.tab != 1) {
+		if (tab != 1) {
 			List<Integer> nums = new ArrayList<>();
 			for (String k : store.all().keySet()) {
 				if (k.startsWith(namespace + "bp:")) {
@@ -193,340 +248,325 @@ public final class StorageOverlay extends Overlay {
 		beginFrame(g, mx, my);
 		GlassConfig cfg = GlassConfig.get();
 		int W = g.guiWidth(), H = g.guiHeight();
-		int radius = cfg.cornerRadius;
-		int margin = 8;
+		if (planned.changed(W, H, store.version(), style, UI.tab, topSkip, cfg.storageColumns, cfg.storageRows, cfg.itemScale, cfg.widthScale, List.copyOf(cfg.favoritePages))) plan = plan(cfg, W, H);
+		Plan p = plan;
+		if (searched.changed(UI.search)) terms = ItemUtil.terms(UI.search);
+		boolean searching = terms.length > 0;
+		int panelX = (W - p.panelW) / 2;
+		int panelY = (H - p.panelH) / 2;
+		bodyX = panelX + (p.panelW - p.gridW) / 2;
+		bodyY = panelY + HEADER + PAD;
+		bodyW = p.gridW;
+		bodyH = p.panelH - fixed(p);
 
-		List<Ref> refs = refs();
-		String[] terms = ItemUtil.terms(UI.search);
-		matches = countMatches(refs, terms);
+		// ---- the window and its header: a quiet line says how many pages there are, what the search found or what happens
+		OverlayStyle.window(g, panelX, panelY, p.panelW, p.panelH);
+		int found = 0, on = 0;
+		if (searching) for (Card c : p.cards) {
+			int n = look(c.r, terms).count();
+			found += n;
+			if (n > 0) on++;
+		}
+		boolean news = System.currentTimeMillis() < statusUntil;
+		String line = news ? status : !searching ? p.cards.size() + " pages" : found == 0 ? "Nothing found" : found + " found on " + on + (on == 1 ? " page" : " pages");
+		if (icon == null) icon = new ItemStack(match.kind() == ScreenKind.BACKPACK ? Items.BUNDLE : match.kind() == ScreenKind.ENDER_CHEST ? Items.ENDER_CHEST : Items.CHEST);
+		OverlayStyle.header(g, font, panelX, panelY, Math.min(p.panelW, OverlayStyle.WORDS), icon, "Storage", line, news);
+		drawControls(g, panelX + OverlayStyle.WORDS, panelX + p.panelW - PAD - 2, OverlayStyle.controlY(panelY), p.all);
 
-		// ---- layout: a fixed number of page cards per row (3 by default), as big as the screen allows
-		int rowsTarget = Math.max(1, Math.min(cfg.storageRows, Math.max(1, refs.size())));
+		// ---- scroll
+		UI.scroll.room(p.contentH, bodyH, anim.dt());
+		int scroll = UI.scroll.at();
+
+		// ---- page cards (clipped to the body, with a little room for the light around the open one)
+		g.enableScissor(bodyX - PAD, bodyY - 6, bodyX + bodyW + PAD, bodyY + bodyH + 6);
+		for (int i = 0, y = bodyY - scroll; i < p.cards.size(); i++) {
+			if (i > 0 && i % p.cols == 0) y += p.rows[i / p.cols - 1] + GAP;
+			Card c = p.cards.get(i);
+			if (y + c.h <= bodyY - GAP || y >= bodyY + bodyH + GAP) continue; // not even the light of the next row
+			drawPageCard(g, c, bodyX + i % p.cols * (p.cardW + GAP), y, p, searching ? look(c.r, terms) : null);
+		}
+		g.disableScissor();
+		UI.scroll.draw(g, bodyX + p.gridW + 3, bodyY, bodyH, mx, my);
+
+		// ---- the inventory and the buttons beside it
+		int bandY = bodyY + bodyH + BAND;
+		int invX = p.balanced ? panelX + (p.panelW - p.invW) / 2 : panelX + (p.panelW - p.bottomW) / 2, beside = invX + p.invW + 10;
+		drawInventoryCard(g, invX, bandY, p.cell, terms);
+		drawDock(g, p.balanced, p.balanced ? bodyX : beside, p.balanced ? bodyX + p.gridW : beside + NAV, bandY, p.invH, (p.gridW - p.invW) / 2 - 10);
+		endFrame(g, mx, my);
+	}
+
+	/** A fixed number of page cards per row (3 by default), as big as the screen allows; measured with all pages, so the window stays as it is when somebody only wants the ender chests. */
+	private Plan plan(GlassConfig cfg, int W, int H) {
+		Plan p = new Plan();
+		List<Ref> all = p.all = refs(0), refs = UI.tab == 0 ? all : refs(UI.tab);
 		int tallest = 1;
-		for (Ref r : refs) tallest = Math.max(tallest, rowsOf(r));
-		int cols = Math.max(1, Math.min(cfg.storageColumns > 0 ? cfg.storageColumns : 3, Math.max(1, refs.size())));
-		int navW = 124 + Math.round((cfg.widthScale - 1f) * 40);
+		for (Ref r : all) tallest = Math.max(tallest, rowsOf(r));
+		int cols = Math.max(1, Math.min(cfg.storageColumns > 0 ? cfg.storageColumns : 3, Math.max(1, all.size())));
+		int rowsTarget = Math.max(1, Math.min(cfg.storageRows, (all.size() + cols - 1) / cols));
 		int cell = Math.max(12, Math.round(30 * cfg.itemScale));
 		for (; cell > 11; cell--) {
 			int cw = 9 * stride(cell) + CARD_PAD * 2;
 			int rowH = CARD_HEADER + tallest * cell + CARD_PAD * 2;
-			int needH = HEADER + PAD + rowsTarget * rowH + (rowsTarget - 1) * GAP + 8 + inventoryHeight(cell) + PAD;
-			int needW = Math.max(cols * cw + (cols - 1) * GAP, inventoryWidth(stride(cell)) + 10 + navW) + 2 * PAD;
-			if (needH <= H - 2 * margin && needW <= W - 2 * margin) break;
+			int needH = HEADER + PAD + rowsTarget * rowH + (rowsTarget - 1) * GAP + BAND + inventoryHeight(cell) + PAD;
+			int needW = Math.max(cols * cw + (cols - 1) * GAP, inventoryWidth(stride(cell)) + 10 + NAV) + 2 * PAD;
+			if (needH <= H - 2 * MARGIN && needW <= W - 2 * MARGIN) break;
 		}
-		int item = cell - 2;
-		int cellW = stride(cell);
-		int cardW = 9 * cellW + CARD_PAD * 2;
-		while (cols > 1 && cols * cardW + (cols - 1) * GAP + 2 * PAD > W - 2 * margin) cols--; // very small windows
-		int gridW = cols * cardW + (cols - 1) * GAP;
+		p.cell = cell;
+		p.cellW = stride(cell);
+		p.cardW = 9 * p.cellW + CARD_PAD * 2;
+		while (cols > 1 && cols * p.cardW + (cols - 1) * GAP + 2 * PAD > W - 2 * MARGIN) cols--; // very small windows
+		p.cols = cols;
+		p.gridW = cols * p.cardW + (cols - 1) * GAP;
+		p.rows = heights(refs, cols, cell);
+		p.contentH = sum(p.rows, p.rows.length);
+		int limitH = sum(heights(all, cols, cell), rowsTarget);
+		for (Ref r : refs) p.cards.add(new Card(r, cell));
 
-		int[] cardH = new int[refs.size()];
-		List<Integer> rowHeights = new ArrayList<>();
-		for (int i = 0; i < refs.size(); i++) {
-			cardH[i] = CARD_HEADER + rowsOf(refs.get(i)) * cell + CARD_PAD * 2;
-			int row = i / cols;
-			if (rowHeights.size() <= row) rowHeights.add(0);
-			rowHeights.set(row, Math.max(rowHeights.get(row), cardH[i]));
-		}
-		int contentH = 0, limitH = 0;
-		for (int r = 0; r < rowHeights.size(); r++) {
-			contentH += rowHeights.get(r) + (r > 0 ? GAP : 0);
-			if (r < rowsTarget) limitH = contentH;
-		}
-
-		// ---- bottom band: the inventory (3 rows + hotbar) exactly in the middle, page navigation to its right
-		int invW = inventoryWidth(cellW);
-		int invH = inventoryHeight(cell);
-		boolean balanced = gridW >= invW + 2 * (navW + 10); // room for the navigation beside a centred inventory
-		int bottomW = balanced ? invW : invW + 10 + navW;
-		int contentW = Math.max(gridW, bottomW);
-		int panelW = Math.min(W - 2 * margin, contentW + 2 * PAD);
-		int bandGap = 8;
-		int fixed = HEADER + PAD + bandGap + invH + PAD;
-		int maxBody = H - 2 * margin - fixed;
-		bodyH = Math.max(Math.min(maxBody, 70), Math.min(Math.min(contentH, limitH), maxBody));
-		int panelH = fixed + bodyH;
-		int panelX = (W - panelW) / 2;
-		int panelY = (H - panelH) / 2;
-		bodyX = panelX + (panelW - gridW) / 2;
-		bodyY = panelY + HEADER + PAD;
-		bodyW = gridW;
-
-		dev.skyglass.overlay.OverlayStyle.window(g, panelX, panelY, panelW, panelH);
-		String storeTitle = screen.getTitle().getString().toLowerCase(java.util.Locale.ROOT).contains("backpack") ? "Backpacks"
-				: screen.getTitle().getString().toLowerCase(java.util.Locale.ROOT).contains("ender") ? "Ender Chest" : "Storage";
-		String storeRight = refs.size() + " pages" + (terms.length > 0 ? "  ·  " + matches + " found" : "");
-		drawHead(g, panelX, panelY, panelW, new ItemStack(storeTitle.equals("Backpacks") ? net.minecraft.world.item.Items.LEATHER_HORSE_ARMOR
-				: net.minecraft.world.item.Items.ENDER_CHEST), storeTitle, storeRight);
-
-		// ---- scroll
-		maxScroll = Math.max(0, contentH - bodyH);
-		UI.scrollTarget = Math.max(0, Math.min(maxScroll, UI.scrollTarget));
-		UI.scrollView += (UI.scrollTarget - UI.scrollView) * Math.min(1f, anim.dt() * 16f);
-		if (Math.abs(UI.scrollTarget - UI.scrollView) < 0.2f) UI.scrollView = UI.scrollTarget;
-		int scroll = Math.round(UI.scrollView);
-
-		// ---- page cards (clipped to the body)
-		g.enableScissor(bodyX - 2, bodyY - 2, bodyX + bodyW + 2, bodyY + bodyH + 2);
-		int[] rowY = new int[rowHeights.size()];
-		int acc = 0;
-		for (int i = 0; i < rowY.length; i++) {
-			rowY[i] = acc;
-			acc += rowHeights.get(i) + GAP;
-		}
-		for (int i = 0; i < refs.size(); i++) {
-			int cx = bodyX + (i % cols) * (cardW + GAP);
-			int cy = bodyY + rowY[i / cols] - scroll;
-			if (cy + cardH[i] < bodyY - 2 || cy > bodyY + bodyH + 2) continue;
-			drawPageCard(g, refs.get(i), cx, cy, cardW, cardH[i], cell, cellW, item, terms);
-		}
-		g.disableScissor();
-		drawScrollbar(g, bodyX + gridW + 3);
-
-		// ---- inventory + navigation, centred below the grid
-		int bandY = bodyY + bodyH + bandGap;
-		int bandX = panelX + (panelW - bottomW) / 2;
-		drawInventoryCard(g, bandX, bandY, cell, terms);
-		drawNav(g, bandX + invW + 10, bandY, navW);
-
-		// ---- left of the inventory: the search field, below it a quiet page count or a short status message
-		boolean toast = System.currentTimeMillis() < statusUntil;
-		String footer = toast ? status : refs.size() + " pages";
-		int footerX = panelX + PAD + 2;
-		int leftW = bandX - footerX - 10;
-		if (leftW >= 70) {
-			drawSearch(g, footerX, bandY, Math.min(160, leftW), terms.length > 0);
-		}
-		if (bandX - footerX > font.width(footer) + 8) {
-			Glass.text(g, font, footer, footerX, bandY + invH - 9, Glass.argb(toast ? 0xFF : 0x80, toast ? GlassConfig.get().accent : 0xB8C4D6));
-		} else if (toast) {
-			int tw = font.width(footer) + 14;
-			dev.skyglass.overlay.OverlayStyle.button(g, font, panelX + (panelW - tw) / 2, Math.min(panelY + panelH + 5, H - 20), tw, 14, footer, true, 0f);
-		}
-
-		endFrame(g, mx, my);
+		// the bottom band: the inventory (3 rows + hotbar) exactly in the middle, with room beside it for the buttons - else they stand at its right
+		p.invW = inventoryWidth(p.cellW);
+		p.invH = inventoryHeight(cell);
+		p.balanced = p.gridW >= p.invW + 2 * (NAV + 10);
+		p.bottomW = p.balanced ? p.gridW : p.invW + 10 + NAV;
+		p.panelW = Math.min(W - 2 * MARGIN, Math.max(p.gridW, p.bottomW) + 2 * PAD);
+		int maxBody = H - 2 * MARGIN - fixed(p);
+		p.panelH = fixed(p) + Math.max(Math.min(maxBody, 70), Math.min(limitH, maxBody));
+		return p;
 	}
 
-	/** Number of search hits across all page cards (live page from the menu, others from the cache). */
-	private int countMatches(List<Ref> refs, String[] terms) {
-		if (terms.length == 0) return 0;
+	/** How high everything but the cards is. */
+	private static int fixed(Plan p) {
+		return HEADER + PAD + BAND + p.invH + PAD;
+	}
+
+	private int cardH(Ref r, int cell) {
+		return CARD_HEADER + rowsOf(r) * cell + CARD_PAD * 2;
+	}
+
+	/** How high each row of cards is. */
+	private int[] heights(List<Ref> refs, int cols, int cell) {
+		int[] out = new int[(refs.size() + cols - 1) / cols];
+		for (int i = 0; i < refs.size(); i++) out[i / cols] = Math.max(out[i / cols], cardH(refs.get(i), cell));
+		return out;
+	}
+
+	private static int sum(int[] rows, int first) {
+		int h = 0;
+		for (int i = 0; i < Math.min(rows.length, first); i++) h += rows[i] + (i > 0 ? GAP : 0);
+		return h;
+	}
+
+	// ---- what the search found
+
+	/** The items of a page the search is after, by their place on its card; {@code tick}: of the open one, when that was. */
+	private record Look(String search, long time, int tick, boolean[] hits, int count) {
+	}
+
+	private final Map<String, Look> looks = new HashMap<>();
+
+	/** Of a remembered page worked out once for each search; of the open one from its real slots, in each tick. */
+	private Look look(Ref r, String[] terms) {
+		boolean live = r.key().equals(liveKey);
+		PageData d = store.page(r.key());
+		Look known = looks.get(r.key());
+		if (known != null && known.search.equals(UI.search) && known.time == (d == null ? 0 : d.time) && (!live || known.tick == rowTick)) return known;
+		boolean[] hits = new boolean[rowsOf(r) * 9];
 		int n = 0;
-		for (Ref r : refs) {
-			if (r.key().equals(liveKey)) {
-				int content = Math.min(menu.slots.size(), Math.max(1, menu.getRowCount() - (overview ? 0 : bottomSkip)) * 9);
-				for (int i = overview ? 0 : topSkip * 9; i < content; i++) {
-					ItemStack s = menu.getSlot(i).getItem();
-					if (!s.isEmpty() && ItemUtil.matchesAll(ItemUtil.searchText(s), terms)) n++;
-				}
-				continue;
-			}
-			PageData d = store.page(r.key());
-			if (d == null) continue;
-			int content = Math.max(1, d.rows - bottomSkip) * 9;
-			for (int i = topSkip * 9; i < content && i < d.stacks.length; i++) {
-				if (!d.stacks[i].isEmpty() && ItemUtil.matchesAll(d.searchText(i), terms)) n++;
+		for (int i = 0; i < hits.length; i++) {
+			int slot = i + topSkip * 9;
+			ItemStack s = live ? liveItem(slot) : d == null ? ItemStack.EMPTY : d.get(slot);
+			if (!s.isEmpty() && ItemUtil.matchesAll(live ? ItemUtil.searchText(s) : d.searchText(slot), terms)) {
+				hits[i] = true;
+				n++;
 			}
 		}
-		return n;
+		Look l = new Look(UI.search, d == null ? 0 : d.time, rowTick, hits, n);
+		looks.put(r.key(), l);
+		return l;
+	}
+
+	private ItemStack liveItem(int slot) {
+		return slot < menu.slots.size() ? menu.getSlot(slot).getItem() : ItemStack.EMPTY;
 	}
 
 	private int rowsOf(Ref r) {
-		PageData d = r.key().equals(liveKey) ? store.page(liveKey) : store.page(r.key());
+		PageData d = store.page(r.key());
 		if (d == null) return Math.max(1, 6 - topSkip - bottomSkip);
 		return Math.max(1, d.rows - topSkip - bottomSkip);
 	}
 
-	/** The search field (click it or press Ctrl+F); shows how many items match while searching. */
-	private void drawSearch(GuiGraphicsExtractor g, int x, int y, int sw, boolean searching) {
-		GlassConfig cfg = GlassConfig.get();
-		boolean hover = hovered(x, y, sw, 14);
-		float h = anim.toward("search", hover || UI.focused);
-		dev.skyglass.overlay.OverlayStyle.field(g, x, y, sw, 14, UI.focused, h);
-		String shown = UI.search;
-		int tx = x + 17;
-		if (shown.isEmpty() && !UI.focused) {
-			Glass.text(g, font, "Search items...", tx, y + 3, Glass.argb(0x90, 0xB8C4D6));
-		} else {
-			String fit = font.plainSubstrByWidth(shown, sw - 28, true);
-			Glass.text(g, font, fit, tx, y + 3, 0xFFFFFFFF);
+	// ---- the header's controls
+
+	/** From the right: to the normal menu, the search, and - with room for them - which pages are shown. */
+	private void drawControls(GuiGraphicsExtractor g, int from, int to, int y, List<Ref> all) {
+		int ew = font.width("Edit") + 16, x = to - ew;
+		OverlayStyle.button(g, font, x, y, ew, CONTROL, "Edit", false, anim.toward("edit", hovered(x, y, ew, CONTROL)));
+		addHit(x, y, ew, CONTROL).onClick((b, sh, c) -> vanilla = true);
+		int tw = OverlayStyle.tabsW(font, TABS), room = x - 6 - from;
+		boolean both = false, ender = false;
+		for (Ref r : all) if (r.ender()) ender = true; else both = true;
+		both &= ender;
+		boolean tabs = both && room >= tw + 8 + 70;
+		if (!tabs && UI.tab != 0) UI.tab = 0;
+		int sw = Math.max(56, Math.min(150, room - (tabs ? tw + 8 : 0)));
+		drawSearch(g, x - 6 - sw, y, sw);
+		if (!tabs) return;
+		int tx = x - 6 - sw - 8 - tw;
+		float sum = 0, at = 0;
+		for (int i = 0; i < TABS.length; i++) { // the light glides to the chosen one
+			float w = anim.toward("tab" + i, i == UI.tab);
+			sum += w;
+			at += i * w;
+		}
+		int over = OverlayStyle.tabs(g, font, tx, y, TABS, sum > 0 && dev.skyglass.gui.Fx.light() ? at / sum : UI.tab, mouseX, mouseY);
+		addHit(tx, y, tw, CONTROL).onClick((b, sh, c) -> {
+			if (over < 0) return;
+			UI.tab = over;
+			UI.scroll.top();
+		});
+	}
+
+	/** The search field (click it or press Ctrl+F; the cross or a right click empties it). */
+	private void drawSearch(GuiGraphicsExtractor g, int x, int y, int w) {
+		OverlayStyle.field(g, x, y, w, CONTROL, UI.focused, anim.toward("search", hovered(x, y, w, CONTROL)));
+		int tx = x + 17, ty = y + (CONTROL - 8) / 2;
+		boolean typed = !UI.search.isEmpty();
+		if (typed || UI.focused) {
+			String fit = font.plainSubstrByWidth(UI.search, w - 34, true);
+			Glass.text(g, font, fit, tx, ty, 0xFFFFFFFF);
 			if (UI.focused && (System.currentTimeMillis() / 500) % 2 == 0) {
 				int cx = tx + font.width(fit) + 1;
-				g.fill(cx, y + 3, cx + 1, y + 11, 0xFFFFFFFF);
+				g.fill(cx, ty, cx + 1, ty + 8, 0xFFFFFFFF);
 			}
-		}
-		addHit(x, y, sw, 14).onClick((b, s, c) -> {
+		} else Glass.text(g, font, "Search", tx, ty, Glass.argb(0x90, 0xB8C4D6));
+		addHit(x, y, w, CONTROL).onClick((b, s, c) -> {
 			if (b == 1) UI.search = "";
 			UI.focused = true;
 		});
-		if (searching) {
-			Glass.text(g, font, matches + " found", x + 3, y + 18, Glass.argb(0xFF, cfg.accent));
+		if (!typed) return;
+		int cx = x + w - 14;
+		int ink = hovered(cx, y, 14, CONTROL) ? 0xFFFFFFFF : OverlayStyle.quiet(0x90C9D3E3);
+		float mx = cx + 6, my = y + CONTROL / 2f;
+		Glass.begin();
+		try {
+			Glass.line(g, mx - 2.2f, my - 2.2f, mx + 2.2f, my + 2.2f, 1f, ink);
+			Glass.line(g, mx - 2.2f, my + 2.2f, mx + 2.2f, my - 2.2f, 1f, ink);
+		} finally {
+			Glass.end(g);
 		}
+		addHit(cx, y, 14, CONTROL).onClick((b, s, c) -> UI.search = "");
 	}
+
+	// ---- the cards
 
 	private int cardIndex;
 
-	private void drawPageCard(GuiGraphicsExtractor g, Ref r, int cx, int cy, int cw, int ch, int cell, int cellW, int item, String[] terms) {
+	private void drawPageCard(GuiGraphicsExtractor g, Card card, int cx, int cy, Plan p, Look look) {
 		float s = appear(cardIndex++);
 		boolean scaled = s != 1f;
-		if (scaled) scaleAround(g, cx + cw / 2f, cy + ch / 2f, s);
+		if (scaled) scaleAround(g, cx + p.cardW / 2f, cy + card.h / 2f, s);
 		try {
-			drawPageCardInner(g, r, cx, cy, cw, ch, cell, cellW, item, terms);
+			drawPageCardInner(g, card, cx, cy, p.cardW, card.h, p.cell, p.cellW, look);
 		} finally {
 			if (scaled) g.pose().popMatrix();
 		}
 	}
 
-	private void drawPageCardInner(GuiGraphicsExtractor g, Ref r, int cx, int cy, int cw, int ch, int cell, int cellW, int item, String[] terms) {
+	private void drawPageCardInner(GuiGraphicsExtractor g, Card card, int cx, int cy, int cw, int ch, int cell, int cellW, Look look) {
 		GlassConfig cfg = GlassConfig.get();
-		boolean live = r.key().equals(liveKey);
-		PageData data = store.page(r.key());
-		boolean hoverCard = hovered(cx, cy, cw, ch) && hovered(bodyX, bodyY, bodyW, bodyH);
-		float hv = anim.toward("card:" + r.key(), hoverCard);
-		dev.skyglass.overlay.OverlayStyle.card(g, cx, cy, cw, ch, hv, live, 0);
+		Ref r = card.r;
+		boolean live = card.live, fav = card.fav;
+		PageData data = card.data;
+		boolean mouse = hovered(bodyX, bodyY, bodyW, bodyH), over = mouse && hovered(cx, cy, cw, ch), unseen = !live && data == null;
+		float hv = anim.toward(card.light, over);
+		OverlayStyle.card(g, cx, cy, cw, ch, hv, live, 0);
 
-		// header: label, live dot, age, star
-		int lx = cx + CARD_PAD + 1;
-		int ly = cy + 3;
-		boolean fav = cfg.isFavoritePage(r.key());
-		String label = r.label();
-		if (font.width(label) > cw - 40) label = label.replace("Ender Chest ", "Ender ").replace("Backpack ", "Pack ");
-		Glass.text(g, font, Glass.ellipsize(font, label, cw - 40), lx, ly, live ? 0xFFFFFFFF : 0xFFD4DCE8);
-		String right = live ? "live" : data == null ? "" : age(data.time);
-		int starW = font.width("\u2665") + 4;
-		int starX = cx + cw - CARD_PAD - starW;
-		if (!right.isEmpty()) {
-			int rx = starX - font.width(right) - 5;
-			// the open page wears a small filled pill, the others only say how old their picture is
-			if (live) Glass.round(g, rx - 4, ly - 2, font.width(right) + 8, 11, 5, Glass.argb(0xE0, cfg.accent), Glass.argb(0xB0, cfg.accent));
-			Glass.text(g, font, right, rx, ly, live ? 0xFFFFFFFF : Glass.argb(0x90, 0xC9D3E3));
-		}
-		Glass.text(g, font, "\u2665", starX, ly, fav ? 0xFFFF5A5A : Glass.argb(0x80, 0xB8C4D6));
-		clipped(starX - 1, cy + 1, starW + 2, CARD_HEADER - 1).onClick((b, s, c) -> cfg.toggleFavoritePage(r.key()));
-		// header click opens
-		if (!live) clipped(cx, cy, cw - starW - 6, CARD_HEADER).onClick((b, s, c) -> {
-			if (GlassConfig.get().menuMoments) dev.skyglass.gui.Sparkles.burst(cx + cw / 2f, cy + 6, GlassConfig.get().accent, 8);
+		// what one can do with the whole card lies under everything else on it
+		if (!live) clipped(cx, cy, cw, unseen ? ch : CARD_HEADER).onClick((b, s, c) -> {
+			if (cfg.menuMoments) dev.skyglass.gui.Sparkles.burst(cx + cw / 2f, cy + 6, cfg.accent, 8);
 			open(r);
 		});
 
-		int gx = cx + CARD_PAD;
-		int gy = cy + CARD_HEADER + CARD_PAD - 2;
-		int rows = Math.max(1, ch - CARD_HEADER - CARD_PAD * 2) / cell;
-		boolean empty = !live && data == null;
+		// its name; at the right what the search found, that it is the open one, or - under the mouse - how old the picture of it is
+		int lx = cx + CARD_PAD + 2, ly = cy + 4, right = cx + cw - CARD_PAD - 1;
+		boolean hit = look != null && look.count() > 0;
+		if (hit || live) {
+			String t = hit ? String.valueOf(look.count()) : "OPEN";
+			right -= OverlayStyle.labelW(font, t);
+			OverlayStyle.label(g, font, t, right, cy + 3, cfg.accent & 0xFFFFFF);
+		} else if (over && data != null) {
+			String t = age(data.time);
+			right -= font.width(t);
+			Glass.text(g, font, t, right, ly, Glass.argb(0x90, 0xC9D3E3));
+		}
+		int heart = font.width("\u2665");
+		String label = card.label(right - lx - heart - 10);
+		int ink = live ? 0xFFFFFFFF : Glass.lerp(OverlayStyle.quiet(0xFFB9C3D2), 0xFFFFFFFF, hv);
+		Glass.text(g, font, label, lx, ly, look != null && !hit ? Glass.mulAlpha(ink, 0.5f) : ink);
+		if (fav || over) { // the heart: there when it is one, else only under the mouse
+			int hx = lx + card.labelW + 4, hw = heart;
+			boolean on = mouse && hovered(hx - 2, cy + 1, hw + 4, CARD_HEADER - 1);
+			Glass.text(g, font, "\u2665", hx, ly, fav ? 0xFFFF5A5A : Glass.argb(on ? 0xF0 : 0x80, 0xB8C4D6));
+			Hit h = clipped(hx - 2, cy + 1, hw + 4, CARD_HEADER - 1).onClick((b, s, c) -> cfg.toggleFavoritePage(r.key()));
+			if (on) h.tip(List.of(Component.literal(fav ? "Remove favorite" : "Favorite: shown first")));
+		}
 
-		// the page's wells and rarity tiles as one element first, then the items over them
-		Glass.begin();
-		try {
-			for (int row = 0; row < rows; row++) {
-				for (int col = 0; col < 9; col++) {
-					int idx = (row + topSkip) * 9 + col;
-					int x = gx + col * cellW;
-					int y = gy + row * cell;
-					if (y + cell < bodyY || y > bodyY + bodyH) continue;
-					ItemStack stack = live ? (idx < menu.slots.size() ? menu.getSlot(idx).getItem() : ItemStack.EMPTY) : data != null ? data.get(idx) : ItemStack.EMPTY;
-					boolean hov = hovered(x, y, cellW, cell) && hovered(bodyX, bodyY, bodyW, bodyH);
-					dev.skyglass.overlay.OverlayStyle.slot(g, x, y, cellW - 1, cell - 1, anim.toward("c" + r.key() + idx, hov));
-					stackTile(g, stack, x + (int) ((cellW - 1 - (item - 0.5f)) / 2), y + 1, item - 0.5f);
-				}
-			}
-		} finally {
-			Glass.end(g);
-		}
-		for (int row = 0; row < rows; row++) {
-			for (int col = 0; col < 9; col++) {
-				int idx = (row + topSkip) * 9 + col;
-				int x = gx + col * cellW;
-				int y = gy + row * cell;
-				if (y + cell < bodyY || y > bodyY + bodyH) continue;
-				ItemStack stack;
-				int slotId = -1;
-				if (live) {
-					slotId = idx;
-					stack = idx < menu.slots.size() ? menu.getSlot(idx).getItem() : ItemStack.EMPTY;
-				} else {
-					stack = data != null ? data.get(idx) : ItemStack.EMPTY;
-				}
-				boolean has = !stack.isEmpty();
-				boolean match = false;
-				if (terms.length > 0 && has) {
-					String text = live ? ItemUtil.searchText(stack) : data.searchText(idx);
-					match = ItemUtil.matchesAll(text, terms);
-				}
-				if (has) drawStack(g, stack, x + (int) ((cellW - 1 - (item - 0.5f)) / 2), y + 1, item - 0.5f, false);
-				if (terms.length > 0 && has) {
-					if (match) Glass.outline(g, x - 1, y - 1, cellW + 1, cell + 1, 3, Glass.argb(0xFF, cfg.accent));
-					else Glass.round(g, x, y, cellW - 1, cell - 1, 2, 0x9C06090F);
-				}
-				Hit hit = clipped(x, y, cellW - 1, cell - 1);
-				if (hit != null) {
-					hit.tip(stack);
-					if (live) hit.slot(slotId);
-					else hit.onClick((b, s, c) -> open(r));
-				}
-			}
-		}
-		if (empty) {
+		if (unseen) { // never opened: nothing to show yet
 			String t = "Click to load";
-			Glass.text(g, font, t, cx + (cw - font.width(t)) / 2, gy + rows * cell / 2 - 4, Glass.argb(0xA0, 0xB8C4D6));
+			Glass.text(g, font, t, cx + (cw - font.width(t)) / 2, cy + CARD_HEADER + (ch - CARD_HEADER) / 2 - 6, Glass.lerp(OverlayStyle.quiet(0x70B8C4D6), 0xFFFFFFFF, hv));
+			return;
+		}
+		Grid s = new Grid(cx + CARD_PAD, cy + CARD_HEADER + CARD_PAD - 1, Math.max(1, ch - CARD_HEADER - CARD_PAD * 2) / cell, cellW, cell, 0);
+		java.util.function.IntFunction<ItemStack> at = i -> live ? liveItem(i + topSkip * 9) : data.get(i + topSkip * 9);
+		drawGrid(g, r.key(), s, bodyY - 6, bodyY + bodyH + 6, mouse, at, look == null ? null : i -> i < look.hits().length && look.hits()[i]);
+		for (int i = 0; i < s.rows() * 9; i++) {
+			Hit h = clipped(s.left(i), s.top(i), cellW - 1, cell - 1);
+			h.tip(at.apply(i));
+			if (live) h.slot(i + topSkip * 9);
+			else h.onClick(card.go);
 		}
 	}
 
-	/** Back / close style buttons of the live page's navigation row. */
-	private void drawNav(GuiGraphicsExtractor g, int x, int y, int w) {
-		int rows = menu.getRowCount();
-		int navStart = navRow(rows) * 9;
-		int bx = x;
-		// "Edit" opens the normal menu, like in the other overlays
-		int ew = font.width("Edit") + 14;
-		dev.skyglass.overlay.OverlayStyle.button(g, font, bx, y, ew, 14, "Edit", false, anim.toward("edit", hovered(bx, y, ew, 14)));
-		addHit(bx, y, ew, 14).onClick((b, sh, c) -> vanilla = true);
-		bx += ew + 4;
-		// quick access to the two toolkit menus (they are normal chat commands, so they work from any storage page)
-		if (GlassConfig.get().storageToolkits) {
-			for (String[] t : TOOLKITS) {
-				int tw = font.width(t[0]) + 12;
-				if (bx + tw > x + w) {
-					bx = x;
-					y += 17;
-				}
-				boolean hov = hovered(bx, y, tw, 14);
-				dev.skyglass.overlay.OverlayStyle.button(g, font, bx, y, tw, 14, t[0], false, anim.toward("tk" + t[1], hov));
-				String cmd = t[1];
-				String name = t[0] + " Toolkit";
-				Hit hit = addHit(bx, y, tw, 14).onClick((b, sh, c) -> {
-					if (sendCommand(cmd)) setStatus("Opening " + name + "...");
-				});
-				if (hov) hit.tip(List.of(Component.literal(name), Component.literal("/" + cmd).withStyle(net.minecraft.ChatFormatting.GRAY)));
-				bx += tw + 4;
-			}
-		}
-		for (int i = 0; i < 9; i++) {
-			int slot = navStart + i;
-			if (slot >= menu.slots.size()) break;
-			ItemStack s = menu.getSlot(slot).getItem();
-			if (ItemUtil.isFiller(s)) continue;
-			String label = ItemUtil.name(s);
-			String lower = label.toLowerCase(Locale.ROOT);
-			if (!(lower.contains("back") || lower.contains("close") || lower.contains("next") || lower.contains("previous"))) continue;
-			if (lower.contains("backpack") || lower.contains("ender chest")) continue; // page icons, not buttons
-			String shortLabel = Glass.ellipsize(font, label, 52);
-			int bw = font.width(shortLabel) + 12;
-			if (bx + bw > x + w) {
-				bx = x;
-				y += 17;
-			}
-			boolean hov = hovered(bx, y, bw, 14);
-			dev.skyglass.overlay.OverlayStyle.button(g, font, bx, y, bw, 14, shortLabel, false, anim.toward("nav" + slot, hov));
-			addHit(bx, y, bw, 14).slot(slot).tip(s);
-			bx += bw + 4;
-		}
+	/** A button beside the inventory: it clicks a slot of the menu, or does something of its own. */
+	private record Key(String label, String id, int slot, ClickAction action, String tip, String more) {
 	}
 
-	private void drawScrollbar(GuiGraphicsExtractor g, int x) {
-		if (maxScroll <= 0) return;
-		float ratio = bodyH / (bodyH + maxScroll);
-		int barH = Math.max(16, Math.round(bodyH * ratio));
-		int barY = bodyY + Math.round((bodyH - barH) * (UI.scrollView / maxScroll));
-		dev.skyglass.overlay.OverlayStyle.scrollbar(g, x, bodyY, bodyH, barY, barH);
+	/**
+	 * What stands beside the inventory: at its left the two toolkits (they are normal chat commands, so they work from any storage page), at its right the
+	 * menu's own way back. Its other buttons are not needed here: every page is on the screen, and Esc closes it.
+	 */
+	private void drawDock(GuiGraphicsExtractor g, boolean balanced, int from, int to, int y, int h, int side) {
+		List<Key> left = new ArrayList<>(), right = balanced ? new ArrayList<>() : left;
+		if (GlassConfig.get().storageToolkits) for (String[] t : TOOLKITS) {
+			String name = t[0] + " Toolkit";
+			left.add(new Key(t[0], "tk" + t[1], -1, (b, sh, c) -> {
+				if (sendCommand(t[1])) setStatus("Opening " + name + "...");
+			}, name, "/" + t[1]));
+		}
+		int rows = menu.getRowCount(), nav = (overview ? rows - 1 : navRow(rows)) * 9;
+		for (int i = nav; i < nav + 9 && i < menu.slots.size(); i++) {
+			ItemStack s = menu.getSlot(i).getItem();
+			String n = ItemUtil.isFiller(s) ? "" : ItemUtil.name(s), low = n.toLowerCase(Locale.ROOT);
+			if (low.contains("back") && !low.contains("backpack")) right.add(new Key(n, "nav" + i, i, null, null, null));
+		}
+		if (!balanced) { // in a column
+			for (int i = 0; i < left.size() && (i + 1) * (CONTROL + 4) <= h + 4; i++) drawKey(g, left.get(i), from, y + i * (CONTROL + 4), to - from);
+			return;
+		}
+		int w = Math.min(76, (side - 4) / 2), ky = y + (h - CONTROL) / 2;
+		for (int i = 0; i < left.size(); i++) drawKey(g, left.get(i), from + i * (w + 4), ky, w);
+		for (int i = 0; i < Math.min(2, right.size()); i++) drawKey(g, right.get(i), to - (Math.min(2, right.size()) - i) * (w + 4) + 4, ky, w);
+	}
+
+	private void drawKey(GuiGraphicsExtractor g, Key k, int x, int y, int w) {
+		boolean over = hovered(x, y, w, CONTROL);
+		OverlayStyle.button(g, font, x, y, w, CONTROL, Glass.ellipsize(font, k.label, w - 8), false, anim.toward(k.id, over));
+		Hit hit = addHit(x, y, w, CONTROL);
+		if (k.slot >= 0) hit.slot(k.slot).tip(menu.getSlot(k.slot).getItem());
+		else {
+			hit.onClick(k.action);
+			if (over) hit.tip(List.of(Component.literal(k.tip), Component.literal(k.more).withStyle(net.minecraft.ChatFormatting.GRAY)));
+		}
 	}
 
 	/** A hit rectangle clipped to the scrolling body, or null when fully outside. */
@@ -556,10 +596,8 @@ public final class StorageOverlay extends Overlay {
 	}
 
 	@Override
-	public boolean mouseScrolled(double x, double y, double sx, double sy) {
-		UI.scrollTarget -= (float) sy * 30f;
-		UI.scrollTarget = Math.max(0, Math.min(maxScroll, UI.scrollTarget));
-		return true;
+	protected Scroll scroll() {
+		return UI.scroll;
 	}
 
 	@Override
@@ -577,7 +615,7 @@ public final class StorageOverlay extends Overlay {
 				mc.keyboardHandler.setClipboard(UI.search);
 				if (e.isCut()) UI.search = "";
 			}
-			UI.scrollTarget = 0;
+			UI.scroll.top();
 			return true; // never let hotkeys fire while typing
 		}
 		if (e.hasControlDown() && e.key() == InputConstants.KEY_F) {
@@ -597,13 +635,14 @@ public final class StorageOverlay extends Overlay {
 		if (!UI.focused) return false;
 		if (e.isAllowedChatCharacter() && UI.search.length() < 48) {
 			UI.search += e.codepointAsString();
-			UI.scrollTarget = 0;
+			UI.scroll.top();
 		}
 		return true;
 	}
 
 	@Override
 	public void removed() {
+		super.removed();
 		UI.focused = false;
 	}
 }

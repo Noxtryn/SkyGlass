@@ -1,11 +1,11 @@
 package dev.skyglass.mining;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.gui.Fx;
 import dev.skyglass.gui.Glass;
 import dev.skyglass.gui.GlassKit;
 import dev.skyglass.hud.HudLayout;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -39,11 +39,13 @@ public final class BreakTimer {
 	private static boolean readyCue;
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(BreakTimer::tick);
+		Beat.end("mining.GemstoneSound", dev.skyglass.sound.Tones::mining);
+		Beat.end("mining.BreakTimer", BreakTimer::tick);
 	}
 
 	private static void tick(Minecraft mc) {
-		if (mc.player == null || mc.level == null || !GlassConfig.get().breakTimer || !PickaxeAbility.miningIsland()) {
+		GlassConfig cfg = GlassConfig.get();
+		if (mc.player == null || mc.level == null || !cfg.breakTimer || !PickaxeAbility.miningIsland()) {
 			target = null;
 			return;
 		}
@@ -75,7 +77,7 @@ public final class BreakTimer {
 		if (target == null || !target.equals(pos) || now.getBlock() == targetBlock) return;
 		long ms = System.currentTimeMillis() - startAt;
 		// not when the boost came or went in between: that time fits neither
-		if (ms > 40 && ms < 20_000 && PickaxeAbility.CLOCK.boosting(System.currentTimeMillis()) == boost) TIMES.add(targetBlock, tool, boost, ms);
+		if (GlassConfig.get().breakTimer && ms > 40 && ms < 20_000 && PickaxeAbility.CLOCK.boosting(System.currentTimeMillis()) == boost) TIMES.add(targetBlock, tool, boost, ms);
 		target = null;
 	}
 
@@ -97,7 +99,7 @@ public final class BreakTimer {
 		boolean ready = el >= due - ping;
 		if (ready && !readyCue) {
 			readyCue = true;
-			if (GlassConfig.get().breakTimerSound) mc.player.playSound(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_HAT.value(), 0.4f, 1.8f);
+			if (GlassConfig.get().breakTimerSound) dev.skyglass.sound.Tones.play(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_HAT.value(), 0.4f, 1.8f);
 		}
 		Font font = mc.font;
 		int w = 46, h = 5;

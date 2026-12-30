@@ -20,7 +20,7 @@ in einem Mod, in einem eigenen, einheitlichen Stil:
   notwendige Features, keine „1000 HUDs“. **Keine neuen HUD-Karten** und keine Karten neben Menüs; Daten-Features gehören an Ort und
   Stelle: Tooltip-Zeilen, Zahlen auf Slots, vorhandene Board-/Tab-Zeilen (Vorbild: Tuning-Punkte auf dem Board, HotM-Kosten im Tooltip).
   **Moments sind archiviert** (`Notifications > Moments`, aus): keine neuen Moments bauen; nur `LuckShow.alert` (der Spieler muss
-  handeln) und `LuckShow.say` (Antwort auf eigene Taste) sind erlaubt. **Keine Dungeon-Features** bis auf Weiteres. Erst sortieren und
+  handeln) und `LuckShow.say` (Antwort auf eigene Taste) sind erlaubt. **Keine Dungeon-Features** bis auf Weiteres (Ausnahme, von ihm am 26.12.2026 bestellt: die Bosse von Etage 3 und 5, `dungeon/BossFights`). Erst sortieren und
   prüfen, dann Neues.
   **Keine Karte für HotM / HotF** (erneut 27.11.): Werte auf dem Icon im Menü (freie Tokens als Zahl), Kosten im Tooltip. Alles
   einfacher: Oberfläche Apple-einfach (wenige Elemente, ein Akzent, kurze Wörter), Code sauber (ein Ort je Feature, je ItemStack

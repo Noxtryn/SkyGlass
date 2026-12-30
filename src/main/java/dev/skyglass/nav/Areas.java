@@ -1,5 +1,6 @@
 package dev.skyglass.nav;
 
+import dev.skyglass.pace.Beat;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 import dev.skyglass.SkyGlass;
@@ -14,7 +15,6 @@ import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
 
@@ -30,13 +30,13 @@ public final class Areas {
 	/** island -> area -> {sum x, sum y, sum z, count} */
 	private static Map<String, Map<String, double[]>> learned = new HashMap<>();
 	private static Path file;
-	private static int ticks;
+	private static int ticks = dev.skyglass.pace.Beat.phase();
 	private static boolean dirty;
 
 	public static void init() {
 		file = GlassConfig.dir().resolve("areas.json");
 		load();
-		ClientTickEvents.END_CLIENT_TICK.register(Areas::tick);
+		Beat.end("nav.Areas", Areas::tick);
 	}
 
 	private static void tick(Minecraft mc) {

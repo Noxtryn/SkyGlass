@@ -1,5 +1,6 @@
 package dev.skyglass.planner;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.Island;
 import dev.skyglass.board.TabInfo;
@@ -13,7 +14,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -34,7 +34,7 @@ public final class Ironman {
 	private static final Pattern SLOT = Pattern.compile("^(\\d+)\\)\\s*(.*)$");
 	private static final Pattern PART = Pattern.compile("(\\d+)\\s*([dhms])");
 	private static final Pattern COMMISSION = Pattern.compile("^(.+?) Commission Complete!");
-	private static int ticks;
+	private static int ticks = dev.skyglass.pace.Beat.phase();
 
 	public static void init() {
 		// a todo ticked just before quitting is not lost
@@ -45,7 +45,7 @@ public final class Ironman {
 			dev.skyglass.combat.Ghosts.flush();
 			dev.skyglass.events.DianaCard.flush();
 		});
-		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+		Beat.end("planner.Ironman", mc -> {
 			if (mc.player == null || ++ticks % 40 != 0) return; // twice a second is plenty: the forge shows minutes
 			PlannerStore.rollDay();
 			readForge();

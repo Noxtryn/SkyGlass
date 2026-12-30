@@ -114,7 +114,7 @@ final class RouteHud {
 		try {
 			Glass.begin();
 			try {
-				GlassKit.pane(g, x, y, w, h, Math.min(h / 2, 12));
+				GlassKit.pane(g, x, y, w, h, Math.min(h / 2, 12), 1f, off ? Ui.ORANGE & 0xFFFFFF : rgb & 0xFFFFFF);
 				dev.skyglass.ui.Bands.field(g, x, y, w, h, Math.min(h / 2, 12), off ? Ui.ORANGE : rgb, 1f); // 7.12.2026: in the waypoint's colour, as every head
 				Glass.ring(g, cx, cy, rIn, rOut, 0x30FFFFFF);
 				arc(g, cx, cy, rIn, rOut, (number - 1) / (float) points.size(), Glass.lerp(0xFF000000 | rgb, 0xFFFFFFFF, pulse * .7f));

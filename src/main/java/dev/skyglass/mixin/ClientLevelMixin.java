@@ -52,6 +52,11 @@ public abstract class ClientLevelMixin {
 	@Inject(method = "addDestroyBlockEffect", at = @At("HEAD"), cancellable = true)
 	private void skyglass$noBreakParticles(BlockPos pos, BlockState state, CallbackInfo ci) {
 		if (dev.skyglass.config.GlassConfig.get().hideBreakParticles) ci.cancel();
+		try {
+			dev.skyglass.sound.Tones.gemstone(pos, state);
+		} catch (RuntimeException e) {
+			DebugLog.error("mixin.ClientLevelMixin:gemstone", e);
+		}
 	}
 
 	/** The sky's flicker when lightning strikes (Moonglade's storms): left out when chosen. */
@@ -61,6 +66,11 @@ public abstract class ClientLevelMixin {
 	}
 
 	private static void changed(BlockPos pos, BlockState state) {
+		try {
+			dev.skyglass.sound.Tones.replaced(pos, state);
+		} catch (RuntimeException e) {
+			DebugLog.error("mixin.ClientLevelMixin:gemstoneUpdate", e);
+		}
 		try {
 			BlockEsp.changed(pos, state);
 			OreEsp.changed(pos, state);
@@ -73,6 +83,7 @@ public abstract class ClientLevelMixin {
 			RiftFinds.changed(pos);
 			// #full
 			if (dev.skyglass.world.Soft.on()) dev.skyglass.rift.RiftMarks.changed(pos, state);
+			dev.skyglass.map.MiniMap.changed(pos);
 			// #end
 			GlowingMushrooms.changed(pos, state);
 		} catch (RuntimeException var3) {

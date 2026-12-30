@@ -37,7 +37,7 @@ public final class Widget {
 		/** The symbol before the name ({@link Signs}; a dot without one) and its colour (-1: the value's, the name's or the category's). */
 		int sign = Signs.DOT, signRgb = -1;
 		int extraColor = Ui.SECONDARY;
-		/** How much of the whole this line is (0..1): so wide it is tinted in its name's colour, or stronger in {@code shareRgb} - then the ground is the line's bar. */
+		/** How much of the whole this line is (0..1): shown below the item in Glassy and behind it in Classic. */
 		float share;
 		int shareRgb = -1;
 		/** A chart's columns, 0..1 each. */
@@ -66,7 +66,7 @@ public final class Widget {
 	public final String title;
 	public final int width;
 	/** The kinds of a row that are no line. */
-	static final int RULE = 2, GRAPH = 3, BAND = 4;
+	static final int RULE = 2, GRAPH = 3, BAND = 4, CURVE = 5;
 	/** The grey-blue names of lines that say how the grind goes; with bands they take a breath of their symbol's colour, as {@link Ui#FIELD} does. */
 	static final int QUIET = 0xFFC9D3E3;
 	String trailing = "", hero = "", unit = "", caption = "";
@@ -269,6 +269,16 @@ public final class Widget {
 		return this;
 	}
 
+	/** 27.12.2026: how something went, as a line with light under it, across the card - the values 0..1, the newest at the right. */
+	public Widget curve(float[] values, int rgb) {
+		if (values == null || values.length < 2) return this;
+		Row r = new Row(null, "", 0, "", "", -1, rgb & 0xFFFFFF);
+		r.kind = CURVE;
+		r.parts = values.clone();
+		rows.add(r);
+		return this;
+	}
+
 	/** A grey line at the foot (long ones wrap). */
 	public Widget foot(String line) {
 		if (line != null && !line.isEmpty()) foot.add(line);
@@ -286,7 +296,7 @@ public final class Widget {
 
 	/** {@code asPlain}: as Classic's HUD has it - lines of text in the game's letters; a card beside a menu is none of those (6.12.2026). */
 	private Widget measure(Font font, boolean asPlain) {
-		int was = asPlain ? Letters.beginGame() : Letters.begin();
+		int was = asPlain ? Letters.beginGame() : Letters.beginCard();
 		try {
 			return cut(font, asPlain);
 		} finally {
@@ -366,7 +376,7 @@ public final class Widget {
 	}
 
 	private void paint(GuiGraphicsExtractor g, Font font, int x, int y) {
-		int was = plain ? Letters.beginGame() : Letters.begin();
+		int was = plain ? Letters.beginGame() : Letters.beginCard();
 		try {
 			face.draw(g, font, x, y);
 		} finally {

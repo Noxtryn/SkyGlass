@@ -6,6 +6,7 @@ import dev.skyglass.config.GlassConfig;
 import dev.skyglass.gui.Glass;
 import dev.skyglass.gui.GlassContainers;
 import dev.skyglass.gui.GlassKit;
+import dev.skyglass.gui.ItemPictures;
 import dev.skyglass.ui.Ui;
 import java.util.List;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
@@ -69,12 +70,12 @@ public final class QuickNav {
 		if (!GlassConfig.get().quickNav || !(s instanceof GlassContainers.Access)) return false;
 		BoardState st = BoardReader.state();
 		if ((st == null || !st.skyblock) && !BoardReader.isDemo()) return false;
-		return dev.skyglass.overlay.OverlayManager.get(s) == null;
+		return !dev.skyglass.overlay.OverlayManager.covers(s);
 	}
 
 	/** Where the row starts: x, y (above the menu, or under it when there is no room above). */
 	private static int[] spot(Screen s) {
-		int[] box = ((GlassContainers.Access) s).skyglass$box();
+		int[] box = dev.skyglass.overlay.OverlayManager.box(s);
 		int total = TABS.size() * TILE + (TABS.size() - 1) * GAP;
 		int x = box[0] + (box[2] - total) / 2;
 		int y = box[1] - TILE - 6;
@@ -93,7 +94,7 @@ public final class QuickNav {
 		int hovered = -1;
 		Glass.begin();
 		try {
-			GlassKit.pane(g, x - 4, y - 3, total + 8, TILE + 6, 9);
+			GlassKit.sheet(g, x - 4, y - 3, total + 8, TILE + 6, 9);
 			for (int i = 0; i < TABS.size(); i++) {
 				int tx = x + i * (TILE + GAP);
 				boolean here = current(s, TABS.get(i)), hover = mx >= tx && my >= y && mx < tx + TILE && my < y + TILE;
@@ -106,12 +107,12 @@ public final class QuickNav {
 		} finally {
 			Glass.end(g);
 		}
-		for (int i = 0; i < TABS.size(); i++) g.item(TABS.get(i).stack(), x + i * (TILE + GAP) + 2, y + 2);
+		for (int i = 0; i < TABS.size(); i++) ItemPictures.item(g, TABS.get(i).stack(), x + i * (TILE + GAP) + 2, y + 2);
 		if (hovered >= 0) { // the name of the hovered shortcut, just above (or below) the row
 			String label = TABS.get(hovered).label();
 			int lw = font.width(label), lx = x + hovered * (TILE + GAP) + TILE / 2 - lw / 2 - 5;
 			int ly = y - 17 < 2 ? y + TILE + 6 : y - 17;
-			GlassKit.pane(g, lx, ly, lw + 10, 12, 6);
+			GlassKit.sheet(g, lx, ly, lw + 10, 12, 6);
 			g.text(font, label, lx + 5, ly + 2, Ui.LABEL, false);
 		}
 	}
@@ -128,7 +129,7 @@ public final class QuickNav {
 		long now = System.currentTimeMillis();
 		if (current(s, t) || mc.player == null || now - lastCommand < GlassConfig.get().commandCooldownMs) return true;
 		lastCommand = now;
-		mc.player.playSound(SoundEvents.UI_BUTTON_CLICK.value(), 0.22f, 1.1f);
+		dev.skyglass.sound.Tones.play(SoundEvents.UI_BUTTON_CLICK.value(), 0.22f, 1.1f);
 		if (s instanceof ContainerScreen cs && dev.skyglass.DemoScreens.isDemo(cs.getMenu())) dev.skyglass.DemoScreens.onCommand(t.command()); // the demo menus answer it themselves
 		else mc.player.connection.sendCommand(t.command());
 		return true;

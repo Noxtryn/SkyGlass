@@ -10,6 +10,7 @@ import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * Turning pages with the mouse wheel (1.53): over a menu that has "Next Page" / "Previous Page" (the bestiary, collections, the auction
@@ -19,6 +20,7 @@ public final class PageFlip {
 	private PageFlip() {
 	}
 
+	private static final String NEXT = "Next Page", PREVIOUS = "Previous Page";
 	private static long lastAt;
 
 	public static void init() {
@@ -32,19 +34,29 @@ public final class PageFlip {
 		if (!GlassConfig.get().pageFlip || amount == 0 || !(s instanceof ContainerScreen cs) || dev.skyglass.overlay.OverlayManager.get(s) != null) return false;
 		int[] box = ((GlassContainers.Access) s).skyglass$box();
 		if (mx < box[0] || my < box[1] || mx >= box[0] + box[2] || my >= box[1] + box[3]) return false; // only over the menu itself
-		String want = amount < 0 ? "Next Page" : "Previous Page";
 		ChestMenu menu = cs.getMenu();
+		Slot slot = arrow(menu, amount < 0);
+		if (slot == null) return false;
+		long now = System.currentTimeMillis();
+		if (now - lastAt < 300) return true;
+		lastAt = now;
 		Minecraft mc = Minecraft.getInstance();
-		for (Slot slot : menu.slots) {
-			if (slot.container == mc.player.getInventory() || !slot.hasItem()) continue;
-			if (!dev.skyglass.util.Rx.noCodes(slot.getItem().getHoverName().getString()).strip().equals(want)) continue;
-			long now = System.currentTimeMillis();
-			if (now - lastAt < 300) return true;
-			lastAt = now;
-			if (dev.skyglass.DemoScreens.isDemo(menu)) dev.skyglass.DemoScreens.onClick(menu, slot.index, 0, s.getTitle().getString());
-			else mc.gameMode.handleContainerInput(menu.containerId, slot.index, 0, ContainerInput.PICKUP, mc.player);
-			return true;
-		}
-		return false;
+		if (dev.skyglass.DemoScreens.isDemo(menu)) dev.skyglass.DemoScreens.onClick(menu, slot.index, 0, s.getTitle().getString());
+		else mc.gameMode.handleContainerInput(menu.containerId, slot.index, 0, ContainerInput.PICKUP, mc.player);
+		return true;
+	}
+
+	/** The menu's own arrow to the next or the previous page, null when it has none. */
+	public static Slot arrow(ChestMenu menu, boolean next) {
+		for (int i = 0; i < menu.getRowCount() * 9; i++) if (is(menu.getSlot(i).getItem(), next ? NEXT : PREVIOUS)) return menu.getSlot(i);
+		return null;
+	}
+
+	public static boolean isArrow(ItemStack s) {
+		return is(s, NEXT) || is(s, PREVIOUS);
+	}
+
+	private static boolean is(ItemStack s, String name) {
+		return !s.isEmpty() && dev.skyglass.util.Rx.noCodes(s.getHoverName().getString()).strip().equals(name);
 	}
 }

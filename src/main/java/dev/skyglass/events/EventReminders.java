@@ -1,5 +1,6 @@
 package dev.skyglass.events;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.BoardState;
 import dev.skyglass.config.GlassConfig;
@@ -7,7 +8,6 @@ import dev.skyglass.gui.Titles;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 
 /**
@@ -20,18 +20,18 @@ public final class EventReminders {
 	}
 
 	private static final Set<String> DEFAULT_ON = Set.of("Spooky Festival", "Season of Jerry", "New Year Celebration", "Traveling Zoo",
-			"Hoppity's Hunt", "Jerry's Workshop", "Election opens", "Fishing Festival");
+			"Hoppity's Hunt", "Jerry's Workshop", "Election opens", "Fishing Festival", "Year of the Seal");
 	/** The occurrences already announced ("name@start"). */
 	private static final Set<String> SAID = new HashSet<>();
-	private static int ticks;
+	private static int ticks = dev.skyglass.pace.Beat.phase();
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(EventReminders::tick);
+		Beat.end("events.EventReminders", EventReminders::tick);
 	}
 
 	/** 5.2: a short sound with a reminder, when chosen. */
 	private static void ping(Minecraft mc, GlassConfig cfg) {
-		if (cfg.eventSound && mc.player != null) mc.player.playSound(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BELL.value(), 0.8f, 1.2f);
+		if (cfg.eventSound && mc.player != null) dev.skyglass.sound.Tones.play(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BELL.value(), 0.8f, 1.2f);
 	}
 
 	/** Whether this event is reminded of (its own choice, else its default). */

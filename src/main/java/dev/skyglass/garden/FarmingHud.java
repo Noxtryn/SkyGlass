@@ -1,5 +1,6 @@
 package dev.skyglass.garden;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.Island;
 import dev.skyglass.config.GlassConfig;
@@ -105,7 +106,7 @@ public final class FarmingHud {
 			return InteractionResult.PASS;
 		});
 		// 5.2: the tool's count also without the card, while you farm (the milestones' time, /sg farm)
-		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+		Beat.end("garden.FarmingHud", mc -> {
 			if (mc.player == null) return;
 			long now = System.currentTimeMillis();
 			if (now - lastBreak < 10_000 && now - readAt > 500 && BoardReader.island() == Island.GARDEN) {

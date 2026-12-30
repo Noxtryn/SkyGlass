@@ -77,6 +77,8 @@ final class Cards {
 		MoneyRecords.of(m.name).bestHour = bestHour;
 		m.start(n, names, 0);
 		m.update(activeMs, true);
+		var past = (java.util.ArrayDeque<Double>) get(MoneySession.class, m, "minutes");
+		for (int i = 0; i < 26; i++) past.add(3e5 * (1.3 + Math.sin(i * 0.55) + 0.5 * Math.sin(i * 1.7)));
 		put(m, "goal", goalOf(m.profit()));
 		for (long t = 1; t < 400; t++) m.shownText(t * 100);
 		put(m, "shownFrame", 0L);
@@ -222,7 +224,7 @@ final class Cards {
 		Widget goal = Widget.of("slayersession", Signs.SKULL, 0x5FC85F, "Revenant Horror V", 176).trailing("LVL 8").bar(null, "Boss is up", Ui.LABEL, "14s", "", 1f, 0xFF5555).sign(Signs.SKULL, 0xFF5555)
 				.row("Bosses", "41", "22/h").sign(Signs.SKULL).band(Signs.FLAG, "Goal", Hues.MONEY)
 				.bar(new ItemStack(Items.DIAMOND_HELMET), "Warden Helmet", 0xFFFFC93A, "61%", "", 0.61f, 0xFFC93A).bar(new ItemStack(Items.ROTTEN_FLESH), "Revenant Viscera", Ui.LABEL, "19/32", "", 0.59f, 0x5FC85F)
-				.bar(new ItemStack(Items.PLAYER_HEAD), "Warden Heart", 0xFF5BEA6A, "✔", "", 1f, 0x5BEA6A).row("Bosses to go", "~1.2k", "~54h").sign(Signs.SKULL, 0x5FC85F).row("Quest cost", "120M", "3/boss").sign(Signs.COIN, Hues.MONEY);
+				.bar(new ItemStack(Items.PLAYER_HEAD), "Warden Heart", 0xFF5BEA6A, "✔", "", 1f, 0x5BEA6A).row("Bosses to go", "~1.2k", "~54h").sign(Signs.SKULL, 0x5FC85F);
 		out.add(goal);
 		int kills = Alerts.zealotKills, since = Alerts.sinceSpecial, specials = Alerts.specials;
 		Alerts.zealotKills = 812;

@@ -62,7 +62,7 @@ public final class DemoScreens {
 		switch (kind) {
 			case "storage", "ender" -> show("Ender Chest (1/9)", storagePage(1));
 			case "wardrobe" -> show("Wardrobe (1/3)", wardrobePage(1));
-			case "loadouts" -> show("(1/2) Loadouts", loadoutPage(1));
+			case "loadouts" -> show("(1/3) Loadouts", loadoutPage(1));
 			case "eqsets" -> show("(1/3) Equipment Sets", equipmentSetsPage(1));
 			case "equipment" -> show("Your Equipment and Stats", equipmentPage());
 			case "sack" -> show("Mining Sack", sackPage());
@@ -143,7 +143,7 @@ public final class DemoScreens {
 			int to = page + (name.contains("next page") ? 1 : -1);
 			if (wardrobe) show("Wardrobe (" + to + "/3)", wardrobePage(to));
 			else if (eqsets) show("(" + to + "/3) Equipment Sets", equipmentSetsPage(to));
-			else show("(" + to + "/2) Loadouts", loadoutPage(to));
+			else show("(" + to + "/3) Loadouts", loadoutPage(to));
 			return;
 		}
 		if (button == 1) {
@@ -392,22 +392,22 @@ public final class DemoScreens {
 	private static ItemStack[] loadoutPage(int page) {
 		ItemStack[] a = blank();
 		String[] n = {"Mining", "Farming", "Combat", "Fishing", "Foraging", "Dungeons", "Slayer", "Rift", "Garden", "Bingo", "Kuudra", "Spooky",
-				"Crimson", "Dwarven", "Glacite", "Mythic", "Sea Creature", "Jerry", "Winter", "Hub", "Park", "End", "Dragons", "Ironman"};
+				"Crimson", "Dwarven", "Glacite", "Mythic", "Sea Creature", "Jerry", "Winter", "Hub", "Park", "End", "Dragons", "Ironman", "Ghosts", "Diana"};
 		Item[] ic = {Items.DIAMOND_PICKAXE, Items.GOLDEN_HOE, Items.DIAMOND_SWORD, Items.FISHING_ROD, Items.IRON_AXE, Items.WITHER_SKELETON_SKULL,
 				Items.ROTTEN_FLESH, Items.ENDER_EYE, Items.WHEAT_SEEDS, Items.PAPER, Items.BLAZE_ROD, Items.PUMPKIN,
 				Items.NETHERRACK, Items.IRON_PICKAXE, Items.PACKED_ICE, Items.AMETHYST_SHARD, Items.PRISMARINE_SHARD, Items.SNOWBALL,
-				Items.SNOW_BLOCK, Items.OAK_SAPLING, Items.JUNGLE_SAPLING, Items.END_STONE, Items.DRAGON_EGG, Items.IRON_INGOT};
+				Items.SNOW_BLOCK, Items.OAK_SAPLING, Items.JUNGLE_SAPLING, Items.END_STONE, Items.DRAGON_EGG, Items.IRON_INGOT, Items.GHAST_TEAR, Items.GOLDEN_SHOVEL};
 		for (int i = 0; i < 12; i++) {
 			int number = (page - 1) * 12 + i + 1;
 			boolean sel = number == selectedLoadout[0];
-			if (page == 1 && i >= 9) {
+			if (page == 1 && i >= 9 || number > n.length) {
 				// not set up yet: greyed out, but still editable
 				a[LOADOUT_SLOTS[i]] = item(Items.DYE.gray(), "Empty Loadout", ChatFormatting.GRAY, 1, "This loadout slot is empty.", "", "Right-click to edit");
 				continue;
 			}
 			// the lore names the wardrobe slot / equipment set each loadout uses, plus which extras are saved
 			List<String> lore = new ArrayList<>();
-			if (number >= 13) {
+			if (number >= 13 && number % 2 == 1) {
 				// no slot number in the text: the set is only named by its pieces
 				String sn = SET_NAMES[(number - 13) % SETS.length];
 				lore.add("Armor: " + sn + " Helmet, " + sn + " Chestplate, " + sn + " Leggings, " + sn + " Boots");
@@ -415,6 +415,7 @@ public final class DemoScreens {
 				lore.add("Armor: Wardrobe Slot " + number);
 			}
 			lore.add("Equipment: Set " + ((number - 1) % 6 + 1));
+			for (String piece : new String[] {"Necklace", "Cloak", "Belt", "Gloves/Bracelet"}) lore.add(piece + ": " + SET_NAMES[number % SETS.length] + " " + piece);
 			lore.add("Pet: Golden Dragon");
 			if (number % 2 == 1 || number == 4) lore.add("Heart of the Mountain: Setup " + (number % 3 + 1));
 			if (number % 3 != 0) lore.add("Heart of the Forest: Setup " + (number % 2 + 1));
@@ -425,14 +426,20 @@ public final class DemoScreens {
 			lore.add("Right-click to edit");
 			a[LOADOUT_SLOTS[i]] = item(ic[number - 1], n[number - 1] + " Loadout", sel ? ChatFormatting.GREEN : ChatFormatting.YELLOW, 1, lore.toArray(new String[0]));
 		}
-		// the left side of the menu: info and buttons that talk about loadouts but are not loadouts (some even list
-		// armor, equipment, pet and HOTM like a real one) - they must never turn into cards
-		a[10] = item(Items.ANVIL, "Create Loadout", ChatFormatting.GREEN, 1, "Pick your Armor and save it.", "Click to create!");
-		a[11] = item(Items.BOOK, "Loadout Overview", ChatFormatting.AQUA, 1, "Armor: Wardrobe Slot 1", "Equipment: Set 1", "Pet: Golden Dragon", "Heart of the Mountain: Setup 1", "Left-click to equip!");
-		a[20] = item(Items.COMPARATOR, "Loadout Settings", ChatFormatting.GRAY, 1, "Change the Pet shown here.");
-		a[29] = item(Items.PAPER, "Loadout Guide", ChatFormatting.WHITE, 1, "Armor: pick a Wardrobe slot", "Equipment: pick a set", "Pet: pick a pet", "Tuning: choose a template");
+		// the left side of the menu: what you wear and what else a loadout changes (Hypixel's places, 12.2026) - it must never turn into cards
+		a[9] = item(Items.OAK_SAPLING, "Heart of the Forest Slot", ChatFormatting.GREEN, 1, "Current: Setup 1", "", "Click to view!");
+		a[18] = item(Items.IRON_PICKAXE, "Heart of the Mountain Slot", ChatFormatting.GREEN, 1, "Current: Setup 2", "", "Click to view!");
+		a[27] = item(Items.AMETHYST_SHARD, "Power Stone", ChatFormatting.GREEN, 1, "Current: Bloody", "", "Click to view!");
+		a[36] = item(Items.COMPARATOR, "Stats Tuning", ChatFormatting.GREEN, 1, "Current: Template 1", "", "Click to view!");
+		Item[] worn = {Items.AMETHYST_SHARD, Items.LEATHER, Items.LEAD, Items.SHEARS}, armor = {Items.DIAMOND_HELMET, Items.DIAMOND_CHESTPLATE, Items.DIAMOND_LEGGINGS, Items.DIAMOND_BOOTS};
+		String[] what = {"Necklace", "Cloak", "Belt", "Gloves"}, piece = {"Helmet", "Chestplate", "Leggings", "Boots"};
+		for (int r = 0; r < 4; r++) {
+			a[10 + 9 * r] = rarityItem(worn[r], "Demo " + what[r], ChatFormatting.DARK_PURPLE, 1, "Defense: +25");
+			a[11 + 9 * r] = rarityItem(armor[r], "Demo " + piece[r], r == 0 ? ChatFormatting.GOLD : ChatFormatting.LIGHT_PURPLE, 1, "Defense: +120");
+		}
+		a[21] = rarityItem(Items.BONE, "[Lvl 100] Golden Dragon", ChatFormatting.GOLD, 1, "Combat Pet");
 		if (page > 1) a[17] = item(Items.ARROW, "Previous Page", ChatFormatting.GREEN, 1);
-		if (page < 2) a[44] = item(Items.ARROW, "Next Page", ChatFormatting.GREEN, 1);
+		if (page < 3) a[44] = item(Items.ARROW, "Next Page", ChatFormatting.GREEN, 1);
 		a[49] = item(Items.BARRIER, "Close", ChatFormatting.RED, 1);
 		return a;
 	}
@@ -462,9 +469,9 @@ public final class DemoScreens {
 
 	private static ItemStack[] equipmentPage() {
 		ItemStack[] a = blank();
-		a[10] = item(Items.AMETHYST_SHARD, "Zombie Talisman Necklace", ChatFormatting.DARK_PURPLE, 1, "+12 Strength");
-		a[19] = item(Items.LEATHER, "Wither Cloak", ChatFormatting.GOLD, 1, "Creates a shield");
-		a[28] = item(Items.LEAD, "Implosion Belt", ChatFormatting.GOLD, 1, "+25 Defense");
+		a[10] = rarityItem(Items.AMETHYST_SHARD, "Zombie Talisman Necklace", ChatFormatting.DARK_PURPLE, 1, "+12 Strength");
+		a[19] = rarityItem(Items.LEATHER, "Wither Cloak", ChatFormatting.GOLD, 1, "Creates a shield");
+		a[28] = rarityItem(Items.LEAD, "Implosion Belt", ChatFormatting.BLUE, 1, "+25 Defense");
 		a[37] = ItemStack.EMPTY;
 		a[24] = item(Items.BOOK, "Equipment Stats", ChatFormatting.GREEN, 1, "Strength: +37", "Defense: +25");
 		navRow(a, false, false);
@@ -488,7 +495,7 @@ public final class DemoScreens {
 		put(store, "wardrobe:1", "Wardrobe (1/3)", 1, 3, wardrobePage(1));
 		put(store, "wardrobe:2", "Wardrobe (2/3)", 2, 3, wardrobePage(2));
 		for (int p = 1; p <= 3; p++) put(store, "eqsets:" + p, "(" + p + "/3) Equipment Sets", p, 3, equipmentSetsPage(p));
-		put(store, "loadout:2", "(2/2) Loadouts", 2, 2, loadoutPage(2));
+		put(store, "loadout:2", "(2/3) Loadouts", 2, 3, loadoutPage(2)); // page 3 was never open
 	}
 
 	private static void put(PageStore store, String key, String title, int page, int pages, ItemStack[] content) {

@@ -33,6 +33,10 @@ public final class Opt {
 	boolean essential;
 	/** Comes on with its page's main switch the first time, next to the essential ones. */
 	boolean recommended;
+	/** It speaks up - a title, a sound, a show: the package Quiet leaves it off (settings/Packs). */
+	boolean loud;
+	/** It acts for you or tells others something: no package touches it. */
+	boolean apart;
 	/** A soft cheat (ESP and the like, 2.0): not shown and not found by the search while they are locked (world/Soft). */
 	boolean soft;
 	/** It lets the game write to others by itself: only the player switches it (SkyGlass AI never does). */
@@ -102,6 +106,18 @@ public final class Opt {
 	public Opt recommended() {
 		feature = true;
 		recommended = true;
+		return this;
+	}
+
+	/** Marks a feature no package switches: it acts for you or tells others something. */
+	public Opt apart() {
+		apart = true;
+		return this;
+	}
+
+	/** Marks a feature that speaks up (a title, a sound, a show): not in the package Quiet. */
+	public Opt loud() {
+		loud = true;
 		return this;
 	}
 
@@ -182,6 +198,11 @@ public final class Opt {
 	public boolean visible() {
 		if (locked()) return false;
 		if (owner != null && owner.master != null && owner.master != this && !owner.master.on()) return false; // its whole page is switched off
+		return when == null || when.test(GlassConfig.get());
+	}
+
+	/** Whether the settings around it want it shown, no matter what its page hides (settings/Front). */
+	boolean wanted() {
 		return when == null || when.test(GlassConfig.get());
 	}
 
@@ -291,7 +312,7 @@ public final class Opt {
 
 	/** Whether {@code q} (lower case) finds this setting. */
 	boolean matches(String q) {
-		if (searchText.isEmpty()) searchText = (title + " " + note + " " + keywords + " " + (group == null ? "" : group.header()) + " " + (owner == null ? "" : owner.title)).toLowerCase(Locale.ROOT);
+		if (searchText.isEmpty()) searchText = (title + " " + ShortNames.of(this) + " " + Front.alias(this) + " " + ShortNames.note(this) + " " + note + " " + keywords + " " + (group == null ? "" : group.header()) + " " + (owner == null ? "" : owner.title)).toLowerCase(Locale.ROOT);
 		if (searchText.contains(q)) return true;
 		dev.skyglass.gui.Fuzzy.Result r = dev.skyglass.gui.Fuzzy.match(title, q); // initials ("hda" = Hide damage …), not loose letters
 		return r != null && r.score() >= 650;

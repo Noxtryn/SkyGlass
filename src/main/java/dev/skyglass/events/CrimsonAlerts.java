@@ -1,4 +1,5 @@
 package dev.skyglass.events;
+import dev.skyglass.pace.Beat;
 import dev.skyglass.board.BoardParser;
 import dev.skyglass.world.NameCache;
 import java.util.HashMap;
@@ -6,7 +7,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.decoration.ArmorStand;
@@ -83,7 +83,7 @@ public final class CrimsonAlerts {
 	}
 
 	public static void init() {
-		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(CrimsonAlerts::tick);
+		Beat.end("events.CrimsonAlerts", CrimsonAlerts::tick);
 	}
 
 	/** Sample names on the current island, even when the player arrives after the spawn. */
@@ -110,8 +110,8 @@ public final class CrimsonAlerts {
 									near = boss.name();
 									nearAt = now;
 									if (cfg.crimsonAlerts && near.equalsIgnoreCase(pending) && now <= pendingUntil) {
-										Titles.show(near.toUpperCase(Locale.ROOT), "is spawning", 16733525);
-										mc.player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.0F, 0.6F);
+										Titles.act(near.toUpperCase(Locale.ROOT), "is spawning", 16733525);
+										dev.skyglass.sound.Tones.play(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.0F, 0.6F);
 										pending = null;
 									}
 

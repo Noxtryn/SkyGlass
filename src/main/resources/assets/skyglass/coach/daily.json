@@ -1,0 +1,14 @@
+[
+	{"id": "experiments", "area": "skills", "title": "Experimentation Table", "why": "The best daily for Enchanting", "when": "skill.enchanting>=10", "guide": "enchanting"},
+	{"id": "fetchur", "area": "mining", "title": "Fetchur", "why": "20,000 coins and 2,500 Mithril Powder", "when": "been:dwarven", "go": "npc:Fetchur", "guide": "daily-routine"},
+	{"id": "puzzler", "area": "mining", "title": "Puzzler", "why": "A riddle for 2,500 Mithril Powder", "when": "been:dwarven", "go": "npc:Puzzler", "guide": "daily-routine"},
+	{"id": "fossil", "area": "mining", "title": "A fossil for the Fossil Muncher", "why": "25,000 Glacite Powder", "when": "hotm>=7", "go": "npc:Fossil Muncher", "guide": "glacite"},
+	{"id": "faction", "area": "crimson", "title": "Five faction quests", "why": "Reputation from the town board", "when": "rep>=1", "go": "warp:crimson", "guide": "crimson-isle"},
+	{"id": "matriarch", "area": "crimson", "title": "The Matriarch", "why": "Three Heavy Pearls a day", "when": "been:crimson", "go": "warp:crimson", "guide": "crimson-isle"},
+	{"id": "contests", "area": "foraging", "title": "Three tree contests", "why": "1,200 Heart of the Forest XP each", "when": "hotf>=1", "go": "warp:galatea", "guide": "heart-of-the-forest"},
+	{"id": "visitors", "area": "farming", "title": "Garden visitors", "why": "At most five wait at a time", "when": "garden>=1", "go": "warp:garden", "guide": "garden"},
+	{"id": "chocolate", "area": "economy", "title": "Chocolate Factory", "why": "Collect and use the Time Tower", "when": "tick:chocolate", "go": "cmd:cf", "guide": "chocolate-factory"},
+	{"id": "minions", "area": "economy", "title": "Empty the minions", "why": "Full minions stand still", "when": "minionslots>=5 | tick:first-minions", "go": "cmd:is", "guide": "minions"},
+	{"id": "kat", "area": "pets", "title": "Is Kat done?", "why": "Give her the next pet at once", "when": "tick:kat", "go": "npc:Kat", "guide": "pets"},
+	{"id": "rift", "area": "rift", "title": "A free Dimensional Infusion", "why": "One every four hours, three at most", "when": "been:rift", "go": "npc:Wizard", "guide": "rift"}
+]

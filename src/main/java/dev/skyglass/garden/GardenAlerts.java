@@ -1,5 +1,6 @@
 package dev.skyglass.garden;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.BoardState;
 import dev.skyglass.board.Island;
@@ -13,7 +14,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.item.ItemStack;
@@ -152,12 +152,12 @@ public final class GardenAlerts {
 				String[] s = spawned(Rx.noCodes(text).strip());
 				if (s == null) return;
 				lastSpawnAt = System.currentTimeMillis();
-				if (GlassConfig.get().pestSpawnTitle) Titles.show(s[0].equals("1") ? "PEST" : "PESTS", (s[0].equals("1") ? "" : s[0] + " ") + "in " + (s[1].equals("The Barn") ? "the barn" : "plot " + s[1]), 0xFF5A5A);
+				if (GlassConfig.get().pestSpawnTitle) Titles.act(s[0].equals("1") ? "PEST" : "PESTS", (s[0].equals("1") ? "" : s[0] + " ") + "in " + (s[1].equals("The Barn") ? "the barn" : "plot " + s[1]), 0xFF5A5A);
 			} catch (RuntimeException e) {
 				dev.skyglass.combat.Alerts.chatError(e); // never out of the chat packet's handler
 			}
 		});
-		ClientTickEvents.END_CLIENT_TICK.register(GardenAlerts::tick);
+		Beat.end("garden.GardenAlerts", GardenAlerts::tick);
 	}
 
 	private static void tick(Minecraft mc) {

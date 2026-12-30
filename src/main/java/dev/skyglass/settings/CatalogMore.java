@@ -98,11 +98,11 @@ final class CatalogMore {
 				.group("SkyGlass chat", "Everyone who uses SkyGlass reads it, on any server. The service keeps the lines for a day.",
 						feature("Chat between SkyGlass users", c -> c.ircChat, (c, v) -> c.ircChat = v).recommended().when(c -> c.rolesOnline)
 								.note("/sgc <text> - with your Chroma name").keywords("irc chat skyglass users global sgc"),
-						feature("A line when a SkyGlass user comes online", c -> c.ircOnline, (c, v) -> c.ircOnline = v).recommended().when(c -> c.rolesOnline)
+						feature("A line when a SkyGlass user comes online", c -> c.ircOnline, (c, v) -> c.ircOnline = v).loud().recommended().when(c -> c.rolesOnline)
 								.note("With their role").keywords("irc online join notice user role"))
 				.group("Online", "Signing in tells the SkyGlass service your Minecraft account (its id and name, confirmed by Mojang - your session never leaves the game) "
 						+ "and counts the time you play with the mod. Off: nothing is sent and your entry is taken away.",
-						feature("Show me to other SkyGlass users", c -> c.rolesOnline, (c, v) -> c.rolesOnline = v).recommended()
+						feature("Show me to other SkyGlass users", c -> c.rolesOnline, (c, v) -> c.rolesOnline = v).loud().recommended()
 								.note("Your role and your Chroma name").keywords("roles online sign in privacy service account"),
 						feature("My Diana numbers and what I wear on my profile", c -> c.rolesProfile, (c, v) -> c.rolesProfile = v).recommended().when(c -> c.rolesOnline)
 								.note("What others see with /sg diana profile <your name>").keywords("diana profile stats gear share"));
@@ -145,7 +145,7 @@ final class CatalogMore {
 						menu("Mob selection", new String[] {"Automatic", "Selected mobs"}, c -> c.bestiaryMode, (c, v) -> c.bestiaryMode = v),
 						screen("Choose mobs", dev.skyglass.board.BestiaryPicker::new, () -> "Open"))
 				.group("Level-up alerts", "Show a smaller gold and glass-white title for each mob level-up.",
-						feature("Bestiary level-up title", c -> c.bestiaryLevelUpTitle, (c, v) -> c.bestiaryLevelUpTitle = v).essential());
+						feature("Bestiary level-up title", c -> c.bestiaryLevelUpTitle, (c, v) -> c.bestiaryLevelUpTitle = v).loud().essential());
 		Page waypoints = page("Waypoints", "Saved routes and waypoint markers.", Symbols.ARROW, Ui.BLUE)
 				.group("Route library", "",
 						screen("Waypoint library", dev.skyglass.nav.RouteScreen::new, () -> "Open"),
@@ -153,6 +153,10 @@ final class CatalogMore {
 						sw("Show the real way: walk, warp or wall", c -> c.routePath, (c, v) -> c.routePath = v),
 						sw("Moving banners on route cards", c -> c.routeBanners, (c, v) -> c.routeBanners = v),
 						sw("While recording a route: every warp adds a waypoint", c -> c.routeRecordWarps, (c, v) -> c.routeRecordWarps = v));
+		waypoints.group("Ghost race", "Your own best run beside you, on routes that go round, on races and on a course of your own: /sg race where it starts, again at the finish.",
+						feature("Race your best run", c -> c.ghostRace, (c, v) -> c.ghostRace = v).essential().keywords("ghost race best run lap time figure course compare"))
+				.group("Replay", "This session as a map and a timeline: /sg replay. It stays on this PC and is gone when the game closes.",
+						feature("Remember this session", c -> c.replay, (c, v) -> c.replay = v).essential().keywords("replay session timeline map drops idle best spot"));
 		return new Pages(pack, ai, skyAttribute, skyForge, roles, chroma, about, bestiary, waypoints);
 	}
 }

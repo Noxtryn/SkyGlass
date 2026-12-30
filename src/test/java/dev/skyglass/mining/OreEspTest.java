@@ -36,14 +36,15 @@ class OreEspTest {
 		}
 	}
 
-	/** Six gemstones grow in the Crystal Hollows and in the Glacite Tunnels: chosen for each place on its own. */
+	/** Eight gemstones are chosen for the Crystal Hollows and for the Glacite Tunnels with their mineshafts, for each place on its own. */
 	@Test
 	void theHollowsGemstonesInTheTunnelsToo() {
 		Block[] glass = {Blocks.STAINED_GLASS.red(), Blocks.STAINED_GLASS.orange(), Blocks.STAINED_GLASS.purple(), Blocks.STAINED_GLASS.lime(),
-				Blocks.STAINED_GLASS.lightBlue(), Blocks.STAINED_GLASS.yellow()};
+				Blocks.STAINED_GLASS.lightBlue(), Blocks.STAINED_GLASS.yellow(), Blocks.STAINED_GLASS.magenta(), Blocks.STAINED_GLASS.white()};
 		Block[] panes = {Blocks.STAINED_GLASS_PANE.red(), Blocks.STAINED_GLASS_PANE.orange(), Blocks.STAINED_GLASS_PANE.purple(),
-				Blocks.STAINED_GLASS_PANE.lime(), Blocks.STAINED_GLASS_PANE.lightBlue(), Blocks.STAINED_GLASS_PANE.yellow()};
-		String[] names = {"Ruby", "Amber", "Amethyst", "Jade", "Sapphire", "Topaz"};
+				Blocks.STAINED_GLASS_PANE.lime(), Blocks.STAINED_GLASS_PANE.lightBlue(), Blocks.STAINED_GLASS_PANE.yellow(),
+				Blocks.STAINED_GLASS_PANE.magenta(), Blocks.STAINED_GLASS_PANE.white()};
+		String[] names = {"Ruby", "Amber", "Amethyst", "Jade", "Sapphire", "Topaz", "Jasper", "Opal"};
 		for (int i = 0; i < names.length; i++) {
 			List<OreEsp.Kind> both = of(names[i]);
 			assertEquals(List.of(OreEsp.HOLLOWS, OreEsp.TUNNELS), both.stream().map(OreEsp.Kind::area).toList(), names[i]);
@@ -63,7 +64,7 @@ class OreEspTest {
 	/** Every gemstone {@code /sg goto} leads to in the tunnels can be shown there by the ESP too. */
 	@Test
 	void whatTheWayLeadsToCanBeShown() {
-		for (TunnelOres.Ore o : TunnelOres.ORES) {
+		for (TunnelOres.Ore o : java.util.stream.Stream.concat(TunnelOres.ORES.stream(), TunnelOres.UNLISTED.stream()).toList()) {
 			assertTrue(of(o.name()).stream().anyMatch(k -> k.area() == OreEsp.TUNNELS || k.area() == OreEsp.DWARVEN), o.name());
 		}
 	}

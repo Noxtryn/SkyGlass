@@ -1,5 +1,6 @@
 package dev.skyglass.track;
 
+import dev.skyglass.pace.Beat;
 import static dev.skyglass.track.TrackerCard.*;
 import dev.skyglass.board.BoardTracker;
 import dev.skyglass.board.SlayerCalc;
@@ -19,7 +20,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -249,7 +249,7 @@ public final class Tracker {
 		// 2.6 (asked for): in the Dwarven Mines (and the tunnels) fighting is for commissions - Goblin and Glacite Walker armour are no slayer loot
 		boolean mines = is == dev.skyglass.board.Island.DWARVEN;
 		// 2.6 (asked for): an open slayer quest alone says nothing - only while you clearly do slayer, with a kill in the last minute (6.4: the same rule as the cards)
-		if (!mines && BoardTracker.slayer.doing(SKILL_MS)) return ProfitRules.Activity.SLAYER;
+		if (BoardTracker.slayer.doing(is, SKILL_MS)) return ProfitRules.Activity.SLAYER;
 		if (now - fishingAt < 120_000) return ProfitRules.Activity.FISHING;
 		if (is == dev.skyglass.board.Island.GARDEN) return ProfitRules.Activity.FARMING; // crops and pests: both are farming there
 		String best = null;
@@ -329,7 +329,7 @@ public final class Tracker {
 	public static void init() {
 		file = GlassConfig.dir().resolve("tracker.json");
 		load();
-		ClientTickEvents.END_CLIENT_TICK.register(Tracker::tick);
+		Beat.end("track.Tracker", Tracker::tick);
 		ClientReceiveMessageEvents.MODIFY_GAME.register((msg, overlay) -> {
 			if (overlay) return msg;
 			try {

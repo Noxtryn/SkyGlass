@@ -2,7 +2,6 @@ package dev.skyglass.settings;
 
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 
 /**
@@ -10,29 +9,24 @@ import net.minecraft.resources.Identifier;
  * switched with a segmented control at the top of the app. The Profiles app has no pages: the settings screen draws its own view.
  */
 public final class App {
-	/** The icon sheet (tools/icons/apps.html): 8 columns of 192 pixels, drawn smooth. */
-	private static final Identifier SHEET = Identifier.fromNamespaceAndPath("skyglass", "textures/gui/apps.png");
-	private static final Identifier BESTIARY_ICON = Identifier.fromNamespaceAndPath("skyglass", "textures/gui/bestiary.png");
-	private static final Identifier WAYPOINT_ICON = Identifier.fromNamespaceAndPath("skyglass", "textures/gui/waypoints.png");
-	private static final Identifier ROUTE_ICON = Identifier.fromNamespaceAndPath("skyglass", "textures/gui/route.png");
-	private static final Identifier VISUALS_ICON = Identifier.fromNamespaceAndPath("skyglass", "textures/gui/visuals.png");
-	private static final Identifier CRIMSON_ICON = Identifier.fromNamespaceAndPath("skyglass", "textures/gui/crimson-isle.png");
-	private static final Identifier SPIDER_ICON = Identifier.fromNamespaceAndPath("skyglass", "textures/gui/spiders-den.png");
-	private static final int CELL = 192, COLS = 8, SHEET_W = 1536, SHEET_H = 768;
-	/** 6.12.2026: the same symbols in one colour, for Classic's sidebar (set=line): 8 columns of 48 pixels. */
-	private static final Identifier LINES = Identifier.fromNamespaceAndPath("skyglass", "textures/gui/apps-line.png");
+	/** Every symbol (tools/icons/symbols.py): white on nothing, 8 columns; it gets its colour here. */
+	private static final dev.skyglass.gui.SheetBatch.Builder SYMBOLS = new dev.skyglass.gui.SheetBatch.Builder(Identifier.fromNamespaceAndPath("skyglass", "textures/gui/symbols.png"));
+	private static final int COLS = 8, ROWS = 7;
 
-	// the cells of the sheet, in the order of tools/icons/apps.html
+	// the cells of the sheet, in the order of tools/icons/symbols.py
 	static final int GENERAL = 0, LOOK = 1, SCREEN = 2, CHAT = 3, ITEMS = 4, TRAVEL = 5, MONEY = 6, PROFILES = 7, MINING = 8, COMBAT = 9,
 			FISHING = 10, FARMING = 11, FORAGING = 12, DESERT = 13, END = 14, DUNGEONS = 15, EVENTS = 16, PACK = 17, ABOUT = 18, EXTRA = 19,
 			AI = 20, SKYATTRIBUTE = 21, SKYFORGE = 22, ROLES = 23, CHROMA = 24, BESTIARY = 25;
 	public static final int WAYPOINTS = 26, ROUTE = 27;
 	static final int VISUALS = 28, CRIMSON = 29;
-	/** 5.2: Notifications (a bell) - cell 25 of the sheet, the one after Chroma (25-29 above are textures of their own). */
-	static final int NOTIFICATIONS = 30;
-	private static final int NOTIFICATIONS_CELL = 25;
-	/** 6.12.2026: the Spider's Den - a 1024 x 1024 texture of its own (tools/icons/apps.html, set=spider). */
-	static final int SPIDER = 31;
+	static final int NOTIFICATIONS = 30, SPIDER = 31, GIF_HUD = 32;
+	/** The markets' symbols and those of Diana's pages begin here. */
+	public static final int MARKET = 35, DIANA = 51;
+	/** The colour of each symbol where it stands alone. */
+	private static final int[] COLORS = {0xAEB6C4, 0x7DA2FF, 0xC48BFF, 0x5FE08A, 0xFFA94D, 0x5DB8FF, 0xFF7DB0, 0x9C98FF, 0x4FE0C4, 0xFF7A6E, 0x5AD8F0, 0xFFD54F, 0x7FDD74, 0xF5BE82, 0xB394FF, 0xC3C8D3,
+			0xFFC044, 0x66E3EA, 0xA9BBD6, 0xAEB6C4, 0xB49AFF, 0xC38BFF, 0xFF9D5C, 0xFF8FC8, 0xA99BFF, 0xFF9080, 0x5DB8FF, 0x6FD3FF, 0x8FB2FF, 0xFF7F5C, 0xFF7468, 0xD08BFF, 0xFF8FC4, 0xFF8FC4, 0x5FDCC0,
+			0xFFA94D, 0x5AD8F0, 0xFF7A6E, 0x5DB8FF, 0xFF7DB0, 0x7FDD74, 0xFFB45E, 0xAEB6C4, 0xFFC95A, 0x5AD8F0, 0xFF7A6E, 0x7FDD74, 0xC48BFF, 0x5AD8F0, 0xFFB45E, 0xFF7A6E,
+			0x75E3C6, 0xCA9EFF, 0xFFDA76, 0x8DCBFF, 0xFF998B};
 
 	public final String title;
 	public final int icon;
@@ -65,56 +59,20 @@ public final class App {
 		return pages.contains(p);
 	}
 
-	/** The app's symbol alone, in one colour, {@code size} GUI pixels square. */
+	/** The symbol in a colour of your own, {@code size} GUI pixels square. */
 	public static void glyph(GuiGraphicsExtractor g, int icon, float x, float y, float size, int argb) {
-		int cell = icon == 30 ? 25 : (icon >= 25 && icon <= 29 ? icon + 1 : icon);
-		g.pose().pushMatrix();
-		g.pose().translate(x, y);
-		g.pose().scale(size / 48.0F, size / 48.0F);
-		if (icon == 32) {
-			g.blit(RenderPipelines.GUI_TEXTURED, GIF_LINE, 0, 0, 0.0F, 0.0F, 48, 48, 48, 48, 48, 48, argb);
-		} else {
-			g.blit(RenderPipelines.GUI_TEXTURED, LINES, 0, 0, cell % 8 * 48, cell / 8 * 48, 48, 48, 48, 48, 384, 192, argb);
-		}
-
-		g.pose().popMatrix();
+		float u = icon % COLS / (float) COLS, v = icon / COLS / (float) ROWS;
+		SYMBOLS.clear();
+		SYMBOLS.add(x, y, size, size, u, v, u + 1f / COLS, v + 1f / ROWS, argb);
+		SYMBOLS.submit(g);
 	}
 
-	/** Draws the icon, {@code size} GUI pixels square. */
+	/** The symbol in its own colour; of {@code argb} only how much of it shows. */
 	public static void draw(GuiGraphicsExtractor g, int icon, float x, float y, float size, int argb) {
-		int cell = icon == 30 ? 25 : icon;
-		int u = cell % 8 * 192;
-		int v = cell / 8 * 192;
-		g.pose().pushMatrix();
-		g.pose().translate(x, y);
-		g.pose().scale(size / 64.0F, size / 64.0F);
-
-		Identifier custom = switch (icon) {
-			case 25 -> BESTIARY_ICON;
-			case 26 -> WAYPOINT_ICON;
-			case 27 -> ROUTE_ICON;
-			case 28 -> VISUALS_ICON;
-			case 29 -> CRIMSON_ICON;
-			default -> null;
-			case 31 -> SPIDER_ICON;
-			case 32 -> GIF_ICON;
-		};
-		if (custom != null) {
-			g.blit(RenderPipelines.GUI_TEXTURED, custom, 0, 0, 0.0F, 0.0F, 64, 64, 1024, 1024, 1024, 1024, argb);
-		} else {
-			g.blit(RenderPipelines.GUI_TEXTURED, SHEET, 0, 0, u, v, 64, 64, 192, 192, 1536, 768, argb);
-		}
-
-		g.pose().popMatrix();
+		glyph(g, icon, x, y, size, argb & 0xFF000000 | COLORS[icon]);
 	}
 
 	/** A section of the home screen: a small heading over a row of apps. */
 	public record Section(String title, List<App> apps) {
 	}
-
-	static final int GIF_HUD = 32;
-
-	private static final Identifier GIF_ICON = Identifier.fromNamespaceAndPath("skyglass", "textures/gui/gif-hud.png");
-
-	private static final Identifier GIF_LINE = Identifier.fromNamespaceAndPath("skyglass", "textures/gui/gif-line.png");
 }

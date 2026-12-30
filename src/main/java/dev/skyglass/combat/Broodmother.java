@@ -43,8 +43,8 @@ public final class Broodmother {
 		int s = stage(tab.kv.get("broodmother"));
 		if (s == last) return;
 		GlassConfig cfg = GlassConfig.get();
-		if (s == ALIVE && cfg.broodmotherAlert) Titles.show("BROODMOTHER", "has spawned", 0xFF5555);
-		else if (s == IMMINENT && cfg.broodmotherImminent) Titles.show("BROODMOTHER", "spawns soon - go up to her", 0xFFAA00);
+		if (s == ALIVE && cfg.broodmotherAlert) Titles.act("BROODMOTHER", "has spawned", 0xFF5555);
+		else if (s == IMMINENT && cfg.broodmotherImminent) Titles.act("BROODMOTHER", "spawns soon - go up to her", 0xFFAA00);
 		last = s;
 	}
 }

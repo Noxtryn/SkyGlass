@@ -508,14 +508,14 @@ public final class SignHelper {
 			int w = font.width(t) + 16;
 			int x = (s.width - w) / 2;
 			int y = s.height / 2 + 34;
-			GlassKit.pane(g, x, y, w, 16, 7);
+			GlassKit.sheet(g, x, y, w, 16, 7);
 			Glass.text(g, font, t, x + 8, y + 4, 0xFFFFD76B);
 			return;
 		}
 		// the sign is covered: a dark backdrop and the search panel
 		g.fillGradient(0, 0, s.width, s.height, 0xF0050810, 0xF4030508);
 		int[] p = panel(s);
-		GlassKit.pane(g, p[0], p[1], p[2], p[3], Math.max(5, cfg.cornerRadius + 2));
+		GlassKit.sheet(g, p[0], p[1], p[2], p[3], Math.max(5, cfg.cornerRadius + 2));
 		ItemStack selectedIcon = lForIcon();
 		g.item(selectedIcon, p[0] + 8, p[1] + 5);
 		Glass.text(g, font, (accessoriesOnly ? "Accessories" : mode.title) + " search", p[0] + 31, p[1] + 8, 0xFFFFFFFF);
@@ -592,7 +592,7 @@ public final class SignHelper {
 		int x = box[0];
 		int y = box[1];
 		int w = box[2];
-		GlassKit.pane(g, x, y, w, numberButtonY() + 32, GlassConfig.get().cornerRadius);
+		GlassKit.sheet(g, x, y, w, numberButtonY() + 32, GlassConfig.get().cornerRadius);
 		Glass.text(g, font, numberTitle, x + 12, y + 11, -1);
 		Glass.pill(g, x + 12, y + 28, w - 24, 22, true, 0.0F);
 		String input = query.isEmpty() ? "Enter a value" : font.plainSubstrByWidth(query, w - 40, true);

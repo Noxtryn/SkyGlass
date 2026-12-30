@@ -5,6 +5,7 @@ import dev.skyglass.data.Icons;
 import dev.skyglass.data.Prices;
 import dev.skyglass.gui.Glass;
 import dev.skyglass.gui.GlassKit;
+import dev.skyglass.gui.ItemPictures;
 import dev.skyglass.planner.ForgeData;
 import dev.skyglass.planner.Stock;
 import dev.skyglass.ui.Controls;
@@ -136,20 +137,20 @@ public final class RecipeView {
 		if (pane) {
 			Glass.begin();
 			try {
-				GlassKit.pane(g, x, y, w, h, Math.max(6, Math.min(12, GlassConfig.get().cornerRadius + 4)));
+				GlassKit.sheet(g, x, y, w, h, Math.max(6, Math.min(12, GlassConfig.get().cornerRadius + 4)));
 			} finally {
 				Glass.end(g);
 			}
 		}
 		// the head: back, the item, how it is made
 		if (!back.isEmpty()) g.text(font, Texts.fit(font, "‹ " + ForgeData.name(back.peek()), w - 2 * PAD - 10), x + PAD, y + 5, 0xFF000000 | Glass.lighten(Ui.accent(), 0.2f), false);
-		if (closable) g.text(font, "×", x + w - PAD - font.width("×"), y + 5, Ui.SECONDARY, false);
-		g.item(icon(id), x + PAD - 1, y + 17);
+		if (closable) g.text(font, "×", x + w - PAD - font.width("×"), y + 5, GlassKit.SHEET_NOTE, false);
+		ItemPictures.item(g, icon(id), x + PAD - 1, y + 17);
 		g.text(font, Texts.fit(font, ForgeData.name(id), w - 28 - PAD), x + 26, y + 17, Ui.LABEL, false);
-		g.text(font, Texts.fit(font, verb(r), w - 28 - PAD), x + 26, y + 27, Ui.SECONDARY, false);
-		if (!can.isEmpty()) g.text(font, Texts.fit(font, can, w - 28 - PAD), x + 26, y + 37, 0xFF000000 | Ui.GREEN, false); // everything there
+		g.text(font, Texts.fit(font, verb(r), w - 28 - PAD), x + 26, y + 27, GlassKit.SHEET_NOTE, false);
+		if (!can.isEmpty()) g.text(font, Texts.fit(font, can, w - 28 - PAD), x + 26, y + 37, 0xFF000000 | Texts.bright(Ui.GREEN), false); // everything there
 		// where it lies (1.58): sacks, inventory, each storage page that holds it
-		if (!where.isEmpty()) g.text(font, Texts.fit(font, where, w - 28 - PAD), x + 26, y + (can.isEmpty() ? 37 : 47), Ui.SECONDARY, false);
+		if (!where.isEmpty()) g.text(font, Texts.fit(font, where, w - 28 - PAD), x + 26, y + (can.isEmpty() ? 37 : 47), GlassKit.SHEET_NOTE, false);
 		g.enableScissor(x, listTop, x + w, listBottom);
 		try {
 			int base = listTop - Math.round(scroll);
@@ -169,18 +170,18 @@ public final class RecipeView {
 				int ry = base + i * ROW;
 				if (ry + ROW < listTop || ry > listBottom) continue;
 				if (row[0] == null) { // a heading
-					g.text(font, row[1], x + PAD, ry + 6, Ui.SECONDARY, false);
+					g.text(font, row[1], x + PAD, ry + 6, GlassKit.SHEET_NOTE, false);
 					continue;
 				}
 				rowIds.add(row[0]);
 				rowY.add(ry);
 				rowNeed.add(row.length > 4); // an ingredient row (see build)
-				g.item(icon(row[0]), x + PAD - 1, ry + 1);
+				ItemPictures.item(g, icon(row[0]), x + PAD - 1, ry + 1);
 				int rw = row[2].isEmpty() ? 0 : font.width(row[2]);
 				g.text(font, Texts.fit(font, row[1], w - 26 - PAD - rw - 6), x + 26, ry + 5, Ui.LABEL, false);
-				if (rw > 0) g.text(font, row[2], x + w - PAD - rw, ry + 5, row[3].equals("+") ? 0xFF000000 | Ui.GREEN : Ui.SECONDARY, false); // green: enough
+				if (rw > 0) g.text(font, row[2], x + w - PAD - rw, ry + 5, row[3].equals("+") ? 0xFF000000 | Texts.bright(Ui.GREEN) : GlassKit.SHEET_NOTE, false); // green: enough
 			}
-			if (rows.isEmpty()) g.text(font, "Not made and not used in anything.", x + PAD, listTop + 4, Ui.SECONDARY, false);
+			if (rows.isEmpty()) g.text(font, "Not made and not used in anything.", x + PAD, listTop + 4, GlassKit.SHEET_NOTE, false);
 		} finally {
 			g.disableScissor();
 		}

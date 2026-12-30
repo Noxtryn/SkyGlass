@@ -1,63 +1,60 @@
 package dev.skyglass.map;
 
-import com.mojang.blaze3d.platform.NativeImage;
+import dev.skyglass.pace.Beat;
 import dev.skyglass.Preview;
-import dev.skyglass.SkyGlass;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.Island;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.gui.Glass;
-import dev.skyglass.gui.Letters;
 import dev.skyglass.gui.LuckShow;
-import dev.skyglass.gui.Pictures;
-import dev.skyglass.gui.SheetBatch;
 import dev.skyglass.gui.Theme;
 import dev.skyglass.gui.TurnedPicture;
 import dev.skyglass.hud.HudLayout;
-import dev.skyglass.nav.IslandGraph;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.LinkedBlockingQueue;
-import java.util.concurrent.ThreadPoolExecutor;
-import java.util.concurrent.TimeUnit;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector2f;
 
 /**
- * The minimap (24.12.2026, asked for: every island as in a shooter, from above and in colours, with you as a point on it): the ground around you, the NPCs and
- * the warps, at most four names. In Glassy round in a rim of glass and drawn, in Classic square and in blocks like the game's own maps; what you look at is
- * up, or north. It is made only from the paths and the names of the areas that come with the mod: nothing is read from the world, and no player and no mob
- * is on it.
+ * The minimap (24.12.2026, asked for: every island as in a shooter, with you as a point on it - and every block as one pixel, as if one really looked down):
+ * the blocks around you from straight above, in a cave those of the cave ({@link BlockWorld}, {@link MapGround}), the NPCs and the warps, the way you are led
+ * and your waypoints, at most four names. In Glassy round in a rim of glass, in Classic square; what you look at is up, or north. No player is on it, and mobs
+ * only in a Glacite Mineshaft ({@link MapMobs}). There is none in a dungeon.
  * <p>
- * The ground is one picture, painted on a thread of its own when you come to an island, to another floor or to the picture's edge - a frame only draws a round
- * piece of it, the marks (one element) and a few words. What stands on the map is worked out four times a second.
+ * The ground is one picture, painted on a thread of its own when you come to its edge or into a cave, and when blocks were seen or changed - a frame only draws
+ * a round piece of it, the marks (one element) and a few words. What stands on the map is worked out four times a second.
  */
 public final class MiniMap {
 	private MiniMap() {
 	}
 
 	public static final String ID = "minimap";
-	/** How many blocks lie across the map, from close to far; from afar the areas are named, not the NPCs. */
-	public static final int[] SPANS = {60, 120, 240};
+	/** From close (0) to far. */
+	private static final int FAR = 2;
+	/** With more blocks than that across the map the areas are named, not the NPCs. */
+	private static final int AREAS = 180;
 	/** Half the map's width, and what lies around it: the rim and the "N". */
 	static final int R = 55, RIM = 6;
+	/** How large a mob's dot is beside that of an NPC: there are more of them. */
+	static final float MOB = 0.8f;
 	/** So far from the middle a name may reach. */
 	private static final int ROOM = R - 3;
 	public static final int SIZE = 2 * (R + RIM);
-	static final Identifier GROUND = Identifier.fromNamespaceAndPath("skyglass", "minimap/ground"), SIGNS = Identifier.fromNamespaceAndPath("skyglass", "minimap/signs");
-	private static final int NPC = 0xFFD257, WARP = 0x6BB2FF;
+	static final MapPicture GROUND = new MapPicture(Identifier.fromNamespaceAndPath("skyglass", "minimap/ground"), "SkyGlass minimap");
 
 	/** Where you are and how the map lies: your spot, where you look (the game's degrees), how many blocks lie across it, whether it turns with you. */
 	record View(double x, double y, double z, float yaw, double span, boolean turns) {
 		/** By how much the map is turned, clockwise: so that you look upwards. */
 		double turn() {
-			return turns ? Math.toRadians(-(yaw + 180)) : 0;
+			return turns ? -MapDraw.turn(yaw) : 0;
 		}
 	}
 
@@ -74,189 +71,104 @@ public final class MiniMap {
 
 	// ------------------------------------------------------------------------------------------------ what it knows (the game's own thread only)
 
-	private static Island island = Island.UNKNOWN;
-	/** The island, the part of it with paths of its own (the Glacite Tunnels), and which of the two you are in. */
-	private static MapData whole, tunnels, data;
-	/** What lies on the graphics card, and since when this island's ground does. */
-	private static MapGround.Piece shown;
-	private static MapGround.Look look;
-	private static Pictures.Canvas canvas;
-	private static int canvasSize;
-	private static boolean signs;
-	private static long since, painted, looked, frame;
+	/** The map of where you are; null where there is none, or where it gives way to another one. */
+	private static MapData data;
+	private static long looked, frame;
+	/** The cave you are in; null under the sky. */
+	private static MapGround.Eye eye;
 	private static Vec3 lookedAt = Vec3.ZERO;
-	private static float span;
+	private static double span;
 	private static List<MapMarks.Dot> dots = List.of();
+	/** The way you are led; null when you are not. */
+	private static MapWay way;
 	private static List<MapData.Mark> names = List.of();
 	/** The names on the map, those that are just going, too. */
 	private static final Map<MapData.Mark, Word> WORDS = new LinkedHashMap<>();
-	private static boolean failed;
-
-	// ------------------------------------------------------------------------------------------------ the painter's thread
-
-	private static final ThreadPoolExecutor WORKER = new ThreadPoolExecutor(1, 1, 20, TimeUnit.SECONDS, new LinkedBlockingQueue<>(), r -> {
-		Thread t = new Thread(r, "SkyGlass map");
-		t.setDaemon(true);
-		t.setPriority(Thread.MIN_PRIORITY + 1);
-		return t;
-	});
-	static {
-		WORKER.allowCoreThreadTimeOut(true);
-	}
-
-	/** The painter, its pixels and the picture it fills belong to its thread while it is busy, else to nobody. */
-	private static MapGround painter;
-	private static int[] pixels = {};
-	private static NativeImage back;
-	private static boolean busy;
 
 	public static void init() {
 		if (!Preview.MAP) return;
 		HudLayout.add(new HudLayout.Element(ID, "Minimap", SIZE, SIZE));
+		BlockWorld.init();
 		int[] ticks = {0};
-		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+		Beat.end("map.MiniMap", mc -> {
 			if (++ticks[0] % 100 != 0) return;
-			boolean off = mc.level == null || !GlassConfig.get().miniMap;
-			if (off || data == null) free(); // also where there is no map: some megabytes
-			if (off && island != Island.UNKNOWN) {
-				leave();
-				island = Island.UNKNOWN;
-			}
+			if (mc.level == null || !GlassConfig.get().miniMap || System.currentTimeMillis() - looked > 5000) show(null);
+			if (data == null && !MapScreen.open()) MapMobs.forget();
+			if (data == null && GROUND.drop() && !MapScreen.open()) MapPainter.rest(); // some megabytes
+			MapHere.tidy();
 		});
 	}
 
-	/** Gives the pictures back; while the painter is busy, the next time. */
-	private static void free() {
-		if (busy || canvas == null && back == null) return;
-		Pictures.drop(GROUND);
-		canvas = null;
-		if (back != null) back.close();
-		back = null;
-		painter = null;
-		pixels = new int[0];
-		shown = null;
+	/** A block of the world changed. */
+	public static void changed(BlockPos pos) {
+		if (Preview.MAP) BlockWorld.changed(pos, System.currentTimeMillis());
 	}
 
-	private static void leave() {
-		whole = tunnels = data = null;
-		shown = null;
+	private static void show(MapData d) {
+		if (d == data) return;
+		data = d;
+		eye = null;
 		dots = List.of();
+		way = null;
 		names = List.of();
 		WORDS.clear();
-	}
-
-	private static void arrive(Island is) {
-		leave();
-		island = is;
-		WORKER.execute(() -> { // the first time the paths of all islands are read from the jar: not on the game's thread
-			MapData all = null, under = null;
-			try {
-				all = MapData.of(is, false);
-				under = is == Island.DWARVEN ? MapData.of(is, true) : null;
-			} catch (RuntimeException e) {
-				SkyGlass.LOGGER.warn("The map of {} could not be made", is, e);
-			}
-			MapData main = all, part = under;
-			Minecraft.getInstance().execute(() -> {
-				if (island != is) return;
-				whole = main;
-				tunnels = part;
-			});
-		});
 	}
 
 	/** Four times a second: which island it is, what stands around you, and whether the ground has to be painted again. */
 	private static void look(Minecraft mc, GlassConfig c) {
 		Island is = BoardReader.island();
-		if (is != island) arrive(is);
-		if (whole == null || is == Island.HOLLOWS && c.hollowsMap) { // the Crystal Hollows have a map of their own
-			data = null;
-			return;
-		}
 		Vec3 me = mc.player.position();
-		MapData now = tunnels != null && IslandGraph.inTunnels(me) ? tunnels : whole;
-		if (now != data) {
-			data = now;
-			shown = null;
-			names = List.of();
-			WORDS.clear();
+		show(is == Island.HOLLOWS && c.hollowsMap ? null : MapHere.map(is, me)); // the Crystal Hollows have a map of their own
+		if (data == null) return;
+		MapMobs.look(mc, is);
+		double across = across(c), corner = Theme.classic() ? Math.sqrt(2) : 1;
+		way = c.miniMapWay ? MapHere.way(me, across / 60) : null;
+		List<MapData.Mark> own = new ArrayList<>(MapMobs.marks());
+		if (c.miniMapWay) own.addAll(MapHere.own());
+		if (way != null) {
+			own.removeIf(m -> MapScreen.same(m, way.goal));
+			own.add(way.goal);
 		}
-		int zoom = zoom(c);
-		double across = SPANS[zoom], corner = Theme.classic() ? Math.sqrt(2) : 1;
-		dots = MapMarks.around(data, me.x, me.y, me.z, across / 2 * corner, c.miniMapNpcs, c.miniMapWarps);
-		names = c.miniMapNames ? named(data, dots, WORDS.keySet(), me.x, me.z, zoom, c.miniMapTurns, mc.font) : List.of();
+		dots = MapMarks.around(data, own, me.x, me.y, me.z, across / 2 * corner, c.miniMapNpcs, c.miniMapWarps);
+		names = c.miniMapNames ? named(data, dots, WORDS.keySet(), me.x, me.z, across, c.miniMapTurns, mc.font) : List.of();
 
-		float pixels = 2 * R / Glass.hp() * scale(c);
+		eye = BlockGround.eye(BlockWorld.seen(), me.x, me.y, me.z, eye);
 		MapGround.Look colours = MapGround.Look.now();
-		boolean other = shown == null || !colours.equals(look);
-		double seen = c.miniMapTurns ? corner : 1; // a square one that turns shows its corners, too
-		MapGround.Piece next = MapGround.next(other ? null : shown, me.x, me.y, me.z, across * seen, pixels * seen, colours.blocks());
-		if (next == null || busy) return;
-		// falling or climbing one passes a floor after the other: twice a second is enough
-		boolean waits = shown != null && shown.scale() == next.scale() && shown.holds(me.x, me.z, across * seen) && Math.abs(System.currentTimeMillis() - painted) < 500;
-		if (!waits) paint(data, next, colours);
+		MapGround.Piece now = GROUND.piece(data, colours), next = MapGround.next(now, me.x, me.z, across * (c.miniMapTurns ? corner : 1), eye); // a square one that turns shows its corners, too
+		if (next != null || GROUND.old()) GROUND.paint(data, next != null ? next : now, colours);
 	}
 
 	/** What gets a name: from close the NPCs and the warps on your floor, from afar the areas. */
-	static List<MapData.Mark> named(MapData d, List<MapMarks.Dot> dots, Collection<MapData.Mark> had, double x, double z, int zoom, boolean turns, Font font) {
-		boolean far = zoom == SPANS.length - 1;
-		List<MapData.Mark> from = far ? MapMarks.areas(d, x, z, SPANS[zoom] / 2.0) : dots.stream().filter(o -> o.near() > 0.5f).map(MapMarks.Dot::mark).toList();
-		float size = words(far), tall = 4 * size;
-		return MapMarks.names(from, had, x, z, 2.0 * R / SPANS[zoom], ROOM, turns, tall, dot(SPANS[zoom]) / 2 + 0.5f + tall, s -> font.width(s) * size);
+	static List<MapData.Mark> named(MapData d, List<MapMarks.Dot> dots, Collection<MapData.Mark> had, double x, double z, double across, boolean turns, Font font) {
+		boolean far = across > AREAS && !d.marks.isEmpty(); // where no area is known what there is keeps its name
+		List<MapData.Mark> from = far ? MapMarks.areas(d, x, z, across / 2) : dots.stream().filter(o -> o.near() > 0.5f).map(MapMarks.Dot::mark).toList();
+		float size = words(across > AREAS), tall = 4 * size;
+		if (far) from = java.util.stream.Stream.concat(from.stream(), dots.stream().map(MapMarks.Dot::mark).filter(m -> m.kind() >= MapData.OWN)).toList();
+		return MapMarks.names(from, had, x, z, 2 * R / across, ROOM, turns, tall, dot(across) / 2 + 0.5f + tall, s -> font.width(s) * size);
 	}
 
 	/** How big the dots are: the more there is on the map, the smaller. */
 	private static float dot(double span) {
-		return (float) (8.5 * Math.pow(SPANS[0] / span, 0.33));
+		return (float) (8.5 * Math.pow(60 / span, 0.33));
 	}
 
 	private static int zoom(GlassConfig c) {
-		return Math.clamp(c.miniMapZoom, 0, SPANS.length - 1);
+		return Math.clamp(c.miniMapZoom, 0, FAR);
+	}
+
+	/** How many blocks lie across the map. */
+	private static double across(GlassConfig c) {
+		return across(2 * R / Glass.hp() * scale(c), zoom(c));
+	}
+
+	/** The same for a map so many of the screen's pixels wide: from afar a block is one of them - on very fine screens two -, then twice and four times as many. */
+	static double across(double pixels, int zoom) {
+		return pixels / (Math.max(1, Math.round(pixels / 240)) << FAR - zoom);
 	}
 
 	private static float scale(GlassConfig c) {
 		GlassConfig.HudPos p = c.hudPos.get(ID);
 		return p == null ? 1 : p.scale;
-	}
-
-	private static void paint(MapData d, MapGround.Piece p, MapGround.Look l) {
-		busy = true;
-		WORKER.execute(() -> {
-			boolean ok = false;
-			try {
-				int n = p.size();
-				if (painter == null) painter = new MapGround();
-				if (pixels.length != n * n) pixels = new int[n * n];
-				painter.paint(d, p, l, pixels);
-				if (back == null || back.getWidth() != n) {
-					if (back != null) back.close();
-					back = new NativeImage(n, n, false);
-				}
-				for (int y = 0, i = 0; y < n; y++) for (int x = 0; x < n; x++) back.setPixel(x, y, pixels[i++]);
-				ok = true;
-			} catch (RuntimeException | OutOfMemoryError e) {
-				SkyGlass.LOGGER.warn("The minimap's ground could not be painted - it stays off until the next start", e);
-			}
-			boolean good = ok;
-			Minecraft.getInstance().execute(() -> painted(d, p, l, good));
-		});
-	}
-
-	/** The painter is done: its picture goes to the graphics card. */
-	private static void painted(MapData d, MapGround.Piece p, MapGround.Look l, boolean good) {
-		busy = false;
-		painted = System.currentTimeMillis();
-		if (!good) failed = true;
-		if (!good || d != data) return; // you are elsewhere by now
-		if (canvas == null || canvasSize != p.size() || look == null || look.blocks() != l.blocks()) {
-			canvas = Pictures.held(GROUND, "SkyGlass minimap", new NativeImage(p.size(), p.size(), false), !l.blocks());
-			canvasSize = p.size();
-		}
-		canvas.image().copyFrom(back);
-		canvas.update();
-		if (shown == null) since = System.currentTimeMillis();
-		shown = p;
-		look = l;
 	}
 
 	/** The keys for closer and farther. */
@@ -267,10 +179,10 @@ public final class MiniMap {
 			LuckShow.say("The minimap is off - /sg, Navigation, Minimap", 0x9CA8BC);
 			return;
 		}
-		c.miniMapZoom = Math.clamp(zoom(c) + by, 0, SPANS.length - 1);
+		c.miniMapZoom = Math.clamp(zoom(c) + by, 0, FAR);
 		GlassConfig.save();
 		looked = 0;
-		LuckShow.say("Map: " + SPANS[c.miniMapZoom] + " blocks", WARP);
+		LuckShow.say("Map: " + Math.round(across(c)) + " blocks", MapData.color(MapData.WARP));
 	}
 
 	// ------------------------------------------------------------------------------------------------ drawing
@@ -278,26 +190,22 @@ public final class MiniMap {
 	public static void render(GuiGraphicsExtractor g) {
 		GlassConfig c = GlassConfig.get();
 		Minecraft mc = Minecraft.getInstance();
-		if (!c.miniMap || !Preview.MAP || failed || mc.player == null || mc.level == null) return;
+		if (!c.miniMap || !Preview.MAP || MapPicture.failed || mc.player == null || mc.level == null) return;
 		long now = System.currentTimeMillis();
 		if (now - looked >= 250 || now < looked || mc.player.position().distanceToSqr(lookedAt) > 64) { // or at once after a jump
 			looked = now;
 			lookedAt = mc.player.position();
 			look(mc, c);
 		}
-		if (data == null || shown == null) return;
-		if (!signs) {
-			signs = true;
-			int[] px = MapSigns.paint();
-			NativeImage sheet = new NativeImage(MapSigns.COUNT * MapSigns.CELL, MapSigns.CELL, false);
-			for (int i = 0; i < px.length; i++) sheet.setPixel(i % sheet.getWidth(), i / sheet.getWidth(), px[i]);
-			Pictures.smooth(SIGNS, "SkyGlass minimap signs", sheet);
-		}
+		MapGround.Piece shown = GROUND.piece(data);
+		if (shown == null) return;
+		MapDraw.ready();
 		// closer and farther: it glides there, unless effects are off
-		float to = SPANS[zoom(c)], passed = Math.clamp(now - frame, 0, 200);
+		double to = across(c);
+		float passed = Math.clamp(now - frame, 0, 200);
 		frame = now;
-		span = c.effects == 0 || span == 0 || Math.abs(span / to - 1) < 0.004f ? to : span + (to - span) * (1 - (float) Math.exp(-passed / 90));
-		float fade = c.effects == 0 ? 1 : Math.clamp((now - since) / 220f, 0f, 1f), soft = c.effects == 0 ? 1 : passed / 180;
+		span = c.effects == 0 || span == 0 || Math.abs(span / to - 1) < 0.004 ? to : span + (to - span) * (1 - Math.exp(-passed / 90));
+		float fade = c.effects == 0 ? 1 : Math.clamp((now - GROUND.since()) / 220f, 0f, 1f), soft = c.effects == 0 ? 1 : passed / 180;
 		for (MapData.Mark m : names) WORDS.computeIfAbsent(m, k -> new Word());
 		WORDS.forEach((m, w) -> w.there = Math.clamp(names.contains(m) ? w.there + soft : w.there - soft, 0f, 1f));
 		WORDS.values().removeIf(w -> w.there <= 0);
@@ -308,56 +216,69 @@ public final class MiniMap {
 		int x = left ? 4 : g.guiWidth() - SIZE - 4, y = left || !c.hideEffects ? 28 : 4;
 		HudLayout.begin(g, ID, x, y, SIZE, SIZE);
 		try {
-			draw(g, mc.font, x, y, new View(me.x, me.y, me.z, mc.player.getViewYRot(pt), span, c.miniMapTurns), shown, dots, WORDS, soft, fade);
+			draw(g, mc.font, x, y, new View(me.x, me.y, me.z, mc.player.getViewYRot(pt), span, c.miniMapTurns), shown, dots, MapMobs.spots(pt), way, WORDS, soft, fade);
 		} finally {
 			HudLayout.end(g);
 		}
 	}
 
-	private static final SheetBatch.Builder MARKS = new SheetBatch.Builder(SIGNS);
-
-	/** The whole map with its upper left corner at (x, y); {@code soft}: how much of its way a name goes that changes sides (1: at once). */
-	static void draw(GuiGraphicsExtractor g, Font font, int x, int y, View v, MapGround.Piece ground, List<MapMarks.Dot> dots, Map<MapData.Mark, Word> names, float soft, float fade) {
+	/**
+	 * The whole map with its upper left corner at (x, y); {@code mobs}: where they are, x, y and z of one after the other; {@code soft}: how much of its way a
+	 * name goes that changes sides (1: at once).
+	 */
+	static void draw(GuiGraphicsExtractor g, Font font, int x, int y, View v, MapGround.Piece ground, List<MapMarks.Dot> dots, float[] mobs, MapWay way, Map<MapData.Mark, Word> names,
+			float soft, float fade) {
 		boolean round = !Theme.classic();
 		float cx = x + R + RIM, cy = y + R + RIM;
-		double turn = v.turn(), cos = Math.cos(turn), sin = Math.sin(turn), scale = 2 * R / v.span();
+		double turn = v.turn(), you = turn + MapDraw.turn(v.yaw()), cos = Math.cos(turn), sin = Math.sin(turn), scale = 2 * R / v.span();
 		if (round) shade(g, cx, cy, fade);
-		TurnedPicture.draw(g, GROUND, cx, cy, R, round, ground.u(v.x()), ground.v(v.z()), 1 / (scale * ground.blocks()), turn, Math.round(255 * fade) << 24 | 0xFFFFFF);
+		double mx = v.x(), mz = v.z();
+		if (turn == 0) { // the blocks lie right on the screen's pixels: each is as large as the other
+			Vector2f middle = g.pose().transformPosition(cx, cy, new Vector2f());
+			double block = scale * g.pose().m00() / Glass.hp();
+			mx = MapView.even(mx, middle.x / Glass.hp(), block);
+			mz = MapView.even(mz, middle.y / Glass.hp(), block);
+		}
+		TurnedPicture.draw(g, GROUND.id, cx, cy, R, round, ground.u(mx), ground.v(mz), 1 / (scale * ground.wide()), turn, Math.round(255 * fade) << 24 | 0xFFFFFF);
 		Glass.begin();
 		try {
-			cone(g, cx, cy, turn + Math.toRadians(v.yaw() + 180), fade);
+			MapDraw.cone(g, cx, cy, you, 30, fade);
+			if (way != null) for (int line = 0; line < 2; line++) { // dark first, so it is seen on every ground
+				float[] l = {0, 0, 0, 0}; // from you on
+				for (int i = 0; i < way.at.length; i += 2) {
+					double bx = way.at[i] - v.x(), bz = way.at[i + 1] - v.z();
+					float px = (float) ((bx * cos - bz * sin) * scale), py = (float) ((bx * sin + bz * cos) * scale);
+					l[2] = px;
+					l[3] = py;
+					if (MapWay.cut(l, R, round)) Glass.line(g, cx + l[0], cy + l[1], cx + l[2], cy + l[3], line == 0 ? 3.4f : 1.9f, line == 0 ? Glass.argb(Math.round(120 * fade), 0x05070B) : Glass.argb(Math.round(255 * fade), MapWay.LINE));
+					l[0] = px;
+					l[1] = py;
+				}
+			}
 			if (round) rim(g, cx, cy, fade);
 			else frame(g, x + RIM, y + RIM, fade);
 		} finally {
 			Glass.end(g);
 		}
 
-		MARKS.clear();
+		MapDraw.MARKS.clear();
 		float size = dot(v.span());
 		for (MapMarks.Dot d : dots) {
 			double bx = d.mark().x() - v.x(), bz = d.mark().z() - v.z();
 			float px = (float) ((bx * cos - bz * sin) * scale), py = (float) ((bx * sin + bz * cos) * scale), in = inside(px, py, round);
 			if (in <= 2) continue;
-			boolean warp = d.mark().kind() == MapData.WARP;
-			float s = warp ? size * 1.2f : size, a = fade * Math.min(1, (in - 2) / 4) * (0.34f + 0.66f * d.near());
-			float u = (warp ? MapSigns.DIAMOND : MapSigns.DISC) / (float) MapSigns.COUNT;
-			MARKS.add(cx + px - s / 2, cy + py - s / 2, s, s, u, 0, u + 1f / MapSigns.COUNT, 1, Glass.argb(Math.round(255 * a), warp ? WARP : NPC));
+			// where you are going is seen from every floor
+			MapDraw.sign(d.mark().kind(), cx + px, cy + py, size, Glass.argb(Math.round(255 * fade * Math.min(1, (in - 2) / 4) * (d.mark().kind() == MapData.GOAL ? 1 : 0.34f + 0.66f * d.near())), d.mark().rgb()));
 		}
-		MARKS.submit(g);
-
-		g.pose().pushMatrix();
-		g.pose().translate(cx, cy);
-		g.pose().rotate((float) (turn + Math.toRadians(v.yaw() + 180)));
-		Glass.begin();
-		try {
-			Theme.arrow(g, 1.35f, Glass.argb(Math.round(230 * fade), 0x0A0D13));
-			Theme.arrow(g, 0.92f, Glass.argb(Math.round(255 * fade), 0xFFFFFF));
-		} finally {
-			Glass.end(g);
-			g.pose().popMatrix();
+		for (int i = 0; i < mobs.length; i += 3) {
+			double bx = mobs[i] - v.x(), bz = mobs[i + 2] - v.z();
+			float px = (float) ((bx * cos - bz * sin) * scale), py = (float) ((bx * sin + bz * cos) * scale), in = inside(px, py, round);
+			if (in > 2) MapDraw.sign(MapData.MOB, cx + px, cy + py, size * MOB, Glass.argb(Math.round(255 * fade * Math.min(1, (in - 2) / 4) * (0.34f + 0.66f * MapGround.near(mobs[i + 1] - v.y()))), MapMobs.RGB));
 		}
+		MapDraw.MARKS.submit(g);
+		MapDraw.you(g, cx, cy, you, 1, fade);
 
-		float word = words(v.span() > 180), tall = 4 * word;
+		float word = words(v.span() > AREAS), tall = 4 * word;
 		for (Map.Entry<MapData.Mark, Word> e : names.entrySet()) {
 			MapData.Mark m = e.getKey();
 			Word w = e.getValue();
@@ -366,10 +287,10 @@ public final class MiniMap {
 			float half = font.width(m.name()) * word / 2, in = at == 0 ? 1 : (float) (MapMarks.held(m, at, half, tall, ROOM) / at);
 			float px = (float) ((bx * cos - bz * sin) * scale) * in, py = (float) ((bx * sin + bz * cos) * scale) * in;
 			w.go(!v.turns() || Math.abs(py) > 3 || w.side == 0 ? py > 0 ? 1 : -1 : w.to, soft);
-			py = MapMarks.beside(px, py, half, tall, area ? 0 : size / 2 + 0.5f + tall, w.side);
+			py = MapMarks.beside(px, py, half, tall, area ? 0 : size / 2 + 0.5f + tall + (m.kind() == MapData.OWN ? Math.max(0, -w.side) * size * 0.7f : 0), w.side); // a pin is higher
 			// faint while it changes sides, gone where (the map just gets closer) it would lie over the rim
 			float a = fade * w.there * Math.abs(w.side) * Math.clamp(inside(Math.abs(px) + half, Math.abs(py) + tall, round) / 2, 0f, 1f);
-			if (a > 0.03f) word(g, font, m.name(), cx + px, cy + py, word, Glass.argb(Math.round(255 * a), area ? 0xDCE7F7 : 0xFFFFFF));
+			if (a > 0.03f) MapDraw.word(g, font, m.name(), cx + px, cy + py, word, Glass.argb(Math.round(255 * a), area ? m.rgb() : 0xFFFFFF));
 		}
 		north(g, font, cx, cy, turn, round, fade);
 	}
@@ -379,23 +300,9 @@ public final class MiniMap {
 		return round ? R - (float) Math.hypot(px, py) : R - Math.max(Math.abs(px), Math.abs(py));
 	}
 
-	/** How big the names are: the game's own letters only in sizes in which they are clean. */
+	/** How big the names are. */
 	private static float words(boolean areas) {
-		float size = areas ? 0.68f : 0.62f, hp = Glass.hp();
-		return Letters.on() ? size : Math.max(hp, (float) Math.ceil(0.6f / hp - 0.01f) * hp);
-	}
-
-	private static void word(GuiGraphicsExtractor g, Font font, String s, float cx, float cy, float scale, int argb) {
-		float x = cx - font.width(s) * scale / 2, y = cy - 4 * scale, hp = Glass.hp();
-		if (!Letters.on()) {
-			x = Math.round(x / hp) * hp;
-			y = Math.round(y / hp) * hp;
-		}
-		g.pose().pushMatrix();
-		g.pose().translate(x, y);
-		g.pose().scale(scale, scale);
-		g.text(font, s, 0, 0, argb, true);
-		g.pose().popMatrix();
+		return MapDraw.letters(areas ? 0.68f : 0.62f);
 	}
 
 	// ------------------------------------------------------------------------------------------------ its rim
@@ -449,18 +356,6 @@ public final class MiniMap {
 		Glass.rect(g, x + s, y, x + s + 1, y + s, c);
 	}
 
-	/** What you see: a light in front of the arrow that fades out. */
-	private static void cone(GuiGraphicsExtractor g, float cx, float cy, double dir, float fade) {
-		int n = 10, near = Glass.argb(Math.round(112 * fade), 0xBFD8FF), far = 0x00BFD8FF;
-		double open = Math.toRadians(35), from = dir - Math.PI / 2 - open;
-		float r = 30;
-		for (int i = 0; i < n; i++) {
-			double a = from + 2 * open * i / n, b = from + 2 * open * (i + 1) / n;
-			float ax = cx + (float) Math.cos(a) * r, ay = cy + (float) Math.sin(a) * r, bx = cx + (float) Math.cos(b) * r, by = cy + (float) Math.sin(b) * r;
-			Glass.quad(g, cx, cy, near, ax, ay, far, bx, by, far, bx, by, far);
-		}
-	}
-
 	/** The "N" on the rim, where north is. */
 	private static void north(GuiGraphicsExtractor g, Font font, float cx, float cy, double turn, boolean round, float fade) {
 		float dx = (float) Math.sin(turn), dy = (float) -Math.cos(turn), r = round ? R + 0.7f : R / Math.max(Math.abs(dx), Math.abs(dy));
@@ -474,6 +369,6 @@ public final class MiniMap {
 				Glass.end(g);
 			}
 		}
-		word(g, font, "N", x + 0.2f, y + (round ? 0.4f : 0), round ? 0.72f : 1, Glass.argb(Math.round(255 * fade), round ? 0xFFA45C : 0xFF5555));
+		MapDraw.word(g, font, "N", x + 0.2f, y + (round ? 0.4f : 0), round ? 0.72f : 1, Glass.argb(Math.round(255 * fade), round ? 0xFFA45C : 0xFF5555));
 	}
 }

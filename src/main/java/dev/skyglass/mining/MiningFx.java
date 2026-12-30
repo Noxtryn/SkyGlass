@@ -1,5 +1,6 @@
 package dev.skyglass.mining;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.Island;
 import dev.skyglass.config.GlassConfig;
@@ -13,7 +14,6 @@ import java.util.Locale;
 import java.util.Random;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -83,10 +83,10 @@ public final class MiningFx {
 	private static long chestAt;
 	private static final List<String[]> CHEST = new ArrayList<>();
 	private static Int2IntOpenHashMap glow = new Int2IntOpenHashMap();
-	private static int ticks;
+	private static int ticks = dev.skyglass.pace.Beat.phase();
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(MiningFx::tick);
+		Beat.end("mining.MiningFx", MiningFx::tick);
 	}
 
 	/** The mining effects are moments: archived with them (Notifications > Moments). */
@@ -344,7 +344,7 @@ public final class MiningFx {
 
 	private static void ding(net.minecraft.sounds.SoundEvent s, float pitch, float vol) {
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.player != null && GlassConfig.get().miningFxSounds) mc.player.playSound(s, vol, pitch);
+		if (mc.player != null && GlassConfig.get().miningFxSounds) dev.skyglass.sound.Tones.play(s, vol, pitch);
 	}
 
 	private static void ding(net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> s, float pitch, float vol) {

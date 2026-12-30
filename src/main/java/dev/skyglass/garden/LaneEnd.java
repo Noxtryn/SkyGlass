@@ -1,5 +1,6 @@
 package dev.skyglass.garden;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.Island;
 import dev.skyglass.config.GlassConfig;
@@ -7,7 +8,6 @@ import dev.skyglass.gui.Titles;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.sounds.SoundEvents;
 
@@ -117,7 +117,7 @@ public final class LaneEnd {
 	private static boolean told;
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(LaneEnd::tick);
+		Beat.end("garden.LaneEnd", LaneEnd::tick);
 	}
 
 	private static void tick(Minecraft mc) {
@@ -140,7 +140,7 @@ public final class LaneEnd {
 		}
 		if (told || secs > cfg.laneEndSecs || Titles.busy()) return; // another title stands: after it, while there is still lane left
 		told = true; // once per lane
-		Titles.show("LANE END", "in " + Math.max(1, Math.round(secs)) + "s", 0xFF8A78);
-		if (cfg.luckSounds) p.playSound(SoundEvents.NOTE_BLOCK_PLING.value(), 0.5f, 1.2f);
+		Titles.act("LANE END", "in " + Math.max(1, Math.round(secs)) + "s", 0xFF8A78);
+		if (cfg.luckSounds) dev.skyglass.sound.Tones.play(SoundEvents.NOTE_BLOCK_PLING.value(), 0.5f, 1.2f);
 	}
 }

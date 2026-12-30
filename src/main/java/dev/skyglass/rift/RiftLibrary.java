@@ -4,6 +4,7 @@ import dev.skyglass.config.GlassConfig;
 import dev.skyglass.data.ItemUtil;
 import dev.skyglass.data.PageStore;
 import dev.skyglass.gui.Glass;
+import dev.skyglass.gui.ItemPictures;
 import dev.skyglass.ui.Texts;
 import dev.skyglass.ui.Ui;
 import java.util.ArrayList;
@@ -151,8 +152,7 @@ public final class RiftLibrary extends Screen {
 			} else {
 				var item = items.get(index);
 				int ix = left + (cols == 1 ? 4 : (cell - 18) / 2);
-				g.item(item.stack(),ix,top + 2);
-				g.itemDecorations(font,item.stack(),ix,top + 2);
+				ItemPictures.item(g, font, item.stack(), ix, top + 2);
 				String place = item.location() + " · " + item.slot();
 				if (cols == 1) {
 					int right = left + cell - 9 - font.width(place);

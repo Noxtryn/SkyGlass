@@ -1,5 +1,6 @@
 package dev.skyglass.gui;
 
+import dev.skyglass.core.Turn;
 import dev.skyglass.config.GlassConfig;
 import java.util.ArrayList;
 import java.util.List;
@@ -138,7 +139,10 @@ public final class LuckShow {
 			sound(SoundEvents.PLAYER_LEVELUP, 1.4f, 0.45f);
 			return;
 		}
-		start(t, s, rgb, null, 0, true, false, false);
+		start(t, s, rgb, null, 0, true, false, false, true);
+	}
+
+	private static void brief() {
 		life = 1700;
 		// fewer sparkles, and they fall faster
 		long now = System.currentTimeMillis();
@@ -158,7 +162,26 @@ public final class LuckShow {
 
 	private static long life = 2300;
 
+	/** SkyGlass 7: a show asks for its turn like every title (core/Turn); {@code large}: once in hundreds, so it waits as long as it has to. */
+	private static void ask(Turn.Rank rank, String t, String s, int rgb, ItemStack item, long ms, boolean large, Runnable begin, Runnable end) {
+		Turn.Call c = new Turn.Call(t, s, rgb, rank, ms, begin, end);
+		c.icon = item;
+		c.patient = large;
+		Titles.TURN.ask(c, System.currentTimeMillis());
+	}
+
 	private static void start(String t, String s, int rgb, ItemStack item, double value, boolean withRings, boolean isBold, boolean isRainbow) {
+		start(t, s, rgb, item, value, withRings, isBold, isRainbow, false);
+	}
+
+	private static void start(String t, String s, int rgb, ItemStack item, double value, boolean withRings, boolean isBold, boolean isRainbow, boolean brief) {
+		ask(Turn.Rank.NEWS, t, s, rgb, item, brief ? 1700 : isRainbow ? 3200 : 2300, true, () -> {
+			begin(t, s, rgb, item, value, withRings, isBold, isRainbow);
+			if (brief) brief();
+		}, () -> title = null);
+	}
+
+	private static void begin(String t, String s, int rgb, ItemStack item, double value, boolean withRings, boolean isBold, boolean isRainbow) {
 		life = isRainbow ? 3200 : 2300; // shorter: the moment, not a film
 		bold = isBold;
 		rainbow = isRainbow;
@@ -196,13 +219,15 @@ public final class LuckShow {
 			sound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.5f, 0.6f);
 			return;
 		}
-		stamp = text;
-		stampSub = s == null ? "" : s;
-		stampColor = rgb & 0xFFFFFF;
-		stampAt = System.currentTimeMillis();
-		stampIcon = item;
-		sound(SoundEvents.ANVIL_LAND, 1.6f, 0.35f);
-		sound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.5f, 0.8f);
+		ask(Turn.Rank.NEWS, text, s, rgb, item, 1300, false, () -> {
+			stamp = text;
+			stampSub = s == null ? "" : s;
+			stampColor = rgb & 0xFFFFFF;
+			stampAt = System.currentTimeMillis();
+			stampIcon = item;
+			sound(SoundEvents.ANVIL_LAND, 1.6f, 0.35f);
+			sound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.5f, 0.8f);
+		}, () -> stamp = null);
 	}
 
 	private static String flash, flashSub;
@@ -216,7 +241,7 @@ public final class LuckShow {
 	public static void flash(String text, String s, int rgb) {
 		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.show("LuckShow.flash", text, s, off());
 		if (off()) return;
-		alert(text, s, rgb);
+		alert(Turn.Rank.EVENT, text, s, rgb);
 	}
 
 	/**
@@ -225,11 +250,21 @@ public final class LuckShow {
 	 */
 	public static void alert(String text, String s, int rgb) {
 		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.show("LuckShow.alert", text, s, Fx.none());
-		if (Fx.none()) return;
-		flash = text;
-		flashSub = s == null ? "" : s;
-		flashColor = rgb & 0xFFFFFF;
-		flashAt = System.currentTimeMillis();
+		alert(Turn.Rank.ACT, text, s, rgb);
+	}
+
+	private static void alert(Turn.Rank rank, String text, String s, int rgb) {
+		if (Fx.none()) {
+			// 28.12.2026: with the effects off - also when only the FPS brake took them away - a mineshaft or a mini-boss said nothing at all
+			if (rank == Turn.Rank.ACT) Titles.act(text, s, rgb);
+			return;
+		}
+		ask(rank, text, s, rgb, null, FLASH_MS, false, () -> {
+			flash = text;
+			flashSub = s == null ? "" : s;
+			flashColor = rgb & 0xFFFFFF;
+			flashAt = System.currentTimeMillis();
+		}, () -> flash = null);
 	}
 
 	/** A small line that floats up from the crosshair (several stack). */
@@ -264,39 +299,27 @@ public final class LuckShow {
 		}
 	}
 
-	private static Line cur, next;
+	private static Line cur;
 	private static long curAt;
+	private static final long FLASH_MS = 1150;
 
 	/** The plain way to show a moment (what every show becomes with "Effects: Minimal"). */
 	public static void line(String t, String s, int rgb, ItemStack item, double value, boolean isBig, boolean isRainbow) {
 		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.show("LuckShow.line", t, s, off());
 		if (off()) return;
 		Line l = new Line(t, s == null ? "" : s, rgb & 0xFFFFFF, item, value, isBig, isRainbow);
-		long now = System.currentTimeMillis();
-		if (cur == null || !cur.big() || now - curAt > 900) {
+		ask(Turn.Rank.NEWS, t, s, rgb, item, l.life(), false, () -> {
 			cur = l;
-			curAt = now;
-			next = null;
-		} else {
-			next = l; // after the big one's first second
-		}
+			curAt = System.currentTimeMillis();
+		}, () -> cur = null);
 	}
 
 	private static void renderLine(GuiGraphicsExtractor g, Font font, long now, int w, int h) {
 		if (cur == null) return;
 		long el = now - curAt;
 		if (el >= cur.life()) {
-			cur = next;
-			next = null;
-			curAt = now;
-			if (cur == null) return;
-			el = 0;
-		}
-		if (next != null && el > 900) { // a waiting moment takes over after the big one's first second
-			cur = next;
-			next = null;
-			curAt = now;
-			el = 0;
+			cur = null;
+			return;
 		}
 		long life = cur.life();
 		float a = el < 120 ? el / 120f : el > life - 300 ? (life - el) / 300f : 1f;
@@ -368,7 +391,7 @@ public final class LuckShow {
 
 	private static void sound(net.minecraft.sounds.SoundEvent s, float pitch, float vol) {
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.player != null && GlassConfig.get().luckSounds) mc.player.playSound(s, vol, pitch);
+		if (mc.player != null && GlassConfig.get().luckSounds) dev.skyglass.sound.Tones.play(s, vol, pitch);
 	}
 
 	private static float backOut(float t) {
@@ -502,7 +525,7 @@ public final class LuckShow {
 		if (flash == null) return;
 		long el = now - flashAt;
 		boolean full = Fx.full();
-		long life = full ? 1150 : 1000;
+		long life = full ? FLASH_MS : 1000;
 		if (el > life) {
 			flash = null;
 			return;

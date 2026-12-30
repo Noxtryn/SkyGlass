@@ -1,5 +1,6 @@
 package dev.skyglass.data;
 
+import dev.skyglass.pace.Beat;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -27,7 +28,6 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import java.util.zip.ZipFile;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.Version;
 import net.fabricmc.loader.api.VersionParsingException;
@@ -86,7 +86,7 @@ public final class UpdateCheck {
 	});
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(UpdateCheck::tick);
+		Beat.end("data.UpdateCheck", UpdateCheck::tick);
 		ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> install());
 		Runtime.getRuntime().addShutdownHook(new Thread(UpdateCheck::install, "SkyGlass update install")); // closed without CLIENT_STOPPING
 		nextCheck = System.currentTimeMillis() + 5_000;

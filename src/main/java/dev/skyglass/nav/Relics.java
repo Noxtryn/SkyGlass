@@ -1,5 +1,6 @@
 package dev.skyglass.nav;
 
+import dev.skyglass.pace.Beat;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 import dev.skyglass.SkyGlass;
@@ -15,7 +16,6 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
@@ -53,12 +53,12 @@ public final class Relics {
 	private static boolean guiding;
 	/** The relic the way leads to (its packed block), so the way is only worked out again when that changes. */
 	private static long guidedTo = Long.MIN_VALUE;
-	private static int ticks;
+	private static int ticks = dev.skyglass.pace.Beat.phase();
 
 	public static void init() {
 		file = GlassConfig.dir().resolve("relics.json");
 		load();
-		ClientTickEvents.END_CLIENT_TICK.register(Relics::tick);
+		Beat.end("nav.Relics", Relics::tick);
 		UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
 			if (level.isClientSide()) clickedBlock(level, hit.getBlockPos());
 			return InteractionResult.PASS;

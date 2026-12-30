@@ -1,12 +1,12 @@
 package dev.skyglass.fishing;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.gui.Titles;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
@@ -40,7 +40,7 @@ public final class FishingExtras {
 	}
 	private static java.util.UUID mine;
 	private static boolean airWarned;
-	private static int ticks;
+	private static int ticks = dev.skyglass.pace.Beat.phase();
 	private static final String SPIRIT_SAVED = "Second Wind Activated! Your Spirit Mask saved your life!";
 	/** A cooldown line of an item's lore, as the ability cooldowns read it ("Cooldown: 30s"). */
 	private static final Pattern COOLDOWN = Pattern.compile("^Cooldown: (\\d{1,4})s$");
@@ -71,7 +71,7 @@ public final class FishingExtras {
 	}
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(FishingExtras::tick);
+		Beat.end("fishing.FishingExtras", FishingExtras::tick);
 	}
 
 	public static void onChat(String t) {
@@ -125,7 +125,7 @@ public final class FishingExtras {
 		// for Sea Lumies on Galatea). The island is only asked once the air is low
 		if (cfg.fishingAirAlert && mc.player.getAirSupply() < 90 && mc.player.isUnderWater()
 				&& (fishing || dev.skyglass.board.BoardReader.island() != dev.skyglass.board.Island.UNKNOWN)) {
-			if (!airWarned) Titles.showInstant("AIR", "almost out of air", 0x55AAFF);
+			if (!airWarned) Titles.act("AIR", "almost out of air", 0x55AAFF);
 			airWarned = true;
 		} else if (mc.player.getAirSupply() >= mc.player.getMaxAirSupply()) airWarned = false;
 		if (!cfg.fishingHotspots) return;
@@ -163,6 +163,6 @@ public final class FishingExtras {
 
 	private static void ding(float pitch) {
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.player != null) mc.player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 1f, pitch);
+		if (mc.player != null) dev.skyglass.sound.Tones.play(SoundEvents.EXPERIENCE_ORB_PICKUP, 1f, pitch);
 	}
 }

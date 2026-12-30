@@ -7,6 +7,9 @@ import dev.skyglass.data.Rarity;
 import dev.skyglass.garden.Visitors;
 import dev.skyglass.gui.Glass;
 import dev.skyglass.track.Tracker;
+import dev.skyglass.ui.Dial;
+import dev.skyglass.ui.Roll;
+import dev.skyglass.ui.Spring;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -50,6 +53,12 @@ public final class PetHud {
 	private static float target = -1, shown = 0;
 	private static int color = 0xFFFFFF;
 	private static long readAt, frameAt;
+	private static final PetPace PACE = new PetPace();
+	private static final Roll LEVEL = new Roll();
+	private static final Spring WIDTH = new Spring(-1f);
+	/** A level was gained and the ring still runs to its end; when it got there; when this pet came out. */
+	private static boolean levelUp;
+	private static long flashAt, cameAt;
 	/** Set by the development harness only. */
 	public static String[] debug;
 
@@ -192,7 +201,7 @@ public final class PetHud {
 			if (found.isEmpty() && m.find()) {
 				found = m.group(2).trim();
 				String lv = m.group(1);
-				if (!found.equals(name) || !lv.equals(level)) shown = 0; // another pet, or the next level: the ring starts over
+				if (found.equals(name) && !lv.equals(level)) levelUp = true; // the next level: the ring fills up first, then starts over
 				level = lv;
 				continue;
 			}
@@ -202,8 +211,15 @@ public final class PetHud {
 			Matcher it = TAB_ITEM.matcher(t);
 			if (it.find()) tabItem = it.group(1).replaceAll("\u00a7.", "").strip();
 		}
+		if (pct < 0 && !found.isEmpty() && level.replace(",", "").length() >= 3) pct = 1f; // at its last level the list shows no percent
+		if (!found.equals(name)) {
+			shown = 0;
+			levelUp = false;
+			cameAt = System.currentTimeMillis();
+		}
 		name = found;
 		target = pct;
+		PACE.add(name + level, pct, System.currentTimeMillis());
 		// the tab list knows the pet item too (when its widget shows it): that one wins
 		if (!found.isEmpty() && tabItem != null) setItem(found, tabItem.equalsIgnoreCase("None") ? "" : tabItem);
 		// the rarity colour: the colour the tab list writes the name in
@@ -242,9 +258,15 @@ public final class PetHud {
 		// the ring glides towards the real progress: quick while it is far, slower as it arrives
 		float dt = Math.min(0.1f, (now - frameAt) / 1000f);
 		frameAt = now;
-		float goal = Math.max(0f, target);
-		shown += (goal - shown) * Math.min(1f, dt * 2.2f);
+		float goal = levelUp ? 1f : Math.max(0f, target);
+		shown += (goal - shown) * Math.min(1f, dt * (levelUp ? 7f : 2.2f));
+		if (levelUp && shown > 0.985f) {
+			levelUp = false;
+			flashAt = now;
+			if (target < 1f) shown = 0f;
+		}
 		if (Math.abs(goal - shown) < 0.0008f || dev.skyglass.gui.Fx.none()) shown = goal;
+		WIDTH.update(dt);
 		draw(g, mc.font, cfg);
 	}
 
@@ -294,10 +316,17 @@ public final class PetHud {
 		String lv = "Lvl " + level;
 		float small = 0.75f;
 		Component sub = Component.literal(item.isEmpty() ? lv : item).withStyle(Style.EMPTY.withItalic(!item.isEmpty()));
+		long now = System.currentTimeMillis();
+		LEVEL.set(lv, now);
+		String way = target < 0 || target >= 1 ? "" : String.format(java.util.Locale.ROOT, "%.0f%%", Math.floor(target * 100)), left = PetPace.words(PACE.left(now));
+		if (!left.isEmpty()) way += "  " + left;
 		int lvW = item.isEmpty() ? 0 : Math.round(font.width(lv) * small) + 6; // the level sits behind the name when the line below is taken
-		int textW = Math.max(font.width(title) + lvW, Math.round(font.width(sub) * small));
+		int subW = Math.round(font.width(sub) * small), wayW = way.isEmpty() ? 0 : Math.round(font.width(way) * small) + 8;
+		int textW = Math.max(font.width(title) + lvW, subW + wayW);
 		int d = 36, barH = Math.round(d * 0.6f);
-		int w = d + 5 + textW + 10;
+		WIDTH.target(d + 5 + textW + 10);
+		if (WIDTH.value() < 0) WIDTH.snap(WIDTH.target());
+		int w = Math.round(WIDTH.value());
 		int[] at = spot(g, w, d);
 		int x = at[0], y = at[1];
 		HudLayout.begin(g, "pet", x, y, w, d);
@@ -313,13 +342,12 @@ public final class PetHud {
 			float ix = x + d - 7.5f, iy = y + d - 7.5f;
 			Glass.begin(); // all of it as one element: the bar, then the round tile on top of it with its ring
 			try {
-				dev.skyglass.gui.GlassKit.pane(g, bx, by, bw, barH, dev.skyglass.ui.Ui.R_GROUP);
+				dev.skyglass.gui.GlassKit.pane(g, bx, by, bw, barH, dev.skyglass.ui.Ui.R_GROUP, 1f, rare & 0xFFFFFF);
 				dev.skyglass.ui.Bands.field(g, bx, by, bw, barH, dev.skyglass.ui.Ui.R_GROUP, rare, 1f); // 7.12.2026: in its rarity's colour, as every head
-				disc(g, cx, cy + 1.5f, r + 1.5f, 0x50000000);
-				disc(g, cx, cy, r, Glass.argb(0xFF, Glass.lerp(0xFF000000 | tint, 0xFF000000, 0.5f) & 0xFFFFFF));
-				disc(g, cx, cy, r - 4.6f, Glass.argb(0xFF, Glass.lighten(tint, 0.13f)));
-				Glass.stroke(g, cx - r, cy - r, d, d, r, 1f, (px, py) -> Glass.argb(Math.round(0x70 - 0x50 * (py - cy + r) / d), 0xFFFFFF));
-				cells(g, cx, cy, r - 2.3f, shown);
+				Dial.tile(g, cx, cy, r, 4.6f);
+				boolean top = target >= 1f && !levelUp; // at its last level the ring is gold
+				float flash = flashAt == 0 || dev.skyglass.gui.Fx.none() ? 0f : Math.max(0f, 1f - (now - flashAt) / 700f);
+				Dial.ring(g, cx, cy, r - 2.3f, 1.1f, shown, top ? 0xC98A1E : 0x3FAE55, top ? 0xFFD45C : 0x5BEA6A, flash);
 			} finally {
 				Glass.end(g);
 			}
@@ -330,26 +358,28 @@ public final class PetHud {
 				g.pose().pushMatrix();
 				g.pose().translate(tx + font.width(title) + 5, by + 5);
 				g.pose().scale(small, small);
-				g.text(font, lv, 0, 0, 0xFF000000 | Glass.lighten(rare, 0.35f), shadow);
+				LEVEL.draw(g, font, 0, 0, 0xFF000000 | Glass.lighten(rare, 0.35f), shadow, now);
 				g.pose().popMatrix();
 			}
 			g.pose().pushMatrix();
 			g.pose().translate(tx, by + 13);
 			g.pose().scale(small, small);
 			g.text(font, sub, 0, 0, 0xFFC6CEDC, shadow);
+			if (!way.isEmpty()) g.text(font, way, Math.round((x + w - 9 - tx) / small) - font.width(way), 0, 0xFF7FE08C, shadow);
 			g.pose().popMatrix();
 
 			g.pose().pushMatrix();
-			g.pose().translate(cx - 9.6f, cy - 9.6f);
-			g.pose().scale(1.2f, 1.2f);
+			float grow = dev.skyglass.gui.Fx.none() ? 1.2f : 1.2f * (0.55f + 0.45f * dev.skyglass.ui.Flow.in(now - cameAt)); // another pet grows into its place
+			g.pose().translate(cx - 8 * grow, cy - 8 * grow);
+			g.pose().scale(grow, grow);
 			g.item(picture(), 0, 0);
 			g.pose().popMatrix();
 			if (!item.isEmpty()) { // the pet item, small, at the lower right of the tile
 				Glass.begin();
 				try {
-					disc(g, ix, iy, 7f, Glass.argb(0xFF, Glass.lerp(0xFFFFFF, rare, 0.6f)));
-					disc(g, ix, iy, 6f, Glass.argb(0xFF, Glass.lerp(0xFF000000 | tint, 0xFF000000, 0.25f) & 0xFFFFFF));
-					if (held == null) disc(g, ix, iy, 2.6f, 0xFF000000 | Glass.lighten(accent, 0.3f));
+					Dial.disc(g, ix, iy, 7f, Glass.argb(0xFF, Glass.lerp(0xFFFFFF, rare, 0.6f)));
+					Dial.disc(g, ix, iy, 6f, Glass.argb(0xFF, Glass.lerp(0xFF000000 | tint, 0xFF000000, 0.25f) & 0xFFFFFF));
+					if (held == null) Dial.disc(g, ix, iy, 2.6f, 0xFF000000 | Glass.lighten(accent, 0.3f));
 				} finally {
 					Glass.end(g);
 				}
@@ -363,23 +393,6 @@ public final class PetHud {
 			}
 		} finally {
 			HudLayout.end(g);
-		}
-	}
-
-	/** A round shape, sharp at the screen's own resolution. */
-	private static void disc(GuiGraphicsExtractor g, float cx, float cy, float r, int argb) {
-		Glass.shape(g, cx - r, cy - r, r * 2, r * 2, r, (px, py) -> argb);
-	}
-
-	/** The way to the next level as a ring of cells, from the top clockwise: the lit ones green, the last one the brightest - as on every bar. */
-	private static void cells(GuiGraphicsExtractor g, float cx, float cy, float r, float frac) {
-		int n = 32, lit = frac <= 0.002f ? 0 : Math.max(1, Math.round(n * Math.min(1f, frac)));
-		float ro = r + 1.1f, ri = r - 1.1f;
-		for (int i = 0; i < n; i++) {
-			double a0 = Math.PI * 2 * (i + 0.12) / n - Math.PI / 2, a1 = Math.PI * 2 * (i + 0.88) / n - Math.PI / 2;
-			float c0 = (float) Math.cos(a0), s0 = (float) Math.sin(a0), c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
-			int c = i >= lit ? 0x2EFFFFFF : i == lit - 1 ? 0xFFCDFFD6 : 0xFF000000 | Glass.lerp(0xFF3FAE55, 0xFF5BEA6A, i / (float) lit) & 0xFFFFFF;
-			Glass.quad(g, cx + c0 * ro, cy + s0 * ro, c, cx + c0 * ri, cy + s0 * ri, c, cx + c1 * ri, cy + s1 * ri, c, cx + c1 * ro, cy + s1 * ro, c);
 		}
 	}
 }

@@ -147,6 +147,11 @@ the GitHub updater use the product name `SkyGlass` as their HTTP user agent.
 - **Player-head pictures of items:** Mojang's texture server (textures.minecraft.net), the same one the game itself uses.
 - **Updates (GitHub edition):** SkyGlass asks GitHub for the latest release and downloads it. The store edition has no updater.
 
+## Now playing (the music card)
+
+Off until you switch it on. The song comes from your own computer (Windows' or Linux' media controls), never from an account. On Linux the cover is loaded from Spotify's
+picture server (`i.scdn.co`) when Spotify names one there: Spotify sees the request for that picture and your address, nothing else.
+
 ## The store edition (Modrinth, CurseForge)
 
 - Roles, the SkyGlass chat and name looks are **off until you say yes** on the first start; everything else on this page is the

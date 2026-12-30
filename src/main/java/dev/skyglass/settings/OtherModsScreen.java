@@ -71,7 +71,7 @@ final class OtherModsScreen extends Screen {
 			g.fill(0, 0, width, height, 0x94000000);
 			return;
 		}
-		if (GlassConfig.get().blur) g.blurBeforeThisStratum();
+		dev.skyglass.gui.Theme.soften(g);
 		g.fillGradient(0, 0, width, height, 0x5A000000, 0x8A000000);
 	}
 

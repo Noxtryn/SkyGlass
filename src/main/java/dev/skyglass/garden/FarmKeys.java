@@ -1,5 +1,6 @@
 package dev.skyglass.garden;
 
+import dev.skyglass.pace.Beat;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.Island;
@@ -9,7 +10,6 @@ import dev.skyglass.util.Mc;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.item.ItemStack;
@@ -119,7 +119,7 @@ public final class FarmKeys {
 	}
 
 	public static void init() {
-		ClientTickEvents.START_CLIENT_TICK.register(FarmKeys::tick);
+		Beat.start("garden.FarmKeys", FarmKeys::tick);
 	}
 
 	private static void tick(Minecraft mc) {
@@ -174,7 +174,7 @@ public final class FarmKeys {
 	}
 
 	/** The key an action has in Minecraft's own settings, as the config keeps keys. */
-	private static int usual(KeyMapping m) {
+	public static int usual(KeyMapping m) {
 		return Mc.saved(InputConstants.getKey(m.saveString()));
 	}
 }

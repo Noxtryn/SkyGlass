@@ -196,6 +196,6 @@ public final class DropFly {
 	private static void sound(float pitch, boolean big) {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player == null || !GlassConfig.get().luckSounds) return;
-		mc.player.playSound(big ? SoundEvents.PLAYER_LEVELUP : SoundEvents.EXPERIENCE_ORB_PICKUP, big ? 0.35f : 0.4f, pitch);
+		dev.skyglass.sound.Tones.play(big ? SoundEvents.PLAYER_LEVELUP : SoundEvents.EXPERIENCE_ORB_PICKUP, big ? 0.35f : 0.4f, pitch);
 	}
 }

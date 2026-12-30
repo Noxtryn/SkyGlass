@@ -25,8 +25,8 @@ public final class Tone {
 
 	/** White and nearly black that stay what they are in both modes: a switch's key, a symbol on a coloured field, the light on glass. */
 	public static final int WHITE = 0xFFFEFEFE, INK = 0xFF14161B;
-	/** The ground the light mode's words are read on, for their contrast: a little darker than any of its surfaces. */
-	private static final int PAPER = 0xE9EDF3;
+	/** Light glass over a cave can be much greyer than an opaque light surface. */
+	private static final int PAPER = 0xB6BBC3;
 
 	private static boolean here;
 	private static int paused;

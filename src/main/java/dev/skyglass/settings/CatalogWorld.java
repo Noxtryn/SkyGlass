@@ -46,6 +46,39 @@ final class CatalogWorld {
 						feature("Bat ESP", c -> c.dungeonBatEsp, (c, v) -> c.dungeonBatEsp = v).soft(),
 						feature("Starred mobs and minibosses", c -> c.dungeonStarredEsp, (c, v) -> c.dungeonStarredEsp = v).soft().recommended(),
 						feature("Wither and Blood key", c -> c.dungeonKeyEsp, (c, v) -> c.dungeonKeyEsp = v).soft().recommended())
+				.group("Professor (Floor 3)", "Floor 3 and Master Mode 3. You cast; SkyGlass counts.",
+						feature("Fire Freeze timer", c -> c.freezeTimer, (c, v) -> c.freezeTimer = v).recommended()
+								.note("Counts down to the cast that freezes him as he lands, your ping included - with the staff in your hotbar").keywords("professor fire freeze staff f3 m3 timer countdown boss"),
+						sw("Fire Freeze: sound", c -> c.freezeSound, (c, v) -> c.freezeSound = v).when(c -> c.freezeTimer).note("Three beats, then the note to cast on").keywords("professor fire freeze sound beat"),
+						sw("Fire Freeze: circle on the floor", c -> c.freezeRing, (c, v) -> c.freezeRing = v).when(c -> c.freezeTimer).note("Green when the staff reaches him").keywords("professor fire freeze ring radius"),
+						stepper("Fire Freeze: call earlier", -300, 300, 10, c -> c.freezeLead, (c, v) -> c.freezeLead = (int) v, unit(" ms")).when(c -> c.freezeTimer).note("Below 0: later").keywords("professor fire freeze offset delay lead"),
+						feature("Guardians, attacks and giant", c -> c.professorTimers, (c, v) -> c.professorTimers = v).recommended()
+								.note("How many are down and when the first is back, a title before each attack, when the giant can be hit").keywords("professor guardian respawn giga heal discharge tnt focus beam giant f3 m3 timer"),
+						feature("Guardians glow in their own colours", c -> c.guardianGlow, (c, v) -> c.guardianGlow = v).soft().recommended()
+								.note("Chaos purple, Healthy green, Reinforced gold, Laser red").keywords("professor guardian esp glow f3 m3"),
+						feature("Rings where TNT comes down", c -> c.tntRings, (c, v) -> c.tntRings = v).soft().recommended().keywords("professor reinforced guardian tnt rain ring landing f3 m3"))
+				.group("Livid (Floor 5)", "Floor 5 and Master Mode 5: a second ahead of the ceiling. You hit yourself.",
+						feature("Who he is, before the ceiling shows it", c -> c.lividEarly, (c, v) -> c.lividEarly = v).recommended()
+								.note("The one his eight shadows do not copy, about a second earlier. A guess until the ceiling says the same - silent after a wrong one").keywords("livid early real right missing colour color title f5 m5"),
+						feature("Where he will appear", c -> c.lividSpot, (c, v) -> c.lividSpot = v).soft().recommended()
+								.note("Learned from your own runs: shown once a rule was right in the last ones").keywords("livid spawn place spot esp f5 m5"),
+						feature("HOLD when he changes (Master Mode)", c -> c.lividHold, (c, v) -> c.lividHold = v).recommended()
+								.note("He blinds everyone before he is another one: from then until the ceiling shows his new colour").keywords("livid change swap blindness hold m5"),
+						feature("WRONG: a shadow in the way", c -> c.lividWrong, (c, v) -> c.lividWrong = v).recommended()
+								.note("Also a hidden one, and with a bow where your arrow meets it - and which way to step or turn").keywords("livid wrong clone shadow line of sight arrow bow f5 m5"),
+						feature("STOP: a shadow is nearly dead", c -> c.lividStop, (c, v) -> c.lividStop = v).recommended()
+								.note("A dead shadow is back with full health and heals the others").keywords("livid clone heal regenerate stop f5 m5"),
+						feature("Shadows that come at you", c -> c.lividNear, (c, v) -> c.lividNear = v).soft().recommended()
+								.note("Arcs around the crosshair and rings under their feet, also for hidden ones").keywords("livid clone near radar threat arc behind f5 m5"),
+						feature("DODGE: his Wither Skulls", c -> c.lividSkulls, (c, v) -> c.lividSkulls = v).soft().recommended()
+								.note("Where they come down, and which way out of their line").keywords("livid wither skull dodge landing ring f5 m5"),
+						feature("Rings where potions come down", c -> c.potionRings, (c, v) -> c.potionRings = v).soft().recommended().keywords("livid potion splash ring landing f5 m5"),
+						feature("Where to aim with a bow", c -> c.lividLead, (c, v) -> c.lividLead = v).soft().recommended()
+								.note("A point ahead of him while he runs, your ping included").keywords("livid lead aim arrow bow archer terminator f5 m5"),
+						feature("Where to push him from (Master Mode)", c -> c.lividPush, (c, v) -> c.lividPush = v)
+								.note("The spot from which a hit sends him into the portal you came through").keywords("livid knockback portal push tank m5"),
+						feature("The real Livid as a title", c -> c.lividTitle, (c, v) -> c.lividTitle = v).recommended()
+								.note("Read from the ceiling. Stays away while NoammAddons or Odin show him").keywords("livid real right correct colour color title f5 m5"))
 				.group("Chests", "",
 						feature("Reward chest value, cost and profit", c -> c.rewardChestProfit, (c, v) -> c.rewardChestProfit = v).recommended())
 				.group("Dungeon Hub", "Only in the Dungeon Hub.",
@@ -56,7 +89,7 @@ final class CatalogWorld {
 		Page end = area(page("The End", "Zealots, specials and dragons.", Symbols.EYE, Ui.PURPLE)
 				.group("Zealots", "",
 						feature("Rainbow glow around zealots", c -> c.zealotGlow, (c, v) -> c.zealotGlow = v).soft().note("A special one gold, a Bruiser orange-red"),
-						feature("Special zealot title", c -> c.zealotAlert, (c, v) -> c.zealotAlert = v).recommended(),
+						feature("Special zealot title", c -> c.zealotAlert, (c, v) -> c.zealotAlert = v).loud().recommended(),
 						feature("Counter card", c -> c.endKillsHud, (c, v) -> c.endKillsHud = v).recommended().note("Zealots, specials, armour kills"),
 						sw("Mute the enderman death sound", c -> c.muteEndermanDeath, (c, v) -> c.muteEndermanDeath = v))
 				.group("Endermite nests", "",
@@ -64,7 +97,7 @@ final class CatalogWorld {
 								.note("Ender Nodes: the End Stone and Obsidian with purple particles, through walls")
 								.keywords("endermite nest ender node nodes mite gel esp outline obsidian end stone block highlight"))
 				.group("Dragon", "",
-						feature("Title when a dragon spawns", c -> c.dragonAlert, (c, v) -> c.dragonAlert = v).recommended()
+						feature("Title when a dragon spawns", c -> c.dragonAlert, (c, v) -> c.dragonAlert = v).loud().recommended()
 								.note("And when the Endstone Protector rises").keywords("dragon protector endstone end title")),
 				"The End", "Everything for the End. It only shows there.");
 		Page reminders = page("Reminders", "A title a minute before an event starts.", Symbols.BELL, Ui.ORANGE);
@@ -104,16 +137,16 @@ final class CatalogWorld {
 								.keywords("diana inquisitor esp glow line walls"),
 						feature("Shuriken status above the crosshair", c -> c.dianaShurikenHud, (c, v) -> c.dianaShurikenHud = v).recommended().when(c -> c.diana)
 								.note("Shows whether the nearest visible rare Diana mob is tagged").keywords("diana shuriken magic find rare mob crosshair"),
-						feature("Loot roll", c -> c.dianaRoll, (c, v) -> c.dianaRoll = v).recommended().when(c -> c.diana)
+						feature("Loot roll", c -> c.dianaRoll, (c, v) -> c.dianaRoll = v).loud().recommended().when(c -> c.diana)
 								.note("A rare mob's loot runs through a row of items for three seconds and stops on what you got; its chat line comes after").keywords("diana roll slot machine loot animation chimera"))
 				.group("Chat and sound", "",
 						feature("What you dig out as one chat line", c -> c.dianaChat, (c, v) -> c.dianaChat = v).recommended().when(c -> c.diana)
 								.note("Bold, in colour - mobs, feathers and coins count up, the chain's step at the end").keywords("diana chat line compact burrow coins feather"),
-						feature("Burrow tones", c -> c.dianaSounds, (c, v) -> c.dianaSounds = v).recommended().when(c -> c.diana)
+						feature("Burrow tones", c -> c.dianaSounds, (c, v) -> c.dianaSounds = v).loud().recommended().when(c -> c.diana)
 								.note("The spade found one - its kind is known (a tone each) - it waits to be closed").keywords("diana sound tone burrow found close"),
 						menu("Diana: tone of a big drop", new String[] {"Level up", "Chime", "Bell", "Fanfare", "None"}, c -> c.dianaDropSound, (c, i) -> c.dianaDropSound = i)
 								.when(c -> c.diana).keywords("diana sound tone chimera drop"),
-						feature("Warning when you dig without a Griffin", c -> c.dianaGriffinWarn, (c, v) -> c.dianaGriffinWarn = v).recommended().when(c -> c.diana)
+						feature("Warning when you dig without a Griffin", c -> c.dianaGriffinWarn, (c, v) -> c.dianaGriffinWarn = v).loud().recommended().when(c -> c.diana)
 								.note("The pet from the tab list").keywords("griffin pet diana spade warning"))
 				.group("Warps", "0 = show the hint whenever a warp brings you closer; a warp never lands you farther than you were.",
 						key("Diana: warp to the burrow or the shared mob", "@dianaWarp"),
@@ -131,7 +164,7 @@ final class CatalogWorld {
 								.note("The parties SBO players have listed - Diana, fishing, Kuudra and more. Look, see whether you fit, ask for a place; also /sg party")
 								.keywords("party finder sbo skyblockoverhaul join invite list lfg find party diana fishing kuudra mining slayer bestiary safari rift"),
 						// #full
-						feature("Join when a leader I asked invites me", c -> c.partyAccept, (c, v) -> c.partyAccept = v).essential()
+						feature("Join when a leader I asked invites me", c -> c.partyAccept, (c, v) -> c.partyAccept = v).apart().essential()
 								.note("Only leaders you asked in the party finder, up to two minutes after").keywords("party finder sbo accept invite join auto"),
 						// #end
 						key("Diana: tell the party where my rare mob is", "@dianaShare"),
@@ -169,7 +202,7 @@ final class CatalogWorld {
 		dianaLink.value = () -> GlassConfig.get().diana ? "On" : "Off";
 		Page events = area(page("Events", "Diana, Hoppity, the Chocolate Factory and more.", Symbols.STAR, Ui.ORANGE)
 				.group("Reminders", "",
-						feature("Remind me a minute before events", c -> c.eventReminders, (c, v) -> c.eventReminders = v).recommended(),
+						feature("Remind me a minute before events", c -> c.eventReminders, (c, v) -> c.eventReminders = v).loud().recommended(),
 						stepper("And this many minutes before", 0, 30, 1, c -> c.eventLead2, (c, v) -> c.eventLead2 = (int) v, v -> v < 2 ? "Off" : Math.round(v) + " min")
 								.when(c -> c.eventReminders).keywords("reminder minutes before early second lead time"),
 						feature("New Year Cake not picked up yet", c -> c.cakeReminder, (c, v) -> c.cakeReminder = v)
@@ -187,11 +220,11 @@ final class CatalogWorld {
 								.recommended()
 								.note("In the Dwarven Mines, from 15 minutes before")
 								.keywords("fallen star cult meeting dwarven mines timer"),
-						feature("Title when the Enchanted Time Clock is ready", c -> c.clockReady, (c, v) -> c.clockReady = v)
+						feature("Title when the Enchanted Time Clock is ready", c -> c.clockReady, (c, v) -> c.clockReady = v).loud()
 								.recommended()
 								.note("48 hours after each time warp")
 								.keywords("enchanted time clock warp cooldown ready reminder"),
-						feature("Title when Split or Steal is ready", c -> c.ubikReady, (c, v) -> c.ubikReady = v)
+						feature("Title when Split or Steal is ready", c -> c.ubikReady, (c, v) -> c.ubikReady = v).loud()
 								.recommended()
 								.note("After the game names its wait in the chat")
 								.keywords("ubik cube split or steal rift cooldown reminder"),
@@ -203,7 +236,7 @@ final class CatalogWorld {
 						feature("Eggs, new rabbits, duplicates, barn full", c -> c.hoppity, (c, v) -> c.hoppity = v).recommended()
 								.note("/sg eggs shows where eggs can lie on this island").keywords("hoppity egg eggs places locations where spots"),
 						feature("Eggs card", c -> c.hoppityCard, (c, v) -> c.hoppityCard = v).recommended().note("While you hunt eggs"),
-						feature("Title when Hoppity calls", c -> c.hoppityCallTitle, (c, v) -> c.hoppityCallTitle = v).recommended()
+						feature("Title when Hoppity calls", c -> c.hoppityCallTitle, (c, v) -> c.hoppityCallTitle = v).loud().recommended()
 								.keywords("hoppity call abiphone ring title"))
 				.group("Chocolate Factory", "",
 						feature("Button in the SkyBlock menu", c -> c.factoryButton, (c, v) -> c.factoryButton = v).recommended()
@@ -211,10 +244,10 @@ final class CatalogWorld {
 						feature("Helper: upgrades framed, card beside the menu", c -> c.chocolateHelper, (c, v) -> c.chocolateHelper = v).recommended()
 								.note("Green: you can pay for it. Star: pays for itself first. Also marks Hoppity's Collection and the milestones")
 								.keywords("chocolate factory helper highlight best upgrade employee barn time tower hitman prestige collection milestone"),
-						feature("Stray rabbits framed, with sound and title", c -> c.chocolateStray, (c, v) -> c.chocolateStray = v).recommended(),
-						feature("Titles for the Time Tower", c -> c.chocolateTower, (c, v) -> c.chocolateTower = v).recommended()
+						feature("Stray rabbits framed, with sound and title", c -> c.chocolateStray, (c, v) -> c.chocolateStray = v).loud().recommended(),
+						feature("Titles for the Time Tower", c -> c.chocolateTower, (c, v) -> c.chocolateTower = v).loud().recommended()
 								.note("A minute before it ends, and when all charges are there").keywords("chocolate factory time tower charge reminder"),
-						feature("Title when the best upgrade can be paid", c -> c.chocolateUpgradeTitle, (c, v) -> c.chocolateUpgradeTitle = v)
+						feature("Title when the best upgrade can be paid", c -> c.chocolateUpgradeTitle, (c, v) -> c.chocolateUpgradeTitle = v).loud()
 								.keywords("chocolate factory upgrade available warning"),
 						feature("Keys 1 to 7 click the employees", c -> c.chocolateKeys, (c, v) -> c.chocolateKeys = v)
 								.note("Only in the factory: one press, one click. Holding the key does nothing more").keywords("chocolate factory keybind hotkey employee number key"))
@@ -248,7 +281,7 @@ final class CatalogWorld {
 						feature("Crimson Reputation HUD", c -> c.crimsonReputationHud, (c, v) -> c.crimsonReputationHud = v).recommended()
 								.note("On the Crimson Isle: your rank, the way to the next, today's quests and what you still need")
 								.keywords("crimson reputation hud card faction rank quests"),
-						feature("Quest and boss success animations", c -> c.crimsonSuccess, (c, v) -> c.crimsonSuccess = v)
+						feature("Quest and boss success animations", c -> c.crimsonSuccess, (c, v) -> c.crimsonSuccess = v).loud()
 								.note("Uses your Effects setting"),
 						feature("Pablo's requested flower and nearby boss spawn", c -> c.crimsonAlerts, (c, v) -> c.crimsonAlerts = v).recommended())
 				.group("Minibosses and Matriarch", "",
@@ -256,12 +289,12 @@ final class CatalogWorld {
 								.recommended()
 								.note("Two minutes after one went down next to you")
 								.keywords("crimson miniboss respawn timer bladesoul ashfang duke outlaw magma boss"),
-						feature("Vanquisher alert", c -> c.vanquisherAlert, (c, v) -> c.vanquisherAlert = v).recommended(),
+						feature("Vanquisher alert", c -> c.vanquisherAlert, (c, v) -> c.vanquisherAlert = v).loud().recommended(),
 						feature("Heavy Pearls: the shortest round and the way out", c -> c.heavyPearls, (c, v) -> c.heavyPearls = v).recommended()
 								.note("In the Belly of the Beast: on foot and over jumps, upwards, then to the pigs")
 								.keywords("heavy pearl pearls matriarch belly beast route path exit balls crimson"))
 				.group("Trophy fish", "",
-						feature("Trophy show", c -> c.trophyShow, (c, v) -> c.trophyShow = v).recommended()
+						feature("Trophy show", c -> c.trophyShow, (c, v) -> c.trophyShow = v).loud().recommended()
 								.note("Every trophy fish and frog leaps out of the water, bigger by tier. Not with Effects Off").keywords("trophy fish frog animation pop up leap show"),
 						sw("Title for bronze too", c -> c.fishingTrophyBronze, (c, v) -> c.fishingTrophyBronze = v),
 						feature("Trophy collection card", c -> c.trophyCard, (c, v) -> c.trophyCard = v).recommended(),
@@ -280,16 +313,16 @@ final class CatalogWorld {
 						feature("Arachne on the board", c -> c.arachneTimer, (c, v) -> c.arachneTimer = v).recommended()
 								.note("Callings on the altar, the seconds until she comes, the fight's time, then how long the kill took")
 								.keywords("arachne calling crystal spawn timer countdown kill time board spider den"),
-						feature("Title when Arachne comes", c -> c.arachneTitle, (c, v) -> c.arachneTitle = v).recommended()
+						feature("Title when Arachne comes", c -> c.arachneTitle, (c, v) -> c.arachneTitle = v).loud().recommended()
 								.keywords("arachne spawn title alert"),
 						feature("Her chat lines only near her Sanctuary", c -> c.arachneChatHide, (c, v) -> c.arachneChatHide = v).recommended()
 								.note("\"[BOSS] Arachne\" lines are hidden while you are elsewhere in the Den").keywords("arachne chat hide boss lines spam"),
 						feature("Arachne, brood and keepers glow", c -> c.arachneGlow, (c, v) -> c.arachneGlow = v).soft().recommended()
 								.note("Arachne red, her brood orange, her keepers violet").keywords("arachne glow esp brood keeper highlight"))
 				.group("Broodmother", "From the Broodmother line of the tab list.",
-						feature("Title when she is imminent", c -> c.broodmotherImminent, (c, v) -> c.broodmotherImminent = v).recommended()
+						feature("Title when she is imminent", c -> c.broodmotherImminent, (c, v) -> c.broodmotherImminent = v).loud().recommended()
 								.note("Time to go up to her").keywords("broodmother imminent soon spawn title"),
-						feature("Title when she has spawned", c -> c.broodmotherAlert, (c, v) -> c.broodmotherAlert = v).recommended()
+						feature("Title when she has spawned", c -> c.broodmotherAlert, (c, v) -> c.broodmotherAlert = v).loud().recommended()
 								.keywords("broodmother spawn alive title"))
 				.group("Relics", "The 28 hidden relics. A relic counts as found when you click its head (/sg relics).",
 						button("Relic guide: show / hide", () -> dev.skyglass.gui.LuckShow.say(dev.skyglass.nav.Relics.toggle(), SPIDER_COLOR))

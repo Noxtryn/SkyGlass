@@ -187,7 +187,8 @@ public final class CommissionHud {
 				SHOWN.clear();
 				return;
 			}
-			draw(g, mc.font, cfg, CommissionPace.shown(list)); // 2.6: moved on by what was mined / killed since the tab list
+			list = CommissionPace.shown(list); // 2.6: moved on by what was mined / killed since the tab list
+			draw(g, mc.font, cfg, list);
 		} catch (Throwable dbgEx) {
 			dev.skyglass.debug.DebugLog.error("mining.CommissionHud:131", dbgEx);
 			// a strange tab list must never break the HUD
@@ -242,7 +243,7 @@ public final class CommissionHud {
 			// every shape of the card in one element; then the icons, then the words
 			Glass.begin();
 			try {
-				dev.skyglass.gui.GlassKit.pane(g, 0, 0, w, h, r, open);
+				dev.skyglass.gui.GlassKit.pane(g, 0, 0, w, h, r, open, Hues.COMMISSIONS);
 				if (!plain) Bands.head(g, 0, 0, w, r, Hues.COMMISSIONS, open);
 				int ry = head;
 				for (Entry e : list) {

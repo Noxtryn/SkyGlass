@@ -1,5 +1,6 @@
 package dev.skyglass.foraging;
 
+import dev.skyglass.pace.Beat;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -28,7 +29,6 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.zip.GZIPInputStream;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -77,7 +77,7 @@ public final class ShardExport {
 	private static final Map<String, Integer> LEVELS = new HashMap<>();
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(ShardExport::tick);
+		Beat.end("foraging.ShardExport", ShardExport::tick);
 	}
 
 	/** /sg shards export. Only in the owner's own build. */

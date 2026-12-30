@@ -227,8 +227,8 @@ public final class GhostMoney {
 		clinks++;
 		float pitch = Math.min(2f, 1.1f + clinks * 0.06f);
 		if (earned) {
-			if (clinks == 1) mc.player.playSound(SoundEvents.NOTE_BLOCK_CHIME.value(), 0.45f, 1.45f);
-			mc.player.playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 0.25f, pitch);
-		} else mc.player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.18f, pitch);
+			if (clinks == 1) dev.skyglass.sound.Tones.play(SoundEvents.NOTE_BLOCK_CHIME.value(), 0.45f, 1.45f);
+			dev.skyglass.sound.Tones.play(SoundEvents.AMETHYST_BLOCK_CHIME, 0.25f, pitch);
+		} else dev.skyglass.sound.Tones.play(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.18f, pitch);
 	}
 }

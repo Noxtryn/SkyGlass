@@ -1,5 +1,6 @@
 package dev.skyglass.events;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.BoardState;
 import dev.skyglass.board.Island;
@@ -7,7 +8,6 @@ import dev.skyglass.config.GlassConfig;
 import dev.skyglass.gui.Titles;
 import dev.skyglass.rift.RiftLogic;
 import dev.skyglass.rift.RiftRun;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.sounds.SoundEvents;
 
@@ -19,7 +19,7 @@ public final class RiftTime {
 	private static RiftLogic.Visit visit = new RiftLogic.Visit();
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(RiftTime::tick);
+		Beat.end("events.RiftTime", RiftTime::tick);
 	}
 
 	public static void reset() {
@@ -57,7 +57,7 @@ public final class RiftTime {
 			if (due != Integer.MAX_VALUE) {
 				warned = due;
 				Titles.show("RIFT TIME", RiftLogic.clock(left) + " left", left <= 60 ? 0xFF5555 : 0xFFB454);
-				mc.player.playSound(SoundEvents.NOTE_BLOCK_BELL.value(), 0.8f, left <= 60 ? 0.7f : 1f);
+				dev.skyglass.sound.Tones.play(SoundEvents.NOTE_BLOCK_BELL.value(), 0.8f, left <= 60 ? 0.7f : 1f);
 			}
 		}
 		RiftRun.tick(mc, st, now);

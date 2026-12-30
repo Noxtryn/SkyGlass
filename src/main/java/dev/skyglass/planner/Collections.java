@@ -1,11 +1,11 @@
 package dev.skyglass.planner;
 
+import dev.skyglass.pace.Beat;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 import dev.skyglass.SkyGlass;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.data.ItemUtil;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
@@ -57,7 +57,7 @@ public final class Collections {
 	public static void init() {
 		file = GlassConfig.dir().resolve("collections.json");
 		load();
-		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+		Beat.end("planner.Collections", mc -> {
 			if (mc.gui.screen() instanceof AbstractContainerScreen<?> s && System.currentTimeMillis() - readAt > 1000) {
 				readAt = System.currentTimeMillis();
 				try {

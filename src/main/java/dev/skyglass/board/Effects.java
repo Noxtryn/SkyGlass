@@ -1,9 +1,8 @@
 package dev.skyglass.board;
+import dev.skyglass.pace.Beat;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.gui.LuckShow;
 import dev.skyglass.util.Rx;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.EndTick;
 import net.minecraft.client.Minecraft;
 
 import java.util.Locale;
@@ -74,10 +73,10 @@ public final class Effects {
 	}
 
 	private static boolean warned;
-	private static int ticks;
+	private static int ticks = dev.skyglass.pace.Beat.phase();
 
 	public static void init() {
-		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+		Beat.end("board.Effects", mc -> {
 			if (++ticks % 20 == 0) warn(mc);
 		});
 	}

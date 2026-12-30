@@ -12,7 +12,8 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
  * the rectangle lands where the player put it. A moved element is kept as a fraction of the free space on each axis: 0 = against the
  * left / top edge, 1 = against the right / bottom edge, so it stays in place on every screen size and grows away from the edge it sits at.
  * <p>
- * 5.0: elements no longer hang under one another (the stacks of 2.6 are gone, the owner's wish) - each one stays exactly where it is.
+ * 5.0: elements no longer hang under one another (the stacks of 2.6 are gone, the owner's wish). 27.12.2026, asked for: where one would cover another it
+ * makes room ({@link HudStack} at the top, {@link HudRoom} everywhere else); its place in the config stays as it is.
  */
 public final class HudLayout {
 	private HudLayout() {
@@ -20,6 +21,10 @@ public final class HudLayout {
 
 	/** One movable element: its key in the config, its name in the editor and a size for it before it was ever drawn. */
 	public record Element(String id, String name, int w, int h) {
+		/** A music card can be placed even before the player has started a song. */
+		public boolean previewWhenIdle() {
+			return this == NowPlaying.ELEMENT && GlassConfig.get().nowPlaying;
+		}
 	}
 
 	/** Every place of the HUD editor. Extra parts of a build of their own add theirs at start ({@link #add}; 1.59.38). */
@@ -28,7 +33,7 @@ public final class HudLayout {
 			new Element("board", "Scoreboard", 158, 200),
 			new Element("commissions", "Commissions", 150, 84),
 			new Element("shaft_pity", "Mineshaft Pity", 164, 48),
-			new Element("stats", "FPS / Ping / TPS / CPS", 240, 17),
+			new Element("stats", "FPS / Ping / TPS / CPS", 285, 26),
 			new Element("hollows_map", "Crystal Hollows map", 128, 128),
 			new Element("nav", "Navigation", 150, 20),
 			new Element("boss", "Boss bars", 182, 22),
@@ -44,6 +49,7 @@ public final class HudLayout {
 			new Element("chestcount", "Powder chests waiting", 9, 9),
 			new Element("end", "Final Destination kills", 156, 110),
 			new Element("pet", "Pet", 120, 36),
+			NowPlaying.ELEMENT,
 			new Element("agentpet", "Agent Pet", 56, 56),
 			new Element("deploy", "Power orb", 96, 16),
 			new Element("farming", "Farming", 160, 130),
@@ -60,6 +66,7 @@ public final class HudLayout {
 			new Element("bestiary", "Bestiary", 176, 118),
 			new Element("crimson-reputation", "Crimson Reputation", 176, 120),
 			new Element("route", "Waypoints", 145, 57),
+			new Element("ghost", "Ghost race", 86, 27),
 			new Element("crown-avarice", "Crown of Avarice", 154, 74),
 			new Element("diana", "Diana", 140, 81),
 			new Element("trophies", "Trophy collection", 242, 123),
@@ -68,12 +75,14 @@ public final class HudLayout {
 			new Element("hoppity", "Hoppity's Hunt", 150, 110),
 			new Element("fishing", "Sea creatures", 176, 200),
 			new Element("bite", "Fishing countdown / bite", 110, 40),
+			new Element("beach", "Beach ball", 156, 92),
 			new Element("today", "Today (todos)", 168, 60),
 			new Element("ghosts", "Ghost grinding", 158, 108),
 			new Element("money", "Profit card", 184, 150),
 			new Element("safari", "Critter Safari", 176, 170),
 			new Element("treetitle", "Tree gift title", 150, 26),
 			new Element("breaktimer", "Break timer", 46, 15),
+			new Element("bosstimer", "Dungeon boss timer", 84, 38),
 			new Element("worms", "Worms / Scatha", 160, 110),
 			new Element("nucleus", "Crystal Nucleus", 168, 150),
 			new Element("kings", "King Talisman", 164, 150));
@@ -100,7 +109,9 @@ public final class HudLayout {
 		Long t = SEEN.get(id);
 		return t != null && System.currentTimeMillis() - t < ms;
 	}
-	private static final Map<String, Long> SEEN = new HashMap<>();
+	private static final Map<String, Long> SEEN = new HashMap<>(), CAME = new HashMap<>();
+	/** Longer than this out of sight, and it comes in anew. */
+	private static final long GONE = 600;
 
 	/**
 	 * Starts drawing an element whose own spot is x, y, w, h (screen units, its own scale included). Always pair with {@link #end}.
@@ -108,7 +119,8 @@ public final class HudLayout {
 	public static void begin(GuiGraphicsExtractor g, String id, float x, float y, float w, float h) {
 		LAST.put(id, new Box(x, y, w, h));
 		long now = System.currentTimeMillis();
-		SEEN.put(id, now);
+		Long seen = SEEN.put(id, now);
+		if (seen == null || now - seen > GONE) CAME.put(id, now);
 		if (net.minecraft.client.Minecraft.getInstance().gui.screen() == null) gameAt = now;
 		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.hud(id);
 		g.pose().pushMatrix();
@@ -119,6 +131,18 @@ public final class HudLayout {
 		}
 		GlassConfig.HudPos p = GlassConfig.get().hudPos.get(id);
 		Box base = p == null ? new Box(x, y, w, h) : place(p, w, h, g.guiWidth(), g.guiHeight());
+		if (!(mc.gui.screen() instanceof HudEditorScreen)) { // in the editor all stands where it was put
+			float down = HudStack.down(id, base, g.guiWidth(), now);
+			if (HudStack.middle(id, base, g.guiWidth())) {
+				HudRoom.taken(id, new Box(base.x(), base.y() + down, base.w(), base.h()), now);
+				if (down != 0) g.pose().translate(0, down);
+			} else {
+				float[] by = HudRoom.move(id, base, g.guiWidth(), g.guiHeight(), now);
+				if (by != null) g.pose().translate(by[0], by[1]);
+			}
+		}
+		// a card comes in from its side; the small ones at the crosshair (ticks, timers) and what is seen in the editor stand at once
+		if (h >= 40 && gameAt == now) dev.skyglass.ui.Flow.card(g, now - CAME.getOrDefault(id, 0L), base.x(), base.y(), base.w(), base.h(), g.guiWidth());
 		if (p == null) return;
 		g.pose().translate(base.x(), base.y());
 		g.pose().scale(p.scale, p.scale);
@@ -148,7 +172,11 @@ public final class HudLayout {
 		net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
 		float sw = mc.getWindow().getGuiScaledWidth(), sh = mc.getWindow().getGuiScaledHeight();
 		Box base = base(id, sw, sh);
-		return base;
+		if (base == null || mc.gui.screen() instanceof HudEditorScreen) return base;
+		float[] by = HudRoom.of(id);
+		if (by != null) return new Box(base.x() + by[0], base.y() + by[1], base.w(), base.h());
+		float down = HudStack.of(id);
+		return down == 0 ? base : new Box(base.x(), base.y() + down, base.w(), base.h());
 	}
 
 	/** Drawn in the last moment (the editor shows the others as outlines). */
@@ -186,6 +214,7 @@ public final class HudLayout {
 			case "bite" -> new Box((sw - w) / 2, (sh - h) / 2, w, h);
 			case "end" -> new Box(6, Math.round(sh * 0.36f), w, h);
 			case "fishing" -> new Box(6, Math.round(sh * 0.30f), w, h);
+			case "now playing" -> new Box(6, NowPlaying.top(sh), w, h);
 			case "pet" -> new Box(sw - 5 - w, sh - h - 7, w, h);
 			case "deploy" -> new Box(sw / 2 + 100, sh - 40, w, h);
 			case "farming" -> new Box(6, Math.round(sh * 0.36f), w, h);
@@ -193,11 +222,13 @@ public final class HudLayout {
 				int[] p = dev.skyglass.garden.GardenHud.spot(e.id(), Math.round(sw), Math.round(sh));
 				yield new Box(p[0], p[1], w, h);
 			}
+			case "beach" -> new Box(6, Math.max(4, sh - 230), w, h);
 			case "slayerboss" -> new Box((sw - w) / 2, 26, w, h);
 			case "slayersession" -> new Box(6, Math.round(sh * 0.33f), w, h);
 			case "foraging" -> new Box(6, Math.round(sh * 0.36f), w, h);
 			case "safari" -> new Box(6, Math.round(sh * 0.28f), w, h);
-			case "lasso" -> new Box((sw - w) / 2, sh / 2 + 14, w, h);
+			case "ghost" -> new Box((sw - w) / 2, sh / 2 + 34, w, h);
+			case "lasso", "bosstimer" -> new Box((sw - w) / 2, sh / 2 + 14, w, h);
 			case "treetitle" -> new Box((sw - w) / 2, sh / 2 - 58, w, h);
 			case "crown-avarice" -> new Box(6, Math.max(26, Math.round(sh * .62f) - h), w, h);
 			case "diana" -> new Box(6, Math.round(sh * 0.36f), w, h);

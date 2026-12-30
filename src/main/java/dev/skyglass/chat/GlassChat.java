@@ -331,7 +331,10 @@ public final class GlassChat {
 		}
 		if (ph > 0) {
 			if (dev.skyglass.gui.Theme.classic()) Glass.rect(g, x0, top, x0 + pw, top + ph, Glass.mulAlpha(0x66000000, open)); // as Minecraft's own chat
-			else Glass.surface(g, x0, top, pw, ph, r, open, 0); // 2.3: the website's glass
+			else { // 2.3: the website's glass; 25.12.2026: with the light every card has, quieter
+				Glass.surface(g, x0, top, pw, ph, r, open, 0);
+				dev.skyglass.ui.Lux.air(g, x0, top, pw, ph, Math.min(r, Math.min(pw, ph) / 2f), cfg.accent, 0.7f, open);
+			}
 		}
 		if (!c.tabs()) return;
 

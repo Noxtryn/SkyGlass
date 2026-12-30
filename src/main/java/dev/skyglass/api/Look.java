@@ -41,7 +41,7 @@ public final class Look {
 
 	/** Effects: 0 off, 1 minimal (the default), 2 full. */
 	public static int fx() {
-		return Math.max(0, Math.min(2, GlassConfig.get().effects));
+		return Math.max(0, dev.skyglass.pace.Brake.cap(GlassConfig.get().effects));
 	}
 
 	/** The corner radius of a window in GUI pixels. */

@@ -6,6 +6,7 @@ import dev.skyglass.data.ItemUtil;
 import dev.skyglass.gui.Glass;
 import dev.skyglass.gui.GlassContainers;
 import dev.skyglass.gui.GlassKit;
+import dev.skyglass.gui.ItemPictures;
 import dev.skyglass.gui.Theme;
 import dev.skyglass.ui.Controls;
 import dev.skyglass.ui.Symbols;
@@ -285,7 +286,7 @@ public final class ShardNeeds {
 			int sw = pw - 2 * PAD;
 			Glass.begin();
 			try {
-				GlassKit.pane(g, px, py, pw, ph, Math.max(6, Math.min(12, GlassConfig.get().cornerRadius + 4)));
+				GlassKit.sheet(g, px, py, pw, ph, Math.max(6, Math.min(12, GlassConfig.get().cornerRadius + 4)));
 				Symbols.draw(g, Symbols.GEM, px + PAD, py + 6, 0xFF000000 | TINT);
 				int hov = inside(mx, my, px + PAD, segY, sw, 16) ? Math.min(TABS.length - 1, (mx - px - PAD) * TABS.length / sw) : -1;
 				Controls.segmented(g, font, texts, px + PAD, segY, sw, TABS, sel, tab, hov, 1f);
@@ -371,7 +372,7 @@ public final class ShardNeeds {
 					Need n = rows.get(i);
 					ItemStack icon = Icons.of(Shards.idOf(n.name()));
 					if (icon == null) icon = PICTURES.get(n.name());
-					if (icon != null) g.item(icon, px + PAD - 2, base + i * ROW + 4);
+					if (icon != null) ItemPictures.item(g, icon, px + PAD - 2, base + i * ROW + 4);
 				}
 				for (int i = first; i < last; i++) {
 					Need n = rows.get(i);

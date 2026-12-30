@@ -74,6 +74,39 @@ public final class SkyGlassCommands {
 							mc.execute(() -> mc.gui.setScreen(new dev.skyglass.party.PartyScreen(null)));
 							return 1;
 						}))
+						.then(ClientCommands.literal("photo").executes(c -> { // SkyGlass 7: the world without the HUD
+							Minecraft mc = c.getSource().getClient();
+							mc.execute(() -> dev.skyglass.photo.Photo.take(mc));
+							return 1;
+						}))
+						.then(ClientCommands.literal("race").executes(c -> { // SkyGlass 7: start and finish of a course of your own
+							Minecraft mc = c.getSource().getClient();
+							mc.execute(() -> dev.skyglass.race.Ghost.key(mc));
+							return 1;
+						}).then(ClientCommands.literal("clear").executes(c -> {
+							c.getSource().sendFeedback(Component.literal(dev.skyglass.race.Ghost.clear()));
+							return 1;
+						})))
+						.then(ClientCommands.literal("replay").executes(c -> { // SkyGlass 7: how this session went
+							Minecraft mc = c.getSource().getClient();
+							mc.execute(() -> mc.gui.setScreen(new dev.skyglass.replay.ReplayScreen()));
+							return 1;
+						}))
+						.then(ClientCommands.literal("coach").executes(c -> { // 24.12.2026: what to do next, goals, gear and guides
+							Minecraft mc = c.getSource().getClient();
+							mc.execute(() -> mc.gui.setScreen(new dev.skyglass.coach.CoachScreen(null)));
+							return 1;
+						}).then(ClientCommands.argument("words", com.mojang.brigadier.arguments.StringArgumentType.greedyString()).executes(c -> {
+							Minecraft mc = c.getSource().getClient();
+							String words = com.mojang.brigadier.arguments.StringArgumentType.getString(c, "words");
+							mc.execute(() -> mc.gui.setScreen(dev.skyglass.coach.CoachScreen.searching(null, words)));
+							return 1;
+						})))
+						.then(ClientCommands.literal("map").requires(s -> dev.skyglass.Preview.MAP).executes(c -> { // 24.12.2026: all of the island, from above
+							Minecraft mc = c.getSource().getClient();
+							mc.execute(() -> mc.gui.setScreen(new dev.skyglass.map.MapScreen(null)));
+							return 1;
+						}))
 						.then(ClientCommands.literal("hubmap").executes(c -> { // 6.4: your own picture on the map that hangs in the Hub
 							Minecraft mc = c.getSource().getClient();
 							mc.execute(() -> mc.gui.setScreen(new dev.skyglass.world.HubMapScreen(null)));
@@ -149,6 +182,13 @@ public final class SkyGlassCommands {
 						.then(ClientCommands.literal("status").executes(c -> { // what SkyGlass reads right now (1.57.19)
 							c.getSource().getClient().execute(() -> {
 								for (String l : dev.skyglass.debug.Status.lines()) c.getSource().sendFeedback(Component.literal("[SkyGlass] " + l));
+							});
+							return 1;
+						}))
+						.then(ClientCommands.literal("perf").executes(c -> { // 27.12.2026: which part of SkyGlass costs how much
+							Minecraft mc = c.getSource().getClient();
+							mc.execute(() -> {
+								for (String l : dev.skyglass.pace.Cost.report(mc.getFps())) c.getSource().sendFeedback(Component.literal("[SkyGlass] " + l));
 							});
 							return 1;
 						}))
@@ -776,7 +816,7 @@ public final class SkyGlassCommands {
 										}))))
 				// after the point: three numbers are one, everything else is a name
 				.then(ClientCommands.argument("ore", StringArgumentType.greedyString())
-						.suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(dev.skyglass.mining.TunnelOres.names(), b))
+						.suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(dev.skyglass.mining.TunnelOres.suggestions(), b))
 						.executes(c -> {
 							c.getSource().sendFeedback(Component.literal("[SkyGlass] ").append(dev.skyglass.mining.TunnelOres.go(StringArgumentType.getString(c, "ore"))));
 							return 1;

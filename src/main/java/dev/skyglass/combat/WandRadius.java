@@ -44,7 +44,8 @@ public final class WandRadius {
 		ring(Vec3.atCenterOf(b.getBlockPos()).add(0, 0.6, 0), 10, 0xFFC77DFF);
 	}
 
-	private static void ring(Vec3 c, double r, int argb) {
+	/** A ring lying on the ground; walls hide it. */
+	public static void ring(Vec3 c, double r, int argb) {
 		Vec3 prev = new Vec3(c.x + r, c.y, c.z);
 		for (int i = 1; i <= SEGMENTS; i++) {
 			double a = Math.PI * 2 * i / SEGMENTS;

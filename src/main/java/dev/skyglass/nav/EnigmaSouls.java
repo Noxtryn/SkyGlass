@@ -1,5 +1,6 @@
 package dev.skyglass.nav;
 
+import dev.skyglass.pace.Beat;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -18,7 +19,6 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -76,12 +76,12 @@ public final class EnigmaSouls {
 		ticks = 0;
 		return selected.name() + " · " + selected.area() + (isFound(selected) ? " (already recorded)" : "");
 	}
-	private static int ticks;
+	private static int ticks = dev.skyglass.pace.Beat.phase();
 
 	public static void init() {
 		file = GlassConfig.dir().resolve("enigmasouls.json");
 		load();
-		ClientTickEvents.END_CLIENT_TICK.register(EnigmaSouls::tick);
+		Beat.end("nav.EnigmaSouls", EnigmaSouls::tick);
 		ClientReceiveMessageEvents.GAME.register((msg, overlay) -> {
 			if (overlay) return;
 			String t = msg.getString();

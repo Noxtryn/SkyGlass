@@ -25,7 +25,10 @@ public final class GlassUi {
 
 	/** A GUI sprite is about to be drawn: draws its glass counterpart and returns true, or returns false to let vanilla draw. */
 	public static boolean sprite(GuiGraphicsExtractor g, Identifier id, int x, int y, int w, int h, int color) {
-		if (w <= 0 || h <= 0 || !"minecraft".equals(id.getNamespace()) || !on()) return false;
+		if (w <= 0 || h <= 0) return false;
+		if (!"minecraft".equals(id.getNamespace())) return RecipeGlass.sprite(g, id, x, y, w, h, color); // 26.12.2026: RRV and SkyRecipes
+		if (RecipeGlass.here() && RecipeGlass.game(g, id.getPath(), x, y, w, h)) return true;
+		if (!on()) return false;
 		GlassConfig cfg = GlassConfig.get();
 		float a = (color >>> 24) / 255f;
 		switch (id.getPath()) {
@@ -240,6 +243,11 @@ public final class GlassUi {
 	}
 
 	private static void field(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean focused, float alpha) {
+		field(g, x, y, w, h, focused, alpha, -1);
+	}
+
+	/** The same with an edge in a colour of its own ({@code rimRgb} below 0: the usual one). */
+	static void field(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean focused, float alpha, int rimRgb) {
 		GlassConfig c = GlassConfig.get();
 		float hv = hover(x, y, w, h, focused);
 		if (Theme.classic()) {
@@ -249,7 +257,7 @@ public final class GlassUi {
 		int r = Math.max(3, Math.min(h / 2, c.cornerRadius - 2));
 		int a = Math.round(255 * dev.skyglass.gui.Theme.dense(Math.min(0.94f, 0.42f + dev.skyglass.gui.Theme.opacity() * 0.55f)) * alpha);
 		Glass.round(g, x, y, w, h, r, Glass.argb(a, Glass.lerp(dev.skyglass.gui.Theme.tint(), 0x000000, 0.55f)), Glass.argb(a, Glass.lerp(dev.skyglass.gui.Theme.tint(), 0x000000, 0.3f)));
-		Glass.outline(g, x, y, w, h, r, mul(Glass.lerp(0x40FFFFFF, Glass.argb(0xF0, Glass.lighten(c.accent, 0.15f)), hv), alpha));
+		Glass.outline(g, x, y, w, h, r, mul(rimRgb >= 0 ? Glass.argb(0xE6, rimRgb) : Glass.lerp(0x40FFFFFF, Glass.argb(0xF0, Glass.lighten(c.accent, 0.15f)), hv), alpha));
 		if (hv > 0.03f) Glass.outline(g, x - 1, y - 1, w + 2, h + 2, r + 1, Glass.argb(Math.round(0x50 * hv * alpha), c.accent));
 	}
 

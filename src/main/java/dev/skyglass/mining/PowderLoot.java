@@ -1,5 +1,6 @@
 package dev.skyglass.mining;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.ui.Signs;
 import dev.skyglass.ui.Hues;
 import dev.skyglass.board.BoardReader;
@@ -20,7 +21,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -163,7 +163,7 @@ public final class PowderLoot {
 		ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
 			if (!overlay) onChat(message.getString());
 		});
-		ClientTickEvents.END_CLIENT_TICK.register(PowderLoot::tick);
+		Beat.end("mining.PowderLoot", PowderLoot::tick);
 	}
 
 	// ------------------------------------------------------------------------------------------------ reading --
@@ -273,7 +273,7 @@ public final class PowderLoot {
 		card = null; // built again with this chest
 	}
 
-	private static int sampleTick;
+	private static int sampleTick = dev.skyglass.pace.Beat.phase();
 
 	private static void tick(Minecraft mc) {
 		checkWorld(mc);
@@ -540,10 +540,9 @@ public final class PowderLoot {
 		w.hero(Prices.fmt(of.gemstone / hours), "powder/h").heroColor(0xFF000000 | Hues.POWDER);
 		w.row(null, "In total", Ui.FIELD, String.format(Locale.ROOT, "%,d", of.gemstone), "", 0xFF000000 | Hues.POWDER).sign(Signs.POWDER);
 		w.row("Time", dev.skyglass.mmm.Grind.time(of.activeMs), !all && now - lastAt > ACTIVE_MS ? "paused" : "").sign(Signs.CLOCK);
-		if (BALANCE.result().isEmpty()) w.row(null, "Balance check", Ui.FIELD, BALANCE.pending() ? "waiting…" : "not possible", "", Ui.SECONDARY).sign(Signs.INFO);
-		else for (Stat stat : POWDERS) {
+		for (Stat stat : POWDERS) { // only where the balance says something else than the chests did
 			var check = BALANCE.result().get(stat);
-			if (check == null) continue;
+			if (check == null || check.matches()) continue;
 			String observed = String.format(Locale.ROOT, "%+,d", check.observed());
 			String details = check.matches() ? "Matches chest chat" : String.format(Locale.ROOT, "Chest chat %+,d", check.estimated());
 			w.row(stat.shown + " balance", observed, details).sign(check.matches() ? Signs.CHECK : Signs.INFO, check.matches() ? Hues.GOOD : Hues.MONEY);

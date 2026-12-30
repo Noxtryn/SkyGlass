@@ -1,5 +1,6 @@
 package dev.skyglass.foraging;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.BoardState;
 import dev.skyglass.config.GlassConfig;
@@ -19,7 +20,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -46,7 +46,9 @@ public final class SafariRun {
 	private static boolean active, endShown, wumpaShown, warned10, warned5;
 	/** When the trip started; since when you hold no capsule (0: you hold some). */
 	private static long since, zeroSince;
-	private static int captured = -1, capsules = -1, ticks, away;
+	private static int captured = -1, capsules = -1, ticks, away, there;
+	/** So many ticks in a row it has to be the Safari: right after you left it, the board still says so for a moment. */
+	private static final int SURE = 40;
 	private static Object lastLevel;
 	private static final Set<String> CAUGHT = new LinkedHashSet<>();
 	private static final Map<String, Integer> ITEMS = new HashMap<>();
@@ -54,7 +56,7 @@ public final class SafariRun {
 	private static long cardAt;
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(SafariRun::tick);
+		Beat.end("foraging.SafariRun", SafariRun::tick);
 		ClientReceiveMessageEvents.GAME.register((msg, overlay) -> {
 			if (!overlay && active) chat(msg.getString().strip());
 		});
@@ -93,14 +95,18 @@ public final class SafariRun {
 	private static void tick(Minecraft mc) {
 		if (mc.level != lastLevel) { // another world: leaving the Safari ends the trip at once (no reading of the next world's inventory)
 			lastLevel = mc.level;
+			there = 0;
 			if (active) end();
 		}
 		if (mc.player == null || mc.level == null) return;
 		long now = System.currentTimeMillis();
 		if (HuntingEsp.inSafari()) {
 			away = 0;
-			if (!active) start(now);
-		} else if (active && ++away > 60) end();
+			if (!active && ++there > SURE) start(now);
+		} else {
+			there = 0;
+			if (active && ++away > 60) end();
+		}
 		if (!active || ++ticks % 10 != 0) return;
 		BoardState st = BoardReader.state();
 		if (st != null) {
@@ -137,7 +143,7 @@ public final class SafariRun {
 			if (!endShown && now - zeroSince > 7_000 && now - since > 30_000) {
 				endShown = true;
 				String key = keyName("warp torrhus");
-				Titles.show("Out of capsules", key != null ? "Press " + key + " for /warp torrhus" : "/warp torrhus takes you back", Ui.ORANGE);
+				Titles.act("Out of capsules", key != null ? "Press " + key + " for /warp torrhus" : "/warp torrhus takes you back", Ui.ORANGE);
 			}
 		}
 		capsules = caps;

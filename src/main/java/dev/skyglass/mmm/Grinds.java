@@ -1,5 +1,6 @@
 package dev.skyglass.mmm;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.BoardTracker;
 import dev.skyglass.board.Island;
@@ -14,7 +15,6 @@ import dev.skyglass.ui.Ui;
 import dev.skyglass.ui.Widget;
 import java.util.List;
 import java.util.function.Predicate;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 
 /**
@@ -117,6 +117,7 @@ public final class Grinds {
 	/** A drop the profit tracker books for an activity ({@code delta} below nothing: it went into a craft). Called before it is in the tracker's own numbers. */
 	public static void onGain(ProfitRules.Activity activity, String id, String name, long delta) {
 		if (activity == null) return;
+		dev.skyglass.replay.Replay.gain(id, name, delta);
 		Island island = BoardReader.island();
 		long now = System.currentTimeMillis();
 		for (Grind g : ALL) {
@@ -128,7 +129,7 @@ public final class Grinds {
 	private static int zealots;
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(Grinds::tick);
+		Beat.end("mmm.Grinds", Grinds::tick);
 	}
 
 	private static void tick(Minecraft mc) {

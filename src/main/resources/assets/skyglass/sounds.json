@@ -1,5 +1,272 @@
 {
 	"coop_message": {
-		"sounds": ["skyglass:coop_message"]
+		"sounds": [
+			"skyglass:coop_message"
+		]
+	},
+	"gemstone_break": {
+		"sounds": [
+			"skyglass:gemstone_break"
+		]
+	},
+	"tone_neon_tick": {
+		"sounds": [
+			"skyglass:tone_neon_tick"
+		]
+	},
+	"tone_neon_on": {
+		"sounds": [
+			"skyglass:tone_neon_on"
+		]
+	},
+	"tone_neon_off": {
+		"sounds": [
+			"skyglass:tone_neon_off"
+		]
+	},
+	"tone_neon_open": {
+		"sounds": [
+			"skyglass:tone_neon_open"
+		]
+	},
+	"tone_neon_close": {
+		"sounds": [
+			"skyglass:tone_neon_close"
+		]
+	},
+	"tone_neon_pick": {
+		"sounds": [
+			"skyglass:tone_neon_pick"
+		]
+	},
+	"tone_neon_glint": {
+		"sounds": [
+			"skyglass:tone_neon_glint"
+		]
+	},
+	"tone_neon_ready": {
+		"sounds": [
+			"skyglass:tone_neon_ready"
+		]
+	},
+	"tone_neon_news": {
+		"sounds": [
+			"skyglass:tone_neon_news"
+		]
+	},
+	"tone_neon_done": {
+		"sounds": [
+			"skyglass:tone_neon_done"
+		]
+	},
+	"tone_neon_alert": {
+		"sounds": [
+			"skyglass:tone_neon_alert"
+		]
+	},
+	"tone_neon_no": {
+		"sounds": [
+			"skyglass:tone_neon_no"
+		]
+	},
+	"tone_neon_rare": {
+		"sounds": [
+			"skyglass:tone_neon_rare"
+		]
+	},
+	"tone_click_tick": {
+		"sounds": [
+			"skyglass:tone_click_tick"
+		]
+	},
+	"tone_click_on": {
+		"sounds": [
+			"skyglass:tone_click_on"
+		]
+	},
+	"tone_click_off": {
+		"sounds": [
+			"skyglass:tone_click_off"
+		]
+	},
+	"tone_click_open": {
+		"sounds": [
+			"skyglass:tone_click_open"
+		]
+	},
+	"tone_click_close": {
+		"sounds": [
+			"skyglass:tone_click_close"
+		]
+	},
+	"tone_click_pick": {
+		"sounds": [
+			"skyglass:tone_click_pick"
+		]
+	},
+	"tone_click_glint": {
+		"sounds": [
+			"skyglass:tone_click_glint"
+		]
+	},
+	"tone_click_ready": {
+		"sounds": [
+			"skyglass:tone_click_ready"
+		]
+	},
+	"tone_click_news": {
+		"sounds": [
+			"skyglass:tone_click_news"
+		]
+	},
+	"tone_click_done": {
+		"sounds": [
+			"skyglass:tone_click_done"
+		]
+	},
+	"tone_click_alert": {
+		"sounds": [
+			"skyglass:tone_click_alert"
+		]
+	},
+	"tone_click_no": {
+		"sounds": [
+			"skyglass:tone_click_no"
+		]
+	},
+	"tone_click_rare": {
+		"sounds": [
+			"skyglass:tone_click_rare"
+		]
+	},
+	"tone_rave_tick": {
+		"sounds": [
+			"skyglass:tone_rave_tick"
+		]
+	},
+	"tone_rave_on": {
+		"sounds": [
+			"skyglass:tone_rave_on"
+		]
+	},
+	"tone_rave_off": {
+		"sounds": [
+			"skyglass:tone_rave_off"
+		]
+	},
+	"tone_rave_open": {
+		"sounds": [
+			"skyglass:tone_rave_open"
+		]
+	},
+	"tone_rave_close": {
+		"sounds": [
+			"skyglass:tone_rave_close"
+		]
+	},
+	"tone_rave_pick": {
+		"sounds": [
+			"skyglass:tone_rave_pick"
+		]
+	},
+	"tone_rave_glint": {
+		"sounds": [
+			"skyglass:tone_rave_glint"
+		]
+	},
+	"tone_rave_ready": {
+		"sounds": [
+			"skyglass:tone_rave_ready"
+		]
+	},
+	"tone_rave_news": {
+		"sounds": [
+			"skyglass:tone_rave_news"
+		]
+	},
+	"tone_rave_done": {
+		"sounds": [
+			"skyglass:tone_rave_done"
+		]
+	},
+	"tone_rave_alert": {
+		"sounds": [
+			"skyglass:tone_rave_alert"
+		]
+	},
+	"tone_rave_no": {
+		"sounds": [
+			"skyglass:tone_rave_no"
+		]
+	},
+	"tone_rave_rare": {
+		"sounds": [
+			"skyglass:tone_rave_rare"
+		]
+	},
+	"tone_choir_tick": {
+		"sounds": [
+			"skyglass:tone_choir_tick"
+		]
+	},
+	"tone_choir_on": {
+		"sounds": [
+			"skyglass:tone_choir_on"
+		]
+	},
+	"tone_choir_off": {
+		"sounds": [
+			"skyglass:tone_choir_off"
+		]
+	},
+	"tone_choir_open": {
+		"sounds": [
+			"skyglass:tone_choir_open"
+		]
+	},
+	"tone_choir_close": {
+		"sounds": [
+			"skyglass:tone_choir_close"
+		]
+	},
+	"tone_choir_pick": {
+		"sounds": [
+			"skyglass:tone_choir_pick"
+		]
+	},
+	"tone_choir_glint": {
+		"sounds": [
+			"skyglass:tone_choir_glint"
+		]
+	},
+	"tone_choir_ready": {
+		"sounds": [
+			"skyglass:tone_choir_ready"
+		]
+	},
+	"tone_choir_news": {
+		"sounds": [
+			"skyglass:tone_choir_news"
+		]
+	},
+	"tone_choir_done": {
+		"sounds": [
+			"skyglass:tone_choir_done"
+		]
+	},
+	"tone_choir_alert": {
+		"sounds": [
+			"skyglass:tone_choir_alert"
+		]
+	},
+	"tone_choir_no": {
+		"sounds": [
+			"skyglass:tone_choir_no"
+		]
+	},
+	"tone_choir_rare": {
+		"sounds": [
+			"skyglass:tone_choir_rare"
+		]
 	}
 }

@@ -38,7 +38,7 @@ holt beide Mods an festen Commits (`.github/workflows/build.yml`, `ref:`) und le
 Gebaut: `build.gradle` nimmt `libs/nested/skyattribute.jar` und `skyforge.jar` (nicht im Repo, tragen die Cloud-Adresse) nach
 `META-INF/jars/`, `fabric.mod.json` bekommt `"jars"` beim Bauen; ohne sie baut und läuft SkyGlass wie vorher. Brücke: Fabric-Einstieg
 `skyglass` in beiden Mods (`compat.SkyGlassBridge`, eine `Function<Object,Object>`: Screen → Dashboard, „name“/„version“/„chats“),
-in SkyGlass `ai.AiTools`. Einstellungen: Abschnitt **AI Tools** mit drei Apps (Icons 20–22 in `tools/icons/apps.html`), Seiten
+in SkyGlass `ai.AiTools`. Einstellungen: Abschnitt **AI Tools** mit drei Apps (Symbole 20–22 in `tools/icons/symbols.py`), Seiten
 „SkyGlass AI“ (Öffnen, Fragen übrig, Einwilligung, Kontext an/aus) und je eine für SkyAttribute/SkyForge (Öffnen, Version).
 - `build.gradle`: beide Jars als `include` (Fabric nested jars), feste Versionen; SkyGlass startet ohne sie genauso.
 - Einstellungen-App: neue Kategorie **AI Tools** (eigenes Icon) mit drei Einträgen: **SkyGlass AI**, **SkyAttribute**, **SkyForge**

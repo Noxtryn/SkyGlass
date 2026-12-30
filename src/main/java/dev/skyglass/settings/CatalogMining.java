@@ -32,7 +32,7 @@ final class CatalogMining {
 		// ---------------------------------------------------------------- Mining (+ effects)
 		Page miningFx = page("Effects & Moments", "How mining feels.", Symbols.PICKAXE, Ui.MINT)
 				.group("", "",
-						feature("Mining effects", c -> c.miningFx, (c, v) -> c.miningFx = v).recommended(),
+						feature("Mining effects", c -> c.miningFx, (c, v) -> c.miningFx = v).loud().recommended(),
 						sw("Sounds of the effects", c -> c.miningFxSounds, (c, v) -> c.miningFxSounds = v).when(c -> c.miningFx),
 						sw("Pristine: sparkles, +gems, combo", c -> c.miningPristineFx, (c, v) -> c.miningPristineFx = v).when(c -> c.miningFx),
 						sw("Pristine combo card next to the hotbar", c -> c.pristineCard, (c, v) -> c.pristineCard = v).when(c -> c.miningFx),
@@ -70,11 +70,11 @@ final class CatalogMining {
 								.keywords("mineshaft pity block quality left umber tungsten gemstone portal"),
 						sw("Card with the possible fossils", c -> c.fossilCard, (c, v) -> c.fossilCard = v).when(c -> c.fossilSolver).keywords("fossil card chance"))
 				.group("Glacite Mineshaft", "",
-						feature("Title: which mineshaft it is", c -> c.shaftTitle, (c, v) -> c.shaftTitle = v).recommended()
+						feature("Title: which mineshaft it is", c -> c.shaftTitle, (c, v) -> c.shaftTitle = v).loud().recommended()
 								.note("Right when you enter: JADE 1, RUBY CRYSTAL, VANGUARD").keywords("mineshaft type variant crystal vanguard littlefoot title which"),
 						sw("Your keys under that title", c -> c.shaftKeys, (c, v) -> c.shaftKeys = v).when(c -> c.shaftTitle)
 								.note("And a word when you carry no Ascension Rope").keywords("corpse key tungsten umber skeleton ascension rope"),
-						feature("Title: all corpses looted", c -> c.corpsesDone, (c, v) -> c.corpsesDone = v).recommended()
+						feature("Title: all corpses looted", c -> c.corpsesDone, (c, v) -> c.corpsesDone = v).loud().recommended()
 								.note("Needs Hypixel's Frozen Corpses widget in the tab list").keywords("corpse looted done title"),
 						feature("Scoreboard: what leaving pays now", c -> c.shaftBonus, (c, v) -> c.shaftBonus = v).recommended()
 								.note("Glacite Powder for scraps, corpses and cold").keywords("leave bonus glacite powder bye rope"),
@@ -127,7 +127,7 @@ final class CatalogMining {
 								.keywords("ghost visible invisible texture look preset smoke black pink creeper aurora ember gold esp"),
 						slider("Ghost size", 1.0, 1.6, 0.05, c -> c.ghostSize, (c, v) -> c.ghostSize = (float) v, v -> Math.round(v * 100) + "%")
 								.when(c -> ghosts() && c.ghostLook != 0).keywords("ghost size bigger scale wide"),
-						feature("Drops burst into coins", c -> c.ghostCoins, (c, v) -> c.ghostCoins = v).note("They fly into your money - the drop's colour glows at the edge")
+						feature("Drops burst into coins", c -> c.ghostCoins, (c, v) -> c.ghostCoins = v).loud().note("They fly into your money - the drop's colour glows at the edge")
 								.when(c -> ghosts()).keywords("ghost coins money particles drop effect glow ring pulse"),
 						feature("Drops as one chat line", c -> c.ghostChat, (c, v) -> c.ghostChat = v).note("Bold, in the drop's colour - the same drop counts up")
 								.when(c -> ghosts()).keywords("ghost chat line rare drop compact colour bold"),
@@ -158,8 +158,8 @@ final class CatalogMining {
 						feature("Commission mobs glow", c -> c.commMobGlow, (c, v) -> c.commMobGlow = v).soft().recommended()
 								.note("Goblins, Glacite Walkers, Treasure Hoarders … while it is open")
 								.keywords("commission mob glow esp goblin slayer glacite ice walker treasure hoarder automaton yog sludge thyst star sentry team treasurite corleone"),
-						feature("DONE title when a commission is complete", c -> c.miningTitles, (c, v) -> c.miningTitles = v).recommended(),
-						feature("Pickaxe ability READY title", c -> c.pickaxeReadyTitle, (c, v) -> c.pickaxeReadyTitle = v).essential()
+						feature("DONE title when a commission is complete", c -> c.miningTitles, (c, v) -> c.miningTitles = v).loud().recommended(),
+						feature("Pickaxe ability READY title", c -> c.pickaxeReadyTitle, (c, v) -> c.pickaxeReadyTitle = v).loud().essential()
 								.note("Big blue READY when it is back").keywords("pickaxe ability ready mining speed boost pickobulus cooldown"),
 						feature("Finished commissions framed in the menu", c -> c.commMenuDone, (c, v) -> c.commMenuDone = v).recommended()
 								.keywords("commission claim completed menu royal pigeon emissary"),
@@ -170,6 +170,10 @@ final class CatalogMining {
 						menu("Position", POSITIONS, c -> c.mineCommAnchor, (c, i) -> c.mineCommAnchor = i).when(c -> c.mineCommHud),
 						slider("Scale", 0.7, 1.5, 0.05, c -> c.mineCommScale, (c, v) -> c.mineCommScale = (float) v, PCT).when(c -> c.mineCommHud))
 				.group("While you mine", "The break timer measures how long each kind of block takes you - Mining Speed, boost and buffs included.",
+						feature("Gemstone sound", c -> c.gemstoneSound, (c, v) -> c.gemstoneSound = v).loud().recommended()
+								.note("A soft kick and a glint over the glass sound").keywords("gemstone mining break sound neon rave kick"),
+						button("Hear gemstone sound", dev.skyglass.sound.Tones::sampleGemstone).when(c -> c.tones && c.gemstoneSound)
+								.note("Uses Minecraft's Blocks volume and SkyGlass sound volume").keywords("gemstone sound test kick preview"),
 						feature("Break timer with ping offset", c -> c.breakTimer, (c, v) -> c.breakTimer = v).recommended()
 								.note("Green NEXT under the crosshair once the block is as good as broken").keywords("ping offset break timer mining speed next block"),
 						stepper("Extra lead", 0, 150, 10, c -> c.breakTimerLead, (c, v) -> c.breakTimerLead = (int) v, unit(" ms")).when(c -> c.breakTimer),
@@ -178,7 +182,7 @@ final class CatalogMining {
 								.note("Closes while it is on cooldown; green while it runs").keywords("pickaxe ability cooldown ring crosshair mining speed boost pickobulus timer"),
 						feature("Pickobulus preview", c -> c.pickoPreview, (c, v) -> c.pickoPreview = v).recommended()
 								.note("While it is ready: the space it hits and the ores in it").keywords("pickobulus preview box radius explosion blocks"),
-						feature("Titanium next to you: a pop", c -> c.titaniumAlert, (c, v) -> c.titaniumAlert = v).recommended().keywords("titanium alert"),
+						feature("Titanium next to you: a pop", c -> c.titaniumAlert, (c, v) -> c.titaniumAlert = v).loud().recommended().keywords("titanium alert"),
 						feature("HotM and HotF perk costs in the tooltip", c -> c.hotmCalc, (c, v) -> c.hotmCalc = v).recommended()
 								.note("Next 10 levels, to max, spent; a green level: your powder or whispers pay the next")
 								.keywords("hotm heart of the mountain powder token perk cost max calculator hotf heart of the forest whispers afford green"),
@@ -227,9 +231,9 @@ final class CatalogMining {
 						feature("Crystal Nucleus: where each crystal goes", c -> c.nucleusHelper, (c, v) -> c.nucleusHelper = v).recommended()
 								.note("Labels in the Nucleus; /sg nucleus shows the way to the next crystal").keywords("nucleus crystal jade amber amethyst sapphire topaz run"),
 						sw("Card with the five crystals", c -> c.nucleusCard, (c, v) -> c.nucleusCard = v).when(c -> c.nucleusHelper).keywords("nucleus card hud"),
-						feature("Scatha farming: alert when a worm comes", c -> c.wormTracker, (c, v) -> c.wormTracker = v).recommended()
+						feature("Scatha farming: alert when a worm comes", c -> c.wormTracker, (c, v) -> c.wormTracker = v).loud().recommended()
 								.note("SCATHA big, a Stoneworm small").keywords("scatha worm stoneworm pet farming"),
-						feature("Worm membrane fishing: title at your cap", c -> c.wormFishing, (c, v) -> c.wormFishing = v).recommended()
+						feature("Worm membrane fishing: title at your cap", c -> c.wormFishing, (c, v) -> c.wormFishing = v).loud().recommended()
 								.keywords("worm membrane fishing flaming water worm cap"),
 						stepper("Title at this many worms", 3, 60, 1, c -> c.wormCap, (c, v) -> c.wormCap = (int) v, NUM).when(c -> c.wormFishing)
 								.note("Your own cap is 10 sea creatures"),
@@ -241,12 +245,12 @@ final class CatalogMining {
 								.note("/sg lift shows the way").keywords("deep caverns lift operator layer gunpowder lapis slimehill diamond obsidian"))
 				.group("More", "",
 						link("Effects & Moments", miningFx).when(c -> c.moments),
-						feature("FORGE READY title", c -> c.forgeReadyTitle, (c, v) -> c.forgeReadyTitle = v).recommended()
+						feature("FORGE READY title", c -> c.forgeReadyTitle, (c, v) -> c.forgeReadyTitle = v).loud().recommended()
 								.note("With the item, once - on every island").keywords("forge ready title claim slot done"),
 						screen("Forge Planner", p -> {
 							GlassConfig.save();
 							return new dev.skyglass.planner.DashboardScreen(p);
-						}, () -> "Open")), "Mining", "Everything for mining. It only shows in the mines, the Crystal Hollows, the Glacite Tunnels and the Mist.");
-		return new Pages(mmm, mining);
+						}, () -> "Open")), "Mining", "");
+		return new Pages(mmm, mining.last("Mining feedback", "Controls", "Supplies"));
 	}
 }

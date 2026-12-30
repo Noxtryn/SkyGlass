@@ -1,5 +1,6 @@
 package dev.skyglass.foraging;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.BoardState;
 import dev.skyglass.board.Island;
@@ -11,7 +12,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -54,10 +54,10 @@ public final class Foraging {
 	}
 
 	private static volatile List<Mark> marks = List.of();
-	private static int ticks;
+	private static int ticks = dev.skyglass.pace.Beat.phase();
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(Foraging::tick);
+		Beat.end("foraging.Foraging", Foraging::tick);
 		net.fabricmc.fabric.api.event.player.AttackBlockCallback.EVENT.register((player, level, hand, pos, dir) -> {
 			if (level.isClientSide() && player == Minecraft.getInstance().player && level.getBlockState(pos).is(net.minecraft.tags.BlockTags.LOGS)) logHit(pos);
 			return net.minecraft.world.InteractionResult.PASS;

@@ -1,5 +1,6 @@
 package dev.skyglass.nav;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.Island;
 import dev.skyglass.config.GlassConfig;
@@ -8,7 +9,6 @@ import dev.skyglass.gui.GlassKit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -160,7 +160,7 @@ public final class Navigator {
 	private static final String[] ARROWS = {"↑", "↗", "→", "↘", "↓", "↙", "←", "↖"};
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(Navigator::tick);
+		Beat.end("nav.Navigator", Navigator::tick);
 		TravelStats.init(); // 5.5: the way planner's times and the warp's eye height, measured
 	}
 
@@ -218,6 +218,18 @@ public final class Navigator {
 		search = null;
 		setPath(List.of());
 		travel.clear();
+	}
+
+	/** (24.12.2026, for the maps) Where you are going - the end of a route, not the next point on it -; null when nothing is shown. */
+	public static Vec3 goal() {
+		return target == null ? null : target == markFor ? markAt : target == via && !viaRest.isEmpty() ? viaRest.getLast() : target.pos();
+	}
+
+	/** (24.12.2026, for the maps) The way that is left: a route's points to its end, else the path as far as it is known; empty without one. */
+	public static List<Vec3> ahead(Vec3 me) {
+		if (target == null) return List.of();
+		List<Vec3> route = IslandGraph.ahead();
+		return !route.isEmpty() ? route : path.size() < 2 ? List.of() : List.copyOf(path.subList(nearest(me), path.size()));
 	}
 
 	/** Etherwarp chains and what the hotbar can do (5.5). */
@@ -429,7 +441,7 @@ public final class Navigator {
 			if (partial && clear) Gizmos.line(path.get(path.size() - 1), target.pos(), 0x80000000 | (target.color() & 0xFFFFFF), 4f);
 		}
 		boolean marked = target == markFor;
-		Vec3 t = marked ? markAt : route ? viaRest.get(viaRest.size() - 1) : target.pos();
+		Vec3 t = goal();
 		if (target != plain) Gizmos.cuboid(new AABB(t.x - 0.5, t.y, t.z - 0.5, t.x + 0.5, t.y + 1, t.z + 0.5), GizmoStyle.strokeAndFill(col, 3.0f, 0x40000000 | (target.color() & 0xFFFFFF))).setAlwaysOnTop();
 		double d = mc.player.position().distanceTo(marked && !route ? t : target.pos()) + (route ? viaLength : 0);
 		Gizmos.billboardText(target.name() + " (" + Math.round(d) + "m)", t.add(0, 1.6, 0), TextGizmo.Style.forColorAndCentered(col).withScale(0.6f)).setAlwaysOnTop();
@@ -505,6 +517,13 @@ public final class Navigator {
 		Band.piece(a, b, walked, shift);
 	}
 
+	/** An arrow to a place, as seen by someone at {@code me} who looks in the direction {@code yaw}. */
+	public static String arrow(Vec3 me, float yaw, Vec3 to) {
+		double yawTo = Math.toDegrees(Math.atan2(me.x - to.x, to.z - me.z));
+		double rel = ((yawTo - yaw) % 360 + 540) % 360 - 180; // -180..180, 0 = straight ahead
+		return ARROWS[(int) Math.floorMod(Math.round(rel / 45.0), 8)];
+	}
+
 	/** The capsule at the top: an arrow towards the target (relative to where you look), its name and distance. */
 	public static void renderHud(GuiGraphicsExtractor g) {
 		GlassConfig cfg = GlassConfig.get();
@@ -514,10 +533,10 @@ public final class Navigator {
 		Vec3 me = mc.player.position();
 		Vec3 d = target.pos().subtract(me);
 		double dist = d.length() + (target == via ? viaLength : 0); // along a route: the whole way that is left, not the next point
-		double yawTo = Math.toDegrees(Math.atan2(-d.x, d.z));
-		double rel = ((yawTo - mc.player.getYRot()) % 360 + 540) % 360 - 180; // -180..180, 0 = straight ahead
-		String arrow = ARROWS[(int) Math.floorMod(Math.round(rel / 45.0), 8)];
-		String text = target.name() + "  " + (dist >= 1000 ? String.format(Locale.ROOT, "%.1fkm", dist / 1000) : Math.round(dist) + "m") + (partial ? "  (path ahead)" : "");
+		String arrow = arrow(me, mc.player.getYRot(), target.pos());
+		String far = dist >= 1000 ? String.format(Locale.ROOT, "%.1fkm", dist / 1000) : Math.round(dist) + "m";
+		if (dev.skyglass.combat.SlayerHelper.bossCardShown() && dev.skyglass.combat.SlayerWay.leads()) return; // the boss's own card says how far it is
+		String text = target.name() + "  " + far + (partial ? "  (path ahead)" : "");
 		int w = font.width(text) + 30;
 		int x = (g.guiWidth() - w) / 2;
 		int y = dev.skyglass.gui.BossBars.height() + 6;
@@ -532,7 +551,7 @@ public final class Navigator {
 	private static void capsule(GuiGraphicsExtractor g, Font font, String arrow, String text, int rgb, int x, int y, int w) {
 		Glass.begin();
 		try {
-			GlassKit.pane(g, x, y, w, 16, 8);
+			GlassKit.pane(g, x, y, w, 16, 8, 1f, rgb & 0xFFFFFF);
 			dev.skyglass.ui.Bands.field(g, x, y, w, 16, 8, rgb, 1f);
 		} finally {
 			Glass.end(g);

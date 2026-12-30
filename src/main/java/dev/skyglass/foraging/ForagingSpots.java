@@ -1,5 +1,6 @@
 package dev.skyglass.foraging;
 
+import dev.skyglass.pace.Beat;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -17,7 +18,6 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -55,10 +55,10 @@ public final class ForagingSpots {
 	private static BlockPos routeAt;
 	private static final Set<BlockPos> CHECKED = new HashSet<>();
 	private static long warnedAt;
-	private static int ticks;
+	private static int ticks = dev.skyglass.pace.Beat.phase();
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(ForagingSpots::tick);
+		Beat.end("foraging.ForagingSpots", ForagingSpots::tick);
 		AttackBlockCallback.EVENT.register((player, level, hand, pos, dir) -> {
 			if (level.isClientSide() && player == Minecraft.getInstance().player) warn(level.getBlockState(pos), pos);
 			return InteractionResult.PASS;
@@ -123,7 +123,7 @@ public final class ForagingSpots {
 			int dx = pos.getX() - t.getX(), dz = pos.getZ() - t.getZ(), dy = pos.getY() - t.getY();
 			if (dx * dx + dz * dz <= 7 * 7 && dy >= -3 && dy <= 25) {
 				warnedAt = now;
-				Titles.show("PROTECTED TREE", "Cutting it costs 1,000 coins - coat it with a Pot of Honeycomb", RED);
+				Titles.act("PROTECTED TREE", "Cutting it costs 1,000 coins - coat it with a Pot of Honeycomb", RED);
 				return;
 			}
 		}

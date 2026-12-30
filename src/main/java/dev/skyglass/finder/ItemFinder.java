@@ -1,5 +1,6 @@
 package dev.skyglass.finder;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.data.SbKey;
 import dev.skyglass.gui.Glass;
 import dev.skyglass.gui.LuckShow;
@@ -9,7 +10,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.BlockPos;
@@ -56,10 +56,10 @@ public final class ItemFinder {
 	/** The inventory was opened for the item (it shines there until the inventory closes). */
 	private static boolean inventoryOpened;
 	private static final Map<ItemStack, Boolean> MATCH = new WeakHashMap<>();
-	private static int ticks;
+	private static int ticks = dev.skyglass.pace.Beat.phase();
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(ItemFinder::tick);
+		Beat.end("finder.ItemFinder", ItemFinder::tick);
 	}
 
 	/** A click on one place of an item: it opens, or the way to its chest starts. What to say back (null: nothing went). */
@@ -283,10 +283,15 @@ public final class ItemFinder {
 	 * painted - the rarity tile is left out then.
 	 */
 	public static boolean tile(GuiGraphicsExtractor g, ItemStack s, int x, int y, int w, int h) {
-		if (target == null || !matches(s)) return false;
+		if (!wanted(s)) return false;
 		Glass.round(g, x, y, w, h, 2, Glass.argb(0xE0, rainbow(0)), Glass.argb(0xA0, rainbow(0.33)));
 		Glass.outline(g, x, y, w, h, 2, Glass.argb(0xFF, rainbow(0.66)));
 		return true;
+	}
+
+	/** Whether this is the item looked for. */
+	public static boolean wanted(ItemStack s) {
+		return target != null && matches(s);
 	}
 
 	/** In the world, once per frame: the chests still to open in the rainbow, filled (a large chest as one box). */

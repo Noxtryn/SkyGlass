@@ -1,4 +1,5 @@
 package dev.skyglass.combat;
+import dev.skyglass.pace.Beat;
 import dev.skyglass.gui.LuckShow;
 import dev.skyglass.world.EspLive;
 import dev.skyglass.world.NameCache;
@@ -14,7 +15,6 @@ import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -72,10 +72,10 @@ public final class MobEsp {
 		if (SPOTTED.size() > 200) SPOTTED.clear();
 		dev.skyglass.gui.LuckShow.alert("LITTLEFOOT", "spotted - follow the black glow", 0xE8ECF4);
 	}
-	private static int ticks;
+	private static int ticks = dev.skyglass.pace.Beat.phase();
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(MobEsp::tick);
+		Beat.end("combat.MobEsp", MobEsp::tick);
 	}
 
 	private static void tick(Minecraft mc) {

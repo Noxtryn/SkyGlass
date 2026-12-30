@@ -1,5 +1,6 @@
 package dev.skyglass.events;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.BoardState;
 import dev.skyglass.board.Island;
@@ -8,7 +9,6 @@ import dev.skyglass.nav.Navigator;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.gizmos.Gizmos;
@@ -50,10 +50,10 @@ public final class HeavyPearls {
 	private static boolean active;
 	/** The game said "find a way to the top": no pearl is left for you, whatever still stands there. */
 	private static boolean escape;
-	private static int ticks;
+	private static int ticks = dev.skyglass.pace.Beat.phase();
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(HeavyPearls::tick);
+		Beat.end("events.HeavyPearls", HeavyPearls::tick);
 	}
 
 	private static boolean inBox(double x, double y, double z) {

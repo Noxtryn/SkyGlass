@@ -1,5 +1,6 @@
 package dev.skyglass.combat;
 
+import dev.skyglass.pace.Beat;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -17,7 +18,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
@@ -84,10 +84,10 @@ public final class Alerts {
 	 */
 	private static void rareTitle(String name, String rarity, boolean doubleHook) {
 		String sub = (doubleHook ? "DOUBLE HOOK" : "RARE CATCH") + "  ·  " + rarity;
-		if (dev.skyglass.gui.Fx.none()) Titles.showInstant(name.toUpperCase(Locale.ROOT), sub, rarityColor(rarity));
-		else Titles.show(name.toUpperCase(Locale.ROOT), sub, rarityColor(rarity));
+		if (dev.skyglass.gui.Fx.none()) Titles.act(name.toUpperCase(Locale.ROOT), sub, rarityColor(rarity));
+		else Titles.act(name.toUpperCase(Locale.ROOT), sub, rarityColor(rarity));
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.player != null) mc.player.playSound(SoundEvents.PLAYER_LEVELUP, 0.7f, 1.3f);
+		if (mc.player != null) dev.skyglass.sound.Tones.play(SoundEvents.PLAYER_LEVELUP, 0.7f, 1.3f);
 	}
 	/** Entity id → glow colour, worked out a few times a second. */
 	private static Int2IntOpenHashMap glow = new Int2IntOpenHashMap();
@@ -175,7 +175,7 @@ public final class Alerts {
 	private static boolean bossUp;
 	private static long bossAt;
 	private static boolean doubleHook;
-	private static int ticks;
+	private static int ticks = dev.skyglass.pace.Beat.phase();
 	private static boolean chatErrorLogged;
 
 	/** A chat line a handler could not read: skipped, the first such error is logged (called by Weirdos and Visitors). */
@@ -213,7 +213,7 @@ public final class Alerts {
 		} catch (Throwable t) {
 			SkyGlass.LOGGER.warn("Rare catch list missing, the data's own rule decides: {}", t.toString());
 		}
-		ClientTickEvents.END_CLIENT_TICK.register(Alerts::tick);
+		Beat.end("combat.Alerts", Alerts::tick);
 		net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
 			if (!overlay) for (String line : dev.skyglass.util.Rx.noCodes(message.getString()).split("\n")) onChat(line); // one message can hold several lines
 		});
@@ -254,6 +254,7 @@ public final class Alerts {
 		dev.skyglass.inventory.TradeAlerts.onChat(t);
 		if (dev.skyglass.foraging.Shards.onChat(t)) return; // a shard line: its own moment, nothing else
 		dev.skyglass.fishing.FishingExtras.onChat(t);
+		dev.skyglass.seal.BeachBall.onChat(t); // 27.12.2026: the beach balls of the Year of the Seal
 		dev.skyglass.mining.MetalDetector.onChat(t);
 		boolean dianaDrop = dev.skyglass.events.Diana.onChat(t);
 		dev.skyglass.events.CrimsonAlerts.onChat(t);
@@ -303,18 +304,18 @@ public final class Alerts {
 		SlayerHelper.onChat(t); // minibosses, kills, best times, levels, RNG meter, Hellion, cocoon
 		Deployables.onChat(t); // 6.12.2026: your orb or lantern ran out
 		if (cfg.zealotAlert && t.toLowerCase(Locale.ROOT).contains("special zealot") && t.toLowerCase(Locale.ROOT).contains("spawned")) {
-			Titles.show("SPECIAL ZEALOT", sinceSpecial > 0 ? "after " + sinceSpecial + " zealots" : "", 0xFFAA00);
+			Titles.act("SPECIAL ZEALOT", sinceSpecial > 0 ? "after " + sinceSpecial + " zealots" : "", 0xFFAA00);
 			specials++;
 			sinceSpecial = 0;
 			Minecraft mc = Minecraft.getInstance();
-			if (mc.player != null) mc.player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 1f, 0.6f);
+			if (mc.player != null) dev.skyglass.sound.Tones.play(SoundEvents.EXPERIENCE_ORB_PICKUP, 1f, 0.6f);
 		}
 		if (t.startsWith("ENDER NODE! You found ")) EndHud.node();
 		if (cfg.vanquisherAlert && t.equals("A Vanquisher is spawning nearby!")) {
-			Titles.show("VANQUISHER", "spawning nearby", 0xAA00AA);
+			Titles.act("VANQUISHER", "spawning nearby", 0xAA00AA);
 			dev.skyglass.fishing.PartyCatch.own("Vanquisher", false); // your party gets where you are (1.59.32)
 			Minecraft mc = Minecraft.getInstance();
-			if (mc.player != null) mc.player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 1f, 0.6f);
+			if (mc.player != null) dev.skyglass.sound.Tones.play(SoundEvents.EXPERIENCE_ORB_PICKUP, 1f, 0.6f);
 		}
 		if (cfg.dragonAlert) {
 			java.util.regex.Matcher dm = DRAGON.matcher(t);
@@ -330,15 +331,15 @@ public final class Alerts {
 					case "Protector" -> 0xAAAAAA;
 					default -> 0xE08CFF;
 				};
-				Titles.show(kind.toUpperCase(Locale.ROOT) + " DRAGON", "has spawned", col);
+				Titles.act(kind.toUpperCase(Locale.ROOT) + " DRAGON", "has spawned", col);
 			}
 			// 6.12.2026 (docs/PHASES-53.md phase 3): the Endstone Protector - the ground shakes about 20 s before it rises (owner's logs)
 			long now = System.currentTimeMillis();
 			if (t.equals("The ground begins to shake as an End Stone Protector rises from below!")) {
 				protectorAt = now;
-				Titles.show("ENDSTONE PROTECTOR", "is rising", 0xAAAAAA);
+				Titles.act("ENDSTONE PROTECTOR", "is rising", 0xAAAAAA);
 			} else if (t.equals("BEWARE - An Endstone Protector has risen!") && now - protectorAt > 60_000) {
-				Titles.show("ENDSTONE PROTECTOR", "has risen", 0xAAAAAA);
+				Titles.act("ENDSTONE PROTECTOR", "has risen", 0xAAAAAA);
 			}
 		}
 		String[] drop = ghostDrop || dianaDrop ? null : dropOf(t);
@@ -407,7 +408,7 @@ public final class Alerts {
 					if (fresh) { // this tier for the first time, whatever you had before
 						Titles.showInstant("NEW DISCOVERY", m.group(1) + (tier.isEmpty() ? "" : " " + tier), col);
 						Minecraft mc = Minecraft.getInstance();
-						if (mc.player != null) mc.player.playSound(SoundEvents.PLAYER_LEVELUP, 0.8f, 1.4f);
+						if (mc.player != null) dev.skyglass.sound.Tones.play(SoundEvents.PLAYER_LEVELUP, 0.8f, 1.4f);
 					} else if (!dev.skyglass.fishing.TrophyShow.on() && (!tier.equals("BRONZE") || GlassConfig.get().fishingTrophyBronze)) {
 						// with the trophy show on, the fish itself is the message: text only for a new discovery
 						Titles.showInstant(m.group(1), (tier.isEmpty() ? "trophy" : tier + " trophy") + (frog ? " frog" : " fish"), col);
@@ -421,16 +422,16 @@ public final class Alerts {
 					if (GlassConfig.get().fishingMoments) {
 						dev.skyglass.gui.LuckShow.alert("GOLDEN FISH", "throw your rod at it", 0xFFAA00);
 					} else {
-						Titles.showInstant("GOLDEN FISH", "throw your rod at it", 0xFFAA00);
+						Titles.act("GOLDEN FISH", "throw your rod at it", 0xFFAA00);
 					}
-					if (mc.player != null) mc.player.playSound(SoundEvents.PLAYER_LEVELUP, 1f, 1.2f);
+					if (mc.player != null) dev.skyglass.sound.Tones.play(SoundEvents.PLAYER_LEVELUP, 1f, 1.2f);
 				} else if (t.contains("is weak")) {
 					dev.skyglass.Addons.goldenFishWeak();
-					Titles.showInstant("GOLDEN FISH", "weak - reel it in!", 0x55FF55);
-					if (mc.player != null) mc.player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 1f, 1.8f);
+					Titles.act("GOLDEN FISH", "weak - reel it in!", 0x55FF55);
+					if (mc.player != null) dev.skyglass.sound.Tones.play(SoundEvents.EXPERIENCE_ORB_PICKUP, 1f, 1.8f);
 				} else if (t.contains("escapes your hook")) {
 					dev.skyglass.Addons.goldenFishEscaped();
-					Titles.showInstant("GOLDEN FISH", "hit - again", 0xFFE066);
+					Titles.act("GOLDEN FISH", "hit - again", 0xFFE066);
 				} else if (t.contains("swims back")) {
 					dev.skyglass.Addons.goldenFishCaught();
 					Titles.showInstant("GOLDEN FISH", "gone", 0xFF5555);
@@ -567,7 +568,7 @@ public final class Alerts {
 			}
 			if (found != null && (beacon == null || !beacon.equals(found))) {
 				beaconAt = System.currentTimeMillis(); // 2.1: its clock starts when it lands
-				mc.player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 1f, 0.5f);
+				dev.skyglass.sound.Tones.play(SoundEvents.EXPERIENCE_ORB_PICKUP, 1f, 0.5f);
 			}
 			beacon = found;
 			glow = next;

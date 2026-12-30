@@ -7,210 +7,295 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.skyglass.board.Island;
+import dev.skyglass.map.MapGround.Eye;
+import dev.skyglass.map.MapGround.Piece;
 import dev.skyglass.nav.IslandGraph;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import org.junit.jupiter.api.Test;
 
-/** 24.12.2026: the minimap's ground - an island from above in colours, your floor bright, the others pale, and painted again only when it has to be. */
+/** 24.12.2026: the maps' ground - every block one pixel, from the sky or in the cave you are in, dark where nobody has been, and painted again only when it has to be. */
 class MapGroundTest {
-	private static final int SKY = 0xFF010203;
-	private static final MapGround.Look DRAWN = new MapGround.Look(SKY, 0x000000, false), BLOCKS = new MapGround.Look(SKY, 0x000000, true);
+	private static final MapGround.Look LOOK = new MapGround.Look(0xFF010203, 0x101820);
+	private static final int SKY = LOOK.sky(), ROCK = LOOK.rock();
 
-	/** Straight ways from x = 10 to x = 90, a point every ten blocks: {z, the height at one end, at the other}. */
-	private static MapData ways(MapSoil ground, MapSoil around, int[]... all) {
-		int[][] nodes = new int[9 * all.length][], edges = new int[nodes.length][];
-		for (int k = 0; k < all.length; k++) for (int i = 0; i < 9; i++) {
-			nodes[9 * k + i] = new int[] {10 + 10 * i, all[k][1] + (all[k][2] - all[k][1]) * i / 8, all[k][0]};
-			edges[9 * k + i] = i < 8 ? new int[] {9 * k + i + 1} : new int[0];
-		}
-		return MapData.of(new IslandGraph.Graph(nodes, edges, List.of(), Map.of()), ground, around);
+	/** An island with one way: from (10, 50) to (90, 50), 70 high. */
+	private static MapData way() {
+		return MapData.of(new IslandGraph.Graph(new int[][] {{10, 70, 50}, {50, 70, 50}, {90, 70, 50}}, new int[][] {{1}, {2}, {}}, List.of(), Map.of()));
 	}
 
-	private static int[] paint(MapData d, MapGround.Piece p, MapGround.Look look) {
-		int[] px = new int[p.size() * p.size()];
-		new MapGround().paint(d, p, look, px);
+	private static int[] paint(Map<Long, BlockTile> seen, Piece p) {
+		int[] px = new int[p.wide() * p.high()];
+		new MapGround().paint(way(), seen::get, p, LOOK, px);
 		return px;
 	}
 
-	private static int at(int[] px, MapGround.Piece p, double x, double z) {
-		int u = (int) Math.floor(p.u(x) * p.size()), v = (int) Math.floor(p.v(z) * p.size());
-		return u < 0 || v < 0 || u >= p.size() || v >= p.size() ? 0 : px[v * p.size() + u];
+	private static int at(int[] px, Piece p, int x, int z) {
+		return px[(z - p.z()) * p.wide() + x - p.x()];
 	}
 
-	/** How bright it is around a spot (0..255): over some blocks, for a tree may stand there. */
-	private static double bright(int[] px, MapGround.Piece p, double x, double z) {
-		double sum = 0;
-		for (int a = -2; a <= 2; a++) for (int b = -2; b <= 2; b++) {
-			int c = at(px, p, x + a, z + b);
-			sum += 0.3 * (c >> 16 & 255) + 0.59 * (c >> 8 & 255) + 0.11 * (c & 255);
-		}
-		return sum / 25;
+	private static int blue(int c) {
+		return c & 255;
 	}
 
-	@Test
-	void everyPathPointOfEveryIslandLiesOnGround() {
-		MapGround painter = new MapGround();
-		for (int k = 0; k <= MapDataTest.ISLANDS.size(); k++) {
-			boolean tunnels = k == MapDataTest.ISLANDS.size();
-			Island is = tunnels ? Island.DWARVEN : MapDataTest.ISLANDS.get(k);
-			IslandGraph.Graph g = IslandGraph.paths(is, tunnels);
-			MapData d = MapData.of(is, tunnels);
-			int size = (int) Math.ceil(Math.max(d.east - d.west, d.south - d.north)) + 44;
-			int[] px = new int[size * size], other = new int[size * size], first = g.nodes()[0];
-			MapGround.Piece p = new MapGround.Piece(d.west - 22, d.north - 22, 1, size, first[1]), high = new MapGround.Piece(p.x(), p.z(), 1, size, first[1] + 400);
-			painter.paint(d, high, DRAWN, other);
-			painter.paint(d, p, DRAWN, px);
-			for (int[] n : g.nodes()) {
-				assertTrue(painter.way(n[0] + 0.5, n[2] + 0.5) <= MapGround.HALF, is + ": ground one walks on, its own or that of your floor above it");
-				assertNotEquals(SKY, at(px, p, n[0] + 0.5, n[2] + 0.5), is + ": points in the sky");
-			}
-			assertTrue(bright(px, p, first[0] + 0.5, first[2] + 0.5) > 1.3 * bright(other, high, first[0] + 0.5, first[2] + 0.5), is + ": your own floor is bright, from high above everything is pale");
-			int sky = 0;
-			for (int c : px) if (c == SKY) sky++;
-			assertEquals(d.around == null, sky > size * size * 0.05, is + ": the sky, the sea or rock around it");
-			if (d.around != null) assertEquals(0, sky, is.toString());
-		}
+	private static int bright(int c) {
+		return (c >> 16 & 255) + (c >> 8 & 255) + (c & 255);
+	}
+
+	/** What a block looks like in the open, flat all around it. */
+	private static int plain(Block b) {
+		Map<Long, BlockTile> t = new BlockLand().box(0, 0, 0, 31, 0, 31, b).tiles();
+		Piece p = new Piece(4, 4, 20, 20, null);
+		return at(paint(t, p), p, 16, 16);
 	}
 
 	@Test
-	void yourFloorIsBrightAnotherOnePale() {
-		MapData d = ways(MapSoil.SAND, null, new int[] {20, 100, 100}, new int[] {70, 60, 60});
-		MapGround.Piece up = new MapGround.Piece(0, 0, 2, 200, 100), down = new MapGround.Piece(0, 0, 2, 200, 60);
-		int[] above = paint(d, up, DRAWN), below = paint(d, down, DRAWN);
-		assertTrue(bright(above, up, 50, 20) > 1.6 * bright(above, up, 50, 70), "up there yours is bright, the one below pale");
-		assertTrue(bright(below, down, 50, 70) > 1.6 * bright(below, down, 50, 20), "one floor down it is the other way round");
-		assertNotEquals(SKY, at(above, up, 50, 70), "pale, but there");
-		assertEquals(SKY, at(above, up, 50, 45), "between them nothing");
+	void everyBlockIsOnePixel() {
+		// a floor like a chess board out of four kinds of blocks, over eight chunks and into the negative
+		Block[] kinds = {Blocks.CONCRETE.white(), Blocks.CONCRETE.red(), Blocks.CONCRETE.lime(), Blocks.CONCRETE.blue()};
+		BlockLand l = new BlockLand();
+		for (int z = -32; z < 32; z++) for (int x = -32; x < 32; x++) l.put(x, 64, z, kinds[Math.floorMod(x * 7 + z * 3, 4)]);
+		Piece p = new Piece(-25, -21, 50, 45, null);
+		int[] px = paint(l.tiles(), p), plain = new int[4];
+		for (int i = 0; i < 4; i++) plain[i] = plain(kinds[i]);
+		for (int z = -20; z < 23; z++) for (int x = -24; x < 24; x++) assertEquals(plain[Math.floorMod(x * 7 + z * 3, 4)], at(px, p, x, z), x + " " + z + ": exactly its colour, nothing of the ones beside it");
 	}
 
 	@Test
-	void aSlopeLeavesYourFloorSlowly() {
-		// up a mountain: 40 blocks higher over 80
-		MapData d = ways(MapSoil.SAND, null, new int[] {50, 100, 140});
-		MapGround.Piece p = new MapGround.Piece(0, 0, 2, 200, 100);
-		int[] px = paint(d, p, DRAWN);
-		assertTrue(bright(px, p, 20, 50) > 1.6 * bright(px, p, 80, 50), "five blocks up is your floor, thirty-five are not");
-		double before = 999;
-		for (int x = 30; x <= 65; x += 5) {
-			double now = bright(px, p, x, 50);
-			assertTrue(now < before + 6, "it only gets darker: " + x);
-			before = now;
-		}
-		assertEquals(1, MapGround.near(MapGround.FLOOR));
-		assertEquals(0, MapGround.near(-MapGround.OTHER));
-		assertEquals(0.5f, MapGround.near(18), 0.01f);
+	void whatIsHigherStandsOut() {
+		// a tower on a plain: light on its north-western edges, its shadow to the south-east
+		Map<Long, BlockTile> t = new BlockLand().box(0, 60, 0, 63, 60, 63, Blocks.STONE).box(20, 61, 20, 29, 64, 29, Blocks.STONE).tiles();
+		Piece p = new Piece(1, 1, 60, 60, null);
+		int[] px = paint(t, p);
+		int flat = bright(at(px, p, 10, 50));
+		assertEquals(flat, bright(at(px, p, 25, 25)), "in its middle it is as flat as the plain");
+		assertTrue(bright(at(px, p, 20, 25)) > flat && bright(at(px, p, 25, 20)) > flat, "what faces the light");
+		assertTrue(bright(at(px, p, 30, 25)) < flat && bright(at(px, p, 25, 30)) < flat, "what lies behind it");
+		assertTrue(bright(at(px, p, 31, 31)) < flat, "and its shadow");
+		assertEquals(flat, bright(at(px, p, 40, 40)), "that ends");
 	}
 
-	/** Around an island is the sea, the sky or rock; the land goes a little farther than one walks, rock begins right there. */
+	/** Between the islands there is the sky; where nobody has been one sees how the land lies along the ways, and nothing else. */
 	@Test
-	void whatLiesAroundTheLand() {
-		MapGround.Piece p = new MapGround.Piece(0, 0, 4, 400, 70);
-		int[] sea = paint(ways(MapSoil.SAND, MapSoil.SEA, new int[] {50, 70, 70}), p, DRAWN), sky = paint(ways(MapSoil.SAND, null, new int[] {50, 70, 70}), p, DRAWN),
-				rock = paint(ways(MapSoil.SAND, MapSoil.STONE, new int[] {50, 70, 70}), p, DRAWN);
-		for (int x = 20; x <= 80; x += 3) {
-			int water = at(sea, p, x, 80), sand = at(sea, p, x, 51);
-			assertTrue((water & 255) > (water >> 16 & 255) + 40, "water is blue");
-			assertTrue((sand & 255) + 20 < (sand >> 16 & 255), "sand is not");
-			assertEquals(SKY, at(sky, p, x, 80));
-			assertNotEquals(SKY, at(sky, p, x, 50.5 + MapGround.HALF), "land where one walks");
-			assertTrue(bright(rock, p, x, 50.5 + MapGround.HALF + 4) < 0.6 * bright(rock, p, x, 50.5), "rock is dark");
-		}
+	void whatNobodyHasSeenIsDark() {
+		BlockLand l = new BlockLand().box(0, 70, 32, 47, 70, 63, Blocks.CONCRETE.white());
+		l.empty(0, 1).empty(1, 1).empty(2, 1);
+		Piece p = new Piece(-20, 0, 140, 100, null);
+		int[] px = paint(l.tiles(), p);
+		assertEquals(plain(Blocks.CONCRETE.white()), at(px, p, 30, 50));
+		assertEquals(SKY, at(px, p, 20, 20), "seen, and nothing there");
+		int way = at(px, p, 70, 50), beside = at(px, p, 70, 59), far = at(px, p, 70, 80);
+		assertTrue(bright(way) > bright(beside) && bright(beside) > bright(far), "the way, what lies beside it, nothing");
+		assertEquals(SKY, far);
+		assertTrue(bright(way) < 300 && blue(way) > (way >> 16 & 255), "dark, and no colour of a block: " + Integer.toHexString(way));
 	}
 
+	/** Under a roof one sees the cave one is in, up to where it is open - and not the one beside it, nor what lies over it. */
 	@Test
-	void eachAreaHasItsOwnColour() {
-		// a way with ten points: a forest on one side, a desert on the other
-		int[][] nodes = new int[10][], edges = new int[10][];
-		for (int i = 0; i < 10; i++) {
-			nodes[i] = new int[] {10 * i, 70, 0};
-			edges[i] = i < 9 ? new int[] {i + 1} : new int[0];
-		}
-		MapData d = MapData.of(new IslandGraph.Graph(nodes, edges, List.of(new Object[] {0, "Forest", "area", "forest"}, new Object[] {9, "Desert Settlement", "area", "desert settlement"}), Map.of()), MapSoil.GRASS,
-				null);
-		MapGround.Piece p = new MapGround.Piece(-50, -50, 2, 400, 70);
-		int[] px = paint(d, p, DRAWN);
-		for (int x = 0; x <= 90; x++) {
-			int c = at(px, p, x, 0.5), r = c >> 16 & 255, g = c >> 8 & 255;
-			if (x < 35) assertTrue(g > r + 15, "green at " + x);
-			if (x > 55) assertTrue(r > g, "sandy at " + x);
-		}
+	void inACaveOneSeesTheCave() {
+		BlockLand l = new BlockLand().box(0, 0, 0, 127, 80, 95, Blocks.STONE).box(0, 81, 0, 127, 81, 95, Blocks.GRASS_BLOCK);
+		l.box(20, 40, 20, 60, 47, 60, Blocks.AIR).box(20, 39, 20, 60, 39, 60, Blocks.SAND); // the hall
+		l.box(61, 40, 38, 80, 42, 40, Blocks.AIR); // a way out of it
+		l.box(81, 36, 30, 100, 44, 50, Blocks.AIR).box(81, 35, 30, 100, 35, 50, Blocks.SNOW_BLOCK); // into another one, four steps down
+		l.box(20, 40, 70, 60, 47, 85, Blocks.AIR); // and one nobody can reach
+		l.box(20, 20, 20, 60, 25, 60, Blocks.AIR); // one below it
+		Map<Long, BlockTile> t = l.tiles();
+		Eye eye = BlockGround.eye(t::get, 40.5, 40, 40.5, null);
+		assertNotNull(eye, "stone over you, everywhere");
+		assertTrue(eye.cave() && eye.cut() == 48, eye.toString());
+		Piece p = new Piece(1, 1, 126, 94, eye);
+		int[] px = paint(t, p);
+		assertEquals(plain(Blocks.SAND), at(px, p, 40, 45), "the floor of the hall, in its own colour");
+		assertEquals(ROCK, at(px, p, 10, 45), "rock around it");
+		assertNotEquals(ROCK, at(px, p, 70, 39), "the way out");
+		assertTrue(bright(at(px, p, 90, 40)) > bright(plain(Blocks.SAND)), "the snow in the other hall");
+		assertEquals(ROCK, at(px, p, 40, 78), "no way leads into that one");
+		Piece above = new Piece(1, 1, 126, 94, null);
+		assertEquals(plain(Blocks.GRASS_BLOCK), at(paint(t, above), above, 40, 45), "and from the sky there is grass");
+
+		Piece height = new Piece(1, 1, 126, 94, new Eye(40));
+		px = paint(t, height);
+		assertEquals(plain(Blocks.SAND), at(px, height, 40, 45));
+		assertNotEquals(ROCK, at(px, height, 40, 78), "cut open at a height one sees every hall there");
+		assertEquals(ROCK, at(px, height, 10, 45));
+		assertEquals(ROCK, at(paint(t, new Piece(1, 1, 126, 94, new Eye(60))), height, 10, 45));
 	}
 
-	/** A new picture of the same place looks the same: nobody sees that it was painted again. Only near the edge it does not know what stands beyond. */
+	/** One stays in the cave or outside while one walks along its mouth, and neither a house nor a bridge nor a tree is a cave. */
 	@Test
-	void theSamePlaceAlwaysLooksTheSame() {
-		for (MapGround.Look look : List.of(DRAWN, BLOCKS)) for (Island is : List.of(Island.HUB, Island.CRIMSON, Island.HOLLOWS, Island.FARMING)) {
-			MapData d = MapData.of(is, false);
-			int[] n = IslandGraph.paths(is, false).nodes()[500];
-			double scale = look.blocks() ? 1 : 2;
-			MapGround.Piece a = new MapGround.Piece(n[0] - 100, n[2] - 100, scale, 400, n[1]), b = new MapGround.Piece(n[0] - 63, n[2] - 111, scale, 400, n[1]);
-			int[] one = paint(d, a, look), two = paint(d, b, look);
-			int other = 0, all = 0;
-			for (double x = n[0] - 45; x < n[0] + 80; x += 1 / scale) for (double z = n[2] - 80; z < n[2] + 70; z += 1 / scale) {
-				all++;
-				if (far(at(one, a, x + 0.1, z + 0.1), at(two, b, x + 0.1, z + 0.1)) > 6) other++;
-			}
-			assertTrue(other < all / 1000, is + ": " + other + " of " + all + " pixels changed");
+	void whatIsACave() {
+		BlockLand l = new BlockLand().box(0, 60, 0, 127, 69, 95, Blocks.STONE).box(0, 70, 0, 63, 90, 95, Blocks.STONE).box(20, 70, 30, 63, 76, 60, Blocks.AIR); // a cliff with a cave, open to the east
+		l.box(90, 75, 10, 97, 75, 17, Blocks.OAK_PLANKS).box(70, 76, 60, 127, 78, 95, Blocks.OAK_LEAVES); // a roof of eight by eight, a wood
+		Map<Long, BlockTile> t = l.tiles();
+		assertNull(BlockGround.eye(t::get, 94, 70, 14, null), "a small house");
+		assertNull(BlockGround.eye(t::get, 100, 70, 80, null), "under trees");
+		assertNull(BlockGround.eye(t::get, 100, 70, 40, null), "in the open");
+		assertNull(BlockGround.eye(t::get, 40, 91, 40, null), "on the cliff");
+		assertNotNull(BlockGround.eye(t::get, 40, 70, 45, null));
+		assertNull(BlockGround.eye(k -> null, 40, 70, 45, null), "nothing is known yet");
+		int in = 0, out = 0;
+		for (double x = 40; x < 90; x += 0.5) if (BlockGround.eye(t::get, x, 70, 45, null) != null) in++;
+		Eye was = BlockGround.eye(t::get, 40, 70, 45, null);
+		for (double x = 40; x < 90; x += 0.5) if ((was = BlockGround.eye(t::get, x, 70, 45, was)) != null) out++;
+		assertTrue(in > 25 && out > in + 6 && out <= 48, "going out one is in it longer than one is not, going in: " + in + " " + out);
+	}
+
+	/** Between high walls one is outside; a hole in a cave's roof does not change where one is. */
+	@Test
+	void aStreetIsNoCave() {
+		BlockLand l = new BlockLand().box(0, 60, 0, 95, 69, 95, Blocks.STONE);
+		for (int row = 0; row < 6; row++) l.box(0, 70, row * 16, 95, 77, row * 16 + 11, Blocks.OAK_PLANKS).box(1, 70, row * 16 + 1, 94, 76, row * 16 + 10, Blocks.AIR); // long houses, streets of four blocks between them
+		Map<Long, BlockTile> t = l.tiles();
+		for (double z = 12.2; z < 16; z += 0.4) assertNull(BlockGround.eye(t::get, 48, 70, 32 + z, null), "in the street, z " + z);
+		BlockLand cave = new BlockLand().box(0, 0, 0, 95, 80, 95, Blocks.STONE).box(20, 30, 20, 75, 40, 75, Blocks.AIR).box(44, 41, 44, 51, 80, 51, Blocks.AIR);
+		Map<Long, BlockTile> c = cave.tiles();
+		Eye was = null;
+		for (double x = 25; x < 70; x += 0.5) {
+			was = BlockGround.eye(c::get, x, 30, 48, was);
+			assertNotNull(was, "x " + x);
+			assertEquals(41, was.cut(), "x " + x);
 		}
+		// a room under a meadow, no larger than a house
+		BlockLand room = new BlockLand().box(0, 0, 0, 63, 40, 63, Blocks.DIRT).box(30, 20, 30, 34, 23, 34, Blocks.AIR);
+		assertNotNull(BlockGround.eye(room.tiles()::get, 32, 20, 32, null), "nothing is open around it");
+	}
+
+	/** Shorter or taller parts of a cave do not make the picture jump. */
+	@Test
+	void theCutStaysWhileItCan() {
+		BlockLand l = new BlockLand().box(0, 0, 0, 127, 80, 47, Blocks.STONE);
+		for (int x = 5; x < 120; x++) l.box(x, 20, 10, x, 27 + x / 12 % 3, 35, Blocks.AIR);
+		Map<Long, BlockTile> t = l.tiles();
+		Eye eye = null;
+		int changes = 0;
+		for (double x = 10; x < 115; x += 0.5) {
+			Eye next = BlockGround.eye(t::get, x, 20, 22, eye);
+			assertNotNull(next, "x " + x);
+			assertTrue(next.cut() >= 28 && next.cut() <= 31, "as high as the cave: " + next);
+			if (eye != null && eye.cut() != next.cut()) changes++;
+			eye = next;
+		}
+		assertEquals(0, changes);
 	}
 
 	private static int far(int a, int b) {
 		return Math.max(Math.abs((a >> 16 & 255) - (b >> 16 & 255)), Math.max(Math.abs((a >> 8 & 255) - (b >> 8 & 255)), Math.abs((a & 255) - (b & 255))));
 	}
 
-	/** Walking over an island: a new piece only now and then, and what the map shows always lies on it. */
+	/** Another piece of the same place shows the same: nobody sees that it was painted again. */
 	@Test
-	void itIsPaintedAgainOnlyWhenItHasToBe() {
-		for (boolean blocks : new boolean[] {false, true}) {
-			double span = 120, pixels = 220;
-			double x = -300, z = -700, y = 80;
-			MapGround.Piece p = MapGround.next(null, x, y, z, span, pixels, blocks);
-			assertNotNull(p);
-			assertEquals(blocks ? 1 : pixels / span, p.scale(), 0.001, "as sharp as the screen, or a pixel a block");
-			int painted = 0, steps = 0;
-			for (; z > -1000; z -= 1) {
-				steps++;
-				MapGround.Piece next = MapGround.next(p, x, y, z, span, pixels, blocks);
-				if (next != null) {
-					painted++;
-					p = next;
-				}
-				double half = span / p.blocks() / 2;
-				assertTrue(p.u(x) >= half && p.u(x) <= 1 - half && p.v(z) >= half && p.v(z) <= 1 - half, "the whole map lies on the picture");
-				assertTrue(p.holds(x, z, span));
-				if (blocks) assertTrue(p.x() == Math.rint(p.x()) && p.z() == Math.rint(p.z()), "on whole blocks");
-			}
-			assertTrue(painted >= 3 && painted <= steps / 20, painted + " pictures for " + steps + " blocks");
-			assertNull(MapGround.next(p, x, y + 3, z, span, pixels, blocks), "a few steps up change nothing");
-			assertNotNull(MapGround.next(p, x, y + 6, z, span, pixels, blocks), "another height does");
-			if (!blocks) assertNotNull(MapGround.next(p, x, y, z, 60, pixels, false), "closer: painted anew, not blown up");
-		}
+	void theSamePlaceAlwaysLooksTheSame() {
+		MapData d = MapData.of(Island.HUB, false);
+		Map<Long, BlockTile> t = BlockLand.of(Island.HUB);
+		Piece a = new Piece(-120, -160, 256, 256, null), b = new Piece(-83, -171, 300, 200, null);
+		int[] one = new int[256 * 256], two = new int[300 * 200];
+		MapGround painter = new MapGround();
+		painter.paint(d, t::get, a, LOOK, one);
+		painter.paint(d, t::get, b, LOOK, two);
+		int other = 0;
+		for (int z = -159; z < 28; z++) for (int x = -82; x < 135; x++) if (far(at(one, a, x, z), at(two, b, x, z)) > 0) other++;
+		assertEquals(0, other);
+		int land = 0;
+		for (int c : one) if (c != SKY) land++;
+		assertTrue(land > 30_000, "and there is something on it: " + land);
 	}
 
 	/** After a jump the map reaches beyond the picture for a moment, and there the picture's edge goes on: that is one colour, no streaks. */
 	@Test
 	void beyondThePictureThereIsNothing() {
-		for (Island is : new Island[] {Island.HUB, Island.CRIMSON, Island.GALATEA, Island.DWARVEN}) for (boolean blocks : new boolean[] {false, true}) {
-			MapData d = MapData.of(is, false);
-			MapGround.Piece p = MapGround.next(null, (d.west + d.east) / 2, 70, (d.north + d.south) / 2, 60, 110, blocks);
-			assertTrue(!p.holds(p.x(), p.z(), 60) && !p.holds((d.west + d.east) / 2 + p.blocks() / 2 - 20, (d.north + d.south) / 2, 60), "a jump to its edge");
-			int n = p.size();
-			int[] out = new int[n * n];
-			MapGround.Look look = new MapGround.Look(0x90101820, 0x101820, blocks);
-			new MapGround().paint(d, p, look, out);
-			int edge = is == Island.HUB ? look.sky() : 0xFF000000 | look.dark();
-			for (int i = 0; i < n; i++) for (int k : new int[] {i, n * (n - 1) + i, i * n, i * n + n - 1}) assertEquals(edge, out[k], is + " " + i);
+		MapData d = MapData.of(Island.HUB, false);
+		Map<Long, BlockTile> t = BlockLand.of(Island.HUB);
+		for (Eye eye : new Eye[] {null, new Eye(70), new Eye(0, 70, 0, 80)}) {
+			Piece p = new Piece(-100, -140, 180, 120, eye);
+			int[] out = new int[180 * 120];
+			new MapGround().paint(d, t::get, p, LOOK, out);
+			int edge = eye != null && eye.cave() ? ROCK : SKY;
+			for (int x = 0; x < 180; x++) assertTrue(out[x] == edge && out[119 * 180 + x] == edge, "x " + x);
+			for (int z = 0; z < 120; z++) assertTrue(out[z * 180] == edge && out[z * 180 + 179] == edge, "z " + z);
 		}
 	}
 
-	/** The picture stays small, whatever the screen: a map of 5 cm on a 4K screen still has at most a million pixels. */
+	/** Walking over an island: a new piece only now and then, and what the map shows always lies on it. */
+	@Test
+	void itIsPaintedAgainOnlyWhenItHasToBe() {
+		for (double span : new double[] {27.5, 55, 110, 220, 330}) {
+			double x = -300, z = -700;
+			Piece p = MapGround.next(null, x, z, span, null);
+			int painted = 0, steps = 0;
+			for (; z > -1200; z -= 1) {
+				steps++;
+				Piece next = MapGround.next(p, x, z, span, null);
+				if (next != null) {
+					painted++;
+					p = next;
+				}
+				double half = span / p.wide() / 2;
+				assertTrue(p.u(x) >= half && p.u(x) <= 1 - half && p.v(z) >= half && p.v(z) <= 1 - half, "the whole map lies on the picture");
+				assertTrue(p.holds(x, z, span));
+			}
+			assertTrue(painted >= 3 && painted <= steps / 20, span + ": " + painted + " pictures for " + steps + " blocks");
+			Eye cave = new Eye(x, 70, z, 80);
+			Piece in = MapGround.next(p, x, z, span, cave);
+			assertNotNull(in, "into a cave");
+			assertNull(MapGround.next(in, x + 3, z, span, new Eye(x + 3, 72, z, 80)), "a few steps in it change nothing");
+			assertNotNull(MapGround.next(in, x, z, span, new Eye(x, 76, z, 80)), "a floor further up does");
+			assertNotNull(MapGround.next(in, x, z, span, new Eye(x, 70, z, 90)), "and so does a higher cut");
+			assertNotNull(MapGround.next(in, x, z, span, null), "and the open sky");
+		}
+		assertNotNull(MapGround.next(MapGround.next(null, 0, 0, 110, null), 0, 0, 330, null), "farther: a larger piece");
+		assertNull(MapGround.next(MapGround.next(null, 0, 0, 330, null), 0, 0, 55, null), "closer: the one that is there will do");
+	}
+
+	/** The picture stays small, whatever the screen, and holds what the map shows. */
 	@Test
 	void thePictureStaysSmall() {
-		for (int pixels : new int[] {60, 110, 220, 330, 440, 880}) for (double span : new double[] {60, 85, 120, 170, 240, 340}) for (boolean blocks : new boolean[] {false, true}) {
-			MapGround.Piece p = MapGround.next(null, 0, 70, 0, span, pixels, blocks);
-			assertTrue(p.size() >= 320 && p.size() <= 1024, pixels + " / " + span + ": " + p.size());
-			assertTrue(p.blocks() >= span, "and still holds what the map shows");
+		for (int pixels : new int[] {60, 110, 220, 330, 440, 880}) for (int zoom = 0; zoom < 3; zoom++) for (double corner : new double[] {1, Math.sqrt(2)}) {
+			double span = MiniMap.across(pixels, zoom) * corner;
+			Piece p = MapGround.next(null, 0, 0, span, null);
+			assertTrue(p.wide() == p.high() && p.wide() >= 256 && p.wide() <= 1024 && p.wide() >= span, pixels + " / " + zoom + ": " + p.wide() + " for " + span);
+		}
+	}
+
+	/** On the small map a block is a whole number of the screen's pixels: one from afar, two, four - on a very fine screen twice as many. */
+	@Test
+	void aBlockIsAWholeNumberOfPixels() {
+		for (int pixels : new int[] {60, 110, 220, 330}) for (int zoom = 0; zoom < 3; zoom++) assertEquals(4 >> zoom, pixels / MiniMap.across(pixels, zoom), 1e-9, pixels + " " + zoom);
+		for (int zoom = 0; zoom < 3; zoom++) assertEquals(8 >> zoom, 440 / MiniMap.across(440, zoom), 1e-9);
+		for (double hud : new double[] {0.7, 1.13, 1.5, 2.2}) for (int zoom = 0; zoom < 3; zoom++) {
+			double block = 220 * hud / MiniMap.across(220 * hud, zoom);
+			assertEquals(Math.rint(block), block, 1e-9);
+		}
+	}
+
+	@Test
+	void whoseFloorIsYours() {
+		assertEquals(1, MapGround.near(MapGround.FLOOR));
+		assertEquals(0, MapGround.near(-MapGround.OTHER));
+		assertEquals(0.5f, MapGround.near(18), 0.01f);
+	}
+
+	/** Chunks that come one after the other: what is known is there, the rest is dark, and nothing goes wrong at any of the edges. */
+	@Test
+	void everyPieceOfEveryIsland() {
+		MapGround painter = new MapGround();
+		for (Island is : MapDataTest.ISLANDS) {
+			MapData d = MapData.of(is, false);
+			MapView v = new MapView(d, 0, 0);
+			v.room(884, 468, 2);
+			Piece p = v.ground(null);
+			int[] out = new int[p.wide() * p.high()];
+			painter.paint(d, k -> null, p, LOOK, out);
+			for (int[] n : IslandGraph.paths(is, false).nodes()) assertNotEquals(SKY, at(out, p, n[0], n[2]), is + ": its ways are to be seen before anybody was there");
+		}
+		Map<Long, BlockTile> all = BlockLand.of(Island.HUB);
+		MapData d = MapData.of(Island.HUB, false);
+		for (int part = 1; part < 6; part++) {
+			int of = part;
+			Piece p = new Piece(-137 + part, -91 - part, 111, 97, part % 2 == 0 ? new Eye(-80, 72, -40, 90) : null);
+			painter.paint(d, k -> Math.floorMod(ChunkPos.getX(k) * 3 + ChunkPos.getZ(k), 6) < of ? all.get(k) : null, p, LOOK, new int[111 * 97]);
 		}
 	}
 }

@@ -1,5 +1,6 @@
 package dev.skyglass.inventory;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.board.BoardTracker;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.data.SbKey;
@@ -11,7 +12,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -29,7 +29,7 @@ public final class NewYearCakes {
 	private static Screen seen;
 	private static boolean own;
 	private static boolean auctions;
-	private static int ticks;
+	private static int ticks = dev.skyglass.pace.Beat.phase();
 
 	private NewYearCakes() {
 	}
@@ -192,7 +192,7 @@ public final class NewYearCakes {
 	}
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(NewYearCakes::tick);
+		Beat.end("inventory.NewYearCakes", NewYearCakes::tick);
 		ItemTooltipCallback.EVENT.register((ItemTooltipCallback)(stack, ctx, flag, lines) -> {
 			if (GlassConfig.get().cakeHelper) {
 				SbKey k = SbKey.of(stack);

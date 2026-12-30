@@ -1,11 +1,11 @@
 package dev.skyglass.chat;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.util.Rx;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
 import net.minecraft.client.Minecraft;
@@ -60,7 +60,7 @@ public final class WarpRetry {
 			resendAt = now + w;
 			dev.skyglass.gui.LuckShow.say("/" + last + " again in " + Math.max(1, Math.round(w / 1000.0)) + "s", 0x62C4FF);
 		});
-		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+		Beat.end("chat.WarpRetry", mc -> {
 			if (resendAt == 0 || System.currentTimeMillis() < resendAt) return;
 			resendAt = 0;
 			if (mc.player != null && mc.getConnection() != null && last != null) mc.player.connection.sendCommand(last);

@@ -7,6 +7,7 @@ import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.Island;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.gui.Glass;
+import dev.skyglass.gui.ItemPictures;
 import dev.skyglass.nav.RouteCatalog.Listing;
 import dev.skyglass.nav.RouteLibrary.Saved;
 import dev.skyglass.ui.Controls;
@@ -520,7 +521,7 @@ public final class RouteScreen extends Screen {
 		g.pose().pushMatrix();
 		g.pose().translate(x - (scale - 2f) * 8f, y + bob - (scale - 2f) * 8f);
 		g.pose().scale(scale, scale);
-		g.item(RouteArt.icon(art), 0, 0);
+		ItemPictures.item(g, RouteArt.icon(art), 0, 0);
 		g.pose().popMatrix();
 	}
 
@@ -560,7 +561,7 @@ public final class RouteScreen extends Screen {
 	// ------------------------------------------------------------------------------------------------ drawing
 
 	@Override public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float partial) {
-		if (GlassConfig.get().blur) g.blurBeforeThisStratum();
+		dev.skyglass.gui.Theme.soften(g);
 		g.fillGradient(0, 0, width, height, 0x5A000000, 0x8A000000);
 	}
 

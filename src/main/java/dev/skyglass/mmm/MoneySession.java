@@ -45,6 +45,11 @@ public final class MoneySession {
 
 	// worked out once a second by update()
 	private double profit, perHour;
+	/** What each of the last minutes at work brought, the newest last (27.12.2026: the curve on the card). */
+	private final java.util.ArrayDeque<Double> minutes = new java.util.ArrayDeque<>();
+	private static final int CURVE = 30, CURVE_FROM = 4;
+	private long minute = -1;
+	private double minuteFrom;
 	private long activeMs;
 	private List<Line> lines = List.of();
 
@@ -157,9 +162,44 @@ public final class MoneySession {
 		bestHourBefore = -1;
 		holdUntil = shownFrame = 0;
 		begun = false;
+		minutes.clear();
+		minute = -1;
 		incoming.clear();
 		shownRounded = -1;
 		shownText = "0";
+	}
+
+	/** Minutes nobody looked at share what came in the meantime. */
+	private void minute(long m) {
+		if (minute < 0 || m < minute) {
+			minute = m;
+			minuteFrom = profit;
+			return;
+		}
+		if (m == minute) return;
+		double each = Math.max(0, profit - minuteFrom) / (m - minute);
+		for (long i = Math.max(minute, m - CURVE); i < m; i++) {
+			minutes.addLast(each);
+			if (minutes.size() > CURVE) minutes.removeFirst();
+		}
+		minute = m;
+		minuteFrom = profit;
+	}
+
+	/** How it went, 0..1 of the best of these minutes, smoothed over its neighbours; empty before there is something to see. */
+	public float[] curve() {
+		if (minutes.size() < CURVE_FROM) return new float[0];
+		double[] in = minutes.stream().mapToDouble(d -> d).toArray();
+		double[] soft = new double[in.length];
+		double most = 0;
+		for (int i = 0; i < in.length; i++) {
+			double a = in[Math.max(0, i - 1)], b = in[Math.min(in.length - 1, i + 1)];
+			most = Math.max(most, soft[i] = (a + 2 * in[i] + b) / 4);
+		}
+		if (most <= 0) return new float[0];
+		float[] out = new float[in.length];
+		for (int i = 0; i < in.length; i++) out[i] = (float) (soft[i] / most);
+		return out;
 	}
 
 	/** Once a second: prices, the total, the pace - and whether a goal or a record was reached. */
@@ -186,6 +226,7 @@ public final class MoneySession {
 		lines = out;
 		profit = total;
 		activeMs = active;
+		minute(active / 60_000);
 		perHour = active >= 60_000 ? profit / (active / 3_600_000.0) : 0;
 		if (allTime && !begun) { // the first look: it stands where it stood
 			begun = true;
@@ -230,8 +271,8 @@ public final class MoneySession {
 	private static void sound(float pitch, boolean chime) {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player == null || !GlassConfig.get().luckSounds) return;
-		if (chime) mc.player.playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 0.7f, Math.min(2f, pitch));
-		mc.player.playSound(chime ? SoundEvents.EXPERIENCE_ORB_PICKUP : SoundEvents.PLAYER_LEVELUP, chime ? 0.45f : 0.3f, Math.min(2f, pitch));
+		if (chime) dev.skyglass.sound.Tones.play(SoundEvents.AMETHYST_BLOCK_CHIME, 0.7f, Math.min(2f, pitch));
+		dev.skyglass.sound.Tones.play(chime ? SoundEvents.EXPERIENCE_ORB_PICKUP : SoundEvents.PLAYER_LEVELUP, chime ? 0.45f : 0.3f, Math.min(2f, pitch));
 	}
 
 	// ------------------------------------------------------------------------------------------------ read by the card

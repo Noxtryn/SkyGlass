@@ -1,4 +1,5 @@
 package dev.skyglass.mining;
+import dev.skyglass.pace.Beat;
 import dev.skyglass.SkyGlass;
 import dev.skyglass.gui.Titles;
 import dev.skyglass.util.Rx;
@@ -25,7 +26,6 @@ import dev.skyglass.ui.Signs;
 import dev.skyglass.ui.Ui;
 import dev.skyglass.ui.Widget;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -56,13 +56,13 @@ public final class WormTracker {
 	private static long pendingSince;
 	/** The worm names already around when the spawn was heard: the new one is the one not among them. */
 	private static final java.util.Set<Integer> BEFORE = new java.util.HashSet<>();
-	private static int ticks;
+	private static int ticks = dev.skyglass.pace.Beat.phase();
 	/** Fishing: the worms alive around you, and whether the cap title was shown for this batch. */
 	private static int fishWorms;
 	private static boolean capShown;
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(WormTracker::tick);
+		Beat.end("mining.WormTracker", WormTracker::tick);
 		ClientReceiveMessageEvents.ALLOW_GAME.register((AllowGame)(msg, overlay) -> {
 			spawnLine(Rx.noCodes(msg.getString()).strip());
 			return true;
@@ -159,7 +159,7 @@ public final class WormTracker {
 		if (!cfg.wormFishing) return;
 		if (n >= cfg.wormCap && !capShown) {
 			capShown = true;
-			dev.skyglass.gui.Titles.show("WORM CAP", n + " worms alive - kill them all now", 0xFF8A3C);
+			dev.skyglass.gui.Titles.act("WORM CAP", n + " worms alive - kill them all now", 0xFF8A3C);
 		}
 		if (n < cfg.wormCap / 2) capShown = false;
 	}
@@ -229,7 +229,6 @@ public final class WormTracker {
 			w.band(Signs.STAR, "This session", PINK);
 			w.row(null, "Scathas", Ui.FIELD, String.valueOf(scathas), "", 0xFF000000 | Hues.MONEY).sign(Signs.STAR);
 			if (lastScatha > 0) w.row("Since the last", ago(now - lastScatha)).sign(Signs.HOURGLASS);
-			w.row("Worm Membranes", String.valueOf(worms + 4 * scathas)).sign(Signs.BAG); // a Stoneworm drops 1, a Scatha 4
 			if (pets > 0) w.row(null, "Scatha pets", Ui.FIELD, String.valueOf(pets), "", 0xFF000000 | Hues.MONEY).sign(Signs.PAW);
 		}
 		if (fish) {
@@ -386,7 +385,7 @@ public final class WormTracker {
 		Titles.worm(title, sub, color);
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player != null) {
-			mc.player.playSound((SoundEvent)SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, pitch);
+			dev.skyglass.sound.Tones.play((SoundEvent)SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, pitch);
 		}
 	}
 }

@@ -1,5 +1,6 @@
 package dev.skyglass.foraging;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.BoardState;
 import dev.skyglass.config.GlassConfig;
@@ -7,7 +8,6 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.client.Minecraft;
@@ -81,7 +81,7 @@ public final class SafariEsp {
 	private static Object lastLevel;
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(SafariEsp::tick);
+		Beat.end("foraging.SafariEsp", SafariEsp::tick);
 		AttackBlockCallback.EVENT.register((player, level, hand, pos, dir) -> {
 			used(player, level, pos);
 			return InteractionResult.PASS;

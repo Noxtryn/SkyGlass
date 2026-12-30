@@ -15,6 +15,7 @@ import dev.skyglass.config.GlassConfig;
 import dev.skyglass.data.ItemUtil;
 import dev.skyglass.data.SbKey;
 import dev.skyglass.gui.Glass;
+import dev.skyglass.gui.ItemPictures;
 import dev.skyglass.util.Rx;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -257,7 +258,7 @@ public final class SlotMarks {
 			g.pose().pushMatrix();
 			g.pose().translate(slot.x - 1, slot.y - 1);
 			g.pose().scale(0.5f, 0.5f);
-			g.item((ItemStack) pet[1], 0, 0);
+			ItemPictures.item(g, (ItemStack) pet[1], 0, 0);
 			g.pose().popMatrix();
 		}
 		if (!(Boolean) pet[0]) return;
@@ -394,7 +395,7 @@ public final class SlotMarks {
 	}
 
 	/** A one pixel frame around an 18 x 18 box, as one element. */
-	static void frame(GuiGraphicsExtractor g, int x, int y, int c) {
+	public static void frame(GuiGraphicsExtractor g, int x, int y, int c) {
 		Glass.begin();
 		try {
 			Glass.rect(g, x, y, x + 18, y + 1, c);

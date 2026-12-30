@@ -1,5 +1,6 @@
 package dev.skyglass.ai;
 
+import dev.skyglass.pace.Beat;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.text2speech.Narrator;
@@ -13,7 +14,6 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.sounds.SoundSource;
 import org.lwjgl.openal.AL10;
@@ -45,7 +45,7 @@ public final class PetSpeech {
 	}
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(PetSpeech::tick);
+		Beat.end("ai.PetSpeech", PetSpeech::tick);
 	}
 
 	/** Playing right now. */

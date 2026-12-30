@@ -24,7 +24,7 @@ public final class Irc {
 	private static final long EVERY_MS = 4000;
 	private static long after, polledAt;
 	private static boolean busy;
-	private static int ticks;
+	private static int ticks = dev.skyglass.pace.Beat.phase();
 
 	/** Once a tick (the client thread). */
 	public static void tick(Minecraft mc) {

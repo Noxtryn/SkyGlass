@@ -78,7 +78,7 @@ public final class FactoryButton {
 		long now = System.currentTimeMillis();
 		if (mc.player == null || now - clickedAt < Math.max(500, GlassConfig.get().commandCooldownMs)) return true;
 		clickedAt = now;
-		mc.player.playSound(SoundEvents.UI_BUTTON_CLICK.value(), 0.22f, 1.1f);
+		dev.skyglass.sound.Tones.play(SoundEvents.UI_BUTTON_CLICK.value(), 0.22f, 1.1f);
 		if (!(s instanceof ContainerScreen cs) || !dev.skyglass.DemoScreens.isDemo(cs.getMenu())) mc.player.connection.sendCommand(COMMAND);
 		return true;
 	}

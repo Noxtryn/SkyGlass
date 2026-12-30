@@ -1,5 +1,6 @@
 package dev.skyglass.combat;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.data.ItemUtil;
 import dev.skyglass.data.SbKey;
@@ -9,7 +10,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.client.Minecraft;
@@ -37,7 +37,7 @@ public final class Cooldowns {
 	private static final Map<String, Run> RUNNING = new HashMap<>(); // id -> run
 	private static String lastId;
 	private static long lastAt;
-	private static int ticks;
+	private static int ticks = dev.skyglass.pace.Beat.phase();
 
 	public static void init() {
 		UseItemCallback.EVENT.register((player, level, hand) -> {
@@ -48,7 +48,7 @@ public final class Cooldowns {
 			if (level.isClientSide()) used(player, player.getItemInHand(hand));
 			return InteractionResult.PASS;
 		});
-		ClientTickEvents.END_CLIENT_TICK.register(Cooldowns::tick);
+		Beat.end("combat.Cooldowns", Cooldowns::tick);
 	}
 
 	private static void used(Player player, ItemStack stack) {

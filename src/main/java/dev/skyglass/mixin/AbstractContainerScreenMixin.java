@@ -61,6 +61,11 @@ public abstract class AbstractContainerScreenMixin implements GlassContainers.Ac
 		return menu.slots;
 	}
 
+	@Override
+	public void skyglass$hover(Slot slot) {
+		hoveredSlot = slot;
+	}
+
 	@Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
 	private void skyglass$key(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
 		if (MenuSlots.key((Screen) (Object) this, event, hoveredSlot)) cir.setReturnValue(true);

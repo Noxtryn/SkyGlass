@@ -46,6 +46,43 @@ public enum Theme {
 	}
 
 	/** Whether the plain theme is in use. */
+	private static Object softened;
+	private static boolean soft, fresh;
+
+	/** Whether this is the first window since {@link #soften}: only it may be clear. */
+	static boolean first() {
+		boolean was = fresh;
+		fresh = false;
+		return was;
+	}
+
+	/** Before a window: what lies behind it is softened, and its glass may be clear ({@link #soft}). Once per frame; costs nothing while no window is open. */
+	public static void soften(net.minecraft.client.gui.GuiGraphicsExtractor g) {
+		soft = GlassConfig.get().blur && !classic();
+		softened = open();
+		fresh = true;
+		if (GlassConfig.get().blur) g.blurBeforeThisStratum();
+	}
+
+	/** Over that world, under everything of a window without a frame: dark enough for white words, in the light mode a bright haze for dark ones; {@code fade}: while it opens. */
+	static final int VEIL_TOP = 0x68000000, VEIL_LOW = 0x74000000;
+
+	public static void veil(net.minecraft.client.gui.GuiGraphicsExtractor g, float fade) {
+		int w = g.guiWidth(), h = g.guiHeight();
+		g.fillGradient(0, 0, w, h, Glass.mulAlpha(soft() ? VEIL_TOP : 0x5A000000, fade), Glass.mulAlpha(soft() ? VEIL_LOW : 0x8A000000, fade));
+		if (Tone.light()) g.fill(0, 0, w, h, Glass.mulAlpha(0xACFEFEFE, fade)); // dark words must be readable in a cave, too
+	}
+
+	/** Whether the world behind the open window is soft right now: without it glass stays dense, or one could not read on it. */
+	public static boolean soft() {
+		return soft && softened == open() && GlassConfig.get().blur && !classic();
+	}
+
+	private static Object open() {
+		var mc = net.minecraft.client.Minecraft.getInstance();
+		return mc == null || mc.gui == null ? null : mc.gui.screen();
+	}
+
 	public static boolean classic() {
 		return cur() == CLASSIC;
 	}
@@ -79,6 +116,12 @@ public enum Theme {
 		return Math.max(own, opacity());
 	}
 
+	/** Base alpha at 75% density. At full density even blurred panes are opaque. */
+	static int paneAlpha(int base) {
+		float d = opacity();
+		return Math.round(d <= 0.75f ? base * (0.55f + 0.6f * d) : base + (255 - base) * (d - 0.75f) * 4);
+	}
+
 	/** The colour of the surfaces: the chosen glass tint. */
 	private static boolean darkTarget;
 	private static float darkFrom;
@@ -86,20 +129,41 @@ public enum Theme {
 
 	public static int tint() {
 		if (classic()) return 0x161616;
+		return Glass.lerp(GlassConfig.get().tint, 0x1B202B, .62f * dark());
+	}
+
+	/** How far "Darken glass surfaces" is on: 0 to 1, on its way for a moment after a click. */
+	static float dark() {
 		GlassConfig cfg = GlassConfig.get();
 		long now = System.nanoTime();
-		if (!cfg.visualDarkAnimation || cfg.effects == 0) {
+		if (!cfg.visualDarkAnimation || dev.skyglass.pace.Brake.cap(cfg.effects) <= 0) {
 			darkTarget = cfg.visualDarkMode;
 			darkFrom = darkTarget ? 1f : 0f;
 			darkAt = 0L;
-			return darkTarget ? Glass.lerp(cfg.tint, 0x141720, .78f) : cfg.tint;
+			return darkFrom;
 		}
 		if (darkTarget != cfg.visualDarkMode) {
 			darkFrom = darkWeight(now);
 			darkTarget = cfg.visualDarkMode;
 			darkAt = now;
 		}
-		return Glass.lerp(cfg.tint, 0x141720, .78f * darkWeight(now));
+		return darkWeight(now);
+	}
+
+	/**
+	 * A colour of the glass as the player wants it (28.12.2026, asked for: tint and darker glass on every card, window and overlay): {@code grey} takes on the hue of
+	 * "Glass tint" at its own brightness - the tints are nearly black, mixed in as they are they only darken - and goes towards black with "Darken glass surfaces".
+	 */
+	public static int body(int grey) {
+		if (classic()) return grey;
+		int t = GlassConfig.get().tint;
+		int r = t >> 16 & 255, g = t >> 8 & 255, b = t & 255, most = Math.max(r, Math.max(g, b)), least = Math.min(r, Math.min(g, b));
+		int c = grey & 0xFFFFFF;
+		if (most >= 16) { // below that it is black: no hue of its own
+			float bright = Math.max(c >> 16 & 255, Math.max(c >> 8 & 255, c & 255)) / (float) most, colour = (most - least) / (float) most;
+			c = Glass.lerp(c, Math.round(r * bright) << 16 | Math.round(g * bright) << 8 | Math.round(b * bright), (0.35f + 0.65f * colour) * (Tone.light() ? 0.08f : 1f)) & 0xFFFFFF;
+		}
+		return Tone.light() ? c : Glass.lerp(c, 0x121720, 0.65f * dark()) & 0xFFFFFF;
 	}
 
 	private static float darkWeight(long now) {
@@ -110,9 +174,9 @@ public enum Theme {
 		return darkFrom + (target - darkFrom) * t * t * (3 - 2 * t);
 	}
 
-	/** Whether text needs the game's shadow: on Classic's HUD always, in Glassy only on glass one can see through. */
+	/** Whether text needs the game's shadow: on Classic's HUD always, Glassy HUD cards use their own contrast and the menu typeface. */
 	public static boolean textShadow() {
-		return classic() ? hud : opacity() < 0.5f;
+		return classic() ? hud : !hud && opacity() < 0.5f;
 	}
 
 	/** How strong the soft shadows are. */

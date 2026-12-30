@@ -160,12 +160,13 @@ public final class RiftQuests {
 		long now = System.currentTimeMillis();
 		if (!RiftRun.here()) return;
 		switch (raceEvent(line)) {
-			case 0 -> { racing = true; raceNext = 0; raceStart = now; }
+			case 0 -> { racing = true; raceNext = 0; raceStart = now; dev.skyglass.race.Ghost.begin("rift", "Rift race", now); }
 			case 1 -> {
 				if (racing && cfg.riftRace) Titles.showInstant("RACE FINISHED", line.replaceAll(".*finished in ([^!]+)!.*", "$1"), 0xFFD45C);
 				racing = false;
+				dev.skyglass.race.Ghost.end("rift", now);
 			}
-			case 2 -> racing = false;
+			case 2 -> { racing = false; dev.skyglass.race.Ghost.drop("rift"); }
 			default -> {}
 		}
 		int buttons = buttonCount(line);
@@ -176,7 +177,7 @@ public final class RiftQuests {
 			killUntil = now + 250L * Math.max(1, 12 - level);
 			var mc = Minecraft.getInstance();
 			if (cfg.riftKillZone && mc.player != null)
-				mc.player.playSound(net.minecraft.sounds.SoundEvents.EXPERIENCE_ORB_PICKUP, 1f, .6f);
+				dev.skyglass.sound.Tones.play(net.minecraft.sounds.SoundEvents.EXPERIENCE_ORB_PICKUP, 1f, .6f);
 		}
 		String name = punchedName(line);
 		if (!name.isEmpty()) punched.add(name.toLowerCase(Locale.ROOT));

@@ -28,6 +28,9 @@ public final class GlassContainers {
 		int[] skyglass$box();
 
 		List<Slot> skyglass$slots();
+
+		/** The slot under the mouse, for a menu that draws itself (sets/LoadoutMenu): so the keys of every menu work there, too. Null: none. */
+		void skyglass$hover(Slot slot);
 	}
 
 	/** While true, every texture blit is dropped: that is how vanilla's panel texture disappears without touching the screens' code. */
@@ -64,7 +67,7 @@ public final class GlassContainers {
 	}
 
 	private static void drawShapes(Screen s, GuiGraphicsExtractor g, GlassConfig cfg, Access acc, int[] b) {
-		GlassKit.pane(g, b[0], b[1], b[2], b[3], cfg.cornerRadius + 3);
+		GlassKit.sheet(g, b[0], b[1], b[2], b[3], cfg.cornerRadius + 3);
 		if (s instanceof InventoryScreen) GlassKit.tile(g, b[0] + 26, b[1] + 8, 49, 70, 5); // the player view
 		int resultX = -1;
 		int resultY = -1;

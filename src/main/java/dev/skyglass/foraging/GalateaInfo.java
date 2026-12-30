@@ -1,5 +1,6 @@
 package dev.skyglass.foraging;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.Island;
 import dev.skyglass.board.TabInfo;
@@ -17,7 +18,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -63,7 +63,7 @@ public final class GalateaInfo {
 	/** Hives already announced as ready (until they are looted again). */
 	private static final Set<String> READY_SHOWN = new java.util.HashSet<>();
 
-	private static int ticks;
+	private static int ticks = dev.skyglass.pace.Beat.phase();
 	private static long lastWeatherTitle;
 	/** The hive you clicked last (the loot line names none) and when. */
 	private static BlockPos pendingHive;
@@ -80,7 +80,7 @@ public final class GalateaInfo {
 	private static String trapsRow = "";
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(GalateaInfo::tick);
+		Beat.end("foraging.GalateaInfo", GalateaInfo::tick);
 		UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
 			if (level.isClientSide() && player == Minecraft.getInstance().player) {
 				BlockState s = level.getBlockState(hit.getBlockPos());

@@ -86,7 +86,7 @@ public final class BossBars {
 			float f = tw + 20 > w ? (w - 20) / (float) tw : 1f;
 			int x = (sw - w) / 2;
 			int r = Math.max(5, Math.min(cfg.cornerRadius + 2, H / 2));
-			GlassKit.pane(g, x, y, w, H, r);
+			GlassKit.pane(g, x, y, w, H, r, 1f, rgb);
 
 			// the text, centred (squeezed a little when the capsule is not wide enough)
 			g.pose().pushMatrix();
@@ -95,22 +95,11 @@ public final class BossBars {
 			g.text(font, text, -tw / 2, 0, 0xFF000000 | dev.skyglass.ui.Bands.bandName(rgb), Theme.textShadow());
 			g.pose().popMatrix();
 
-			// the bar: a glass track with a glossy fill, notches where the overlay has them
+			// the bar: a glass track with a liquid in it, no notches
 			int bx = x + 8;
 			int bw = w - 16;
 			int by = y + H - 8;
 			GlassKit.bar(g, bx, by, bw, 4, Math.max(0f, Math.min(1f, e.getProgress())), rgb);
-			int notches = switch (e.getOverlay()) {
-				case NOTCHED_6 -> 6;
-				case NOTCHED_10 -> 10;
-				case NOTCHED_12 -> 12;
-				case NOTCHED_20 -> 20;
-				default -> 0;
-			};
-			for (int i = 1; i < notches; i++) {
-				int nx = bx + Math.round(bw * i / (float) notches);
-				g.fill(nx, by + 1, nx + 1, by + 3, 0x80000000);
-			}
 			y += H + GAP;
 		}
 	}

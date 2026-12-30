@@ -1,5 +1,6 @@
 package dev.skyglass.mining;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.Island;
 import dev.skyglass.config.GlassConfig;
@@ -9,7 +10,6 @@ import it.unimi.dsi.fastutil.longs.LongArrayList;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
@@ -54,13 +54,15 @@ public final class OreEsp {
 		gem("aquamarine", "Aquamarine", Blocks.STAINED_GLASS.blue(), Blocks.STAINED_GLASS_PANE.blue(), 0x4E7BFF, TUNNELS);
 		gem("citrine", "Citrine", Blocks.STAINED_GLASS.brown(), Blocks.STAINED_GLASS_PANE.brown(), 0xB5793E, TUNNELS);
 		gem("peridot", "Peridot", Blocks.STAINED_GLASS.green(), Blocks.STAINED_GLASS_PANE.green(), 0x6BA83A, TUNNELS);
-		// 7.12.2026, asked for: the Hollows' gemstones that grow in the tunnels as well (all but Jasper and Opal), chosen there on their own
+		// 7.12.2026, asked for: the Hollows' gemstones that grow in the tunnels as well, chosen there on their own. 27.12.2026: Jasper and Opal too - both have mineshafts
 		gem("ruby_tunnels", "Ruby", Blocks.STAINED_GLASS.red(), Blocks.STAINED_GLASS_PANE.red(), 0xFF4D4D, TUNNELS);
 		gem("amber_tunnels", "Amber", Blocks.STAINED_GLASS.orange(), Blocks.STAINED_GLASS_PANE.orange(), 0xFFA43C, TUNNELS);
 		gem("amethyst_tunnels", "Amethyst", Blocks.STAINED_GLASS.purple(), Blocks.STAINED_GLASS_PANE.purple(), 0xB56BFF, TUNNELS);
 		gem("jade_tunnels", "Jade", Blocks.STAINED_GLASS.lime(), Blocks.STAINED_GLASS_PANE.lime(), 0x5BEA6A, TUNNELS);
 		gem("sapphire_tunnels", "Sapphire", Blocks.STAINED_GLASS.lightBlue(), Blocks.STAINED_GLASS_PANE.lightBlue(), 0x5AC8FF, TUNNELS);
 		gem("topaz_tunnels", "Topaz", Blocks.STAINED_GLASS.yellow(), Blocks.STAINED_GLASS_PANE.yellow(), 0xFFE14D, TUNNELS);
+		gem("jasper_tunnels", "Jasper", Blocks.STAINED_GLASS.magenta(), Blocks.STAINED_GLASS_PANE.magenta(), 0xFF6BD8, TUNNELS);
+		gem("opal_tunnels", "Opal", Blocks.STAINED_GLASS.white(), Blocks.STAINED_GLASS_PANE.white(), 0xF2F5F8, TUNNELS);
 		KINDS.add(new Kind("umber", "Umber", CommissionGuide::umber, 0xC9824A, TUNNELS));
 		KINDS.add(new Kind("tungsten", "Tungsten", CommissionGuide::tungsten, 0xA0A8B4, TUNNELS));
 		KINDS.add(new Kind("titanium", "Titanium", s -> s.is(Blocks.POLISHED_DIORITE), 0xE8ECF0, DWARVEN));
@@ -92,7 +94,7 @@ public final class OreEsp {
 	private static boolean showing;
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(OreEsp::tick);
+		Beat.end("mining.OreEsp", OreEsp::tick);
 	}
 
 	/** Whether a kind belongs where you are (tunnel blocks only past the Base Camp: its glass is decoration). */

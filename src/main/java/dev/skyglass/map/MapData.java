@@ -2,68 +2,60 @@ package dev.skyglass.map;
 
 import dev.skyglass.board.Island;
 import dev.skyglass.nav.IslandGraph;
-import it.unimi.dsi.fastutil.ints.IntArrayList;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.PriorityQueue;
 
 /**
- * An island as the map needs it (24.12.2026): its ways as lines, what stands on it and how far it reaches. Made from the paths that come with the mod
- * ({@link IslandGraph}: the SkyHanni-REPO's, MIT) - nothing is read from the world. It never changes once it is made, so any thread may read it.
+ * What the maps know of an island beside its blocks (24.12.2026): its ways as lines, what stands on it and how far it reaches. Made from the paths that come
+ * with the mod ({@link IslandGraph}: the SkyHanni-REPO's, MIT). It never changes once it is made, so any thread may read it.
  */
 public final class MapData {
-	static final int NPC = 0, WARP = 1, AREA = 2;
+	/** An NPC, where a warp brings you, the middle of an area, a smaller place (a shop, a cave), a waypoint of yours, where you are going, and a mob. */
+	static final int NPC = 0, WARP = 1, AREA = 2, PLACE = 3, OWN = 4, GOAL = 5, MOB = 6;
 
-	/** Something with a name and a place: an NPC, where a warp brings you, the middle of an area. */
-	public record Mark(int kind, String name, double x, double y, double z) {
+	/** Something with a name, a place and a colour. */
+	public record Mark(int kind, String name, double x, double y, double z, int rgb) {
+		Mark(int kind, String name, double x, double y, double z) {
+			this(kind, name, x, y, z, color(kind));
+		}
+	}
+
+	/** The colour of a kind; a waypoint of yours has its own. */
+	static int color(int kind) {
+		return switch (kind) {
+			case NPC -> 0xFFD257;
+			case WARP -> 0x6BB2FF;
+			case AREA -> 0xDCE7F7;
+			case GOAL -> 0xFF8A3D;
+			default -> 0xCBD5E6;
+		};
 	}
 
 	/** Farther than one walks from one path point to the next: a launch pad's leap, a portal. That is no ground. */
 	private static final double LEAP = 40;
 
-	/** The ways: x, y, z of both ends, six numbers each; and what the ground is like at both ends (a {@link MapSoil}'s number). */
+	/** The ways: x, y, z of both ends, six numbers each. */
 	final float[] ways;
-	final byte[] soils;
-	/** The ways inside houses, six numbers each as well, and which house it is. */
-	final float[] rooms;
-	final int[] houses;
 	final List<Mark> marks;
-	/** What lies around it: the sea, lava, rock - null: the sky. */
-	final MapSoil around;
-	/** The blocks the ways reach over. */
-	final double west, north, east, south;
+	/** The smaller places, for the big map: too many for the small one. */
+	final List<Mark> places;
+	/** The blocks it reaches over. */
+	final double west, north, east, south, low, high;
 
-	private MapData(IslandGraph.Graph g, MapSoil ground, MapSoil around) {
+	private MapData(IslandGraph.Graph g) {
 		List<int[]> all = ways(g.nodes(), g.edges());
-		MapSoil[] of = soils(g, ground);
 		ways = new float[all.size() * 6];
-		soils = new byte[all.size() * 2];
-		int k = 0, o = 0;
-		for (int[] way : all) for (int i : way) {
-			ways[k++] = g.nodes()[i][0] + 0.5f;
-			ways[k++] = g.nodes()[i][1];
-			ways[k++] = g.nodes()[i][2] + 0.5f;
-			soils[o++] = (byte) of[i].ordinal();
-		}
-		String[] in = houses(g);
-		List<int[]> inside = new ArrayList<>();
-		for (int[] way : all) if (in[way[0]] != null && in[way[0]].equals(in[way[1]])) inside.add(way);
-		rooms = new float[inside.size() * 6];
-		houses = new int[inside.size()];
-		k = o = 0;
-		for (int[] way : inside) {
-			for (int i : way) for (int a = 0; a < 3; a++) rooms[k++] = g.nodes()[i][a] + (a == 1 ? 0 : 0.5f);
-			houses[o++] = in[way[0]].hashCode();
-		}
+		int k = 0;
+		for (int[] way : all) for (int i : way) for (int a = 0; a < 3; a++) ways[k++] = g.nodes()[i][a] + (a == 1 ? 0 : 0.5f);
 		marks = marks(g);
-		this.around = around;
-		double w = Double.MAX_VALUE, n = Double.MAX_VALUE, e = -Double.MAX_VALUE, s = -Double.MAX_VALUE;
+		places = places(g, marks);
+		double w = Double.MAX_VALUE, n = Double.MAX_VALUE, e = -Double.MAX_VALUE, s = -Double.MAX_VALUE, l = Double.MAX_VALUE, h = -Double.MAX_VALUE;
 		for (int i = 0; i < ways.length; i += 3) {
+			l = Math.min(l, ways[i + 1]);
+			h = Math.max(h, ways[i + 1]);
 			w = Math.min(w, ways[i]);
 			e = Math.max(e, ways[i]);
 			n = Math.min(n, ways[i + 2]);
@@ -73,15 +65,35 @@ public final class MapData {
 		north = n;
 		east = e;
 		south = s;
+		low = l;
+		high = h;
 	}
 
-	/** The map of an island ({@code tunnels}: of the Glacite Tunnels under the Dwarven Mines); null without paths. */
+	/** A place nobody has drawn the ways of: so many blocks to all four sides of a spot, from this height to that one. */
+	private MapData(double x, double z, int half, double low, double high) {
+		ways = new float[0];
+		marks = places = List.of();
+		west = x - half;
+		north = z - half;
+		east = x + half;
+		south = z + half;
+		this.low = low;
+		this.high = high;
+	}
+
+	/** The map of a Glacite Mineshaft (26.12.2026): each one is another, so all that is known of it is where you came in. */
+	static MapData shaft(double x, double y, double z) {
+		return new MapData(Math.floor(x), Math.floor(z), 100, Math.floor(y) - 48, Math.floor(y) + 48);
+	}
+
+	/** The map of an island ({@code tunnels}: of the Glacite Tunnels under the Dwarven Mines); null where there is none. */
 	static MapData of(Island is, boolean tunnels) {
-		return of(IslandGraph.paths(is, tunnels), MapSoil.ground(is, tunnels), MapSoil.around(is, tunnels));
+		MapData d = of(IslandGraph.paths(is, tunnels));
+		return d != null ? d : is == Island.PRIVATE ? new MapData(0, 0, 120, 50, 170) : is == Island.GARDEN ? new MapData(0, 0, 240, 60, 110) : null;
 	}
 
-	static MapData of(IslandGraph.Graph g, MapSoil ground, MapSoil around) {
-		return g == null || g.nodes().length == 0 ? null : new MapData(g, ground, around);
+	static MapData of(IslandGraph.Graph g) {
+		return g == null || g.nodes().length == 0 ? null : new MapData(g);
 	}
 
 	/** Pairs of path points with ground between them. */
@@ -102,65 +114,6 @@ public final class MapData {
 
 	private static boolean leap(int[] a, int[] b) {
 		return Math.hypot(a[0] - b[0], a[2] - b[2]) > LEAP;
-	}
-
-	/** What the ground is like at every path point: as in its area; small ones (a farm, a pond) count where they look different from what is around them. */
-	private static MapSoil[] soils(IslandGraph.Graph g, MapSoil ground) {
-		MapSoil[] from = new MapSoil[g.nodes().length];
-		for (Object[] o : g.named()) {
-			boolean area = o[2].equals("area");
-			MapSoil s = area || o[2].equals("small_area") ? MapSoil.of((String) o[1]) : null;
-			if (s != null || area) from[(int) o[0]] = s == null ? ground : s;
-		}
-		spread(g, from);
-		for (int i = 0; i < from.length; i++) if (from[i] == null) from[i] = ground;
-		return from;
-	}
-
-	/** A house is no larger than that: so far (blocks on foot) from a point with its name one is still inside. */
-	private static final double HOUSE = 10;
-
-	/** The house every path point is in, null outside. */
-	private static String[] houses(IslandGraph.Graph g) {
-		String[] in = new String[g.nodes().length];
-		for (Object[] o : g.named()) if (o[2].equals("small_area") || o[2].equals("area") && in[(int) o[0]] == null) in[(int) o[0]] = (String) o[1];
-		double[] far = spread(g, in);
-		for (int i = 0; i < in.length; i++) if (far[i] > HOUSE || in[i] == null || !MapSoil.HOUSES.contains(in[i])) in[i] = null;
-		return in;
-	}
-
-	/** Gives every path point what the nearest one on foot has that has something, and says how far that one is: so the areas are meant in these paths. */
-	private static <T> double[] spread(IslandGraph.Graph g, T[] of) {
-		int n = of.length;
-		double[] far = new double[n];
-		Arrays.fill(far, Double.MAX_VALUE);
-		PriorityQueue<double[]> open = new PriorityQueue<>(Comparator.comparingDouble(o -> o[0]));
-		IntArrayList[] to = new IntArrayList[n];
-		for (int i = 0; i < n; i++) {
-			to[i] = new IntArrayList();
-			if (of[i] == null) continue;
-			far[i] = 0;
-			open.add(new double[] {0, i});
-		}
-		for (int i = 0; i < n; i++) for (int j : g.edges()[i]) if (!leap(g.nodes()[i], g.nodes()[j])) {
-			to[i].add(j);
-			to[j].add(i); // down a cliff one gets only one way; the area is the same from both
-		}
-		while (!open.isEmpty()) {
-			double[] o = open.poll();
-			int i = (int) o[1];
-			if (o[0] > far[i]) continue;
-			int[] a = g.nodes()[i];
-			for (int j : to[i]) {
-				int[] b = g.nodes()[j];
-				double d = o[0] + Math.sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2]));
-				if (d >= far[j]) continue;
-				far[j] = d;
-				of[j] = of[i];
-				open.add(new double[] {d, j});
-			}
-		}
-		return far;
 	}
 
 	private static boolean has(int[] l, int v) {
@@ -187,12 +140,40 @@ public final class MapData {
 				}
 			}
 		}
-		areas.forEach((name, points) -> out.add(middle(name, points)));
+		areas.forEach((name, points) -> out.add(middle(AREA, name, points)));
+		return List.copyOf(out);
+	}
+
+	/** Names the data have in another language, with a slip, or as a joke of their authors. */
+	private static final Map<String, String> SAID = Map.of("Hühnerstall", "Chicken Coop", "Totempfahl", "Totem Pole", "Aussichtsplattform", "Lookout", "Experimentatino Table", "Experimentation Table",
+			"Green Ritual Thingy", "Green Ritual", "Fishing Outpost CHampters", "Fishing Outpost Champions");
+
+	/** The smaller places, each name once; none where a warp, an area or an NPC of the same name says it already, and none right where a warp brings you. */
+	private static List<Mark> places(IslandGraph.Graph g, List<Mark> marks) {
+		Map<String, List<int[]>> by = new LinkedHashMap<>();
+		Map<String, String> as = new LinkedHashMap<>();
+		for (Object[] n : g.named()) {
+			boolean small = n[2].equals("small_area");
+			if (!small && !n[2].equals("poi")) continue;
+			String name = SAID.getOrDefault((String) n[1], (String) n[1]), key = name.toLowerCase(Locale.ROOT);
+			if (name.startsWith("/")) continue; // a warp once more
+			as.putIfAbsent(key, name);
+			by.computeIfAbsent(key, k -> new ArrayList<>()).add(g.nodes()[(int) n[0]]);
+		}
+		List<Mark> out = new ArrayList<>();
+		by.forEach((key, points) -> {
+			Mark m = middle(PLACE, as.get(key), points);
+			for (Mark o : marks) {
+				double off = Math.hypot(o.x() - m.x(), o.z() - m.z());
+				if (o.kind() == WARP && off < 5 || o.name().equalsIgnoreCase(m.name()) && (o.kind() == AREA || off < 16)) return;
+			}
+			out.add(m);
+		});
 		return List.copyOf(out);
 	}
 
 	/** The point of an area nearest to the middle of all its points: a name there always lies on ground. */
-	private static Mark middle(String name, List<int[]> points) {
+	private static Mark middle(int kind, String name, List<int[]> points) {
 		double x = 0, y = 0, z = 0;
 		for (int[] p : points) {
 			x += p[0];
@@ -209,7 +190,7 @@ public final class MapData {
 				best = p;
 			}
 		}
-		return new Mark(AREA, Character.toUpperCase(name.charAt(0)) + name.substring(1), best[0] + 0.5, best[1], best[2] + 0.5); // "lotus Highlands"
+		return new Mark(kind, Character.toUpperCase(name.charAt(0)) + name.substring(1), best[0] + 0.5, best[1], best[2] + 0.5); // "lotus Highlands"
 	}
 
 	/** "/warp dungeon_hub" as a place: "Dungeon Hub". */
@@ -223,5 +204,10 @@ public final class MapData {
 			b.append(Character.toUpperCase(w.charAt(0))).append(w, 1, w.length());
 		}
 		return b.toString();
+	}
+
+	/** And back: the command (without its slash) that brings you to a warp of the map. */
+	static String command(Mark warp) {
+		return "warp " + (warp.name().equals("Dark Auction") ? "da" : warp.name().toLowerCase(Locale.ROOT).replace(' ', '_'));
 	}
 }

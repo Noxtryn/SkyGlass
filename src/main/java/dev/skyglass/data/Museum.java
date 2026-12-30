@@ -1,5 +1,6 @@
 package dev.skyglass.data;
 
+import dev.skyglass.pace.Beat;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 import dev.skyglass.SkyGlass;
@@ -21,7 +22,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.minecraft.client.Minecraft;
@@ -56,7 +56,7 @@ public final class Museum {
 	public static void init() {
 		file = GlassConfig.dir().resolve("museum.json");
 		load();
-		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+		Beat.end("data.Museum", mc -> {
 			if (mc.gui.screen() instanceof AbstractContainerScreen<?> s && isMuseum(s)) learn(s);
 			if (dirty) save();
 		});
@@ -88,6 +88,45 @@ public final class Museum {
 		Prices.MuseumItem m = Prices.museum().get(id);
 		if (m == null) return false;
 		return m.set().isEmpty() ? donated.contains(nameKey(m)) : setDonated(m.set());
+	}
+
+	/**
+	 * What you own and SkyGlass did not see in your Museum (24.12.2026, the coach): {how many, their SkyBlock XP}; an armor set only with
+	 * all its pieces. {0, 0} before the museum was read. {@code owned}: whether you have the item with this id.
+	 */
+	public static int[] open(java.util.function.Predicate<String> owned) {
+		if (!known()) return new int[] {0, 0};
+		int n = 0, xp = 0;
+		Map<String, int[]> sets = new LinkedHashMap<>(); // set -> {1 while every piece is there, its XP}
+		for (Prices.MuseumItem m : Prices.museum().values()) {
+			if (!m.set().isEmpty()) {
+				int[] s = sets.computeIfAbsent(m.set(), k -> new int[] {1, 0});
+				if (!owned.test(m.id())) s[0] = 0;
+				s[1] = Math.max(s[1], m.xp());
+			} else if (owned.test(m.id()) && !donated.contains(nameKey(m))) {
+				n++;
+				xp += m.xp();
+			}
+		}
+		for (Map.Entry<String, int[]> e : sets.entrySet()) {
+			if (e.getValue()[0] == 0 || setDonated(e.getKey())) continue;
+			n++;
+			xp += e.getValue()[1];
+		}
+		return new int[] {n, xp};
+	}
+
+	/** The SkyBlock XP of everything SkyGlass saw in your Museum, and of everything there is: {yours, all}; {0, 0} before it was read. */
+	public static int[] worth() {
+		if (!known()) return new int[] {0, 0};
+		int have = 0, all = 0;
+		Set<String> sets = new HashSet<>();
+		for (Prices.MuseumItem m : Prices.museum().values()) {
+			if (!m.set().isEmpty() && !sets.add(m.set())) continue;
+			all += m.xp();
+			if (m.set().isEmpty() ? donated.contains(nameKey(m)) : setDonated(m.set())) have += m.xp();
+		}
+		return new int[] {have, all};
 	}
 
 	/** Without colour codes and a pet's "[Lvl 100] ", lower case: how names are compared (no regular expression, 1.56.29). */
@@ -231,7 +270,7 @@ public final class Museum {
 		List<Row> l = rows();
 		int[] r = rect(s, l.size());
 		if (r[0] < 2) return;
-		GlassKit.pane(g, r[0], r[1], r[2], r[3], Math.max(4, GlassConfig.get().cornerRadius));
+		GlassKit.sheet(g, r[0], r[1], r[2], r[3], Math.max(4, GlassConfig.get().cornerRadius));
 		Glass.text(g, font, "Museum: not donated", r[0] + 7, r[1] + 6, 0xFFFFFFFF);
 		boolean iron = GlassConfig.get().ironman();
 		String sub = iron ? "yours first, then most XP · click: recipe" : "cheapest first, click to search";

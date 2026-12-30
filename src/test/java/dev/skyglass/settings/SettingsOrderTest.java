@@ -41,13 +41,13 @@ class SettingsOrderTest {
 		assertEquals(List.of("Menus", "Tooltips", "Items", "Storage & Sets"), tabs("Items"));
 		assertEquals(dev.skyglass.Preview.MAP ? List.of("Navigation", "Minimap", "Waypoints") : List.of("Navigation", "Waypoints"), tabs("Navigation"));
 		assertEquals(List.of("Roles", "Chroma"), tabs("Roles"));
-		assertEquals(List.of("General", "Keys"), tabs("General"));
+		assertEquals(List.of("General", "Packages", "Keys"), tabs("General"));
 	}
 
 	@Test void dianaIsAPageOfItsOwnInsideEvents() {
 		Page diana = Catalog.page("Diana");
 		assertSame(Catalog.page("Events"), diana.parent());
-		assertEquals(List.of("Burrows", "Rare mobs", "Chat and sound", "Warps", "Party", "Shown when shared"), diana.groups.stream().map(Group::header).toList());
+		assertEquals(List.of("", "Burrows", "Rare mobs", "Chat and sound", "Warps", "Party", "Shown when shared"), diana.groups.stream().map(Group::header).toList());
 		// its features still follow the main switch of Events
 		assertTrue(Catalog.page("Events").features().stream().anyMatch(o -> o.title.equals("Diana card and rare mob titles")));
 	}
@@ -61,7 +61,7 @@ class SettingsOrderTest {
 	private static void check(Page p, List<String> out) {
 		int n = 0;
 		for (Group g : p.groups) {
-			n += g.opts().size();
+			if (!g.footer().startsWith("Quiet:")) n += g.opts().size(); // the package itself does not count
 			for (Opt o : g.opts()) if (o.kind == Opt.Kind.LINK && o.page() != null) check(o.page(), out);
 		}
 		if (n > 60) out.add(p.title + " (" + n + ")");

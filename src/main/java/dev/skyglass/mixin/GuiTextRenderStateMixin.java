@@ -20,6 +20,11 @@ public abstract class GuiTextRenderStateMixin {
 
 	@Inject(method = "<init>", at = @At("RETURN"))
 	private void skyglass$ink(CallbackInfo ci) {
+		if (dev.skyglass.gui.RecipeGlass.here()) { // 26.12.2026: RRV's window is dark now
+			text = dev.skyglass.gui.RecipeGlass.words(text);
+			color = dev.skyglass.gui.RecipeGlass.words(color);
+			return;
+		}
 		if (!Tone.light()) return;
 		text = Tone.words(text);
 		color = Tone.words(color);

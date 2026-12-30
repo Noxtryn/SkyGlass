@@ -28,8 +28,8 @@ public final class RecipePanel {
 			if (!(screen instanceof AbstractContainerScreen<?>)) return;
 			dev.skyglass.gui.UnderTooltip.register(screen, (s, g, mx, my, pt) -> {
 				if (s != owner) return;
-				int[] box = s instanceof GlassContainers.Access a ? a.skyglass$box() : new int[] {(s.width - 176) / 2, (s.height - 166) / 2, 176, 166};
-				int pw = box[2], ph = Math.max(150, box[3]), px = box[0] + box[2] + 8;
+				int[] box = s instanceof GlassContainers.Access ? dev.skyglass.overlay.OverlayManager.box(s) : new int[] {(s.width - 176) / 2, (s.height - 166) / 2, 176, 166};
+				int pw = Math.min(200, box[2]), ph = Math.max(150, Math.min(222, box[3])), px = box[0] + box[2] + 8;
 				if (px + pw > s.width - 4) px = Math.max(4, box[0] - 8 - pw); // no room on the right: on the left
 				VIEW.draw(g, mc.font, px, box[1], pw, ph, mx, my, true, true);
 			});

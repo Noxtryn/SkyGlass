@@ -1,11 +1,11 @@
 package dev.skyglass.data;
 
+import dev.skyglass.pace.Beat;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.skyglass.config.GlassConfig;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 
 /** Keys that send a command (/wardrobe, /eq, ...) the moment they are pressed; chosen in the settings under Inventory > Keybinds. */
@@ -22,12 +22,14 @@ public final class Keybinds {
 	private static final Set<String> MENU_ONLY = Set.of("@wiki", "@recipe", "@uses", "@gfs", "@focus", "@marketSearch");
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(Keybinds::tick);
+		Beat.end("data.Keybinds", Keybinds::tick);
 	}
 
 	private static void tick(Minecraft mc) {
 		Map<String, Integer> binds = GlassConfig.get().keybinds;
-		if (binds == null || binds.isEmpty() || mc.player == null) return;
+		if (binds == null || mc.player == null) return;
+		gift(mc, GlassConfig.get());
+		if (binds.isEmpty()) return;
 		boolean free = mc.gui.screen() == null; // not while typing in the chat or with a menu open
 		for (Map.Entry<String, Integer> e : binds.entrySet()) {
 			String name = e.getKey();
@@ -42,13 +44,43 @@ public final class Keybinds {
 		}
 	}
 
-	private static void action(Minecraft mc, String name) {
+	/** Keys for what is new, once: only ones that do nothing yet, neither here nor in Minecraft's own list - so it waits until that is there. */
+	private static void gift(Minecraft mc, GlassConfig cfg) {
+		if (cfg.rev != 24) return;
+		cfg.rev = 25;
+		Set<Integer> used = new HashSet<>(cfg.keybinds.values());
+		for (net.minecraft.client.KeyMapping m : mc.options.keyMappings) if (!m.isUnbound()) used.add(dev.skyglass.garden.FarmKeys.usual(m));
+		give(cfg.keybinds, dev.skyglass.wheel.WheelScreen.KEY, used, 88, 67, 86, 342, 92, 93, 345); // X, C, V, left Alt ...
+		give(cfg.keybinds, dev.skyglass.photo.Photo.KEY, used, 296, 299, 297, 295, 298); // F7, F10 ...
+		GlassConfig.save();
+	}
+
+	static void give(Map<String, Integer> binds, String name, Set<Integer> used, int... keys) {
+		if (binds.containsKey(name)) return;
+		for (int k : keys) if (used.add(k)) {
+			binds.put(name, k);
+			return;
+		}
+	}
+
+	/** What one of SkyGlass's own keys does; the Glass Wheel does it, too. */
+	public static void action(Minecraft mc, String name) {
+		if (name.equals(dev.skyglass.wheel.WheelScreen.KEY)) dev.skyglass.wheel.WheelScreen.open(mc); // SkyGlass 7: held, pointed, let go
+		if (name.equals(dev.skyglass.hud.StreamBreak.KEY)) {
+			dev.skyglass.hud.StreamBreak.toggle();
+			return;
+		}
+		if (name.equals(dev.skyglass.photo.Photo.KEY)) dev.skyglass.photo.Photo.take(mc);
+		if (name.equals("@race")) dev.skyglass.race.Ghost.key(mc); // SkyGlass 7: start and finish of a course of your own
+		if (name.equals("@replay")) mc.gui.setScreen(new dev.skyglass.replay.ReplayScreen());
 		if (name.equals("@dashboard")) mc.gui.setScreen(new dev.skyglass.planner.DashboardScreen(null));
+		if (name.equals(dev.skyglass.coach.CoachScreen.KEY)) mc.gui.setScreen(new dev.skyglass.coach.CoachScreen(null)); // 24.12.2026: what to do next
 		// 6.12.2026 (asked for): the item list is what you own - storage, pets, island chests, museum - and takes you there
 		if (name.equals("@items") || name.equals("@finder")) mc.gui.setScreen(new dev.skyglass.finder.ItemFinderScreen(null, ""));
 		if (name.equals("@npcs")) mc.gui.setScreen(new dev.skyglass.nav.NpcScreen(null, "")); // 15.12.2026: every NPC, and the way there
 		if (name.equals("@parties")) mc.gui.setScreen(new dev.skyglass.party.PartyScreen(null)); // 6.4: SBO's party finder
 		if (name.equals("@safariGuide")) dev.skyglass.foraging.SafariGuide.toggle();
+		if (name.equals(dev.skyglass.map.MapScreen.KEY) && dev.skyglass.Preview.MAP) mc.gui.setScreen(new dev.skyglass.map.MapScreen(null));
 		if (name.equals("@mapCloser") || name.equals("@mapFarther")) dev.skyglass.map.MiniMap.zoom(name.equals("@mapCloser") ? -1 : 1);
 		// 3.2, Diana: one key, one command - the warp nearest to the burrow or the shared mob, and your rare mob's place to the party
 		if (name.equals("@dianaWarp")) dev.skyglass.gui.LuckShow.say(dev.skyglass.events.Diana.warp(), 0xFFAA00);

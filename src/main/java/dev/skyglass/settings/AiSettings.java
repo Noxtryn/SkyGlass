@@ -199,7 +199,7 @@ public final class AiSettings {
 		}
 	}
 
-	private static double read(Opt o) {
+	static double read(Opt o) {
 		return switch (o.kind) {
 			case SWITCH -> o.on() ? 1 : 0;
 			case SEGMENTED, MENU, SWATCHES -> o.index();
@@ -207,7 +207,7 @@ public final class AiSettings {
 		};
 	}
 
-	private static void write(Opt o, double v) {
+	static void write(Opt o, double v) {
 		GlassConfig c = GlassConfig.get();
 		switch (o.kind) {
 			case SWITCH -> {
@@ -230,7 +230,7 @@ public final class AiSettings {
 	 * Every setting's value now (unreadable ones left out). Switches that stand for others (a page's main switch, Debug's parts) are
 	 * not among them: their state follows the switches they stand for, and writing one back would switch a whole page.
 	 */
-	private static Map<Opt, Double> snapshot() {
+	static Map<Opt, Double> snapshot() {
 		Map<Opt, Double> out = new IdentityHashMap<>();
 		for (Opt o : Catalog.all()) {
 			if (!value(o) || o.aggregate) continue;

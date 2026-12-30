@@ -77,6 +77,25 @@ public final class GlassTab {
 		return low.matches("and \\d+ other players.*") || low.matches("\\+\\s*\\d+ players");
 	}
 
+	/**
+	 * Whether these are SkyBlock's own 80 lines without a "Players" list (28.12.2026: in a dungeon the first column is the "Party"): four columns of twenty, the first
+	 * and at least one more under a title. What the server lists after them are the bodies of its mobs and the players once more.
+	 */
+	static boolean widgets(List<Component> names) {
+		if (names.size() < 80 || !columnTitle(names.get(0))) return false;
+		return columnTitle(names.get(20)) || columnTitle(names.get(40)) || columnTitle(names.get(60));
+	}
+
+	private static boolean columnTitle(Component c) {
+		String plain = c.getString();
+		return !plain.isBlank() && !plain.contains(":") && heading(c);
+	}
+
+	/** A line of the party in a dungeon: "[212] Name (Mage XXX)". */
+	static boolean member(String plain) {
+		return LEVEL_PREFIX.matcher(plain.strip()).find();
+	}
+
 	private static int rowsFor(int n) {
 		if (n > 80) return 20; // SkyBlock sends up to 100 lines: five columns of twenty
 		int rows = n;
@@ -199,6 +218,11 @@ public final class GlassTab {
 	private static List<Cp> cps(FormattedCharSequence s) {
 		List<Cp> l = new ArrayList<>();
 		s.accept((i, st, cp) -> {
+			if (!Theme.classic() && st.getColor() != null) {
+				int rgb = st.getColor().getValue();
+				int readable = dev.skyglass.ui.Bands.readable(rgb);
+				if (readable != rgb) st = st.withColor(Glass.lighten(readable, 0.22f));
+			}
 			l.add(new Cp(st, cp));
 			return true;
 		});
@@ -229,16 +253,34 @@ public final class GlassTab {
 	}
 
 	private static void renderAt(GuiGraphicsExtractor g, int width, int top, Minecraft mc, Access acc, Component header, Component footer, Scoreboard sb, Objective obj) {
+		renderAt(g, width, top, mc.font, mc.level, mc.isLocalServer() || (mc.getConnection() != null && mc.getConnection().onlineMode()), acc, header, footer, sb, obj);
+	}
+
+	static void renderAt(GuiGraphicsExtractor g, int width, int top, Font font, ClientLevel level, boolean online, Access acc, Component header, Component footer, Scoreboard sb, Objective obj) {
+		int before = Theme.classic() ? Letters.beginGame() : Letters.beginCard();
+		try {
+			columns(g, width, top, font, level, online, acc, header, footer, sb, obj);
+		} finally {
+			Letters.end(before);
+		}
+	}
+
+	private static void columns(GuiGraphicsExtractor g, int width, int top, Font font, ClientLevel level, boolean online, Access acc, Component header, Component footer, Scoreboard sb, Objective obj) {
 		GlassConfig cfg = GlassConfig.get();
-		Font font = mc.font;
 		List<PlayerInfo> infos = new ArrayList<>(acc.skyglass$infos());
 		List<Component> names = new ArrayList<>(infos.size());
 		for (PlayerInfo pi : infos) names.add(acc.skyglass$name(pi));
 		tidyPlayers(infos, names);
+		boolean players = names.stream().anyMatch(c -> columnTitle(c) && c.getString().strip().toLowerCase(Locale.ROOT).startsWith("players"));
+		boolean party = !players && widgets(names);
+		if (party && infos.size() > 80) {
+			infos.subList(80, infos.size()).clear();
+			names.subList(80, names.size()).clear();
+		}
 		int n = infos.size();
 		float open = Anim.easeOut((System.currentTimeMillis() - openAt) / 180f);
 
-		boolean faces = cfg.tabFaces && (mc.isLocalServer() || (mc.getConnection() != null && mc.getConnection().onlineMode()));
+		boolean faces = cfg.tabFaces && online;
 		FormattedCharSequence[] seq = new FormattedCharSequence[n];
 		int[] tw = new int[n];
 		List<Component> scores = new ArrayList<>(n);
@@ -260,9 +302,9 @@ public final class GlassTab {
 			more[i] = isMore(plain);
 			// a SkyGlass user: the diamond of the role before the name, the name in its look (roles/Badges; kept per row)
 			Component badged = info == null || blank[i] || title[i] || more[i] ? null : dev.skyglass.roles.Badges.tabRow(info.getProfile().id(), info.getProfile().name(), name);
-			seq[i] = trimLead((badged != null ? badged : name).getVisualOrderText());
+			seq[i] = title[i] && !Theme.classic() ? Component.literal(plain.strip()).getVisualOrderText() : trimLead((badged != null ? badged : name).getVisualOrderText());
 			tw[i] = font.width(seq[i]);
-			hasPing[i] = cfg.tabPing && info != null && info.getLatency() > 0 && !blank[i];
+			hasPing[i] = cfg.tabPing && info != null && info.getLatency() > 0 && !blank[i] && (!party || member(plain));
 			Component sc = null;
 			if (obj != null && sb != null && info != null) {
 				ReadOnlyScoreInfo si = sb.getPlayerScoreInfo(ScoreHolder.fromGameProfile(info.getProfile()), obj);
@@ -290,7 +332,9 @@ public final class GlassTab {
 		// heads only where there are players: on SkyBlock that is the "Players" list; widget lines have none. Anywhere else every line has one.
 		boolean[] face = new boolean[n];
 		if (faces) {
-			if (playersAt < 0) {
+			if (party) {
+				for (int i = 0; i < n; i++) face[i] = member(plains[i]);
+			} else if (playersAt < 0) {
 				for (int i = 0; i < n; i++) face[i] = !blank[i] && !more[i];
 			} else {
 				for (int i = playersAt + 1; i < n; i++) {
@@ -343,10 +387,10 @@ public final class GlassTab {
 		if (colSpans.isEmpty()) return;
 		int vis = colSpans.size();
 
-		final int rowH = 10;
-		final int gap = 4;
-		final int pad = 5;
-		final int side = 6;
+		final int rowH = Theme.classic() || usedRows > 14 ? 10 : 12;
+		final int gap = Theme.classic() ? 4 : 6;
+		final int pad = Theme.classic() ? 5 : 0;
+		final int side = Theme.classic() ? 6 : 8;
 		final int faceW = 11;
 		final int pingW = 14;
 		int scoreBlock = scoreW > 0 ? scoreW + 6 : 0;
@@ -383,7 +427,10 @@ public final class GlassTab {
 		}
 		dev.skyglass.board.BoardTheme.spread(colRgb);
 		int bodyW = sum + (vis - 1) * gap;
-		int colH = usedRows * rowH + 8;
+		boolean headed = false; // a title keeps a little distance to its first line: the line under it touched the letters
+		for (int[] span : colSpans) headed |= title[span[0]];
+		final int under = headed ? (Theme.classic() ? 3 : 6) : 0;
+		int colH = usedRows * rowH + 8 + under;
 		int outerW = bodyW + pad * 2;
 		int outerH = colH + pad * 2;
 
@@ -412,9 +459,8 @@ public final class GlassTab {
 			y += hh + gap + 1;
 		}
 
-		// the frame around everything, and one card per column inside it
-		capsule(g, cfg, ox, y, outerW, outerH, Math.min(rr + 2, outerH / 2), a, open);
-		ClientLevel level = mc.level;
+		// A single glass layer per column. Only Classic has an outer frame.
+		if (Theme.classic()) capsule(g, cfg, ox, y, outerW, outerH, Math.min(rr + 2, outerH / 2), a, open);
 		int cx = ox + pad;
 		int cy = y + pad;
 		int cr = Math.max(3, cfg.cornerRadius - 1);
@@ -422,21 +468,29 @@ public final class GlassTab {
 			int[] span = colSpans.get(ci);
 			int w = colW[ci];
 			int rgb = colRgb[ci];
-			card(g, cfg, cx, cy, w, colH, cr, open, rgb);
+			GlassKit.pane(g, cx, cy, w, colH, cr, open, rgb);
 			for (int r = 0; r < span[1]; r++) {
 				int i = span[0] + r;
 				if (blank[i]) continue;
-				int ey = cy + 4 + r * rowH;
+				int ey = cy + 4 + r * rowH + (r > 0 ? under : 0);
 				PlayerInfo info = infos.get(i);
 				int tx = cx + side;
 				int right = cx + w - side;
+				if (title[i] && !Theme.classic()) {
+					int hue = dev.skyglass.ui.Bands.bandName(rgb);
+					boolean clip = tw[i] > right - tx;
+					if (clip) g.enableScissor(tx, ey - 1, right, ey + rowH);
+					g.text(font, seq[i], tx, ey + (r == 0 ? 2 : 0), dev.skyglass.ui.Bands.col(hue, open), Theme.classic());
+					if (clip) g.disableScissor();
+					continue;
+				}
 				if (title[i] && r == 0) {
 					// the column title, centred, with a fine accent line under it
 					int x1 = cx + (w - tw[i]) / 2;
 					g.fill(cx + 8, ey + 9, cx + w - 8, ey + 10, Glass.mulAlpha(Glass.argb(0x88, rgb), open));
 					boolean clip = tw[i] > right - tx;
 					if (clip) g.enableScissor(tx, ey - 1, right, ey + rowH);
-					g.text(font, seq[i], clip ? tx : x1, ey, dev.skyglass.ui.Bands.col(dev.skyglass.ui.Bands.bandName(rgb), open), true);
+					g.text(font, seq[i], clip ? tx : x1, ey, dev.skyglass.ui.Bands.col(dev.skyglass.ui.Bands.bandName(rgb), open), Theme.classic());
 					if (clip) g.disableScissor();
 					continue;
 				}
@@ -453,17 +507,17 @@ public final class GlassTab {
 				}
 				Component sc = scores.get(i);
 				if (sc != null) {
-					g.text(font, sc, right - font.width(sc), ey, white, true);
+					g.text(font, sc, right - font.width(sc), ey, white, Theme.classic());
 					right -= scoreBlock;
 				}
 				if (keySeq[i] != null && kw[i] + 8 + vw[i] <= right - tx) {
-					g.text(font, keySeq[i], tx, ey, Glass.mulAlpha(0xFFFFFFFF, open * 0.78f), true);
-					g.text(font, valSeq[i], right - vw[i], ey, white, true);
+					g.text(font, keySeq[i], tx, ey, Glass.mulAlpha(0xFFFFFFFF, open * (Theme.classic() ? 0.78f : 0.94f)), Theme.classic());
+					g.text(font, valSeq[i], right - vw[i], ey, white, Theme.classic());
 					continue;
 				}
 				boolean clip = tw[i] > right - tx;
 				if (clip) g.enableScissor(tx, ey - 1, right, ey + rowH);
-				g.text(font, seq[i], tx, ey, white, true);
+				g.text(font, seq[i], tx, ey, white, Theme.classic());
 				if (clip) g.disableScissor();
 				// a heading in the middle of a column: a fine line runs on to the card's edge, like the section lines of the scoreboard
 				if (title[i] && tx + tw[i] + 10 < right) g.fill(tx + tw[i] + 5, ey + 4, right, ey + 5, Glass.mulAlpha(Glass.argb(0x66, rgb), open));
@@ -487,14 +541,9 @@ public final class GlassTab {
 		}
 	}
 
-	/** A column card inside the frame: a darker pane with a thin light rim, so the columns read as separate boxes on the glass. */
-	private static void card(GuiGraphicsExtractor g, GlassConfig cfg, int x, int y, int w, int h, int r, float open, int rgb) {
-		GlassKit.pane(g, x, y, w, h, r, open);
-	}
-
 	/** One rounded frosted-glass card: soft shadow, light-to-tint body, sheen on top, a clear rim and a bright specular edge. */
 	private static void capsule(GuiGraphicsExtractor g, GlassConfig cfg, int x, int y, int w, int h, int r, int a, float open) {
-		Glass.surface(g, x, y, w, h, r, open, 0); // 2.3: the website's glass
+		GlassKit.pane(g, x, y, w, h, r, open);
 	}
 
 }

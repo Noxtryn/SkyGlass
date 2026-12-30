@@ -1,5 +1,6 @@
 package dev.skyglass.mining;
 
+import dev.skyglass.pace.Beat;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import dev.skyglass.board.BoardReader;
@@ -19,7 +20,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gizmos.GizmoStyle;
@@ -93,7 +93,7 @@ public final class MetalDetector {
 	}
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(MetalDetector::tick);
+		Beat.end("mining.MetalDetector", MetalDetector::tick);
 	}
 
 	private static boolean here() {
@@ -261,7 +261,7 @@ public final class MetalDetector {
 		if (n == 1 && found == null) {
 			found = chests.iterator().next();
 			if (cfg.metalDetectorTitles) Titles.show("TREASURE", "found it - " + Math.round(reading(found, mc.player.position())) + "m", CYAN);
-			mc.player.playSound(net.minecraft.sounds.SoundEvents.EXPERIENCE_ORB_PICKUP, 0.8f, 1.2f);
+			dev.skyglass.sound.Tones.play(net.minecraft.sounds.SoundEvents.EXPERIENCE_ORB_PICKUP, 0.8f, 1.2f);
 		} else if (n > 1 && n != lastCount && cfg.metalDetectorTitles) {
 			Titles.show("BEST GUESS", "move a few blocks, stand still and read again to be sure", GOLD);
 		}

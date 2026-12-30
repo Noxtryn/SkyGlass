@@ -1,8 +1,8 @@
 package dev.skyglass.mining;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.data.SbKey;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -32,7 +32,7 @@ public final class Flowstate {
 	}
 
 	public static void init() {
-		ClientTickEvents.START_CLIENT_TICK.register(Flowstate::tick);
+		Beat.start("mining.Flowstate", Flowstate::tick);
 	}
 
 	private static void tick(Minecraft mc) {

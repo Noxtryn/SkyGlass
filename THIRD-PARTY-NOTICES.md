@@ -23,6 +23,7 @@ Route suggestions are pointers to [waypointermod.com](https://waypointermod.com)
 | What | Licence | Copyright |
 |---|---|---|
 | [Russo One](https://fonts.google.com/specimen/Russo+One), the letters of the Glassy look | SIL Open Font License 1.1 | (c) 2011-2012 Jovanny Lemonad, Reserved Font Name "Russo" |
+| [Inter](https://github.com/rsms/inter), taken from Adwaita Sans 4.001, one weight and Latin letters only, renamed: the letters of the windows | SIL Open Font License 1.1 | (c) 2016 The Inter Project Authors |
 | [Brotli decoder for Java](https://github.com/google/brotli) (`org.brotli:dec`) | MIT, text below | (c) 2009, 2010, 2013-2016 the Brotli Authors |
 | [SkyAttribute](https://github.com/Noxtryn/SkyAttribute) and [SkyForge](https://github.com/Noxtryn/SkyForge), with their own notices inside; SkyAttribute uses data of SkyShards | MIT | their authors; SkyShards (c) 2026 Campion |
 

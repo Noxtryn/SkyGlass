@@ -56,6 +56,16 @@ public final class GemColors {
 		return st.getBlock() instanceof StainedGlassBlock || st.getBlock() instanceof StainedGlassPaneBlock ? dye(st.getBlock()) : null;
 	}
 
+	/** Whether a block is stained glass, or a pane of it, of this dye: quick enough to ask every block of the world. */
+	static java.util.function.Predicate<BlockState> glassOf(DyeColor d) {
+		net.minecraft.world.level.block.Block[] b = new net.minecraft.world.level.block.Block[2];
+		dye(null); // the names are read
+		int n = 0;
+		for (var e : GLASS.entrySet()) if (e.getValue() == d && n < 2) b[n++] = e.getKey();
+		net.minecraft.world.level.block.Block one = b[0], two = b[1];
+		return s -> s.getBlock() == one || s.getBlock() == two;
+	}
+
 	/** The colour of a block if it is a gemstone (stained glass or pane), else -1. */
 	public static int ofState(BlockState st) {
 		if (!(st.getBlock() instanceof StainedGlassBlock) && !(st.getBlock() instanceof StainedGlassPaneBlock)) return -1;

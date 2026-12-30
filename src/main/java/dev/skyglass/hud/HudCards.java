@@ -2,6 +2,7 @@ package dev.skyglass.hud;
 
 import dev.skyglass.SkyGlass;
 import dev.skyglass.gui.Glass;
+import dev.skyglass.pace.Cost;
 import java.util.function.Consumer;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
@@ -21,16 +22,19 @@ public final class HudCards {
 	static final class Card {
 		final String name;
 		final Consumer<GuiGraphicsExtractor> draw;
+		final Cost.Part cost;
 		int failures;
 
 		Card(String name, Consumer<GuiGraphicsExtractor> draw) {
 			this.name = name;
 			this.draw = draw;
+			cost = Cost.part(Cost.Kind.HUD, name);
 		}
 
 		/** Draws it unless it failed too often. True when it failed just now. */
 		boolean draw(GuiGraphicsExtractor g) {
 			if (failures >= TRIES) return false;
+			long t = Cost.measured() ? System.nanoTime() : 0;
 			try {
 				draw.accept(g);
 				return false;
@@ -39,6 +43,8 @@ public final class HudCards {
 				SkyGlass.LOGGER.warn("HUD card \"{}\" could not be drawn{}", name, failures >= TRIES ? " - it stays off until the next start" : "", e);
 				dev.skyglass.debug.DebugLog.error("hud.HudCards:" + name, e);
 				return true;
+			} finally {
+				if (t != 0) cost.add(System.nanoTime() - t);
 			}
 		}
 	}
@@ -49,6 +55,7 @@ public final class HudCards {
 				new Card("bestiary", dev.skyglass.board.BestiaryHud::render),
 				new Card("crimson reputation", dev.skyglass.board.CrimsonReputation::render),
 				new Card("route", dev.skyglass.nav.Route::renderHud),
+				new Card("ghost race", dev.skyglass.race.Ghost::render),
 				new Card("navigator", dev.skyglass.nav.Navigator::renderHud),
 				new Card("minimap", dev.skyglass.map.MiniMap::render), // under the others: it is there all the time
 				new Card("hollows map", dev.skyglass.mining.HollowsMap::render),
@@ -66,6 +73,8 @@ public final class HudCards {
 				new Card("cold", dev.skyglass.mining.ColdMeter::render), // frost at the edges, under the cards
 				new Card("pickaxe ability", dev.skyglass.mining.PickaxeAbility::render),
 				new Card("break timer", dev.skyglass.mining.BreakTimer::render),
+				new Card("boss timer", dev.skyglass.dungeon.BossFights::render),
+				new Card("beach ball", dev.skyglass.seal.BeachView::render),
 				new Card("powder chests", dev.skyglass.mining.PowderChests::renderCount),
 				new Card("worms", dev.skyglass.mining.WormTracker::render),
 				new Card("nucleus", dev.skyglass.mining.NucleusHelper::render),
@@ -102,6 +111,17 @@ public final class HudCards {
 				new Card("lasso", dev.skyglass.foraging.LassoHud::render),
 				new Card("hoppity", dev.skyglass.events.Hoppity::render),
 		};
+	}
+
+	/** The scoreboard, measured like the cards. True when it took vanilla's place. */
+	public static boolean board(GuiGraphicsExtractor g) {
+		if (!Cost.measured()) return dev.skyglass.board.BoardOverlay.render(g);
+		long t = System.nanoTime();
+		try {
+			return dev.skyglass.board.BoardOverlay.render(g);
+		} finally {
+			Cost.part(Cost.Kind.HUD, "scoreboard").add(System.nanoTime() - t);
+		}
 	}
 
 	public static void render(GuiGraphicsExtractor g) {

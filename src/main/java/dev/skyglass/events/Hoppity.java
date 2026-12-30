@@ -169,7 +169,7 @@ public final class Hoppity {
 
 	private static void sound(net.minecraft.sounds.SoundEvent s, float pitch, float vol) {
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.player != null && GlassConfig.get().luckSounds) mc.player.playSound(s, vol, pitch);
+		if (mc.player != null && GlassConfig.get().luckSounds) dev.skyglass.sound.Tones.play(s, vol, pitch);
 	}
 
 	// ------------------------------------------------------------------------------------------- the card --
@@ -180,7 +180,7 @@ public final class Hoppity {
 		Minecraft mc = Minecraft.getInstance();
 		long now = System.currentTimeMillis();
 		if (!cfg.hoppity || !cfg.hoppityCard || mc.gui.screen() != null || mc.player == null) return;
-		if (lastEggAt == 0 || now - lastEggAt > 10 * 60_000) return; // not on every island all season long: only while you look for eggs
+		if (lastEggAt == 0 || now - lastEggAt > 10 * 60_000 || dev.skyglass.board.BoardReader.island().run()) return; // not on every island all season long: only while you look for eggs
 		newDay(now);
 		if (card == null || now - cardAt > 1000) {
 			cardAt = now;

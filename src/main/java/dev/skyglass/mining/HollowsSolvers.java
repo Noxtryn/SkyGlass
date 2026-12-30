@@ -1,9 +1,8 @@
 package dev.skyglass.mining;
+import dev.skyglass.pace.Beat;
 import dev.skyglass.gui.Titles;
 import dev.skyglass.util.Pk;
 import dev.skyglass.util.Rx;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.EndTick;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.Game;
 
@@ -73,7 +72,7 @@ public final class HollowsSolvers {
 				TRAIL.clear();
 			}
 		});
-		ClientTickEvents.END_CLIENT_TICK.register((EndTick)mc -> {
+		Beat.end("mining.HollowsSolvers", mc -> {
 			newLevel(mc);
 			if (!GlassConfig.get().wishingCompass) {
 				if (compassNav != null && Navigator.target() == compassNav) {

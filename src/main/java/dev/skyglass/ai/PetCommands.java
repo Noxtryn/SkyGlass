@@ -126,6 +126,7 @@ public final class PetCommands {
 
 		for (String s : new String[]{"skyglass", "settings", "einstellungen", "skyglass settings"}) WINDOWS.put(s, "settings");
 		for (String s : new String[]{"planner", "planer", "todos", "dashboard"}) WINDOWS.put(s, "planner");
+		for (String s : new String[]{"coach", "skyglass coach", "guides", "guide"}) WINDOWS.put(s, "coach");
 		for (String s : new String[]{"skyglass ai", "chat", "ai", "ki"}) WINDOWS.put(s, "ai");
 		WINDOWS.put("skyforge", "skyforge");
 		WINDOWS.put("skyattribute", "skyattribute");
@@ -164,6 +165,7 @@ public final class PetCommands {
 			return Command.window(w, switch (w) {
 				case "settings" -> "SkyGlass settings";
 				case "planner" -> "Your planner";
+				case "coach" -> "Your coach";
 				case "ai" -> "SkyGlass AI";
 				case "skyforge" -> "SkyForge";
 				default -> "SkyAttribute";

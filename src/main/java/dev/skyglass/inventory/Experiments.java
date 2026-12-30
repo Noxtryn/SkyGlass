@@ -1,11 +1,11 @@
 package dev.skyglass.inventory;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.config.GlassConfig;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.ContainerScreen;
@@ -38,7 +38,7 @@ public final class Experiments {
 	private static final java.util.Set<Integer> RNG_SEEN = new java.util.HashSet<>();
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(Experiments::tick);
+		Beat.end("inventory.Experiments", Experiments::tick);
 	}
 
 	private static void tick(Minecraft mc) {

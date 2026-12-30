@@ -1,5 +1,6 @@
 package dev.skyglass.world;
 
+import dev.skyglass.pace.Beat;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.skyglass.SkyGlass;
@@ -23,7 +24,6 @@ import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.function.BiConsumer;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.state.ItemFrameRenderState;
@@ -83,7 +83,7 @@ public final class HubMap {
 	private static int asked;
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(HubMap::tick);
+		Beat.end("world.HubMap", HubMap::tick);
 		String kept = GlassConfig.get().hubMapFound;
 		Board b = MapBoards.parse(kept);
 		if (b != null) KNOWN.add(b);

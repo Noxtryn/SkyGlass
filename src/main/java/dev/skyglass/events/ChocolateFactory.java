@@ -1,5 +1,6 @@
 package dev.skyglass.events;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.Rates;
 import dev.skyglass.config.GlassConfig;
@@ -22,7 +23,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.ChatFormatting;
@@ -102,7 +102,7 @@ public final class ChocolateFactory {
 			if (wait > 0) lines.add(line("You can afford it in ", Rates.duration(wait), ChatFormatting.AQUA));
 			if (u == state.best) lines.add(Component.literal("★ The best upgrade right now").withStyle(ChatFormatting.GREEN));
 		});
-		ClientTickEvents.END_CLIENT_TICK.register(ChocolateFactory::remind);
+		Beat.end("events.ChocolateFactory", ChocolateFactory::remind);
 	}
 
 	private static Component line(String label, String value, ChatFormatting color) {
@@ -143,9 +143,9 @@ public final class ChocolateFactory {
 		for (int s : state.strays) {
 			if (!ANNOUNCED.add(s) || !GlassConfig.get().chocolateStray) continue;
 			boolean golden = state.golden.contains(s);
-			Titles.showInstant(golden ? "GOLDEN RABBIT" : "STRAY RABBIT", "click it before it runs off", golden ? 0xFFAA00 : GOLD);
+			Titles.act(golden ? "GOLDEN RABBIT" : "STRAY RABBIT", "click it before it runs off", golden ? 0xFFAA00 : GOLD);
 			Minecraft mc = Minecraft.getInstance();
-			if (mc.player != null) mc.player.playSound(golden ? SoundEvents.PLAYER_LEVELUP : SoundEvents.NOTE_BLOCK_PLING.value(), 1f, 1.6f);
+			if (mc.player != null) dev.skyglass.sound.Tones.play(golden ? SoundEvents.PLAYER_LEVELUP : SoundEvents.NOTE_BLOCK_PLING.value(), 1f, 1.6f);
 		}
 		ANNOUNCED.retainAll(state.strays);
 		plan(System.currentTimeMillis());
@@ -285,7 +285,7 @@ public final class ChocolateFactory {
 	private static boolean warned;
 	private static int chargesLeft;
 	private static String upgradeName = "";
-	private static int ticks;
+	private static int ticks = dev.skyglass.pace.Beat.phase();
 
 	/** When the Time Tower ends, when its charges are full, when the best upgrade can be paid - from what the menu says now. */
 	private static void plan(long now) {

@@ -1,5 +1,6 @@
 package dev.skyglass.mining;
 
+import dev.skyglass.board.Island;
 import dev.skyglass.config.GlassConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.item.DyeColor;
@@ -64,6 +65,16 @@ public final class PityBlock {
 	static Ore of(BlockState s) {
 		Ore o = KNOWN.computeIfAbsent(s, PityBlock::look);
 		return o == NONE ? null : o;
+	}
+
+	/** Only the glass that can be mined here, including panes. The Base Camp's windows are decoration. */
+	public static boolean gemstone(BlockState state, Island island, int z) {
+		boolean tunnels = island == Island.MINESHAFT || island == Island.DWARVEN && z >= CommissionGuide.TUNNELS_MIN_Z;
+		if (!tunnels && island != Island.HOLLOWS) return false;
+		DyeColor dye = GemColors.dyeOfState(state);
+		if (dye == null) return false;
+		Ore ore = of(state);
+		return ore != null && (tunnels || ore.adds() == 8);
 	}
 
 	private static Ore look(BlockState s) {

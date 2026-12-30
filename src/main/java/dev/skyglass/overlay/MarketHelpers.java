@@ -1,7 +1,7 @@
 package dev.skyglass.overlay;
+import dev.skyglass.pace.Beat;
 import dev.skyglass.debug.DebugLog;
 import dev.skyglass.gui.LuckShow;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.EndTick;
 
 import dev.skyglass.board.BoardParser;
 import dev.skyglass.board.BoardReader;
@@ -16,7 +16,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -113,8 +112,8 @@ public final class MarketHelpers {
 	private static ItemStack binItem;
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(BazaarOrders::tick);
-		ClientTickEvents.END_CLIENT_TICK.register((EndTick)mc -> {
+		Beat.end("overlay.BazaarOrders", BazaarOrders::tick);
+		Beat.end("overlay.MarketHelpers", mc -> {
 			if (mc.gui.screen() instanceof AbstractContainerScreen<?> cs && on() && binCreation(cs)) {
 				if (cs != binScreen) {
 					binScreen = cs;

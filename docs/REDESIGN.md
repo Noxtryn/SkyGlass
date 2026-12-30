@@ -54,6 +54,29 @@ Minecraft-Schrift, nur ganzzahlige Skalen (bei GUI-Scale 2 pixelgenau):
   SkySupra und Cupertino sind seit 2.1 raus, Solid, Minimal, Bare, Block seit 1.48.
   Flächen kommen über `Theme`/`Glass`, Bedienelemente über `ui/Controls`: jeder Baustein kann beide, die Maße sind gleich.
 
+### Licht (`ui/Lux`, seit 25.12.2026: Tooltips, Storage, Wardrobe, Equipment, Loadouts; seit 26.12.2026 auf jeder Karte und jedem Fenster)
+Sein Wunsch: modern und „euphorisch“ wie die großen Spiele-Seiten im Netz, aber glasig, übersichtlich und einfach. Übernommen ist nur die Bildsprache, nichts
+ist kopiert, und Glücksspiel kommt nicht vor. Am 26.12. dazu: „minimaler, aber immer noch behalten, und auf alle HUDs“, als Schalter eine fließende Bewegung.
+- **Eine Karte, ein Schein:** `Lux.air` legt ein weiches Licht in die linke obere Ecke und eine Linie von einem Bildschirmpixel an die Kante, in der Farbe der Karte
+  (`GlassKit.pane(…, rgb)`, sonst der Akzent). Mehr Scheine, dicke Ränder und Höfe um Schilder und Knöpfe gibt es nicht mehr. Wer eine neue Karte baut, nimmt `GlassKit.pane`.
+- **Licht hinter Schrift ist kräftig gefärbt, aber für alle Farben gleich hell** (`Lux.glow`, `Lux.even`): Gold wird sonst zu grauem Staub, Gelb und Grün überstrahlen die
+  Schrift. Weiß behält überall mindestens 7 : 1 (`LuxTest#whiteStaysReadableOnIt`).
+- **Fließendes Licht** (`Appearance > Look > Flowing light`, `cfg.flowingLight`, Standard **aus**, bei ihm an): `Lux.flow`, drei weiche Farbflecken wandern langsam hinter
+  der Schrift. Nur mit `Fx.light()`, nie in Classic. Kosten: 100 bis 270 kleine Vierecke je Karte, 30-mal in der Sekunde neu gerechnet, dazwischen nur gezeigt
+  (`Lux.STREAMS`, höchstens 64). Neue Flächen bekommen es über `Lux.air` von selbst; eigene Bewegung daneben bauen wir nicht.
+- **Fast schwarzer Grund, und nur was zählt leuchtet:** das Item in seiner Rarity, das getragene Set grün, die offene Seite und Treffer der Suche im Akzent.
+  Ein ruhiges Fenster hat genau einen Schein, die Titelecke. Leuchtet alles, leuchtet nichts.
+- Jede Farbe läuft in ihre Nachbarin auf dem Farbkreis (`Lux.second`): so sieht sie nach Licht aus statt nach Anstrich.
+- Schein und Kanten sind Geometrie im offenen Batch, kein Bild. Darum sind sie auch mit Effects **Minimal** da. Beweglich ist ohne den Schalter nur: Karte unter der
+  Maus hebt sich, ein Licht läuft beim Öffnen einmal über den Titel (`Fx.light()` und „Moments in menus“).
+- Was sich nicht bewegt, wird mit `Glass.kept` einmal gebaut. Der Schlüssel nennt alles, wovon die Form abhängt, auch `Glass.hp()`.
+- **Weniger Teile:** keine Leiste unten, keine Meldungen im Bild, keine Knöpfe für etwas, das Esc, Mausrad oder ein Klick auf die Karte schon tun. Leere Fächer sind ein
+  Hauch, nie eine leere Karte mit Rahmen.
+- **Classic** bekommt davon nichts: flach, matt, Farbe nur als Akzent.
+- **Fenster anderer Mods** (RRV, SkyRecipes; `gui/RecipeGlass`, seit 26.12.2026, sein Wunsch: „dark glassy rounded“): dieselbe Karte, aber mindestens 80 % dicht, weil dort lange Texte
+  stehen; Fächer rund und dunkel mit feiner Kante, Pfeile und Zeichen hell, das gewählte Fach im Akzent. Nichts rückt, kein Knopf ändert, was er tut. Farben ihrer Schrift
+  behalten den Ton und werden nur so hell, dass man sie auf dunklem Glas liest (`RecipeGlass.words`).
+
 ### Materialien
 - Menüs: Theme-Fläche (bei Glassy dicht und weich), optional Unschärfe dahinter (`cfg.blur`).
 - HUD: nie Unschärfe (FPS) – nur Tönung.
@@ -61,6 +84,7 @@ Minecraft-Schrift, nur ganzzahlige Skalen (bei GUI-Scale 2 pixelgenau):
 ### Bewegung
 - `ui/Spring`: kritisch gedämpfte Feder, zeitbasiert (gleich bei 30 und 240 FPS). Schalter-Knopf, Segment-Auswahl,
   Seitenwechsel (16 px Gleiten + Einblenden), Unterseiten schieben von rechts, Menüs klappen auf.
+- **Hereinkommen (27.12.2026):** `ui/Flow` ist die eine Bewegung für Fenster (`ScreenMixin`), Overlays (`Overlay.beginFrame/endFrame`) und HUD-Karten (`HudLayout.begin`, ab 40 Pixel Höhe). Kein Fenster baut eine eigene.
 - Effects **Aus**: alles springt sofort. **Minimal**: Federn. **Voll**: dazu Glanz/Partikel, wo es passt.
 
 ### Symbole (`ui/Symbols`)

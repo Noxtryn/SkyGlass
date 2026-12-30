@@ -14,6 +14,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
@@ -46,6 +47,12 @@ public abstract class ItemInHandRendererMixin {
 	private float skyglass$handSwing(float progress) {
 		var cfg = GlassConfig.get();
 		return cfg.visualHandEnabled ? progress * Math.clamp(cfg.visualHandSwing, 0f, 1f) : progress;
+	}
+
+	/** In third person only what the hand holds (world/ThirdPersonHand): your arm is in the picture already. */
+	@Inject(method = "renderPlayerArm", at = @At("HEAD"), cancellable = true)
+	private void skyglass$noArmInThirdPerson(CallbackInfo ci) {
+		if (dev.skyglass.world.ThirdPersonHand.shown()) ci.cancel();
 	}
 
 	@Inject(method = "shouldInstantlyReplaceVisibleItem", at = @At("HEAD"), cancellable = true)

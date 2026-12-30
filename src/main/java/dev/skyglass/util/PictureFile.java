@@ -13,6 +13,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.net.http.HttpTimeoutException;
+import java.nio.channels.UnresolvedAddressException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
@@ -26,6 +27,7 @@ import javax.imageio.ImageIO;
 import javax.imageio.ImageReadParam;
 import javax.imageio.ImageReader;
 import javax.imageio.stream.MemoryCacheImageInputStream;
+import javax.net.ssl.SSLException;
 
 /**
  * A picture the player chose, from a file or a web address (6.4): fetched and read with limits, and what is wrong with it said in plain words.
@@ -79,6 +81,8 @@ public final class PictureFile {
 		return Files.readAllBytes(p);
 	}
 
+	private static final String BY_HAND = "Save the picture and drop the file here.";
+
 	private static byte[] download(String link) throws IOException {
 		try {
 			HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).followRedirects(HttpClient.Redirect.NORMAL).build();
@@ -95,7 +99,11 @@ public final class PictureFile {
 			throw new Refused("Stopped.");
 		} catch (Refused e) {
 			throw e;
+		} catch (SSLException e) {
+			throw new Refused("No safe connection to " + URI.create(link).getHost() + ". " + BY_HAND);
 		} catch (ConnectException | HttpTimeoutException e) {
+			// 24.12.2026: a network that filters picture hosts does not even know their names - that is not the address's fault
+			for (Throwable t = e; t != null; t = t.getCause()) if (t instanceof UnresolvedAddressException) throw new Refused("Your network cannot find " + URI.create(link).getHost() + ". " + BY_HAND);
 			throw new Refused("That address does not answer.");
 		}
 	}

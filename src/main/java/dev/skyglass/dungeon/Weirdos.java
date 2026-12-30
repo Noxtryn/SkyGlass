@@ -1,9 +1,9 @@
 package dev.skyglass.dungeon;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.Island;
 import dev.skyglass.config.GlassConfig;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -38,7 +38,7 @@ public final class Weirdos {
 	private static long winnerAt;
 	/** The winner's chest, found once in the tick (1.56.29: looked for every frame, an entity search and up to 100 blocks). */
 	private static BlockPos chest;
-	private static int ticks;
+	private static int ticks = dev.skyglass.pace.Beat.phase();
 
 	public static void init() {
 		ClientReceiveMessageEvents.GAME.register((msg, overlay) -> {
@@ -63,7 +63,7 @@ public final class Weirdos {
 				dev.skyglass.combat.Alerts.chatError(e); // never out of the chat packet's handler (1.56.29)
 			}
 		});
-		ClientTickEvents.END_CLIENT_TICK.register(Weirdos::tick);
+		Beat.end("dungeon.Weirdos", Weirdos::tick);
 	}
 
 	private static boolean showing() {

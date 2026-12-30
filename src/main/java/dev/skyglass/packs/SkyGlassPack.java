@@ -35,7 +35,8 @@ public final class SkyGlassPack {
 	private static long lookAt;
 
 	private static PackRepository repo() {
-		return Minecraft.getInstance().getResourcePackRepository();
+		Minecraft mc = Minecraft.getInstance();
+		return mc == null ? null : mc.getResourcePackRepository();
 	}
 
 	public static boolean matches(String id) {
@@ -48,6 +49,7 @@ public final class SkyGlassPack {
 		Look l = look;
 		if (l != null && now - lookAt < 250) return l;
 		PackRepository r = repo();
+		if (r == null) return new Look(null, false); // no game yet: asked again next time
 		String use = null;
 		boolean on = false;
 		for (Pack p : r.getAvailablePacks()) {

@@ -174,6 +174,7 @@ public final class AgentPet {
 		switch (which) {
 			case "settings" -> mc.gui.setScreen(new dev.skyglass.settings.SettingsScreen(null));
 			case "planner" -> mc.gui.setScreen(new dev.skyglass.planner.DashboardScreen(null));
+			case "coach" -> mc.gui.setScreen(new dev.skyglass.coach.CoachScreen(null));
 			case "ai" -> mc.gui.setScreen(new AiScreen(null));
 			default -> {
 				AiTools.Tool t = AiTools.of(which);

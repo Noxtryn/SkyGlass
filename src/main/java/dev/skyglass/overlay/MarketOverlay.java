@@ -20,8 +20,6 @@ import java.util.regex.Pattern;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.resources.Identifier;
-import net.minecraft.client.renderer.RenderPipelines;
 
 /**
  * The Auction House and the Bazaar as glass (4.8, reworked 4.11). The server's slots stay where they are and every click is the real
@@ -56,7 +54,6 @@ public final class MarketOverlay extends Overlay {
 	private static Object categoryConnection;
 	private static boolean accessoriesSelected;
 	private static boolean transitionAccessories;
-	private static final Identifier ICONS = Identifier.fromNamespaceAndPath("skyglass", "textures/gui/market-icons.png");
 	private static final int QUIET = 0xC9D3E3;
 	private final boolean bazaar;
 	/** A menu where you put an item up: the inventory is always there. */
@@ -87,6 +84,27 @@ public final class MarketOverlay extends Overlay {
 
 	private ItemStack detailFor;
 	private List<Line> detail = List.of();
+	private List<Line> fitted = List.of();
+	private int detailWidth;
+
+	private List<Line> fitDetail(int room, boolean compact) {
+		List<Line> result = new ArrayList<>();
+		for (Line line : detail) {
+			int price = font.width(line.right());
+			int space = compact || price == 0 ? room : room - price - 5;
+			int limit = (int) (space / 0.65f);
+			String label = line.left();
+			if (compact && font.width(label) > limit) {
+				int split = font.plainSubstrByWidth(label, limit).lastIndexOf(' ');
+				if (split > 0) {
+					result.add(new Line(label.substring(0, split), "", line.color()));
+					label = label.substring(split + 1);
+				}
+			}
+			result.add(new Line(Glass.ellipsize(font, label, limit), line.right(), line.color()));
+		}
+		return result;
+	}
 
 	static boolean hypixel(String address) {
 		if (address == null) return false;
@@ -161,8 +179,7 @@ public final class MarketOverlay extends Overlay {
 	}
 
 	private static void icon(GuiGraphicsExtractor graphics, int index, int x, int y, int size) {
-		graphics.blit(RenderPipelines.GUI_TEXTURED, ICONS, x, y, index % 4 * 128, index / 4 * 128,
-				size, size, 128, 128, 512, 512, 0xFFFFFFFF);
+		dev.skyglass.settings.App.draw(graphics, dev.skyglass.settings.App.MARKET + index, x, y, size, 0xFFFFFFFF);
 	}
 
 	private int category(ItemStack stack) {
@@ -286,25 +303,36 @@ public final class MarketOverlay extends Overlay {
 		addHit(x, y, w, h).slot(slot).tip(seen[slot]);
 	}
 
+	@Override
+	protected boolean premium() {
+		return true;
+	}
+
+	/** Classic's sheet around it all; in Glassy one clear pane under the head, as in the other overlays. */
+	private static void ground(GuiGraphicsExtractor g, int x, int y, int w, int h) {
+		OverlayStyle.window(g, x, y, w, h);
+		if (!dev.skyglass.gui.Theme.classic()) OverlayStyle.card(g, x, y + OverlayStyle.HEAD, w, h - OverlayStyle.HEAD, 0, false, 0);
+	}
+
 	/** The yes-or-no menu as a dialog: what it is about, what the server says, two large buttons. */
 	private void drawDialog(GuiGraphicsExtractor graphics, int count) {
 		int width = Math.min(280, graphics.guiWidth() - 16);
 		int extras = 0;
 		for (int slot = 0; slot < count; slot++) if (!filler[slot] && slot != yesSlot && slot != noSlot && slot != subjectSlot) extras++;
-		int height = HEAD_H + 40 + dialogLines.size() * 10 + 44 + (extras > 0 ? 22 : 0);
+		int height = OverlayStyle.HEAD + 40 + dialogLines.size() * 10 + 44 + (extras > 0 ? 22 : 0);
 		int x = (graphics.guiWidth() - width) / 2, y = Math.max(2, (graphics.guiHeight() - height) / 2);
-		GlassKit.pane(graphics, x, y, width, height, GlassConfig.get().cornerRadius);
+		ground(graphics, x, y, width, height);
 		if (titleFor != -width) { // the dialog fits its title differently from the grid
 			titleFor = -width;
-			title = Glass.ellipsize(font, rawTitle, Math.max(20, (width - 100) * 3 / 4));
+			title = Glass.ellipsize(font, rawTitle, Math.max(20, (width - 114) * 4 / 7));
 		}
-		drawHead(graphics, x, y, width, ItemStack.EMPTY, title, "");
-		icon(graphics, bazaar ? 1 : 0, x + 7, y + 3, 21);
-		Glass.button(graphics, font, x + width - 58, y + 5, 51, 15, "Vanilla", false, hovered(x + width - 58, y + 5, 51, 15) ? 1f : 0f);
-		addHit(x + width - 58, y + 5, 51, 15).onClick((button, shift, ctrl) -> {
+		drawHead(graphics, x, y, width - 62, ItemStack.EMPTY, title, "");
+		icon(graphics, bazaar ? 1 : 0, x + 12, y + 10, 20);
+		OverlayStyle.button(graphics, font, x + width - 58, OverlayStyle.controlY(y), 51, OverlayStyle.CONTROL, "Vanilla", false, hovered(x + width - 58, OverlayStyle.controlY(y), 51, OverlayStyle.CONTROL) ? 1f : 0f);
+		addHit(x + width - 58, OverlayStyle.controlY(y), 51, OverlayStyle.CONTROL).onClick((button, shift, ctrl) -> {
 			if (button == 0) vanilla = true;
 		});
-		int ty = y + HEAD_H + 6;
+		int ty = y + OverlayStyle.HEAD + 6;
 		if (subjectSlot >= 0) {
 			ItemStack subject = seen[subjectSlot];
 			drawStack(graphics, subject, x + 10, ty, 24, true);
@@ -326,7 +354,7 @@ public final class MarketOverlay extends Overlay {
 		int ox = x + 10;
 		for (int slot = 0; slot < count; slot++) {
 			if (filler[slot] || slot == yesSlot || slot == noSlot || slot == subjectSlot) continue;
-			Glass.cell(graphics, ox, by - 22, 18, 18, hovered(ox, by - 22, 18, 18) ? 1f : 0f);
+			OverlayStyle.slot(graphics, ox, by - 22, 18, 18, hovered(ox, by - 22, 18, 18) ? 1f : 0f);
 			drawStack(graphics, seen[slot], ox + 1, by - 21, 16, false);
 			addHit(ox, by - 22, 18, 18).slot(slot).tip(seen[slot]);
 			ox += 20;
@@ -372,20 +400,35 @@ public final class MarketOverlay extends Overlay {
 		return out.size() > 1 ? out : List.of();
 	}
 
-	/** The card for the offer under the mouse: right of the market, left of it when there is no room, not at all on a narrow screen. */
+	/** In a narrow margin, put prices below their labels without moving the market slots. */
 	private void drawDetail(GuiGraphicsExtractor graphics, int x, int y, int width) {
 		if (detail.isEmpty()) return;
-		int w = 132, h = 10 + detail.size() * 10;
-		int px = x + width + 6;
-		if (px + w > graphics.guiWidth() - 4) px = x - 6 - w;
-		if (px < 4) return;
-		Glass.card(graphics, px, y, w, h, Math.max(3, GlassConfig.get().cornerRadius - 2), 0, false, 0);
-		int ty = y + 6;
-		for (int i = 0; i < detail.size(); i++) {
-			Line line = detail.get(i);
-			int room = w - 12 - (line.right().isEmpty() ? 0 : font.width(line.right()) + 6);
-			graphics.text(font, i == 0 ? Glass.ellipsize(font, line.left(), room) : line.left(), px + 6, ty, Glass.argb(0xFF, line.color()), true);
-			if (!line.right().isEmpty()) graphics.text(font, line.right(), px + w - 6 - font.width(line.right()), ty, 0xFFFFFFFF, true);
+		int px = x + width + 4;
+		int w = Math.min(132, graphics.guiWidth() - px - 3);
+		if (w < 36) return;
+		boolean compact = w < 112;
+		int pad = compact ? 4 : 6, room = w - 2 * pad;
+		if (detailWidth != w) {
+			fitted = fitDetail(room, compact);
+			detailWidth = w;
+		}
+		int h = pad * 2;
+		for (Line line : fitted) h += compact && !line.right().isEmpty() ? 19 : 10;
+		int top = Math.max(2, Math.min(y + OverlayStyle.HEAD, graphics.guiHeight() - h - 2));
+		OverlayStyle.card(graphics, px, top, w, h, 0, false, 0);
+		int ty = top + pad;
+		for (Line line : fitted) {
+			int price = font.width(line.right());
+			int space = compact || price == 0 ? room : room - price - 5;
+			String label = line.left();
+			float scale = Math.min(1f, space / (float) Math.max(1, font.width(label)));
+			int color = Glass.argb(0xFF, dev.skyglass.ui.Texts.bright(line.color()));
+			Glass.textScaled(graphics, font, label, px + pad, ty, scale, color);
+			if (price > 0) {
+				if (compact) ty += 9;
+				float size = Math.min(1f, room / (float) price);
+				Glass.textScaled(graphics, font, line.right(), px + w - pad - price * size, ty, size, 0xFFFFFFFF);
+			}
 			ty += 10;
 		}
 	}
@@ -405,29 +448,29 @@ public final class MarketOverlay extends Overlay {
 			endFrame(graphics, mx, my);
 			return;
 		}
-		int cell = Math.clamp((graphics.guiHeight() - 50 - (showInventory ? 12 : 0)) / (rows + (showInventory ? 4 : 0)), 14, 30);
+		int cell = Math.clamp((graphics.guiHeight() - 60 - (showInventory ? 12 : 0)) / (rows + (showInventory ? 4 : 0)), 14, 30);
 		int stride = Math.min(42, (graphics.guiWidth() - 24) / 9);
 		int width = inventoryWidth(stride);
-		int height = HEAD_H + rows * cell + 8;
+		int height = OverlayStyle.HEAD + rows * cell + 7;
 		int x = (graphics.guiWidth() - width) / 2;
 		int totalHeight = height + (showInventory ? 5 + inventoryHeight(cell) : 0);
 		int y = Math.max(2, (graphics.guiHeight() - totalHeight) / 2);
-		GlassKit.pane(graphics, x, y, width, height, GlassConfig.get().cornerRadius);
+		ground(graphics, x, y, width, height);
 		if (titleFor != width) { // fitted once per width, not per frame
 			titleFor = width;
-			title = Glass.ellipsize(font, rawTitle, Math.max(20, (width - 160) * 3 / 4));
+			title = Glass.ellipsize(font, rawTitle, Math.max(20, (width - 180) * 4 / 7));
 		}
-		drawHead(graphics, x, y, width, ItemStack.EMPTY, title, "");
-		icon(graphics, bazaar ? 1 : 0, x + 7, y + 3, 21);
-		Glass.button(graphics, font, x + width - 58, y + 5, 51, 15, "Vanilla", false,
-				hovered(x + width - 58, y + 5, 51, 15) ? 1f : 0f);
-		addHit(x + width - 58, y + 5, 51, 15).onClick((button, shift, ctrl) -> {
+		drawHead(graphics, x, y, width - 128, ItemStack.EMPTY, title, "");
+		icon(graphics, bazaar ? 1 : 0, x + 12, y + 10, 20);
+		OverlayStyle.button(graphics, font, x + width - 58, OverlayStyle.controlY(y), 51, OverlayStyle.CONTROL, "Vanilla", false,
+				hovered(x + width - 58, OverlayStyle.controlY(y), 51, OverlayStyle.CONTROL) ? 1f : 0f);
+		addHit(x + width - 58, OverlayStyle.controlY(y), 51, OverlayStyle.CONTROL).onClick((button, shift, ctrl) -> {
 			if (button == 0) vanilla = true;
 		});
 		int buttonX = x + width - 124;
-		Glass.button(graphics, font, buttonX, y + 5, 60, 15, creation ? "Select item" : "Inventory", showInventory,
-				hovered(buttonX, y + 5, 60, 15) ? 1f : 0f);
-		addHit(buttonX, y + 5, 60, 15).onClick((button, shift, ctrl) -> {
+		OverlayStyle.button(graphics, font, buttonX, OverlayStyle.controlY(y), 60, OverlayStyle.CONTROL, creation ? "Select item" : "Inventory", showInventory,
+				hovered(buttonX, OverlayStyle.controlY(y), 60, OverlayStyle.CONTROL) ? 1f : 0f);
+		addHit(buttonX, OverlayStyle.controlY(y), 60, OverlayStyle.CONTROL).onClick((button, shift, ctrl) -> {
 			if (button != 0) return;
 			showInventory = !showInventory;
 			if (!creation) { // remembered for the next market menu
@@ -443,22 +486,22 @@ public final class MarketOverlay extends Overlay {
 			for (int slot = 0; slot < count; slot++) {
 				if (filler[slot]) continue;
 				int sx = x + 4 + slot % 9 * stride;
-				int sy = y + HEAD_H + slot / 9 * cell;
+				int sy = y + OverlayStyle.HEAD + 4 + slot / 9 * cell;
 				boolean over = hovered(sx, sy, stride - 2, cell - 2);
 				if (over) hover = slot;
-				Glass.cell(graphics, sx, sy, stride - 2, cell - 2, over ? 1f : 0f);
+				OverlayStyle.slot(graphics, sx, sy, stride - 2, cell - 2, over ? 1f : 0f);
 				// the chosen category or sort order: a ring in the accent colour
 				if (chosen[slot]) Glass.outline(graphics, sx, sy, stride - 2, cell - 2, 3, Glass.argb(0xE0, GlassConfig.get().accent));
 			}
 		} finally {
 			Glass.end(graphics);
 		}
-		boolean captions = cell >= 22;
+		boolean captions = cell >= 19;
 		for (int slot = 0; slot < count; slot++) {
 			if (filler[slot]) continue;
 			ItemStack stack = seen[slot];
 			int sx = x + 4 + slot % 9 * stride;
-			int sy = y + HEAD_H + slot / 9 * cell;
+			int sy = y + OverlayStyle.HEAD + 4 + slot / 9 * cell;
 			String text = captions ? caption[slot] : null;
 			int size = Math.min(stride - 4, cell - 4 - (text != null ? 6 : 0));
 			int ix = sx + (stride - 2 - size) / 2;
@@ -490,6 +533,7 @@ public final class MarketOverlay extends Overlay {
 		}
 		if (under != detailFor) {
 			detailFor = under;
+			detailWidth = 0;
 			detail = under == null || !GlassConfig.get().marketPrices ? List.of() : detailOf(under);
 		}
 		drawDetail(graphics, x, y, width);

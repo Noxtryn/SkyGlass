@@ -5,6 +5,7 @@ import dev.skyglass.gui.Anim;
 import dev.skyglass.gui.Glass;
 import dev.skyglass.hud.HudLayout;
 import dev.skyglass.ui.Bands;
+import dev.skyglass.ui.Signs;
 import dev.skyglass.gui.Theme;
 import dev.skyglass.ui.Ui;
 import java.util.ArrayList;
@@ -19,8 +20,8 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /** Measured once per data snapshot. The same columns and baselines serve both themes. */
 final class BoardPanel {
-	private static final int PAD_X = 9, PAD_Y = 7, MARGIN = 6, HEAD = 16, BAND = 14, GAP = 6;
-	private static final int LABEL = 0xC6D1DF, VALUE = 0xF5F8FF, QUIET = 0x9FABBF;
+	private static final int PAD_X = 9, PAD_Y = 7, MARGIN = 6, HEAD = 16, BAND = 14;
+	private static final int LABEL = 0xC6D1DF, VALUE = 0xF5F8FF, QUIET = Bands.DIM;
 	private final int width, accent;
 	private final boolean classic;
 
@@ -32,6 +33,7 @@ final class BoardPanel {
 	private static final class Pop {
 		double last = Double.NaN, delta;
 		long at;
+		String label;
 	}
 
 	/** It fades in anew the next time it is drawn. */
@@ -59,6 +61,7 @@ final class BoardPanel {
 	/** A piece of writing: where, how big, in which colour. */
 	private record Ink(String s, float x, float y, float scale, int rgb) {
 		void draw(GuiGraphicsExtractor g, Font font, int argb) {
+			argb = Bands.glassInk(argb);
 			if (scale == 1f) Glass.text(g, font, s, (int) x, (int) y, argb);
 			else Glass.textScaled(g, font, s, x, y, scale, argb);
 		}
@@ -91,6 +94,8 @@ final class BoardPanel {
 	}
 
 	private final List<BoardLayout.Row> rows;
+	private record Group(int x, int y, int w, int h, int color, int sign) {}
+	private final List<Group> groups = new ArrayList<>();
 	private final List<Line> lines = new ArrayList<>();
 	private final int gw, gh;
 	/** How round the panel is, and how far down a second column begins. */
@@ -106,16 +111,21 @@ final class BoardPanel {
 			Glass.begin();
 			try {
 				if (classic) Glass.flat(g, x, y, w, h, 3, 0xCB090D14, 0x35FFFFFF, open);
-				else Glass.glass(g, x, y, w, h, radius, open, 0, Math.max(0.78f, Theme.opacity()),
-						Glass.lerp(0xFF142031, 0xFF000000 | Theme.tint(), 0.28f) & 0xFFFFFF, 0x0B101B);
+				else for (Group group : groups)
+					dev.skyglass.gui.GlassKit.pane(g, group.x, group.y, group.w, group.h, radius, open, group.color);
 				int rule = Glass.mulAlpha(0x1EFFFFFF, open);
-				for (int c = 1; c < columns; c++) Bands.box(g, x + c * width, y + under, Ui.hair(), h - under - PAD_Y, rule, rule);
+				if (classic) for (int c = 1; c < columns; c++) Bands.box(g, x + c * width, y + under, Ui.hair(), h - under - PAD_Y, rule, rule);
 				for (Line l : lines) {
 					l.a = Math.min(open, ANIM.toward(l.key, true));
 					if (l.shape != null) l.shape.draw(g, l.a);
 				}
 			} finally {
 				Glass.end(g);
+			}
+			if (!groups.isEmpty()) {
+				Signs.begin();
+				for (Group group : groups) Signs.draw(group.sign, group.x + PAD_X - 2, group.y + 3, 11, Bands.col(Bands.bandName(group.color), open));
+				Signs.end(g);
 			}
 			for (Line l : lines) {
 				for (Ink i : l.words) i.draw(g, font, Bands.col(i.rgb(), l.a));
@@ -134,7 +144,7 @@ final class BoardPanel {
 		if (age < 450) rgb = Glass.lerp(0xFF000000 | rgb, 0xFFFFFFFF, (1f - age / 450f) * 0.85f);
 		l.value.draw(g, font, Bands.col(rgb, l.a));
 		if (age >= 2200 || l.pop.delta == 0) return;
-		String t = (l.pop.delta > 0 ? "+" : "-") + String.format(Locale.ROOT, "%,d", Math.round(Math.abs(l.pop.delta)));
+		String t = l.pop.label;
 		float px = l.popTo - font.width(t), f = age / 2200f;
 		if (px <= l.popFrom) return;
 		Glass.text(g, font, t, Math.round(px), Math.round(l.popY - 2.5f * Anim.easeOut(Math.min(1f, age / 300f))), Bands.col(l.pop.delta > 0 ? 0x6BE68A : 0xFF6A5C, l.a * (1f - f * f)));
@@ -171,14 +181,15 @@ final class BoardPanel {
 			if (!clean.isEmpty()) cards.add(new BoardOverlay.Card(card.title(), clean));
 		}
 		boolean head = !cards.isEmpty() && !cards.get(0).rows().isEmpty() && cards.get(0).rows().get(0).kind() == BoardLayout.Kind.HEAD;
-		under = PAD_Y + (head ? HEAD + GAP : 0);
+		int spacing = classic ? 6 : 10;
+		under = PAD_Y + (head ? HEAD + spacing : 0);
 
 		// the categories go top to bottom; a full column goes on in the next one, below the head
 		int tallest = Math.round(gh * (cfg.boardCompact ? 0.68f : 0.88f)); // never from the top to the bottom of the screen
 		int most = cfg.boardCompact ? 1 : Math.max(1, Math.min(4, (gw - 2 * MARGIN) / width));
 		// Split very long lists at row boundaries, repeating their heading in the next column.
-		int total = PAD_Y * 2 - GAP;
-		for (var card : cards) total += height(font, card) + GAP;
+		int total = PAD_Y * 2 - spacing;
+		for (var card : cards) total += height(font, card) + spacing;
 		if (total <= gh - 2 * MARGIN - 4) tallest = Math.max(tallest, total);
 		int limit = tallest - under - PAD_Y;
 		List<BoardOverlay.Card> chunks = new ArrayList<>();
@@ -198,11 +209,11 @@ final class BoardPanel {
 		}
 		cards = chunks;
 		int[] heights = cards.stream().mapToInt(c -> height(font, c)).toArray();
-		tallest = BoardTypography.balance(heights, tallest, most, PAD_Y, under, GAP);
+		tallest = BoardTypography.balance(heights, tallest, most, PAD_Y, under, spacing);
 		int[][] at = new int[cards.size()][];
 		int col = 0, cy = PAD_Y;
 		for (int i = 0; i < at.length; i++) {
-			int ch = heights[i], gap = i == 0 ? 0 : GAP;
+			int ch = heights[i], gap = i == 0 ? 0 : spacing;
 			if (i > 0 && cy + gap + ch + PAD_Y > tallest) {
 				if (++col >= most) break;
 				cy = under;
@@ -254,14 +265,21 @@ final class BoardPanel {
 
 	private void category(Font font, GlassConfig cfg, BoardOverlay.Card c, int x, int y, boolean below, long now) {
 		int cy = y, left = x + PAD_X, right = x + width - PAD_X;
+		if (!classic) {
+			int color = c.title() == null ? accent : BoardTheme.color(c.title());
+			groups.add(new Group(x + 2, y - 4, width - 4, height(font, c) + 7, color, c.title() == null ? Signs.NONE : BoardIcons.ofSection(c.title())));
+		}
 		if (c.title() != null) {
 			Line l = line("c:" + c.title());
-			String name = Glass.ellipsize(font, BoardTypography.clean(c.title()).toUpperCase(Locale.ROOT), right - left);
+			int offset = classic ? 0 : 14;
+			String name = Glass.ellipsize(font, classic ? BoardTypography.clean(c.title()).toUpperCase(Locale.ROOT) : BoardTypography.clean(c.title()), right - left - offset);
 			float scale = classic ? 1f : 0.88f;
 			int hue = Bands.bandName(BoardTheme.color(c.title()));
-			l.word(name, left, cy + 1, scale, hue);
+			l.word(name, left + offset, cy + 1, scale, hue);
 			int from = left + Math.round(font.width(name) * scale) + 7;
-			l.shape = (g, a) -> Bands.rule(g, from, y + 5, right - from, hue, a);
+			l.shape = (g, a) -> {
+				Bands.rule(g, from, y + 5, right - from, hue, a);
+			};
 			cy += BAND;
 		} else if (below) {
 			line("c:footer").shape = (g, a) -> Bands.hairline(g, left, y - 4, right - left, 0x28FFFFFF, a);
@@ -277,7 +295,7 @@ final class BoardPanel {
 		Line l = line("r:" + r.key());
 		switch (r.kind()) {
 			case HEAD -> {
-				int right = x + w - PAD_X;
+				int right = classic ? x + w - PAD_X : rx;
 				String code = Glass.ellipsize(font, r.b(), (right - lx) / 3);
 				String title = Glass.ellipsize(font, r.a(), right - lx - font.width(code) - 6);
 				l.word(title, lx, cy + 1, 1f, accent)
@@ -299,7 +317,10 @@ final class BoardPanel {
 			case DATE, BAR, KV -> {
 				value(font, cfg, l, r, lx, rx, cy + 1, now);
 				if (r.kind() == BoardLayout.Kind.BAR)
-					l.shape = (g, a) -> Bands.meter(g, lx, cy + 12, iw, r.frac(), tone(r), a);
+					l.shape = (g, a) -> {
+						if (a == 1f) Bands.stillMeter(g, lx, cy + 12, iw, r.frac(), tone(r));
+						else Bands.meter(g, lx, cy + 12, iw, r.frac(), tone(r), a);
+					};
 			}
 		}
 	}
@@ -338,6 +359,7 @@ final class BoardPanel {
 		if (!Double.isNaN(p.last) && r.num() != p.last) {
 			double d = r.num() - p.last;
 			p.delta = now - p.at < 1500 && Math.signum(p.delta) == Math.signum(d) ? p.delta + d : d;
+			p.label = (p.delta > 0 ? "+" : "-") + String.format(Locale.ROOT, "%,d", Math.round(Math.abs(p.delta)));
 			p.at = now;
 		}
 		p.last = r.num();

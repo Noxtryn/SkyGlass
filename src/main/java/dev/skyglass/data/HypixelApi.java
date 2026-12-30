@@ -1,5 +1,6 @@
 package dev.skyglass.data;
 
+import dev.skyglass.pace.Beat;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -17,7 +18,6 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Consumer;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 
 /**
@@ -61,7 +61,7 @@ public final class HypixelApi {
 		} catch (Exception e) {
 			SkyGlass.LOGGER.warn("Hypixel API key could not be read: {}", e.toString());
 		}
-		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+		Beat.end("data.HypixelApi", mc -> {
 			if (key == null || busy || mc.player == null) return;
 			long now = System.currentTimeMillis();
 			if (now < waitUntil || now - triedAt < EVERY) return;

@@ -260,6 +260,19 @@ class OtherModsTest {
 	}
 
 	@Test
+	void modsWithAListOfFeatures() { // NoammAddons and Odin: a name and a switch each, in one of them inside "config"
+		String list = "[{\"name\":\"Tick Timers\",\"enabled\":true},{\"name\":\"Livid Solver\",\"enabled\":%s,\"settings\":{}}]";
+		for (String form : new String[] {"%s", "{\"version\":1,\"config\":%s,\"hud\":[]}"}) {
+			assertTrue(OtherMods.listed(JsonParser.parseString(String.format(form, String.format(list, "true"))), "Livid Solver"));
+			assertFalse(OtherMods.listed(JsonParser.parseString(String.format(form, String.format(list, "false"))), "Livid Solver"));
+			assertFalse(OtherMods.listed(JsonParser.parseString(String.format(form, String.format(list, "true"))), "Livid"));
+		}
+		for (String other : new String[] {"{}", "[]", "3", "{\"config\":{}}", "[1,{\"name\":4},{\"name\":\"Livid Solver\"},{\"name\":\"Livid Solver\",\"enabled\":\"yes\"}]"})
+			assertFalse(OtherMods.listed(JsonParser.parseString(other), "Livid Solver"), other);
+		assertFalse(OtherMods.listed(null, "Livid Solver")); // no file
+	}
+
+	@Test
 	void names() {
 		List<Mod> m = new ArrayList<>();
 		for (String s : new String[] {"A", "B", "C", "D", "E"}) m.add(new Mod(s, s, "", ""));

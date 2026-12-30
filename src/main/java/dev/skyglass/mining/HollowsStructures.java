@@ -1,5 +1,6 @@
 package dev.skyglass.mining;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.BoardState;
 import dev.skyglass.board.Island;
@@ -16,7 +17,6 @@ import java.util.Map;
 import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -130,7 +130,7 @@ public final class HollowsStructures {
 	private static final Pattern BAL = Pattern.compile("(^|[\\s\\]])Bal(\\s|$)");
 	private static final Pattern MOB_LEVEL = Pattern.compile("^\\[Lv\\d");
 	private static String lobby = "";
-	private static int ticks;
+	private static int ticks = dev.skyglass.pace.Beat.phase();
 	private static long crystalAt;
 	/**
 	 * Goes up whenever a structure's place or the buildings change: what is worked out from them (the map's unnamed buildings) is worked out
@@ -144,7 +144,7 @@ public final class HollowsStructures {
 	private static final long RESCAN_MS = 10_000;
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(HollowsStructures::tick);
+		Beat.end("mining.HollowsStructures", HollowsStructures::tick);
 		ClientReceiveMessageEvents.GAME.register((msg, overlay) -> {
 			if (!overlay && inHollows()) onChat(msg.getString());
 		});

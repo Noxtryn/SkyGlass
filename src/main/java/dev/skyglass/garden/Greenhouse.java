@@ -1,5 +1,6 @@
 package dev.skyglass.garden;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.Island;
 import dev.skyglass.data.SbKey;
@@ -9,7 +10,6 @@ import dev.skyglass.garden.GreenhousePlan.Soil;
 import dev.skyglass.garden.GreenhousePlan.Tile;
 import java.util.HashMap;
 import java.util.Map;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -45,7 +45,7 @@ public final class Greenhouse {
 	private static int markerColor;
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+		Beat.end("garden.Greenhouse", mc -> {
 			if (world != null && (mc.level != world || mc.player == null)) reset();
 		});
 		UseBlockCallback.EVENT.register((player, level, hand, hit) -> {

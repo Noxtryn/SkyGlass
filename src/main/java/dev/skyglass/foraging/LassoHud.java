@@ -136,7 +136,7 @@ public final class LassoHud {
 		if (now - scanAt > 50) {
 			scanAt = now;
 			scan(mc);
-			if (reel && !wasReel) mc.player.playSound(net.minecraft.sounds.SoundEvents.EXPERIENCE_ORB_PICKUP, 1f, 1.6f);
+			if (reel && !wasReel) dev.skyglass.sound.Tones.play(net.minecraft.sounds.SoundEvents.EXPERIENCE_ORB_PICKUP, 1f, 1.6f);
 			wasReel = reel;
 		}
 		if (shown == null) return;

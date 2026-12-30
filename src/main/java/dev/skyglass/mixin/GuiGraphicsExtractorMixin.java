@@ -5,11 +5,13 @@ import dev.skyglass.data.Rarity;
 import dev.skyglass.gui.GlassContainers;
 import dev.skyglass.gui.GlassTip;
 import dev.skyglass.gui.GlassUi;
+import java.util.List;
 import com.mojang.blaze3d.pipeline.RenderPipeline; // #mc26.2
 //#mc26.3 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import net.minecraft.resources.Identifier;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -62,21 +64,29 @@ public abstract class GuiGraphicsExtractorMixin {
 	//#mc26.3 @Inject(method = "blit(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIFFIIIIIII)V", at = @At("HEAD"), cancellable = true)
 	private void skyglass$glassTexture(RenderPipeline pipeline, Identifier texture, int x, int y, float u, float v, int width, int height, int regionWidth, int regionHeight,
 			int textureWidth, int textureHeight, int color, CallbackInfo ci) {
-		if (GlassContainers.skipBlits || GlassUi.texture((GuiGraphicsExtractor) (Object) this, texture, x, y, width, height, color)) ci.cancel();
+		if (GlassContainers.skipBlits || GlassUi.texture((GuiGraphicsExtractor) (Object) this, texture, x, y, width, height, color)
+				|| dev.skyglass.gui.RecipeGlass.drawn((GuiGraphicsExtractor) (Object) this, texture, x, y, u, v, width, height, textureWidth, textureHeight)) ci.cancel();
 	}
 
 	/** A tooltip asked for with an item (chat hover, ...): remember its rarity colour for the background. */
 	@Inject(method = "setTooltipForNextFrame(Lnet/minecraft/client/gui/Font;Lnet/minecraft/world/item/ItemStack;II)V", at = @At("HEAD"))
 	private void skyglass$itemTip(Font font, ItemStack stack, int x, int y, CallbackInfo ci) {
 		GlassTip.hint = GlassConfig.get().rarityTooltips ? Rarity.colorOf(stack) : -1;
+		GlassTip.stack = stack;
 	}
 
-	/** Every tooltip funnels through here: it takes over the colour that was announced just before (and nothing for tooltips without an item). */
-	@Inject(method = "setTooltipForNextFrameInternal", at = @At("HEAD")) // #mc26.2
-	//#mc26.3= @Inject(method = "setTooltipForNextFrameInternal(Lnet/minecraft/client/gui/Font;Ljava/util/List;IILnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;Lnet/minecraft/resources/Identifier;ZZ)V", at = @At("HEAD"))
-	//#mc26.4 @Inject(method = "setTooltipForNextFrameInternal(Lnet/minecraft/client/gui/Font;Ljava/util/List;IILnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;Lnet/minecraft/resources/Identifier;ZI)V", at = @At("HEAD"))
-	private void skyglass$takeTip(CallbackInfo ci) {
+	/**
+	 * Every tooltip funnels through here: it takes over the colour and the item that were announced just before (nothing for tooltips without an item), and
+	 * SkyGlass's card takes the place of its lines (tooltip/TipCards).
+	 */
+	@org.spongepowered.asm.mixin.injection.ModifyVariable(method = "setTooltipForNextFrameInternal", at = @At("HEAD"), argsOnly = true) // #mc26.2
+	//#mc26.3= @org.spongepowered.asm.mixin.injection.ModifyVariable(method = "setTooltipForNextFrameInternal(Lnet/minecraft/client/gui/Font;Ljava/util/List;IILnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;Lnet/minecraft/resources/Identifier;ZZ)V", at = @At("HEAD"), argsOnly = true)
+	//#mc26.4 @org.spongepowered.asm.mixin.injection.ModifyVariable(method = "setTooltipForNextFrameInternal(Lnet/minecraft/client/gui/Font;Ljava/util/List;IILnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;Lnet/minecraft/resources/Identifier;ZI)V", at = @At("HEAD"), argsOnly = true)
+	private List<ClientTooltipComponent> skyglass$takeTip(List<ClientTooltipComponent> lines) {
+		ItemStack stack = GlassTip.stack;
 		GlassTip.rgb = GlassTip.hint;
 		GlassTip.hint = -1;
+		GlassTip.stack = null;
+		return dev.skyglass.tooltip.TipCards.swap(lines, stack);
 	}
 }

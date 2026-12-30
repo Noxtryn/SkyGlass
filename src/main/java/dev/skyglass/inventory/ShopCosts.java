@@ -202,6 +202,9 @@ public final class ShopCosts {
 				ChatFormatting col = h < 0 ? ChatFormatting.GRAY : h >= c.amount() ? ChatFormatting.GREEN : ChatFormatting.RED;
 				String need = String.format(Locale.ROOT, "%,d", c.amount());
 				lines.add(Component.literal((h >= c.amount() ? "✔ " : h < 0 ? "· " : "✘ ") + c.what() + ": " + have + " / " + need).withStyle(col));
+				// 27.12.2026: Lukas' shop in the Year of the Seal - what that still means in beach balls
+				if (h >= 0 && h < c.amount() && c.what().startsWith("Fishy Treat"))
+					lines.add(Component.literal("  " + dev.skyglass.seal.SealYear.balls(c.amount() - h)).withStyle(ChatFormatting.GRAY));
 			}
 		});
 	}

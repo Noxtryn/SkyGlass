@@ -1,7 +1,7 @@
 package dev.skyglass.fishing;
 
+import dev.skyglass.pace.Beat;
 import dev.skyglass.config.GlassConfig;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.gizmos.Gizmos;
 import net.minecraft.gizmos.TextGizmo;
@@ -33,7 +33,7 @@ public final class BobberTimer {
 	private static String text = "";
 
 	public static void init() {
-		ClientTickEvents.END_CLIENT_TICK.register(BobberTimer::tick);
+		Beat.end("fishing.BobberTimer", BobberTimer::tick);
 	}
 
 	private static void tick(Minecraft mc) {
