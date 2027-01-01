@@ -99,6 +99,10 @@ public final class RouteLibrary {
 		next.addAll(incoming);
 		write(next);
 	}
+	/** Takes out everything that was installed from this catalog route. */
+	public static void uninstall(String source) {
+		write(routes.stream().filter(r -> source.isBlank() || !r.source().equals(source)).toList());
+	}
 	public static void remove(String id) {
 		write(routes.stream().filter(r -> !r.id().equals(id)).toList());
 	}

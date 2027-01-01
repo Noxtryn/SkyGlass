@@ -14,6 +14,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(LightmapRenderStateExtractor.class)
 public abstract class LightmapRenderStateExtractorMixin {
+	/** Under SkyGlass's own sky it is noon at every hour; what the sky does not reach stays as dark as it is. */
+	@Inject(method = "extract", at = @At("TAIL"), require = 0)
+	private void skyglass$clearSky(LightmapRenderState state, float partialTick, CallbackInfo ci) {
+		if (dev.skyglass.world.ClearSky.on()) {
+			state.skyFactor = 1f;
+			state.skyLightColor = LightmapRenderStateExtractor.WHITE;
+		}
+		dev.skyglass.world.Mood.light(state);
+	}
+
 	@Inject(method = "extract", at = @At("TAIL"), require = 0)
 	private void skyglass$fullbright(LightmapRenderState state, float partialTick, CallbackInfo ci) {
 		if (!dev.skyglass.config.GlassConfig.get().fullbright) return;

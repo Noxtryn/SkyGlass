@@ -60,15 +60,17 @@ public final class SlayerHelper {
 	}
 
 	public enum Kind {
-		REVENANT(0xFF5555, Items.ZOMBIE_HEAD), TARANTULA(0xC060FF, Items.SPIDER_EYE), SVEN(0xE8ECF4, Items.BONE), VOID(0xD070FF, Items.ENDER_PEARL),
-		INFERNO(0xFFA03C, Items.BLAZE_POWDER), VAMPIRE(0xFF4060, Items.REDSTONE), OTHER(0xFF5555, Items.IRON_SWORD);
+		REVENANT(0xFF5555, Items.ZOMBIE_HEAD, Signs.REVENANT), TARANTULA(0xC060FF, Items.SPIDER_EYE, Signs.TARANTULA), SVEN(0xE8ECF4, Items.BONE, Signs.SVEN), VOID(0xD070FF, Items.ENDER_PEARL, Signs.VOIDGLOOM),
+		INFERNO(0xFFA03C, Items.BLAZE_POWDER, Signs.INFERNO), VAMPIRE(0xFF4060, Items.REDSTONE, Signs.RIFTSTALKER), OTHER(0xFF5555, Items.IRON_SWORD, Signs.SKULL);
 
 		final int color;
 		final net.minecraft.world.item.Item icon;
+		final int sign;
 
-		Kind(int color, net.minecraft.world.item.Item icon) {
+		Kind(int color, net.minecraft.world.item.Item icon, int sign) {
 			this.color = color;
 			this.icon = icon;
+			this.sign = sign;
 		}
 	}
 
@@ -903,7 +905,7 @@ public final class SlayerHelper {
 	private static dev.skyglass.ui.Widget buildSession(Font font, GlassConfig cfg, SlayerCalc.Info in, long now) {
 		Kind k = kindOf(in.type().boss);
 		String head = in.type().boss + (in.tier() > 0 ? " " + roman(in.tier()) : "");
-		dev.skyglass.ui.Widget w = dev.skyglass.ui.Widget.of("slayersession", Signs.SKULL, k.color, head, 176)
+		dev.skyglass.ui.Widget w = dev.skyglass.ui.Widget.of("slayersession", k.sign, k.color, head, 176)
 				.trailing(in.level() < 0 ? "" : in.maxed() ? "MAX" : "LVL " + in.level(), in.maxed() ? 0xFFFFC93A : dev.skyglass.ui.Ui.SECONDARY);
 		float qf = in.max() > 0 && in.cur() >= 0 ? (float) Math.min(1, in.cur() / in.max()) : 0f;
 		boolean grind = in.phase() == SlayerCalc.Phase.GRIND;
@@ -914,12 +916,12 @@ public final class SlayerHelper {
 		};
 		String right = in.phase() == SlayerCalc.Phase.BOSS && in.fightMs() >= 0 ? in.fightMs() / 1000 + "s" : grind && in.etaMs() > 0 ? "~" + clock(in.etaMs()) : "";
 		boolean up = in.phase() == SlayerCalc.Phase.BOSS;
-		w.bar(null, left, dev.skyglass.ui.Ui.LABEL, right, "", grind ? qf : 1f, up ? 0xFF5555 : 0).sign(up ? Signs.SKULL : Signs.SWORD, up ? 0xFF5555 : k.color);
+		w.bar(null, left, dev.skyglass.ui.Ui.LABEL, right, "", grind ? qf : 1f, up ? 0xFF5555 : 0).sign(up ? Signs.SLAYER_BOSS : in.phase() == SlayerCalc.Phase.SLAIN ? Signs.SLAYER_SLAIN : Signs.SLAYER_QUEST, up ? 0xFF5555 : k.color);
 		// 1.57.16: compact - three facts, then the goal with its steps
-		w.row("Bosses", String.valueOf(in.bosses()), Double.isNaN(in.bossesPerHour()) ? "" : Math.round(in.bossesPerHour()) + "/h").sign(Signs.SKULL);
+		w.row("Bosses", String.valueOf(in.bosses()), Double.isNaN(in.bossesPerHour()) ? "" : Math.round(in.bossesPerHour()) + "/h").sign(Signs.SLAYER_SLAIN);
 		if (!in.maxed() && in.level() >= 0 && !Double.isNaN(in.xpToNext()))
-			w.row("To LVL " + (in.level() + 1), Prices.fmt(in.xpToNext()) + " XP", in.bossesToNext() > 0 ? in.bossesToNext() + " bosses" : "").sign(Signs.CHART, Hues.MONEY);
-		if (!rngXp.isEmpty()) w.row("RNG meter", rngXp + " XP").sign(Signs.STAR, Hues.EVENTS);
+			w.row("To LVL " + (in.level() + 1), Prices.fmt(in.xpToNext()) + " XP", in.bossesToNext() > 0 ? in.bossesToNext() + " bosses" : "").sign(Signs.SLAYER_XP, Hues.MONEY);
+		if (!rngXp.isEmpty()) w.row("RNG meter", rngXp + " XP").sign(Signs.RNG_METER, Hues.EVENTS);
 		SlayerGoal.View goal = cfg.slayerGoalRows ? SlayerGoal.view(k) : null;
 		if (goal != null) {
 			boolean all = goal.frac() >= 1f;
@@ -934,12 +936,12 @@ public final class SlayerHelper {
 			if (per[0] > 0) {
 				long bosses = (long) Math.ceil(goal.missing() / per[0]);
 				String pace = Double.isNaN(in.bossesPerHour()) || in.bossesPerHour() <= 0 ? "" : "~" + hours(bosses / in.bossesPerHour());
-				w.row("Bosses to go", (per[1] > 0 ? "" : "~") + Prices.fmt(bosses), pace).sign(Signs.SKULL, k.color);
+				w.row("Bosses to go", (per[1] > 0 ? "" : "~") + Prices.fmt(bosses), pace).sign(k.sign, k.color);
 			}
 		}
 		if (!lastDrop.isEmpty() && now - lastDropAt < 10 * 60_000) {
 			float pop = Math.max(0f, 1f - (now - lastDropAt) / 600f);
-			w.band(Signs.BAG, "Last drop", 0xFF7AD9).row(lastDropIcon, lastDrop, 0xFF000000 | Glass.lerp(0xFF7AD9, 0xFFFFFF, pop), "", "").sign(Signs.STAR);
+			w.band(Signs.RARE_DROP, "Last drop", 0xFF7AD9).row(lastDropIcon, lastDrop, 0xFF000000 | Glass.lerp(0xFF7AD9, 0xFFFFFF, pop), "", "").sign(Signs.STAR);
 		}
 		return w.layout(font);
 	}

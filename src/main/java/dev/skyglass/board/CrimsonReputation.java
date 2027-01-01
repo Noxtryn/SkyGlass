@@ -483,11 +483,11 @@ public final class CrimsonReputation {
 	private static Widget build(State state) {
 		Faction faction = state.own(); // the HUD is yours, whatever faction the window shows
 		Integer total = state.totals.get(faction);
-		Widget widget = Widget.of("crimson-reputation", Signs.SHIELD, faction.color, faction.title + " Reputation", 176);
+		Widget widget = Widget.of("crimson-reputation", faction == Faction.MAGE ? Signs.MAGE_FACTION : Signs.BARBARIAN, faction.color, faction.title + " Reputation", 176);
 		if (total == null) widget.foot("Add the faction widget in /widget.");
 		else {
 			Rank goal = next(total);
-			widget.bar(rank(total).name(), dev.skyglass.util.Num.grouped(total), progress(total)).sign(Signs.SHIELD, faction.color);
+			widget.bar(rank(total).name(), dev.skyglass.util.Num.grouped(total), progress(total)).sign(Signs.REPUTATION, faction.color);
 			if (goal != null) widget.row("To " + goal.name(), dev.skyglass.util.Num.grouped((long) goal.required() - total)).sign(Signs.UP, Hues.GOOD);
 		}
 		if (hasBoard(state, faction)) {
@@ -503,11 +503,11 @@ public final class CrimsonReputation {
 		String nearby = CrimsonAlerts.nearby();
 		if (nearby != null) {
 			var health = CrimsonAlerts.nearbyHealth();
-			widget.band(Signs.SKULL, "A boss close by", Hues.BAD);
+			widget.band(Signs.CRIMSON_MINI, "A boss close by", Hues.BAD);
 			if (health == null) widget.row(null, nearby, Ui.LABEL, "", "");
 			else if (health.fraction() >= 0) widget.bar(null, nearby, Ui.LABEL, health.text(), "", health.fraction(), Hues.BAD);
 			else widget.row(null, nearby, Ui.LABEL, health.text() + " HP", "");
-			widget.sign(Signs.SKULL, Hues.BAD);
+			widget.sign(Signs.CRIMSON_MINI, Hues.BAD);
 		}
 		widget.layout(Minecraft.getInstance().font);
 		return widget;

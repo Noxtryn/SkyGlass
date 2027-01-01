@@ -155,6 +155,16 @@ public final class StatsHud {
 		return Math.clamp(ping(mc), 0, 500);
 	}
 
+	/** The round trip to the server as measured, the middle one of the last five, in ms; -1 before the first answer. Never the tab list's number. */
+	public static long roundTrip() {
+		synchronized (PINGS) {
+			if (pingFilled == 0) return -1;
+			long[] a = java.util.Arrays.copyOf(PINGS, pingFilled);
+			java.util.Arrays.sort(a);
+			return Math.min(1000, a[a.length / 2]);
+		}
+	}
+
 	private static long measuredPing() {
 		synchronized (PINGS) {
 			if (pingFilled == 0) return -1;

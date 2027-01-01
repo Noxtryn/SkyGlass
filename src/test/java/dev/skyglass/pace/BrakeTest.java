@@ -23,21 +23,26 @@ class BrakeTest {
 	}
 
 	@Test
-	void effectsStepBackOneByOneAndComeBack() {
+	void effectsStepBackToMinimalAndComeBack() {
 		play(120, 5, 60);
 		assertEquals(0, Brake.step());
 		assertEquals(2, Brake.cap(2));
 		play(40, 3, 60);
 		assertEquals(1, Brake.step());
 		assertEquals(1, Brake.cap(2));
-		play(40, 3, 60);
-		assertEquals(2, Brake.step());
-		assertEquals(0, Brake.cap(2));
-		play(40, 20, 60);
-		assertEquals(2, Brake.step());
-		play(120, 11, 60);
+		play(40, 60, 60); // however long it is slow: Minimal stays, and the moments with it
 		assertEquals(1, Brake.step());
+		assertEquals(1, Brake.cap(2));
 		play(120, 11, 60);
+		assertEquals(0, Brake.step());
+	}
+
+	/** A goal of 120, a limit of 180. At 130 frames the effects are back. */
+	@Test
+	void aHighGoalIsNoTrap() {
+		play(90, 3, Brake.goal(120, 180));
+		assertEquals(1, Brake.step());
+		play(130, 11, Brake.goal(120, 180));
 		assertEquals(0, Brake.step());
 	}
 

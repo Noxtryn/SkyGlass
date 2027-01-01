@@ -13,8 +13,8 @@ import net.minecraft.server.packs.repository.PackRepository;
  * The SkyGlass Pack, the SkyBlock texture pack that goes with the mod (22.12.2026, asked for, in place of Aetherion): its page in the settings says what
  * it needs - Catharsis, the mod whose pack format it uses - and has a switch that turns it on and off like the game's own resource pack screen.
  * <p>
- * The pack is a file in the resourcepacks folder; the mod neither carries nor downloads it: parts of it rest on other artists' packs and are not
- * ours to hand out. The modern menu icons can be inside it ({@link IconPack} finds them there).
+ * The pack is a file in the resourcepacks folder. A build may carry one and lay it there ({@link PackCarrier}); the full pack never goes into a build for
+ * others, because parts of it rest on other artists' packs and are not ours to hand out. The menu icons and the Ghost look are inside it.
  */
 public final class SkyGlassPack {
 	private SkyGlassPack() {

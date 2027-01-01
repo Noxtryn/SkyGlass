@@ -89,6 +89,7 @@ public abstract class ClientPacketListenerMixin {
 	/** 1.57.1: a block's crack from the server (on the game's thread - the first call on the network thread hands over before TAIL). */
 	@Inject(method = "handleBlockDestruction", at = @At("TAIL"))
 	private void skyglass$crack(net.minecraft.network.protocol.game.ClientboundBlockDestructionPacket packet, CallbackInfo ci) {
+		dev.skyglass.mining.BreakTimer.crack(packet.getPos(), packet.getProgress());
 		dev.skyglass.Addons.crack(packet.getPos(), packet.getProgress());
 	}
 

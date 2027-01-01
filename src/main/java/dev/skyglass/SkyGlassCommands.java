@@ -587,6 +587,10 @@ public final class SkyGlassCommands {
 							c.getSource().sendFeedback(Component.literal("[SkyGlass] " + dev.skyglass.mining.HollowsMap.guide(StringArgumentType.getString(c, "structure"))));
 							return 1;
 						})))
+						.then(ClientCommands.literal("shafting").executes(c -> { // 1.1.2027: gemstones only, mineshafts or their corpses - what pays best
+							for (String l : dev.skyglass.mining.ShaftLog.lines()) c.getSource().sendFeedback(Component.literal("[SkyGlass] " + l));
+							return 1;
+						}))
 						.then(ClientCommands.literal("mineshafts").executes(c -> { // 15.12.2026: how often each Glacite Mineshaft came
 							for (String l : dev.skyglass.mining.ShaftStats.lines()) c.getSource().sendFeedback(Component.literal("[SkyGlass] " + l));
 							return 1;

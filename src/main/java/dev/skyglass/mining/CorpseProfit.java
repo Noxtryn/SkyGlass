@@ -149,6 +149,7 @@ public final class CorpseProfit {
 		s[1] += loot;
 		s[2] += key;
 		if (key > 0) s[3]++;
+		if (key > 0) ShaftHunt.gain(keyId, -key);
 		last = new Last(k, items, net, System.currentTimeMillis());
 		// no chat line (asked for): what the corpse brought floats up from the crosshair instead - a moment, not an answer to a key of
 		// yours, so the archived Moments switch hides it (1.56.29: it always showed)
@@ -202,6 +203,14 @@ public final class CorpseProfit {
 			for (String k : KINDS) known |= k.equals(e.getKey());
 			if (!known) row(w, e.getKey(), e.getValue());
 		}
+	}
+
+	/** All kinds in one row, for a card that has other things to say. */
+	public static void sum(dev.skyglass.ui.Widget w) {
+		double[] all = new double[4];
+		for (double[] s : SESSION.values()) for (int i = 0; i < 4; i++) all[i] += s[i];
+		if (all[0] <= 0) return;
+		w.row(null, "Corpses ×" + (int) all[0], dev.skyglass.ui.Ui.FIELD, all[1] >= 1 ? "+" + Prices.fmt(all[1]) : "-", all[2] >= 1 ? "-" + Prices.fmt(all[2]) + " keys" : "").sign(dev.skyglass.ui.Signs.SKULL);
 	}
 
 	private static void row(dev.skyglass.ui.Widget w, String k, double[] s) {

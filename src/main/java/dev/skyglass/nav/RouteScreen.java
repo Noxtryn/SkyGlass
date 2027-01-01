@@ -31,8 +31,8 @@ import net.minecraft.network.chat.Component;
  * <ul>
  * <li><b>Active</b>: the route you follow, large - where you are in it, the next point, and its points from above.</li>
  * <li><b>Library</b>: your routes as cards. A card's banner is the route's material ({@link RouteArt}).</li>
- * <li><b>Catalog</b>: the public routes of waypointermod.com as the same cards - one per material when the search is empty,
- * else what you search for. A click reads the route and says what is in it; Install puts it into the library.</li>
+ * <li><b>Catalog</b>: every route there is to install, as the same cards on shelves (1.1.2027): the gem routes of the mineshafts that come
+ * with SkyGlass, and all public routes of waypointermod.com. A click reads the route and says what is in it; Install puts it into the library.</li>
  * <li><b>Editor</b>: one route's settings and points, changed in place.</li>
  * </ul>
  * Drawn with the design system only (no game buttons); each layer of the window is one GUI element. The cards are built when
@@ -44,11 +44,11 @@ public final class RouteScreen extends Screen {
 	private static final Symbols.Glyph[] GLYPHS = {Symbols.ARROW, Symbols.LIST, Symbols.GRID, Symbols.GEAR};
 	private static final int SIDE = 112, CARD_H = 92, BANNER_H = 40, GAP = 8, FOOT = 46;
 
-	private static final int K_PAGE = 1, K_CARD = 2, K_BUTTON = 3, K_CHIP = 4, K_FIELD = 5, K_POINT = 6, K_CLOSE = 7, K_SEARCH = 8, K_CLEAR = 9;
+	private static final int K_PAGE = 1, K_CARD = 2, K_BUTTON = 3, K_CHIP = 4, K_FIELD = 5, K_POINT = 6, K_CLOSE = 7, K_SEARCH = 8, K_CLEAR = 9, K_SHELF = 10;
 	private static final int B_START = 1, B_EDIT = 2, B_COPY = 3, B_DELETE = 4, B_INSTALL = 5, B_PREV = 6, B_NEXT = 7, B_STOP = 8, B_SKIP = 9,
-			B_SAVE = 10, B_POINT = 11, B_POINT_DELETE = 12, B_UP = 13, B_DOWN = 14, B_LOOP = 15, B_LIBRARY = 16, B_MOTION = 17, B_ORDER = 18;
+			B_SAVE = 10, B_POINT = 11, B_POINT_DELETE = 12, B_UP = 13, B_DOWN = 14, B_LOOP = 15, B_LIBRARY = 16, B_MOTION = 17, B_ORDER = 18, B_INSTALL_START = 19, B_RUN = 20, B_UNINSTALL = 21;
 	private static final int C_NEW = 1, C_PASTE = 2, C_MARK = 3, C_ISLAND = 4, C_HERE = 5, C_SORT = 6, C_SHORTER = 7, C_RECORD = 8;
-	private static final String HINT = "One route per material. Type to search all public routes.";
+	private static final int SHELF_H = 24;
 
 	/** A card as it is drawn: every word already cut to the card's width. */
 	private record Card(String id, String title, String line1, String line2, String badge, String label, String place, RouteArt.Art art, Object ref) {
@@ -76,10 +76,12 @@ public final class RouteScreen extends Screen {
 	private String selected;
 	private long deleteArmed;
 	// the catalog
-	private List<Listing> rows = RouteCatalog.picks(), updates = List.of();
-	private String zone = "", zoneName = "", detail = "", about = "", searched = "";
-	private int pick = -1, asked, looked;
-	private long searchAt;
+	private List<Listing> rows = List.of(), updates = List.of(), site;
+	private RouteCatalog.Shelf shelf = RouteCatalog.Shelf.ALL;
+	private String shown;
+	private final int[] counts = new int[RouteCatalog.Shelf.values().length];
+	private String zone = "", zoneName = "", detail = "", about = "";
+	private int pick = -1, looked;
 	private boolean busy, here, checked;
 	// the editor
 	private Saved edit;
@@ -95,6 +97,7 @@ public final class RouteScreen extends Screen {
 	private Object builtFrom, builtActive;
 	private String builtQuery;
 	private int builtPage = -1, builtWidth;
+	private RouteCatalog.Shelf builtShelf;
 	// the last frame's layout, and its time for everything that moves
 	private int cx, cy, cw, ch, cols = 1, cardW = 170;
 	private float now;
@@ -115,7 +118,7 @@ public final class RouteScreen extends Screen {
 
 	@Override protected void init() {
 		Island now = BoardReader.island();
-		zone = RouteCatalog.zone(now);
+		zone = now == null || now == Island.UNKNOWN ? "" : now.display;
 		zoneName = zone.isEmpty() ? "" : now.display;
 		if (zone.isEmpty()) here = false;
 	}
@@ -142,11 +145,19 @@ public final class RouteScreen extends Screen {
 			RouteCatalog.check(RouteLibrary.all()).whenComplete((found, failure) -> minecraft.execute(() -> {
 				if (failure != null || found == null || found.isEmpty()) return;
 				updates = found;
-				if (page == CATALOG && query.isBlank() && !here) showHome();
+				shown = null;
 			}));
 		}
-		if (to == CATALOG && status.isEmpty()) status = HINT;
-		if (to != CATALOG && status.equals(HINT)) status = "";
+		shelf = RouteCatalog.Shelf.ALL;
+		if (to != CATALOG) return;
+		shown = null;
+		if (site != null) return;
+		status = "Loading the public routes…";
+		RouteCatalog.all().whenComplete((found, failure) -> minecraft.execute(() -> {
+			if (failure == null) site = found;
+			if (page == CATALOG) status = failure == null ? "" : "The public catalog could not be reached. These work without it.";
+			shown = null;
+		}));
 	}
 
 	private void edit(Saved route) {
@@ -190,46 +201,54 @@ public final class RouteScreen extends Screen {
 
 	// ------------------------------------------------------------------------------------------------ the catalog's logic
 
-	private List<Listing> home() {
+	/** Everything there is: updates of what you have, the mineshafts that come with the mod, the public routes (the picks until those are there). */
+	private List<Listing> everything() {
 		List<Listing> out = new ArrayList<>(updates);
-		out.addAll(RouteCatalog.picks());
+		out.addAll(RouteCatalog.mineshafts());
+		for (Listing l : site == null ? RouteCatalog.picks() : site) if (updates.stream().noneMatch(u -> u.id().equals(l.id()))) out.add(l);
 		return out;
 	}
 
-	private void showHome() {
-		rows = home();
+	private boolean onIsland(String zone) {
+		Island now = BoardReader.island();
+		return now != null && RouteText.island(zone) == now;
+	}
+
+	/** Fills the shelves again when the words, the shelf or what is known have changed. */
+	@Override public void tick() {
+		if (page != CATALOG) return;
+		String key = query + '\u0000' + here + shelf;
+		if (key.equals(shown)) return;
+		shown = key;
+		java.util.Arrays.fill(counts, 0);
+		List<Listing> out = new ArrayList<>();
+		for (Listing l : everything()) {
+			if (here && !onIsland(l.zone()) || !words(l.title() + " " + l.author() + " " + l.zoneName() + " " + l.material() + " " + l.about())) continue;
+			RouteCatalog.Shelf on = RouteCatalog.shelf(l.title(), l.zone());
+			counts[0]++;
+			counts[on.ordinal()]++;
+			if (shelf == RouteCatalog.Shelf.ALL || shelf == on) out.add(l);
+		}
+		String was = pick >= 0 && pick < rows.size() ? rows.get(pick).id() : null;
+		rows = out;
+		for (int i = 0; was != null && i < out.size(); i++) if (out.get(i).id().equals(was)) {
+			pick = i;
+			return;
+		}
+		scroll[CATALOG] = 0;
 		choose(-1);
 	}
 
-	@Override public void tick() {
-		if (page != CATALOG) return;
-		if (!query.equals(searched)) {
-			searched = query;
-			searchAt = System.currentTimeMillis() + 500;
-		}
-		if (searchAt == 0 || System.currentTimeMillis() < searchAt) return;
-		searchAt = 0;
-		choose(-1);
-		scroll[CATALOG] = 0;
-		String q = query.strip();
-		int mine = ++asked;
-		if (q.isEmpty() && !here) {
-			rows = home();
-			status = HINT;
-			return;
-		}
-		status = "Searching…";
-		String where = here ? zone : "";
-		RouteCatalog.search(q, where).whenComplete((found, failure) -> minecraft.execute(() -> {
-			if (mine != asked) return;
-			if (failure != null) {
-				status = "The catalog could not be reached.";
-				return;
-			}
-			rows = found;
-			String what = (q.isEmpty() ? "" : " for \"" + q + "\"") + (where.isEmpty() ? "" : " in " + zoneName);
-			status = found.isEmpty() ? "No public route" + what + "." : found.size() + " route(s)" + what + ", most downloaded first.";
-		}));
+	/** Every word of the search, in any order. */
+	private boolean words(String text) {
+		String t = text.toLowerCase(Locale.ROOT);
+		for (String w : query.strip().toLowerCase(Locale.ROOT).split("\\s+")) if (!t.contains(w)) return false;
+		return true;
+	}
+
+	/** The route of the library that came from this listing, or null. */
+	private static Saved installed(Listing l) {
+		return RouteLibrary.all().stream().filter(r -> r.source().equals(l.id())).findFirst().orElse(null);
 	}
 
 	/** A catalog card is chosen: its route is downloaded once, and the lines under the cards say what is in it. */
@@ -252,7 +271,7 @@ public final class RouteScreen extends Screen {
 		return cause instanceof IllegalArgumentException && cause.getMessage() != null ? cause.getMessage() : fallback;
 	}
 
-	private void install() {
+	private void install(boolean start) {
 		if (busy || pick < 0 || pick >= rows.size()) return;
 		Listing l = rows.get(pick);
 		boolean update = l.material().equals("Update");
@@ -273,10 +292,11 @@ public final class RouteScreen extends Screen {
 			selected = imported.getFirst().id();
 			if (update) {
 				updates = updates.stream().filter(u -> !u.id().equals(l.id())).toList();
-				if (query.isBlank() && !here) showHome();
+				shown = null;
 			}
 			builtFrom = null; // the card says "Installed" now
 			status = (update ? "Updated \"" : "Installed \"") + l.title() + "\" by " + l.author() + ". It is in your library.";
+			if (start) run(() -> status = Route.start(imported.getFirst()));
 		}));
 	}
 
@@ -458,7 +478,8 @@ public final class RouteScreen extends Screen {
 	private void cards() {
 		Object from = page == LIBRARY ? RouteLibrary.all() : rows;
 		Saved active = Route.current();
-		if (page == builtPage && from == builtFrom && active == builtActive && query.equals(builtQuery) && cardW == builtWidth) return;
+		if (page == builtPage && from == builtFrom && active == builtActive && query.equals(builtQuery) && cardW == builtWidth && shelf == builtShelf) return;
+		builtShelf = shelf;
 		builtPage = page;
 		builtFrom = from;
 		builtActive = active;
@@ -467,8 +488,15 @@ public final class RouteScreen extends Screen {
 		int room = cardW - 16;
 		List<Card> out = new ArrayList<>();
 		if (page == LIBRARY) {
-			for (Saved r : RouteLibrary.all().stream().sorted(Comparator.comparing(Saved::name, String.CASE_INSENSITIVE_ORDER)).toList()) {
-				if (!matches(r.name() + " " + r.island() + " " + r.author())) continue;
+			// the one you follow first, then what belongs to the island you are on
+			Comparator<Saved> order = Comparator.comparing((Saved r) -> active == null || !active.id().equals(r.id())).thenComparing(r -> !onIsland(r.island())).thenComparing(Saved::name, String.CASE_INSENSITIVE_ORDER);
+			java.util.Arrays.fill(counts, 0);
+			for (Saved r : RouteLibrary.all().stream().sorted(order).toList()) {
+				if (!words(r.name() + " " + zoneName(r.island()) + " " + r.author())) continue;
+				RouteCatalog.Shelf on = RouteCatalog.shelf(r.name(), r.island());
+				counts[0]++;
+				counts[on.ordinal()]++;
+				if (shelf != RouteCatalog.Shelf.ALL && shelf != on) continue;
 				RouteArt.Art art = RouteArt.of(r.name(), r.island());
 				String badge = RouteRecorder.into(r.id()) ? "REC" : active != null && active.id().equals(r.id()) ? "ACTIVE" : RouteCatalog.outdated(r) ? "UPDATE" : "";
 				out.add(new Card(r.id(), Texts.fit(font, r.name(), room), Texts.fit(font, (r.author().isEmpty() ? "Your route" : "by " + r.author()) + "  ·  " + r.points().size() + " points", room),
@@ -478,12 +506,14 @@ public final class RouteScreen extends Screen {
 		} else {
 			java.util.Set<String> have = new java.util.HashSet<>();
 			for (Saved r : RouteLibrary.all()) if (!r.source().isEmpty()) have.add(r.source());
+			java.util.Set<String> picks = new java.util.HashSet<>();
+			for (Listing l : RouteCatalog.picks()) picks.add(l.id());
 			for (Listing l : rows) {
 				RouteArt.Art art = RouteArt.of(l.material().isEmpty() || l.material().equals("Update") ? l.title() : l.material() + " " + l.title(), l.zone());
-				String badge = l.material().equals("Update") ? "UPDATE" : have.contains(l.id()) ? "INSTALLED" : "";
+				String badge = l.material().equals("Update") ? "UPDATE" : have.contains(l.id()) ? "INSTALLED" : picks.contains(l.id()) ? "PICK" : "";
 				String label = l.material().isEmpty() || l.material().equals("Update") ? art.label() : l.material();
 				out.add(new Card(l.id(), Texts.fit(font, l.title(), room), Texts.fit(font, "by " + l.author() + (l.points() > 0 ? "  ·  " + l.points() + " points" : ""), room),
-						Texts.fit(font, l.downloads() >= 0 ? String.format(Locale.ROOT, "%,d", l.downloads()) + " downloads" : "Pick for " + label, room), badge,
+						Texts.fit(font, l.downloads() >= 0 ? String.format(Locale.ROOT, "%,d", l.downloads()) + " downloads" : l.id().startsWith(dev.skyglass.mining.ShaftRoutes.SOURCE) ? "Comes with SkyGlass" : "Pick for " + label, room), badge,
 						Texts.fit(font, label, cardW - 60), Texts.fit(font, l.zone().isEmpty() ? "" : zoneName(l.zone()), cardW - 60), art, l));
 			}
 		}
@@ -589,6 +619,11 @@ public final class RouteScreen extends Screen {
 		cw = w - SIDE - 18;
 		cy = y0 + 34;
 		ch = h - 34 - FOOT - 8;
+		boolean shelves = page == LIBRARY || page == CATALOG;
+		if (shelves) {
+			cy += SHELF_H;
+			ch -= SHELF_H;
+		}
 		int fy = y0 + h - FOOT - 4;
 		Saved route = chosen();
 		hits.clear();
@@ -630,12 +665,25 @@ public final class RouteScreen extends Screen {
 				right = chip(g, "+ Here", right, y0 + 8, C_HERE, false, mx, my);
 			}
 			if (page != ACTIVE) {
-				String hint = page == CATALOG ? "Search waypointermod.com: ruby, fig, relics …" : page == EDITOR ? "Search points" : "Search your routes";
+				String hint = page == CATALOG ? "Search: onyx, fig, coal, relics …" : page == EDITOR ? "Search points" : "Search your routes";
 				int sw = right - cx;
 				int clear = Controls.search(g, font, texts, cx, y0 + 8, sw, 18, query, hint, focus == null, (System.currentTimeMillis() / 530) % 2 == 0, 0f);
 				hits.add(cx, y0 + 8, sw, 18, K_SEARCH, 0, null);
 				if (clear >= 0) hits.add(clear - 2, y0 + 8, 14, 18, K_CLEAR, 0, null);
 			} else texts.add("The route you follow", cx + 2, y0 + 13, Ui.SECONDARY);
+			if (shelves) {
+				int sx = cx;
+				for (RouteCatalog.Shelf s : RouteCatalog.Shelf.values()) {
+					String label = s.label + (counts[s.ordinal()] > 0 ? "  " + counts[s.ordinal()] : "");
+					int sw = font.width(label) + 14;
+					if (sx + sw > cx + cw) break;
+					float hover = Glass.inside(mx, my, sx, y0 + 33, sw, 18) ? 1f : 0f;
+					Controls.tab(g, sx, y0 + 33, sw, 18, s == shelf, hover, Ui.accent());
+					texts.add(label, sx + 7, y0 + 38, Controls.tabText(s == shelf, hover));
+					hits.add(sx, y0 + 33, sw, 18, K_SHELF, s.ordinal(), null);
+					sx += sw + 5;
+				}
+			}
 			// the foot: what the chosen thing says, the page's actions, and the last answer
 			int bx = cx, by = fy + 26;
 			if (page == LIBRARY && route != null) {
@@ -650,10 +698,17 @@ public final class RouteScreen extends Screen {
 						+ "  ·  " + zoneName(route.island()), cw), cx + 2, fy + 13, Ui.SECONDARY);
 			} else if (page == CATALOG) {
 				if (pick >= 0 && pick < rows.size()) {
-					bx = button(g, rows.get(pick).material().equals("Update") ? "Update" : "Install", bx, by, B_INSTALL, Controls.Style.FILLED, mx, my);
+					Saved mine = installed(rows.get(pick));
+					if (mine != null && !rows.get(pick).material().equals("Update")) {
+						bx = button(g, "Start", bx, by, B_RUN, Controls.Style.FILLED, mx, my);
+						bx = button(g, "Remove", bx, by, B_UNINSTALL, Controls.Style.GRAY, mx, my);
+					} else {
+						bx = button(g, mine != null ? "Update" : "Install", bx, by, B_INSTALL, Controls.Style.FILLED, mx, my);
+						if (mine == null) bx = button(g, "Install and start", bx, by, B_INSTALL_START, Controls.Style.GRAY, mx, my);
+					}
 					texts.add(Texts.fit(font, detail, cw), cx + 2, fy + 2, Ui.LABEL);
 					texts.add(Texts.fit(font, about, cw), cx + 2, fy + 13, Ui.SECONDARY);
-				} else texts.add("Routes belong to their authors on waypointermod.com.", cx + 2, fy + 13, Ui.TERTIARY);
+				} else texts.add(Texts.fit(font, "Public routes belong to their authors on waypointermod.com. Double-click installs.", cw), cx + 2, fy + 13, Ui.TERTIARY);
 			} else if (page == EDITOR && edit != null) {
 				bx = button(g, "Save route", bx, by, B_SAVE, Controls.Style.FILLED, mx, my);
 				bx = button(g, "Start", bx, by, B_START, Controls.Style.GRAY, mx, my);
@@ -670,7 +725,7 @@ public final class RouteScreen extends Screen {
 			switch (page) {
 				case ACTIVE -> active(g, mx, my);
 				case LIBRARY -> grid(g, mx, my, query.isBlank() ? "No routes yet. Take one from the Catalog, paste one, or press + New." : "No route called \"" + query.strip() + "\".");
-				case CATALOG -> grid(g, mx, my, searchAt != 0 || status.equals("Searching…") ? "" : "Nothing found.");
+				case CATALOG -> grid(g, mx, my, shown == null ? "" : "Nothing found.");
 				default -> editor(g, mx, my);
 			}
 		} finally {
@@ -894,7 +949,24 @@ public final class RouteScreen extends Screen {
 				}
 			}
 			case B_DELETE -> delete();
-			case B_INSTALL -> install();
+			case B_INSTALL -> install(false);
+			case B_INSTALL_START -> install(true);
+			case B_RUN -> {
+				Saved mine = pick >= 0 && pick < rows.size() ? installed(rows.get(pick)) : null;
+				if (mine != null) run(() -> status = Route.start(mine));
+			}
+			case B_UNINSTALL -> {
+				if (pick < 0 || pick >= rows.size()) return;
+				Listing l = rows.get(pick);
+				run(() -> {
+					if (Route.current() != null && Route.current().source().equals(l.id())) Route.stop();
+					RouteLibrary.uninstall(l.id());
+					edit = null;
+					selected = null;
+					builtFrom = null;
+					status = "Removed \"" + l.title() + "\" from your library.";
+				});
+			}
 			case B_PREV -> Route.skip(-1);
 			case B_NEXT -> Route.skip(1);
 			case B_SKIP -> {
@@ -940,7 +1012,6 @@ public final class RouteScreen extends Screen {
 			case C_PASTE -> paste();
 			case C_ISLAND -> {
 				here = !here;
-				searchAt = System.currentTimeMillis();
 			}
 			case C_HERE -> {
 				point = -1;
@@ -984,6 +1055,10 @@ public final class RouteScreen extends Screen {
 			case K_CLEAR -> query = "";
 			case K_CHIP -> chipped(hits.index(hit));
 			case K_BUTTON -> press(hits.index(hit));
+			case K_SHELF -> {
+				shelf = RouteCatalog.Shelf.values()[hits.index(hit)];
+				scroll[page] = 0;
+			}
 			case K_FIELD -> focus = (Field) hits.ref(hit);
 			case K_POINT -> {
 				point = hits.index(hit);
@@ -997,7 +1072,7 @@ public final class RouteScreen extends Screen {
 					if (doubleClick) press(B_START);
 				} else {
 					if (pick != hits.index(hit)) choose(hits.index(hit));
-					if (doubleClick) install();
+					if (doubleClick) press(pick < rows.size() && installed(rows.get(pick)) != null && !rows.get(pick).material().equals("Update") ? B_RUN : B_INSTALL);
 				}
 			}
 			default -> {
@@ -1043,7 +1118,7 @@ public final class RouteScreen extends Screen {
 				if (focus == pXyz || focus == pName || focus == pColor) savePoint();
 				else saveRoute();
 			} else if (page == LIBRARY) press(B_START);
-			else if (page == CATALOG) install();
+			else if (page == CATALOG) install(false);
 			return true;
 		}
 		return super.keyPressed(e);

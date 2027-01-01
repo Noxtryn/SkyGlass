@@ -124,7 +124,6 @@ public final class Ghosts {
 	private static final List<Entity> GHOSTS = new ArrayList<>();
 
 	public static void init() {
-		GhostAreaPack.init();
 		file = GlassConfig.dir().resolve("ghosts.json");
 		try {
 			if (Files.exists(file)) {

@@ -44,6 +44,9 @@ public final class Titles {
 		/** 6.4: the colours that run through its letters (null: one colour), and the soft light behind them. */
 		int[] flow;
 		int glow;
+		/** A third line, as large as the second one or larger ("MONEY"), "" for none. */
+		String third = "";
+		int thirdColor;
 		/** The title in bold: all in one colour (its shadow and light), and with a colour for each letter - made again as the colours move on. */
 		Component plain, letters;
 		long lettersAt;
@@ -59,6 +62,7 @@ public final class Titles {
 			subColor = 0xE4EAF4;
 			boldSub = false;
 			flow = null;
+			third = "";
 			if (!same) plain = null;
 			letters = null;
 			middle = mid;
@@ -160,6 +164,21 @@ public final class Titles {
 		});
 	}
 
+	private static final String USE = "USE ABILITY NOW", BACK = "READY";
+	static long useAt;
+
+	/** At the first vein of a mineshaft. It says that the ability is ready as well: READY goes, and for a while none follows it (1.1.2027). */
+	public static void useAbility(String ability) {
+		useAt = System.currentTimeMillis();
+		TURN.drop(c -> c.title.equals(BACK));
+		act(USE, ability, BLUE);
+	}
+
+	/** Whether USE ABILITY NOW has just said it. */
+	static boolean saidUse(long now) {
+		return now - useAt < 6000;
+	}
+
 	/** Above the crosshair, of the screen's height: under what stands at the top, and the mob you look at stays free. */
 	private static final float MIDDLE = 0.36f;
 
@@ -191,6 +210,32 @@ public final class Titles {
 			SHOWN.subScale = 1.6f;
 			SHOWN.subColor = 0xFFFFFF;
 		});
+	}
+
+	private static final long ARRIVAL_LIFE = 4200;
+
+	/** You are on your way into a mineshaft: from now on no title but the one of {@link #arrival} (at most twelve seconds). */
+	public static void arriving() {
+		long now = System.currentTimeMillis();
+		TURN.only(c -> c.rank == Turn.Rank.ACT && c.patient, now + 12_000, now);
+	}
+
+	/** The three lines as you come into a mineshaft, all at once and alone: which one it is, its corpses, and whether it is worth it. */
+	public static void arrival(String t, int rgb, String s, String verdict, int verdictRgb) {
+		if (dev.skyglass.debug.DebugLog.on) dev.skyglass.debug.DebugLog.show("Titles.arrival", t, s + " / " + verdict, false);
+		long now = System.currentTimeMillis();
+		TURN.only(c -> c.rank == Turn.Rank.ACT && c.patient, now + ARRIVAL_LIFE, now);
+		Turn.Call c = new Turn.Call(t, s, rgb, Turn.Rank.ACT, ARRIVAL_LIFE, () -> {
+			SHOWN.set(t, s, rgb, false, false, ARRIVAL_LIFE);
+			SHOWN.boldSub = true;
+			SHOWN.subScale = 1.8f;
+			SHOWN.subColor = 0xFFFFFF;
+			SHOWN.third = verdict;
+			SHOWN.thirdColor = verdictRgb;
+		}, () -> SHOWN.title = "");
+		c.now = true;
+		c.patient = true;
+		TURN.ask(c, now);
 	}
 
 	/** The small line of a title that still stands or waits for its turn (a distance that counts down); {@code false} once it is gone. */
@@ -262,7 +307,7 @@ public final class Titles {
 		String p = plain.strip();
 		if (cfg.pickaxeReadyTitle && p.endsWith(" is now available!")) {
 			Matcher r = READY.matcher(p);
-			if (r.matches()) mine("READY", r.group(1), BLUE); // same size and time as DONE; Hypixel's line stays as it is
+			if (r.matches() && !saidUse(System.currentTimeMillis())) mine(BACK, r.group(1), BLUE); // same size and time as DONE; Hypixel's line stays as it is
 			return null;
 		}
 		if (!cfg.miningTitles) return null;
@@ -400,6 +445,16 @@ public final class Titles {
 					g.text(font, sub, 0, 0, Glass.mulAlpha(0xFF000000 | s.subColor, a), true);
 					g.pose().popMatrix();
 				}
+			}
+			if (!s.third.isEmpty()) {
+				Component word = Component.literal(s.third).withStyle(Style.EMPTY.withBold(true));
+				int tw = font.width(word);
+				float big = Math.min(2.8f, (g.guiWidth() - 16f) / Math.max(1, tw));
+				g.pose().pushMatrix();
+				g.pose().translate(cx - tw * big / 2f, below + 9 * s.subScale + 7);
+				g.pose().scale(big, big);
+				g.text(font, word, 0, 0, Glass.mulAlpha(0xFF000000 | s.thirdColor, a), true);
+				g.pose().popMatrix();
 			}
 		} finally {
 			if (s.middle) {

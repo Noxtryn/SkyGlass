@@ -783,6 +783,19 @@ public final class Catalog {
 		all = List.copyOf(list);
 	}
 
+	/** Which of the three looks is set: 1 calm, 2 normal, 3 full; 0 when something differs. */
+	static int look(GlassConfig c) {
+		if (c.clearSky) for (int i = 1; i <= 3; i++) if (c.effects == i - 1 && c.mood == Math.max(1, i - 1) && c.ambience == i - 1) return i;
+		return 0;
+	}
+
+	static void look(GlassConfig c, int i) {
+		if (i < 1 || i > 3) return;
+		c.clearSky = true;
+		c.effects = c.ambience = i - 1;
+		c.mood = Math.max(1, i - 1);
+	}
+
 	static void visualPreset(boolean aurora) {
 		GlassConfig cfg = GlassConfig.get();
 		cfg.visualSaturation = aurora ? 1.18f : 1f;

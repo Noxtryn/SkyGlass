@@ -22,10 +22,11 @@ import net.minecraft.world.phys.Vec3;
  * <li><b>wall</b> - neither: a dotted line up to the first block in the way, which is framed;</li>
  * <li><b>far</b> - too far to know (the world there may not be loaded): a faint line.</li>
  * </ul>
- * Marks every ten blocks say how far it still is. The waypoint itself is a thin frame, a ring as wide as the route's reach and a
- * pillar; the two after it are small rings, joined by a dashed line where one is seen from the other.
+ * Marks every ten blocks say how far it still is. The waypoint itself is a thin frame with a pillar;
+ * of the two after it the first has a faint frame, joined by a dashed line where one is seen from the other (1.1.2027: no rings any more).
  * <p>It only draws. The search runs on the game's own thread a little each tick (the world is read there), is given up after two
- * seconds, and is started again only when you leave the path, the waypoint changes or five seconds have passed. What is seen is
+ * seconds, and is started again only when you leave the path, the waypoint changes or eight seconds have passed. While you are on the way,
+ * the way from this waypoint to the one after it is searched as well, so it is there the moment you reach this one. What is seen is
  * looked up twice a second, not every frame.
  */
 final class RoutePath {
@@ -56,7 +57,10 @@ final class RoutePath {
 
 	static void clear() {
 		travel.clear();
-		search = null;
+		search = lead = null;
+		leadWalk = null;
+		leadRoute = null;
+		leadFor = -1;
 		walk = null;
 		walkRoute = searchRoute = sightRoute = null;
 		walkFor = searchFor = sightFor = -1;
@@ -150,19 +154,25 @@ final class RoutePath {
 		// 5.5: Etherwarp chains to the waypoint, and what the hotbar can do (see TravelGuide)
 		travel.tick(mc, feet(target), route.radius(), dev.skyglass.config.GlassConfig.get().navFly);
 		if (!loaded || dist > FAR) { // too far to plan: nothing to search
-			search = null;
+			search = lead = null;
+			if (leadWalk == null) leadFor = -1; // a search that was broken off begins again
 			walk = null;
 			return;
 		}
 		if (search != null) {
 			if (searchRoute != route || searchFor != next) search = null;
 			else {
-				long t0 = System.nanoTime();
-				do search.step(300);
-				while (!search.done && System.nanoTime() - t0 < 1_200_000L);
-				if (search.done || ++searchTicks > 40) found(route, next);
+				step(mc, route, next);
 				return;
 			}
+		}
+		if ((walkRoute != route || walkFor != next) && leadRoute == route && leadFor == next && leadWalk != null) { // searched on the way here
+			walk = leadWalk;
+			along = lengths(walk);
+			walkRoute = route;
+			walkFor = next;
+			walkFly = leadFly;
+			plannedAt = 0; // shown at once, and searched again from where you really stand
 		}
 		long ms = System.currentTimeMillis();
 		boolean mine = walkRoute == route && walkFor == next;
@@ -181,7 +191,49 @@ final class RoutePath {
 			// with Aspect of the End / Void in the hotbar the way through the air, else on foot (jumps included)
 			searchFly = dev.skyglass.config.GlassConfig.get().navFly && travel.tools().instant() > 0;
 			search = new Pathfinder(level, mc.player.blockPosition(), block(target), Math.max(1.2, route.radius()), searchFly, null, !searchFly);
+			step(mc, route, next); // a short way is there in the same tick
+		} else if (ahead1 >= 0) lead(level, route, points, next, ahead1);
+	}
+
+	/** Searches on for a moment: up to two milliseconds a tick, less while the frames are short. */
+	private static void step(Minecraft mc, RouteLibrary.Saved route, int next) {
+		run(search, mc.getFps() < 90 ? 1_200_000L : 2_000_000L);
+		if (search.done || ++searchTicks > 40) found(route, next);
+	}
+
+	private static void run(Pathfinder s, long budget) {
+		long t0 = System.nanoTime();
+		do s.step(300);
+		while (!s.done && System.nanoTime() - t0 < budget);
+	}
+
+	// the way from this waypoint to the one after it, searched while you are still on the way here
+	private static Pathfinder lead;
+	private static List<Vec3> leadWalk;
+	private static Object leadRoute;
+	private static int leadFor = -1, leadTicks;
+	private static boolean leadFly;
+
+	private static void lead(ClientLevel level, RouteLibrary.Saved route, List<Point> points, int next, int after) {
+		if (leadRoute != route || leadFor != after) {
+			leadRoute = route;
+			leadFor = after;
+			leadWalk = null;
+			lead = null;
+			leadTicks = 0;
+			BlockPos from = block(points.get(next)), to = block(points.get(after));
+			if (!level.isLoaded(to) || centre(points.get(next)).distanceTo(centre(points.get(after))) > FAR) return;
+			Sight.Cells cells = Sight.of(level);
+			if (!cells.passable(from.getX(), from.getY(), from.getZ())) from = from.above(); // a block you stand on
+			if (!cells.passable(from.getX(), from.getY(), from.getZ())) return;
+			leadFly = dev.skyglass.config.GlassConfig.get().navFly && travel.tools().instant() > 0;
+			lead = new Pathfinder(level, from, to, Math.max(1.2, route.radius()), leadFly, null, !leadFly);
 		}
+		if (lead == null) return;
+		run(lead, 600_000L);
+		if (!lead.done && ++leadTicks <= 40) return;
+		leadWalk = way(lead, leadFly);
+		lead = null;
 	}
 
 	private static final TravelGuide travel = new TravelGuide();
@@ -197,8 +249,12 @@ final class RoutePath {
 		walkRoute = route;
 		walkFor = next;
 		walkFly = searchFly;
-		walk = s.done && s.reached && s.path.size() > 1 ? (searchFly ? s.pullFly(s.path) : s.pull(Pathfinder.smooth(s.path))) : null;
+		walk = way(s, searchFly);
 		along = walk == null ? new double[0] : lengths(walk);
+	}
+
+	private static List<Vec3> way(Pathfinder s, boolean fly) {
+		return s.done && s.reached && s.path.size() > 1 ? (fly ? s.pullFly(s.path) : s.pull(Pathfinder.smooth(s.path))) : null;
 	}
 
 	/** What is seen from where you stand: the waypoint's block, the first block in the way, and each of the next two from the one before. */
@@ -265,6 +321,7 @@ final class RoutePath {
 		int from = mine ? nearest(walk, me) : 0;
 		double walkLeft = mine ? along[along.length - 1] - along[from] + walk.get(from).distanceTo(me) : 0;
 		Kind kind = decide(loaded && straight <= FAR, sees, mine, walkLeft, straight);
+		if (kind == Kind.WALL && search != null && (walkRoute != route || walkFor != next)) kind = Kind.FAR; // still searching: no wall is claimed yet
 		double left = kind == Kind.WALK ? walkLeft : straight;
 		// 5.5: the warps, when they are clearly quicker than this way (on foot, through the air, or straight over)
 		double speed = walkFly ? TravelGuide.flySpeed(mc.player, travel.tools()) : TravelGuide.walkSpeed(mc.player);
@@ -302,13 +359,12 @@ final class RoutePath {
 				Gizmos.billboardText(m + " m", spot.add(0, 0.45, 0), TextGizmo.Style.forColorAndCentered(0xC0FFFFFF).withScale(0.32f)).setAlwaysOnTop();
 			}
 		}
-		// the waypoint: its block framed, a ring as wide as the route's reach, a pillar, its words and the distance
+		// the waypoint: its block framed, a pillar, its words and the distance
 		Gizmos.cuboid(new AABB(target.x(), target.y(), target.z(), target.x() + 1, target.y() + 1, target.z() + 1), GizmoStyle.strokeAndFill(0xFF000000 | rgb, 2f, 0x28000000 | rgb)).setAlwaysOnTop();
 		Vec3 top = new Vec3(target.x() + 0.5, target.y() + 1.03, target.z() + 0.5);
-		Gizmos.circle(top, (float) Math.max(0.6, route.radius()), GizmoStyle.stroke(0xB0000000 | rgb, 2f)).setAlwaysOnTop();
 		Gizmos.line(top, top.add(0, 3.2, 0), 0x90000000 | rgb, 2f).setAlwaysOnTop();
 		Gizmos.billboardText(labels[next] + "  ·  " + Math.round(straight) + " m", top.add(0, 0.55, 0), TextGizmo.Style.forColorAndCentered(0xFFFFFFFF).withScale(0.6f)).setAlwaysOnTop();
-		// the two after it: small rings; a dashed line where one is seen from the one before, a faint one where not
+		// the two after it: a faint frame for the first; a dashed line where one is seen from the one before, a faint one where not
 		int[] chain = {next, ahead1, ahead2};
 		for (int k = 0; k < 2 && n > 1; k++) {
 			if (chain[k + 1] < 0) break;
@@ -318,7 +374,7 @@ final class RoutePath {
 			Vec3 ca = centre(pa), cb = centre(pb);
 			if (aheadSees[k]) dashed(ca, cb, 0.5, 0.5, alpha << 24 | c, 1.5f, false);
 			else Gizmos.line(ca, cb, (alpha / 2) << 24 | c, 1.2f).setAlwaysOnTop();
-			Gizmos.circle(new Vec3(pb.x() + 0.5, pb.y() + 1.03, pb.z() + 0.5), 0.6f, GizmoStyle.stroke(alpha << 24 | c, 1.5f)).setAlwaysOnTop();
+			if (k == 0) Gizmos.cuboid(new AABB(pb.x(), pb.y(), pb.z(), pb.x() + 1, pb.y() + 1, pb.z() + 1), GizmoStyle.stroke(alpha << 24 | c, 1.5f)).setAlwaysOnTop();
 			Gizmos.billboardText(labels[b], cb.add(0, 1.0, 0), TextGizmo.Style.forColorAndCentered(alpha << 24 | 0xFFFFFF).withScale(0.42f)).setAlwaysOnTop();
 		}
 	}

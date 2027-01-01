@@ -616,7 +616,7 @@ class LookTest {
 	}
 
 	/** Any window of SkyGlass, painted until its opening movement is over. */
-	private static Easel window(String id, String name, java.util.function.Supplier<net.minecraft.client.gui.screens.Screen> make) throws Exception {
+	static Easel window(String id, String name, java.util.function.Supplier<net.minecraft.client.gui.screens.Screen> make) throws Exception {
 		cfg.theme = id;
 		Easel e = Easel.of(W, H);
 		var s = make.get();

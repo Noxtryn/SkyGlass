@@ -202,7 +202,7 @@ public final class ChocolateFactory {
 	}
 
 	private static Widget card(FactoryState f) {
-		Widget w = Widget.of("chocolatefactory", Signs.COOKIE, CHOCOLATE, "Chocolate Factory", 178);
+		Widget w = Widget.of("chocolatefactory", Signs.CHOCOLATE, CHOCOLATE, "Chocolate Factory", 178);
 		if (f.chocolate >= 0) w.hero(Prices.fmt(f.chocolate), "chocolate").heroColor(0xFF000000 | CHOCOLATE);
 		if (f.perSecond >= 0) {
 			w.row("Per second", amount(f.perSecond), f.multiplier > 0 ? String.format(Locale.ROOT, "%.2fx", f.multiplier) : "").sign(Signs.UP);
@@ -225,9 +225,9 @@ public final class ChocolateFactory {
 			w.row(null, "Time Tower", 0xFFFFFFFF, f.charges + "/" + f.chargesMax, right, 0xFF000000 | (f.towerActive ? GREEN : f.charges >= f.chargesMax ? AMBER : 0xFFFFFF)).sign(Signs.HOURGLASS);
 		}
 		if (f.eggs >= 0 && f.eggSlots > 0) {
-			w.row(null, "Hitman", 0xFFFFFFFF, f.eggs + "/" + f.eggSlots, f.eggsFull.isEmpty() ? "" : "full in " + f.eggsFull, 0xFF000000 | (f.eggs >= f.eggSlots ? AMBER : 0xFFFFFF)).sign(Signs.EGG);
+			w.row(null, "Hitman", 0xFFFFFFFF, f.eggs + "/" + f.eggSlots, f.eggsFull.isEmpty() ? "" : "full in " + f.eggsFull, 0xFF000000 | (f.eggs >= f.eggSlots ? AMBER : 0xFFFFFF)).sign(Signs.HOPPITY_EGG);
 		}
-		if (straysCaught > 0) w.row("Strays", String.valueOf(straysCaught), strayChocolate > 0 ? "+" + Prices.fmt(strayChocolate) : "").sign(Signs.PAW);
+		if (straysCaught > 0) w.row("Strays", String.valueOf(straysCaught), strayChocolate > 0 ? "+" + Prices.fmt(strayChocolate) : "").sign(Signs.HOPPITY_RABBIT);
 		if (f.best != null) {
 			w.band(Signs.STAR, "Best upgrade", GREEN);
 			upgrade(w, f, f.best, f.best == f.bestNow);

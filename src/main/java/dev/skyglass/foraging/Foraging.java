@@ -556,7 +556,7 @@ public final class Foraging {
 				iconTree = tree;
 				treeIcon = logOf(tree);
 			}
-			w.bar(treeIcon, tree + " Tree", dev.skyglass.ui.Ui.LABEL, treePct + "%", "", bar, Hues.FORAGING).sign(Signs.TREE);
+			w.bar(treeIcon, tree + " Tree", dev.skyglass.ui.Ui.LABEL, treePct + "%", "", bar, Hues.FORAGING).sign(tree.startsWith("Fig") ? Signs.FIG : tree.startsWith("Mangrove") ? Signs.MANGROVE : Signs.TREE);
 		}
 		if (felledOn) {
 			double fh = (now - felledFrom) / 3_600_000.0;
@@ -564,7 +564,7 @@ public final class Foraging {
 		}
 		if (giftsOn) {
 			double gh = (now - giftsFrom) / 3_600_000.0;
-			w.row("Tree gifts", gifts + (giftRewards > 0 ? " · +" + String.format(Locale.ROOT, "%,d", giftRewards) : ""), gh > 0.02 ? Math.round(gifts / gh) + "/h" : "").sign(Signs.CHEST, Hues.MONEY);
+			w.row("Tree gifts", gifts + (giftRewards > 0 ? " · +" + String.format(Locale.ROOT, "%,d", giftRewards) : ""), gh > 0.02 ? Math.round(gifts / gh) + "/h" : "").sign(Signs.TREE_GIFT, Hues.MONEY);
 		}
 		if (logsOn) { // "Fig Log  12.4k  3.1k/h": what came into the inventory and the sacks
 			double lh = (now - lg.from) / 3_600_000.0;
@@ -577,15 +577,15 @@ public final class Foraging {
 			if (!logs.isEmpty()) w.row("Logs per hit", logs).sign(Signs.TREE);
 			if (!penalty.isEmpty()) w.row(null, penalty, 0xFFFF6A5C, "", "").sign(Signs.INFO);
 		}
-		w.band(Signs.SPARKLE, "Around you", Hues.WHISPERS);
+		w.band(Signs.GALATEA, "Around you", Hues.WHISPERS);
 		if (whisperOn) {
 			double h = (now - whispersFrom) / 3_600_000.0;
-			w.row("Whispers / h", h > 0.01 ? String.format(Locale.ROOT, "%,d", Math.round(gained / h)) : "-").sign(Signs.SPARKLE);
+			w.row("Whispers / h", h > 0.01 ? String.format(Locale.ROOT, "%,d", Math.round(gained / h)) : "-").sign(Signs.WHISPERS);
 		}
 		if (!lottery.isEmpty()) w.row("Lottery", lottery).sign(Signs.STAR, Hues.MONEY);
 		if (!weather.isEmpty()) w.row(null, weather, 0xFFC9B6FF, "", "").sign(weather.startsWith("Moon") ? Signs.MOON : Signs.BOLT);
-		if (hives > 0) w.row("Honeyhives ready", String.valueOf(hives)).sign(Signs.BUG, Hues.MONEY);
-		if (!traps.isEmpty()) w.row("Huntraps full", traps).sign(Signs.PAW, Hues.GOOD);
+		if (hives > 0) w.row("Honeyhives ready", String.valueOf(hives)).sign(Signs.BEE, Hues.MONEY);
+		if (!traps.isEmpty()) w.row("Huntraps full", traps).sign(Signs.LAND_TRAP, Hues.GOOD);
 		return w.layout(mc.font);
 	}
 }

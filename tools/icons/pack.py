@@ -10,7 +10,7 @@ from symbols import B, C, F, ICONS, L, R, S, draw, gear, spark, star, turn, PICK
 from duo import at, c, poly, ngon, cut, BAG, BUG, CLOCK, COINS, CROWN, CUBE, FLASK, HEARTLINE, PEOPLE, SPROUT, TROPHY
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT = ROOT / 'src/main/resources/resourcepacks/skyglass_icons_modern/assets/skyglass/textures/item/gui'
+OUT = ROOT / 'build/pack/skyglass_icons_modern/assets/skyglass/textures/item/gui'
 M = dict(ICONS)
 BLUE, SKY, TEAL, GREEN, LIME, GOLD, ORANGE, RED, PINK, VIOLET, WOOD, STEEL = ('#5aa9ff', '#5cc8ff', '#46d6d0', '#4fd989', '#9fdc58', '#ffc64a', '#ff9d4d', '#ff6b74', '#ff7fb6', '#a98bff', '#dca06a', '#b9c4d4')
 WHITE = '#ffffff'

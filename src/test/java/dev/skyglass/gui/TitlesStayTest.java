@@ -39,7 +39,24 @@ class TitlesStayTest {
 		cfg.slayerAlerts = slayer;
 		cfg.shaftPortal = portal;
 		cfg.luckSounds = sounds;
+		Titles.useAt = 0;
 		Titles.TURN.drop(c -> true);
+	}
+
+	/** 1.1.2027: USE ABILITY NOW says it all - READY neither stands in its way nor comes right after it. */
+	@Test
+	void useAbilityComesAlone() {
+		Titles.onChat("Mining Speed Boost is now available!");
+		assertEquals("READY", now());
+		Titles.useAbility("Mining Speed Boost");
+		assertEquals("USE ABILITY NOW", now());
+		Titles.onChat("Mining Speed Boost is now available!");
+		assertEquals("USE ABILITY NOW", now());
+		assertEquals(0, Titles.TURN.waiting());
+		Titles.TURN.drop(c -> true);
+		Titles.useAt -= 6000; // later on READY is back
+		Titles.onChat("Mining Speed Boost is now available!");
+		assertEquals("READY", now());
 	}
 
 	private static String now() {

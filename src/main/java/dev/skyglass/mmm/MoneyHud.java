@@ -59,6 +59,10 @@ public final class MoneyHud {
 		Screen screen = mc.gui.screen();
 		boolean inventory = screen instanceof InventoryScreen;
 		if (screen != null && !inventory) return;
+		if (!inventory) {
+			dev.skyglass.mining.GemFocus.render(g);
+			dev.skyglass.mining.GemRush.render(g, mc.font);
+		}
 		long now = System.currentTimeMillis();
 		Method running = pick(Methods.ALL, now);
 		if (running != null) last = running;

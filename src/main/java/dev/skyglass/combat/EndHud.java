@@ -82,12 +82,12 @@ public final class EndHud {
 	private static dev.skyglass.ui.Widget build(Font font, long now) {
 		long gained = Math.max(0, kills - startKills);
 		double hours = (now - startedAt) / 3_600_000.0;
-		dev.skyglass.ui.Widget w = dev.skyglass.ui.Widget.of("end", Signs.EYE, Hues.END, "The End", 156)
+		dev.skyglass.ui.Widget w = dev.skyglass.ui.Widget.of("end", Signs.ZEALOT, Hues.END, "The End", 156)
 				.trailing(kills >= 0 ? "FD " + pieces + "/4" : "")
 				.hero(String.format(Locale.ROOT, "%,d", Alerts.zealotKills), "zealots").heroColor(0xFF000000 | Hues.END);
 		int c = Alerts.sinceSpecial >= 420 ? Hues.BAD : Hues.END;
 		w.bar(null, "Since special", dev.skyglass.ui.Ui.FIELD, String.valueOf(Alerts.sinceSpecial), "", Alerts.sinceSpecial / 420f, c).sign(Signs.HOURGLASS, c);
-		w.row("Specials", String.valueOf(Alerts.specials), Alerts.specials > 0 ? "1 in " + Math.max(1, (Alerts.zealotKills - Alerts.sinceSpecial) / Alerts.specials) : "").sign(Signs.STAR, Hues.MONEY);
+		w.row("Specials", String.valueOf(Alerts.specials), Alerts.specials > 0 ? "1 in " + Math.max(1, (Alerts.zealotKills - Alerts.sinceSpecial) / Alerts.specials) : "").sign(Signs.SUMMONING_EYE, Hues.MONEY);
 		if (kills >= 0) {
 			w.band(Signs.SHIELD, "Final Destination", Hues.PERKS);
 			w.row("Armour kills", String.format(Locale.ROOT, "%,d", kills), "+" + String.format(Locale.ROOT, "%,d", gained)).sign(Signs.SHIELD);

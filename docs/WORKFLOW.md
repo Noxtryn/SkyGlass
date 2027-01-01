@@ -200,7 +200,7 @@ stehen in `CHANGELOG.md`, die alte Anleitung in `docs/GUIDE.md`.
 - Vorschau wie auf GitHub: `gh api -X POST markdown -F text=@README.md -f mode=markdown` gibt das HTML.
 
 ## SkyGlass Pack
-Das Paket liegt nur beim Besitzer in `resourcepacks` und wird nie hochgeladen (`THIRD-PARTY-NOTICES.md`). Bis 6.0 lud SkyGlass „Aetherion“ von einem
+Seit 6.7 zwei Fassungen: das **öffentliche** Paket `pack/SkyGlass Pack.zip` (nur eigene Bilder und Töne, gebaut von `sg_public.py` im Textur-Ordner des Besitzers) steckt in jeder Jar; `build.gradle` lässt nur Schichten von seiner Liste zu. Das **volle** Paket baut auf fremden Paketen auf, liegt nur beim Besitzer, kommt nur mit `-Ppack=<Ordner> -Ppreview=…` in seine eigenen Jars und wird nie hochgeladen. Bis 6.0 lud SkyGlass „Aetherion“ von einem
 GitHub-Release; das ist weg. Icon des Pakets (sein Wunsch, 22.12.2026): das Logo `docs/brand/logo/skyglass-logo-4k.png`, auf 1024 px verkleinert als `pack.png`.
 
 ## Bilder, README und Film (`tools/art`, seit 22.12.2026)

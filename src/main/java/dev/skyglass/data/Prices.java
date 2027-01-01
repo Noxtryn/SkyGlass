@@ -381,6 +381,7 @@ public final class Prices {
 	/** 1,234 / 12.3k / 4.56M / 1.2B. */
 	public static String fmt(double v) {
 		double a = Math.abs(v);
+		if (a >= 1e12) return trim(v / 1e12) + "T";
 		if (a >= 1e9) return trim(v / 1e9) + "B";
 		if (a >= 1e6) return trim(v / 1e6) + "M";
 		if (a >= 1e4) return trim(v / 1e3) + "k";

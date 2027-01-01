@@ -31,10 +31,11 @@ final class CatalogMore {
 	static Pages build(Page debug) {
 		// ---------------------------------------------------------------- SkyGlass Pack (22.12.2026, in place of Aetherion), and Freelocs's other projects
 		Page pack = page("SkyGlass Pack", "The SkyBlock texture pack that goes with the mod.", Symbols.GEM, Ui.TEAL)
-				.group("Texture pack", "Items, tools, armour icons, blocks and the modern menu icons in one look. It needs Catharsis. Put SkyGlass Pack.zip into the resource pack folder, then switch it on here. Its own options are in Catharsis's settings.",
+				.group("Texture pack", "Blocks, items, tools, menu icons, the Ghost look and sounds in one style. It needs Catharsis. "
+						+ (dev.skyglass.packs.PackCarrier.carries() ? "It comes with the mod: nothing to download." : "Put SkyGlass Pack.zip into the resource pack folder, then switch it on here.") + " Its own options are in Catharsis's settings.",
 						info("SkyGlass Pack", dev.skyglass.packs.SkyGlassPack::status),
 						sw("Use the SkyGlass Pack", c -> dev.skyglass.packs.SkyGlassPack.on(), (c, v) -> dev.skyglass.packs.SkyGlassPack.set(v))
-								.note("Loads the game's resources anew").keywords("skyglass texture resource pack catharsis items blocks look"),
+								.note("Loads the game's resources anew").keywords("skyglass texture resource pack catharsis items blocks look icons ghost overlay mist"),
 						button("Open the resource pack folder", dev.skyglass.packs.SkyGlassPack::openFolder).keywords("texture resource pack folder install"),
 						info("Catharsis (needed)", dev.skyglass.packs.SkyGlassPack::catharsis),
 						button("Get Catharsis", () -> dev.skyglass.util.Mc.openUri(dev.skyglass.packs.SkyGlassPack.CATHARSIS_PAGE))

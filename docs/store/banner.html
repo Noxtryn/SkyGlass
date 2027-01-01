@@ -40,7 +40,8 @@
 	const NAMES = ['skyblock_menu', 'storage', 'auction_house', 'bazaar', 'skills', 'collections', 'recipes', 'leveling', 'calendar', 'travel', 'bank', 'pets',
 		'wardrobe', 'equipment', 'accessory_bag', 'sacks', 'skill_mining', 'skill_farming', 'skill_fishing', 'skill_foraging', 'skill_combat',
 		'skill_enchanting', 'bestiary', 'quests', 'museum', 'hotm', 'settings', 'cookie'];
-	const base = '../../src/main/resources/resourcepacks/skyglass_icons/assets/skyglass/textures/item/gui/';
+	// the icons lie in pack/SkyGlass Pack.zip: unpack assets/skyglass/textures/item/gui/ into docs/store/raw/gui/ (not in the repository) first
+	const base = 'raw/gui/';
 	document.getElementById('icons').append(...NAMES.map(n => Object.assign(new Image(), { src: base + n + '.png' })));
 </script>
 </body>

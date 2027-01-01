@@ -3,7 +3,7 @@
 Quiet, flat ground in the Mist, so that ghosts and gemstones stand out. python3 tools/ghost_pack.py"""
 import pathlib, random
 from PIL import Image
-OUT = pathlib.Path(__file__).resolve().parents[1] / 'src/main/resources/resourcepacks/ghost_area/assets/minecraft/textures'
+OUT = pathlib.Path(__file__).resolve().parents[1] / 'build/pack/ghost_area/assets/minecraft/textures'
 FLAT = {'blue_ice packed_ice frosted_ice_0 frosted_ice_1 frosted_ice_2 frosted_ice_3': '3d7a92', 'brown_terracotta': '38241f', 'clay': 'bcc1c6', 'cobblestone': '55585c', 'stone cyan_terracotta': '404347',
         'dark_prismarine': '22352e', 'gray_wool ice': '383e44', 'powder_snow snow': '32383d', 'light_blue_wool': '1f6a90', 'light_gray_terracotta': '564844', 'light_gray_wool': '4f514f', 'prismarine': '49685e', 'prismarine_bricks': '335e50', 'red_sand': 'a8590f', 'terracotta': '7c4f3c'}
 rgb = lambda h: tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))

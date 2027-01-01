@@ -101,13 +101,25 @@ public final class MiningFx {
 
 	// --------------------------------------------------------------------------------------------- input --
 
-	public static void onChat(String t) {
+	/** A chat mod that stacks the same line adds how often it came, " (6)": without it no line here would be known again. */
+	private static final Pattern STACKED = Pattern.compile(" \\(\\d{1,5}\\)$");
+
+	/** How many flawed gems a pristine line says, 0 for any other line. */
+	static int pristines(String line) {
+		Matcher m = PRISTINE.matcher(STACKED.matcher(line).replaceFirst(""));
+		return m.matches() ? Integer.parseInt(m.group(2)) : 0;
+	}
+
+	public static void onChat(String line) {
+		String t = line.endsWith(")") ? STACKED.matcher(line).replaceFirst("") : line;
 		if (t.equals("MINESHAFT! A Mineshaft portal spawned nearby!")) {
 			ShaftPortal.nearby();
 			return;
 		}
 		// a mineshaft portal is something to act on, not a moment: it shows with the entrance outline's switch, archived or not
-		if (GlassConfig.get().shaftPortal && t.equals("WOW! You found a Glacite Mineshaft portal!")) {
+		boolean yours = t.equals("WOW! You found a Glacite Mineshaft portal!");
+		if (yours) ShaftHunt.found();
+		if (yours && GlassConfig.get().shaftPortal) {
 			ShaftPortal.found(); // its 30 seconds count down at the outline (1.57.1)
 			dev.skyglass.gui.LuckShow.alert("MINESHAFT", "a Glacite Mineshaft portal!", 0x55E6FF);
 			return;

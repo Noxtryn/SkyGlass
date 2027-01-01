@@ -124,16 +124,17 @@ public final class OreEsp {
 	private static void tick(Minecraft mc) {
 		ClientLevel level = mc.level;
 		GlassConfig cfg = GlassConfig.get();
-		if (level == null || mc.player == null || !cfg.oreEspOn || !dev.skyglass.world.Soft.on()) { // 2.0: locked soft cheats scan nothing
+		if (level == null || mc.player == null || !cfg.oreEspOn && !(cfg.shaftGemEsp && BoardReader.island() == Island.MINESHAFT) || !dev.skyglass.world.Soft.on()) { // 2.0: locked soft cheats scan nothing
 			if (!COLUMNS.isEmpty() || showing) clear();
 			return;
 		}
 		Island is = BoardReader.island();
+		String shaft = cfg.shaftGemEsp && is == Island.MINESHAFT ? ShaftType.current() : "", own = shaft.isEmpty() ? "" : ShaftType.name(shaft.substring(0, 4));
 		boolean[] now = new boolean[KINDS.size()];
 		StringBuilder key = new StringBuilder();
 		for (int i = 0; i < now.length; i++) {
 			Kind k = KINDS.get(i);
-			now[i] = cfg.oreEsp.contains(k.key()) && here(k, is);
+			now[i] = (cfg.oreEspOn && cfg.oreEsp.contains(k.key()) || k.name().equals(own) && k.area() == TUNNELS) && here(k, is);
 			if (now[i]) key.append(k.key()).append(',');
 		}
 		boolean any = key.length() > 0;

@@ -301,9 +301,7 @@ final class ShortNames {
 			case "SkyGlass's own letters" -> "Off uses the game font";
 			case "Flowing light" -> "Light moves across all glass surfaces";
 			case "RRV and SkyRecipes in glass" -> "Requires a supported recipe mod";
-			case "SkyGlass Icons pack" -> "Reloads resources when switched";
 			case "Menu buttons in SkyGlass style" -> "Includes back, close and navigation buttons";
-			case "Ghost overlay pack" -> "Reloads resources when switched";
 			case "FPS brake" -> "Reduces effects at low FPS. See /sg perf";
 			case "Render optimizer" -> "Limits distant entities and explosions";
 			case "Fast warps with shaders" -> "Iris prepares island shaders at startup";

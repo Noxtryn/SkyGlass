@@ -35,7 +35,7 @@ class GrindTest {
 		for (ProfitRules.Activity a : ProfitRules.Activity.values()) {
 			for (Island is : Island.values()) {
 				if (is == Island.CATACOMBS || is == Island.KUUDRA) continue;
-				assertEquals(1, Grinds.ALL.stream().filter(g -> g.takes(a, is)).count(), a + " on " + is);
+				for (String id : new String[] {"FINE_JADE_GEM", "ENCHANTED_UMBER"}) assertEquals(1, Grinds.ALL.stream().filter(g -> g.takes(a, is, id)).count(), id + ", " + a + " on " + is);
 			}
 		}
 	}

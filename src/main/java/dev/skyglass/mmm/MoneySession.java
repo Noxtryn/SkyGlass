@@ -32,7 +32,7 @@ public final class MoneySession {
 	public record Line(String id, String name, long count, double value, long changedAt) {
 	}
 
-	static final double[] GOALS = {250e3, 500e3, 1e6, 2.5e6, 5e6, 10e6, 25e6, 50e6, 100e6, 250e6, 500e6, 1e9, 2.5e9, 5e9, 10e9, 25e9};
+	static final double[] GOALS = {250e3, 500e3, 1e6, 2.5e6, 5e6, 10e6, 25e6, 50e6, 100e6, 250e6, 500e6, 1e9, 2.5e9, 5e9, 10e9, 25e9, 50e9, 100e9, 250e9, 500e9, 1e12, 2.5e12, 5e12};
 
 	public final String name;
 	public final int tint;
@@ -45,6 +45,8 @@ public final class MoneySession {
 
 	// worked out once a second by update()
 	private double profit, perHour;
+	/** What of the profit was made in a time nobody measured: in no hourly rate. */
+	private double unmeasured;
 	/** What each of the last minutes at work brought, the newest last (27.12.2026: the curve on the card). */
 	private final java.util.ArrayDeque<Double> minutes = new java.util.ArrayDeque<>();
 	private static final int CURVE = 30, CURVE_FROM = 4;
@@ -202,6 +204,10 @@ public final class MoneySession {
 		return out;
 	}
 
+	void unmeasured(double value) {
+		unmeasured = value;
+	}
+
 	/** Once a second: prices, the total, the pace - and whether a goal or a record was reached. */
 	public void update(long active) {
 		update(active, false);
@@ -227,7 +233,7 @@ public final class MoneySession {
 		profit = total;
 		activeMs = active;
 		minute(active / 60_000);
-		perHour = active >= 60_000 ? profit / (active / 3_600_000.0) : 0;
+		perHour = active >= 60_000 ? Math.max(0, profit - unmeasured) / (active / 3_600_000.0) : 0;
 		if (allTime && !begun) { // the first look: it stands where it stood
 			begun = true;
 			shown = profit;
@@ -268,7 +274,7 @@ public final class MoneySession {
 		sound(1.25f, false);
 	}
 
-	private static void sound(float pitch, boolean chime) {
+	static void sound(float pitch, boolean chime) {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player == null || !GlassConfig.get().luckSounds) return;
 		if (chime) dev.skyglass.sound.Tones.play(SoundEvents.AMETHYST_BLOCK_CHIME, 0.7f, Math.min(2f, pitch));

@@ -42,6 +42,7 @@ public final class Ironman {
 			PlannerStore.flush();
 			dev.skyglass.track.Tracker.flush(); // 7.12.2026: the profit cards' numbers of all time, to the last drop
 			dev.skyglass.mining.PowderLoot.flush();
+			dev.skyglass.mmm.Grinds.flush();
 			dev.skyglass.combat.Ghosts.flush();
 			dev.skyglass.events.DianaCard.flush();
 		});

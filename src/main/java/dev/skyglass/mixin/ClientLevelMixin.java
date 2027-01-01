@@ -75,6 +75,7 @@ public abstract class ClientLevelMixin {
 			BlockEsp.changed(pos, state);
 			OreEsp.changed(pos, state);
 			BreakTimer.changed(pos, state);
+			dev.skyglass.mining.GemFocus.changed(pos, state);
 			Flowstate.changed(pos, state);
 			PickaxeAbility.changed(pos);
 			CommissionPace.changed(pos, state);

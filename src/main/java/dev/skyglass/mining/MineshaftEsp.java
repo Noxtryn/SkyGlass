@@ -121,7 +121,9 @@ public final class MineshaftEsp {
 		for (Target t : CORPSES) {
 			seen.put(t.entity().getId(), new ShaftGuide.Corpse(kindOf(t.rgb()), t.entity().position(), t.rgb(), keyOf(t.rgb())));
 		}
-		ShaftGuide.tick(mc, seen, ENTRANCES.isEmpty() ? null : ENTRANCES.get(0).entity().position());
+		java.util.Map<Integer, Vec3> mobs = new java.util.HashMap<>();
+		if (cfg.shaftPlan && cfg.corpsePath) for (Entity e : mc.level.entitiesForRendering()) if (isMob(e, mc)) mobs.put(e.getId(), e.position());
+		ShaftGuide.tick(mc.player.position(), seen, mobs, ENTRANCES.isEmpty() ? null : ENTRANCES.get(0).entity().position());
 	}
 
 	/** Takes one thing of the mineshaft: what marks it, its name and its colour. */
@@ -325,6 +327,11 @@ public final class MineshaftEsp {
 				exitHologram(mc, t, pt, cam);
 			}
 			if (cfg.corpseKeys) corpseLabels(cam, pt);
+			if (cfg.shaftPlan && cfg.corpsePath && !dev.skyglass.world.Soft.sightOnly()) for (ShaftGuide.Group m : ShaftGuide.groups()) { // where several mobs stand together
+				if (m.ids().size() < 3) continue;
+				Gizmos.circle(m.at().add(0, 0.1, 0), 2.2f, net.minecraft.gizmos.GizmoStyle.stroke(Colors.argb(0xB0, MOB), 2f)).setAlwaysOnTop();
+				Gizmos.billboardText(m.ids().size() + " mobs", m.at().add(0, 2.9, 0), net.minecraft.gizmos.TextGizmo.Style.forColorAndCentered(0xFF000000 | MOB).withScale(0.5f)).setAlwaysOnTop();
+			}
 		} catch (RuntimeException dbgEx) {
 			dev.skyglass.debug.DebugLog.error("mining.MineshaftEsp:270", dbgEx);
 			// a strange entity must never break the frame

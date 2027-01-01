@@ -164,6 +164,11 @@ public final class VisualShader {
 		}
 	}
 
+	/** An Iris shader pack draws the world. */
+	public static boolean externalShader() {
+		return EXTERNAL_SHADER.getAsBoolean();
+	}
+
 	private static BooleanSupplier irisCheck() {
 		if (!FabricLoader.getInstance().isModLoaded("iris")) return () -> false;
 		try {

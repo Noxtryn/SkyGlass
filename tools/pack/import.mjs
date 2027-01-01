@@ -15,7 +15,7 @@ const SHEETS = {
 	'bags': [3, 3, ['potions', 'quiver', 'fishing_bag', 'accessory_bag', 'sacks', 'museum', 'bestiary', 'leveling', 'effects']],
 	'market': [3, 3, ['orders', 'auctions', 'bids', 'create_auction', 'browse', 'sell_now', 'buy_now', 'buy_order', 'sell_offer']],
 };
-const out = 'src/main/resources/resourcepacks/skyglass_icons/assets/skyglass/textures/item/gui';
+const out = 'build/pack/skyglass_icons/assets/skyglass/textures/item/gui';
 const known = readFileSync('src/main/resources/assets/skyglass/data/menu_skins.tsv', 'utf8').split(/\r?\n/).filter(l => l.trim() && !l.startsWith('#')).map(l => l.split('\t')[0].trim());
 const imported = new Set(existsSync('tools/pack/imported.txt') ? readFileSync('tools/pack/imported.txt', 'utf8').split(/\r?\n/).filter(Boolean) : []);
 const wanted = process.argv.slice(2);

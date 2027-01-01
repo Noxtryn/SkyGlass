@@ -97,4 +97,18 @@ class TurnTest {
 		assertFalse(turn.sub("THIRD", "4m", 1100));
 		assertEquals("4m", turn.current(4300).sub);
 	}
+
+	@Test void aloneWhileAMineshaftNamesItself() {
+		turn.ask(call("READY", Rank.EVENT, 2200), 1000);
+		turn.only(c -> c.title.equals("ONYX 2"), 9000, 1100);
+		assertEquals("", at(1100), "what stood is gone");
+		turn.ask(call("DONE", Rank.ACT, 2200), 1200);
+		Call pet = call("PET", Rank.NEWS, 2200);
+		pet.patient = true;
+		turn.ask(pet, 1300);
+		turn.ask(call("ONYX 2", Rank.ACT, 4200), 2000);
+		assertEquals("ONYX 2", at(2000));
+		assertEquals("", at(8000), "nothing else until it is over");
+		assertEquals("PET", at(9000), "a show of luck waited, the rest is gone");
+	}
 }

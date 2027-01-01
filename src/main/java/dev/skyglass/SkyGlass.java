@@ -231,7 +231,7 @@ public class SkyGlass implements ClientModInitializer {
 		dev.skyglass.planner.Ironman.init();
 		dev.skyglass.coach.CoachReader.init(); // 24.12.2026: /sg coach - which islands you were on, numbers only shown there
 		dev.skyglass.combat.Ghosts.init();
-		dev.skyglass.packs.IconPack.init(); // 4.35: the menu icons as a resource pack of their own
+		dev.skyglass.packs.PackCarrier.init(); // 1.1.2027: the SkyGlass Pack, icons and Ghost look included, comes inside the mod
 		dev.skyglass.garden.Visitors.init();
 		dev.skyglass.garden.CropMilestones.init(); // 5.2: a title five seconds before a crop milestone
 		dev.skyglass.garden.JacobContest.init(); // 5.2: blocks and BPS after Jacob's contest
@@ -249,6 +249,8 @@ public class SkyGlass implements ClientModInitializer {
 		dev.skyglass.teleport.SmoothTeleport.init();
 		dev.skyglass.events.ItemFx.init();
 		dev.skyglass.world.LavaTint.init();
+		dev.skyglass.world.Mood.init();
+		dev.skyglass.sound.Ambience.init();
 		dev.skyglass.combat.Cooldowns.init();
 		dev.skyglass.fishing.FishingExtras.init();
 		dev.skyglass.fishing.BiteRing.init();
@@ -297,6 +299,7 @@ public class SkyGlass implements ClientModInitializer {
 		dev.skyglass.combat.MobEsp.init();
 		dev.skyglass.events.CrimsonAlerts.init();
 		dev.skyglass.mmm.Grinds.init();
+		dev.skyglass.mining.GemFocus.init();
 		dev.skyglass.data.Sacks.init();
 		dev.skyglass.dungeon.RewardChest.init();
 		dev.skyglass.mining.MiningFx.init();
@@ -369,6 +372,8 @@ public class SkyGlass implements ClientModInitializer {
 		dev.skyglass.data.ChestValue.init();
 		dev.skyglass.mining.HollowsSolvers.init();
 		dev.skyglass.mining.ShaftPortal.init();
+		dev.skyglass.mining.GemAim.init();
+		dev.skyglass.mining.ShaftHunt.init();
 		dev.skyglass.inventory.QuickNav.init();
 		dev.skyglass.inventory.FactoryButton.init(); // 15.12.2026: the Chocolate Factory above Storage in the SkyBlock menu
 		dev.skyglass.inventory.RecipePanel.init();

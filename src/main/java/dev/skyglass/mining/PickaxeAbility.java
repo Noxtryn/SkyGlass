@@ -55,6 +55,11 @@ public final class PickaxeAbility {
 		Pickobulus.tick(mc, active && (pickobulusText || CLOCK.name().equals("Pickobulus")));
 	}
 
+	/** A Pickobulus is in your hand and can be thrown. */
+	static boolean pickobulusReady(long now) {
+		return active && (pickobulusText || CLOCK.name().equals("Pickobulus")) && CLOCK.ready(now);
+	}
+
 	private static void look(Minecraft mc) {
 		active = false;
 		if (mc.player == null || mc.level == null || !miningIsland()) return;

@@ -22,6 +22,8 @@ public final class SkinNames {
 		static final Map<String, String> STARTS = new LinkedHashMap<>();
 		/** Names that carry a level after them ("farming" of "Farming LX"). */
 		static final Map<String, String> LEVELLED = new LinkedHashMap<>();
+		/** Stats as the menus write them, with their symbol in front and sometimes the number behind ("Strength" of "\ue00d Strength 573.75"). */
+		static final Map<String, String> STATS = new LinkedHashMap<>();
 		static final Map<String, String> BY_NAME = read();
 	}
 
@@ -36,11 +38,20 @@ public final class SkinNames {
 		String plain = Rx.noCodes(name).strip().toLowerCase(Locale.ROOT);
 		String icon = Table.BY_NAME.get(plain);
 		if (icon != null) return icon;
+		Map<String, String> stats = Table.STATS;
+		if (plain.length() > 2 && plain.charAt(1) == ' ' && !Character.isLetterOrDigit(plain.charAt(0)) && plain.charAt(0) != '☠') return stats.get(VALUE.matcher(plain.substring(2)).replaceFirst("").strip());
+		if (!plain.isEmpty() && Character.isDigit(plain.charAt(0))) { // an event by its year: "540th Spooky Festival"
+			String event = Table.BY_NAME.get(YEAR.matcher(plain).replaceFirst(""));
+			if (event != null) return event;
+		}
 		for (Map.Entry<String, String> e : Table.STARTS.entrySet()) if (plain.startsWith(e.getKey())) return e.getValue();
 		int space = plain.lastIndexOf(' ');
 		if (space > 0 && level(plain, space + 1)) return Table.LEVELLED.get(plain.substring(0, space));
 		return null;
 	}
+
+	/** The number behind a stat's name, and the count before an event's. */
+	private static final java.util.regex.Pattern VALUE = java.util.regex.Pattern.compile(" [+-]?[\\d.,]+%?$"), YEAR = java.util.regex.Pattern.compile("^[\\d,]+(?:st|nd|rd|th) ");
 
 	/** The first step of a skill still at level 0 ("Progress to Level I: 0%"; "Level 1" with numbers instead of Roman ones). */
 	private static final java.util.regex.Pattern FIRST_STEP = java.util.regex.Pattern.compile("^Progress to Level (?:I|1):");
@@ -83,7 +94,8 @@ public final class SkinNames {
 				if (f.length > 2 && f[2].strip().equals("market")) Table.MARKET.add(f[0].strip());
 				for (String n : f[1].split("\\|")) {
 					String key = n.strip().toLowerCase(Locale.ROOT);
-					if (key.endsWith(" #")) Table.LEVELLED.put(key.substring(0, key.length() - 2), f[0].strip());
+					if (key.startsWith("~")) Table.STATS.put(key.substring(1), f[0].strip());
+					else if (key.endsWith(" #")) Table.LEVELLED.put(key.substring(0, key.length() - 2), f[0].strip());
 					else if (key.endsWith("*")) Table.STARTS.put(key.substring(0, key.length() - 1), f[0].strip());
 					else out.put(key, f[0].strip());
 				}

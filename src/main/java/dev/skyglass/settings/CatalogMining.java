@@ -39,7 +39,18 @@ final class CatalogMining {
 						sw("Luck shows: Mineshaft, Goblins, stamps", c -> c.miningLuckFx, (c, v) -> c.miningLuckFx = v).when(c -> c.miningFx),
 						sw("Mining event banner", c -> c.miningEventBanner, (c, v) -> c.miningEventBanner = v).when(c -> c.miningFx),
 						sw("Confetti on a finished commission", c -> c.miningConfetti, (c, v) -> c.miningConfetti = v).when(c -> c.miningFx),
-						sw("Powder chest loot fan", c -> c.miningChestFan, (c, v) -> c.miningChestFan = v).when(c -> c.miningFx));
+						sw("Powder chest loot fan", c -> c.miningChestFan, (c, v) -> c.miningChestFan = v).when(c -> c.miningFx))
+				.group("Gemstones", "",
+						feature("Gemstone sound", c -> c.gemstoneSound, (c, v) -> c.gemstoneSound = v).loud().recommended()
+								.note("It climbs with your chain; the kick stays as it is").keywords("gemstone mining break sound neon rave kick"),
+						menu("How it breaks", dev.skyglass.sound.Tones.GEM_NAMES, dev.skyglass.sound.Tones::gemStyle, dev.skyglass.sound.Tones::gemStyle).when(c -> c.tones && c.gemstoneSound)
+								.keywords("gemstone sound style crystal thock kick bass click glass marble bubble drop chime ice wood"),
+						sw("New sound in every mineshaft", c -> c.gemSoundShafts, (c, v) -> c.gemSoundShafts = v).when(c -> c.tones && c.gemstoneSound)
+								.note("Each comes once before one comes again, all but Kick").keywords("gemstone sound change mineshaft random shuffle"),
+						button("Hear gemstone sound", dev.skyglass.sound.Tones::sampleGemstone).when(c -> c.tones && c.gemstoneSound)
+								.note("Click again for the next of the four").keywords("gemstone sound test kick preview"),
+						feature("Gemstone chain", c -> c.gemChain, (c, v) -> c.gemChain = v).loud().recommended()
+								.note("Counts up, rings at 10, 25, 50, 100 ... and when a vein is empty").keywords("gemstone chain combo streak vein clear dopamine effect"));
 		// the ore & gemstone ESP has a switch per kind: a page of its own, one level down (1.56.8)
 		Page oreEsp = page("Ore & gemstone ESP", "Through walls, each kind in its colour, gone the moment you mine it. A kind only shows on its island.", Symbols.EYE, Ui.MINT)
 				.group("", "A soft cheat, openly marked. A longer reach costs frames.",
@@ -71,8 +82,8 @@ final class CatalogMining {
 						sw("Card with the possible fossils", c -> c.fossilCard, (c, v) -> c.fossilCard = v).when(c -> c.fossilSolver).keywords("fossil card chance"))
 				.group("Glacite Mineshaft", "",
 						feature("Title: which mineshaft it is", c -> c.shaftTitle, (c, v) -> c.shaftTitle = v).loud().recommended()
-								.note("Right when you enter: JADE 1, RUBY CRYSTAL, VANGUARD").keywords("mineshaft type variant crystal vanguard littlefoot title which"),
-						sw("Your keys under that title", c -> c.shaftKeys, (c, v) -> c.shaftKeys = v).when(c -> c.shaftTitle)
+								.note("With your corpses. MONEY: 2 or more and Breaking Power 9").keywords("money no money mineshaft type variant crystal vanguard littlefoot title which"),
+						sw("Your keys under that title", c -> c.shaftKeysLine, (c, v) -> c.shaftKeysLine = v).when(c -> c.shaftTitle)
 								.note("And a word when you carry no Ascension Rope").keywords("corpse key tungsten umber skeleton ascension rope"),
 						feature("Title: all corpses looted", c -> c.corpsesDone, (c, v) -> c.corpsesDone = v).loud().recommended()
 								.note("Needs Hypixel's Frozen Corpses widget in the tab list").keywords("corpse looted done title"),
@@ -85,8 +96,23 @@ final class CatalogMining {
 								.keywords("corpse key umber tungsten skeleton vanguard lapis"),
 						feature("Path from corpse to corpse", c -> c.corpsePath, (c, v) -> c.corpsePath = v).soft().recommended().when(c -> c.mineEspCorpses)
 								.note("The shortest round; without its key a corpse is passed over").keywords("corpse path way guide route mineshaft"),
+						sw("Mobs, gems and the way out", c -> c.shaftPlan, (c, v) -> c.shaftPlan = v).soft().when(c -> c.mineEspCorpses && c.corpsePath)
+								.note("MONEY: all mobs, corpses and gems. Else the corpses, then out")
+								.keywords("whole visit money route gemstone vein mobs clear plan frostbite ability onyx jasper peridot citrine aquamarine"),
+						sw("Skip empty veins", c -> c.shaftSkipEmpty, (c, v) -> c.shaftSkipEmpty = v).soft().when(c -> c.mineEspCorpses && c.corpsePath && c.shaftPlan)
+								.note("The gem route goes past places with nothing left").keywords("route empty vein waypoint skip mined gemstone mineshaft"),
+						sw("Use my best run as the route", c -> c.shaftOwnRoute, (c, v) -> c.shaftOwnRoute = v).soft().when(c -> c.mineEspCorpses && c.corpsePath && c.shaftPlan)
+								.note("Made by itself as you leave. Without one: the given route").keywords("own route best run record mineshaft gemstone library"),
+						menu("Main gemstone or metal", dev.skyglass.mining.ShaftType.gems(), dev.skyglass.mining.ShaftType::gem, dev.skyglass.mining.ShaftType::gem).soft()
+								.when(c -> c.mineEspCorpses && c.corpsePath && c.shaftPlan)
+								.note("All of its mineshafts are mined. The title says GRIND")
+								.keywords("main gem grind umber tungsten ironman progress topaz ruby jade amber amethyst sapphire opal jasper onyx peridot citrine aquamarine mineshaft money"),
 						sw("Then to the entrance", c -> c.shaftExit, (c, v) -> c.shaftExit = v).soft().when(c -> c.mineEspCorpses && c.corpsePath)
-								.note("Not while you carry an Ascension Rope").keywords("exit leave entrance path mineshaft"),
+								.note("Even when you carry an Ascension Rope").keywords("exit leave entrance path mineshaft"),
+						feature("Its gemstone through walls", c -> c.shaftGemEsp, (c, v) -> c.shaftGemEsp = v).soft()
+								.note("Only the mineshaft's own, without choosing it").keywords("mineshaft gemstone esp outline jasper ruby"),
+						feature("What it brought, as you leave", c -> c.shaftSummary, (c, v) -> c.shaftSummary = v).loud().recommended()
+								.note("One line: time, corpses, gem blocks, money").keywords("mineshaft summary profit visit leave"),
 						feature("Exit hologram (green)", c -> c.mineEspEntrance, (c, v) -> c.mineEspEntrance = v).soft().recommended()
 								.note("A green plate behind \"Exit the Glacite Mineshaft\", EXIT and the distance over it, through walls").keywords("entrance exit hologram mineshaft esp leave"),
 						feature("Corpse profit", c -> c.corpseProfit, (c, v) -> c.corpseProfit = v).note("Loot minus the key"),
@@ -108,8 +134,14 @@ final class CatalogMining {
 						feature("Slayer profit card", c -> c.slayerMoneyCard, (c, v) -> c.slayerMoneyCard = v).recommended()
 								.note("While slaying: the drops, the quest costs and what is left. The quest itself too, unless the session card shows it").keywords("mmm slayer profit cost money"),
 						feature("Mining money card", c -> c.gemstoneMoneyCard, (c, v) -> c.gemstoneMoneyCard = v).recommended()
-								.note("Gemstones and every other mining drop, with commissions, corpses and powder chests")
-								.keywords("mmm mining gemstone gem mithril hollows glacite money"),
+								.note("Every mining drop but gemstones, with commissions, corpses and powder chests")
+								.keywords("mmm mining mithril titanium umber tungsten glacite money"),
+						feature("Gemstone Shafting card", c -> c.gemShaftCard, (c, v) -> c.gemShaftCard = v).recommended()
+								.note("Gemstones on their own: money, pace, mineshafts and milestones up to 5T").keywords("mmm gemstone gem shaft shafting mineshaft portal pity fastest money tracker milestone lifetime"),
+						stepper("Leaves after", 2, 20, 1, c -> c.gemShaftLeave, (c, v) -> c.gemShaftLeave = (int) v, v -> Math.round(v) + " ores").when(c -> c.gemShaftCard)
+								.note("Other ores in a row, without a gemstone in between").keywords("gemstone shafting switch mining card ores"),
+						sw("Gemstones throw splinters", c -> c.gemSparks, (c, v) -> c.gemSparks = v)
+								.note("In the stone's colour, with Effects on Full").keywords("gemstone shafting effect particles sparks break"),
 						feature("Farming money card", c -> c.farmingMoneyCard, (c, v) -> c.farmingMoneyCard = v).recommended()
 								.note("Crops and pest drops").keywords("mmm farming garden crops pests money"),
 						feature("Fishing money card", c -> c.fishingMoneyCard, (c, v) -> c.fishingMoneyCard = v).recommended()
@@ -170,10 +202,12 @@ final class CatalogMining {
 						menu("Position", POSITIONS, c -> c.mineCommAnchor, (c, i) -> c.mineCommAnchor = i).when(c -> c.mineCommHud),
 						slider("Scale", 0.7, 1.5, 0.05, c -> c.mineCommScale, (c, v) -> c.mineCommScale = (float) v, PCT).when(c -> c.mineCommHud))
 				.group("While you mine", "The break timer measures how long each kind of block takes you - Mining Speed, boost and buffs included.",
-						feature("Gemstone sound", c -> c.gemstoneSound, (c, v) -> c.gemstoneSound = v).loud().recommended()
-								.note("A soft kick and a glint over the glass sound").keywords("gemstone mining break sound neon rave kick"),
-						button("Hear gemstone sound", dev.skyglass.sound.Tones::sampleGemstone).when(c -> c.tones && c.gemstoneSound)
-								.note("Uses Minecraft's Blocks volume and SkyGlass sound volume").keywords("gemstone sound test kick preview"),
+						feature("Mark the next gemstone", c -> c.gemNext, (c, v) -> c.gemNext = v).soft().recommended()
+								.note("In reach, free to hit, the smallest turn").keywords("gemstone next block best route outline aim"),
+						feature("Mark the best Pickobulus throw", c -> c.pickoSpot, (c, v) -> c.pickoSpot = v).soft().recommended()
+								.note("While it is ready: the block in sight with the most ores").keywords("pickobulus best spot throw marker"),
+						feature("Tick gliding: green gemstone", c -> c.tickGlide, (c, v) -> c.tickGlide = v).recommended()
+								.note("The block itself turns green once you can go on to the next").keywords("tick glide gliding ping gemstone green switch next block destroy stage"),
 						feature("Break timer with ping offset", c -> c.breakTimer, (c, v) -> c.breakTimer = v).recommended()
 								.note("Green NEXT under the crosshair once the block is as good as broken").keywords("ping offset break timer mining speed next block"),
 						stepper("Extra lead", 0, 150, 10, c -> c.breakTimerLead, (c, v) -> c.breakTimerLead = (int) v, unit(" ms")).when(c -> c.breakTimer),
@@ -244,7 +278,7 @@ final class CatalogMining {
 						feature("Deep Caverns: the Lift Operator of your layer", c -> c.deepLift, (c, v) -> c.deepLift = v).recommended()
 								.note("/sg lift shows the way").keywords("deep caverns lift operator layer gunpowder lapis slimehill diamond obsidian"))
 				.group("More", "",
-						link("Effects & Moments", miningFx).when(c -> c.moments),
+						link("Effects & Moments", miningFx),
 						feature("FORGE READY title", c -> c.forgeReadyTitle, (c, v) -> c.forgeReadyTitle = v).loud().recommended()
 								.note("With the item, once - on every island").keywords("forge ready title claim slot done"),
 						screen("Forge Planner", p -> {

@@ -2,6 +2,7 @@ package dev.skyglass.mmm;
 
 import dev.skyglass.board.BoardReader;
 import dev.skyglass.board.Island;
+import dev.skyglass.combat.GhostGems;
 import dev.skyglass.combat.GhostMoney;
 import dev.skyglass.config.GlassConfig;
 import dev.skyglass.data.Icons;
@@ -20,7 +21,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
  * A session starts with the first drop and ends half an hour after the last one; the records stay. With "Shows: All time" the card has
  * everything the tracker ever booked for it (tracker.json), from the first moment after a restart on.
  */
-public final class Grind implements Method {
+public class Grind implements Method {
 	static final long SHOWN_MS = 180_000, ACTIVE_MS = 120_000, NEW_SESSION_MS = 30 * 60_000;
 	/** A drop of another activity this long after our last one: you do something else now. */
 	static final long ELSEWHERE_MS = 20_000;
@@ -40,10 +41,11 @@ public final class Grind implements Method {
 	}
 
 	final Spec spec;
-	private final MoneySession money, total;
-	private long activeMs, totalMs, lastGainAt, tickAt, cardAt, elsewhereAt;
+	final MoneySession money, total;
+	long activeMs, totalMs, lastGainAt;
+	private long tickAt, cardAt, elsewhereAt;
 	/** The numbers of all time were taken over from the tracker. */
-	private boolean begun;
+	boolean begun;
 	private Widget card;
 	private boolean cardAll;
 
@@ -57,12 +59,14 @@ public final class Grind implements Method {
 	 * The numbers of all time: what the tracker had booked when it is first asked for, and every drop since. Asked before a drop is booked
 	 * there, so none counts twice.
 	 */
-	private MoneySession total() {
+	MoneySession total() {
 		if (!begun) {
 			begun = true;
 			Tracker.AllTime t = Tracker.allTime(spec.activity(), spec.place());
-			total.start(t.counts(), t.names(), 0);
-			totalMs = t.activeMs();
+			java.util.Map<String, Long> counts = new java.util.HashMap<>(t.counts());
+			counts.keySet().removeIf(id -> !fits(id));
+			total.start(counts, t.names(), 0);
+			totalMs = spec.activity() == ProfitRules.Activity.MINING ? Math.max(0, t.activeMs() - GemLedger.get().ms) : t.activeMs();
 		}
 		return total;
 	}
@@ -70,6 +74,33 @@ public final class Grind implements Method {
 	/** Whether a drop booked for {@code activity} on {@code island} belongs to this method. */
 	boolean takes(ProfitRules.Activity activity, Island island) {
 		return activity == spec.activity() && spec.place().test(island);
+	}
+
+	/** (31.12.2026) The same for one item: gemstones are not on the mining card, they have {@link GemGrind}. */
+	final boolean takes(ProfitRules.Activity activity, Island island, String id) {
+		return takes(activity, island) && fits(id);
+	}
+
+	boolean fits(String id) {
+		return spec.activity() != ProfitRules.Activity.MINING || gem(id, null) == null;
+	}
+
+	/** A gemstone's id ("FINE_JADE_GEM") from the tracker's key or its name, or null. The Glossy Gemstone is one: it drops from them. */
+	static String gem(String id, String name) {
+		return "GLOSSY_GEMSTONE".equals(id) ? id : GhostGems.id(id, name);
+	}
+
+	/** Whether it is the one for what is done here, when two fit the place. */
+	boolean here() {
+		return true;
+	}
+
+	double swarmFrom() {
+		return SWARM_FROM;
+	}
+
+	int tint() {
+		return spec.tint();
 	}
 
 	void gain(String id, String name, long delta, long now) {
@@ -80,8 +111,8 @@ public final class Grind implements Method {
 		lastGainAt = now;
 		cardAt = 0;
 		double value = Tracker.price(id) * delta;
-		if (value < SWARM_FROM || Minecraft.getInstance().gui.screen() != null || !MoneyHud.running(spec.key())) return;
-		(GlassConfig.get().trackerAllTime ? total : money).arriving(value, GhostMoney.earnedSwarm(value, "money", Icons.of(id), spec.tint(), 0));
+		if (value < swarmFrom() || Minecraft.getInstance().gui.screen() != null || !MoneyHud.running(spec.key())) return;
+		(GlassConfig.get().trackerAllTime ? total : money).arriving(value, GhostMoney.earnedSwarm(value, "money", Icons.of(id), tint(), 0));
 	}
 
 	/** Something the method counts happened without a drop (a Zealot died): the session goes on. */
@@ -92,10 +123,19 @@ public final class Grind implements Method {
 
 	void tick(long now) {
 		if (tickAt != 0 && lastGainAt != 0 && now - lastGainAt < ACTIVE_MS && spec.place().test(BoardReader.island())) {
-			activeMs += Math.min(1000, now - tickAt);
-			totalMs += Math.min(1000, now - tickAt);
+			worked(Math.min(1000, now - tickAt));
 		}
 		tickAt = now;
+	}
+
+	/** This tick is another card's. */
+	void rest(long now) {
+		tickAt = now;
+	}
+
+	void worked(long ms) {
+		activeMs += ms;
+		totalMs += ms;
 	}
 
 	void reset() {
@@ -158,20 +198,39 @@ public final class Grind implements Method {
 	private Widget build(long now, Font font, boolean all) {
 		GlassConfig cfg = GlassConfig.get();
 		money.update(activeMs, all); // for its records it counts on, whatever is shown
+		look(now, all);
 		MoneySession m = all ? total() : money;
-		if (all) m.update(totalMs);
-		Widget w = Widget.of("money", spec.sign(), spec.tint(), spec.title(), WIDTH)
-				.trailing(all ? "all time · " + time(totalMs) : time(activeMs) + (now - lastGainAt < ACTIVE_MS ? "" : " · paused"));
-		MoneyCards.money(w, m, now, cfg.mmmGoals, 0, 0);
-		MoneyCards.items(w, m, Math.max(3, cfg.profitItems));
+		if (all && !(this instanceof GemGrind)) m.update(totalMs);
+		Widget w = Widget.of("money", spec.sign(), tint(), spec.title(), WIDTH)
+				.trailing(all ? (this instanceof GemGrind ? "all time" : "all time · " + time(totalMs)) : time(activeMs) + (now - lastGainAt < ACTIVE_MS ? "" : " · paused"));
+		MoneyCards.money(w, m, now, cfg.mmmGoals, flashAt(), MoneyCards.GOLD);
+		MoneyCards.items(w, m, most(cfg.profitItems));
 		spec.rows().add(w, m, all);
 		if (cfg.mmmGoals) {
 			w.rule();
-			MoneyCards.goal(w, m, spec.tint());
+			goals(w, m, now, all);
 			String badge = m.badge(now);
 			if (!badge.isEmpty()) MoneyCards.badge(w, badge);
 		}
 		return w.layout(font);
+	}
+
+	/** Once with every build, before anything is written. */
+	void look(long now, boolean all) {
+	}
+
+	/** How many items its card lists. */
+	int most(int wanted) {
+		return Math.max(3, wanted);
+	}
+
+	/** Another moment that may light the card (0: none). */
+	long flashAt() {
+		return 0;
+	}
+
+	void goals(Widget w, MoneySession m, long now, boolean all) {
+		MoneyCards.goal(w, m, tint());
 	}
 
 	/** "2h 5m", "12m". */

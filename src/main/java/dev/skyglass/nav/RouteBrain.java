@@ -122,6 +122,16 @@ final class RouteBrain {
 		return to < 0 || to >= size ? -1 : to;
 	}
 
+	/** The same, past the waypoints that are {@code gone} (null: none is); -1 when there is no other left. */
+	static int after(int index, int dir, int size, boolean loop, boolean[] gone) {
+		int to = index;
+		for (int i = 0; i < size; i++) {
+			to = after(to, dir, size, loop);
+			if (to < 0 || gone == null || !gone[to]) return to;
+		}
+		return -1;
+	}
+
 	// ------------------------------------------------------------------------------------------------ what is reached
 
 	/** Whether a waypoint in reach counts: right beside you always, else only when it is seen (not through a wall). */
@@ -210,6 +220,15 @@ final class RouteBrain {
 	}
 
 	// ------------------------------------------------------------------------------------------------ coming back
+
+	/** The spot nearest to the waypoint on the straight way from {@code from} to {@code to} (the two places you were at, a tick apart). */
+	static Vec3 closest(Point p, Vec3 from, Vec3 to) {
+		Vec3 way = to.subtract(from);
+		double len = way.lengthSqr();
+		if (len < 1e-9) return to;
+		double t = new Vec3(p.x() + 0.5, p.y() + 0.5, p.z() + 0.5).subtract(from).dot(way) / len;
+		return from.add(way.scale(Math.max(0, Math.min(1, t))));
+	}
 
 	/** Whether you were moved, not walking: more than thirty blocks in one tick (a warp, a death). */
 	static boolean jumped(Vec3 before, Vec3 now) {

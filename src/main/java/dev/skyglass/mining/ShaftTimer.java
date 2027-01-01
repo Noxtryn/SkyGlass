@@ -1,5 +1,6 @@
 package dev.skyglass.mining;
 
+import dev.skyglass.config.GlassConfig;
 import dev.skyglass.util.Rx;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 
@@ -58,6 +59,7 @@ public final class ShaftTimer {
 			if (plain.equals(SENT)) {
 				sentAt = System.currentTimeMillis();
 				entered(sentAt);
+				if (GlassConfig.get().shaftTitle) dev.skyglass.gui.Titles.arriving(); // nothing but the mineshaft's own title as you come in
 			}
 			else if (plain.startsWith(CAVED)) sentAt = 0;
 		});

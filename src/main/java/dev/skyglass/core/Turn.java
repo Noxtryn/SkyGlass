@@ -62,6 +62,37 @@ public final class Turn {
 	private Call cur;
 	private final List<Call> waiting = new ArrayList<>();
 	private long pausedAt;
+	/** (1.1.2027) Until then only what fits is let in: the title of a mineshaft stands alone. */
+	private Predicate<Call> only;
+	private long onlyUntil;
+
+	/**
+	 * From now until {@code until} only these titles. What stands or waits and is not one of them goes; a show of luck (patient news) waits
+	 * until it is over, everything else that comes meanwhile is never shown.
+	 */
+	public void only(Predicate<Call> which, long until, long now) {
+		only = which;
+		onlyUntil = until;
+		drop(c -> !which.test(c) && !keeps(c));
+		if (cur != null && !which.test(cur)) {
+			cur.end.run();
+			waiting.add(0, cur);
+			cur = null;
+		}
+	}
+
+	private static boolean keeps(Call c) {
+		return c.patient && c.rank == Rank.NEWS;
+	}
+
+	private boolean shut(Call c, long now) {
+		if (only == null) return false;
+		if (now >= onlyUntil) {
+			only = null;
+			return false;
+		}
+		return !only.test(c);
+	}
 
 	/** The title that stands, or null. */
 	public Call current(long now) {
@@ -77,6 +108,10 @@ public final class Turn {
 	public void ask(Call c, long now) {
 		step(now);
 		c.asked = now;
+		if (shut(c, now)) {
+			if (keeps(c)) waiting.add(c);
+			return;
+		}
 		waiting.removeIf(w -> w.title.equals(c.title)); // the newer one says it better
 		if (cur != null && cur.title.equals(c.title) && c.rank.compareTo(cur.rank) >= 0) {
 			start(c, now); // the same title again: it goes on with what it says now
@@ -114,9 +149,9 @@ public final class Turn {
 		if (pausedAt != 0) return;
 		if (cur != null && cur.age(now) > cur.life) cur = null;
 		waiting.removeIf(w -> !w.patient && now - w.asked > w.rank.patience);
-		if (waiting.isEmpty()) return;
-		Call next = waiting.get(0);
-		for (Call w : waiting) if (w.rank.compareTo(next.rank) > 0) next = w;
+		Call next = null;
+		for (Call w : waiting) if (!shut(w, now) && (next == null || w.rank.compareTo(next.rank) > 0)) next = w;
+		if (next == null) return;
 		if (cur != null && (cur.age(now) < READ || next.rank.compareTo(cur.rank) < 0)) return;
 		waiting.remove(next);
 		if (cur != null) cur.end.run();

@@ -190,16 +190,16 @@ public final class Hoppity {
 			int found = 0;
 			for (String meal : meals) if (EGGS.getOrDefault(meal, 0) == 2) found++;
 			int pink = 0xFF7AD9;
-			dev.skyglass.ui.Widget w = dev.skyglass.ui.Widget.of("hoppity", Signs.EGG, pink, "Hoppity's Hunt", 150).trailing(found + "/" + meals.length);
+			dev.skyglass.ui.Widget w = dev.skyglass.ui.Widget.of("hoppity", Signs.HOPPITY_EGG, pink, "Hoppity's Hunt", 150).trailing(found + "/" + meals.length);
 			for (String meal : meals) { // found in green, one to find in pink, the rest grey
 				int st = EGGS.getOrDefault(meal, 0), rgb = st == 2 ? Hues.GOOD : pink;
-				if (st == 0) w.row(null, meal, Ui.SECONDARY, "", "").sign(Signs.EGG);
-				else w.row(null, meal, Ui.LABEL, st == 2 ? "found" : "find it", "", 0xFF000000 | rgb).sign(st == 2 ? Signs.CHECK : Signs.EGG);
+				if (st == 0) w.row(null, meal, Ui.SECONDARY, "", "").sign(Signs.HOPPITY_EGG);
+				else w.row(null, meal, Ui.LABEL, st == 2 ? "found" : "find it", "", 0xFF000000 | rgb).sign(st == 2 ? Signs.CHECK : Signs.HOPPITY_EGG);
 			}
 			if (newRabbits + duplicates > 0) {
-				w.band(Signs.PAW, "Rabbits", Hues.MONEY);
+				w.band(Signs.HOPPITY_RABBIT, "Rabbits", Hues.MONEY);
 				w.row("New", String.valueOf(newRabbits)).sign(Signs.SPARKLE, Hues.GOOD);
-				w.row("Duplicates", String.valueOf(duplicates), dupChocolate > 0 ? "+" + Prices.fmt(dupChocolate) : "").sign(Signs.COOKIE);
+				w.row("Duplicates", String.valueOf(duplicates), dupChocolate > 0 ? "+" + Prices.fmt(dupChocolate) : "").sign(Signs.CHOCOLATE);
 			}
 			card = w.layout(mc.font);
 		}

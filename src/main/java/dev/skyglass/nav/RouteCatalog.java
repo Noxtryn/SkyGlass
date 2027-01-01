@@ -3,6 +3,7 @@ package dev.skyglass.nav;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.skyglass.mining.ShaftRoutes;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -63,6 +64,79 @@ public final class RouteCatalog {
 		return picks = List.copyOf(out);
 	}
 
+	/** The shelves of the library and the catalog. */
+	public enum Shelf {
+		ALL("All"), SHAFTS("Mineshafts"), MINING("Mining"), FORAGING("Foraging"), ISLANDS("Islands");
+
+		public final String label;
+
+		Shelf(String label) {
+			this.label = label;
+		}
+	}
+
+	/** Where a route stands: by its island (the site's zone id or an island's name), a collection for several islands by its title. */
+	public static Shelf shelf(String title, String zone) {
+		String z = zone == null ? "" : zone.toLowerCase(java.util.Locale.ROOT);
+		if (z.startsWith("mineshaft") || (z.isEmpty() || z.equals("multiple")) && title.toLowerCase(java.util.Locale.ROOT).matches(".*(mineshaft|corpse).*")) return Shelf.SHAFTS;
+		var island = dev.skyglass.ai.RouteText.island(zone);
+		if (island == null) return Shelf.ISLANDS;
+		return switch (island) {
+			case MINESHAFT -> Shelf.SHAFTS;
+			case DWARVEN, HOLLOWS, GOLD_MINE, DEEP_CAVERNS -> Shelf.MINING;
+			case GALATEA, PARK, TORRHUS -> Shelf.FORAGING;
+			default -> Shelf.ISLANDS;
+		};
+	}
+
+	/** The gem routes of the Glacite Mineshafts that come with the mod: there without a download. */
+	public static List<Listing> mineshafts() {
+		List<Listing> out = new ArrayList<>();
+		for (String l : ShaftRoutes.layouts()) {
+			String name = ShaftRoutes.name(l);
+			out.add(new Listing(ShaftRoutes.SOURCE + l, name + " mineshaft", ShaftRoutes.AUTHOR, l.equals("CRYSTAL") ? "mineshaft_crystal" : "mineshaft", ShaftRoutes.points(l), -1,
+					l.equals("CRYSTAL") ? "Gemstones" : name.substring(0, name.length() - 2), 1, "Comes with SkyGlass. In a mineshaft worth mining it starts by itself."));
+		}
+		return out;
+	}
+
+	private static volatile List<Listing> all;
+	private static volatile long allAt;
+	private static final int PAGE = 50, PAGES = 20, TOO_LONG = 1000;
+
+	/** Every public route of the site, the most downloaded first (asked at most every ten minutes, page by page). */
+	public static CompletableFuture<List<Listing>> all() {
+		List<Listing> have = all;
+		if (have != null && System.currentTimeMillis() - allAt < 10 * 60_000) return CompletableFuture.completedFuture(have);
+		return pages("", new java.util.LinkedHashMap<>(), 0).thenApply(found -> {
+			allAt = System.currentTimeMillis();
+			return all = List.copyOf(found.values());
+		});
+	}
+
+	private static CompletableFuture<java.util.Map<String, Listing>> pages(String cursor, java.util.Map<String, Listing> into, int page) {
+		String url = "https://waypointermod.com/api/routes?limit=" + PAGE + "&sort=popular" + (cursor.isEmpty() ? "" : "&cursor=" + java.net.URLEncoder.encode(cursor, StandardCharsets.UTF_8));
+		return get(url).thenCompose(o -> {
+			for (var e : o.getAsJsonArray("routes")) {
+				JsonObject r = e.getAsJsonObject();
+				if (fits(r)) into.putIfAbsent(r.get("id").getAsString(), listing(r));
+			}
+			String next = o.has("nextCursor") && !o.get("nextCursor").isJsonNull() ? o.get("nextCursor").getAsString() : "";
+			boolean more = o.has("hasMore") && o.get("hasMore").getAsBoolean() && !next.isEmpty() && !next.equals(cursor) && page + 1 < PAGES;
+			return more ? pages(next, into, page + 1) : CompletableFuture.completedFuture(into);
+		});
+	}
+
+	/** Whether SkyGlass can install it: a dungeon's secrets are another kind of route, and the site cuts very long ones off. */
+	static boolean fits(JsonObject route) {
+		return !text(route, "zoneId").equals("dungeon") && number(route, "waypointCount") <= TOO_LONG * Math.max(1, number(route, "groupCount"));
+	}
+
+	private static Listing listing(JsonObject o) {
+		return new Listing(o.get("id").getAsString(), text(o, "title"), text(o, "authorName"), text(o, "zoneId"),
+				o.get("waypointCount").getAsInt(), o.get("downloads").getAsInt(), "", number(o, "version"), text(o, "description", 160).replaceAll("[#*_`>]+ ?", ""));
+	}
+
 	/** The most downloaded public routes for these words (zone: the site's zone id, or ""). At most 20. */
 	public static CompletableFuture<List<Listing>> search(String query, String zone) {
 		String q = query == null ? "" : query.strip();
@@ -72,11 +146,7 @@ public final class RouteCatalog {
 		if (zone != null && ZONE.matcher(zone).matches()) url += "&zone=" + zone;
 		return get(url).thenApply(page -> {
 			List<Listing> out = new ArrayList<>();
-			for (var e : page.getAsJsonArray("routes")) {
-				JsonObject o = e.getAsJsonObject();
-				out.add(new Listing(o.get("id").getAsString(), text(o, "title"), text(o, "authorName"), text(o, "zoneId"),
-						o.get("waypointCount").getAsInt(), o.get("downloads").getAsInt(), "", number(o, "version"), text(o, "description", 160)));
-			}
+			for (var e : page.getAsJsonArray("routes")) out.add(listing(e.getAsJsonObject()));
 			return List.copyOf(out);
 		});
 	}
@@ -233,6 +303,7 @@ public final class RouteCatalog {
 
 	/** As {@link #read}, kept for the next time the same route is asked for (a failed download is asked again). */
 	public static CompletableFuture<List<RouteLibrary.Saved>> readOnce(String id) {
+		if (id.startsWith(ShaftRoutes.SOURCE)) return CompletableFuture.completedFuture(List.of(ShaftRoutes.saved(id.substring(ShaftRoutes.SOURCE.length()))));
 		CompletableFuture<List<RouteLibrary.Saved>> have = READ.get(id);
 		if (have != null && !have.isCompletedExceptionally()) return have;
 		CompletableFuture<List<RouteLibrary.Saved>> now = read(id);

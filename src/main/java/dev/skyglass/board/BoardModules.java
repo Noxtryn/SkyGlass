@@ -890,7 +890,7 @@ final class BoardModules {
 					default -> m.group(1);
 				};
 				boolean dead = m.group(3).toUpperCase(java.util.Locale.ROOT).contains("DEAD");
-				team.add(BoardLayout.kv("d:mate:" + m.group(2), cls + " " + m.group(2), dead ? "DEAD" : m.group(3).replaceAll("[^\\d,.kKmM/]", "") + " \u2764", dead ? 0xFF6A5C : 0x6BE68A, ""));
+				team.add(BoardLayout.kv("d:mate:" + m.group(1) + ":" + m.group(2), cls + " " + m.group(2), dead ? "DEAD" : m.group(3).replaceAll("[^\\d,.kKmM/]", "") + " \u2764", dead ? 0xFF6A5C : 0x6BE68A, ""));
 				used.add(x);
 			}
 		}

@@ -641,21 +641,27 @@ public final class Easel extends GuiGraphicsExtractor {
 		BufferedImage t = blind ? null : texture("/assets/" + id.getNamespace() + "/" + id.getPath());
 		if (t == null) return;
 		int sx = Math.round(u0 * t.getWidth()), sy = Math.round(v0 * t.getHeight()), sw = Math.round(u1 * t.getWidth()) - sx, sh = Math.round(v1 * t.getHeight()) - sy;
+		if (sw <= 0 || sh <= 0) return;
 		Graphics2D g = brush();
 		g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (argb >>> 24) / 255f));
 		g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
 		g.translate(x0, y0);
 		g.scale((x1 - x0) / sw, (y1 - y0) / sh);
-		g.drawImage(tinted(t, argb), 0, 0, sw, sh, sx, sy, sx + sw, sy + sh, null);
+		g.drawImage(tinted(t, sx, sy, sw, sh, argb), 0, 0, sw, sh, null);
 		g.dispose();
 	}
 
-	/** A picture in the colour it is drawn in (kept: the same few are asked for again). */
 	private static BufferedImage tinted(BufferedImage of, int argb) {
-		return TINTED.computeIfAbsent(System.identityHashCode(of) + ":" + (argb & 0xFFFFFF), k -> {
-			BufferedImage out = new BufferedImage(of.getWidth(), of.getHeight(), BufferedImage.TYPE_INT_ARGB);
-			for (int y = 0; y < of.getHeight(); y++) for (int x = 0; x < of.getWidth(); x++) {
-				int c = of.getRGB(x, y);
+		return tinted(of, 0, 0, of.getWidth(), of.getHeight(), argb);
+	}
+
+	/** A part of a picture in the colour it is drawn in (kept: the same few are asked for again; only the part, as the sheet of icons is large). */
+	private static BufferedImage tinted(BufferedImage of, int left, int top, int w, int h, int argb) {
+		return TINTED.computeIfAbsent(System.identityHashCode(of) + ":" + left + ":" + top + ":" + w + ":" + h + ":" + (argb & 0xFFFFFF), k -> {
+			BufferedImage out = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+			for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+				if (left + x < 0 || top + y < 0 || left + x >= of.getWidth() || top + y >= of.getHeight()) continue;
+				int c = of.getRGB(left + x, top + y);
 				out.setRGB(x, y, c & 0xFF000000 | (c >> 16 & 255) * (argb >> 16 & 255) / 255 << 16 | (c >> 8 & 255) * (argb >> 8 & 255) / 255 << 8 | (c & 255) * (argb & 255) / 255);
 			}
 			return out;

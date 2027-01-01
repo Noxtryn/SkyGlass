@@ -203,7 +203,7 @@ final class CoachPages {
 		}
 		Mayor.Info m = s.mayor();
 		if (m != null && m.name() != null && !m.name().isBlank()) {
-			out.add(new CoachBlocks.Line(Signs.CROWN, Area.ACCESSORIES.color, "Mayor " + m.name(), m.minister() == null || m.minister().isBlank() ? "" : "with " + m.minister(), guideOf("mayors"),
+			out.add(new CoachBlocks.Line(Signs.MAYOR, Area.ACCESSORIES.color, "Mayor " + m.name(), m.minister() == null || m.minister().isBlank() ? "" : "with " + m.minister(), guideOf("mayors"),
 					"What the mayors are good for"));
 		}
 		return out;

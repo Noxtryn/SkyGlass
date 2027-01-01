@@ -1,4 +1,59 @@
 {
+	"gem_crystal_1": {
+		"sounds": [
+			"skyglass:gem_crystal_1"
+		]
+	},
+	"gem_crystal_2": {
+		"sounds": [
+			"skyglass:gem_crystal_2"
+		]
+	},
+	"gem_crystal_3": {
+		"sounds": [
+			"skyglass:gem_crystal_3"
+		]
+	},
+	"gem_crystal_4": {
+		"sounds": [
+			"skyglass:gem_crystal_4"
+		]
+	},
+	"gem_thock_1": {
+		"sounds": [
+			"skyglass:gem_thock_1"
+		]
+	},
+	"gem_thock_2": {
+		"sounds": [
+			"skyglass:gem_thock_2"
+		]
+	},
+	"gem_thock_3": {
+		"sounds": [
+			"skyglass:gem_thock_3"
+		]
+	},
+	"gem_thock_4": {
+		"sounds": [
+			"skyglass:gem_thock_4"
+		]
+	},
+	"mining_mark": {
+		"sounds": [
+			"skyglass:mining_mark"
+		]
+	},
+	"mining_vein": {
+		"sounds": [
+			"skyglass:mining_vein"
+		]
+	},
+	"mining_corpse": {
+		"sounds": [
+			"skyglass:mining_corpse"
+		]
+	},
 	"coop_message": {
 		"sounds": [
 			"skyglass:coop_message"
@@ -7,6 +62,21 @@
 	"gemstone_break": {
 		"sounds": [
 			"skyglass:gemstone_break"
+		]
+	},
+	"gemstone_break_low": {
+		"sounds": [
+			"skyglass:gemstone_break_low"
+		]
+	},
+	"gemstone_break_mid": {
+		"sounds": [
+			"skyglass:gemstone_break_mid"
+		]
+	},
+	"gemstone_break_high": {
+		"sounds": [
+			"skyglass:gemstone_break_high"
 		]
 	},
 	"tone_neon_tick": {
@@ -267,6 +337,202 @@
 	"tone_choir_rare": {
 		"sounds": [
 			"skyglass:tone_choir_rare"
+		]
+	},
+	"gem_glass_1": {
+		"sounds": [
+			"skyglass:gem_glass_1"
+		]
+	},
+	"gem_glass_2": {
+		"sounds": [
+			"skyglass:gem_glass_2"
+		]
+	},
+	"gem_glass_3": {
+		"sounds": [
+			"skyglass:gem_glass_3"
+		]
+	},
+	"gem_glass_4": {
+		"sounds": [
+			"skyglass:gem_glass_4"
+		]
+	},
+	"gem_marble_1": {
+		"sounds": [
+			"skyglass:gem_marble_1"
+		]
+	},
+	"gem_marble_2": {
+		"sounds": [
+			"skyglass:gem_marble_2"
+		]
+	},
+	"gem_marble_3": {
+		"sounds": [
+			"skyglass:gem_marble_3"
+		]
+	},
+	"gem_marble_4": {
+		"sounds": [
+			"skyglass:gem_marble_4"
+		]
+	},
+	"gem_bubble_1": {
+		"sounds": [
+			"skyglass:gem_bubble_1"
+		]
+	},
+	"gem_bubble_2": {
+		"sounds": [
+			"skyglass:gem_bubble_2"
+		]
+	},
+	"gem_bubble_3": {
+		"sounds": [
+			"skyglass:gem_bubble_3"
+		]
+	},
+	"gem_bubble_4": {
+		"sounds": [
+			"skyglass:gem_bubble_4"
+		]
+	},
+	"gem_drop_1": {
+		"sounds": [
+			"skyglass:gem_drop_1"
+		]
+	},
+	"gem_drop_2": {
+		"sounds": [
+			"skyglass:gem_drop_2"
+		]
+	},
+	"gem_drop_3": {
+		"sounds": [
+			"skyglass:gem_drop_3"
+		]
+	},
+	"gem_drop_4": {
+		"sounds": [
+			"skyglass:gem_drop_4"
+		]
+	},
+	"gem_chime_1": {
+		"sounds": [
+			"skyglass:gem_chime_1"
+		]
+	},
+	"gem_chime_2": {
+		"sounds": [
+			"skyglass:gem_chime_2"
+		]
+	},
+	"gem_chime_3": {
+		"sounds": [
+			"skyglass:gem_chime_3"
+		]
+	},
+	"gem_chime_4": {
+		"sounds": [
+			"skyglass:gem_chime_4"
+		]
+	},
+	"gem_ice_1": {
+		"sounds": [
+			"skyglass:gem_ice_1"
+		]
+	},
+	"gem_ice_2": {
+		"sounds": [
+			"skyglass:gem_ice_2"
+		]
+	},
+	"gem_ice_3": {
+		"sounds": [
+			"skyglass:gem_ice_3"
+		]
+	},
+	"gem_ice_4": {
+		"sounds": [
+			"skyglass:gem_ice_4"
+		]
+	},
+	"gem_wood_1": {
+		"sounds": [
+			"skyglass:gem_wood_1"
+		]
+	},
+	"gem_wood_2": {
+		"sounds": [
+			"skyglass:gem_wood_2"
+		]
+	},
+	"gem_wood_3": {
+		"sounds": [
+			"skyglass:gem_wood_3"
+		]
+	},
+	"gem_wood_4": {
+		"sounds": [
+			"skyglass:gem_wood_4"
+		]
+	},
+	"air_wind": {
+		"sounds": [
+			{
+				"name": "skyglass:air_wind",
+				"stream": true
+			}
+		]
+	},
+	"air_cave": {
+		"sounds": [
+			{
+				"name": "skyglass:air_cave",
+				"stream": true
+			}
+		]
+	},
+	"air_ice": {
+		"sounds": [
+			{
+				"name": "skyglass:air_ice",
+				"stream": true
+			}
+		]
+	},
+	"air_forest": {
+		"sounds": [
+			{
+				"name": "skyglass:air_forest",
+				"stream": true
+			}
+		]
+	},
+	"air_ember": {
+		"sounds": [
+			{
+				"name": "skyglass:air_ember",
+				"stream": true
+			}
+		]
+	},
+	"air_void": {
+		"sounds": [
+			{
+				"name": "skyglass:air_void",
+				"stream": true
+			}
+		]
+	},
+	"air_water": {
+		"sounds": [
+			{
+				"name": "skyglass:air_water",
+				"stream": true
+			}
 		]
 	}
 }

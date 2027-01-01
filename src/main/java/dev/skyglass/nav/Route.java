@@ -96,6 +96,7 @@ public final class Route {
 		Island zone = RouteText.island(route.island());
 		if (zone == null && !route.island().isBlank()) return "Unknown island. Edit the route island before starting.";
 		RoutePath.clear();
+		gone = null;
 		saved = route;
 		points = route.points();
 		labels = new String[points.size()];
@@ -148,12 +149,37 @@ public final class Route {
 	public static void stop() {
 		if (!points.isEmpty()) Ghost.drop(ghost());
 		RoutePath.clear();
+		gone = null;
 		saved = null;
 		points = List.of();
 		labels = new String[0];
 		island = null;
 		next = 0;
 		ahead1 = ahead2 = -1;
+	}
+
+	/** Waypoints with nothing left to mine (mining/ShaftVeins): passed over. Null: none are. */
+	private static boolean[] gone;
+
+	/** Says which waypoints are empty; the way goes on to the next one that is not, and ends when there is none. */
+	public static void gone(boolean[] empty) {
+		if (points.isEmpty() || empty != null && empty.length != points.size()) return;
+		gone = empty;
+		if (empty == null) return;
+		if (empty[next]) {
+			int to = after(next, dir, points.size(), saved.loop());
+			if (to < 0) {
+				stop();
+				return;
+			}
+			next = to;
+			last = -1;
+		}
+		ahead();
+	}
+
+	private static int after(int index, int dir, int size, boolean loop) {
+		return RouteBrain.after(index, dir, size, loop, gone);
 	}
 
 	/** Moves on by {@code by} waypoints the way you go (negative: back). In a set: forward ticks the waypoint off. */
@@ -165,7 +191,7 @@ public final class Route {
 			return;
 		}
 		for (int i = 0; i < Math.abs(by); i++) {
-			int to = RouteBrain.after(next, by > 0 ? dir : -dir, points.size(), saved.loop());
+			int to = after(next, by > 0 ? dir : -dir, points.size(), saved.loop());
 			if (to < 0) break;
 			next = to;
 		}
@@ -214,22 +240,28 @@ public final class Route {
 			}
 			return;
 		}
-		ahead1 = RouteBrain.after(next, dir, n, saved.loop());
+		ahead1 = after(next, dir, n, saved.loop());
 		if (ahead1 == next) ahead1 = -1;
-		if (ahead1 >= 0) ahead2 = RouteBrain.after(ahead1, dir, n, saved.loop());
+		if (ahead1 >= 0) ahead2 = after(ahead1, dir, n, saved.loop());
 		if (ahead2 == next || ahead2 == ahead1) ahead2 = -1;
 	}
 
 	public static void tick(Minecraft mc) {
-		if (!active() || mc.player == null || island == null) return;
+		// first what is reached, then the way: the way to the next waypoint starts in the tick you reach this one
+		if (follow(mc) && active() && GlassConfig.get().routePath) RoutePath.tick(mc, saved, points, next, ahead1, ahead2);
+	}
+
+	/** Where you are in the route now; false while it waits. */
+	private static boolean follow(Minecraft mc) {
+		if (!active() || mc.player == null || island == null) return false;
 		long now = System.currentTimeMillis();
 		if (here() != island) { // on another island: the route waits, and so does its lap
 			if (awayAt == 0) awayAt = now;
 			Ghost.drop(ghost());
 			lastPos = null;
-			return;
+			return false;
 		}
-		Vec3 me = mc.player.position();
+		Vec3 me = mc.player.position(), before = lastPos;
 		boolean back = awayAt != 0;
 		if (back) {
 			lapStart += now - awayAt;
@@ -245,7 +277,6 @@ public final class Route {
 			}
 		}
 		lastPos = me;
-		if (GlassConfig.get().routePath) RoutePath.tick(mc, saved, points, next, ahead1, ahead2);
 		double radius = saved.radius();
 		// a waypoint that is not right beside you counts only when it lies open to your eye - not through a wall
 		Sight.Cells cells = Sight.of(mc.level);
@@ -264,12 +295,18 @@ public final class Route {
 					ahead();
 				}
 			}
-			return;
+			return true;
 		}
 		if (last >= 0 && dist(points.get(last), me) > radius) last = -1;
 		boolean skip = GlassConfig.get().routeAutoSkip;
 		int reached = RouteBrain.reached(points, next, last, dir, me, radius, skip, saved.loop(), seen);
-		if (reached < 0 && skip && lastReached >= 0) {
+		boolean visit = saved.id().equals(dev.skyglass.mining.ShaftRoutes.SOURCE + "visit"); // mobs and corpses: there you have to stop
+		if (reached < 0 && !visit && !back && next != last && before != null && !RouteBrain.jumped(before, me)) { // flown or warped past it between two ticks
+			Vec3 by = RouteBrain.closest(points.get(next), before, me);
+			RouteText.Point p = points.get(next);
+			if (dist(p, by) <= radius && Sight.sees(cells, by.x, by.y + mc.player.getEyeHeight(), by.z, new BlockPos(p.x(), p.y(), p.z()))) reached = next;
+		}
+		if (reached < 0 && skip && lastReached >= 0 && !visit) { // a mineshaft's gems keep the order of their route
 			// nothing ahead - but a waypoint behind you: one step back is just a step back (a block you missed); a second one
 			// behind that, and you walk the route the other way round
 			int behind = RouteBrain.reachedBehind(points, lastReached, dir, me, radius, saved.loop(), seen);
@@ -283,16 +320,17 @@ public final class Route {
 				}
 			}
 		}
-		if (reached < 0) return;
+		if (reached < 0) return true;
 		backSteps = 0;
 		last = lastReached = reached;
 		lap(reached, points.size(), now);
-		int to = RouteBrain.after(reached, dir, points.size(), saved.loop());
+		int to = after(reached, dir, points.size(), saved.loop());
 		if (to < 0) stop();
 		else {
 			next = to;
 			ahead();
 		}
+		return true;
 	}
 
 	/** The waypoint reached last, kept after you walked away from it, and how many waypoints behind it you reached since. */

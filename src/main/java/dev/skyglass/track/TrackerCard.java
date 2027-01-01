@@ -139,7 +139,7 @@ public final class TrackerCard {
 		}
 		if (scen.startsWith("The End")) { // summoning eyes: how many, and how many an hour at this pace
 			Entry eye = ses.items.get("SUMMONING_EYE");
-			if (eye != null && eye.count > 0) w.row("Summoning Eyes", String.valueOf(eye.count), hours > 0.008 ? String.format(Locale.ROOT, "%.1f/h", eye.count / hours) : "").sign(Signs.EYE);
+			if (eye != null && eye.count > 0) w.row("Summoning Eyes", String.valueOf(eye.count), hours > 0.008 ? String.format(Locale.ROOT, "%.1f/h", eye.count / hours) : "").sign(Signs.SUMMONING_EYE);
 		}
 	}
 }

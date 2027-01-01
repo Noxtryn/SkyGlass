@@ -301,7 +301,7 @@ public final class BoardTracker {
 	 * is not there. Read in one place for the board row and for its rate. {@code shown}: the board shows it, so the widget counts as used
 	 * (no card of its own); the rate only reads it and leaves that alone.
 	 */
-	static double[] pity(TabInfo tab, boolean shown) {
+	public static double[] pity(TabInfo tab, boolean shown) {
 		if (tab == null) return null;
 		String pity = null;
 		TabInfo.Widget w = shown ? tab.w("pity") : tab.widgets.get("pity");

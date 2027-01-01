@@ -20,6 +20,8 @@ import java.util.zip.GZIPInputStream;
 
 public final class RouteImport {
 	private static final int LIMIT = 2_000_000;
+	/** More than a route you build yourself holds: the long coal routes of the catalog have a thousand. */
+	private static final int MOST = 1000;
 	private RouteImport() { }
 
 	public static List<Saved> read(String input, String fallbackIsland) {
@@ -110,7 +112,7 @@ public final class RouteImport {
 		for (JsonElement value : data) {
 			Point p = point(value);
 			if (p == null) continue;
-			if (points.size() >= RouteText.MAX_POINTS) throw invalid();
+			if (points.size() >= MOST) throw invalid();
 			points.add(p);
 		}
 		if (points.isEmpty()) return false;

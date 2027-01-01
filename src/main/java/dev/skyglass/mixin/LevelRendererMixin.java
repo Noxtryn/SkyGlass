@@ -72,6 +72,7 @@ public abstract class LevelRendererMixin {
 			dev.skyglass.foraging.GalateaInfo.emit();
 			dev.skyglass.pace.Cost.world("mining.MetalDetector");
 			dev.skyglass.mining.MetalDetector.emit();
+			dev.skyglass.mining.BreakTimer.emit(); // 1.1.2027: the gemstone you can leave now is green
 			dev.skyglass.mining.PickaxeAbility.emit(); // 15.12.2026: what a Pickobulus would hit - walls hide it
 			dev.skyglass.pace.Cost.world("fishing.FishingExtras");
 			dev.skyglass.fishing.FishingExtras.emit();
@@ -124,6 +125,7 @@ public abstract class LevelRendererMixin {
 					dev.skyglass.foraging.SafariEsp.emit();
 					dev.skyglass.pace.Cost.world("mining.ShaftPortal");
 					dev.skyglass.mining.ShaftPortal.emit();
+					dev.skyglass.mining.GemAim.emit();
 				} finally {
 					dev.skyglass.world.Soft.inSightScope = false;
 				}

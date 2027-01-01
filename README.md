@@ -132,7 +132,7 @@ Each island brings its own cards, and they leave with you. Every one can be move
     <td width="50%" valign="top">
       <img src="docs/readme/icon/look.webp" width="72" align="left" alt="">
       <h3>Your look</h3>
-      <p>Glassy or Classic, dark or light, every card where you want it. 120+ menu icons in two styles.</p>
+      <p>Glassy or Classic, dark or light, every card where you want it. 300+ icons and a texture pack in the same style.</p>
     </td>
   </tr>
 </table>

@@ -131,3 +131,86 @@ room	Need more room?
 gems	SkyBlock Gems
 toggle_effects	Toggle Potion Effects
 sell_item	Sell Item
+# ---- 1.1.2027, phase 3: slayers, essences, hunt, events, places and stats (recorded menus; lines with a "?" in the note are from game knowledge).
+# A name beginning with "~" is a stat: it only counts with the stat's symbol in front ("\ue00d Strength 573.75"). "540th Spooky Festival" is found without its count.
+revenant	☠ Revenant Horror|Revenant Horror|Revenant Horror #|Revenant Horror RNG Meter
+tarantula	☠ Tarantula Broodfather|Tarantula Broodfather|Tarantula Broodfather #|Tarantula Broodfather RNG Meter
+sven	☠ Sven Packmaster|Sven Packmaster|Sven Packmaster #|Sven Packmaster RNG Meter
+voidgloom	☠ Voidgloom Seraph|Voidgloom Seraph|Voidgloom Seraph #|Voidgloom Seraph RNG Meter
+inferno	☠ Inferno Demonlord|Inferno Demonlord|Inferno Demonlord #|Inferno Demonlord RNG Meter
+riftstalker	☠ Riftstalker Bloodfiend|Riftstalker Bloodfiend|Riftstalker Bloodfiend #|Riftstalker Bloodfiend RNG Meter
+slayer_quest	Ongoing Slayer Quest|Auto-Slayer
+rng_meter	RNG Meter|Slayer RNG Meters
+rare_drop	Slayer Bonus Rewards
+slayer_xp	Global Combat Wisdom Buff
+# ? Maddox in the Abiphone
+maddox	Maddox the Slayer
+essence_wither	Wither Essence Shop|Wither Essence
+essence_undead	Undead Essence Shop|Undead Essence
+essence_dragon	Dragon Essence Shop|Dragon Essence
+essence_spider	Spider Essence Shop|Spider Essence
+essence_ice	Ice Essence Shop|Ice Essence
+essence_gold	Gold Essence Shop|Gold Essence
+essence_diamond	Diamond Essence Shop|Diamond Essence
+essence_crimson	Crimson Essence Shop|Crimson Essence
+essence_forest	Forest Essence Shop|Forest Essence
+essence_fossil	Fossil Essence Shop|Fossil Essence
+essence_safari	Safari Essence Shop|Safari Essence
+essence_sungecko	Sun Gecko Essence Shop|Sun Gecko Essence
+hunting_box	Hunting Box
+hunt_net	Hunting Toolkit
+hunt_shard	Attribute Menu
+fusion	Attribute Transfer|Shard Fusion
+hoppity_egg	Hoppity's Hunt
+hoppity_rabbit	Hoppity's Collection|Rabbit Barn #
+chocolate	Chocolate Factory|Chocolate Factory #|Chocolate Production
+spooky	Spooky Festival
+new_year	New Year Celebration
+jerry	Season of Jerry|Jerry
+traveling_zoo	Traveling Zoo
+election	Election Booth Opens|Election Over!
+jacob	Harvest Feast|Jacob's Farming Contest
+fishing_festival	Fishing Festival
+diana_dig	Mythological Creatures|Mythological Ritual
+mining_fiesta	Mining Fiesta
+dark_auction	Dark Auction
+# places: as the Bestiary names them; the longer names of Fast Travel from game knowledge (?)
+loc_hub	Hub|SkyBlock Hub
+loc_island	Your Island|Private Island
+loc_garden	The Garden|Garden
+loc_gold_mine	Gold Mine|The Gold Mine
+loc_deep_caverns	Deep Caverns
+loc_dwarven	Dwarven Mines
+loc_hollows	Crystal Hollows
+loc_glacite	Glacite Tunnels
+loc_spider	Spider's Den
+loc_end	The End
+loc_crimson	Crimson Isle
+loc_park	The Park
+loc_galatea	Galatea|Moonglade Marsh
+loc_bayou	Backwater Bayou
+loc_jerry	Jerry's Workshop
+loc_rift	The Rift|Rift Collections
+loc_dungeon	The Catacombs|Dungeon Hub
+chest_wood	Wood Chest
+chest_gold	Gold Chest
+chest_diamond	Diamond Chest
+chest_emerald	Emerald Chest
+chest_obsidian	Obsidian Chest
+chest_bedrock	Bedrock Chest
+st_health	~Health
+st_defense	~Defense
+st_mana	~Intelligence
+st_strength	~Strength
+st_crit_chance	~Crit Chance
+st_crit_damage	~Crit Damage
+st_ferocity	~Ferocity
+st_magic_find	~Magic Find
+st_speed	~Speed
+st_mining_speed	~Mining Speed
+st_mining_fortune	~Mining Fortune
+st_pristine	~Pristine
+st_breaking_power	~Breaking Power
+st_farming_fortune	~Farming Fortune
+st_sea_creature	~Sea Creature Chance
+st_pet_luck	~Pet Luck

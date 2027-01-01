@@ -99,6 +99,14 @@ class RouteBrainTest {
 		assertEquals(-1, RouteBrain.nearestOpen(row, done, at(0, 0)));
 	}
 
+	@Test void warpingPastAWaypointReachesIt() {
+		Point p = new Point(10, 70, 0, "", -1);
+		Vec3 by = RouteBrain.closest(p, new Vec3(4.5, 70.5, 1.5), new Vec3(16.5, 70.5, 1.5)); // twelve blocks in one tick, one beside it
+		assertEquals(1, RouteBrain.dist(p, by), 1e-6);
+		assertEquals(4, RouteBrain.dist(p, RouteBrain.closest(p, new Vec3(2.5, 70.5, 0.5), new Vec3(6.5, 70.5, 0.5))), 1e-6); // not there yet
+		assertEquals(new Vec3(1, 2, 3), RouteBrain.closest(p, new Vec3(1, 2, 3), new Vec3(1, 2, 3)));
+	}
+
 	@Test void comingBack() {
 		assertFalse(RouteBrain.jumped(null, at(0, 0)));
 		assertFalse(RouteBrain.jumped(at(0, 0), at(5, 0)));
@@ -130,5 +138,15 @@ class RouteBrainTest {
 		assertEquals(150, Route.average(new long[] {100, 200, 0, 0, 0}, 2));
 		assertEquals(300, Route.average(new long[] {600, 200, 300, 400, 0}, 5));
 		assertEquals(300, Route.average(new long[] {600, 200, 300, 400, 0}, 12), "more laps than are kept: the last five");
+	}
+
+	@Test void emptyWaypointsArePassedOver() {
+		boolean[] gone = {false, true, true, false, true};
+		assertEquals(3, RouteBrain.after(0, 1, 5, false, gone));
+		assertEquals(-1, RouteBrain.after(3, 1, 5, false, gone));
+		assertEquals(0, RouteBrain.after(3, 1, 5, true, gone));
+		assertEquals(0, RouteBrain.after(3, -1, 5, false, gone));
+		assertEquals(1, RouteBrain.after(0, 1, 5, false, null));
+		assertEquals(-1, RouteBrain.after(0, 1, 2, true, new boolean[] {true, true}));
 	}
 }

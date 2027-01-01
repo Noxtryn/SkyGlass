@@ -38,18 +38,74 @@ class TonesTest {
 
 	@Test void gemstoneBreakIsPositionalAndOnlyPlaysOnce() throws Exception {
 		var list = JsonParser.parseReader(new InputStreamReader(Tone.class.getResourceAsStream("/assets/skyglass/sounds.json"))).getAsJsonObject();
-		assertEquals("skyglass:gemstone_break", list.getAsJsonObject("gemstone_break").getAsJsonArray("sounds").get(0).getAsString());
-		try (var in = Tone.class.getResourceAsStream("/assets/skyglass/sounds/gemstone_break.ogg")) {
-			assertNotNull(in);
-			byte[] data = in.readAllBytes();
-			assertEquals("OggS", new String(data, 0, 4, java.nio.charset.StandardCharsets.US_ASCII));
-			assertEquals(1, data[39], "mono for the game's positional sound");
+		var files = new java.util.HashSet<java.nio.ByteBuffer>();
+		for (var event : Tones.GEMS) {
+			String path = event.location().getPath();
+			assertEquals("skyglass:" + path, list.getAsJsonObject(path).getAsJsonArray("sounds").get(0).getAsString());
+			try (var in = Tone.class.getResourceAsStream("/assets/skyglass/sounds/" + path + ".ogg")) {
+				assertNotNull(in, path);
+				byte[] data = in.readAllBytes();
+				assertEquals("OggS", new String(data, 0, 4, java.nio.charset.StandardCharsets.US_ASCII));
+				assertEquals(1, data[39], "mono for the game's positional sound");
+				assertEquals(48_000, java.nio.ByteBuffer.wrap(data).order(java.nio.ByteOrder.LITTLE_ENDIAN).getInt(40));
+				files.add(java.nio.ByteBuffer.wrap(data));
+			}
 		}
+		assertEquals(4, files.size());
 		var breaks = new Tones.Breaks();
 		var pos = new net.minecraft.core.BlockPos(1, 2, 3);
 		assertTrue(breaks.first(pos, 1000));
 		assertFalse(breaks.first(pos, 1050));
 		assertTrue(breaks.first(pos.above(), 1051));
+	}
+
+	@Test void theMiningSoundsAreInTheJar() throws Exception {
+		var list = JsonParser.parseReader(new InputStreamReader(Tone.class.getResourceAsStream("/assets/skyglass/sounds.json"))).getAsJsonObject();
+		var all = new java.util.ArrayList<net.minecraft.sounds.SoundEvent>();
+		Tones.STYLES.forEach(all::addAll);
+		assertEquals(Tones.GEM_NAMES.length * 4, all.size());
+		for (var m : Tones.Mining.values()) all.add(m.event);
+		for (int i = 0; i < all.size(); i++) {
+			String path = all.get(i).location().getPath();
+			assertEquals("skyglass:" + path, list.getAsJsonObject(path).getAsJsonArray("sounds").get(0).getAsString());
+			try (var in = Tone.class.getResourceAsStream("/assets/skyglass/sounds/" + path + ".ogg")) {
+				assertNotNull(in, path);
+				byte[] b = in.readAllBytes();
+				assertEquals("OggS", new String(b, 0, 4, java.nio.charset.StandardCharsets.US_ASCII));
+				assertEquals(i < Tones.GEM_NAMES.length * 4 ? 1 : 2, b[39], path + ": a break is heard where it is, so it is mono");
+			}
+		}
+	}
+
+	/** Every mineshaft another one: never the same twice in a row, never the kick, and each of the nine within nine draws of a full bag. */
+	@Test void aNewBreakInEveryMineshaft() {
+		var bag = new java.util.ArrayList<Integer>();
+		var random = new java.util.Random(5);
+		int now = 1;
+		var heard = new java.util.HashSet<Integer>();
+		for (int i = 0; i < 500; i++) {
+			int next = Tones.draw(bag, now, random);
+			assertTrue(next != now && next != 2 && next >= 0 && next < Tones.GEM_NAMES.length);
+			heard.add(now = next);
+		}
+		assertEquals(Tones.GEM_NAMES.length - 1, heard.size());
+	}
+
+	@Test void fourDifferentBreaksAndNoRepeatBetweenGroups() {
+		var variants = new Tones.Variants();
+		var random = new java.util.Random(27);
+		int previous = -1;
+		for (int group = 0; group < 100; group++) {
+			var played = new java.util.HashSet<Integer>();
+			for (int i = 0; i < Tones.GEMS.size(); i++) {
+				int next = variants.next(random);
+				assertTrue(next >= 0 && next < Tones.GEMS.size());
+				assertTrue(played.add(next));
+				assertFalse(previous == next);
+				previous = next;
+			}
+			assertEquals(4, played.size());
+		}
 	}
 
 	@Test void delayedGemstoneUpdatesSurviveSwitchingAimButNotChangingWorlds() {

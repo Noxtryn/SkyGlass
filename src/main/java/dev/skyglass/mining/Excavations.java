@@ -114,6 +114,6 @@ public final class Excavations {
 		w.row("Excavations", String.valueOf(digs), worth).sign(Signs.SHOVEL);
 		if (fossils > 0) w.row("Fossils", String.valueOf(fossils), "1 in " + Math.round(digs / (double) fossils)).sign(Signs.EGG);
 		if (powder > 0) w.row("Powder dug up", "+" + Num.grouped(powder), "Glacite").sign(Signs.POWDER, Hues.POWDER);
-		if (essence > 0) w.row("Fossil Essence", "+" + Num.grouped(essence)).sign(Signs.SPARKLE);
+		if (essence > 0) w.row("Fossil Essence", "+" + Num.grouped(essence)).sign(Signs.ESSENCE_FOSSIL);
 	}
 }

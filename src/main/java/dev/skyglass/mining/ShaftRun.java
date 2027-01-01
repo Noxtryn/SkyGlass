@@ -78,6 +78,7 @@ public final class ShaftRun {
 		if (kind != null) {
 			corpses++;
 			ShaftStats.corpse(kind);
+			dev.skyglass.sound.Tones.mining(dev.skyglass.sound.Tones.Mining.CORPSE, 1f);
 		}
 		else if (plain.startsWith("EXCAVATOR! You found a Suspicious Scrap")) scraps++;
 	}
@@ -103,6 +104,10 @@ public final class ShaftRun {
 				since = now;
 				corpses = scraps = 0;
 				sawOpen = told = false;
+				ShaftHunt.began();
+				GemRush.entered();
+				ShaftBest.entered();
+				dev.skyglass.sound.Tones.nextGem();
 			}
 			lastSeen = now;
 			lookAtCorpses();
@@ -112,6 +117,8 @@ public final class ShaftRun {
 	private static void finish() {
 		in = false;
 		long ms = lastSeen - since;
+		ShaftHunt.ended(ms >= 3000, corpses, ms);
+		String own = ShaftBest.left();
 		if (ms < 3000) return;
 		runs++;
 		allMs += ms;
@@ -119,6 +126,17 @@ public final class ShaftRun {
 		allScraps += scraps;
 		lastMs = ms;
 		lastCorpses = corpses;
+		if (GlassConfig.get().shaftSummary) dev.skyglass.gui.LuckShow.say(summary(ShaftHunt.visited(), ms, corpses, GemRush.visit(), ShaftHunt.last(), ShaftHunt.lastWasBest()), ShaftHunt.lastWasBest() ? 0xFFC83D : GREEN);
+		if (own != null) dev.skyglass.gui.LuckShow.say(own, 0xFFC83D);
+	}
+
+	/** "Jasper 2:41 · 3 corpses · 214 gems · +4.2M · best yet": what a visit brought, in one line as you leave. */
+	static String summary(String name, long ms, int corpses, int gems, double coins, boolean best) {
+		StringBuilder b = new StringBuilder(name).append(' ').append(time(ms));
+		if (corpses > 0) b.append(" · ").append(corpses).append(corpses == 1 ? " corpse" : " corpses");
+		if (gems > 0) b.append(" · ").append(gems).append(gems == 1 ? " gem block" : " gem blocks");
+		if (Math.abs(coins) >= 1) b.append(" · ").append(coins < 0 ? "-" : "+").append(dev.skyglass.data.Prices.fmt(Math.abs(coins)));
+		return best ? b.append(" · best yet").toString() : b.toString();
 	}
 
 	// ----------------------------------------------------------------------------------------------- the corpses
@@ -138,6 +156,16 @@ public final class ShaftRun {
 			open = w == null ? null : openIn(w.lines());
 		}
 		return open;
+	}
+
+	/** How many corpses you can open, as the tab list and your keys say; -1 while the widget is not there. */
+	static int openable() {
+		TabInfo tab = BoardReader.tab();
+		TabInfo.Widget w = tab == null ? null : tab.widgets.get("frozen corpses");
+		return w == null ? -1 : ShaftPlan.openable(w.lines(), id -> {
+			long have = Stock.seen(id);
+			return have > 0 || Stock.inSacks(id) != null ? have : -1;
+		});
 	}
 
 	static Set<String> openIn(List<String> lines) {
@@ -164,7 +192,7 @@ public final class ShaftRun {
 		}
 		if (!sawOpen && corpses == 0 || Titles.busy()) return; // another title stands: right after it
 		told = true;
-		if (!GlassConfig.get().corpsesDone) return;
+		if (!GlassConfig.get().corpsesDone || GlassConfig.get().shaftPlan && ShaftType.money()) return; // the gems come next, with a title of their own
 		Titles.show("ALL CORPSES LOOTED", (hasRope() ? "Ascension Rope" : "Leave") + " now: +" + Num.grouped((long) now()) + " Glacite Powder", GREEN);
 	}
 

@@ -36,7 +36,7 @@ final class Pickobulus {
 
 	static final int RADIUS = 3;
 	private static final int COLOR = 0x6CB8FF;
-	private static final double REACH = 20;
+	static final double REACH = 20;
 	private static final Pattern DESTROYED = Pattern.compile("^Your Pickobulus destroyed (\\d{1,4}) blocks?!$");
 
 	private static BlockPos center;
@@ -93,6 +93,13 @@ final class Pickobulus {
 			}
 		}
 		return out;
+	}
+
+	/** How many ores a throw at this block hits. */
+	static int ores(ClientLevel level, BlockPos at) {
+		int n = 0;
+		for (int v : count(level, at).values()) n += v;
+		return n;
 	}
 
 	/** The ore a block is, as the commissions know them; null for plain rock. Kept per state: it never changes. */

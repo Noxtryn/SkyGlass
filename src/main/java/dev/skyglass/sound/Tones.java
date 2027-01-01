@@ -8,6 +8,7 @@ import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
@@ -74,7 +75,97 @@ public final class Tones {
 	}
 
 	private static final float GEM_VOLUME = 0.78f;
-	private static final SoundEvent GEMSTONE = SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath("skyglass", "gemstone_break"));
+	static final java.util.List<SoundEvent> GEMS = java.util.stream.Stream.of("gemstone_break", "gemstone_break_low", "gemstone_break_mid", "gemstone_break_high")
+			.map(path -> SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath("skyglass", path))).toList();
+	/** How a gemstone can break (1.1.2027): four strokes of each, all but the kick without bass and in tune with the chain's climb. */
+	private static final String[] GEM_KEYS = {"crystal", "thock", "kick", "glass", "marble", "bubble", "drop", "chime", "ice", "wood"};
+	public static final String[] GEM_NAMES = {"Crystal", "Thock", "Kick", "Glass", "Marble", "Bubble", "Drop", "Chime", "Ice", "Wood"};
+	private static final int KICK = 2;
+	static final java.util.List<java.util.List<SoundEvent>> STYLES = java.util.Arrays.stream(GEM_KEYS).map(k -> k.equals("kick") ? GEMS : four("gem_" + k)).toList();
+	/** The one this mineshaft brought, -1: the one you chose. */
+	private static int rolled = -1;
+	private static final java.util.List<Integer> BAG = new java.util.ArrayList<>();
+
+	private static java.util.List<SoundEvent> four(String name) {
+		return java.util.stream.IntStream.rangeClosed(1, 4).mapToObj(i -> SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath("skyglass", name + "_" + i))).toList();
+	}
+
+	private static java.util.List<SoundEvent> gems() {
+		return STYLES.get(playing(GlassConfig.get()));
+	}
+
+	static int playing(GlassConfig c) {
+		return c.gemSoundShafts && rolled >= 0 ? rolled : gemStyle(c);
+	}
+
+	/** You came into another mineshaft: another break, each once before one comes again. */
+	public static void nextGem() {
+		GlassConfig c = GlassConfig.get();
+		if (c.gemSoundShafts) rolled = draw(BAG, playing(c), java.util.concurrent.ThreadLocalRandom.current());
+	}
+
+	static int draw(java.util.List<Integer> bag, int now, java.util.random.RandomGenerator random) {
+		if (bag.isEmpty()) for (int i = 0; i < GEM_KEYS.length; i++) if (i != KICK) bag.add(i);
+		int at = random.nextInt(bag.size());
+		if (bag.get(at) == now && bag.size() > 1) at = (at + 1) % bag.size();
+		if (bag.get(at) != now) return bag.remove(at);
+		bag.clear(); // only the one that plays was left
+		return draw(bag, now, random);
+	}
+
+	public static int gemStyle(GlassConfig c) {
+		return Math.max(0, java.util.Arrays.asList(GEM_KEYS).indexOf(c.gemSound));
+	}
+
+	/** Chosen in the settings: heard at once. */
+	public static void gemStyle(GlassConfig c, int i) {
+		c.gemSound = GEM_KEYS[Math.floorMod(i, GEM_KEYS.length)];
+		rolled = -1;
+		sampleGemstone();
+	}
+
+	/** What happens while you mine, besides the break itself: a mark of the chain, an empty vein, a corpse you opened. */
+	public enum Mining {
+		MARK, VEIN, CORPSE;
+
+		final SoundEvent event = SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath("skyglass", "mining_" + name().toLowerCase(java.util.Locale.ROOT)));
+	}
+
+	public static void mining(Mining m, float pitch) {
+		GlassConfig c = GlassConfig.get();
+		if (!c.tones || !c.miningFxSounds || c.toneVolume <= 0.005f) return;
+		float v = 0.6f * c.toneVolume, p = Math.max(0.5f, Math.min(2f, pitch));
+		Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(m.event, p, v)); // #mc<26.4
+		//#mc26.4 Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(net.minecraft.core.Holder.direct(m.event), p, v));
+	}
+
+	private static int preview;
+
+	/** All four once in each group, with no repeat across groups. The preview has its own fixed order. */
+	static final class Variants {
+		private final int[] order = java.util.stream.IntStream.range(0, GEMS.size()).toArray();
+		private int cursor = order.length, previous = -1;
+
+		int next(java.util.random.RandomGenerator random) {
+			if (cursor == order.length) {
+				for (int i = order.length - 1; i > 0; i--) {
+					int j = random.nextInt(i + 1);
+					int swap = order[i];
+					order[i] = order[j];
+					order[j] = swap;
+				}
+				if (order[0] == previous) {
+					order[0] = order[1];
+					order[1] = previous;
+				}
+				cursor = 0;
+			}
+			previous = order[cursor++];
+			return previous;
+		}
+	}
+
+	private static final Variants VARIANTS = new Variants();
 
 	/** A confirmed block change and its break effect can arrive in either order. */
 	static final class Breaks {
@@ -157,18 +248,35 @@ public final class Tones {
 		playGem(pos, now);
 	}
 
-	private static void playGem(BlockPos pos, long now) {
+	/** Only replace a vanilla glass break at our own gemstone. A delayed sound may follow the block update. */
+	public static boolean replaceGlass(SoundInstance sound) {
+		if (sound.isRelative() || sound.getSource() != SoundSource.BLOCKS || !sound.getIdentifier().getNamespace().equals("minecraft")) return false;
+		Minecraft mc = Minecraft.getInstance();
+		if (!mc.isSameThread() || mc.level == null || BREAKS.world != mc.level) return false;
+		BlockPos pos = BlockPos.containing(sound.getX(), sound.getY(), sound.getZ());
+		long now = System.currentTimeMillis();
+		return BREAKS.recent(pos, now) && playGem(pos, now);
+	}
+
+	private static boolean playGem(BlockPos pos, long now) {
 		GlassConfig cfg = GlassConfig.get();
 		Minecraft mc = Minecraft.getInstance();
 		BREAKS.world(mc.level);
-		if (!cfg.tones || !cfg.gemstoneSound || cfg.toneVolume <= 0 || mc.level == null || mc.player == null || mc.gui.screen() != null) return;
-		if (BREAKS.first(pos, now)) mc.level.playLocalSound(pos, GEMSTONE, SoundSource.BLOCKS, GEM_VOLUME * cfg.toneVolume, 1f, false);
+		if (!cfg.tones || !cfg.gemstoneSound || cfg.toneVolume <= 0 || mc.level == null || mc.player == null || mc.gui.screen() != null) return false;
+		if (BREAKS.first(pos, now)) {
+			int index = VARIANTS.next(java.util.concurrent.ThreadLocalRandom.current());
+			mc.level.playLocalSound(pos, gems().get(index), SoundSource.BLOCKS, GEM_VOLUME * cfg.toneVolume, playing(cfg) == KICK ? 1f : dev.skyglass.mining.GemRush.climb(), false);
+		}
+		return true;
 	}
 
 	public static void sampleGemstone() {
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.level != null && mc.player != null && GlassConfig.get().tones)
-			mc.level.playLocalSound(mc.player.blockPosition(), GEMSTONE, SoundSource.BLOCKS, GEM_VOLUME * GlassConfig.get().toneVolume, 1f, false);
+		GlassConfig cfg = GlassConfig.get();
+		if (mc.level != null && mc.player != null && cfg.tones && cfg.gemstoneSound && cfg.toneVolume > 0) {
+			mc.level.playLocalSound(mc.player.blockPosition(), gems().get(preview), SoundSource.BLOCKS, GEM_VOLUME * cfg.toneVolume, 1f, false);
+			preview = (preview + 1) % GEMS.size();
+		}
 	}
 
 	private static final Gate GATE = new Gate();

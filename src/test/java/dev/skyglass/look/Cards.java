@@ -43,7 +43,9 @@ final class Cards {
 	}
 
 	private static void put(Object of, String name, Object v) throws ReflectiveOperationException {
-		Stage.field(of.getClass(), name).set(of, v);
+		Class<?> c = of.getClass();
+		if (c.getSimpleName().equals("GemGrind")) c = c.getSuperclass();
+		Stage.field(c, name).set(of, v);
 	}
 
 	/** id, name, how many, coins for one. */
@@ -53,6 +55,7 @@ final class Cards {
 	private static final Item[] MINED = {new Item("FINE_TOPAZ_GEM", "Fine Topaz Gemstone", 322, 30_000), new Item("GLOSSY_GEMSTONE", "Glossy Gemstone", 7, 1_407_000),
 			new Item("FINE_ONYX_GEM", "Fine Onyx Gemstone", 201, 38_400), new Item("FINE_PERIDOT_GEM", "Fine Peridot Gemstone", 64, 38_400), new Item("ENCHANTED_TITANIUM", "Enchanted Titanium", 98, 17_200),
 			new Item("ENCHANTED_TUNGSTEN", "Enchanted Tungsten", 83, 13_100), new Item("FLAWED_ONYX_GEM", "Flawed Onyx Gemstone", 692, 480), new Item("ENCHANTED_GLACITE", "Enchanted Glacite", 452, 810)};
+	private static final Item[] GEMS = {MINED[0], MINED[1], MINED[2], MINED[3], MINED[6], new Item("ROUGH_ONYX_GEM", "Rough Onyx Gemstone", 5_120, 6)};
 	private static final Item[] SLAIN = {new Item("SUMMONING_EYE", "Summoning Eye", 2, 1_050_000), new Item("ENCHANTED_ENDER_PEARL", "Enchanted Ender Pearl", 61, 8_200),
 			new Item("NULL_SPHERE", "Null Sphere", 1_204, 190), new Item("ENCHANTED_EYE_OF_ENDER", "Enchanted Eye of Ender", 12, 4_300)};
 	private static final Item[] GHOSTLY = {new Item("SORROW", "Sorrow", 14, 1_220_000), new Item("PLASMA", "Plasma", 6, 290_000), new Item("VOLTA", "Volta", 22, 98_000),
@@ -97,12 +100,63 @@ final class Cards {
 		Object of = get(Class.forName("dev.skyglass.mmm.Grinds"), null, which);
 		var s = (dev.skyglass.mmm.Grind.Spec) get(grind, of, "spec");
 		var spec = new dev.skyglass.mmm.Grind.Spec(s.key(), s.title(), s.sign(), s.tint(), s.activity(), s.place(), s.on(), rows == null ? s.rows() : rows);
-		Object g = Stage.make(grind.getName(), spec);
+		boolean gems = which.equals("GEMS");
+		Object g = Stage.make(gems ? "dev.skyglass.mmm.GemGrind" : grind.getName(), spec);
 		fill((MoneySession) get(grind, g, all ? "total" : "money"), ms, bestHour, items);
 		put(g, "begun", true);
 		put(g, all ? "totalMs" : "activeMs", ms);
 		put(g, "lastGainAt", System.currentTimeMillis());
 		return (Widget) Stage.on(grind, g, "build", System.currentTimeMillis(), f, all);
+	}
+
+	/** A vein of Onyx, broken for a while. */
+	/** The gemstone card in a mineshaft instead of on the way to one. */
+	static boolean shaft;
+
+	@SuppressWarnings("unchecked")
+	private static void gemstones() throws ReflectiveOperationException {
+		Class<?> focus = dev.skyglass.mining.GemFocus.class;
+		Object pace = Stage.field(focus, "PACE").get(null);
+		var add = pace.getClass().getDeclaredMethod("add", long.class);
+		add.setAccessible(true);
+		for (int i = 0; i < 74; i++) add.invoke(pace, System.currentTimeMillis() - i * 700L);
+		Stage.set(focus, "gem", "Onyx");
+		Stage.set(focus, "gemAt", System.currentTimeMillis());
+		Stage.field(Stage.field(dev.skyglass.mining.ShaftHunt.class, "state").get(null).getClass(), "in").setBoolean(Stage.field(dev.skyglass.mining.ShaftHunt.class, "state").get(null), false);
+		dev.skyglass.mining.ShaftHunt.reset();
+		((java.util.Map<String, double[]>) Stage.field(dev.skyglass.mining.CorpseProfit.class, "SESSION").get(null)).put("UMBER", new double[] {5, 4.6e6, 810e3, 3});
+		Object hunt = Stage.field(dev.skyglass.mining.ShaftHunt.class, "state").get(null);
+		long now = System.currentTimeMillis();
+		String[] names = {"found", "missed", "visits"};
+		int[] counts = {4, 1, 3};
+		for (int i = 0; i < names.length; i++) Stage.field(hunt.getClass(), names[i]).setInt(hunt, counts[i]);
+		Stage.field(hunt.getClass(), "allSearchMs").setLong(hunt, 44 * 60_000L);
+		Stage.field(hunt.getClass(), "all").setDouble(hunt, 8.7e6);
+		Stage.field(hunt.getClass(), "last").setDouble(hunt, 3.4e6);
+		Stage.field(hunt.getClass(), "best").setDouble(hunt, 3.4e6);
+		Stage.field(hunt.getClass(), "foundAt").setLong(hunt, now - 12_000);
+		Stage.field(hunt.getClass(), "open").setBoolean(hunt, true);
+		var search = hunt.getClass().getDeclaredMethod("search", String.class, long.class, boolean.class, double.class);
+		search.setAccessible(true);
+		search.invoke(hunt, "Onyx", 0L, true, 0.0);
+		search.invoke(hunt, "Onyx", 180_000L, true, 426.0);
+		search.invoke(hunt, "Topaz", 180_000L, true, 760.0);
+		Class<?> log = Class.forName("dev.skyglass.mining.ShaftLog"), sums = Class.forName("dev.skyglass.mining.ShaftLog$Data"), sum = Class.forName("dev.skyglass.mining.ShaftLog$Sum");
+		var fresh = sums.getDeclaredConstructor();
+		fresh.setAccessible(true);
+		Object d = fresh.newInstance();
+		for (String n : new String[] {"search", "corpses"}) {
+			Object one = Stage.field(sums, n).get(d);
+			Stage.field(sum, "n").setInt(one, 4);
+			Stage.field(sum, "ms").setLong(one, 44 * 60_000L);
+			Stage.field(sum, "coins").setDouble(one, n.equals("search") ? 26e6 : 34e6);
+		}
+		Stage.set(log, "data", d);
+		if (!shaft) return;
+		var began = hunt.getClass().getDeclaredMethod("began", long.class);
+		began.setAccessible(true);
+		began.invoke(hunt, now - 95_000);
+		dev.skyglass.mining.ShaftHunt.gain("FINE_ONYX_GEM", 2.14e6);
 	}
 
 	static List<Widget> profit(Font f) throws ReflectiveOperationException {
@@ -119,6 +173,9 @@ final class Cards {
 			prices(SLAIN);
 			prices(GHOSTLY);
 			out.add(card(f, "MINING", true, 17_040_000, 74.7e6, null, MINED));
+			gemstones();
+			out.add(card(f, "GEMS", false, 2_520_000, 9e6, null, GEMS));
+			out.add(card(f, "GEMS", true, 17_040_000, 9e6, null, GEMS));
 			out.add(card(f, "MINING", false, 2_520_000, 20e6, (w, m, all) -> {
 				w.band(Signs.PICKAXE, "This session", Hues.MINING);
 				w.row("Commissions", "12").sign(Signs.CHECK, Hues.COMMISSIONS);

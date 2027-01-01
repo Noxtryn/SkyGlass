@@ -20,7 +20,7 @@ import net.minecraft.world.item.ItemStack;
  * each part with its switch. What a stack gets is worked out once per stack,
  * not per frame.
  * <p>
- * Each part has its switch; the Ghost overlay is a resource pack of its own ({@link dev.skyglass.combat.GhostAreaPack}).
+ * Each part has its switch; the Ghost look is part of the SkyGlass Pack ({@link dev.skyglass.combat.GhostAreaPack}).
  */
 public final class SkinSwap {
 	private SkinSwap() {
@@ -46,7 +46,7 @@ public final class SkinSwap {
 			GlassConfig cfg = GlassConfig.get();
 			// 4.34 (the owner): over Aetherion too - SkyGlass's icons are drawn on top of the pack's, each part with its switch
 			int on = (cfg.skinMenuStar ? STAR : 0) | (cfg.skinMarket ? MARKET : 0) | (cfg.skinMenuIcons ? ICONS : 0) | (cfg.skinFiller ? PANES : 0);
-			parts = on == 0 || !BoardReader.onHypixel() || !IconPack.selected() ? 0 : on; // 4.35: the pictures are a pack of their own
+			parts = on == 0 || !BoardReader.onHypixel() || !IconPack.selected() ? 0 : on; // the pictures come with the SkyGlass Pack
 		}
 		return parts;
 	}

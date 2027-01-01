@@ -7,7 +7,7 @@ import java.util.Locale;
  * Fine. Counting every quality as Fine makes the row right whatever comes in - the Rough and Flawed the compactor takes count minus, the
  * Fine it makes plus - and a Rough or Flawed drop shows as a part of a Fine. Pure (tests).
  */
-final class GhostGems {
+public final class GhostGems {
 	private GhostGems() {
 	}
 
@@ -18,7 +18,7 @@ final class GhostGems {
 	 * The gemstone's SkyBlock id ("ROUGH_JADE_GEM") from the tracker's key or the item's name ("Rough Jade Gemstone", glyph or colours
 	 * before it are fine), or null when it is no gemstone.
 	 */
-	static String id(String key, String name) {
+	public static String id(String key, String name) {
 		java.util.regex.Matcher m = key == null ? null : BY_KEY.matcher(key.strip().toUpperCase(Locale.ROOT).replace(' ', '_'));
 		if (m != null && m.matches()) return m.group(1) + "_" + m.group(2) + "_GEM";
 		m = name == null ? null : BY_NAME.matcher(dev.skyglass.util.Rx.noCodes(name));

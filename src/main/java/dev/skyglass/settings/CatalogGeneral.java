@@ -86,6 +86,10 @@ final class CatalogGeneral {
 				.group("Held items", "",
 						feature("Held item in third person", c -> c.handThirdPerson, (c, v) -> c.handThirdPerson = v)
 								.note("Where it is in first person, as big and with the same swing").keywords("held item hud hand third person f5 perspective view viewmodel"),
+						sw("Your figure only walks", c -> c.figureOnlyWalks, (c, v) -> c.figureOnlyWalks = v).when(c -> c.handThirdPerson)
+								.note("No second swing: only the item at the edge moves").keywords("third person swing animation figure character double attack arm"),
+						sw("Hide yourself looking up", c -> c.figureGoneUp, (c, v) -> c.figureGoneUp = v)
+								.note("In third person: back as soon as your head is out of the way").keywords("third person look up below figure player hide head camera f5"),
 						feature("Customize held items", c -> c.visualHandEnabled, (c, v) -> c.visualHandEnabled = v),
 						slider("Offset sideways", -.5, .5, .05, c -> c.visualHandX, (c, v) -> c.visualHandX = (float) v, Catalog::signedOffset).when(c -> c.visualHandEnabled),
 						slider("Offset up and down", -.5, .5, .05, c -> c.visualHandY, (c, v) -> c.visualHandY = (float) v, Catalog::signedOffset).when(c -> c.visualHandEnabled),
@@ -95,12 +99,7 @@ final class CatalogGeneral {
 						feature("Steady hand", c -> c.steadyHand, (c, v) -> c.steadyHand = v)
 								.note("Keeps the hand steady when item data updates").keywords("hand bob swap animation item update drill reequip"));
 		Page visuals = page("Visuals", "How the world looks: textures, shader, colours, motion and your hand.", Symbols.APPEARANCE, Ui.INDIGO)
-				.group("SkyGlass Icons", "The menu icons that come with SkyGlass. Only pictures change - names, lore and clicks stay the server's. When the SkyGlass Pack brings the modern ones, they are on with it.",
-						sw("SkyGlass Icons pack", c -> dev.skyglass.packs.IconPack.selected(), (c, v) -> dev.skyglass.packs.IconPack.set(v))
-								.note("The pack with every icon below. Switching loads the game's textures anew").keywords("skyglass icons resource pack texture menu above"),
-						seg("Icon style", new String[] {"Classic", "Modern"}, c -> dev.skyglass.packs.IconPack.theme() == 2 ? 1 : 0,
-								(c, v) -> dev.skyglass.packs.IconPack.theme(v + 1)).when(c -> dev.skyglass.packs.IconPack.selected())
-								.note("Classic: coloured tiles. Modern: only the symbol, no tile").keywords("icon theme style modern classic symbol tile"),
+				.group("SkyGlass Icons", "The menu icons of the SkyGlass Pack. Only pictures change - names, lore and clicks stay the server's. They show while the pack is on.",
 						feature("SkyGlass diamond for the SkyBlock menu", c -> c.skinMenuStar, (c, v) -> {
 							c.skinMenuStar = v;
 							dev.skyglass.packs.SkinSwap.changed();
@@ -117,13 +116,20 @@ final class CatalogGeneral {
 						feature("Quiet filler panes", c -> c.skinFiller, (c, v) -> {
 							c.skinFiller = v;
 							dev.skyglass.packs.SkinSwap.changed();
-						}).recommended().note("The empty glass panes of a menu step back").keywords("filler pane glass empty slot menu texture"),
-						sw("Ghost overlay pack", c -> dev.skyglass.combat.GhostAreaPack.selected(), (c, v) -> dev.skyglass.combat.GhostAreaPack.set(v))
-								.note("The Mist's look as a resource pack. Switching loads the game's textures anew").keywords("ghost overlay resource pack mist texture"))
+						}).recommended().note("The empty glass panes of a menu step back").keywords("filler pane glass empty slot menu texture"))
 				.group("Hub map", "The map that hangs in the Hub, with a picture of your own. Only you see it.",
 						feature("Your picture on the Hub's map", c -> c.hubMap, (c, v) -> c.hubMap = v).essential().keywords("hub map picture png image custom url link wall frames"),
 						screen("Choose the picture", p -> new dev.skyglass.world.HubMapScreen(p), dev.skyglass.world.HubMap::word)
 								.note("A file or a link; also with /sg hubmap").keywords("hub map picture png jpg gif image custom url link file wall frames"))
+				.group("Sky", "",
+						feature("SkyGlass sky", c -> c.clearSky, (c, v) -> c.clearSky = v).note("The same clear day on every island, without clouds and stars")
+								.keywords("sky day night time always day clouds stars sun blue skybox light"),
+						menu("Blue of the sky", new String[] {"Light", "Medium", "Deep"}, c -> Math.clamp(c.clearSkyDepth, 0, 2), (c, v) -> c.clearSkyDepth = v)
+								.when(c -> c.clearSky).keywords("sky colour color blue light deep"),
+						seg("Light and air of the islands", new String[] {"Off", "Minimal", "Full"}, c -> Math.clamp(c.mood, 0, 2), (c, v) -> c.mood = v)
+								.note("Its own haze under the ground, slightly tinted light, clear blue water").keywords("fog mood water colour color light cave mines"),
+						menu("Sky, air and effects at once", new String[] {"Your own", "Calm", "Normal", "Full"}, Catalog::look, Catalog::look)
+								.note("Sets the sky, the air, the island sounds and the effects").keywords("preset calm normal full look"))
 				.group("World shader", "",
 						feature("SkyGlass shader", c -> c.visualShader, (c, v) -> c.visualShader = v).note("Pauses while an Iris shader pack is active"),
 						button("Aurora-inspired preset", () -> visualPreset(true)).when(c -> c.visualShader),
@@ -188,7 +194,9 @@ final class CatalogGeneral {
 						seg("Sound pack", dev.skyglass.sound.SoundPack.labels(), c -> dev.skyglass.sound.SoundPack.chosen().ordinal(), dev.skyglass.sound.SoundPack::choose).when(c -> c.tones).keywords("sound pack style neon click rave choir music theme"),
 						button("Hear a rare drop", () -> dev.skyglass.sound.Tones.sample(dev.skyglass.sound.Tone.RARE)).when(c -> c.tones).keywords("sound test listen preview drop"),
 						slider("How loud", 0.1, 1.0, 0.05, c -> c.toneVolume, (c, v) -> c.toneVolume = (float) v, PCT).when(c -> c.tones).keywords("volume sound loud quiet"),
-						sw("With windows and switches, too", c -> c.toneTouch, (c, v) -> c.toneTouch = v).when(c -> c.tones).keywords("click tick sound menu interface switch window"))
+						sw("With windows and switches, too", c -> c.toneTouch, (c, v) -> c.toneTouch = v).when(c -> c.tones).keywords("click tick sound menu interface switch window"),
+						seg("Sounds of the islands", new String[] {"Off", "Quiet", "Normal"}, c -> Math.clamp(c.ambience, 0, 2), (c, v) -> c.ambience = v)
+								.note("Wind, cave, leaves or embers; no music").keywords("ambience ambient sound wind cave forest loop"))
 				.group("Darker glass", "",
 						sw("Darken glass surfaces", c -> c.visualDarkMode, (c, v) -> c.visualDarkMode = v).when(glass).note("Every card, overlay and menu").keywords("darker surface dark glass black"),
 						sw("Animate it", c -> c.visualDarkAnimation, (c, v) -> c.visualDarkAnimation = v).when(glass))

@@ -12,7 +12,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const data = 'src/main/resources/assets/skyglass/data';
 // 4.35: the pictures and their model files are the resource pack "SkyGlass Icons"
-const assets = 'src/main/resources/resourcepacks/skyglass_icons/assets/skyglass';
+const assets = 'build/pack/skyglass_icons/assets/skyglass';
 const rows = readFileSync(`${data}/menu_skins.tsv`, 'utf8').split(/\r?\n/).filter(l => l.trim() && !l.startsWith('#')).map(l => l.split('\t'));
 const names = [...rows.map(r => r[0].trim()), 'skyblock_menu', 'filler'];
 const large = new Set([...rows.filter(r => r[2]?.trim() === 'market').map(r => r[0].trim()), 'skyblock_menu']);

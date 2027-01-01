@@ -510,7 +510,7 @@ public final class SeaCreatures {
 		top.sort((a, b) -> b.getValue() - a.getValue());
 		int rows = Math.max(0, Math.min(cfg.fishingTrackerRows, top.size()));
 		for (Map.Entry<String, Integer> e : top.subList(0, rows)) {
-			w.row(null, e.getKey(), 0xFF000000 | Glass.lighten(COLORS.getOrDefault(e.getKey(), 0xE4EAF4), 0.25f), grouped(e.getValue()), "").sign(Signs.FISH).share(e.getValue() / (double) Math.max(1, s.total));
+			w.row(null, e.getKey(), 0xFF000000 | Glass.lighten(COLORS.getOrDefault(e.getKey(), 0xE4EAF4), 0.25f), grouped(e.getValue()), "").sign(Signs.SEA_CREATURE).share(e.getValue() / (double) Math.max(1, s.total));
 			if (e.getKey().equals(lastName)) w.lit(lastNameAt);
 		}
 		w.band(Signs.TARGET, "Around you", Hues.SKILL);
@@ -525,10 +525,10 @@ public final class SeaCreatures {
 		for (Near n : near) { // "500k/1.2M❤": a bar that drains with its health
 			if (n.frac() < 0) w.row(null, n.name(), 0xFFFF7AD9, n.hp(), "");
 			else w.bar(null, n.name(), 0xFFFF7AD9, n.hp(), "", n.frac(), n.frac() > 0.5f ? 0x6BE68A : n.frac() > 0.2f ? 0xFFC94A : 0xFF5555);
-			w.sign(Signs.SKULL);
+			w.sign(Signs.RARE_CATCH);
 		}
 		if (cfg.fishingGoldenTimer && goldenFrom > 0 && dev.skyglass.board.BoardReader.island() == dev.skyglass.board.Island.CRIMSON)
-			w.row(null, "Golden fish", Ui.FIELD, mmss((now - goldenFrom) / 1000), "", 0xFFFFC94A).sign(Signs.STAR);
+			w.row(null, "Golden fish", Ui.FIELD, mmss((now - goldenFrom) / 1000), "", 0xFFFFC94A).sign(Signs.TROPHY_FISH);
 		return w;
 	}
 

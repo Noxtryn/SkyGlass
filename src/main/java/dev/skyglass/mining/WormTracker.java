@@ -220,7 +220,7 @@ public final class WormTracker {
 	private static final int WIDTH = 160;
 
 	private static Widget build(GlassConfig cfg, boolean scatha, boolean fish, long now) {
-		Widget w = Widget.of("worms", scatha ? Signs.PICKAXE : Signs.HOOK, PINK, scatha ? "Scatha farming" : "Worm fishing", WIDTH);
+		Widget w = Widget.of("worms", scatha ? Signs.PICKAXE : Signs.SEA_WORM, PINK, scatha ? "Scatha farming" : "Worm fishing", WIDTH);
 		if (scatha) {
 			w.hero(String.valueOf(worms + scathas), worms + scathas == 1 ? "worm" : "worms").heroColor(0xFF000000 | Bands.readable(PINK));
 			long left = COOLDOWN_MS - (now - lastSpawn);
@@ -233,7 +233,7 @@ public final class WormTracker {
 		}
 		if (fish) {
 			if (scatha) w.band(Signs.HOOK, "Worm fishing", Hues.FISHING);
-			w.bar(null, "Worms around you", Ui.FIELD, fishWorms + " / " + cfg.wormCap, "", Math.min(1f, fishWorms / (float) cfg.wormCap), Hues.FISHING).sign(Signs.FISH, Hues.FISHING);
+			w.bar(null, "Worms around you", Ui.FIELD, fishWorms + " / " + cfg.wormCap, "", Math.min(1f, fishWorms / (float) cfg.wormCap), Hues.FISHING).sign(Signs.SEA_WORM, Hues.FISHING);
 		}
 		return w;
 	}

@@ -120,8 +120,8 @@ SkyGlass runs on your computer. Almost everything it does stays there. Only thes
 
 ## Waypoint routes from the web
 
-- **Only when you ask for one:** opening the route catalog (it asks for the version of the routes you installed from it), searching
-  it, clicking a route or installing one (yourself, or SkyGlass AI when you ask it for a route), or pasting a waypointermod.com link,
+- **Only when you ask for one:** opening the route catalog (it reads the list of public routes, and the version of those you installed),
+  clicking a route or installing one (yourself, or SkyGlass AI when you ask it for a route), or pasting a waypointermod.com link,
   downloads that list or route from
   waypointermod.com. The site sees the request (your address, like any website you open) - nothing about your account or your game.
 

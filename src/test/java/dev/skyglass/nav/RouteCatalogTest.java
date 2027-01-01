@@ -55,4 +55,32 @@ class RouteCatalogTest {
 		assertEquals("3 points  ·  70 blocks  ·  by M2AT, version 2", RouteCatalog.summary(List.of(open)));
 		assertEquals("2 routes  ·  6 points  ·  190 blocks  ·  loops  ·  by M2AT, version 2", RouteCatalog.summary(List.of(open, loop)));
 	}
+
+	@Test void everyRouteHasItsShelf() {
+		assertEquals(RouteCatalog.Shelf.SHAFTS, RouteCatalog.shelf("Jasper route", "mineshaft_jasper"));
+		assertEquals(RouteCatalog.Shelf.SHAFTS, RouteCatalog.shelf("Routes for every Mineshaft", "multiple"));
+		assertEquals(RouteCatalog.Shelf.MINING, RouteCatalog.shelf("Picko Mineshaft Spawning", "dwarven_mines"));
+		assertEquals(RouteCatalog.Shelf.MINING, RouteCatalog.shelf("Automaton Spawns", "crystal_hollows_structure_lost_precursor_city"));
+		assertEquals(RouteCatalog.Shelf.FORAGING, RouteCatalog.shelf("Helix", "torrhus_canyon"));
+		assertEquals(RouteCatalog.Shelf.ISLANDS, RouteCatalog.shelf("Relics", "spiders_den"));
+		assertEquals(RouteCatalog.Shelf.SHAFTS, RouteCatalog.shelf("Onyx 2 mineshaft", "Mineshaft"));
+	}
+
+	@Test void theMineshaftsComeWithTheMod() {
+		var all = RouteCatalog.mineshafts();
+		assertEquals(18, all.size());
+		for (var l : all) {
+			var routes = RouteCatalog.readOnce(l.id()).join();
+			assertEquals(l.points(), routes.getFirst().points().size());
+			assertEquals(l.id(), routes.getFirst().source()); // so the card says "Installed"
+			assertEquals(Island.MINESHAFT, RouteText.island(routes.getFirst().island()));
+			assertEquals(RouteBrain.Order.LOOP, RouteBrain.order(routes.getFirst().points(), routes.getFirst().loop(), routes.getFirst().mode()));
+		}
+	}
+
+	@Test void whatCannotBeInstalledIsNotOffered() {
+		assertFalse(RouteCatalog.fits(com.google.gson.JsonParser.parseString("{\"zoneId\":\"dungeon\",\"waypointCount\":50,\"groupCount\":2}").getAsJsonObject()));
+		assertFalse(RouteCatalog.fits(com.google.gson.JsonParser.parseString("{\"zoneId\":\"hub\",\"waypointCount\":2067,\"groupCount\":1}").getAsJsonObject()));
+		org.junit.jupiter.api.Assertions.assertTrue(RouteCatalog.fits(com.google.gson.JsonParser.parseString("{\"zoneId\":\"multiple\",\"waypointCount\":1338,\"groupCount\":18}").getAsJsonObject()));
+	}
 }

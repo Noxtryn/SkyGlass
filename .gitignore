@@ -24,6 +24,7 @@ desktop.ini
 
 # Local archives and raw design drafts (finished assets go to src/main/resources or docs/brand)
 *.zip
+!pack/SkyGlass Pack.zip
 brand-incoming/*
 !brand-incoming/README.md
 

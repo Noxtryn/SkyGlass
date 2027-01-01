@@ -24,11 +24,16 @@ public abstract class EntityRenderDispatcherMixin {
 	@Inject(method = "extractEntity", at = @At("RETURN"))
 	private <E extends Entity> void skyglass$glide(E entity, float partialTick, CallbackInfoReturnable<EntityRenderState> cir) {
 		dev.skyglass.teleport.SmoothTeleport.carry(entity, cir.getReturnValue());
+		dev.skyglass.world.ThirdPersonHand.still(entity, cir.getReturnValue());
 	}
 
 	@Inject(method = "shouldRender", at = @At("HEAD"), cancellable = true)
 	private <E extends Entity> void skyglass$hideHooks(E entity, Frustum frustum, double x, double y, double z, CallbackInfoReturnable<Boolean> cir) { // #mc26.2
 	//#mc26.3 private <E extends Entity> void skyglass$hideHooks(E entity, Frustum frustum, double x, double y, double z, float partial, CallbackInfoReturnable<Boolean> cir) {
+		if (dev.skyglass.world.ThirdPersonHand.gone(entity)) { // you look up from behind you: no view of yourself from below
+			cir.setReturnValue(false);
+			return;
+		}
 		if (dev.skyglass.teleport.SmoothTeleport.carries(entity)) { // it is where the camera looks, not yet where the teleport put it
 			cir.setReturnValue(true);
 			return;

@@ -89,7 +89,7 @@ public final class HuntingBox {
 			count += r.owned();
 		}
 		rows.sort(Comparator.comparingDouble((Row r) -> r.owned() * r.each()).reversed().thenComparing(Row::name));
-		Widget w = Widget.of("huntingbox", Signs.SHARD, 0x4FE0F0, "Hunting Box", 180);
+		Widget w = Widget.of("huntingbox", Signs.HUNTING_BOX, 0x4FE0F0, "Hunting Box", 180);
 		if (total >= 1) w.hero(Prices.fmt(total), "coins").heroSign(Signs.COIN).heroColor(0xFF000000 | dev.skyglass.mmm.MoneyCards.GOLD);
 		else w.hero(String.format(Locale.ROOT, "%,d", count), "shards").heroColor(0xFF6FE8F5);
 		w.band(Signs.SHARD, "On this page", 0x4FE0F0, String.format(Locale.ROOT, "%,d shards", count));

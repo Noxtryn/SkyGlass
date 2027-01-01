@@ -5,8 +5,8 @@ import java.util.Locale;
 import net.minecraft.client.Minecraft;
 
 /**
- * The FPS brake (27.12.2026): when the frames stay under the wanted number, SkyGlass's own effects step back - first to Minimal without flowing
- * light, then off - and come back when there is room again. Your settings are not touched: {@link #cap} only lowers what is read from them.
+ * The FPS brake (27.12.2026): when the frames stay under the wanted number, SkyGlass's own effects step back - to Minimal without flowing
+ * light, never off (1.1.2027: the moments went with them) - and come back when there is room again. Your settings are not touched: {@link #cap} only lowers what is read from them.
  */
 public final class Brake {
 	private Brake() {
@@ -16,8 +16,8 @@ public final class Brake {
 	static final long DOWN = 2_000_000_000L;
 	/** Clearly over the goal for this long: one step up. It doubles whenever that step was wrong, up to {@link #LONGEST}. */
 	static final long UP = 10_000_000_000L, LONGEST = 160_000_000_000L;
-	/** A step up needs this much more than the goal. */
-	private static final double ROOM = 1.15;
+	/** A step up needs this much more than the goal, and never more frames than {@link #MORE}: with a goal of 120 it asked for 135 and hardly ever got them. */
+	private static final double ROOM = 1.15, MORE = 8;
 	/** A longer pause between two frames is a menu, a warp or a loading screen, no slow frame. */
 	private static final long GAP = 400_000_000L;
 
@@ -66,8 +66,8 @@ public final class Brake {
 		mean = mean == 0 ? d : mean + (d - mean) * Math.min(1, d / 2.5e8); // about the last quarter of a second
 		double fps = 1e9 / mean;
 		slow = fps < goal ? slow + d : 0;
-		fast = fps > Math.min(goal * ROOM, goal + 15) ? fast + d : 0;
-		if (slow >= DOWN && step < 2) {
+		fast = fps > Math.min(goal * ROOM, goal + MORE) ? fast + d : 0;
+		if (slow >= DOWN && step < 1) {
 			if (raised != 0 && now - raised < UP) wait = Math.min(LONGEST, wait * 2); // it had just come back: longer until the next try
 			raised = 0;
 			step++;
@@ -88,7 +88,7 @@ public final class Brake {
 		slow = fast = 0;
 	}
 
-	/** 0: everything as set, 1: at most Minimal, 2: no effects. */
+	/** 0: everything as set, 1: at most Minimal. */
 	public static int step() {
 		return step;
 	}
@@ -101,7 +101,7 @@ public final class Brake {
 	static String word() {
 		GlassConfig c = GlassConfig.get();
 		if (!c.fpsBrake) return "FPS brake: off.";
-		return String.format(Locale.ROOT, "FPS brake (%d): %s", c.fpsGoal, step == 0 ? "not needed, effects as you set them." : step == 1 ? "effects at Minimal for now." : "effects off for now.");
+		return String.format(Locale.ROOT, "FPS brake (%d): %s", c.fpsGoal, step == 0 ? "not needed, effects as you set them." : "effects at Minimal for now.");
 	}
 
 	static void clear() {

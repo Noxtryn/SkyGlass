@@ -238,7 +238,7 @@ public final class DianaCard {
 		double allTime = before + MONEY.profit(), shown = fx ? before + MONEY.shownValue() : allTime;
 		double hours = allMs / 3_600_000.0;
 		long secs = allMs / 1000;
-		dev.skyglass.ui.Widget w = dev.skyglass.ui.Widget.of("diana", Signs.SHOVEL, GOLD, "Diana", WIDTH)
+		dev.skyglass.ui.Widget w = dev.skyglass.ui.Widget.of("diana", Signs.DIANA_DIG, GOLD, "Diana", WIDTH)
 				.trailing((secs >= 3600 ? secs / 3600 + "h " : "") + (secs / 60 % 60) + "m " + (secs % 60 < 10 ? "0" : "") + secs % 60 + "s" + (paused ? " · paused" : ""));
 		float fresh = fx ? MONEY.fresh(now) : 0f;
 		w.hero(shown >= 100_000_000 ? Prices.fmt(shown) : dev.skyglass.util.Num.grouped(Math.round(shown)), "coins").heroSign(Signs.COIN)
@@ -267,7 +267,7 @@ public final class DianaCard {
 		for (String r : RARE) { // the four rare ones, each in its colour: how many, and how many mobs since the last
 			long n = total.rare.getOrDefault(r, 0L), since = total.since.getOrDefault(r, 0L);
 			if (n == 0 && since == 0 && !r.equals("Minos Inquisitor")) continue;
-			w.row(null, r, n > 0 ? rareColor(r) : MoneyCards.QUIET, n + "×", since + " since").sign(Signs.SKULL).lit(LIT.getOrDefault(r, 0L));
+			w.row(null, r, n > 0 ? rareColor(r) : MoneyCards.QUIET, n + "×", since + " since").sign(r.equals("Minos Inquisitor") ? Signs.INQUISITOR : Signs.SKULL).lit(LIT.getOrDefault(r, 0L));
 		}
 		long inqs = total.rare.getOrDefault("Minos Inquisitor", 0L), sinceChim = total.sinceDrop.getOrDefault(DianaRewards.CHIMERA, 0L);
 		if (inqs > 0 && sinceChim > 0) w.row(null, "Inqs since Chimera", Ui.FIELD, String.valueOf(sinceChim), "", sinceChim >= 40 ? 0xFFFF6A5C : 0xFFFFD25A).sign(Signs.HOURGLASS);

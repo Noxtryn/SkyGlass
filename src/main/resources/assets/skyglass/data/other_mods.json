@@ -215,7 +215,9 @@
     {"group": "Mining", "what": "The forge is ready", "ours": {
       "forgeReadyTitle": {"skyocean": "mining.forgeReminder=on"}}},
     {"group": "Mining", "what": "Mining money", "ours": {
-      "gemstoneMoneyCard": {"skyhanni": "mining.gemstoneMoneyPerHour.enabled", "skysoft": "loot.profitTrackers.mining.enabled"}}},
+      "gemstoneMoneyCard": {"skysoft": "loot.profitTrackers.mining.enabled"}}},
+    {"group": "Mining", "what": "Gemstone money", "ours": {
+      "gemShaftCard": {"skyhanni": "mining.gemstoneMoneyPerHour.enabled"}}},
 
     {"group": "Combat", "what": "Slayer boss: health and time", "ours": {
       "slayerBossCard": {"skyhanni": "combat.damageIndicator.enabled", "skyblocker": "slayers.displayBossbar"}}},

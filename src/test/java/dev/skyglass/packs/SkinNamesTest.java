@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonParser;
 import java.awt.image.BufferedImage;
+import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -48,9 +49,26 @@ class SkinNamesTest {
 		assertEquals("sell_now", SkinNames.of("Sell Inventory Now"));
 		assertEquals("history", SkinNames.of("Bazaar History"));
 		assertNull(SkinNames.of("Create BIN Auction"), "that button's red and green say whether it is ready");
-		assertNull(SkinNames.of("Crimson Isle"));
+		assertEquals("loc_crimson", SkinNames.of("§aCrimson Isle"), "a place, as the Bestiary names it");
 		assertTrue(SkinNames.market("cat_weapons") && SkinNames.market("orders"));
 		assertTrue(!SkinNames.market("close"));
+	}
+
+	/** Phase 3 of the icons (1.1.2027): bosses, events with their count, stats with their symbol. */
+	@Test void bossesEventsAndStats() {
+		assertEquals("revenant", SkinNames.of("§c☠ §eRevenant Horror"));
+		assertEquals("voidgloom", SkinNames.of("Voidgloom Seraph IV"));
+		assertEquals("sven", SkinNames.of("Sven Packmaster RNG Meter"));
+		assertEquals("essence_wither", SkinNames.of("Wither Essence Shop"));
+		assertEquals("spooky", SkinNames.of("540th Spooky Festival"));
+		assertEquals("jerry", SkinNames.of("1,503rd Season of Jerry"));
+		assertNull(SkinNames.of("540th Something Else"));
+		assertEquals("st_strength", SkinNames.of("\uE00D Strength"));
+		assertEquals("st_mining_speed", SkinNames.of("\uE01C Mining Speed 7,655"));
+		assertEquals("st_crit_chance", SkinNames.of("\uE02C Crit Chance 80%"));
+		assertNull(SkinNames.of("Strength"), "without its symbol it could be a loadout");
+		assertNull(SkinNames.of("\uE01C Ore Fortune 34"));
+		assertNull(SkinNames.of("✦ Hyperion"));
 	}
 
 	@Test void skillsByNameAndLevel() {
@@ -80,6 +98,14 @@ class SkinNamesTest {
 	}
 
 	@Test void everyIconHasItsPictureAndModelFiles() throws Exception {
+		org.junit.jupiter.api.Assumptions.assumeTrue(PackCarrier.carries(), "this build carries no pack (-Ppack)");
+		try (InputStream in = SkinNames.class.getResourceAsStream(PackCarrier.ZIP); var zip = new java.util.zip.ZipInputStream(in)) {
+			for (var e = zip.getNextEntry(); e != null; e = zip.getNextEntry()) {
+				// the public pack has the icons in itself (they work without Catharsis), the owner's in a layer of their own
+				String at = e.getName().startsWith(LAYER) ? LAYER : e.getName().startsWith(PLAIN) ? PLAIN : null;
+				if (at != null && e.getName().contains("/gui/")) PACK.put(e.getName().substring(at.length()), zip.readAllBytes());
+			}
+		}
 		Set<String> icons = new LinkedHashSet<>(SkinNames.all().values());
 		icons.addAll(List.of("filler", "skyblock_menu", "price", "duration", "skill_farming", "skill_mining", "skill_combat"));
 		List<String> wrong = new ArrayList<>();
@@ -94,15 +120,19 @@ class SkinNamesTest {
 				assertEquals(model, JsonParser.parseReader(new InputStreamReader(shape, StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonObject("textures").get("layer0").getAsString());
 				BufferedImage image = ImageIO.read(picture);
 				assertNotNull(image, icon);
-				int size = SkinNames.market(icon) || icon.equals("skyblock_menu") ? 256 : 128;
-				if (image.getWidth() != size || image.getHeight() != size) wrong.add(icon + ": " + image.getWidth() + "x" + image.getHeight() + " instead of " + size);
+				if (image.getWidth() != 256 || image.getHeight() != 256) wrong.add(icon + ": " + image.getWidth() + "x" + image.getHeight() + " instead of 256");
 				if ((image.getRGB(0, 0) >>> 24) != 0) wrong.add(icon + ": its corner is not see-through");
 			}
 		}
 		assertEquals(List.of(), wrong);
 	}
 
-	private static java.io.InputStream open(String path) {
-		return SkinNames.class.getResourceAsStream("/resourcepacks/skyglass_icons/assets/skyglass/" + path);
+	private static final String LAYER = "skyglass_menu_icons/assets/skyglass/", PLAIN = "assets/skyglass/";
+	/** The icons' layer of the pack in this build. */
+	private static final java.util.Map<String, byte[]> PACK = new java.util.HashMap<>();
+
+	private static InputStream open(String path) {
+		byte[] b = PACK.get(path);
+		return b == null ? null : new java.io.ByteArrayInputStream(b);
 	}
 }

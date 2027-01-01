@@ -277,18 +277,73 @@ def one(what):
 
 
 def gemstone():
-    """A single positional accent over the game's glass break. No melody, no room tail."""
+    """Four complete one-shots. The kick stays in tune as the short glass resonances change."""
     global rng
-    rng = np.random.default_rng(42)
-    x = make(.14, .72,
-             (kick, 0, .66, 1.6, .075),
-             (thock, 0, 415, .36, .013),
-             (steel, .008, .065, .045, 0, 1560),
-             (saw, .004, 'C4', .075, .065, 1350, 390, .018, 0, .001, 2, 6, 1))
-    sound(['-af', 'pan=mono|c0=0.5*c0+0.5*c1,lowpass=f=3800', '-c:a', 'libvorbis', '-q:a', '6', os.path.join(OUT, 'gemstone_break.ogg')], pcm(x))
+    for i, (suffix, pitch) in enumerate((('', None), ('_low', 'C4'), ('_mid', 'Eb4'), ('_high', 'G4'))):
+        rng = np.random.default_rng(726 + i)
+        parts = [(kick, 0, .85, 1.85, .092),
+                 (thock, .001, 345, .24, .011),
+                 (snap, .001, .26, 900, 3600, .012)]
+        # Small shards fall in quick succession, with the brightest ones dying first.
+        for delay, freq, gain in ((.002, 1260, .16), (.014, 1780, .115), (.030, 940, .105), (.049, 1430, .058)):
+            parts.append((steel, delay + rng.uniform(0, .003), gain, .047, 0, freq * rng.uniform(.94, 1.06)))
+        if pitch:
+            parts.extend([(saw, .004, pitch, .21, .095, 1320, 360, .018, 0, .002, 2, 5, .45),
+                          (steel, .008, .29, .115, 0, note(pitch) * 2)])
+        x = make(.18, .77, *parts)
+        sound(['-af', 'pan=mono|c0=0.5*c0+0.5*c1,lowpass=f=3200', '-c:a', 'libvorbis', '-q:a', '6',
+               os.path.join(OUT, f'gemstone_break{suffix}.ogg')], pcm(x))
+
+
+
+def mining():
+    """1.1.2027: breaks without the kick's bass - a crystal that is tapped, a soft thock - and what answers a mark, an empty vein, a corpse."""
+    global rng
+    flat = ['-af', 'pan=mono|c0=0.5*c0+0.5*c1', '-c:a', 'libvorbis', '-q:a', '6']
+    for i in range(4):
+        rng = np.random.default_rng(1101 + i)
+        bend = (1, 1.018, .985, 1.008)[i]  # one note, four strokes: the climb has to stay in tune
+        sound([*flat, os.path.join(OUT, f'gem_crystal_{i + 1}.ogg')], pcm(make(.24, .62, (thock, 0, 640 * bend, .5, .010), (snap, 0, .16, 2200, 9000, .010),
+            (steel, .001, .55, .13, 0, note('C6')), (steel, .002, .20, .09, 0, note('G6') * bend), (steel, rng.uniform(.018, .030), .12, .05, 0, note('C7') * bend))))
+        sound([*flat, os.path.join(OUT, f'gem_thock_{i + 1}.ogg')], pcm(make(.16, .66, (thock, 0, note('C5') * .8 * bend, 1, .026), (thock, .002, 980 * bend, .30, .008), (snap, 0, .10, 1500, 6000, .006))))
+    rng = np.random.default_rng(1120)
+    two = ['-c:a', 'libvorbis', '-q:a', '6']
+    sound([*two, os.path.join(OUT, 'mining_mark.ogg')], pcm(make(.7, .46, (thock, 0, 520, .35, .018), (steel, 0, .8, .34, -.15, note('C6')), (keys, 0, 'C5', .5, .5, .1), (steel, .045, .35, .26, .25, note('G6')), room=.16, wide=.6)))
+    sound([*two, os.path.join(OUT, 'mining_vein.ogg')], pcm(make(.9, .46, (whoosh, 0, .16, 900, 7000, .35), (keys, .05, 'G5', .6, .5, -.2), (steel, .05, .4, .22, -.2, note('G5')), (keys, .15, 'C6', .8, .7, .2), (steel, .15, .6, .40, .2, note('C6')), room=.22, wide=.8)))
+    sound([*two, os.path.join(OUT, 'mining_corpse.ogg')], pcm(make(1.1, .48, (thock, 0, 300, .7, .035), *[(keys, .07 + i * .075, m, .55 + .12 * i, .7, .25 * (-1) ** i) for i, m in enumerate(('Eb5', 'G5', 'Bb5', 'C6'))], (steel, .295, .4, .42, 0, note('C6')), room=.24, wide=.9)))
+
+
+def gems():
+    """1.1.2027: seven more ways a gemstone breaks. Small, dry and without bass; all on C, so the chain's climb stays in tune. Equally loud."""
+    global rng
+    C5, C6, G6, C7 = note('C5'), note('C6'), note('G6'), note('C7')
+    styles = {
+        'glass': lambda b: (.26, (thock, 0, C6 * b, .35, .008), (snap, 0, .10, 3000, 10000, .006), (steel, .001, .5, .10, 0, G6), (steel, .016, .30, .09, 0, C7 * b), (steel, .034, .16, .07, 0, C7 * 1.5)),
+        'marble': lambda b: (.15, (thock, 0, note('G5') * b, .8, .014), (thock, .017, C6, .5, .010), (snap, 0, .08, 2500, 8000, .004)),
+        'bubble': lambda b: (.17, (tape, 0, 'C6', .8, .07, 0, -9, 0), (thock, .001, C6 * b, .22, .006)),
+        'drop': lambda b: (.24, (tape, 0, 'G6', .6, .05, 0, -12, 0), (tape, .045, 'C7', .30, .05, 0, -7, 0), (thock, 0, C7 * b, .14, .004)),
+        'chime': lambda b: (.38, (thock, 0, C5 * 2 * b, .35, .012), (keys, 0, 'C6', .8, .32), (steel, .001, .12, .16, 0, C7)),
+        'ice': lambda b: (.18, (snap, 0, .42, 3500, 11000, .010), (steel, .001, .42, .05, 0, C7 * b), (thock, .011, G6, .30, .007), (snap, .020, .16, 5000, 12000, .008)),
+        'wood': lambda b: (.20, (thock, 0, C5 * b, .9, .045), (thock, .001, C6, .35, .020), (snap, 0, .05, 1200, 4000, .005)),
+    }
+    for s, (name, parts) in enumerate(styles.items()):
+        for i in range(4):
+            rng = np.random.default_rng(1200 + 10 * s + i)
+            length, *p = parts((1, 1.016, .986, 1.007)[i])
+            x = make(length, .62, *p)
+            m = x.mean(0)
+            loud = max(np.sqrt(np.mean(m[a:a + RATE // 20] ** 2)) for a in range(0, max(1, len(m) - RATE // 20), RATE // 200))
+            x = x * min(.19 / loud, .80 / np.abs(x).max())
+            hz, e = np.fft.rfftfreq(x.shape[1], 1 / RATE), (np.abs(np.fft.rfft(x)) ** 2).sum(0)
+            print(f'{name}_{i + 1} loud {20 * np.log10(min(.19, loud * .80 / .62)):.1f} dB  under 250 Hz {100 * e[hz < 250].sum() / e.sum():.1f} %  centre {(hz * e).sum() / e.sum():.0f} Hz')
+            sound(['-af', 'pan=mono|c0=0.5*c0+0.5*c1', '-c:a', 'libvorbis', '-q:a', '6', os.path.join(OUT, f'gem_{name}_{i + 1}.ogg')], pcm(x))
 
 
 if __name__ == '__main__':
+    if sys.argv[1:] == ['mining']: sys.exit(mining())
+    if sys.argv[1:] == ['gems']: sys.exit(gems())
+    mining()
+    gems()
     gemstone()
     with multiprocessing.Pool(min(4, os.cpu_count())) as pool:
         made = dict(pool.map(one, [(p, n) for p in PACKS for n in ORDER], 1))

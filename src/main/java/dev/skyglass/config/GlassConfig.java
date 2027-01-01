@@ -547,6 +547,8 @@ public final class GlassConfig {
 	public int coldWarnAt = 50;
 	/** 1.56.0: the break timer under the crosshair - green ("NEXT") once the block is as good as broken (its time minus your ping). */
 	public boolean breakTimer = true;
+	/** 1.1.2027: the gemstone you mine turns green itself the moment you can go on to the next one (tick gliding). */
+	public boolean tickGlide = true;
 	/** 15.12.2026: the pickaxe ability's cooldown as a ring at the crosshair; the blocks a Pickobulus would hit. */
 	public boolean abilityRing = true, pickoPreview = true;
 	public int breakTimerLead = 0;
@@ -699,6 +701,12 @@ public final class GlassConfig {
 	public boolean hideEffectParticles = false;
 	/** The item in your hand does not dip when only its data changes (drill fuel, cooldowns, counters). */
 	public boolean steadyHand = false;
+	/** 1.1.2027: SkyGlass's own sky, the same clear day everywhere (world/ClearSky), and how deep its blue is (0 light, 1 medium, 2 deep). */
+	public boolean clearSky = false;
+	public int clearSkyDepth = 1;
+	/** world/Mood and sound/Ambience: 0 off, 1 and 2 more of it. */
+	public int mood = 0;
+	public int ambience = 0;
 	public boolean visualShader = false;
 	public float visualSaturation = 1.15f;
 	public float visualMotionBlur = 0.25f;
@@ -714,6 +722,10 @@ public final class GlassConfig {
 	public boolean visualRenderOptimizer = false;
 	/** 25.12.2026: the item in your hand in third person, too, where it is in first person (world/ThirdPersonHand). */
 	public boolean handThirdPerson = true;
+	/** 1.1.2027: with it your own figure does not swing as well - the item at the edge does (world/ThirdPersonHand). */
+	public boolean figureOnlyWalks = true;
+	/** 1.1.2027: looking up from behind you, your own figure is not drawn - you would see it from below. */
+	public boolean figureGoneUp = true;
 	public boolean visualHandEnabled = false;
 	public float visualHandX = 0f, visualHandY = 0f, visualHandZ = 0f, visualHandScale = 1f, visualHandSwing = 1f;
 	/** An enchanted book's short name in the slot's top left corner ("Sha"), ultimate ones with a star. */
@@ -1050,7 +1062,13 @@ public final class GlassConfig {
 	/** 1.59.36: a title with the mineshaft's type right when you enter one ("JADE 1", "RUBY CRYSTAL", "VANGUARD"). */
 	public boolean shaftTitle = true;
 	/** 15.12.2026: under that title your keys for the corpses, and whether you carry an Ascension Rope. */
-	public boolean shaftKeys = true;
+	public boolean shaftKeysLine = false;
+	/** 1.1.2027: the whole visit in one way: corpses and mobs, the gems when the mineshaft is worth it, and out. */
+	public boolean shaftPlan = true;
+	/** 1.1.2027: its gem route goes past veins with nothing left; and it is the route of your own best run there, once you have one. */
+	public boolean shaftSkipEmpty = true, shaftOwnRoute = false;
+	/** 1.1.2027: the gemstone you grind right now ("TOPA", "" none): each of its mineshafts is mined, whatever it pays. */
+	public String shaftGem = "";
 	/** 15.12.2026: the path from corpse to corpse, and after the last one to the entrance. */
 	public boolean corpsePath = true, shaftExit = true;
 	/** 15.12.2026: a title once every corpse is looted; a scoreboard row with the Glacite Powder for leaving right now. */
@@ -1075,14 +1093,26 @@ public final class GlassConfig {
 	public boolean zealotMoneyCard = true;
 	public boolean slayerMoneyCard = true;
 	public boolean gemstoneMoneyCard = true;
+	/** Gemstone Shafting (31.12.2026): gemstones on a card of their own; it goes after so many other ores in a row. */
+	public boolean gemShaftCard = true;
+	public int gemShaftLeave = 8;
+	/** Effects on Full: a gemstone you break throws a few splinters of its colour. */
+	public boolean gemSparks = true;
+	/** 1.1.2027: the chain of gemstones beside the crosshair (mining/GemRush), and what a mineshaft brought as you leave it. */
+	public boolean gemChain = true, shaftSummary = true;
+	/** Soft cheats (mining/GemAim, OreEsp): the gemstone to break next, the best throw, a mineshaft's own gemstone through walls. */
+	public boolean gemNext = true, pickoSpot = true, shaftGemEsp = false;
+	/** How a gemstone breaks (sound/Tones, GEM_KEYS), and whether every mineshaft you enter brings another one. */
+	public String gemSound = "crystal";
+	public boolean gemSoundShafts = true;
 	public boolean farmingMoneyCard = true;
 	public boolean fishingMoneyCard = true;
 	public boolean ghostSuction = true;
 	/** SkyBlock's menu buttons drawn as SkyGlass icons (4.20). */
 	/** 4.29: SkyGlass's diamond in place of the SkyBlock menu's star, and the market's icons (both over Aetherion too). */
 	public boolean skinMenuStar = true, skinMarket = true;
-	/** 4.35: the SkyGlass Icons pack was put among the packs in use once (after that the pack list is the player's). */
-	public boolean iconPackOffered = false;
+	/** 1.1.2027: the SkyGlass Pack that came with the mod was switched on once (after that the pack list is the player's). */
+	public boolean skyGlassPackOffered = false;
 	public boolean skinMenuIcons = true;
 	/** The filler panes of SkyBlock's menus drawn as a quiet glass (4.20). */
 	public boolean skinFiller = true;

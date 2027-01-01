@@ -152,6 +152,8 @@ if (legit || mc != "26.2") {
 	if (mc != "26.2") sourceSets.test.java.setSrcDirs([edition("editionTests", "edition/test", file("src/test/java"), [])])
 	// the updater is not in the legit edition, so neither is its test
 	if (legit) sourceSets.test.java.exclude("dev/skyglass/data/UpdateRetryTest.java")
+	// 1.1.2027: nor the way through a mineshaft
+	if (legit) sourceSets.test.java.exclude("dev/skyglass/look/ShaftVisitTest.java", "dev/skyglass/mining/GemAimTest.java", "dev/skyglass/mining/ShaftVisit.java")
 	// 22.12.2026: the mineshaft ESP is a soft cheat, empty in the legit edition, so neither is its test
 	if (legit) sourceSets.test.java.exclude("dev/skyglass/mining/ShaftExitTest.java", "dev/skyglass/mining/HoldAttackTest.java", "dev/skyglass/chat/WarpRetryTest.java", "dev/skyglass/mining/BlockOutlineTest.java", "dev/skyglass/net/ProxyTest.java", "dev/skyglass/dungeon/LividLookTest.java", "dev/skyglass/map/MapMobsTest.java", "dev/skyglass/net/ProxyShow.java", "dev/skyglass/client/ProxyStage.java", "dev/skyglass/seal/BeachSim.java", "dev/skyglass/seal/BallTrackTest.java", "dev/skyglass/seal/BallStepsTest.java")
 	// 6.12.2026: the pictures of the themes (look/Easel) - since 10.12.2026 painted with every version's own drawing classes
@@ -259,6 +261,34 @@ def generateCloudConfig = tasks.register("generateCloudConfig") {
 	}
 }
 sourceSets.main.resources.srcDir(generateCloudConfig)
+
+// 1.1.2027: the SkyGlass Pack inside the mod: -Ppack=<folder>, in it <minecraft version>/SkyGlass Pack.zip (packs/PackCarrier lays it into the resourcepacks folder).
+// The full pack rests in part on other artists' packs: only the owner's own builds (-Ppreview) may carry it, never one that goes out.
+// Without -Ppack the jar takes the public pack of this repository (pack/SkyGlass Pack.zip, made by sg_public.py of the texture workspace: own pictures and sounds only).
+def packZip = project.hasProperty("pack") ? file("${project.property('pack')}/${mc}/SkyGlass Pack.zip") : file("pack/SkyGlass Pack.zip")
+if (!packZip.isFile()) throw new GradleException("There is no ${packZip}")
+if (!project.hasProperty("preview")) new java.util.zip.ZipFile(packZip).withCloseable { z ->
+	// a list of what may go out, not of what may not: an unknown layer stops the build
+	def own = ~/(assets|base_skyglass(_items_\d+)?|skyglass_blocks_\d+|skyglass_(gems|gray|ivory|umber|frost)(_\d+)?|skyglass_(ghost(_\w+)?|mist|sounds|sky_skyglass)|sg_(light|tint|ore)_\w+|base_dark_(snow|stone)_skyglass_\d+)\/.*|[^\/]+/
+	def alien = z.stream().map { it.name }.filter { !(it ==~ own) }.findFirst()
+	if (alien.present) throw new GradleException("The pack holds ${alien.get()}: not on the list of own layers, so it must not go into a build for others")
+}
+if (packZip != null) {
+	def generatePack = tasks.register("generatePack") {
+		def out = layout.buildDirectory.dir("generated/pack")
+		def from = packZip
+		inputs.file from
+		outputs.dir out
+		doLast {
+			def dir = out.get().asFile
+			dir.mkdirs()
+			def sum = java.security.MessageDigest.getInstance("SHA-256")
+			from.withInputStream { s -> new File(dir, "skyglass-pack.zip").withOutputStream { o -> def part = new byte[1 << 16]; int n; while ((n = s.read(part)) > 0) { sum.update(part, 0, n); o.write(part, 0, n) } } }
+			new File(dir, "skyglass-pack.txt").text = sum.digest().encodeHex().toString()
+		}
+	}
+	sourceSets.main.resources.srcDir(generatePack)
+}
 
 processResources {
 	def version = project.version
